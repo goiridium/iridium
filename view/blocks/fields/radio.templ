@@ -1,45 +1,45 @@
 package fields
 
-import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "fmt"
 
 type Radio struct {
-    field.IRadioBlock
+	bfield.IRadioBlock
 }
 
-func NewRadio(u field.IRadioBlock) *Radio {
-    return &Radio{
-        IRadioBlock: u,
-    }
+func NewRadio(u bfield.IRadioBlock) *Radio {
+	return &Radio{
+		IRadioBlock: u,
+	}
 }
 
 templ (r *Radio) Component() {
-    {{
-        currentValue := r.GetSingleValue()
-        readOnlyAttrs := templ.Attributes{}
-        if r.IsReadOnly() {
-            readOnlyAttrs["data-readonly"] = "true"
-            readOnlyAttrs["tabindex"] = "-1"
-        }
+	{{
+		currentValue := r.GetSingleValue()
+		readOnlyAttrs := templ.Attributes{}
+		if r.IsReadOnly() {
+			readOnlyAttrs["data-readonly"] = "true"
+			readOnlyAttrs["tabindex"] = "-1"
+		}
 	}}
 	<div class="radio-field">
-		<fieldset class="radio-fieldset"
-		    disabled?={ r.IsDisabled() }
-		    id={ r.GetId() }
-		    name={ r.GetName() }
-		    { r.GetAttributes()... }
-        >
-		    if r.IsRequired() {
-		        <span class="inline-flex items-center gap-1">
-                    <legend class="radio-field-label">{ r.GetLabel() }</legend>
-                    @RequiredIcon()
-                </span>
-		    } else {
-                <legend class="radio-field-label">{ r.GetLabel() }</legend>
-		    }
-
+		<fieldset
+			class="radio-fieldset"
+			disabled?={ r.IsDisabled() }
+			id={ r.GetId() }
+			name={ r.GetName() }
+			{ r.GetAttributes()... }
+		>
+			if r.IsRequired() {
+				<span class="inline-flex items-center gap-1">
+					<legend class="radio-field-label">{ r.GetLabel() }</legend>
+					@RequiredIcon()
+				</span>
+			} else {
+				<legend class="radio-field-label">{ r.GetLabel() }</legend>
+			}
 			for _, option := range r.GetOptions().Items() {
-                {{ isChecked := option.Key == currentValue }}
+				{{ isChecked := option.Key == currentValue }}
 				if r.IsGrouped() {
 					<div class="radio-group-item">
 						<label class="radio-row">
@@ -47,9 +47,9 @@ templ (r *Radio) Component() {
 								type="radio"
 								name={ r.GetName() }
 								value={ option.Key }
-                                checked?={ isChecked }
+								checked?={ isChecked }
 								:checked={ fmt.Sprintf("%v", isChecked) }
-								required?={ r.IsRequired()}
+								required?={ r.IsRequired() }
 								{ r.getOptionAttribute(option.Key)... }
 								{ readOnlyAttrs... }
 							/>
@@ -68,9 +68,9 @@ templ (r *Radio) Component() {
 							type="radio"
 							name={ r.GetName() }
 							value={ option.Key }
-                            checked?={ isChecked }
-                            :checked={ fmt.Sprintf("%v", isChecked) }
-                            required?={ r.IsRequired()}
+							checked?={ isChecked }
+							:checked={ fmt.Sprintf("%v", isChecked) }
+							required?={ r.IsRequired() }
 							{ r.getOptionAttribute(option.Key)... }
 							{ readOnlyAttrs... }
 						/>
@@ -85,8 +85,7 @@ templ (r *Radio) Component() {
 				}
 			}
 		</fieldset>
-        @ValidationMessages(r.GetValidationMessages())
-
+		@ValidationMessages(r.GetValidationMessages())
 	</div>
 }
 

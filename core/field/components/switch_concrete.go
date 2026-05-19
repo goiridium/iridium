@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/rules"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -14,13 +14,13 @@ import (
 
 type SwitchConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.SwitchBlock
+	*bfield.SwitchBlock
 }
 
 func NewSwitchConcrete(name string) *SwitchConcrete {
 	return &SwitchConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		SwitchBlock:           field2.NewSwitchBlock(),
+		SwitchBlock:           bfield.NewSwitchBlock(),
 	}
 }
 

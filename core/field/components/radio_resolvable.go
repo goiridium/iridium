@@ -2,6 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/types"
@@ -17,17 +18,13 @@ import (
 
 type RadioResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	OptionsArr       tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]
-	OptionAttributes tools.Resolvable[*ctxForm.Field[T], map[string]templ.Attributes]
-	DescriptionsArr  tools.Resolvable[*ctxForm.Field[T], map[string]string]
-	GroupedBool      tools.Resolvable[*ctxForm.Field[T], bool]
+	*bfield.RadioBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewRadioResolvable[T core.Model, Val types.Value](name string) *RadioResolvable[T, Val] {
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		OptionsArr:              tools.Resolvable[*ctxForm.Field[T], collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
-		OptionAttributes:        tools.Resolvable[*ctxForm.Field[T], map[string]templ.Attributes]{},
+		RadioBlockResolvable:    bfield.NewRadioBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 

@@ -1,11 +1,11 @@
-package field
+package bfield
 
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 )
 
 type ITextInputBlock interface {

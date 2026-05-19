@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/types"
@@ -23,7 +23,7 @@ func reg[T core.Model, val types.Value]() {
 		func(ctx *ctxForm.Field[T], i *TimeResolvable[T, val]) (*TimeConcrete, error) {
 			dateTimeConcrete := &TimeConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				TimeBlock: &field.TimeBlock{
+				TimeBlock: &bfield.TimeBlock{
 					ModeConst:          i.ModeConst.Get(ctx),
 					CustomConfigMap:    i.CustomConfigMap.Get(ctx),
 					DisplayFormatStr:   i.DisplayFormatStr.Get(ctx),

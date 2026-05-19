@@ -3,7 +3,7 @@ package components
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/blocks/field/constants"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/types"
@@ -19,30 +19,13 @@ import (
 
 type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	TypeStr          tools.Resolvable[*ctxForm.Field[T], string]
-	ModeStr          tools.Resolvable[*ctxForm.Field[T], string]
-	NumericStepFlt   tools.Resolvable[*ctxForm.Field[T], float64]
-	AutoCompleteBool tools.Resolvable[*ctxForm.Field[T], bool]
-	TextStr          tools.Resolvable[*ctxForm.Field[T], string]
-	PostfixIconObj   tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PrefixIconObj    tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	MaxValueFlt      tools.Resolvable[*ctxForm.Field[T], float64]
-	MinValueFlt      tools.Resolvable[*ctxForm.Field[T], float64]
-	MinLengthInt     tools.Resolvable[*ctxForm.Field[T], int]
-	MaxLengthInt     tools.Resolvable[*ctxForm.Field[T], int]
-	PlaceholderStr   tools.Resolvable[*ctxForm.Field[T], string]
+	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
 	return &InputResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		NumericStepFlt:          tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
-		TypeStr:                 tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: constants.TextType, IsStatic: true},
-		ModeStr:                 tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
-		MaxLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMaxLength, IsStatic: true},
-		MinLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: constants.TextMinLength, IsStatic: true},
-		MaxValueFlt:             tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMaxValue, IsStatic: true},
-		MinValueFlt:             tools.Resolvable[*ctxForm.Field[T], float64]{StaticValue: constants.TextMinValue, IsStatic: true},
+		InputBlockResolvable:    bfield.NewInputBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 

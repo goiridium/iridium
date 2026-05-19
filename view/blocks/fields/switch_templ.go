@@ -8,13 +8,13 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
 type Switch struct {
-	field.ISwitchBlock
+	bfield.ISwitchBlock
 }
 
-func NewSwitch(i field.ISwitchBlock) *Switch {
+func NewSwitch(i bfield.ISwitchBlock) *Switch {
 	return &Switch{
 		ISwitchBlock: i,
 	}

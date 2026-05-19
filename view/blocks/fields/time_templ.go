@@ -10,17 +10,17 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"encoding/json"
-	"github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"time"
 )
 
 type Time struct {
-	field.ITimeBlock
+	bfield.ITimeBlock
 }
 
 var scriptHandle = templ.NewOnceHandle()
 
-func NewTime(u field.ITimeBlock) *Time {
+func NewTime(u bfield.ITimeBlock) *Time {
 	return &Time{
 		ITimeBlock: u,
 	}

@@ -1,4 +1,4 @@
-package field
+package bfield
 
 import "github.com/a-h/templ"
 

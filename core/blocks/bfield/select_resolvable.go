@@ -1,14 +1,15 @@
-package field
+package bfield
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type SelectBlockResolvable[Ctx context.CustomContext, T any] struct {
+type SelectBlockResolvable[Ctx context.CustomContext] struct {
 	SearchableBool               tools.Resolvable[Ctx, bool]
 	ScrollableBool               tools.Resolvable[Ctx, bool]
 	MultipleBool                 tools.Resolvable[Ctx, bool]
@@ -30,7 +31,18 @@ type SelectBlockResolvable[Ctx context.CustomContext, T any] struct {
 	PostfixIconObj               tools.Resolvable[Ctx, *icon.Icon]
 }
 
-func NewSelectBlockResolvable[Ctx context.CustomContext, T any]() *SelectBlockResolvable[Ctx, T] {
-	return &SelectBlockResolvable[Ctx, T]{}
+func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
+	return &SelectBlockResolvable[Ctx]{
 
+		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: 500, IsStatic: true},
+		OptionLabelFromValueCallback: func(ctx Ctx, value string) (string, error) {
+			return value, nil
+		},
+		OptionsArr:        tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		GroupedOptionsArr: tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		PlaceholderStr:    tools.Resolvable[Ctx, string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
+		NoResultsStr:      tools.Resolvable[Ctx, string]{StaticValue: constants.SelectNoResults, IsStatic: true},
+		MaxCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+	}
 }

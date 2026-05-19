@@ -8,13 +8,13 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks/field"
+import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
 type TextArea struct {
-	field.ITextAreaBlock
+	bfield.ITextAreaBlock
 }
 
-func NewTextArea(u field.ITextAreaBlock) *TextArea {
+func NewTextArea(u bfield.ITextAreaBlock) *TextArea {
 	return &TextArea{
 		ITextAreaBlock: u,
 	}

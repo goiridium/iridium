@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -13,14 +13,14 @@ import (
 
 type SelectConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.SelectBlock
+	*bfield.SelectBlock
 	HasCustomKeyValidation bool
 }
 
 func NewSelectConcrete(name string) *SelectConcrete {
 	return &SelectConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		SelectBlock:           field2.NewSelectBlock(),
+		SelectBlock:           bfield.NewSelectBlock(),
 	}
 }
 

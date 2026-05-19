@@ -2,7 +2,7 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	field2 "github.com/iridiumgo/iridium/core/blocks/field"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
 
@@ -15,13 +15,13 @@ import (
 
 type InputConcrete struct {
 	*field.BaseFormFieldConcrete
-	*field2.TextInputBlock
+	*bfield.TextInputBlock
 }
 
 func NewInputConcrete(name string) *InputConcrete {
 	return &InputConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		TextInputBlock:        field2.NewTextInputBlock(),
+		TextInputBlock:        bfield.NewTextInputBlock(),
 	}
 }
 

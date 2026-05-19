@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -23,12 +24,13 @@ import (
 // "I agree" prompts where users expect the checkbox idiom.
 type SwitchResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	CheckBoxBool tools.Resolvable[*ctxForm.Field[T], bool]
+	*bfield.SwitchBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
 	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		SwitchBlockResolvable:   bfield.NewSwitchBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 

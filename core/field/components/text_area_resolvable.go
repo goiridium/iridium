@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -15,20 +16,13 @@ import (
 
 type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
-	PlaceholderStr tools.Resolvable[*ctxForm.Field[T], string]
-	ResizeableBool tools.Resolvable[*ctxForm.Field[T], bool]
-	MaxLengthInt   tools.Resolvable[*ctxForm.Field[T], int]
-	MinLengthInt   tools.Resolvable[*ctxForm.Field[T], int]
-	SpellCheckBool tools.Resolvable[*ctxForm.Field[T], bool]
-	RowsInt        tools.Resolvable[*ctxForm.Field[T], int]
+	*bfield.TextAreaBlockResolvable[*ctxForm.Field[T]]
 }
 
 func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		MaxLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{IsStatic: true, StaticValue: -1},
-		MinLengthInt:            tools.Resolvable[*ctxForm.Field[T], int]{IsStatic: true, StaticValue: -1},
-		RowsInt:                 tools.Resolvable[*ctxForm.Field[T], int]{IsStatic: true, StaticValue: -1},
+		TextAreaBlockResolvable: bfield.NewTextAreaBlockResolvable[*ctxForm.Field[T]](),
 	}
 }
 
