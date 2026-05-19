@@ -8,6 +8,7 @@ const (
 	ButtonResolver              = "field::resolver:button"
 	InputResolver               = "field::resolver:input"
 	RangeResolver               = "field::resolver:range"
+	ColorResolver               = "field::resolver:color"
 	RadioResolver               = "field::resolver:radio"
 	TextAreaResolver            = "field::resolver:text-area"
 	SwitchResolver              = "field::resolver:switch"
