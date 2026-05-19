@@ -109,7 +109,9 @@ func (s *SelectResolvable[T, Val]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) b
 // Multiple turns the select into a multi-select.
 func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, Val] {
 	if !strings.HasSuffix(s.Name, "[]") {
-		s.UpdateBaseName(s.Name + "[]")
+		newName := s.Name + "[]"
+		s.Name = newName
+		s.DataSegmentStr = newName
 	}
 	tools.SetFieldValue(&s.MultipleBool, true)
 	return s
