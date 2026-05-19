@@ -70,6 +70,12 @@ func (bf *BaseFieldResolvable[T]) GetName() string {
 	return bf.Name
 }
 
+func (bf *BaseFieldResolvable[T]) UpdateBaseName(x string) {
+	bf.IDStr = fieldUtil.SanitizeNameToId(x)
+	bf.Name = x
+	bf.DataSegmentStr = x
+}
+
 func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
 	return []string{}
 }
