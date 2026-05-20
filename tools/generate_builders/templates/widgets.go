@@ -7,8 +7,7 @@ var Widgets = `
 
 // Span sets a per-breakpoint number of grid columns this widget occupies within
 // the page's widget grid (set via the page's HeaderColumns/FooterColumns). Keys
-// are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"). Mirrors a form
-// field's ColumnSpan.
+// are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl").
 func (rw *{{.Name}}Resolvable[Context]) Span(span map[string]int) *{{.Name}}Resolvable[Context] {
 	tools.SetFieldValue(&rw.ColumnSpanMap, span)
 	return rw
