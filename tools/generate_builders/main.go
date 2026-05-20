@@ -33,16 +33,18 @@ var templateMap = map[string]*template.Template{
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
+	TemplateWidgets:                template.Must(template.New("template_widgets").Parse(templates.Widgets)),
 	// TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
 	TemplateResolvableFormFields   = "resolvable_form_fields"
 	TemplateConcreteFormFields     = "concrete_form_fields"
-	TemplateResolvableFormLayouts  = "resolvable_form_layouts"  // Example for grid-specific methods
-	TemplateResolvableTableColumns = "resolvable_table_columns" // Example for column-specific methods
+	TemplateResolvableFormLayouts  = "resolvable_form_layouts"
+	TemplateResolvableTableColumns = "resolvable_table_columns"
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
+	TemplateWidgets                = "template_widgets"
 	// TemplateActions                = "template_actions"
 )
 
@@ -112,6 +114,9 @@ func main() {
 		// {Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
 		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
 		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
+
+		// Widgets
+		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets},
 	}
 
 	for _, cfg := range configs {
