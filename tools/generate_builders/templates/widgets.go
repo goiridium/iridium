@@ -10,19 +10,19 @@ var Widgets = `
 // are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"). Mirrors a form
 // field's ColumnSpan.
 func (rw *{{.Name}}Resolvable[Context]) Span(span map[string]int) *{{.Name}}Resolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, span)
+	tools.SetFieldValue(&rw.ColumnSpanMap, span)
 	return rw
 }
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *{{.Name}}Resolvable[Context]) SpanFixed(span int) *{{.Name}}Resolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
 	return rw
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
 func (rw *{{.Name}}Resolvable[Context]) SpanFull() *{{.Name}}Resolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, map[string]int{})
+	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }
 
