@@ -122,8 +122,7 @@ func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *ht
 
 // Span sets a per-breakpoint number of grid columns this widget occupies within
 // the page's widget grid (set via the page's HeaderColumns/FooterColumns). Keys
-// are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"). Mirrors a form
-// field's ColumnSpan.
+// are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl").
 func (rw *ChartWidgetResolvable[Context]) Span(span map[string]int) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.ColumnSpanMap, span)
 	return rw
