@@ -12,8 +12,8 @@ type WidgetResolvable[Context context.CustomContext] struct {
 	Slug          string
 	Name          tools.Resolvable[Context, string]
 	lazyLoad      tools.Resolvable[Context, bool]
-	hidden        tools.Resolvable[Context, bool]
-	columnSpanMap tools.Resolvable[Context, map[string]int]
+	Hidden        tools.Resolvable[Context, bool]
+	ColumnSpanMap tools.Resolvable[Context, map[string]int]
 }
 
 func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
@@ -36,12 +36,12 @@ func (rw *WidgetResolvable[Context]) IsLazyLoad(ctx Context) bool {
 }
 
 func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
-	return rw.hidden.Get(ctx)
+	return rw.Hidden.Get(ctx)
 }
 
 // GetColumnSpan resolves the per-breakpoint column span for the widget.
 func (rw *WidgetResolvable[Context]) GetColumnSpan(ctx Context) map[string]int {
-	return rw.columnSpanMap.Get(ctx)
+	return rw.ColumnSpanMap.Get(ctx)
 }
 
 // Setters
@@ -63,7 +63,7 @@ func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad any) *WidgetResolvable
 }
 
 func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.hidden, hidden)
+	tools.SetFieldValue(&rw.Hidden, hidden)
 	return rw
 }
 
@@ -72,19 +72,19 @@ func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Con
 // are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"). Mirrors a form
 // field's ColumnSpan.
 func (rw *WidgetResolvable[Context]) Span(span map[string]int) *WidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, span)
+	tools.SetFieldValue(&rw.ColumnSpanMap, span)
 	return rw
 }
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *WidgetResolvable[Context]) SpanFixed(span int) *WidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
 	return rw
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
 func (rw *WidgetResolvable[Context]) SpanFull() *WidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.columnSpanMap, map[string]int{})
+	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }
 
