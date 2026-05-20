@@ -59,20 +59,15 @@ func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request)
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := cpp.GetPageMux(mux)
 
-	// Sub-pages are nested under this page's slug (e.g. /events + /settings
-	// => /events/settings) so their routes mirror the tab/breadcrumb hierarchy.
-	subMux := wrapper.NewPrefixMux(scopedMux, cpp.SlugStr)
-	for _, a := range cpp.GetSubPages() {
-		a.RegisterRoutes(subMux)
-	}
 	cpp.BasePage.RegisterRoutes(scopedMux, cpp.GetComponent)
-	cpp.PanelPageResolvable.RegisterRoutes(scopedMux)
-	for _, w := range cpp.HeaderWidgetsArr {
-		w.RegisterRoutes(scopedMux)
+	cpp.RegisterWidgets(scopedMux, cpp.SlugStr)
+	// Sub-pages are nested under this page via slug composition (see SubPages),
+	// so they register on the same scoped mux and their composed slugs carry the
+	// full path.
+	for _, a := range cpp.GetSubPages() {
+		a.RegisterRoutes(scopedMux)
 	}
-	for _, w := range cpp.FooterWidgetsArr {
-		w.RegisterRoutes(scopedMux)
-	}
+	cpp.RegisterCarrier(scopedMux)
 }
 
 // Content sets the templ.Component rendered as the body of this page.
@@ -203,6 +198,13 @@ func (cpp *CustomPanelPage) NavigationHidden() *CustomPanelPage {
 
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *CustomPanelPage) SubPages(pages ...IPanel.IPanelPage) *CustomPanelPage {
+	// Nest each sub-page (and its descendants) under this page's slug via slug
+	// composition — the same mechanism resources use — so server routes and
+	// client URLs stay in sync. nestUnder only prefixes the sub-page's own
+	// segments (not this page's Carrier), so there is no double registration.
+	for _, p := range pages {
+		nestUnder(cpp.SlugStr, p)
+	}
 	cpp.PanelPageResolvable.SubPages = pages
 	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp

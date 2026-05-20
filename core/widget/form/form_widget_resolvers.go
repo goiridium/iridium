@@ -51,3 +51,10 @@ func (rw *FormWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Requ
 func (rw *FormWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 	form.RegisterRoutes[M](rw.Form, mux)
 }
+
+// SetSlug keeps the widget slug and the underlying form's route slugs in sync
+// so the registered routes and the rendered client URLs match.
+func (rw *FormWidgetResolvable[M]) SetSlug(slug string) {
+	rw.WidgetResolvable.Slug = slug
+	rw.Form.SetSlug(slug)
+}

@@ -17,6 +17,10 @@ type IWidgetConcrete interface {
 // Todo - during widget refactory, this needs to be adjust to any context not just widget context.
 type IWidgetResolvable interface {
 	GetSlug() string
+	// SetSlug replaces the widget's slug (and any underlying route slugs).
+	// Pages use this to nest a widget's routes under the page's own slug so
+	// the registered route and the rendered client URL stay in sync.
+	SetSlug(slug string)
 	RegisterRoutes(wrapper.IMux)
 	Resolve(ctx *ctxWidget.Widget) IWidgetConcrete
 	ResolveViaRequest(r *http.Request, w http.ResponseWriter) IWidgetConcrete
