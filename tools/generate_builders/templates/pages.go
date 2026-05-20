@@ -64,6 +64,33 @@ func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Opti
 	return cpp
 }
 
+// HeaderColumns sets a per-breakpoint grid column count for the page's header
+// widgets so they render beside each other. Keys are breakpoint names ("xs",
+// "sm", "md", "lg", "xl", "2xl"). Without it, header widgets stack vertically.
+func (cpp *{{.Name}}) HeaderColumns(columns map[string]int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, columns)
+	return cpp
+}
+
+// HeaderColumnsFixed is shorthand for the same header column count at every breakpoint.
+func (cpp *{{.Name}}) HeaderColumnsFixed(columns int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	return cpp
+}
+
+// FooterColumns sets a per-breakpoint grid column count for the page's footer widgets.
+func (cpp *{{.Name}}) FooterColumns(columns map[string]int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, columns)
+	return cpp
+}
+
+// FooterColumnsFixed is shorthand for the same footer column count at every breakpoint.
+func (cpp *{{.Name}}) FooterColumnsFixed(columns int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	return cpp
+}
+
+
 // NavigationName sets the name of the page in the navigation bar.
 func (cpp *{{.Name}}) NavigationLabel(value string) *{{.Name}} {
 	cpp.PanelPageResolvable.NavName = value
@@ -96,6 +123,13 @@ func (cpp *{{.Name}}) NavigationHidden() *{{.Name}} {
 
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
+	// Nest each sub-page (and its descendants) under this page's slug via slug
+	// composition — the same mechanism resources use — so server routes and
+	// client URLs stay in sync. nestUnder only prefixes the sub-page's own
+	// segments (not this page's Carrier), so there is no double registration.
+	for _, p := range pages {
+		nestUnder(cpp.SlugStr, p)
+	}
 	cpp.PanelPageResolvable.SubPages = pages
 	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp

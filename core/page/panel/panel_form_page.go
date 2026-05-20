@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
@@ -195,6 +196,32 @@ func (cpp *PanelFormPage[T]) HeaderActions(actions ...actions.IActionResolvable[
 	}
 
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
+	return cpp
+}
+
+// HeaderColumns sets a per-breakpoint grid column count for the page's header
+// widgets so they render beside each other. Keys are breakpoint names ("xs",
+// "sm", "md", "lg", "xl", "2xl"). Without it, header widgets stack vertically.
+func (cpp *PanelFormPage[T]) HeaderColumns(columns map[string]int) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, columns)
+	return cpp
+}
+
+// HeaderColumnsFixed is shorthand for the same header column count at every breakpoint.
+func (cpp *PanelFormPage[T]) HeaderColumnsFixed(columns int) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	return cpp
+}
+
+// FooterColumns sets a per-breakpoint grid column count for the page's footer widgets.
+func (cpp *PanelFormPage[T]) FooterColumns(columns map[string]int) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, columns)
+	return cpp
+}
+
+// FooterColumnsFixed is shorthand for the same footer column count at every breakpoint.
+func (cpp *PanelFormPage[T]) FooterColumnsFixed(columns int) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldUtil.ColumnSpanFixed(columns))
 	return cpp
 }
 

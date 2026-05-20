@@ -1,10 +1,11 @@
 package widget
 
 type WidgetConcrete struct {
-	Slug     string
-	Name     string
-	LazyLoad bool
-	Hidden   bool
+	Slug          string
+	Name          string
+	LazyLoad      bool
+	Hidden        bool
+	ColumnSpanMap map[string]int
 }
 
 func NewConcreteWidget(slug string) *WidgetConcrete {
@@ -28,6 +29,18 @@ func (cw *WidgetConcrete) IsLazyLoad() bool {
 
 func (cw *WidgetConcrete) IsHidden() bool {
 	return cw.Hidden
+}
+
+// GetColumnSpan returns how many columns of the page's widget grid this widget
+// occupies, per breakpoint. Satisfies fieldUtil.HasColumnSpan.
+func (cw *WidgetConcrete) GetColumnSpan() map[string]int {
+	return cw.ColumnSpanMap
+}
+
+// SetColumnSpan sets the per-breakpoint column span (used by the page to
+// constrain spans against its widget grid).
+func (cw *WidgetConcrete) SetColumnSpan(span map[string]int) {
+	cw.ColumnSpanMap = span
 }
 
 // Setters

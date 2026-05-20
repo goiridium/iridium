@@ -1,6 +1,7 @@
 package page
 
 import "github.com/iridiumgo/iridium/core/page/panel"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "fmt"
 
 type PanelPage struct {
@@ -53,17 +54,29 @@ templ (p *PanelPage) Component() {
 			</div>
 		</header>
 		<section class="panel-page-section">
-			<div class="panel-page-widgets">
+			<div class={ widgetsContainerClass(p.HeaderColumnsMap) }>
 				for _, w := range p.HeaderWidgetsArr {
-					@w.Component()
+					if len(p.HeaderColumnsMap) > 0 {
+						<div class={ fieldUtil.BuildColumnSpanAttrs(w.GetColumnSpan()) }>
+							@w.Component()
+						</div>
+					} else {
+						@w.Component()
+					}
 				}
 			</div>
 			<div class="panel-page-content">
 				@p.PanelPageInstance.ContentObj
 			</div>
-			<div class="panel-page-widgets">
+			<div class={ widgetsContainerClass(p.FooterColumnsMap) }>
                 for _, w := range p.FooterWidgetsArr {
-                    @w.Component()
+					if len(p.FooterColumnsMap) > 0 {
+						<div class={ fieldUtil.BuildColumnSpanAttrs(w.GetColumnSpan()) }>
+							@w.Component()
+						</div>
+					} else {
+						@w.Component()
+					}
                 }
             </div>
 
@@ -76,4 +89,15 @@ func ariaSelected(active bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+// widgetsContainerClass returns the CSS classes for a page's widget container.
+// With no columns configured it keeps the default stacked layout; when a
+// per-breakpoint column map is set (via HeaderColumns/HeaderColumnsFixed etc.)
+// it switches to a responsive grid so widgets sit beside each other.
+func widgetsContainerClass(cols map[string]int) string {
+	if len(cols) == 0 {
+		return "panel-page-widgets"
+	}
+	return "panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
 }

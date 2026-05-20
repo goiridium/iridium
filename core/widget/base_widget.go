@@ -11,6 +11,11 @@ import (
 
 type IWidgetConcrete interface {
 	GetSlug() string
+	// GetColumnSpan / SetColumnSpan let a page constrain and render how many
+	// columns of its widget grid this widget occupies (mirrors form fields'
+	// ColumnSpan). Satisfies fieldUtil.HasColumnSpan.
+	GetColumnSpan() map[string]int
+	SetColumnSpan(span map[string]int)
 	Component() templ.Component
 }
 
