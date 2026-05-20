@@ -90,12 +90,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		if userID == 0 {
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
-			return
-		}
-
-		// ---- Load user from DB ----
+		// Load users from factory.
 		if user.UserFactory == nil {
 			logger.Error("[All] user.UserFactory is not configured")
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
