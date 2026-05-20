@@ -52,3 +52,10 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 func (rw *TableWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 	table.RegisterRoutes[M](rw.Table, mux)
 }
+
+// SetSlug keeps the widget slug and the underlying table's route slugs in sync
+// so the registered routes and the rendered client base path match.
+func (rw *TableWidgetResolvable[M]) SetSlug(slug string) {
+	rw.WidgetResolvable.Slug = slug
+	rw.Table.SetSlug(slug)
+}

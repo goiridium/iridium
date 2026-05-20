@@ -38,6 +38,13 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 }
 
 // Setters
+
+// SetSlug replaces the widget's slug. Widget types that own additional route
+// slugs (table, form) override this to keep those in sync.
+func (rw *WidgetResolvable[Context]) SetSlug(slug string) {
+	rw.Slug = slug
+}
+
 func (rw *WidgetResolvable[Context]) SetName(name any) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Name, name)
 	return rw

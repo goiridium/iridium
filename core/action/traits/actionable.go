@@ -39,6 +39,18 @@ func (c *Actionable) SubActionable(carrier *Actionable) *Actionable {
 	return c.PrefixedSubActionable("", carrier)
 }
 
+// Prefix prepends a segment to every action's route segments on THIS Actionable
+// in place, without copying the actions onto another carrier. Use this to nest a
+// carrier's routes under a parent path when the carrier still registers its own
+// routes via Execute — PrefixedSubActionable would additionally append the
+// actions onto the parent and cause a double registration.
+func (c *Actionable) Prefix(prefix string) *Actionable {
+	for i := range c.actions {
+		c.actions[i].routeSegments = append([]string{prefix}, c.actions[i].routeSegments...)
+	}
+	return c
+}
+
 // Register accepts a name for the action and function.
 // The function contains the call to the bootstrapper to register the action
 // with the router once a final and full route is constructed and provided.

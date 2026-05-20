@@ -79,14 +79,44 @@ func (ppr *PanelPageResolvable[PageContext, T]) shareTabsWithSubPages(pages []IP
 	}
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) RegisterRoutes(mux wrapper.IMux) {
-	// Register any nested actions apart of this page that were carried up via the Actionable trait
+// RegisterCarrier registers the nested actions that were carried up via the
+// Actionable trait (e.g. header actions). The carrier's route segments already
+// include this page's slug, so it must be executed on the page's parent-scoped
+// mux — NOT a mux already prefixed with this page's own slug, or the slug would
+// appear twice in the route.
+func (ppr *PanelPageResolvable[PageContext, T]) RegisterCarrier(mux wrapper.IMux) {
 	ppr.Carrier.Execute(mux)
+}
+
+// RegisterWidgets registers this page's header/footer widgets, nesting each
+// widget's routes under the page's own (fully composed) slug. Because a widget
+// renders its client URL from the same slug it registers under, baking the page
+// slug into the widget slug keeps server route and client URL in sync and
+// prevents slug collisions between sibling sub-pages (e.g. two sub-pages each
+// with a widget "events" become /a/events and /b/events).
+func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux, pageSlug string) {
 	for _, w := range ppr.HeaderWidgetsArr {
+		w.SetSlug(pageSlug + w.GetSlug())
 		w.RegisterRoutes(mux)
 	}
 	for _, w := range ppr.FooterWidgetsArr {
+		w.SetSlug(pageSlug + w.GetSlug())
 		w.RegisterRoutes(mux)
+	}
+}
+
+// nestUnder rewrites a sub-page (and all of its descendants) to live under the
+// given parent slug, mirroring how resources nest their pages (see
+// resource.Pages). Nesting is done by baking the parent slug into each page's
+// slug and header-action route segments — the same data the server registers
+// and the client renders from — so both stay in sync at any depth. Widgets are
+// handled separately at registration time (RegisterWidgets) once the page slug
+// is fully composed.
+func nestUnder(parentSlug string, p IPanel.IPanelPage) {
+	p.Slug(parentSlug + p.GetSlug())
+	p.GetCarrier().Prefix(parentSlug)
+	for _, child := range p.GetSubPages() {
+		nestUnder(parentSlug, child)
 	}
 }
 
