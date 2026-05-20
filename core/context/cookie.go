@@ -49,7 +49,10 @@ func loginTimebox() time.Duration {
 	jitter := time.Duration(binary.LittleEndian.Uint64(b[:]) % uint64(100*time.Millisecond))
 	return 500*time.Millisecond + jitter
 }
-func (c *Context) LoginUser(email, password string) (user.IUser, error) {
+
+// LoginUser will attempt to login a user a generate the correct session for them based off their credentials.
+// It accepts an identifier (username or email as an example) and a password.
+func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
 	defer func() {
@@ -65,7 +68,7 @@ func (c *Context) LoginUser(email, password string) (user.IUser, error) {
 	}
 
 	userType := user.UserFactory()
-	user, err := userType.GetByEmail(email)
+	user, err := userType.GetByIdentifier(identifier)
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
 		return nil, ErrInvalidCredentials

@@ -42,6 +42,6 @@ func (u User) GetById(id uint) (user.IUser, error) {
 	return u, nil
 }
 
-func (u User) GetByEmail(email string) (user.IUser, error) {
+func (u User) GetByIdentifier(email string) (user.IUser, error) {
 	return u, nil
 }

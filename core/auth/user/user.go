@@ -5,5 +5,5 @@ type IUser interface {
 	GetEmail() string
 	GetPasswordHash() string
 	GetById(id uint) (IUser, error)
-	GetByEmail(email string) (IUser, error)
+	GetByIdentifier(identifier string) (IUser, error)
 }
