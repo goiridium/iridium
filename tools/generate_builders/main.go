@@ -117,6 +117,7 @@ func main() {
 
 		// Widgets
 		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets},
+		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets},
 		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets},
 		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets},
 	}
