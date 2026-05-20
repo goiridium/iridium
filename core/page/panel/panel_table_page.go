@@ -181,9 +181,6 @@ func (cpp *PanelTablePage[T]) NavigationHidden() *PanelTablePage[T] {
 
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *PanelTablePage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelTablePage[T] {
-	for _, p := range pages {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), p.GetCarrier())
-	}
 	cpp.PanelPageResolvable.SubPages = pages
 	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp
