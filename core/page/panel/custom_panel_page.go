@@ -59,8 +59,11 @@ func (cpp *CustomPanelPage) GetComponent(w http.ResponseWriter, r *http.Request)
 func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := cpp.GetPageMux(mux)
 
+	// Sub-pages are nested under this page's slug (e.g. /events + /settings
+	// => /events/settings) so their routes mirror the tab/breadcrumb hierarchy.
+	subMux := wrapper.NewPrefixMux(scopedMux, cpp.SlugStr)
 	for _, a := range cpp.GetSubPages() {
-		a.RegisterRoutes(scopedMux)
+		a.RegisterRoutes(subMux)
 	}
 	cpp.BasePage.RegisterRoutes(scopedMux, cpp.GetComponent)
 	cpp.PanelPageResolvable.RegisterRoutes(scopedMux)
