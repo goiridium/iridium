@@ -21,10 +21,11 @@ func RegisterWidgetResolvers[T core.Model]() {
 		resolvers.WidgetResolver,
 		func(ctx *ctxWidget.Widget, v *WidgetResolvable[*ctxWidget.Widget]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
-				Slug:     v.Slug,
-				Name:     v.GetName(ctx),
-				LazyLoad: v.IsLazyLoad(ctx),
-				Hidden:   v.IsHidden(ctx),
+				Slug:          v.Slug,
+				Name:          v.GetName(ctx),
+				LazyLoad:      v.IsLazyLoad(ctx),
+				Hidden:        v.IsHidden(ctx),
+				ColumnSpanMap: v.GetColumnSpan(ctx),
 			}, nil
 		},
 	)
@@ -34,10 +35,11 @@ func RegisterWidgetResolvers[T core.Model]() {
 		resolvers.WidgetResolver,
 		func(ctx *ctxForm.Field[T], v *WidgetResolvable[*ctxForm.Field[T]]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
-				Slug:     v.Slug,
-				Name:     v.GetName(ctx),
-				LazyLoad: v.IsLazyLoad(ctx),
-				Hidden:   v.IsHidden(ctx),
+				Slug:          v.Slug,
+				Name:          v.GetName(ctx),
+				LazyLoad:      v.IsLazyLoad(ctx),
+				Hidden:        v.IsHidden(ctx),
+				ColumnSpanMap: v.GetColumnSpan(ctx),
 			}, nil
 		},
 	)

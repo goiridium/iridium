@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -172,6 +173,24 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		footerWidgets = append(footerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
 	}
 
+	headerColumns := v.HeaderColumnsMap.Get(ctx)
+	footerColumns := v.FooterColumnsMap.Get(ctx)
+
+	// When a widget grid is configured, constrain each widget's span against the
+	// grid's column count (mirrors how form fields are constrained to the form
+	// grid). This resolves SpanFull (empty) to the full width, defaults unset
+	// spans to a single column, and clamps oversized spans.
+	if len(headerColumns) > 0 {
+		for _, wc := range headerWidgets {
+			fieldUtil.ConstrainColumnSpans(headerColumns, wc)
+		}
+	}
+	if len(footerColumns) > 0 {
+		for _, wc := range footerWidgets {
+			fieldUtil.ConstrainColumnSpans(footerColumns, wc)
+		}
+	}
+
 	pageTabs := buildPageTabs(ctx, v.PanelNavElement.GetPageTabs())
 
 	return &PanelPageConcrete{
@@ -182,6 +201,8 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		HeaderActionsArr:   headerActions,
 		HeaderWidgetsArr:   headerWidgets,
 		FooterWidgetsArr:   footerWidgets,
+		HeaderColumnsMap:   headerColumns,
+		FooterColumnsMap:   footerColumns,
 		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
 		PageTabsArr:        pageTabs,
 	}, nil

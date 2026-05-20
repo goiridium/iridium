@@ -4,14 +4,16 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type WidgetResolvable[Context context.CustomContext] struct {
-	Slug     string
-	Name     tools.Resolvable[Context, string]
-	lazyLoad tools.Resolvable[Context, bool]
-	hidden   tools.Resolvable[Context, bool]
+	Slug          string
+	Name          tools.Resolvable[Context, string]
+	lazyLoad      tools.Resolvable[Context, bool]
+	hidden        tools.Resolvable[Context, bool]
+	columnSpanMap tools.Resolvable[Context, map[string]int]
 }
 
 func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
@@ -37,6 +39,11 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 	return rw.hidden.Get(ctx)
 }
 
+// GetColumnSpan resolves the per-breakpoint column span for the widget.
+func (rw *WidgetResolvable[Context]) GetColumnSpan(ctx Context) map[string]int {
+	return rw.columnSpanMap.Get(ctx)
+}
+
 // Setters
 
 // SetSlug replaces the widget's slug. Widget types that own additional route
@@ -57,6 +64,27 @@ func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad any) *WidgetResolvable
 
 func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.hidden, hidden)
+	return rw
+}
+
+// Span sets a per-breakpoint number of grid columns this widget occupies within
+// the page's widget grid (set via the page's HeaderColumns/FooterColumns). Keys
+// are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"). Mirrors a form
+// field's ColumnSpan.
+func (rw *WidgetResolvable[Context]) Span(span map[string]int) *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.columnSpanMap, span)
+	return rw
+}
+
+// SpanFixed is shorthand for the same span at every breakpoint.
+func (rw *WidgetResolvable[Context]) SpanFixed(span int) *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.columnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	return rw
+}
+
+// SpanFull makes the widget span the full width of the page's widget grid.
+func (rw *WidgetResolvable[Context]) SpanFull() *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.columnSpanMap, map[string]int{})
 	return rw
 }
 

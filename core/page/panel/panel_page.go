@@ -26,6 +26,8 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 	FooterWidgetsArr   []widget.IWidgetResolvable
+	HeaderColumnsMap   tools.Resolvable[PageContext, map[string]int]
+	FooterColumnsMap   tools.Resolvable[PageContext, map[string]int]
 	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
 }
 
@@ -142,6 +144,8 @@ type PanelPageConcrete struct {
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 	FooterWidgetsArr   []widget.IWidgetConcrete
+	HeaderColumnsMap   map[string]int
+	FooterColumnsMap   map[string]int
 	ContentSizeEnum    enum.PageSize
 	PageTabsArr        []PageTabConcrete
 }
