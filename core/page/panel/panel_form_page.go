@@ -59,8 +59,11 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, w := range ptp.FooterWidgetsArr {
 		w.RegisterRoutes(scopedMux)
 	}
+	// Sub-pages are nested under this page's slug (e.g. /events + /settings
+	// => /events/settings) so their routes mirror the tab/breadcrumb hierarchy.
+	subMux := wrapper.NewPrefixMux(scopedMux, ptp.SlugStr)
 	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(scopedMux)
+		a.RegisterRoutes(subMux)
 	}
 	ptp.Carrier.Execute(mux)
 }

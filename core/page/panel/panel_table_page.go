@@ -44,8 +44,11 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 
 	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
 	ptp.TableResolvable.RegisterRoutes(mux)
+	// Sub-pages are nested under this page's slug (e.g. /events + /settings
+	// => /events/settings) so their routes mirror the tab/breadcrumb hierarchy.
+	subMux := wrapper.NewPrefixMux(scopedMux, ptp.SlugStr)
 	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(scopedMux)
+		a.RegisterRoutes(subMux)
 	}
 	for _, w := range ptp.HeaderWidgetsArr {
 		w.RegisterRoutes(scopedMux)
