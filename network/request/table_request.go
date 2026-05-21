@@ -2,6 +2,7 @@ package request
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -36,15 +37,47 @@ type TableFilter struct {
 	Value string
 }
 
+// NewTableRequest parses table state (filters, sort, search, pagination) from
+// the un-namespaced query keys (search, filter[..], sort[..], page, per_page).
+// This is what the table's data route receives (the client strips the
+// per-table namespace when calling /table/data).
 func NewTableRequest(r *http.Request) TableRequest {
+	return parseTableRequest(r.URL.Query(), "")
+}
+
+// NewTableRequestForTable parses table state for a specific table identified by
+// feId. On the initial page load the browser URL carries each table's state
+// under a per-table namespace ("{feId}_search", "{feId}_filter[..]", ...) so that
+// multiple tables on one page don't clash. If the URL contains any namespaced
+// key for this table we parse those; otherwise we fall back to the un-namespaced
+// keys (the data route, which is already scoped to a single table). This makes
+// the initial server render apply the same filters/search/sort the client
+// hydrates from the URL.
+func NewTableRequestForTable(r *http.Request, feId string) TableRequest {
+	query := r.URL.Query()
+	if feId == "" {
+		return parseTableRequest(query, "")
+	}
+
+	prefix := feId + "_"
+	for key := range query {
+		if strings.HasPrefix(key, prefix) {
+			return parseTableRequest(query, prefix)
+		}
+	}
+	return parseTableRequest(query, "")
+}
+
+// parseTableRequest does the actual parsing. When prefix is non-empty only keys
+// beginning with that prefix are considered (the prefix is then stripped before
+// matching filter[..]/sort[..]/search/page/per_page).
+func parseTableRequest(query url.Values, prefix string) TableRequest {
 	clamp := func(s string) string {
 		if len(s) > MaxLength {
 			return s[:MaxLength]
 		}
 		return s
 	}
-
-	query := r.URL.Query()
 
 	tr := TableRequest{
 		Page:    1,
@@ -56,6 +89,12 @@ func NewTableRequest(r *http.Request) TableRequest {
 	// FiltersMap & Sorts
 	for key, values := range query {
 		key = clamp(key)
+		if prefix != "" {
+			if !strings.HasPrefix(key, prefix) {
+				continue
+			}
+			key = strings.TrimPrefix(key, prefix)
+		}
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name, ok := helpers.UnWrapFilterName(key)
 			if len(values) > 0 && ok {
@@ -84,13 +123,13 @@ func NewTableRequest(r *http.Request) TableRequest {
 
 	// Parse pagination. Clamp to sensible bounds so a hostile or malformed
 	// request cannot request negative offsets or arbitrarily large pages.
-	if pageStr := query.Get("page"); pageStr != "" {
+	if pageStr := query.Get(prefix + "page"); pageStr != "" {
 		if page, err := strconv.Atoi(pageStr); err == nil && page >= 1 {
 			tr.Page = page
 		}
 	}
 
-	if perPageStr := query.Get("per_page"); perPageStr != "" {
+	if perPageStr := query.Get(prefix + "per_page"); perPageStr != "" {
 		if perPage, err := strconv.Atoi(perPageStr); err == nil && perPage >= 1 {
 			if perPage > MaxPerPage {
 				perPage = MaxPerPage
@@ -100,7 +139,7 @@ func NewTableRequest(r *http.Request) TableRequest {
 	}
 
 	// Parse search
-	tr.Search = clamp(query.Get("search"))
+	tr.Search = clamp(query.Get(prefix + "search"))
 
 	return tr
 }
