@@ -25,6 +25,10 @@ type IPanelNavElement interface {
 	GetNavIcon() *icon.Icon
 	GetNavGroup() string
 	IsVisible() bool
+	// IsTabVisible reports whether this page should appear in the sub-page tab
+	// strip. Independent of IsVisible (sidebar), so a page can be shown in the
+	// sidebar but hidden from tabs, or vice versa.
+	IsTabVisible() bool
 	GetSubPages() []IPanelPage
 	GetSubPageNavs() []IPanelNavElement
 	GetPageTabs() []IPanelNavElement
@@ -33,6 +37,7 @@ type IPanelNavElement interface {
 
 type PanelNavElement struct {
 	NavVisible  bool
+	TabVisible  bool
 	NavGroupStr string
 	NavOrderInt int
 	NavSlug     string
@@ -53,6 +58,7 @@ func NewPanelNavElement(name string, slug string) *PanelNavElement {
 		NavOrderInt: hashNameToOrder(name),
 		SubPages:    make([]IPanelPage, 0),
 		NavVisible:  true,
+		TabVisible:  true,
 	}
 }
 
@@ -78,6 +84,10 @@ func (n *PanelNavElement) GetNavGroup() string {
 
 func (n *PanelNavElement) IsVisible() bool {
 	return n.NavVisible
+}
+
+func (n *PanelNavElement) IsTabVisible() bool {
+	return n.TabVisible
 }
 
 func (n *PanelNavElement) GetSubPages() []IPanelPage {

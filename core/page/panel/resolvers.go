@@ -219,6 +219,11 @@ func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []
 	}
 	out := make([]PageTabConcrete, 0, len(navs))
 	for _, nav := range navs {
+		// Allow a page to opt out of the tab strip while still being reachable
+		// (e.g. shown only in the sidebar). See NavigationTabHidden.
+		if !nav.IsTabVisible() {
+			continue
+		}
 		url := prefix + nav.GetSlug()
 		logger.Info("currentPath %s, url %s", currentPath, url)
 		out = append(out, PageTabConcrete{
