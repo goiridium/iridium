@@ -44,17 +44,22 @@ func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcre
 	}
 }
 
-// Tabs replaces the tab list with an explicitly-ordered map.
-func (tfc *TabFilterConcrete[T, Query]) Tabs(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T, Query] {
-	tfc.TabsMap = tabs
+// Tabs sets the tab list from an explicitly-ordered list of (key, label) pairs.
+// This mirrors SelectFilter/Select Options for a consistent pairs-based API.
+func (tfc *TabFilterConcrete[T, Query]) Tabs(tabs []collections.Pair[string, string]) *TabFilterConcrete[T, Query] {
+	tfc.TabsMap = collections.NewOrderedMapFromPairs(tabs)
 	return tfc
 }
 
-// TabsFromPairs is a convenience wrapper for callers that have a
-// []collections.Pair on hand. Equivalent to NewOrderedMapFromPairs +
-// Tabs(...) but lets the call-site read top-to-bottom.
+// TabsFromPairs is a deprecated alias for Tabs. Prefer Tabs.
 func (tfc *TabFilterConcrete[T, Query]) TabsFromPairs(tabs []collections.Pair[string, string]) *TabFilterConcrete[T, Query] {
-	tfc.TabsMap = collections.NewOrderedMapFromPairs(tabs)
+	return tfc.Tabs(tabs)
+}
+
+// TabsOrderedMap replaces the tab list with an already-built ordered map, for
+// callers that have one on hand and don't want to convert it back into pairs.
+func (tfc *TabFilterConcrete[T, Query]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T, Query] {
+	tfc.TabsMap = tabs
 	return tfc
 }
 

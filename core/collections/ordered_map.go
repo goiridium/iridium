@@ -17,6 +17,15 @@ func NewOrderedMap[K comparable, V any]() *OrderedMap[K, V] {
 	}
 }
 
+// NewOrderedMapWithCapacity creates an empty OrderedMap with backing storage
+// pre-sized for n entries, to avoid re-allocations when the final size is known.
+func NewOrderedMapWithCapacity[K comparable, V any](capacity int) *OrderedMap[K, V] {
+	return &OrderedMap[K, V]{
+		keys:   make([]K, 0, capacity),
+		values: make(map[K]V, capacity),
+	}
+}
+
 // NewOrderedMapFromPairs creates an OrderedMap pre-populated in the given order.
 func NewOrderedMapFromPairs[K comparable, V any](pairs []Pair[K, V]) *OrderedMap[K, V] {
 	om := NewOrderedMap[K, V]()

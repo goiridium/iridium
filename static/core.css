@@ -1446,9 +1446,12 @@
         @apply self-start pt-[0.3125rem]; /* ~5px - aligns with first badge row */
       }
 
+      /* Keep the prefix/postfix icon column stretched to the full (growing)
+         height so its background box reaches the bottom of the trigger, but
+         top-align the icon itself so it lines up with the first badge row. */
       [data-select-prefix],
       [data-select-postfix] {
-        @apply self-start pt-[0.3125rem];
+        @apply self-stretch items-start pt-[0.3125rem];
       }
     }
 
@@ -2522,7 +2525,11 @@
 /* Tables */
 @layer components {
   .table-container {
-    @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card;
+    /* min-w-0 lets the container shrink inside a flex/grid parent (e.g. a
+       widget grid cell) so the inner .table-scroll-wrapper handles horizontal
+       overflow — without it the whole table (incl. footer/pagination) overflows
+       the cell and the pagination ends up off-screen. */
+    @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card w-full min-w-0;
   }
 
   .table-container-infinite {
@@ -3018,6 +3025,13 @@
 
   .panel-page-tabs {
     @apply mt-4 mb-4;
+  }
+
+  /* Tab strip wraps onto multiple rows on narrow viewports instead of
+     overflowing off-screen (templ collapses inter-tab whitespace, so an
+     explicit flex-wrap container is required to create wrap opportunities). */
+  .panel-page-tablist {
+    @apply flex flex-wrap items-center gap-2;
   }
 
   .panel-page-tab {

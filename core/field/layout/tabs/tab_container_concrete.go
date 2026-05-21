@@ -33,8 +33,9 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	findByKey := func(key string) (*TabConcrete, bool) {
 		for _, tab := range tcc.Fields {
-			if tab.GetId() == key {
-				return tab.(*TabConcrete), true
+			tc, ok := tab.(*TabConcrete)
+			if ok && tc.GetId() == key {
+				return tc, true
 			}
 		}
 		return nil, false
@@ -42,8 +43,9 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 
 	findNotDisabled := func(key string) (*TabConcrete, bool) {
 		for _, tab := range tcc.Fields {
-			if tab.IsDisabled() == false {
-				return tab.(*TabConcrete), true
+			tc, ok := tab.(*TabConcrete)
+			if ok && tc.IsDisabled() == false {
+				return tc, true
 			}
 		}
 		return nil, false

@@ -8,19 +8,19 @@ var Widgets = `
 // Span sets a per-breakpoint number of grid columns this widget occupies within
 // the page's widget grid (set via the page's HeaderColumns/FooterColumns). Keys
 // are breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl").
-func (rw *{{.Name}}Resolvable[Context]) Span(span map[string]int) *{{.Name}}Resolvable[Context] {
+func (rw *{{.Name}}Resolvable{{.Option1}}) Span(span map[string]int) *{{.Name}}Resolvable{{.Option1}} {
 	tools.SetFieldValue(&rw.ColumnSpanMap, span)
 	return rw
 }
 
 // SpanFixed is shorthand for the same span at every breakpoint.
-func (rw *{{.Name}}Resolvable[Context]) SpanFixed(span int) *{{.Name}}Resolvable[Context] {
+func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFixed(span int) *{{.Name}}Resolvable{{.Option1}} {
 	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
 	return rw
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *{{.Name}}Resolvable[Context]) SpanFull() *{{.Name}}Resolvable[Context] {
+func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFull() *{{.Name}}Resolvable{{.Option1}} {
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

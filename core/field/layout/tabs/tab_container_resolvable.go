@@ -1,6 +1,8 @@
 package tabs
 
 import (
+	"fmt"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -59,8 +61,20 @@ func (tcr *TabContainerResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-// Schema defines the fields that will be rendered in this layout.
+// Schema defines the fields that will be rendered in this layout. A tab
+// container only accepts Tab elements (created with Tab(...)) as direct
+// children — anything else panics at boot with a clear message rather than
+// failing with a cryptic interface-conversion panic on first render.
 func (rg *TabContainerResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *TabContainerResolvable[T] {
+	for _, f := range fields {
+		if _, ok := f.(*TabResolvable[T]); !ok {
+			panic(fmt.Sprintf(
+				"TabContainer %q: schema only accepts Tab elements (Tab(...)); got %T. "+
+					"Wrap your fields in a Tab before adding them to the tab container.",
+				rg.GetName(), f,
+			))
+		}
+	}
 	rg.SetSchemaArr(fields)
 	return rg
 }

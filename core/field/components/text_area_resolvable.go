@@ -326,34 +326,20 @@ func (ir *TextAreaResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TextAreaResolvable[T, Val]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *TextAreaResolvable[T, Val]) Required() *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
-func (r *TextAreaResolvable[T, Val]) RequiredWith(fields ...string) *TextAreaResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *TextAreaResolvable[T, Val]) Prohibits(other string) *TextAreaResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
-}
-
-func (ir *TextAreaResolvable[T, Val]) Same(other string) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
 }
 
 func (ir *TextAreaResolvable[T, Val]) NoImplicitRules() *TextAreaResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
-	return ir
-}
-
-func (ir *TextAreaResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
 	return ir
 }
 
@@ -372,17 +358,10 @@ func (ir *TextAreaResolvable[T, Val]) In(allowed ...string) *TextAreaResolvable[
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *TextAreaResolvable[T, Val]) LengthBetween(min, max int) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+// ExactLength validates that the field value is exactly the given length.
+func (ir *TextAreaResolvable[T, Val]) ExactLength(length int) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
-}
-
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *TextAreaResolvable[T, Val]) Required() *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
 }
 
 func (r *TextAreaResolvable[T, Val]) RequiredIf(field string, equals []string) *TextAreaResolvable[T, Val] {
@@ -390,9 +369,18 @@ func (r *TextAreaResolvable[T, Val]) RequiredIf(field string, equals []string) *
 	return r
 }
 
-func (r *TextAreaResolvable[T, Val]) Prohibits(other string) *TextAreaResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+func (r *TextAreaResolvable[T, Val]) RequiredWith(fields ...string) *TextAreaResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
+}
+
+func (ir *TextAreaResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TextAreaResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
 func (r *TextAreaResolvable[T, Val]) Prohibited() *TextAreaResolvable[T, Val] {
@@ -400,20 +388,22 @@ func (r *TextAreaResolvable[T, Val]) Prohibited() *TextAreaResolvable[T, Val] {
 	return r
 }
 
-// ExactLength validates that the field value is exactly the given length.
-func (ir *TextAreaResolvable[T, Val]) ExactLength(length int) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+func (ir *TextAreaResolvable[T, Val]) Same(other string) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) Alpha() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *TextAreaResolvable[T, Val]) LengthBetween(min, max int) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) AlphaNumeric() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
+// Rules //
+// Rules allows you to provide a list of validation rules to run on your field.
+func (r *TextAreaResolvable[T, Val]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
 }
 
 func (ir *TextAreaResolvable[T, Val]) AlphaDash() *TextAreaResolvable[T, Val] {
@@ -436,13 +426,18 @@ func (ir *TextAreaResolvable[T, Val]) Lowercase() *TextAreaResolvable[T, Val] {
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) StartsWith(prefixes ...string) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+func (ir *TextAreaResolvable[T, Val]) Email() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) IPAddress() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+func (ir *TextAreaResolvable[T, Val]) AlphaNumeric() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
 	return ir
 }
 
@@ -456,18 +451,23 @@ func (ir *TextAreaResolvable[T, Val]) Uppercase() *TextAreaResolvable[T, Val] {
 	return ir
 }
 
+func (ir *TextAreaResolvable[T, Val]) StartsWith(prefixes ...string) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+	return ir
+}
+
 func (ir *TextAreaResolvable[T, Val]) DoesntStartWith(prefixes ...string) *TextAreaResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) Email() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Email())
+func (ir *TextAreaResolvable[T, Val]) IPAddress() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 
-func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+func (ir *TextAreaResolvable[T, Val]) Alpha() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 

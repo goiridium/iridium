@@ -249,9 +249,19 @@ func (cpp *PanelFormPage[T]) NavigationOrder(value int) *PanelFormPage[T] {
 	return cpp
 }
 
-// NavigationHidden will hide the following page from your navigation bar
+// NavigationHidden will hide the following page from your navigation bar (the
+// sidebar). It remains reachable and still appears in the sub-page tab strip;
+// use NavigationTabHidden to hide it from the tabs instead.
 func (cpp *PanelFormPage[T]) NavigationHidden() *PanelFormPage[T] {
 	cpp.PanelPageResolvable.NavVisible = false
+	return cpp
+}
+
+// NavigationTabHidden hides this page from the sub-page tab strip while leaving
+// it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
+// want reachable from the side nav but not shown as a tab on its siblings.
+func (cpp *PanelFormPage[T]) NavigationTabHidden() *PanelFormPage[T] {
+	cpp.PanelPageResolvable.TabVisible = false
 	return cpp
 }
 

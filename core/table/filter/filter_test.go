@@ -90,7 +90,7 @@ func TestTabFilter(t *testing.T) {
 			{Key: "archived", Value: "Archived"},
 		})
 		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
-			Tabs(tabs).
+			TabsOrderedMap(tabs).
 			DefaultTab("active").
 			AboveTable()
 
@@ -117,7 +117,7 @@ func TestTabFilter(t *testing.T) {
 			{Key: "active", Value: "Active"},
 		})
 		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
-			Tabs(tabs).
+			TabsOrderedMap(tabs).
 			DefaultTab("does-not-exist")
 		if got := tf.GetDefaultTabKey(); got != "" {
 			t.Errorf("expected empty default key for missing tab, got %q", got)
@@ -180,7 +180,7 @@ func TestTabFilter(t *testing.T) {
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 		})
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").Tabs(tabs)
+		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").TabsOrderedMap(tabs)
 		tf.HiddenBool = true
 		if tf.Component() == nil {
 			t.Fatal("Component() returned nil for hidden filter")

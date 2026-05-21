@@ -115,11 +115,13 @@ func main() {
 		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
 		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 
-		// Widgets
-		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets},
-		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets},
-		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets},
-		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets},
+		// Widgets. Option1 is the receiver's generic type-parameter clause: the
+		// generic widgets take one type param (any name works), Stats is
+		// non-generic so it must be empty.
+		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
+		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
+		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
+		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: ""},
 	}
 
 	for _, cfg := range configs {

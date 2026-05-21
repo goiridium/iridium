@@ -33,20 +33,19 @@ templ Label(field ViewFormField) {
     } else {
         <div class="ir-field-label-row">
             <label class="ir-field-label" for={ field.GetId() }>
-                if field.IsRequired() {
-                    <span class="ir-field-label-inner">
-                        { field.GetLabel() }
-                        if field.GetTooltip() != "" {
-                            @Tooltip(field.GetTooltip())
-                        }
-                        @RequiredIcon()
-                    </span>
-                } else {
+                // Always wrap in ir-field-label-inner so required and non-required
+                // labels share identical box/height — otherwise the required
+                // variant's inline-flex wrapper makes the label row slightly taller
+                // and nudges following fields down.
+                <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
                         @Tooltip(field.GetTooltip())
                     }
-                }
+                    if field.IsRequired() {
+                        @RequiredIcon()
+                    }
+                </span>
             </label>
             if field.GetDescription() != "" {
                 @LabelDescription(field.GetDescription())

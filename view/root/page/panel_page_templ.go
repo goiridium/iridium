@@ -66,7 +66,7 @@ func (p *PanelPage) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(p.PageTabsArr) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"tabs panel-page-tabs\"><nav role=\"tablist\" aria-orientation=\"horizontal\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"tabs panel-page-tabs\"><nav role=\"tablist\" aria-orientation=\"horizontal\" class=\"panel-page-tablist\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
