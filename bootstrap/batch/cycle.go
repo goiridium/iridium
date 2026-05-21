@@ -23,8 +23,8 @@ func PrecomputeModelCycleSafety[T core.Model]() {
 	t := reflect.TypeFor[T]()
 	if path, ok := typeMayCycle(t, map[reflect.Type]bool{}, t.Name()); ok {
 		panic(fmt.Sprintf(
-			"form: model %s has a self-referential shape at %s — serializing it to form values "+
-				"would recurse forever. Break the cycle by tagging the back-reference with "+
+			"Model %s has a self-referential shape at %s. Serializing it to form values "+
+				"would recurse forever and cause an unrecoverable OOM. Break the cycle by tagging the back-reference with "+
 				"`form:\"-\"` (and likely `json:\"-\"`), or resolve the parent on demand instead of "+
 				"storing a pointer to it.",
 			t.Name(), path,
