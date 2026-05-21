@@ -105,8 +105,8 @@ func TestStatResolvable_Chaining(t *testing.T) {
 
 func TestStatsWidgetResolvable_Stats(t *testing.T) {
 	w := NewStatsWidgetResolvable("/stats").Stats(
-		*NewStatResolvable("a").Title("Alpha"),
-		*NewStatResolvable("b").Title("Beta"),
+		NewStatResolvable("a").Title("Alpha"),
+		NewStatResolvable("b").Title("Beta"),
 	)
 
 	if len(w.StatsArr) != 2 {

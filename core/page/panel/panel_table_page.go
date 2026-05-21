@@ -271,6 +271,3 @@ func (p *PanelTablePage[T]) SkipPanel() *PanelTablePage[T] { p.SkipPanelBool = t
 func (p *PanelTablePage[T]) SkipAuth() *PanelTablePage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS

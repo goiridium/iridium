@@ -283,13 +283,22 @@ func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
+func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
 func (r *SwitchResolvable[T, Val]) RequiredIf(field string, equals []string) *SwitchResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
 	return r
 }
 
-func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
@@ -308,19 +317,18 @@ func (ir *SwitchResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCall
 	return ir
 }
 
-func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+func (r *SwitchResolvable[T, Val]) RequiredWith(fields ...string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
-func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
+func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -338,28 +346,8 @@ func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
 	return r
 }
 
-func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *SwitchResolvable[T, Val]) MaxLength(length int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SwitchResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
@@ -369,9 +357,21 @@ func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, V
 	return ir
 }
 
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *SwitchResolvable[T, Val]) MaxLength(length int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
 // ExactLength validates that the field value is exactly the given length.
 func (ir *SwitchResolvable[T, Val]) ExactLength(length int) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
+}
+
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
 }
 

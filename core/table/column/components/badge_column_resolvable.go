@@ -185,6 +185,3 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn
 }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS

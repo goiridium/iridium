@@ -322,6 +322,3 @@ func (p *PanelFormPage[T]) SkipPanel() *PanelFormPage[T] { p.SkipPanelBool = tru
 func (p *PanelFormPage[T]) SkipAuth() *PanelFormPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS

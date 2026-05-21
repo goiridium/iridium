@@ -214,6 +214,3 @@ func (swc *TimeFilterConcrete[T, Query]) InFilterModal() *TimeFilterConcrete[T, 
 }
 
 // END GENERATED METHODS
-
-// END GENERATED METHODS
-// END GENERATED METHODS

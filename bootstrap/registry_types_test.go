@@ -30,7 +30,7 @@ func (u User) GetId() uint {
 	return u.Id
 }
 
-func (u User) GetEmail() string {
+func (u User) GetIdentifier() string {
 	return u.Email
 }
 
