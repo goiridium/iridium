@@ -69,6 +69,15 @@ func RegisterTableResolvers[T core.Model]() {
 				return &TableInstance[T]{}, nil
 			}
 
+			// Re-parse the request scoped to THIS table's FE id. On the initial
+			// page load the browser URL carries each table's filters/search/sort
+			// under a per-table namespace ("{feId}_search", "{feId}_filter[..]"),
+			// so the un-namespaced ctx.TableRequest built by the context factory
+			// misses them. NewTableRequestForTable reads the namespaced keys (and
+			// falls back to un-namespaced for the data route), so the first render
+			// applies the same state the client hydrates from the URL.
+			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, v.TableDefinition.FEIdable.GetFEId())
+
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
 			for _, filter := range concreteTable.FiltersMap.Values() {
 				driverFilters = append(driverFilters, filter.GetDriverFilter())
