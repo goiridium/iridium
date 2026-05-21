@@ -2040,6 +2040,21 @@
     gap: 0.5rem;
   }
 
+  /* A nested group inside a flyout has its own cascading sub-flyout, so show a
+     right-pointing chevron on it (the global mini rule hides chevrons; re-enable
+     it here and rotate it to point into the cascade). */
+  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-collapsible] > summary[data-has-chevron]::after {
+    display: inline-block;
+    transform: rotate(-90deg);
+  }
+
+  /* Nested groups inside a flyout must NOT expand their inline sublist (the
+     cascading sub-flyout handles depth); keep it hidden even though the parent
+     flyout re-shows other content. */
+  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-sublist] {
+    display: none;
+  }
+
   [data-flyout-list] {
     @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)];
   }

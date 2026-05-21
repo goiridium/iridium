@@ -1,6 +1,8 @@
 package navigation
 
 import (
+	"sort"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 
@@ -8,26 +10,32 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
+// NavLinkGroup is a node in the sidebar navigation tree. It is recursive: each
+// SubGroup is itself a NavLinkGroup, so the sidebar can render arbitrarily deep
+// nesting (a page → sub-pages → sub-sub-pages …). A group with no SubGroups
+// renders as a plain leaf link; a group with SubGroups renders as a collapsible
+// (full mode) or a cascading flyout (mini mode).
 type NavLinkGroup struct {
-	Group    string
-	Order    int
-	Link     *NavLink
-	SubLinks []*NavLink
+	Group     string
+	Order     int
+	Link      *NavLink
+	SubGroups []*NavLinkGroup
 }
 
 func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
-	subLinks := make([]*NavLink, 0)
-	for _, navEle := range navEle.GetSubPages() {
-		if navEle != nil && navEle.IsVisible() {
-			subLinks = append(subLinks, NewNavLink(prefix, navEle))
+	subGroups := make([]*NavLinkGroup, 0)
+	for _, sub := range navEle.GetSubPages() {
+		if sub != nil && sub.IsVisible() {
+			// Recurse: a sub-page is itself a group that may have its own sub-pages.
+			subGroups = append(subGroups, NewNavLinkGroup(prefix, sub))
 		}
 	}
 
 	return &NavLinkGroup{
-		Group:    navEle.GetNavGroup(),
-		Order:    navEle.GetNavOrder(),
-		Link:     NewNavLink(prefix, navEle),
-		SubLinks: subLinks,
+		Group:     navEle.GetNavGroup(),
+		Order:     navEle.GetNavOrder(),
+		Link:      NewNavLink(prefix, navEle),
+		SubGroups: subGroups,
 	}
 }
 
@@ -36,13 +44,28 @@ func (nlc *NavLinkGroup) Component() templ.Component {
 }
 
 func (ml *NavLinkGroup) HasSubLinks() bool {
-	return len(ml.SubLinks) > 0
+	return len(ml.SubGroups) > 0
 }
 
-func (ml *NavLinkGroup) HasOneVisibleSubLink() bool {
-	invisible := false
-	for _, x := range ml.SubLinks {
-		invisible = invisible || x.Visible
+// SubUrls returns the URLs of every descendant link at any depth. Used to mark
+// an ancestor as the "active" branch when one of its descendants is the current
+// page.
+func (ml *NavLinkGroup) SubUrls() []string {
+	out := make([]string, 0, len(ml.SubGroups))
+	for _, sub := range ml.SubGroups {
+		out = append(out, sub.Link.URL)
+		out = append(out, sub.SubUrls()...)
 	}
-	return invisible
+	return out
+}
+
+// Sort orders this group's direct children by Order and recurses so the whole
+// subtree is ordered.
+func (ml *NavLinkGroup) Sort() {
+	sort.Slice(ml.SubGroups, func(a, b int) bool {
+		return ml.SubGroups[a].Order < ml.SubGroups[b].Order
+	})
+	for _, sub := range ml.SubGroups {
+		sub.Sort()
+	}
 }

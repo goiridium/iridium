@@ -69,13 +69,9 @@ func (nb *NavBar) Sort() {
 		},
 	)
 
-	// Sort sublinks inside each group
+	// Recursively sort each group's descendants by Order.
 	for i := range nb.Links {
-		sort.Slice(
-			nb.Links[i].SubLinks, func(a, b int) bool {
-				return nb.Links[i].SubLinks[a].Order < nb.Links[i].SubLinks[b].Order
-			},
-		)
+		nb.Links[i].Sort()
 	}
 }
 
