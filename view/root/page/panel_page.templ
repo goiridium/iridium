@@ -23,7 +23,9 @@ templ (p *PanelPage) Component() {
 						<a
 							role="tab"
 							class="panel-page-tab"
+							hx-get={ tab.URL }
 							hx-boost="true"
+							hx-push-url="true"
 							hx-target="#content"
 							hx-swap="innerHTML"
 							href={ templ.URL(tab.URL) }

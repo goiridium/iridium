@@ -23,7 +23,6 @@ export default () => ({
     },
 
     handleClick() {
-        console.log("HELL!")
         Alpine.store('nav').setPath(this.url);
         if (Alpine.store('pageDim').isMobile()) {
             window.dispatchEvent(new CustomEvent('iridium:nav-link-click'));
