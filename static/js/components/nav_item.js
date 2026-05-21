@@ -19,8 +19,6 @@ export default () => ({
     get activeChildAttr() {
         const nav = Alpine.store('nav');
         const cur = nav.normalize(nav.path || location.pathname);
-        console.log("nav", nav)
-        console.log("cur", cur)
         return this.subUrls.map(u => nav.normalize(u)).includes(cur) ? 'true' : null;
     },
 
@@ -34,6 +32,42 @@ export default () => ({
     // Event handlers (CSP-safe: no arguments from template)
     openFlyout() {
         Alpine.store('nav').openFlyoutFor(this.flyoutName);
+        // The flyout is position:fixed so it escapes the sidebar's scroll
+        // container; compute its coordinates from the trigger's rect.
+        this.$nextTick(() => this.positionFlyout());
+    },
+
+    // positionFlyout places the fixed flyout next to its trigger item, on the
+    // opposite side of the sidebar, clamped to stay within the viewport.
+    positionFlyout() {
+        const flyout = this.$el.querySelector('[data-flyout]');
+        if (!flyout) return;
+
+        const side = document.querySelector('[data-sidebar]')?.dataset.side;
+        // Top-mode flyouts are CSS-positioned (absolute, below the item); don't
+        // override them with fixed coordinates.
+        if (side === 'top') return;
+
+        const trigger = this.$el.getBoundingClientRect();
+        const gap = 4;
+
+        if (side === 'right') {
+            flyout.style.left = 'auto';
+            flyout.style.right = (window.innerWidth - trigger.left + gap) + 'px';
+        } else {
+            flyout.style.right = 'auto';
+            flyout.style.left = (trigger.right + gap) + 'px';
+        }
+
+        // Vertically align with the trigger, but clamp so a tall flyout never
+        // runs off the bottom (or top) of the viewport.
+        const margin = 8;
+        const height = flyout.offsetHeight;
+        let top = trigger.top;
+        if (top + height > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - height - margin);
+        }
+        flyout.style.top = top + 'px';
     },
 
     scheduleFlyoutClose() {
