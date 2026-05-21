@@ -10,17 +10,23 @@ import (
 // Form serialization (model -> url.Values) walks the model with reflection and
 // follows pointers without bound. A reference cycle (a field pointing back to an
 // ancestor) would make it recurse forever and crash the process at request time.
-//
-// We catch this at boot instead: when a model type is registered we analyse its
-// SHAPE and, if that shape can ever produce a cycle, panic immediately with the
-// offending field path. This trades a slightly stricter rule (any self-referential
-// type is rejected, even one whose values would terminate) for zero per-request
-// cost and a crash you see on startup rather than mysteriously in production.
 
 // PrecomputeModelCycleSafety panics at boot if T's shape can produce a reference
 // cycle. Wired into RegisterUserType so every model is validated once on startup.
 func PrecomputeModelCycleSafety[T core.Model]() {
 	t := reflect.TypeFor[T]()
+
+	// Only struct-shaped models can produce a serialization cycle. Skip anything
+	// that isn't a struct (or pointer to one): scalars have no fields to recurse
+	// through, and a bare interface like `any` — used as a generic sentinel in
+	// places — would otherwise be conservatively (and wrongly) flagged as a cycle.
+	for t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t == nil || t.Kind() != reflect.Struct {
+		return
+	}
+
 	if path, ok := typeMayCycle(t, map[reflect.Type]bool{}, t.Name()); ok {
 		panic(fmt.Sprintf(
 			"Model %s has a self-referential shape at %s. Serializing it to form values "+
