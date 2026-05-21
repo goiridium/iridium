@@ -78,58 +78,52 @@ func NavLinkGroup(menu *coreNav.NavLinkGroup) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if menu.HasSubLinks() {
-			if menu.HasOneVisibleSubLink() {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<li data-sidebar-item data-has-submenu @mouseenter=\"openFlyout\" @mouseleave=\"scheduleFlyoutClose\"><details data-sidebar-collapsible><summary data-sidebar-link data-has-chevron class=\"flex items-center\" :data-has-active-child=\"activeChildAttr\" :aria-current=\"currentPage\"><div class=\"flex items-center gap-2\" @click=\"handleClick\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<li data-sidebar-item data-has-submenu @mouseenter=\"openFlyout\" @mouseleave=\"scheduleFlyoutClose\"><details data-sidebar-collapsible><summary data-sidebar-link data-has-chevron class=\"flex items-center\" :data-has-active-child=\"activeChildAttr\" :aria-current=\"currentPage\"><div class=\"flex items-center gap-2\" @click=\"handleClick\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if menu.Link.Icon != nil {
+				templ_7745c5c3_Err = menu.Link.Icon.Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if menu.Link.Icon != nil {
-					templ_7745c5c3_Err = menu.Link.Icon.Component().Render(ctx, templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<span data-sidebar-label>")
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<span data-sidebar-label>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(menu.Link.Name)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 34, Col: 65}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></div></summary><ul data-sidebar-sublist>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for _, sub := range menu.SubGroups {
+				templ_7745c5c3_Err = sub.Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var5 string
-				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(menu.Link.Name)
-				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 35, Col: 69}
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</span></div></summary><ul data-sidebar-sublist>")
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</ul></details><div data-flyout :class=\"flyoutClass\" @mouseenter=\"openFlyout\" @mouseleave=\"scheduleFlyoutClose\"><ul data-flyout-list>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			for _, sub := range menu.SubGroups {
+				templ_7745c5c3_Err = sub.Component().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				for _, link := range menu.SubLinks {
-					if link.Visible {
-						templ_7745c5c3_Err = link.Component().Render(ctx, templ_7745c5c3_Buffer)
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</ul></details><div data-flyout :class=\"flyoutClass\" @mouseenter=\"clearFlyoutClose\" @mouseleave=\"closeFlyout\"><ul data-flyout-list>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				for _, link := range menu.SubLinks {
-					if link.Visible {
-						templ_7745c5c3_Err = link.Component().Render(ctx, templ_7745c5c3_Buffer)
-						if templ_7745c5c3_Err != nil {
-							return templ_7745c5c3_Err
-						}
-					}
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</ul></div></li>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</ul></div></li>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
 			}
 		} else {
 			if menu.Link.Visible {
@@ -176,7 +170,7 @@ func NavLink(config *coreNav.NavLink) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(url)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 75, Col: 68}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 73, Col: 68}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -189,7 +183,7 @@ func NavLink(config *coreNav.NavLink) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(url)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 79, Col: 24}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 77, Col: 24}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
@@ -212,7 +206,7 @@ func NavLink(config *coreNav.NavLink) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(config.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 90, Col: 50}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `iridium-core/view/core/navigation/nav_link.templ`, Line: 88, Col: 50}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
@@ -227,11 +221,7 @@ func NavLink(config *coreNav.NavLink) templ.Component {
 }
 
 func subUrlList(menu *coreNav.NavLinkGroup) string {
-	out := make([]string, len(menu.SubLinks))
-	for i := range menu.SubLinks {
-		out[i] = menu.SubLinks[i].URL
-	}
-	js, err := templ.JSONString(out)
+	js, err := templ.JSONString(menu.SubUrls())
 	if err != nil {
 		return ""
 	}

@@ -10,55 +10,53 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
     }}
     <div x-data="global_nav_item" data-menu-url={url} data-sub-urls={subLinks} data-flyout-name={urlName}>
     if menu.HasSubLinks() {
-        if menu.HasOneVisibleSubLink() {
-            <li
-                data-sidebar-item
-                data-has-submenu
+        <li
+            data-sidebar-item
+            data-has-submenu
+            @mouseenter="openFlyout"
+            @mouseleave="scheduleFlyoutClose"
+        >
+            <details data-sidebar-collapsible>
+                <summary
+                    data-sidebar-link
+                    data-has-chevron
+                    class="flex items-center"
+                    :data-has-active-child="activeChildAttr"
+                    :aria-current="currentPage"
+                >
+                    <div
+                        class="flex items-center gap-2"
+                        @click="handleClick"
+                    >
+                        if menu.Link.Icon != nil {
+                            @menu.Link.Icon.Component()
+                        }
+                        <span data-sidebar-label>{ menu.Link.Name }</span>
+                    </div>
+                </summary>
+                // Full mode: nested collapsible accordion. Each sub-group renders
+                // recursively, so depth is unbounded.
+                <ul data-sidebar-sublist>
+                    for _, sub := range menu.SubGroups {
+                        @sub.Component()
+                    }
+                </ul>
+            </details>
+            // Mini mode: cascading flyout. Sub-groups render recursively here too;
+            // a sub-group that itself has children opens its own flyout on hover.
+            <div
+                data-flyout
+                :class="flyoutClass"
                 @mouseenter="openFlyout"
                 @mouseleave="scheduleFlyoutClose"
             >
-                <details data-sidebar-collapsible>
-                    <summary
-                        data-sidebar-link
-                        data-has-chevron
-                        class="flex items-center"
-                        :data-has-active-child="activeChildAttr"
-                        :aria-current="currentPage"
-                    >
-                        <div
-                            class="flex items-center gap-2"
-                            @click="handleClick"
-                        >
-                            if menu.Link.Icon != nil {
-                                @menu.Link.Icon.Component()
-                            }
-                            <span data-sidebar-label>{ menu.Link.Name }</span>
-                        </div>
-                    </summary>
-                    <ul data-sidebar-sublist>
-                        for _, link := range menu.SubLinks {
-                            if link.Visible {
-                                @link.Component()
-                            }
-                        }
-                    </ul>
-                </details>
-                <div
-                    data-flyout
-                    :class="flyoutClass"
-                    @mouseenter="clearFlyoutClose"
-                    @mouseleave="closeFlyout"
-                >
-                    <ul data-flyout-list>
-                        for _, link := range menu.SubLinks {
-                            if link.Visible {
-                                @link.Component()
-                            }
-                        }
-                    </ul>
-                </div>
-            </li>
-        }
+                <ul data-flyout-list>
+                    for _, sub := range menu.SubGroups {
+                        @sub.Component()
+                    }
+                </ul>
+            </div>
+        </li>
     } else {
         if menu.Link.Visible {
             @menu.Link.Component()
@@ -93,11 +91,7 @@ templ NavLink(config *coreNav.NavLink) {
 }
 
 func subUrlList(menu *coreNav.NavLinkGroup) string {
-    out := make([]string, len(menu.SubLinks))
-    for i := range menu.SubLinks {
-       out[i] = menu.SubLinks[i].URL
-    }
-    js, err := templ.JSONString(out)
+    js, err := templ.JSONString(menu.SubUrls())
     if err != nil {
         return ""
     }

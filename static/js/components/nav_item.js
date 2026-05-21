@@ -22,16 +22,17 @@ export default () => ({
         return this.subUrls.map(u => nav.normalize(u)).includes(cur) ? 'true' : null;
     },
 
-    // Computed: flyout visibility classes (replaces inline object literal)
+    // Computed: flyout visibility classes (replaces inline object literal).
+    // Keyed by the group's URL so the whole open cascade stays visible.
     get flyoutClass() {
-        return Alpine.store('nav').isFlyoutOpen(this.flyoutName)
+        return Alpine.store('nav').isFlyoutOpen(this.parentUrl)
             ? 'opacity-100 visible pointer-events-auto'
             : '';
     },
 
     // Event handlers (CSP-safe: no arguments from template)
     openFlyout() {
-        Alpine.store('nav').openFlyoutFor(this.flyoutName);
+        Alpine.store('nav').openFlyoutFor(this.parentUrl);
         // The flyout is position:fixed so it escapes the sidebar's scroll
         // container; compute its coordinates from the trigger's rect.
         this.$nextTick(() => this.positionFlyout());

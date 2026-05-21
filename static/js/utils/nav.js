@@ -2,7 +2,11 @@
 export function registerNavStore(Alpine) {
     Alpine.store('nav', {
         path: location.pathname,
-        openFlyout: null,
+        // activeFlyoutPath is the URL of the deepest currently-hovered flyout
+        // group. Because sub-page URLs are hierarchical (/a, /a/b, /a/b/c), a
+        // flyout is "open" when its URL is an ancestor-or-self of this path —
+        // which keeps the whole cascade (root → … → hovered) open at once.
+        activeFlyoutPath: '',
         _closeTimer: null,
 
         init() {
@@ -14,13 +18,13 @@ export function registerNavStore(Alpine) {
             this.path = url;
         },
 
-        openFlyoutFor(label) {
+        openFlyoutFor(flyoutPath) {
             clearTimeout(this._closeTimer);
-            this.openFlyout = label;
+            this.activeFlyoutPath = flyoutPath || '';
         },
 
         scheduleFlyoutClose() {
-            this._closeTimer = setTimeout(() => { this.openFlyout = null; }, 200);
+            this._closeTimer = setTimeout(() => { this.activeFlyoutPath = ''; }, 200);
         },
 
         clearFlyoutClose() {
@@ -28,11 +32,14 @@ export function registerNavStore(Alpine) {
         },
 
         closeFlyout() {
-            this.openFlyout = null;
+            this.activeFlyoutPath = '';
         },
 
-        isFlyoutOpen(label) {
-            return this.openFlyout === label;
+        isFlyoutOpen(flyoutPath) {
+            if (!flyoutPath) return false;
+            const active = this.normalize(this.activeFlyoutPath);
+            const self = this.normalize(flyoutPath);
+            return active === self || active.startsWith(self + '/');
         },
 
         normalize(s) {
