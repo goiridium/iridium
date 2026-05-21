@@ -31,11 +31,13 @@ func assertModelHasID[M core.Model]() {
 		return
 	}
 	if _, ok := t.FieldByName("ID"); !ok {
-		panic(fmt.Sprintf(
-			"table model %q has no exported ID field: tables require an ID (e.g. embed gorm.Model "+
-				"or add an `ID` field) so rows can be referenced for row selection, bulk actions, and row links.",
-			t.Name(),
-		))
+		if _, ok := t.FieldByName("Id"); !ok {
+			panic(fmt.Sprintf(
+				"table model %q has no exported ID field: tables require an ID (e.g. embed gorm.Model "+
+					"or add an `ID` / `Id` field) so rows can be referenced for row selection, bulk actions, and row links.",
+				t.Name(),
+			))
+		}
 	}
 }
 
