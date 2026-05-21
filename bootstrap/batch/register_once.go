@@ -49,6 +49,9 @@ func doOnceForType[T core.Model](fn func()) {
 func RegisterUserType[T core.Model]() {
 	doOnceForType[T](
 		func() {
+			// Classify the model's shape once so form serialization can skip the
+			// per-request reference-cycle check for acyclic models (the common case).
+			PrecomputeModelCycleSafety[T]()
 			// Fields
 			components.RegisterSelectResolvers[T]()
 			components.RegisterInput[T]()
@@ -80,6 +83,7 @@ func RegisterUserType[T core.Model]() {
 			field.RegisterBaseFormField[T]()
 			field.RegisterBaseFieldResolver[T]()
 			form.RegisterFormResolver[T]()
+
 			// action.RegisterActionResolvers[T]()
 
 			// Layouts
