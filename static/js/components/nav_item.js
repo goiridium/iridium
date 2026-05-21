@@ -2,12 +2,28 @@ export default () => ({
     parentUrl: '',
     subUrls: [],
     flyoutName: '',
+    expanded: false,
 
     init() {
         // Read all config from data attributes on the x-data element (CSP-safe)
         this.parentUrl = this.$el.dataset.menuUrl || '';
         this.subUrls = JSON.parse(this.$el.dataset.subUrls || '[]');
         this.flyoutName = this.$el.dataset.flyoutName || '';
+        // Auto-expand the branch that contains the current page on first render.
+        this.expanded = this.isActiveBranch();
+    },
+
+    // isActiveBranch reports whether this group is, or contains, the current page.
+    isActiveBranch() {
+        const nav = Alpine.store('nav');
+        const cur = nav.normalize(nav.path || location.pathname);
+        if (nav.normalize(this.parentUrl) === cur) return true;
+        return this.subUrls.map(u => nav.normalize(u)).includes(cur);
+    },
+
+    // toggle expands/collapses the sub-pages without navigating (chevron click).
+    toggle() {
+        this.expanded = !this.expanded;
     },
 
     // Computed: is the parent link the current page?
@@ -84,11 +100,9 @@ export default () => ({
     },
 
     handleClick() {
-        // Only update the nav path for direct links, not collapsible group headers.
-        // Group headers have sub-URLs and expand/collapse without navigating.
-        if (this.subUrls.length === 0) {
-            Alpine.store('nav').setPath(this.parentUrl);
-        }
+        // The label always navigates to the parent page now (the chevron handles
+        // expand/collapse separately), so always record the path.
+        Alpine.store('nav').setPath(this.parentUrl);
         if (Alpine.store('pageDim').isMobile()) {
             window.dispatchEvent(new CustomEvent('iridium:nav-link-click'));
         }
