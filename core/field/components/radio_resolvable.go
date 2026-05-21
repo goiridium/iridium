@@ -318,8 +318,28 @@ func (ir *RadioResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *RadioResolvable[T, Val]) LengthBetween(min, max int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.CustomArr[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
@@ -338,19 +358,18 @@ func (ir *RadioResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallb
 	return ir
 }
 
-func (r *RadioResolvable[T, Val]) Prohibited() *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+func (r *RadioResolvable[T, Val]) RequiredWith(fields ...string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
 	return r
 }
 
-func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
+func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *RadioResolvable[T, Val]) LengthBetween(min, max int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -368,28 +387,8 @@ func (r *RadioResolvable[T, Val]) Required() *RadioResolvable[T, Val] {
 	return r
 }
 
-func (r *RadioResolvable[T, Val]) Prohibits(other string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *RadioResolvable[T, Val]) NoImplicitRules() *RadioResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *RadioResolvable[T, Val]) MaxLength(length int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RadioResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+func (ir *RadioResolvable[T, Val]) Same(other string) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
@@ -399,15 +398,31 @@ func (ir *RadioResolvable[T, Val]) In(allowed ...string) *RadioResolvable[T, Val
 	return ir
 }
 
+// MaxLength validates that the field value does not exceed the given length.
+func (ir *RadioResolvable[T, Val]) MaxLength(length int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
 // ExactLength validates that the field value is exactly the given length.
 func (ir *RadioResolvable[T, Val]) ExactLength(length int) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
 
-func (r *RadioResolvable[T, Val]) RequiredIf(field string, equals []string) *RadioResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
+func (ir *RadioResolvable[T, Val]) ArrayMinCount(min int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) ArrayMaxCount(max int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
+	return ir
+}
+
+func (ir *RadioResolvable[T, Val]) ArrayCountBetween(min, max int) *RadioResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
+	return ir
 }
 
 func (ir *RadioResolvable[T, Val]) ArrayContains(needle string) *RadioResolvable[T, Val] {
@@ -428,21 +443,6 @@ func (ir *RadioResolvable[T, Val]) ArrayDistinct() *RadioResolvable[T, Val] {
 // ArrayCount validates that the array has exactly the given number of elements.
 func (ir *RadioResolvable[T, Val]) ArrayCount(count int) *RadioResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCount(count))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) ArrayMinCount(min int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCount(min))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) ArrayMaxCount(max int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCount(max))
-	return ir
-}
-
-func (ir *RadioResolvable[T, Val]) ArrayCountBetween(min, max int) *RadioResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
 
