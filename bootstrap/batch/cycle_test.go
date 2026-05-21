@@ -78,3 +78,18 @@ func TestPrecomputeModelCycleSafety_OkForAcyclic(t *testing.T) {
 	PrecomputeModelCycleSafety[ctFlat]()
 	PrecomputeModelCycleSafety[ctChildTagged]()
 }
+
+// ctIface is an interface model type (satisfies core.Model). A bare interface
+// can't be analysed structurally, so the check must skip it rather than flag it.
+type ctIface interface {
+	GetId() uint
+}
+
+func TestPrecomputeModelCycleSafety_SkipsInterfaceType(t *testing.T) {
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("did not expect a panic for an interface model type: %v", r)
+		}
+	}()
+	PrecomputeModelCycleSafety[ctIface]()
+}
