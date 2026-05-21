@@ -30,7 +30,7 @@ type TableDefinition[T core.Model] struct {
 	ActionsArr           []actions.IActionResolvable[T]
 	GroupedAction        *action.RowGroupedActionsResolvable[T]
 	Sort                 []Sort
-	FiltersMap           *collections.OrderedMap[string, filter.ITableFilter[T]]
+	FiltersMap           *collections.OrderedMap[string, filter.ITableFilterResolvable[T]]
 	PaginationPerPageArr tools.Resolvable[*ctxDriver.Column, []uint]
 	PaginateBool         bool
 	PaginationStyleStr   tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
@@ -59,7 +59,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		HeaderActionsArr:        make([]actions.IActionResolvable[T], 0),
 		BulkActionsArr:          make([]actions.IActionResolvable[T], 0),
 		ActionsArr:              make([]actions.IActionResolvable[T], 0),
-		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
+		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
 		Sort:                    make([]Sort, 0),
 		BulkActionPositionStr:   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr: tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
@@ -218,11 +218,23 @@ func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
 }
 
 // Filters accepts a list of user defined table filters. Filters are displayed in the order they are provided in.
-func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilter[T]) *TableDefinition[T] {
+// Filters are resolvable: their label, options, visibility, defaults, etc. may be
+// static or per-request callbacks, resolved into concrete filters at list time.
+func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
 	}
 	return rt
+}
+
+// ResolveFilters resolves every registered filter resolvable into its concrete
+// form for the given request context, preserving registration order.
+func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections.OrderedMap[string, filter.ITableFilter[T]] {
+	out := collections.NewOrderedMap[string, filter.ITableFilter[T]]()
+	for _, pair := range rt.FiltersMap.Items() {
+		out.Set(pair.Key, pair.Value.Resolve(ctx))
+	}
+	return out
 }
 
 // ClickUrl specifies a URL to navigate to when a row is clicked.
@@ -323,7 +335,7 @@ func (rt *TableDefinition[T]) GetBulkActions() []actions.IActionResolvable[T] {
 	return rt.BulkActionsArr
 }
 
-func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilter[T] {
+func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilterResolvable[T] {
 	return rt.FiltersMap.Values()
 }
 

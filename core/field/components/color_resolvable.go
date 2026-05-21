@@ -274,37 +274,14 @@ func (ir *ColorResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 	return ir
 }
 
-func (r *ColorResolvable[T, Val]) RequiredIf(field string, equals []string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *ColorResolvable[T, Val]) Prohibited() *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-func (r *ColorResolvable[T, Val]) RequiredWith(fields ...string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
-	return r
-}
-
 func (r *ColorResolvable[T, Val]) Prohibits(other string) *ColorResolvable[T, Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+// TODO - update with typing conversions!
+func (ir *ColorResolvable[T, Val]) In(allowed ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
@@ -327,9 +304,32 @@ func (ir *ColorResolvable[T, Val]) Same(other string) *ColorResolvable[T, Val] {
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *ColorResolvable[T, Val]) In(allowed ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+func (r *ColorResolvable[T, Val]) Prohibited() *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+func (r *ColorResolvable[T, Val]) RequiredIf(field string, equals []string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *ColorResolvable[T, Val]) RequiredWith(fields ...string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
@@ -345,23 +345,13 @@ func (ir *ColorResolvable[T, Val]) LengthBetween(min, max int) *ColorResolvable[
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) Json() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
 func (ir *ColorResolvable[T, Val]) Alpha() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) AlphaNumeric() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Ascii() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
+func (ir *ColorResolvable[T, Val]) AlphaDash() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
 
@@ -375,28 +365,38 @@ func (ir *ColorResolvable[T, Val]) EndsWith(suffixes ...string) *ColorResolvable
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-
 func (ir *ColorResolvable[T, Val]) StartsWith(prefixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) AlphaDash() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) Json() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) AlphaNumeric() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) Ascii() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
 	return ir
 }
 
 func (ir *ColorResolvable[T, Val]) Uppercase() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
 	return ir
 }
 

@@ -15,28 +15,28 @@ var FilterAliasTemplate = `
 
 // TextFilter is a free-form text input - debounced, runs Query on every
 // change. 
-func TextFilter(name string) *filter.TextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTextFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TextFilter(name string) *filter.TextFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewTextFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTimeFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TimeFilter(name string) *filter.TimeFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewTimeFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
-// TabFilter is a row of mutually-exclusive tab buttons. 
+// TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTabFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TabFilter(name string) *filter.TabFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewTabFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewSwitchFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewSwitchFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewSelectFilterConcrete[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func SelectFilter(name string) *filter.SelectFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
+	return filter.NewSelectFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
 }
 `

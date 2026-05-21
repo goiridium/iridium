@@ -30,7 +30,7 @@ func RegisterTableResolvers[T core.Model]() {
 				ActionsArr:               rt.TableDefinition.ActionsArr,
 				GroupedActions:           rt.TableDefinition.GroupedAction,
 				SortArr:                  rt.TableDefinition.Sort,
-				FiltersMap:               rt.TableDefinition.FiltersMap,
+				FiltersMap:               rt.TableDefinition.ResolveFilters(ctx),
 				PaginationPerPageArr:     rt.TableDefinition.PaginationPerPageArr.Get(ctx),
 				PaginateBool:             rt.TableDefinition.PaginateBool,
 				PaginationStyleStr:       rt.TableDefinition.PaginationStyleStr.Get(ctx),
