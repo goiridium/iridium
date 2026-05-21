@@ -1850,6 +1850,11 @@
   [data-sidebar][data-sidebar-state="mini"] [data-has-chevron] > a {
     @apply justify-center gap-0;
   }
+  /* Collapsed rail is icon-only: no room for the chevron toggle. Tapping the
+     icon navigates to the page; hovering opens the cascading flyout. */
+  [data-sidebar][data-sidebar-state="mini"] [data-chevron-toggle] {
+    display: none;
+  }
 
   [data-sidebar][data-sidebar-state="mini"] [data-sidebar-sublist] {
     @apply hidden;
@@ -1966,17 +1971,25 @@
        COLLAPSIBLE SUBMENUS
        ==================== */
 
-  [data-sidebar-collapsible]:not([open]) > summary::after {
-    @apply -rotate-90;
+  /* The chevron is its own toggle button: clicking it expands/collapses the
+     sub-pages, while the label link beside it navigates to the parent page. */
+  [data-chevron-toggle] {
+    @apply inline-flex shrink-0 items-center justify-center size-6 ml-auto rounded
+        text-muted-foreground cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
   }
 
-  [data-sidebar-collapsible] > summary::after {
+  [data-chevron-toggle]::after {
     content: "";
-    @apply inline-block size-3.5 bg-primary ml-auto transition-transform ease-linear;
+    @apply inline-block size-3.5 bg-primary transition-transform ease-linear;
     mask-image: var(--chevron-down-icon);
     mask-size: 1rem;
     mask-repeat: no-repeat;
     mask-position: center;
+  }
+
+  /* Collapsed → chevron points right; expanded → points down. */
+  [data-sidebar-collapsible][data-expanded="false"] [data-chevron-toggle]::after {
+    @apply -rotate-90;
   }
 
   [data-sidebar-sublist] {
@@ -2040,11 +2053,13 @@
     gap: 0.5rem;
   }
 
-  /* A nested group inside a flyout has its own cascading sub-flyout, so show a
-     right-pointing chevron on it (the global mini rule hides chevrons; re-enable
-     it here and rotate it to point into the cascade). */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-collapsible] > summary[data-has-chevron]::after {
-    display: inline-block;
+  /* A nested group inside a flyout has its own cascading sub-flyout, so show its
+     chevron toggle as a right-pointing cascade indicator (the global mini rule
+     hides the chevron in the collapsed rail). */
+  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-chevron-toggle] {
+    display: inline-flex;
+  }
+  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-chevron-toggle]::after {
     transform: rotate(-90deg);
   }
 
