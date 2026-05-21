@@ -6,73 +6,110 @@ var TableFilters = `
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *{{.Name}}Concrete[T, Query]) Label(label string) *{{.Name}}Concrete[T, Query] {
-	swc.LabelStr = label
+func (swc *{{.Name}}Resolvable[T, Query]) Label(label string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.LabelStr, label)
+	return swc
+}
+
+// LabelFn is a callback alias for Label
+func (swc *{{.Name}}Resolvable[T, Query]) LabelFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *{{.Name}}Concrete[T, Query]) Inline() *{{.Name}}Concrete[T, Query] {
-	swc.InlineBool = true
+func (swc *{{.Name}}Resolvable[T, Query]) Inline() *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.InlineBool, true)
 	return swc
 }
 
-// Description specifics the filter component's description (if applicable)
-func (swc *{{.Name}}Concrete[T, Query]) Description(des string) *{{.Name}}Concrete[T, Query] {
-	swc.DescriptionStr = des
+// Description specifies the filter component's description (if applicable)
+func (swc *{{.Name}}Resolvable[T, Query]) Description(des string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DescriptionStr, des)
+	return swc
+}
+
+// DescriptionFn is a callback alias for Description
+func (swc *{{.Name}}Resolvable[T, Query]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *{{.Name}}Concrete[T, Query]) Tooltip(tip string) *{{.Name}}Concrete[T, Query] {
-	swc.TooltipStr = tip
+func (swc *{{.Name}}Resolvable[T, Query]) Tooltip(tip string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.TooltipStr, tip)
 	return swc
 }
 
+// TooltipFn is a callback alias for Tooltip
+func (swc *{{.Name}}Resolvable[T, Query]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.TooltipStr, fn)
+	return swc
+}
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *{{.Name}}Concrete[T, Query]) Disabled() *{{.Name}}Concrete[T, Query] {
-	swc.DisabledBool = true
+func (swc *{{.Name}}Resolvable[T, Query]) Disabled() *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DisabledBool, true)
+	return swc
+}
+
+// DisabledFn is a callback alias for Disabled
+func (swc *{{.Name}}Resolvable[T, Query]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DisabledBool, fn)
+	return swc
+}
+
+// Hidden hides the filter for this request.
+func (swc *{{.Name}}Resolvable[T, Query]) Hidden() *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.HiddenBool, true)
+	return swc
+}
+
+// HiddenFn is a callback alias for Hidden
+func (swc *{{.Name}}Resolvable[T, Query]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *{{.Name}}Concrete[T, Query]) Attributes(attrs map[string]any) *{{.Name}}Concrete[T, Query] {
-	swc.AttributesMap = attrs
+func (swc *{{.Name}}Resolvable[T, Query]) Attributes(attrs map[string]any) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *{{.Name}}Concrete[T, Query]) DefaultValue(value string) *{{.Name}}Concrete[T, Query] {
-	swc.DefaultValueArr = []string{value}
+func (swc *{{.Name}}Resolvable[T, Query]) DefaultValue(value string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
 	return swc
 }
 
-func (swc *{{.Name}}Concrete[T, Query]) DefaultArrValue(value []string) *{{.Name}}Concrete[T, Query] {
-	swc.DefaultValueArr = value
+// DefaultArrValue specifies the default values for this filter element
+func (swc *{{.Name}}Resolvable[T, Query]) DefaultArrValue(value []string) *{{.Name}}Resolvable[T, Query] {
+	tools.SetFieldValue(&swc.DefaultValueArr, value)
 	return swc
 }
 
-func (swc *{{.Name}}Concrete[T, Query]) Query(fn Query) *{{.Name}}Concrete[T, Query] {
+// Query sets the driver-specific filter query callback.
+func (swc *{{.Name}}Resolvable[T, Query]) Query(fn Query) *{{.Name}}Resolvable[T, Query] {
 	swc.QueryCallback = fn
 	swc.UsingCustomQueryCallbackBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *{{.Name}}Concrete[T, Query]) Pinned() *{{.Name}}Concrete[T, Query] {
+func (swc *{{.Name}}Resolvable[T, Query]) Pinned() *{{.Name}}Resolvable[T, Query] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *{{.Name}}Concrete[T, Query]) AboveTable() *{{.Name}}Concrete[T, Query] {
+func (swc *{{.Name}}Resolvable[T, Query]) AboveTable() *{{.Name}}Resolvable[T, Query] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *{{.Name}}Concrete[T, Query]) InFilterModal() *{{.Name}}Concrete[T, Query] {
+func (swc *{{.Name}}Resolvable[T, Query]) InFilterModal() *{{.Name}}Resolvable[T, Query] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

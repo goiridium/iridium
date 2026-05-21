@@ -103,12 +103,12 @@ func main() {
 		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T"},
 		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T"},
 
-		// Filters
-		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_concrete.go", TemplateType: TemplateTableFilters},
-		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_concrete.go", TemplateType: TemplateTableFilters},
-		// {Name: "TabFilter", FilePath: "core/table/filter/tab_filter_concrete.go", TemplateType: TemplateTableFilters},
-		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_concrete.go", TemplateType: TemplateTableFilters},
-		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_concrete.go", TemplateType: TemplateTableFilters},
+		// Filters: shared resolvable methods generated onto the *Resolvable types.
+		// (Tab is hand-written because it has no bfield block.)
+		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_fitler_resovable.go", TemplateType: TemplateTableFilters},
+		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
 
 		// Actions
 		// {Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
