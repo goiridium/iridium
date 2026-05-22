@@ -25,6 +25,7 @@ type ButtonConcrete struct {
 	RequiresConfirmationBool bool
 	ConfirmationMessageStr   string
 	ConfirmationTitleStr     string
+	IsHTMLLinkBool           bool
 	AttributesMap            templ.Attributes
 }
 
@@ -63,6 +64,8 @@ func (b *ButtonConcrete) IsDisabled() bool {
 func (b *ButtonConcrete) IsHidden() bool {
 	return b.HiddenBool
 }
+
+func (b *ButtonConcrete) IsHTMLLink() bool { return b.IsHTMLLinkBool }
 
 func (b *ButtonConcrete) IsShortcutHidden() bool {
 	return b.HideShortCutBool

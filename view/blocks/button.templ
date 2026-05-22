@@ -16,6 +16,7 @@ type IViewButton interface{
     IsHidden() bool
     GetShortcut() *shortcuts.Shortcut
     IsShortcutHidden() bool
+    IsHTMLLink() bool
     Component() templ.Component
 }
 
@@ -31,18 +32,39 @@ func NewButton(b IViewButton) *Button {
 
 templ (b *Button) Component() {
     if b.IsHidden() {
-        {{return}}
+        {{ return }}
     }
-	<button class={ b.GetCSSStyle() } name={ b.GetName() } disabled?={b.IsDisabled()} { b.GetAttributes()... }>
-		if b.GetIcon() != nil {
-			@b.GetIcon().Component()
-		}
-		if b.GetLabel() != "" {
-			{ b.GetLabel() }
-		}
-	</button>
-}
 
+    if b.IsHTMLLink() {
+        <a
+            class={ b.GetCSSStyle() }
+            { b.GetAttributes()... }
+        >
+            if b.GetIcon() != nil {
+                @b.GetIcon().Component()
+            }
+
+            if b.GetLabel() != "" {
+                { b.GetLabel() }
+            }
+        </a>
+    } else {
+        <button
+            class={ b.GetCSSStyle() }
+            name={ b.GetName() }
+            disabled?={ b.IsDisabled() }
+            { b.GetAttributes()... }
+        >
+            if b.GetIcon() != nil {
+                @b.GetIcon().Component()
+            }
+
+            if b.GetLabel() != "" {
+                { b.GetLabel() }
+            }
+        </button>
+    }
+}
 
 func (b *Button) GetCSSStyle() string {
 	sb := strings.Builder{}

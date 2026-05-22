@@ -49,6 +49,7 @@ func resolveButton[Context irctx.CustomContext](ctx Context, v *ButtonResolvable
 		RequiresConfirmationBool: v.RequiresConfirmationBool.Get(ctx),
 		ConfirmationMessageStr:   v.ConfirmationMessageStr.Get(ctx),
 		ConfirmationTitleStr:     v.ConfirmationTitleStr.Get(ctx),
+		IsHTMLLinkBool:           v.IsHTMLLinkBool.Get(ctx),
 		AttributesMap:            v.AttributesMap.Get(ctx),
 	}
 }

@@ -38,6 +38,7 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalDescription string
 	modalSubmitLabel string
 	modalSize        string
+	IsBasicLinkBool  tools.Resolvable[RoutingContext, bool]
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -147,6 +148,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Label(label strin
 // LabelFn is a callback alias for Label
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) LabelFn(label func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsBasicLink(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.IsHTMLLinkBool, fn)
+	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsBasicLinkFn(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.IsHTMLLinkBool, fn)
 	return mar
 }
 
