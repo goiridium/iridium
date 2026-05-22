@@ -7,6 +7,7 @@ var TableAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/context/ctxDriver",
 	"github.com/iridiumgo/iridium/core/context/ctxTable",
+	"github.com/iridiumgo/iridium/core/layout/menu",
 }
 
 var TableAliasTemplate = `
@@ -70,6 +71,13 @@ func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[{
 // GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}] {
 	return action.NewRowGroupedActionsResolvable[{{.QualifiedTypeName}}]()
+}
+
+// MenuAction is a single entry in a table row's grouped-actions menu. Its
+// callback receives the row context (Model, RowIndex, ...). Pass these to
+// GroupedActions().MenuActions(...).
+func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}]] {
+	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[{{.QualifiedTypeName}}]](name)
 }
 
 // HeaderAction is an action placed within the table header.

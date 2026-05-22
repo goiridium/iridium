@@ -7,7 +7,9 @@ import (
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
@@ -40,7 +42,11 @@ type TableDefinition[T core.Model] struct {
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
 	RowClickActionResolvable actions.IActionResolvable[T]
-	ModelDriver              tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	// rowClickAction is the internal, table-owned action backing the Click* /
+	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
+	// but the caller never has to construct an action themselves.
+	rowClickAction *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
+	ModelDriver    tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
 	PollMsInt                tools.Resolvable[*ctxDriver.Column, int]
@@ -188,18 +194,27 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 	return rt
 }
 
-// To implement...
-// GroupedActions accepts a list of grouped actions. Unlike RowActions that are rendered in the row, these are placed inside a dropdown.
-// func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
-//	rt.GroupedAction = a
-//	for _, subActions := range a.Menu.MenuActions {
-//		if rt.ModelDriver == nil {
-//			logger.Assert("CAN NOT SET ACTIONS WITHOUT DRIVER")
-//		}
-//		rt.Actionable.PrefixedSubActionable("/grouped-actions/", subActions.Actionable)
-//	}
-//	return rt
-// }
+// GroupedActions attaches a dropdown "actions menu" to each table row — a single
+// trigger (defaults to a ⋮ button) that opens a menu of actions. Unlike
+// RowActions, which render inline in the row, these are grouped behind one
+// trigger. Build the menu with the GroupedActions() alias + MenuActions(...):
+//
+//	Table(...).GroupedActions(
+//	    GroupedActions().MenuActions(
+//	        MenuAction("edit").Callback(func(ctx *ctxTable.TableRowAction[T]) { ... }),
+//	        MenuAction("delete").Callback(...),
+//	    ),
+//	)
+//
+// Each menu action's callback receives the row context (Model, RowIndex, …), and
+// its routes are registered here so the callbacks actually fire.
+func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
+	rt.GroupedAction = a
+	for _, menuAction := range a.Menu.MenuActions {
+		rt.Actionable.PrefixedSubActionable("/grouped-actions/", menuAction.GetActionable())
+	}
+	return rt
+}
 
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
@@ -262,6 +277,86 @@ func (rt *TableDefinition[T]) RowClickAction(a actions.IActionResolvable[T]) *Ta
 	a.ISetDriver(rt.ModelDriver)
 	rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
 	rt.RowClickActionResolvable = a
+	return rt
+}
+
+// ensureClickAction lazily creates the table-owned row-click action and wires it
+// up exactly like RowClickAction (driver + route registration) so the Click* /
+// ClickModal* helpers can configure it without the caller ever touching an
+// action directly.
+func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
+	if rt.rowClickAction == nil {
+		a := action.NewRowActionResolvable[T]("row-click", nil)
+		a.ISetDriver(rt.ModelDriver)
+		rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
+		rt.rowClickAction = a
+		rt.RowClickActionResolvable = a
+		rt.hasClickAction = true
+	}
+	return rt.rowClickAction
+}
+
+// Click registers a server-side callback that runs when a row is clicked. The
+// callback receives the row's context (Model, RowIndex, and helpers like
+// HXRedirect / RefreshTable) — the same context a row action gets — so you can
+// do whatever you want without wrapping it in an Action yourself.
+func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *TableDefinition[T] {
+	rt.ensureClickAction().Callback(fn)
+	return rt
+}
+
+// ClickModalForm makes a row click open a modal containing the given form.
+func (rt *TableDefinition[T]) ClickModalForm(f net.NetRegisterable) *TableDefinition[T] {
+	rt.ensureClickAction().ModalForm(f)
+	return rt
+}
+
+// ClickModalTitle sets the title of the row-click modal.
+func (rt *TableDefinition[T]) ClickModalTitle(title string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalTitle(title)
+	return rt
+}
+
+// ClickModalDescription sets the description shown under the row-click modal title.
+func (rt *TableDefinition[T]) ClickModalDescription(description string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalDescription(description)
+	return rt
+}
+
+// ClickModalSubmitLabel overrides the submit-button label of the row-click modal.
+func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalSubmitLabel(label)
+	return rt
+}
+
+// ClickModalSize sets the row-click modal size (see ModalSm/Md/Lg/Xl/Full for shorthands).
+func (rt *TableDefinition[T]) ClickModalSize(size string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalSize(size)
+	return rt
+}
+
+func (rt *TableDefinition[T]) ClickModalSm() *TableDefinition[T] {
+	rt.ensureClickAction().ModalSm()
+	return rt
+}
+
+func (rt *TableDefinition[T]) ClickModalMd() *TableDefinition[T] {
+	rt.ensureClickAction().ModalMd()
+	return rt
+}
+
+func (rt *TableDefinition[T]) ClickModalLg() *TableDefinition[T] {
+	rt.ensureClickAction().ModalLg()
+	return rt
+}
+
+func (rt *TableDefinition[T]) ClickModalXl() *TableDefinition[T] {
+	rt.ensureClickAction().ModalXl()
+	return rt
+}
+
+func (rt *TableDefinition[T]) ClickModalFull() *TableDefinition[T] {
+	rt.ensureClickAction().ModalFull()
 	return rt
 }
 
