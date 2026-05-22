@@ -1,6 +1,8 @@
 package components
 
 import (
+	"strings"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -24,6 +26,15 @@ func registerSwitch[T core.Model, Val types.Value]() {
 					CheckBoxBool: i.CheckBoxBool.Get(ctx),
 				},
 			}
+
+			// The switch template emits a hidden "false" input after the
+			// checkbox so that unchecked switches always post a value (browsers
+			// omit unchecked checkboxes entirely). This produces two values
+			// when checked — ["true","false"] — which would trip the implicit
+			// Single rule. Normalise to a single canonical value first so both
+			// the rule and the decoder see exactly one string.
+			switchConcrete.ValueArr = normalizeCheckboxValue(switchConcrete.ValueArr)
+
 			switchConcrete.Validate(ctx, switchConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), switchConcrete.GenerateImplicitRules())
 			if !switchConcrete.DisabledBool && !switchConcrete.ReadOnlyBool {
 				var err error
@@ -35,4 +46,20 @@ func registerSwitch[T core.Model, Val types.Value]() {
 			return switchConcrete, nil
 		},
 	)
+}
+
+// normalizeCheckboxValue collapses the raw submission from a checkbox+hidden
+// pair into a single canonical string. The hidden input always posts "false";
+// the checkbox posts "true" (only when checked) before it. So the raw slice
+// is either ["true","false"] (checked) or ["false"] (unchecked). We return
+// ["true"] or ["false"] accordingly so downstream validation and decoding
+// always see exactly one value.
+func normalizeCheckboxValue(vals []string) []string {
+	for _, v := range vals {
+		switch strings.ToLower(v) {
+		case "true", "1", "yes", "on":
+			return []string{"true"}
+		}
+	}
+	return []string{"false"}
 }

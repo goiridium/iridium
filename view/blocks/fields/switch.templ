@@ -21,6 +21,7 @@ templ (s *Switch) Component() {
                 class="input"
                 id={s.GetId()}
                 name={s.GetName()}
+                value="true"
                 checked?={checked}
                 readonly?={s.IsReadOnly()}
                 disabled?={ s.IsDisabled() }
@@ -30,5 +31,10 @@ templ (s *Switch) Component() {
                 }
                 { s.GetAttributes()... }
             />
+        // Hidden fallback: browsers omit unchecked checkboxes entirely.
+        // Placing this after the checkbox ensures the submission order is
+        // ["true","false"] when checked vs ["false"] when unchecked, so the
+        // decoder (which uses the first value) always sees the correct state.
+        <input type="hidden" name={s.GetName()} value="false"/>
     }
 }
