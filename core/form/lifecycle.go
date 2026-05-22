@@ -318,6 +318,10 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays
+	// in their underlying struct. Our parser doesnt understand this however
+	flm.Data = AutoBindArrays(allowedFields, flm.Data)
+
 	// Form data arrives already gorilla-shaped because the HTML form name
 	// is the field's data path by construction. So off to the decoder right away.
 	model, err := FormValuesToType[T](flm.Data)
@@ -347,6 +351,31 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	results.TouchedFields = touched
 
 	return results, nil
+}
+
+// AutoBindArrays does some clean up which allows users to pass things like larry[0], larry[1] into a larry []string field in their struct
+// Users are required to specify an index to allow them to target those fields individually and for our rendered to function (respects uniqueness)
+// We also need to do some counting in here. Our only backstop to abuse here is our MaxFormSize middleware, but in theory a rude user
+// could exploit this function to spam in content beyond the dev's original limits - meaning if they submitted larry[2], larry[3] and so on forever as per
+// the inital example
+func AutoBindArrays(allowedFields collections.Set[string], data map[string][]string) map[string][]string {
+	for _, c := range allowedFields.ToSlice() {
+		start := strings.Index(c, "[")
+		if start == -1 {
+			continue
+		}
+		end := strings.Index(c, "]")
+
+		if end == -1 || end <= start {
+			continue
+		}
+
+		fieldName := c[:start]
+		// Only accept first value to avoid issues...
+		data[fieldName] = append(data[fieldName], data[c][0])
+		delete(data, c)
+	}
+	return data
 }
 
 func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*field.FormResolutionResult, error) {
