@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/table"
@@ -60,6 +61,14 @@ func (rw *TableWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 func (rw *TableWidgetResolvable[M]) SetSlug(slug string) {
 	rw.WidgetResolvable.Slug = slug
 	rw.Table.SetSlug(slug)
+}
+
+// GetActionable exposes the underlying table's action tree (row actions,
+// row-click, grouped actions) so the host page can register those routes nested
+// under the widget's slug. Without this, a table inside a widget would register
+// only its data routes and its actions/modals would 404.
+func (rw *TableWidgetResolvable[M]) GetActionable() *traits.Actionable {
+	return rw.Table.TableDefinition.Actionable
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
