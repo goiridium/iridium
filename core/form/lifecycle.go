@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/url"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
@@ -353,28 +355,78 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	return results, nil
 }
 
-// AutoBindArrays does some clean up which allows users to pass things like larry[0], larry[1] into a larry []string field in their struct
-// Users are required to specify an index to allow them to target those fields individually and for our rendered to function (respects uniqueness)
-// We also need to do some counting in here. Our only backstop to abuse here is our MaxFormSize middleware, but in theory a rude user
-// could exploit this function to spam in content beyond the dev's original limits - meaning if they submitted larry[2], larry[3] and so on forever as per
-// the inital example
+// arrayEntry holds a single collected value for an array-style form field
+// together with its explicit index so entries can be sorted before appending.
+type arrayEntry struct {
+	index int
+	value string
+}
+
+// AutoBindArrays converts indexed form fields (e.g. larry[0], larry[1]) into a
+// flat multi-value key (larry = ["a", "b"]) so the go-playground/form decoder
+// maps them into a []string struct field.
+//
+// Only keys that match the pure array pattern — i.e. the key ends immediately
+// after the closing bracket — are touched.  Repeater-style keys such as
+// Items[0].Name contain content after ']' and are intentionally skipped;
+// they are already in the correct gorilla-shaped format for the decoder.
+//
+// Abuse note: only fields present in allowedFields (the set of registered,
+// non-disabled, non-hidden form fields) are processed, so a user cannot inject
+// extra elements by submitting indices the developer never declared.
 func AutoBindArrays(allowedFields collections.Set[string], data map[string][]string) map[string][]string {
+	// First pass: group entries by base field name, parsing and validating the
+	// numeric index so we can emit values in declared order.
+	groups := map[string][]arrayEntry{}
+
 	for _, c := range allowedFields.ToSlice() {
 		start := strings.Index(c, "[")
 		if start == -1 {
 			continue
 		}
 		end := strings.Index(c, "]")
-
 		if end == -1 || end <= start {
 			continue
 		}
 
+		// Skip repeater/nested keys like Items[0].Name — anything with content
+		// after the closing bracket is not a plain array field.
+		if end != len(c)-1 {
+			continue
+		}
+
+		// Parse the index — reject non-numeric indices entirely.
+		idxStr := c[start+1 : end]
+		idx, err := strconv.Atoi(idxStr)
+		if err != nil || idx < 0 {
+			continue
+		}
+
+		// Guard against blank submissions: if the browser didn't send this
+		// field at all (or sent it with no values), treat it as absent rather
+		// than panicking on a nil/empty slice.
+		vals, ok := data[c]
+		if !ok || len(vals) == 0 {
+			delete(data, c)
+			continue
+		}
+
 		fieldName := c[:start]
-		// Only accept first value to avoid issues...
-		data[fieldName] = append(data[fieldName], data[c][0])
+		groups[fieldName] = append(groups[fieldName], arrayEntry{index: idx, value: vals[0]})
 		delete(data, c)
 	}
+
+	// Second pass: sort each group by its declared index so the resulting
+	// slice respects larry[0] < larry[1] regardless of map iteration order.
+	for fieldName, entries := range groups {
+		sort.Slice(entries, func(i, j int) bool {
+			return entries[i].index < entries[j].index
+		})
+		for _, e := range entries {
+			data[fieldName] = append(data[fieldName], e.value)
+		}
+	}
+
 	return data
 }
 
