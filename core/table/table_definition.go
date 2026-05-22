@@ -9,8 +9,8 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
@@ -45,14 +45,14 @@ type TableDefinition[T core.Model] struct {
 	// rowClickAction is the internal, table-owned action backing the Click* /
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
-	rowClickAction *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	ModelDriver    tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
-	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
-	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
-	PollMsInt                tools.Resolvable[*ctxDriver.Column, int]
-	SearchDebounceMsInt      tools.Resolvable[*ctxDriver.Column, int]
-	PersistBool              tools.Resolvable[*ctxDriver.Column, bool]
-	hasClickAction           bool
+	rowClickAction          *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
+	ModelDriver             tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
+	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
+	PollMsInt               tools.Resolvable[*ctxDriver.Column, int]
+	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
+	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
+	hasClickAction          bool
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
@@ -253,30 +253,14 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 }
 
 // ClickUrl specifies a URL to navigate to when a row is clicked.
-//
-// Deprecated: prefer RowClickAction for new tables — actions can do
-// everything ClickUrl does (via HX-Redirect from the callback) plus
-// open modals, run server-side side effects, gate on confirmation,
-// etc.  ClickUrl is retained for backwards compatibility.
 func (rt *TableDefinition[T]) ClickUrl(url string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ClickUrlStr, url)
 	return rt
 }
 
 // ClickUrlFn is the per-row variant of ClickUrl.
-//
-// Deprecated: see ClickUrl.
 func (rt *TableDefinition[T]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ClickUrlStr, fn)
-	return rt
-}
-
-// RowClickAction wires an action that fires when the user clicks
-// anywhere on a row.
-func (rt *TableDefinition[T]) RowClickAction(a actions.IActionResolvable[T]) *TableDefinition[T] {
-	a.ISetDriver(rt.ModelDriver)
-	rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
-	rt.RowClickActionResolvable = a
 	return rt
 }
 
@@ -286,9 +270,8 @@ func (rt *TableDefinition[T]) RowClickAction(a actions.IActionResolvable[T]) *Ta
 // action directly.
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
-		a := action.NewRowActionResolvable[T]("row-click", nil)
+		a := action.NewRowActionResolvable[T](routes2.TableRowClick, nil)
 		a.ISetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable("/row-click-action/", a.GetActionable())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
 		rt.hasClickAction = true
@@ -301,13 +284,21 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // HXRedirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
 func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *TableDefinition[T] {
+	if rt.hasClickAction {
+		panic("Click() / ClickModalForm can only be called once per table definition")
+	}
 	rt.ensureClickAction().Callback(fn)
+	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
 	return rt
 }
 
 // ClickModalForm makes a row click open a modal containing the given form.
 func (rt *TableDefinition[T]) ClickModalForm(f net.NetRegisterable) *TableDefinition[T] {
+	if rt.hasClickAction {
+		panic("Click() / ClickModalForm can only be called once per table definition")
+	}
 	rt.ensureClickAction().ModalForm(f)
+	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
 	return rt
 }
 
