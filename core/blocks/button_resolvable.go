@@ -198,6 +198,7 @@ func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
 		RequiresConfirmationBool: br.RequiresConfirmationBool,
 		ConfirmationMessageStr:   br.ConfirmationMessageStr,
 		ConfirmationTitleStr:     br.ConfirmationTitleStr,
+		IsHTMLLinkBool:           br.IsHTMLLinkBool,
 		AttributesMap: tools.Resolvable[Context, map[string]any]{
 			StaticValue: copiedAttrs,
 			IsStatic:    br.AttributesMap.IsStatic,
