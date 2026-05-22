@@ -18,6 +18,9 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
 	SchemaColumnsArr             tools.Resolvable[*ctxForm.Field[T], map[string]int]
 	FieldRelationships           map[string]any
+	// schemaChildren holds the direct child fields registered via SetSchemaArr.
+	// It is used by ISetFormRoute to propagate the form's slug resolver eagerly
+	schemaChildren []IFormFieldResolvable[T]
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
@@ -55,6 +58,10 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 		// Track field relationships
 		maps.Copy(brfl.FieldRelationships, f.GetFieldRelationship())
 	}
+
+	// Store a direct reference so ISetFormRoute can propagate to children
+	// eagerly without appending closures to SchemaArrResolutionMutations.
+	brfl.schemaChildren = arr
 
 	tools.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
 		for _, f := range arr {
@@ -103,12 +110,13 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *Ba
 	)
 }
 
+// ISetFormRoute sets the slug resolver on this layout and propagates it
+// directly to all known child fields (schemaChildren).
 func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
 	bf.SlugResolver = fn
-	bf.SchemaArrResolutionMutations = append(bf.SchemaArrResolutionMutations, func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T] {
-		resolvable.ISetFormRoute(fn)
-		return resolvable
-	})
+	for _, child := range bf.schemaChildren {
+		child.ISetFormRoute(fn)
+	}
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
@@ -118,5 +126,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		SchemaColumnsArr:             brfl.SchemaColumnsArr,
 		SchemaArrResolutionMutations: brfl.SchemaArrResolutionMutations,
 		SchemaMap:                    brfl.SchemaMap,
+		schemaChildren:               brfl.schemaChildren,
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -117,6 +118,21 @@ func (rg *RepeaterResolvable[T]) Collapsable() *RepeaterResolvable[T] {
 func (rg *RepeaterResolvable[T]) CollapsableFn(collapsable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsableBool, collapsable)
 	return rg
+}
+
+// ISetFormRoute overrides BaseFormFieldLayoutResolvable.ISetFormRoute to also
+// propagate the slug resolver to the repeater's template fields
+// (originalFieldsArr).  The repeater bypasses SetSchemaArr (it builds its
+// schema dynamically in buildCardForIndex), so schemaChildren is always empty
+// and the base propagation would not reach the templates.  Setting the resolver
+// directly on the templates means every copy produced by buildCardForIndex
+// inherits the correct SlugResolver via Copy(), without requiring a mutation
+// in SchemaArrResolutionMutations.
+func (rr *RepeaterResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
+	rr.BaseFormFieldLayoutResolvable.ISetFormRoute(fn)
+	for _, f := range rr.originalFieldsArr {
+		f.ISetFormRoute(fn)
+	}
 }
 
 func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
