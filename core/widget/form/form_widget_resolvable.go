@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form"
@@ -59,6 +60,13 @@ func (rw *FormWidgetResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 func (rw *FormWidgetResolvable[M]) SetSlug(slug string) {
 	rw.WidgetResolvable.Slug = slug
 	rw.Form.SetSlug(slug)
+}
+
+// GetActionable exposes the underlying form's action tree (field actions,
+// submit, etc.) so the host page can register those routes nested under the
+// widget's slug — matching how a form page wires the form's Actionable.
+func (rw *FormWidgetResolvable[M]) GetActionable() *traits.Actionable {
+	return rw.Form.GetActionable()
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
