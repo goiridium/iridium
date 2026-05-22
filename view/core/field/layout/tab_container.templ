@@ -18,7 +18,7 @@ templ (tc *TabContainer) Component() {
             defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
     }}
 
-        <div class="tabs"
+        <div class={ "tabs", templ.KV("tabs-disabled", tc.IsDisabled()) }
              data-orientation={ tc.GetOrientation() }
              x-data="global_tab_container"
              data-default-tab={ string(defaultTabJSON) }
