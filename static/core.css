@@ -2071,7 +2071,8 @@
   }
 
   [data-flyout-list] {
-    @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)];
+    @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)] overflow-y-auto overflow-x-hidden;
+    overscroll-behavior: contain;
   }
 
   /* ====================
@@ -2868,6 +2869,12 @@
     @apply px-0;
   }
 
+  /* A disabled tab container is dimmed and non-interactive (Disabled()). Use
+     Hidden() to remove it from the form entirely instead. */
+  .tabs-disabled {
+    @apply opacity-50 pointer-events-none;
+  }
+
   /* Tabs layout and styles */
   .tabs {
     @apply flex flex-col gap-1;
@@ -3013,8 +3020,11 @@
       @apply flex-1 outline-none;
     }
 
+    /* Lay tab content out as a grid with the same gap as the main form (.form
+       uses grid gap-4) so spacing between fields inside a tab matches the rest
+       of the form rather than collapsing to each field-wrapper's own margins. */
     .tabs-content {
-      @apply p-4;
+      @apply grid gap-4 p-4;
     }
 
     /* Content area in aside mode - attached to tabs */

@@ -3,23 +3,15 @@
 // for aria-current and click handling.
 export default () => ({
     url: '',
-    isCurrentPage: false,
-    hasActiveChild: false,
 
     init() {
         this.url = this.$el.dataset.navUrl || '';
     },
 
-    // Computed: is this link the current page?
+    // Computed: is this link the current page? Bound to :aria-current, so it
+    // updates reactively when the nav store's path changes.
     get currentPage() {
         return Alpine.store('nav').isCurrentPath(this.url) ? 'page' : null;
-    },
-
-    // Computed: does any child link match the current path?
-    get activeChildAttr() {
-        const nav = Alpine.store('nav');
-        const cur = nav.normalize(nav.path || location.pathname);
-        return this.subUrls.map(u => nav.normalize(u)).includes(cur) ? 'true' : null;
     },
 
     handleClick() {
@@ -27,7 +19,5 @@ export default () => ({
         if (Alpine.store('pageDim').isMobile()) {
             window.dispatchEvent(new CustomEvent('iridium:nav-link-click'));
         }
-        this.isCurrentPage = this.currentPage() !== null
-        this.hasActiveChild = this.activeChildAttr()
-    }
-})
+    },
+});

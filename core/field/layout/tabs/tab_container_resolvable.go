@@ -19,9 +19,39 @@ type TabContainerResolvable[T core.Model] struct {
 }
 
 func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
-	return &TabContainerResolvable[T]{
+	tcr := &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
+	// The base field defaults LabelStr to the field's name. For a tab container
+	// the title is optional — only render one when the caller sets Label(...) —
+	// so clear the default so the raw name isn't shown beside the tabs.
+	tools.SetFieldValue(&tcr.LabelStr, "")
+	return tcr
+}
+
+// Label sets an optional title shown beside the tab strip.
+func (tcr *TabContainerResolvable[T]) Label(value string) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&tcr.LabelStr, value)
+	return tcr
+}
+
+// LabelFn is a callback alias for Label.
+func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) string) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&tcr.LabelStr, value)
+	return tcr
+}
+
+// Disabled marks the whole tab container as disabled (dimmed and
+// non-interactive). Use HiddenFn/Hidden to remove it entirely instead.
+func (tcr *TabContainerResolvable[T]) Disabled() *TabContainerResolvable[T] {
+	tools.SetFieldValue(&tcr.DisabledBool, true)
+	return tcr
+}
+
+// DisabledFn is a callback alias for Disabled.
+func (tcr *TabContainerResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&tcr.DisabledBool, value)
+	return tcr
 }
 
 func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
