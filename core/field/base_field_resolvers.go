@@ -1,6 +1,9 @@
 package field
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -20,6 +23,24 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			// that ParseTypeToValues emits when encoding the model.
 			dataPath := bf.GetDataPathStr()
 			currentValue, ok := ctx.Data[dataPath]
+
+			// If the direct lookup missed, check whether the data path is an
+			// indexed array field (e.g. "appointment[1]"). During the fill lifecycle
+			// the model encoder emits the base key with multiple values
+			// ("appointment" = ["a","b"]) rather than per-index keys, so we need to
+			// extract the value at the declared index from that slice.
+			if (!ok || currentValue == nil) && strings.HasSuffix(dataPath, "]") {
+				if start := strings.LastIndex(dataPath, "["); start != -1 {
+					baseName := dataPath[:start]
+					idxStr := dataPath[start+1 : len(dataPath)-1]
+					if idx, err := strconv.Atoi(idxStr); err == nil && idx >= 0 {
+						if baseVals, baseOk := ctx.Data[baseName]; baseOk && idx < len(baseVals) {
+							currentValue = []string{baseVals[idx]}
+							ok = true
+						}
+					}
+				}
+			}
 
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
