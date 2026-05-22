@@ -53,6 +53,7 @@ type TableDefinition[T core.Model] struct {
 	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
 	hasClickAction          bool
+	setClick                bool
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
@@ -255,13 +256,21 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 
 // ClickUrl specifies a URL to navigate to when a row is clicked.
 func (rt *TableDefinition[T]) ClickUrl(url string) *TableDefinition[T] {
+	if rt.setClick {
+		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+	}
 	tools.SetFieldValue(&rt.ClickUrlStr, url)
+	rt.setClick = true
 	return rt
 }
 
 // ClickUrlFn is the per-row variant of ClickUrl.
 func (rt *TableDefinition[T]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
+	if rt.setClick {
+		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+	}
 	tools.SetFieldValue(&rt.ClickUrlStr, fn)
+	rt.setClick = true
 	return rt
 }
 
@@ -285,21 +294,23 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // HXRedirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
 func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *TableDefinition[T] {
-	if rt.hasClickAction {
-		panic("Click() / ClickModalForm can only be called once per table definition")
+	if rt.setClick {
+		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
 	rt.ensureClickAction().Callback(fn)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
+	rt.setClick = true
 	return rt
 }
 
 // ClickModalForm makes a row click open a modal containing the given form.
 func (rt *TableDefinition[T]) ClickModalForm(f net.NetRegisterable) *TableDefinition[T] {
-	if rt.hasClickAction {
-		panic("Click() / ClickModalForm can only be called once per table definition")
+	if rt.setClick {
+		panic("Any Click### and ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
 	rt.ensureClickAction().ModalForm(f)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
+	rt.setClick = true
 	return rt
 }
 
