@@ -28,6 +28,7 @@ type ButtonResolvable[Context context.CustomContext] struct {
 	RequiresConfirmationBool tools.Resolvable[Context, bool]
 	ConfirmationMessageStr   tools.Resolvable[Context, string]
 	ConfirmationTitleStr     tools.Resolvable[Context, string]
+	IsHTMLLinkBool           tools.Resolvable[Context, bool]
 	AttributesMap            tools.Resolvable[Context, map[string]any]
 }
 
@@ -57,6 +58,16 @@ func (br *ButtonResolvable[Context]) Icon(icon *icon.Icon) *ButtonResolvable[Con
 
 func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.IconObj, icon)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) IsHTMLLink() *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.IsHTMLLinkBool, true)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) IsHTMLLinkFn(fn func(ctx Context) string) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.IsHTMLLinkBool, fn)
 	return br
 }
 

@@ -10,6 +10,7 @@ type IViewMenuButton interface{
     GetIcon() *icon.Icon
     IsDisabled() bool
     GetShortcut() *shortcuts.Shortcut
+    IsHTMLLink() bool
     IsShortcutHidden() bool
 }
 
