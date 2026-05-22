@@ -151,11 +151,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) LabelFn(label fun
 	return mar
 }
 
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsBasicLink(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.IsHTMLLinkBool, fn)
+// IsBasicLink replaces the attributes and tag of this action button to instead be a basic <a> tag with an href instead of a <button> with HTMX attributes.
+// This is particularly useful if you have an action serving a file, which HTMX can't really handle well.
+// If you're looking for the ability to redirect users, you can do that with a normal action by using the ctx provided in Callback either directly
+// or via our provided redirect methods.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsBasicLink() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.IsHTMLLinkBool, true)
 	return mar
 }
 
+// IsBasicLinkFn is callback alias for IsBasicLink
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsBasicLinkFn(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.IsHTMLLinkBool, fn)
 	return mar
