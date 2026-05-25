@@ -43,6 +43,7 @@ templ (cf *Form) Component() {
       hx-target="form"
       hx-ext="alpine-morph"
       hx-swap="morph"
+      hx-push-url="false"
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s)", touchedJSON) }
