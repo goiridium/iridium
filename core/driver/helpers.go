@@ -15,6 +15,10 @@ func GetModelFromRequest[T core.Model](r *http.Request, driver IDriver[T], relat
 		logger.Warn("id not found in query params")
 		return nil, id, nil
 	}
+	if driver == nil {
+		logger.Warn("Attempting to find model by id but driver is nil")
+		return nil, id, nil
+	}
 	t, err := driver.FindByID(id, relationships...)
 	return t, id, err
 }
