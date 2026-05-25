@@ -123,8 +123,12 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux
 func nestUnder(parentSlug string, p IPanel.IPanelPage) {
 	p.Slug(parentSlug + p.GetSlug())
 	p.GetCarrier().Prefix(parentSlug)
+	// Use p's now-updated slug (not the original parentSlug) so that
+	// grandchildren accumulate the full ancestry:
+	// A → nestUnder("/a", B) → B.slug="/a/b" → nestUnder("/a/b", C) → C.slug="/a/b/c"
+	// Previously passing parentSlug gave C "/a/c" instead of "/a/b/c".
 	for _, child := range p.GetSubPages() {
-		nestUnder(parentSlug, child)
+		nestUnder(p.GetSlug(), child)
 	}
 }
 
