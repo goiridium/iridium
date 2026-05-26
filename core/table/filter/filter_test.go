@@ -51,10 +51,15 @@ func TestUniversalFilterBasics(t *testing.T) {
 
 	t.Run("position flags reflect setters", func(t *testing.T) {
 		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
-		// Defaults: nothing set.
-		if f.IsPinned() || f.IsAboveTable() || f.IsInFilterModal() {
-			t.Errorf("expected all positions false by default, got pinned=%v above=%v modal=%v",
-				f.IsPinned(), f.IsAboveTable(), f.IsInFilterModal())
+		// Defaults: no explicit position. Pinned/AboveTable stay false, but a
+		// position-less filter defaults INTO the modal so it's discoverable
+		// rather than rendered nowhere.
+		if f.IsPinned() || f.IsAboveTable() {
+			t.Errorf("expected pinned/above-table false by default, got pinned=%v above=%v",
+				f.IsPinned(), f.IsAboveTable())
+		}
+		if !f.IsInFilterModal() {
+			t.Errorf("expected a position-less filter to default into the modal")
 		}
 		f.PositionSet.Add(config.Pinned)
 		if !f.IsPinned() {
@@ -259,6 +264,31 @@ func TestTextFilter(t *testing.T) {
 		if !tf.IsPinned() || !tf.IsAboveTable() || !tf.IsInFilterModal() {
 			t.Errorf("expected all three positions set, got pinned=%v above=%v modal=%v",
 				tf.IsPinned(), tf.IsAboveTable(), tf.IsInFilterModal())
+		}
+	})
+
+	t.Run("filter with no explicit position defaults to the filter modal", func(t *testing.T) {
+		// A freshly-created filter that never had a position set must still be
+		// discoverable - it should default into the filter modal rather than
+		// render nowhere.
+		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name")
+		if !tf.IsInFilterModal() {
+			t.Error("expected a position-less filter to default into the filter modal")
+		}
+		if tf.IsPinned() || tf.IsAboveTable() {
+			t.Error("a position-less filter should not be pinned or above-table by default")
+		}
+	})
+
+	t.Run("explicitly choosing only a non-modal position excludes the modal", func(t *testing.T) {
+		// Once the user opts into a specific placement, the empty-set default
+		// no longer applies - Pinned-only must NOT also appear in the modal.
+		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").Pinned()
+		if tf.IsInFilterModal() {
+			t.Error("a Pinned-only filter should not implicitly appear in the modal")
+		}
+		if !tf.IsPinned() {
+			t.Error("expected the filter to be pinned")
 		}
 	})
 

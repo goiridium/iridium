@@ -311,7 +311,11 @@ func (a *Panel) registerSSE() {
 	if a.SSEBroker != nil {
 		logger.Warn("SSE already registered. Please register it only once per panel :)")
 	}
-	a.SSEBroker = sse.NewBroker().Start()
+
+	if sse.GlobalBroker == nil {
+		sse.NewBroker().Start()
+	}
+	a.SSEBroker = sse.GlobalBroker
 
 	finalHandler := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
 	a.baseMux.Handle(a.path+routes.SSERoute, finalHandler)

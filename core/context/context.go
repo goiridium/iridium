@@ -3,6 +3,7 @@ package context
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
@@ -73,10 +74,36 @@ func (a *Context) GetPanelPath() string {
 	return panelPrefix.(string)
 }
 
+// joinPanelPath joins the current panel prefix with a panel-relative target,
+// guaranteeing exactly one slash between them and no trailing slash. This lets
+// callers write ctx.HardRedirect("settings") (or "/settings") and reliably get
+// "/admin/settings" rather than "/adminsettings". A trailing slash on the
+// target is also stripped so the result doesn't land on an unexpected route.
+//
+// Query strings / fragments on the relative target are preserved; only path
+// slashes at the join and the very end are normalized.
+func joinPanelPath(panelPath, relative string) string {
+	combined := strings.TrimRight(panelPath, "/") + "/" + strings.TrimLeft(relative, "/")
+	// Trim a trailing slash, but only on the path portion (leave query/fragment alone).
+	if i := strings.IndexAny(combined, "?#"); i != -1 {
+		path, rest := combined[:i], combined[i:]
+		path = strings.TrimRight(path, "/")
+		if path == "" {
+			path = "/"
+		}
+		return path + rest
+	}
+	combined = strings.TrimRight(combined, "/")
+	if combined == "" {
+		return "/"
+	}
+	return combined
+}
+
 // HXRedirect performs an HTMX-boosted navigation to a panel-relative URL,
 // swapping only the #content element.
 func (a *Context) HXRedirect(url string) {
-	a.HXRedirectRaw(a.GetPanelPath() + url)
+	a.HXRedirectRaw(joinPanelPath(a.GetPanelPath(), url))
 }
 
 // HXRedirectRaw performs an HTMX-boosted navigation to an absolute URL,
@@ -129,7 +156,7 @@ func (a *Context) HardReload() {
 // HardRedirect triggers a full page navigation to a panel-relative URL.
 // Unlike HXRedirect, this reloads the entire page including scripts and layout.
 func (a *Context) HardRedirect(url string) {
-	a.HardRedirectRaw(a.GetPanelPath() + url)
+	a.HardRedirectRaw(joinPanelPath(a.GetPanelPath(), url))
 }
 
 // HardRedirectRaw triggers a full page navigation to an absolute URL.

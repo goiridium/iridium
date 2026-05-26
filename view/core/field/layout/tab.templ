@@ -1,6 +1,7 @@
 package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 
 
 type Tab struct {
@@ -15,7 +16,19 @@ func NewTab(u *tabs.TabConcrete) *Tab {
 
 
 templ (t *Tab) Component() {
-    for _, f := range t.Fields {
-        @f.Component()
-    }
+    <div
+        data-grid
+        class={ fieldUtil.BuildGridColsClass(t.GridColumnMap) }
+    >
+        for _, field := range t.Fields {
+            if !field.IsHidden() {
+                <div
+                    class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                    data-grid-item
+                >
+                    @field.Component()
+                </div>
+            }
+        }
+    </div>
 }

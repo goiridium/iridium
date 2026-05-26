@@ -17,7 +17,7 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 templ (p *PanelPage) Component() {
 	<div class={ fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String()) }>
 		if len(p.PageTabsArr) > 0 {
-			<div class="tabs panel-page-tabs">
+			<div class="panel-page-tabs">
 				<nav role="tablist" aria-orientation="horizontal" class="panel-page-tablist">
 					for _, tab := range p.PageTabsArr {
 						<a
