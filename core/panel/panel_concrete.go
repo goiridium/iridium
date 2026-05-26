@@ -28,6 +28,7 @@ type PanelConcrete struct {
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
 	NavTopMenu            navigation.NavTopMenu
+	navGroupOrder         map[string]int
 }
 
 func (p *PanelConcrete) GetID() string {

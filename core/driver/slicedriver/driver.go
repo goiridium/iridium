@@ -173,6 +173,90 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	return cache
 }
 
+// neededEncodeFields returns the set of top-level struct field names the given
+// columns reference. A column key (or relationship name) may be a nested path
+// like "Address.City"; only the first segment is a real top-level field, so
+// that's what we preserve. The model's ID field is always kept. The returned
+// nil-or-empty map signals "keep everything" so trimming becomes a no-op.
+func neededEncodeFields[T core.Model](columns []driver.IDriverColumn[T]) map[string]struct{} {
+	needed := make(map[string]struct{}, len(columns)+1)
+	firstSegment := func(s string) string {
+		if i := strings.IndexByte(s, '.'); i >= 0 {
+			return s[:i]
+		}
+		return s
+	}
+	for _, c := range columns {
+		if k := firstSegment(c.GetKey()); k != "" {
+			needed[k] = struct{}{}
+		}
+		if rel := firstSegment(c.GetRelationshipName()); rel != "" {
+			needed[rel] = struct{}{}
+		}
+	}
+	if idField := core.GetIDFieldName[T](); idField != "" {
+		needed[idField] = struct{}{}
+	}
+	return needed
+}
+
+// trimModelForEncode returns a shallow copy of model with relationship-like
+// fields (slices, maps, pointers, interfaces) that aren't in needed zeroed out,
+// so encoding the copy doesn't traverse large unused nested data. Scalar and
+// plain struct fields are left untouched (cheap to encode and may back a
+// column). If needed is empty, or model isn't a pointer-to-struct, the original
+// is returned unchanged.
+func trimModelForEncode[T core.Model](model *T, needed map[string]struct{}) *T {
+	if len(needed) == 0 || model == nil {
+		return model
+	}
+	elem := reflect.ValueOf(model).Elem()
+	if elem.Kind() != reflect.Struct {
+		return model
+	}
+
+	t := elem.Type()
+	// Decide whether there's anything worth trimming before paying for a copy.
+	trimmable := false
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		if _, keep := needed[f.Name]; keep {
+			continue
+		}
+		switch elem.Field(i).Kind() {
+		case reflect.Slice, reflect.Map, reflect.Ptr, reflect.Interface:
+			trimmable = true
+		}
+		if trimmable {
+			break
+		}
+	}
+	if !trimmable {
+		return model
+	}
+
+	cp := reflect.New(t)
+	cp.Elem().Set(elem) // shallow copy (slice/map headers shared, not deep-copied)
+	ce := cp.Elem()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		if _, keep := needed[f.Name]; keep {
+			continue
+		}
+		switch ce.Field(i).Kind() {
+		case reflect.Slice, reflect.Map, reflect.Ptr, reflect.Interface:
+			ce.Field(i).Set(reflect.Zero(f.Type))
+		}
+	}
+	return cp.Interface().(*T)
+}
+
 func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -207,11 +291,20 @@ func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	totalCount := int64(len(resultIndices))
 	resultIndices = d.applyPagination(resultIndices, ctx)
 
+	// Pre-compute the set of top-level struct fields the table actually reads
+	// (column keys + their relationship names + the ID field). Anything else -
+	// notably large nested relationship slices the table never digs into - is
+	// trimmed off a per-row copy before encoding, so ParseTypeToValues doesn't
+	// pay to serialize data that will never be rendered. StateFn callbacks below
+	// still receive the ORIGINAL untrimmed model, so cells that compute from a
+	// relationship keep working.
+	encodeFields := neededEncodeFields[T](columns)
+
 	// Result Construction
 	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
 	for _, idx := range resultIndices {
 		model := d.store.Get(idx)
-		values, err := form.ParseTypeToValues[T](model)
+		values, err := form.ParseTypeToValues[T](trimModelForEncode(model, encodeFields))
 		if err != nil {
 			return nil, err
 		}
