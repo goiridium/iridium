@@ -199,7 +199,7 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 			} else if ar.Registerable != nil {
 				att = map[string]any{
 					"data-modal-url": ctx.GetPanelPath() + slug + "/modal/form",
-					"@click":         "dispatch('open-model', { url: $el.dataset.modalUrl, size: $el.dataset.modalSize })",
+					"@click":         "dispatch('open-modal', { url: $el.dataset.modalUrl, size: $el.dataset.modalSize })",
 				}
 				// Optional size hint - modal.js applies a corresponding
 				// CSS class on the dialog before the content swaps in,

@@ -52,9 +52,8 @@ export default () => ({
                 target: '#modal-content',
                 swap: 'innerHTML',
             });
+            this.open = true;
         }
-
-        this.open = true;
     },
 
     handleClose() {
