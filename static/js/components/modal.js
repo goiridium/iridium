@@ -17,26 +17,26 @@ export default () => ({
             this.close();
         }, true /* capture */);
 
-        document.addEventListener('click', (e) => {
-            const modalBtn = e.target.closest('[data-modal-url]');
-            if (modalBtn) {
-                e.preventDefault();
-                window.dispatchEvent(new CustomEvent('open-modal', {
-                    detail: {
-                        url: modalBtn.getAttribute('data-modal-url'),
-                        size: modalBtn.getAttribute('data-modal-size') || '',
-                    },
-                }));
-                return;
-            }
-
-            const dialogBtn = e.target.closest('[data-opens-dialog]');
-            if (dialogBtn) {
-                e.preventDefault();
-                const dialog = document.getElementById(dialogBtn.getAttribute('data-opens-dialog'));
-                if (dialog) dialog.showModal();
-            }
-        });
+    //     document.addEventListener('click', (e) => {
+    //         const modalBtn = e.target.closest('[data-modal-url]');
+    //         if (modalBtn) {
+    //             e.preventDefault();
+    //             window.dispatchEvent(new CustomEvent('open-modal', {
+    //                 detail: {
+    //                     url: modalBtn.getAttribute('data-modal-url'),
+    //                     size: modalBtn.getAttribute('data-modal-size') || '',
+    //                 },
+    //             }));
+    //             return;
+    //         }
+    //
+    //         const dialogBtn = e.target.closest('[data-opens-dialog]');
+    //         if (dialogBtn) {
+    //             e.preventDefault();
+    //             const dialog = document.getElementById(dialogBtn.getAttribute('data-opens-dialog'));
+    //             if (dialog) dialog.showModal();
+    //         }
+    //     });
     },
 
     handleOpen(event) {
