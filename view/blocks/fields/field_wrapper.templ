@@ -17,26 +17,18 @@ type ViewFormField interface {
 }
 
 templ Label(field ViewFormField) {
+    {{
+        // A label has nothing to show when there is no text, no tooltip, and the
+        // field isn't required. In that case we render no label markup at all —
+        // an empty <label> still occupies vertical space and pushes the input
+        // down / off-center (e.g. the table row-select checkbox and the
+        // page-size select, which intentionally have no label).
+        hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != "" || field.IsRequired()
+    }}
     if field.IsInline() {
         // inline: just the label+tooltip, no description or row wrapper
-        <label class="ir-field-label" for={ field.GetId() }>
-            <span class="ir-field-label-inner">
-                { field.GetLabel() }
-                if field.GetTooltip() != "" {
-                    @Tooltip(field.GetTooltip())
-                }
-                if field.IsRequired() {
-                    @RequiredIcon()
-                }
-            </span>
-        </label>
-    } else {
-        <div class="ir-field-label-row">
+        if hasLabelContent {
             <label class="ir-field-label" for={ field.GetId() }>
-                // Always wrap in ir-field-label-inner so required and non-required
-                // labels share identical box/height — otherwise the required
-                // variant's inline-flex wrapper makes the label row slightly taller
-                // and nudges following fields down.
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
@@ -47,10 +39,32 @@ templ Label(field ViewFormField) {
                     }
                 </span>
             </label>
-            if field.GetDescription() != "" {
-                @LabelDescription(field.GetDescription())
-            }
-        </div>
+        }
+    } else {
+        if hasLabelContent || field.GetDescription() != "" {
+            <div class="ir-field-label-row">
+                if hasLabelContent {
+                    <label class="ir-field-label" for={ field.GetId() }>
+                        // Always wrap in ir-field-label-inner so required and non-required
+                        // labels share identical box/height — otherwise the required
+                        // variant's inline-flex wrapper makes the label row slightly taller
+                        // and nudges following fields down.
+                        <span class="ir-field-label-inner">
+                            { field.GetLabel() }
+                            if field.GetTooltip() != "" {
+                                @Tooltip(field.GetTooltip())
+                            }
+                            if field.IsRequired() {
+                                @RequiredIcon()
+                            }
+                        </span>
+                    </label>
+                }
+                if field.GetDescription() != "" {
+                    @LabelDescription(field.GetDescription())
+                }
+            </div>
+        }
     }
 }
 

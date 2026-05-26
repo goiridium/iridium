@@ -3089,7 +3089,7 @@
 
   .panel-page-tab {
     @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
-        border border-transparent rounded-md px-3 py-1.5 text-sm font-medium
+        border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none
         whitespace-nowrap transition-[color,box-shadow,background,border-color]
         focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
         no-underline

@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -20,6 +21,10 @@ type SelectFilterResolvable[T core.Model, Query any] struct {
 	NoResultsTextStr tools.Resolvable[*ctxDriver.Column, string]
 	ScrollableBool   tools.Resolvable[*ctxDriver.Column, bool]
 	MultipleBool     tools.Resolvable[*ctxDriver.Column, bool]
+	SearchableBool   tools.Resolvable[*ctxDriver.Column, bool]
+	NullableBool     tools.Resolvable[*ctxDriver.Column, bool]
+	PrefixIconObj    tools.Resolvable[*ctxDriver.Column, *icon.Icon]
+	PostfixIconObj   tools.Resolvable[*ctxDriver.Column, *icon.Icon]
 }
 
 func NewSelectFilterResolvable[T core.Model, Query any](name string) *SelectFilterResolvable[T, Query] {
@@ -63,6 +68,65 @@ func (swc *SelectFilterResolvable[T, Query]) NoResults(noResults string) *Select
 	return swc
 }
 
+// NoResultsFn is the per-request variant of NoResults.
+func (swc *SelectFilterResolvable[T, Query]) NoResultsFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.NoResultsTextStr, fn)
+	return swc
+}
+
+// Searchable adds a search input at the top of the dropdown that filters the
+// visible options client-side. Mirrors the form select's Searchable().
+func (swc *SelectFilterResolvable[T, Query]) Searchable() *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.SearchableBool, true)
+	return swc
+}
+
+// SearchableFn is the per-request variant of Searchable.
+func (swc *SelectFilterResolvable[T, Query]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.SearchableBool, fn)
+	return swc
+}
+
+// Nullable lets a single-select filter be cleared back to "no value" after an
+// option has been picked, exposing an X button next to the input. Mirrors the
+// form select's Nullable().
+func (swc *SelectFilterResolvable[T, Query]) Nullable() *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.NullableBool, true)
+	return swc
+}
+
+// NullableFn is the per-request variant of Nullable.
+func (swc *SelectFilterResolvable[T, Query]) NullableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.NullableBool, fn)
+	return swc
+}
+
+// PrefixIcon renders an icon before the select input. Mirrors the form select's
+// PrefixIcon().
+func (swc *SelectFilterResolvable[T, Query]) PrefixIcon(i *icon.Icon) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.PrefixIconObj, i)
+	return swc
+}
+
+// PrefixIconFn is the per-request variant of PrefixIcon.
+func (swc *SelectFilterResolvable[T, Query]) PrefixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.PrefixIconObj, fn)
+	return swc
+}
+
+// PostfixIcon renders an icon after the select input. Mirrors the form select's
+// PostfixIcon().
+func (swc *SelectFilterResolvable[T, Query]) PostfixIcon(i *icon.Icon) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.PostfixIconObj, i)
+	return swc
+}
+
+// PostfixIconFn is the per-request variant of PostfixIcon.
+func (swc *SelectFilterResolvable[T, Query]) PostfixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T, Query] {
+	tools.SetFieldValue(&swc.PostfixIconObj, fn)
+	return swc
+}
+
 func (swc *SelectFilterResolvable[T, Query]) Scrollable() *SelectFilterResolvable[T, Query] {
 	tools.SetFieldValue(&swc.ScrollableBool, true)
 	return swc
@@ -96,6 +160,10 @@ func (swc *SelectFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITab
 	concrete.NoResultsTextStr = swc.NoResultsTextStr.Get(ctx)
 	concrete.ScrollableBool = swc.ScrollableBool.Get(ctx)
 	concrete.MultipleBool = swc.MultipleBool.Get(ctx)
+	concrete.SearchableBool = swc.SearchableBool.Get(ctx)
+	concrete.NullableSingleBool = swc.NullableBool.Get(ctx)
+	concrete.PrefixIconObj = swc.PrefixIconObj.Get(ctx)
+	concrete.PostfixIconObj = swc.PostfixIconObj.Get(ctx)
 	return concrete
 }
 

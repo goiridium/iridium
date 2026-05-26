@@ -57,6 +57,12 @@ func (f *UniversalFilter[T, Query]) IsAboveTable() bool {
 }
 
 func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
+	// Default placement: a filter with no explicitly chosen position lives in
+	// the filter modal. Without this a freshly-created filter (no Pinned/
+	// AboveTable/InFilterModal call) would render nowhere and be unusable.
+	if len(f.PositionSet) == 0 {
+		return true
+	}
 	return f.PositionSet.Contains(config.Modal)
 }
 
