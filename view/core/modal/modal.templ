@@ -11,6 +11,8 @@ templ Modal() {
 		x-show="open"
 		class="modal-overlay"
 		x-transition.opacity.duration.200ms
+		@open-modal.window="handleOpen($event)"
+		@close-modal.window="handleClose($event)"
 	>
 		<div
 			class="modal-dialog"
