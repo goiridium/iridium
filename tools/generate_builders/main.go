@@ -186,6 +186,19 @@ func generateRuleMethods(cfg FieldConfig) string {
 		excluded[e] = true
 	}
 
+	// isExcluded treats a dynamic "<Rule>Fn" variant as excluded whenever its
+	// base rule is excluded, so a config only needs to list e.g. "Email" or
+	// "MaxLength" once to drop both the static method and its Fn counterpart.
+	isExcluded := func(ruleName string) bool {
+		if excluded[ruleName] {
+			return true
+		}
+		if base, ok := strings.CutSuffix(ruleName, "Fn"); ok && excluded[base] {
+			return true
+		}
+		return false
+	}
+
 	for _, groupName := range cfg.RuleGroups {
 		group, ok := rules.RuleRegistry[groupName]
 		if !ok {
@@ -193,7 +206,7 @@ func generateRuleMethods(cfg FieldConfig) string {
 		}
 
 		for ruleName, ruleTemplate := range group {
-			if excluded[ruleName] {
+			if isExcluded(ruleName) {
 				continue
 			}
 

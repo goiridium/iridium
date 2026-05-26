@@ -12,6 +12,7 @@ var StringRules = map[string]string{
 	"StartsWith":       StartsWith,
 	"DoesntStartWith":  DoesntStartWith,
 	"Email":            Email,
+	"EmailFn":          EmailFn,
 	"IPAddress":        IPAddress,
 	"Json":             Json,
 }
@@ -75,6 +76,17 @@ func (ir *{{.Name}}Resolvable[T,Val]) Uppercase() *{{.Name}}Resolvable[T,Val] {
 var StartsWith = `
 func (ir *{{.Name}}Resolvable[T,Val]) StartsWith(prefixes ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+	return ir
+}
+`
+
+// EmailFn conditionally applies the Email rule: it runs only when the callback
+// returns true at validation time. This is the dynamic toggle for an otherwise
+// no-arg rule - letting a form decide per request whether email validation
+// should fire (e.g. only when another field selects an "email" contact type).
+var EmailFn = `
+func (ir *{{.Name}}Resolvable[T,Val]) EmailFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Email()))
 	return ir
 }
 `
