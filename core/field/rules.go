@@ -25,7 +25,7 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 			out.ValidationMsgs = append(out.ValidationMsgs, msg...)
 		}
 		if out.NowRequired == false {
-			out.NowRequired = rule.Required()
+			out.NowRequired = rule.Required(ctx)
 		}
 	}
 	return out

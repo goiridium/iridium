@@ -17,13 +17,24 @@ type Rule struct {
 	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
 	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
 	CurrentlyRequired bool
+
+	// RequiredFn, when non-nil, computes requiredness dynamically from the live
+	// validation context, overriding CurrentlyRequired. Dynamic constructors
+	// (Conditional, Dynamic) set it so a skipped or aggregated rule reports the
+	// correct required state. The field resolution feeds the result back into
+	// the field's RequiredBool (the asterisk) after validation, so the UI
+	// follows the dynamic state too.
+	RequiredFn func(ctx ctxRules.ICtxRule) bool
 }
 
 func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
 	return r.ValidationCallback(ctx, value)
 }
 
-func (r *Rule) Required() bool {
+func (r *Rule) Required(ctx ctxRules.ICtxRule) bool {
+	if r.RequiredFn != nil {
+		return r.RequiredFn(ctx)
+	}
 	return r.CurrentlyRequired
 }
 
@@ -38,11 +49,11 @@ func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, 
 	return cr.ValidationCallback(ctx.(*ctxForm.Field[M]), value)
 }
 
-func (cr *CustomRule[M]) Required() bool {
+func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {
 	return cr.CurrentlyRequired
 }
 
 type IRule interface {
 	Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string)
-	Required() bool
+	Required(ctx ctxRules.ICtxRule) bool
 }

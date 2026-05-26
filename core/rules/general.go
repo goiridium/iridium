@@ -45,38 +45,6 @@ func Required() *Rule {
 	}
 }
 
-// RequiredIf requires this field when another field equals a specific value.
-func RequiredIf(field string, equals []string) *Rule {
-	r := &Rule{}
-	r.ValidationCallback = func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-		if ov, err := ctx.GetArr(field); err == nil && slices.Equal(ov, equals) {
-			r.CurrentlyRequired = true
-			return Required().ValidationCallback(ctx, value) // TODO - check if value in here
-		}
-		return true, []string{}
-	}
-	return r
-}
-
-// RequiredWith requires this field when any of the listed fields are present.
-func RequiredWith(fields []string) *Rule {
-	return &Rule{
-		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			for _, f := range fields {
-				if ov, err := ctx.GetArr(f); err == nil &&
-					len(ov) > 0 &&
-					slices.ContainsFunc(ov, func(s string) bool {
-						return s != ""
-					}) {
-					return Required().ValidationCallback(ctx, value)
-				}
-			}
-			return true, []string{}
-		},
-	}
-}
-
 // Prohibited fails if any non-empty value is provided.
 func Prohibited() *Rule {
 	return &Rule{
