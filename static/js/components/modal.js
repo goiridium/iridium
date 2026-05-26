@@ -6,8 +6,8 @@ export default () => ({
     sizeClass: '',
 
     init() {
-        window.addEventListener('open-modal', this.handleOpen.bind(this));
-        window.addEventListener('close-modal', this.handleClose.bind(this));
+        // window.addEventListener('open-modal', this.handleOpen.bind(this));
+        // window.addEventListener('close-modal', this.handleClose.bind(this));
 
         window.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
