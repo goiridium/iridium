@@ -11,6 +11,7 @@ var GeneralRules = map[string]string{
 	"Prohibits":       Prohibits,
 	"Same":            Same,
 	"In":              In,
+	"NotIn":           NotIn,
 	"NoImplicitRules": NoImplicitRules,
 	"MaxLength":       MaxLength,
 	"MinLength":       MinLength,
@@ -93,6 +94,14 @@ var In = `
 // TODO - update with typing conversions!
 func (ir *{{.Name}}Resolvable[T,Val]) In(allowed ...string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+`
+
+var NotIn = `
+// TODO - update with typing conversions!
+func (ir *{{.Name}}Resolvable[T,Val]) NotIn(disallowed ...string) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
 	return ir
 }
 `

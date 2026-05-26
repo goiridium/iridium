@@ -93,6 +93,7 @@ var En = map[string]string{
 	"validation.alpha_numeric":         "All values must contain only letters and numbers",
 	"validation.email":                 "Please enter valid email addresses",
 	"validation.in":                    "All values must be one of: %s",
+	"validation.not_in":                "All values can not be one of: %s",
 	"validation.url":                   "Please enter valid URLs",
 	"validation.confirmed":             "Confirmation does not match",
 	"validation.doesnt_start_with":     "Must not start with %s",

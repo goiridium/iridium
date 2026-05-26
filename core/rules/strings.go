@@ -239,6 +239,24 @@ func In(allowed []string) *Rule {
 	}
 }
 
+// In validates that every value appears in the allowed set.
+func NotIn(disallowed []string) *Rule {
+	set := collections.SetOf[string](disallowed...)
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			for _, v := range value {
+				if v == "" {
+					continue
+				}
+				if set.Contains(v) {
+					return false, w(i18n.T("validation.not_in", strings.Join(disallowed, ", ")))
+				}
+			}
+			return true, []string{}
+		},
+	}
+}
+
 // DoesntStartWith validates that value does not start with any given prefixes.
 func DoesntStartWith(prefixes ...string) *Rule {
 	return &Rule{
