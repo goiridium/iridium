@@ -265,42 +265,16 @@ func (ir *ColorResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+// ExactLength validates that the field value is exactly the given length.
+func (ir *ColorResolvable[T, Val]) ExactLength(length int) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
 
-func (r *ColorResolvable[T, Val]) RequiredIf(field string, equals []string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
-	return r
-}
-
-func (r *ColorResolvable[T, Val]) Prohibits(other string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (ir *ColorResolvable[T, Val]) Same(other string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
-	return ir
-}
-
-// TODO - update with typing conversions!
-func (ir *ColorResolvable[T, Val]) NotIn(disallowed ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
-	return ir
-}
-
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *ColorResolvable[T, Val]) LengthBetween(min, max int) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
+func (ir *ColorResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *ColorResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
+		customRules = append(customRules, rules.CustomArr[T](r))
 	}
 	ir.CustomValidationRulesArr = customRules
 	return ir
@@ -313,15 +287,33 @@ func (r *ColorResolvable[T, Val]) Required() *ColorResolvable[T, Val] {
 	return r
 }
 
-// TODO - update with typing conversions!
-func (ir *ColorResolvable[T, Val]) In(allowed ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+func (r *ColorResolvable[T, Val]) RequiredIf(field string, equals []string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredIf(field, equals))
+	return r
+}
+
+func (r *ColorResolvable[T, Val]) RequiredWith(fields ...string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+	return r
+}
+
+func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
 	return ir
 }
 
-// ExactLength validates that the field value is exactly the given length.
-func (ir *ColorResolvable[T, Val]) ExactLength(length int) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
+}
+
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *ColorResolvable[T, Val]) LengthBetween(min, max int) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
 	return ir
 }
 
@@ -337,22 +329,25 @@ func (r *ColorResolvable[T, Val]) Prohibited() *ColorResolvable[T, Val] {
 	return r
 }
 
-func (ir *ColorResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *ColorResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-func (r *ColorResolvable[T, Val]) RequiredWith(fields ...string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.RequiredWith(fields))
+func (r *ColorResolvable[T, Val]) Prohibits(other string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
 
-func (ir *ColorResolvable[T, Val]) AlphaDash() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+func (ir *ColorResolvable[T, Val]) Same(other string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// TODO - update with typing conversions!
+func (ir *ColorResolvable[T, Val]) In(allowed ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+// TODO - update with typing conversions!
+func (ir *ColorResolvable[T, Val]) NotIn(disallowed ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
 	return ir
 }
 
@@ -361,18 +356,38 @@ func (ir *ColorResolvable[T, Val]) EndsWith(suffixes ...string) *ColorResolvable
 	return ir
 }
 
+func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
+	return ir
+}
+
 func (ir *ColorResolvable[T, Val]) StartsWith(prefixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
+func (ir *ColorResolvable[T, Val]) IPAddress() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) IPAddress() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+func (ir *ColorResolvable[T, Val]) AlphaDash() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) Ascii() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) Uppercase() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
+	return ir
+}
+
+func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
 	return ir
 }
 
@@ -391,23 +406,8 @@ func (ir *ColorResolvable[T, Val]) AlphaNumeric() *ColorResolvable[T, Val] {
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) Ascii() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
-	return ir
-}
-
 func (ir *ColorResolvable[T, Val]) DoesntEndWith(suffixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Uppercase() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
 
