@@ -2925,7 +2925,11 @@
       padding: 2px;
 
       &:not(.tabs[data-orientation="aside"] &) {
-        @apply inline-flex h-8 w-fit items-center justify-center;
+        /* Wrap-capable segmented pill: w-fit keeps it tight for a handful of
+           tabs, while max-w-full + flex-wrap let long tab strips (e.g. a page
+           with many sub-pages) wrap onto multiple rows instead of overflowing.
+           min-h-8 preserves the single-row height; gap-y-1 spaces wrapped rows. */
+        @apply inline-flex flex-wrap w-fit max-w-full min-h-8 items-center justify-center gap-y-1;
       }
 
       .tabs[data-full="true"] & {
@@ -2964,7 +2968,7 @@
 
       [role="tab"] {
         @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
-                border border-transparent rounded-md px-3 py-1.5 text-sm font-medium
+                border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
                 whitespace-nowrap transition-[color,box-shadow,background,border-color]
                 focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
                 disabled:pointer-events-none disabled:opacity-50
@@ -3076,32 +3080,11 @@
     @apply mt-4;
   }
 
+  /* Outer spacing only. The tab strip itself reuses the shared .tabs /
+     [role="tablist"] / [role="tab"] block (the same grey segmented pill used by
+     filters and FormTabs) so every tab surface looks identical. */
   .panel-page-tabs {
     @apply mt-4 mb-4;
-  }
-
-  /* Tab strip wraps onto multiple rows on narrow viewports instead of
-     overflowing off-screen (templ collapses inter-tab whitespace, so an
-     explicit flex-wrap container is required to create wrap opportunities). */
-  .panel-page-tablist {
-    @apply flex flex-wrap items-center gap-2;
-  }
-
-  .panel-page-tab {
-    @apply text-foreground dark:text-muted-foreground inline-flex items-center justify-center gap-1.5
-        border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none
-        whitespace-nowrap transition-[color,box-shadow,background,border-color]
-        focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
-        no-underline
-        [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
-  }
-
-  .panel-page-tab[aria-selected="true"] {
-    @apply text-foreground shadow-md border border-primary;
-  }
-
-  .panel-page-tab:not([aria-selected="true"]):hover {
-    @apply bg-accent text-accent-foreground dark:bg-accent/50;
   }
 }
 

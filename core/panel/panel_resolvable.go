@@ -56,6 +56,7 @@ type Panel struct {
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
 	NavTopMenu            navigation.NavTopMenu
+	navGroupOrder         map[string]int
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -101,7 +102,20 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		HeaderTemplComponents: a.HeaderTemplComponents,
 		UserMenuObj:           concreteMenu,
 		NavTopMenu:            a.NavTopMenu,
+		navGroupOrder:         a.navGroupOrder,
 	}
+}
+
+// NavGroupOrder pins the display order of sidebar navigation groups by name.
+// Lower integers sort earlier. Groups omitted from the map default to 0 and
+// keep their natural order relative to one another (a stable sort), so you only
+// need to list the groups you care about - use negative values to lift a group
+// above the unlisted ones and positive values to push it below.
+//
+//	panel.NavGroupOrder(map[string]int{"Admin": -1, "Reports": 1})
+func (a *Panel) NavGroupOrder(order map[string]int) *Panel {
+	a.navGroupOrder = order
+	return a
 }
 
 func (a *Panel) ID(id string) *Panel {

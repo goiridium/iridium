@@ -17,12 +17,11 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 templ (p *PanelPage) Component() {
 	<div class={ fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String()) }>
 		if len(p.PageTabsArr) > 0 {
-			<div class="panel-page-tabs">
-				<nav role="tablist" aria-orientation="horizontal" class="panel-page-tablist">
+			<div class="tabs panel-page-tabs">
+				<nav role="tablist" aria-orientation="horizontal">
 					for _, tab := range p.PageTabsArr {
 						<a
 							role="tab"
-							class="panel-page-tab"
 							hx-get={ tab.URL }
 							hx-boost="true"
 							hx-push-url="true"

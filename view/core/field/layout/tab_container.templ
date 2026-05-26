@@ -25,10 +25,6 @@ templ (tc *TabContainer) Component() {
              {tc.AttributesMap...}>
 
             <div class="tabs-nav-wrapper">
-                if tc.LabelStr != "" {
-                    <h3 class="tabs-title">{ tc.LabelStr }</h3>
-                }
-
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
                     for _, tab := range tc.Fields {
                         {{
@@ -64,10 +60,6 @@ templ (tc *TabContainer) Component() {
                     }
                 </nav>
             </div>
-
-            if !tc.AsideBool {
-                <div class="tabs-divider"></div>
-            }
 
             <div class="card">
                 for _, tab := range tc.Fields {
