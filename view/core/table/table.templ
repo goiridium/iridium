@@ -285,10 +285,9 @@ templ (c *Table[T]) TableHeader() {
 				</th>
 			}
 			for _, column := range c.Columns {
-				{{ key, _ := templ.JSONString(column.GetKey()) }}
+				if c.IsColumnVisible(column.GetKey()) {
 				<th
 					class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }
-					x-show={ "!isColumnHidden(" + key + ")" }
 				>
 					if column.IsSortable() {
 						<div
@@ -314,6 +313,7 @@ templ (c *Table[T]) TableHeader() {
 						{ column.GetLabel() }
 					}
 				</th>
+				}
 			}
 			if c.HasRowActions() {
 				<th></th>
@@ -450,13 +450,15 @@ templ (c *Table[T]) TableSkeleton() {
 				}
 				// Data Columns Skeleton
 				for _, col := range c.Columns {
-					<td x-show={ "!isColumnHidden('" + col.GetKey() + "')" }>
-						if i % 2 == 0 {
-							<div class="h-4 w-[80%] rounded bg-muted"></div>
-						} else {
-							<div class="h-4 w-[60%] rounded bg-muted"></div>
-						}
-					</td>
+					if c.IsColumnVisible(col.GetKey()) {
+						<td>
+							if i % 2 == 0 {
+								<div class="h-4 w-[80%] rounded bg-muted"></div>
+							} else {
+								<div class="h-4 w-[60%] rounded bg-muted"></div>
+							}
+						</td>
+					}
 				}
 				// Actions Column Skeleton
 				if c.HasRowActions() {

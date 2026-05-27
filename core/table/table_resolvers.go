@@ -83,7 +83,24 @@ func RegisterTableResolvers[T core.Model]() {
 				driverFilters = append(driverFilters, filter.GetDriverFilter())
 			}
 
-			data, err := d.ListQuery(concreteTable.DriverColumns(), driverFilters, ctx)
+			// Column visibility is resolved server-side. Hidden columns are
+			// neither fetched from the driver nor rendered; only the visible set
+			// flows into ListQuery and the row instances (keeping cell data and
+			// column order index-aligned).
+			allColumns := concreteTable.GetColumnList()
+			hiddenKeys := resolveHiddenColumns(ctx.TableRequest, allColumns)
+			visibleColumns := make([]column.IColumnConcrete[T], 0, len(allColumns))
+			for _, c := range allColumns {
+				if !hiddenKeys[c.GetKey()] {
+					visibleColumns = append(visibleColumns, c)
+				}
+			}
+			visibleDriverColumns := make([]driver.IDriverColumn[T], len(visibleColumns))
+			for i, c := range visibleColumns {
+				visibleDriverColumns[i] = c
+			}
+
+			data, err := d.ListQuery(visibleDriverColumns, driverFilters, ctx)
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
@@ -94,8 +111,12 @@ func RegisterTableResolvers[T core.Model]() {
 				var columnInstances = make([]column.IColumnInstance[T], 0)
 				var concreteActions = make([]actions2.IActionConcrete, 0)
 
-				// Resolve Columns
+				// Resolve Columns. rowResult.Data is index-aligned with
+				// visibleColumns (the same slice passed to ListQuery).
 				for i, cellData := range rowResult.Data {
+					if i >= len(visibleColumns) {
+						break
+					}
 					tableCellContext := &ctxDriver.TableCell[T]{
 						Column: ctx,
 						Value:  cellData,
@@ -103,7 +124,7 @@ func RegisterTableResolvers[T core.Model]() {
 					}
 					columnInstances = append(
 						columnInstances,
-						concreteTable.GetColumnList()[i].Resolve(tableCellContext),
+						visibleColumns[i].Resolve(tableCellContext),
 					)
 				}
 
@@ -178,6 +199,7 @@ func RegisterTableResolvers[T core.Model]() {
 				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:        concreteTable.SearchDebounceMsInt,
 				EmptyMessage:            v.TableDefinition.EmptyMessageStr.Get(ctx),
+				HiddenColumnKeys:        hiddenKeysSlice(hiddenKeys),
 			}, nil
 		},
 	)
@@ -233,4 +255,49 @@ func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []acti
 		actions = append(actions, a.Resolve(headerActionCtx))
 	}
 	return actions
+}
+
+// resolveHiddenColumns determines which column keys should be hidden for this
+// request. When the client sent an explicit hidden-columns parameter that is
+// authoritative (only toggleable columns may be hidden); otherwise each
+// column's IsHiddenByDefault() default applies. Returns a set keyed by column
+// key for O(1) lookups.
+func resolveHiddenColumns[T core.Model](req request.TableRequest, columns []column.IColumnConcrete[T]) map[string]bool {
+	hidden := make(map[string]bool)
+
+	if req.HiddenColumnsSet {
+		// Client selection is authoritative. Honour it only for toggleable
+		// columns so a stale/forged key can't hide a column the table never
+		// allowed to be toggled.
+		toggleable := make(map[string]bool, len(columns))
+		for _, c := range columns {
+			if c.IsToggleable() {
+				toggleable[c.GetKey()] = true
+			}
+		}
+		for _, key := range req.HiddenColumns {
+			if toggleable[key] {
+				hidden[key] = true
+			}
+		}
+		return hidden
+	}
+
+	// No explicit selection: fall back to per-column defaults.
+	for _, c := range columns {
+		if c.IsHiddenByDefault() {
+			hidden[c.GetKey()] = true
+		}
+	}
+	return hidden
+}
+
+// hiddenKeysSlice flattens a hidden-column set into a slice for the
+// TableInstance (used by IsColumnVisible during rendering).
+func hiddenKeysSlice(hidden map[string]bool) []string {
+	keys := make([]string, 0, len(hidden))
+	for k := range hidden {
+		keys = append(keys, k)
+	}
+	return keys
 }

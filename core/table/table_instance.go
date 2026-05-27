@@ -35,6 +35,22 @@ type TableInstance[T core.Model] struct {
 	PollMs                  int
 	TableContentUrl         string
 	EmptyMessage            string
+	// HiddenColumnKeys are the column keys resolved as hidden for this request
+	// (server-side visibility). Headers/skeleton cells gate on IsColumnVisible;
+	// row cells are already filtered to the visible set when built.
+	HiddenColumnKeys []string
+}
+
+// IsColumnVisible reports whether the given column key should be rendered. The
+// column-visibility popover still lists every toggleable column (from Columns),
+// but the table header and skeleton only render the visible ones.
+func (tc *TableInstance[T]) IsColumnVisible(key string) bool {
+	for _, hidden := range tc.HiddenColumnKeys {
+		if hidden == key {
+			return false
+		}
+	}
+	return true
 }
 
 // HasRows reports whether the table has any data rows to render.
