@@ -670,6 +670,16 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 		if layout, ok := resolvedNode.(field.IFormLayout); ok {
 			// Resolve children of this specific layout
 			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed)
+
+			// A disabled layout disables everything nested beneath it. The
+			// child subtree is already fully resolved at this point, so we can
+			// recursively force-disable every descendant. This is done on the
+			// per-request concretes (never the shared resolvables), so a
+			// DisabledFn that resolves false on a later request is unaffected.
+			if layout.IsDisabled() {
+				disableFieldTree(childResolved)
+			}
+
 			layout.SetFields(childResolved)
 		}
 
@@ -679,4 +689,16 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 	}
 
 	return resolved
+}
+
+// disableFieldTree force-disables every field in the slice and, for any field
+// that is itself a layout, recurses into its (already-resolved) children. Used
+// to propagate a disabled layout's state down through the whole subtree.
+func disableFieldTree(fields []field.IField) {
+	for _, f := range fields {
+		f.SetDisabled(true)
+		if layout, ok := f.(field.IFormLayout); ok {
+			disableFieldTree(layout.GetFields())
+		}
+	}
 }

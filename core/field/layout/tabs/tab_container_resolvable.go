@@ -41,18 +41,8 @@ func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) 
 	return tcr
 }
 
-// Disabled marks the whole tab container as disabled (dimmed and
-// non-interactive). Use HiddenFn/Hidden to remove it entirely instead.
-func (tcr *TabContainerResolvable[T]) Disabled() *TabContainerResolvable[T] {
-	tools.SetFieldValue(&tcr.DisabledBool, true)
-	return tcr
-}
-
-// DisabledFn is a callback alias for Disabled.
-func (tcr *TabContainerResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
-	tools.SetFieldValue(&tcr.DisabledBool, value)
-	return tcr
-}
+// Disabled / DisabledFn are generated (see the generated methods block below);
+// a disabled tab container dims itself and disables every nested component.
 
 func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, tab)
@@ -213,6 +203,21 @@ func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T])
 	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
+	return ir
+}
+
+// Disabled disables this layout. When a layout is disabled, every form
+// component nested underneath it is disabled too (they can not be interacted
+// with and are not submitted with the form).
+func (ir *TabContainerResolvable[T]) Disabled() *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, true)
+	return ir
+}
+
+// DisabledFn is a callback wrapper for Disabled, resolving the disabled state
+// per request. When it resolves true, all descendant components are disabled.
+func (ir *TabContainerResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }
 
