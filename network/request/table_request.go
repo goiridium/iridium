@@ -34,6 +34,10 @@ type TableRequest struct {
 	// column's IsHiddenByDefault() default; when true, the client's selection
 	// is authoritative (an empty list means "show everything").
 	HiddenColumnsSet bool
+	// ColumnOrder is the user's preferred left-to-right column order (by key).
+	// Keys present here are rendered first in this order; any columns not listed
+	// keep their original definition order afterwards.
+	ColumnOrder []string
 }
 
 type TableSort struct {
@@ -162,6 +166,16 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 				if k != "" {
 					tr.HiddenColumns = append(tr.HiddenColumns, k)
 				}
+			}
+		}
+	}
+
+	// Parse the user's preferred column order (comma-separated keys).
+	if orderStr := query.Get(prefix + "col_order"); orderStr != "" {
+		for _, k := range strings.Split(orderStr, ",") {
+			k = clamp(strings.TrimSpace(k))
+			if k != "" {
+				tr.ColumnOrder = append(tr.ColumnOrder, k)
 			}
 		}
 	}

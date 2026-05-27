@@ -17,6 +17,7 @@ type ColumConcrete[T core.Model] struct {
 	SearchableBool      bool
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
+	ResizeableBool      bool
 	WidthStr            string
 	AttributesMap       templ.Attributes
 
@@ -119,6 +120,10 @@ func (bc *ColumConcrete[T]) IsHiddenByDefault() bool {
 
 func (bc *ColumConcrete[T]) IsSortable() bool {
 	return bc.SortableBool
+}
+
+func (bc *ColumConcrete[T]) IsResizeable() bool {
+	return bc.ResizeableBool
 }
 
 // GORM query getters

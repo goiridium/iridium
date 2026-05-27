@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/url"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -308,8 +309,15 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	// We need to carry the ID of a record through to the driver layer if we want to update
 	// the correct model, and if the user doesn't include a literal FormInput("ID") on their form
 	// then it won't be present, and will default to 0, thus always updating the 0'th model.
-	if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetId != "" {
-		flm.Data[idField] = []string{flm.FormCtx.TargetId}
+	t := reflect.TypeFor[T]()
+	if t.Kind() == reflect.Ptr {
+		t = t.Elem()
+	}
+	switch t.Kind() {
+	case reflect.Struct:
+		if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetId != "" {
+			flm.Data[idField] = []string{flm.FormCtx.TargetId}
+		}
 	}
 
 	// Clear any length of zero values from the data to avoid some potential panics

@@ -14,8 +14,7 @@ func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeCol
 }
 
 templ (bc *BadgeColumn[T]) Component() {
-	{{ key, _ := templ.JSONString(bc.Key) }}
-	<td x-show={ "!isColumnHidden(" + key + ")" } { bc.AttributesMap... }>
+	<td { bc.AttributesMap... }>
 		if bc.ValueStr != "" {
 			<span
 				class={ bc.GetBadgeClasses() }

@@ -40,6 +40,12 @@ export default () => ({
     // hiddenActiveFilters: [filterKey] — filters excluded from the active-filters
     // bar AND from Clear All (managed via their own control, e.g. a tab strip).
     hiddenActiveFilters: [],
+    // columnOrder: [colKey] — user's left-to-right column order. Sent to the
+    // server (col_order) which renders columns in this order.
+    columnOrder: [],
+    // columnWidths: { [colKey]: pixels } — client-side resize widths, applied
+    // to <th> elements after render and persisted in the URL.
+    columnWidths: {},
 
     // Config (read from data-table-config in init)
     pollInterval: 0,
@@ -145,6 +151,9 @@ export default () => ({
 
                 tableEl.addEventListener('htmx:afterSwap', () => {
                     this.stopLoading();
+                    // The header <th> elements were re-rendered; re-apply any
+                    // stored resize widths to them.
+                    this.applyColumnWidths();
                 });
 
                 tableEl.addEventListener('htmx:responseError', () => {
@@ -156,7 +165,10 @@ export default () => ({
         if (this.pollInterval > 0) this.startPolling();
 
         // Sync row IDs after Alpine processes x-if templates on initial render
-        this.$nextTick(() => this.syncRows());
+        this.$nextTick(() => {
+            this.syncRows();
+            this.applyColumnWidths();
+        });
     },
 
 
@@ -205,6 +217,21 @@ export default () => ({
             this.hiddenColumns = params.get(hcKey).split(',').filter(Boolean);
         }
 
+        // Column order (server-side) and widths (client-side) persist in the URL.
+        const orderKey = this.paramKey('col_order');
+        if (params.has(orderKey)) {
+            this.columnOrder = params.get(orderKey).split(',').filter(Boolean);
+        }
+        const widthsKey = this.paramKey('col_widths');
+        if (params.has(widthsKey)) {
+            this.columnWidths = {};
+            params.get(widthsKey).split(',').forEach(pair => {
+                const [k, w] = pair.split(':');
+                const n = parseInt(w);
+                if (k && !Number.isNaN(n)) this.columnWidths[k] = n;
+            });
+        }
+
         // Complex (Arrays/Objects). Build new objects rather than mutating
         // in place so Alpine reactivity picks up the change.
         const newFilters = {};
@@ -234,7 +261,8 @@ export default () => ({
         for (const key of urlParams.keys()) {
             if (key === this.paramKey('search') || key === this.paramKey('page') ||
                 key === this.paramKey('per_page') || key === this.paramKey('selected') ||
-                key === this.paramKey('hidden_cols') ||
+                key === this.paramKey('hidden_cols') || key === this.paramKey('col_order') ||
+                key === this.paramKey('col_widths') ||
                 key.startsWith(`${prefix}filter[`) || key.startsWith(`${prefix}sort[`)) {
                 keysToDelete.push(key);
             }
@@ -254,6 +282,13 @@ export default () => ({
         // empty selection falls back to the per-column defaults on next load.
         if (this.hiddenColumns.length > 0)
             urlParams.set(this.paramKey('hidden_cols'), this.hiddenColumns.join(','));
+
+        // Persist column order and any resized widths.
+        if (this.columnOrder.length > 0)
+            urlParams.set(this.paramKey('col_order'), this.columnOrder.join(','));
+        const widthPairs = Object.entries(this.columnWidths).map(([k, w]) => `${k}:${w}`);
+        if (widthPairs.length > 0)
+            urlParams.set(this.paramKey('col_widths'), widthPairs.join(','));
 
         if (this.selectedRows.length > 0)
             urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
@@ -276,6 +311,8 @@ export default () => ({
         // column-visibility selection as authoritative rather than re-applying
         // the per-column defaults.
         p.hidden_cols = this.hiddenColumns.join(',');
+        // Column order is resolved server-side (col_order); widths are client-only.
+        if (this.columnOrder.length > 0) p.col_order = this.columnOrder.join(',');
         return p;
     },
 
@@ -544,6 +581,57 @@ export default () => ({
         // Column visibility is resolved server-side: re-fetch so hidden columns
         // are genuinely removed from the rendered table (not just CSS-hidden).
         this.updateAndRefresh();
+    },
+
+    // Column Reordering (server-side via Alpine sort) //
+
+    // Called by x-sort after the user drags a column header. Alpine has already
+    // reordered the <th> elements in the DOM, so we read the new order off them
+    // and re-fetch — the server renders columns in this order (col_order).
+    handleColumnSort() {
+        const root = document.getElementById('table-content-' + this.feId);
+        if (!root) return;
+        const ths = Array.from(root.querySelectorAll('thead th[data-col-key]'));
+        this.columnOrder = ths.map(th => th.dataset.colKey).filter(Boolean);
+        this.updateAndRefresh();
+    },
+
+    // Column Resizing (client-side width + URL persistence) //
+
+    startColumnResize(event) {
+        const handle = event.currentTarget;
+        const key = handle.dataset.colKey;
+        const th = handle.closest('th');
+        if (!th || !key) return;
+        event.preventDefault();
+
+        const startX = event.clientX;
+        const startWidth = th.getBoundingClientRect().width;
+
+        const onMove = (e) => {
+            const newWidth = Math.max(48, Math.round(startWidth + (e.clientX - startX)));
+            th.style.width = newWidth + 'px';
+            this.columnWidths[key] = newWidth;
+        };
+        const onUp = () => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+            // Persist resized widths to the URL (no server round-trip needed).
+            this.updateBrowserURL();
+        };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+    },
+
+    // Re-applies stored column widths to the header cells. Called on init and
+    // after every table-content swap (htmx morph re-renders the <th> elements).
+    applyColumnWidths() {
+        const root = document.getElementById('table-content-' + this.feId);
+        if (!root) return;
+        root.querySelectorAll('thead th[data-col-key]').forEach(th => {
+            const w = this.columnWidths[th.dataset.colKey];
+            if (w) th.style.width = w + 'px';
+        });
     },
 
     // TABLE ROW //

@@ -35,6 +35,8 @@ type TableInstance[T core.Model] struct {
 	PollMs                  int
 	TableContentUrl         string
 	EmptyMessage            string
+	// Reorderable enables drag-to-reorder on the column headers.
+	Reorderable bool
 	// HiddenColumnKeys are the column keys resolved as hidden for this request
 	// (server-side visibility). Headers/skeleton cells gate on IsColumnVisible;
 	// row cells are already filtered to the visible set when built.

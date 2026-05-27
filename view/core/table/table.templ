@@ -269,7 +269,12 @@ templ (c *Table[T]) TableBody() {
 
 templ (c *Table[T]) TableHeader() {
 	<thead class="table-header">
-		<tr>
+		<tr
+			if c.Reorderable {
+				x-sort="handleColumnSort"
+				x-sort:config="{ handle: '[data-col-drag-handle]' }"
+			}
+		>
 			if c.HasBulkActions() {
 				<th @click.stop class="table-header-checkbox-cell">
 					<div class="table-header-checkbox-wrapper">
@@ -287,31 +292,48 @@ templ (c *Table[T]) TableHeader() {
 			for _, column := range c.Columns {
 				if c.IsColumnVisible(column.GetKey()) {
 				<th
-					class={ templ.KV("table-header-cell-sortable", column.IsSortable()) }
+					class={ "table-header-cell", templ.KV("table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
+					data-col-key={ column.GetKey() }
+					x-sort:item
 				>
-					if column.IsSortable() {
-						<div
-							class="table-header-sort-icon"
-							x-data="global_table_sort"
-							data-sort-col={ column.GetLabel() }
-							@click="toggle"
-						>
-							{ column.GetLabel() }
-							<span>
-								<span x-show="isAsc">
-									@icons.ChevronUp.Component()
+					<div class="table-header-cell-inner">
+						if column.IsSortable() {
+							<div
+								class="table-header-sort-icon"
+								x-data="global_table_sort"
+								data-sort-col={ column.GetLabel() }
+								@click="toggle"
+							>
+								{ column.GetLabel() }
+								<span>
+									<span x-show="isAsc">
+										@icons.ChevronUp.Component()
+									</span>
+									<span x-show="isDesc">
+										@icons.ChevronDown.Component()
+									</span>
+									<span x-show="isNone">
+										@icons.ChevronsUpDown.Component()
+									</span>
 								</span>
-								<span x-show="isDesc">
-									@icons.ChevronDown.Component()
-								</span>
-								<span x-show="isNone">
-									@icons.ChevronsUpDown.Component()
-								</span>
+							</div>
+						} else {
+							<span>{ column.GetLabel() }</span>
+						}
+						if c.Reorderable {
+							<span data-col-drag-handle class="table-col-drag-handle" aria-label="Reorder column">
+								@icons.GripVertical.Size("sm").Component()
 							</span>
-						</div>
-					} else {
-						{ column.GetLabel() }
-					}
+						}
+					</div>
+					<span
+						class={ "table-col-divider", templ.KV("table-col-resize-handle", column.IsResizeable()) }
+						if column.IsResizeable() {
+							data-col-key={ column.GetKey() }
+							@mousedown="startColumnResize"
+							@click.stop
+						}
+					></span>
 				</th>
 				}
 			}
