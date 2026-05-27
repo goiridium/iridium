@@ -15,9 +15,10 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 	*UniversalFilterResolvable[T, Query]
 	*FilterFieldResolvable
 
-	TabsMap       tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
-	DefaultTabKey string
-	RequiredBool  bool
+	TabsMap                   tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
+	DefaultTabKey             string
+	RequiredBool              bool
+	HideFromActiveFiltersBool bool
 }
 
 func NewTabFilterResolvable[T core.Model, Query any](name string) *TabFilterResolvable[T, Query] {
@@ -63,6 +64,23 @@ func (tfc *TabFilterResolvable[T, Query]) Required() *TabFilterResolvable[T, Que
 	return tfc
 }
 
+// HideFromActiveFilters removes this filter from the active-filters bar and
+// exempts it from "Clear all" (its current value is left untouched).
+func (tfc *TabFilterResolvable[T, Query]) HideFromActiveFilters() *TabFilterResolvable[T, Query] {
+	tfc.HideFromActiveFiltersBool = true
+	return tfc
+}
+
+// Sticky is the convenience for a "silent" tab filter: Required AND hidden from
+// the active-filters bar. The default is applied on first render and the user
+// flips between tabs without ever reaching an unfiltered state. Pair with
+// DefaultTab.
+func (tfc *TabFilterResolvable[T, Query]) Sticky() *TabFilterResolvable[T, Query] {
+	tfc.RequiredBool = true
+	tfc.HideFromActiveFiltersBool = true
+	return tfc
+}
+
 // Resolve assembles the concrete tab filter for this request.
 func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
 	concrete := NewTabFilterConcrete[T, Query](tfc.GetKey())
@@ -73,6 +91,7 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 	}
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
+	concrete.HideFromActiveFiltersBool = tfc.HideFromActiveFiltersBool
 	return concrete
 }
 

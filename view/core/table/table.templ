@@ -38,6 +38,7 @@ templ (c *Table[T]) Component() {
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
+			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -48,6 +49,7 @@ templ (c *Table[T]) Component() {
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
 			FilterLabels:         c.FilterValueLabels(),
 			RequiredFilters:      c.RequiredFilterDefaults(),
+			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 		})
 	}}
 	<div

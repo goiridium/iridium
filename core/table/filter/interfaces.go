@@ -40,6 +40,17 @@ type IRequiredFilter interface {
 	GetRequiredDefault() string
 }
 
+// IHiddenActiveFilter is an optional capability for filters that should not be
+// surfaced in the "Active Filters" bar at all — typically because they're
+// managed through their own always-visible control (e.g. a tab strip above the
+// table). Such filters are also skipped by "Clear All": their current value is
+// left untouched rather than removed.
+type IHiddenActiveFilter interface {
+	// IsHiddenFromActiveFilters reports whether this filter is excluded from the
+	// active-filters bar and from Clear All.
+	IsHiddenFromActiveFilters() bool
+}
+
 // ITableFilterResolvable is implemented by every filter's resolvable form. A
 // table holds resolvables and resolves each into a concrete ITableFilter per
 // request (see TableDefinition.ResolveFilters), so filter properties — labels,
