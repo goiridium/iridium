@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
 func TestSingle(t *testing.T) {
@@ -162,6 +163,58 @@ func TestMaxLength(t *testing.T) {
 			t.Fatal("expected pass")
 		}
 	})
+}
+
+func TestInFn(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"red", "blue"}, true })
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"red"}); !ok {
+		t.Error("expected allowed value to pass")
+	}
+	if ok, _ := rule.ValidationCallback(ctx, []string{"green"}); ok {
+		t.Error("expected disallowed value to fail")
+	}
+	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+		t.Error("empty values should be skipped")
+	}
+}
+
+func TestInFn_RunFalseSkips(t *testing.T) {
+	ctx := NewFieldContext()
+	// run=false must skip the rule entirely, even for a value that would fail.
+	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"red"}, false })
+	if ok, _ := rule.ValidationCallback(ctx, []string{"green"}); !ok {
+		t.Error("run=false should skip the rule (value passes)")
+	}
+}
+
+func TestNotInFn(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := NotInFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"admin", "root"}, true })
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"alice"}); !ok {
+		t.Error("expected non-disallowed value to pass")
+	}
+	if ok, msgs := rule.ValidationCallback(ctx, []string{"root"}); ok {
+		t.Error("expected disallowed value to fail")
+	} else if len(msgs) == 0 {
+		t.Error("expected a validation message on failure")
+	}
+}
+
+func TestInFn_DynamicallyResolvesEachCall(t *testing.T) {
+	ctx := NewFieldContext()
+	allowed := []string{"a"}
+	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return allowed, true })
+
+	if ok, _ := rule.ValidationCallback(ctx, []string{"b"}); ok {
+		t.Error("'b' should fail while only 'a' is allowed")
+	}
+	allowed = []string{"a", "b"}
+	if ok, _ := rule.ValidationCallback(ctx, []string{"b"}); !ok {
+		t.Error("'b' should pass after the allowed set changed")
+	}
 }
 
 func TestMinLength(t *testing.T) {
