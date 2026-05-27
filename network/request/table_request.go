@@ -25,6 +25,15 @@ type TableRequest struct {
 	Page    int
 	PerPage int
 	Search  string
+	// HiddenColumns lists the column keys the user has toggled off. Column
+	// visibility is server-side: hidden columns are not rendered (or even
+	// fetched from the driver) at all.
+	HiddenColumns []string
+	// HiddenColumnsSet reports whether the request explicitly carried a
+	// hidden-columns parameter. When false, the server falls back to each
+	// column's IsHiddenByDefault() default; when true, the client's selection
+	// is authoritative (an empty list means "show everything").
+	HiddenColumnsSet bool
 }
 
 type TableSort struct {
@@ -140,6 +149,22 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 
 	// Parse search
 	tr.Search = clamp(query.Get(prefix + "search"))
+
+	// Parse hidden columns. We must distinguish "parameter absent" (initial
+	// load -> use per-column defaults) from "parameter present but empty"
+	// (user has explicitly shown every column), so we check key presence on the
+	// raw map rather than relying on Get returning "".
+	if vals, ok := query[prefix+"hidden_cols"]; ok {
+		tr.HiddenColumnsSet = true
+		if len(vals) > 0 && vals[0] != "" {
+			for _, k := range strings.Split(vals[0], ",") {
+				k = clamp(strings.TrimSpace(k))
+				if k != "" {
+					tr.HiddenColumns = append(tr.HiddenColumns, k)
+				}
+			}
+		}
+	}
 
 	return tr
 }

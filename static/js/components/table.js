@@ -197,6 +197,14 @@ export default () => ({
             this.selectedRows = params.get(selKey).split(',').map(id => parseInt(id) || id);
         }
 
+        // Column visibility: an explicit param overrides the server defaults
+        // already loaded from config (a shared link / reload keeps the user's
+        // chosen columns).
+        const hcKey = this.paramKey('hidden_cols');
+        if (params.has(hcKey)) {
+            this.hiddenColumns = params.get(hcKey).split(',').filter(Boolean);
+        }
+
         // Complex (Arrays/Objects). Build new objects rather than mutating
         // in place so Alpine reactivity picks up the change.
         const newFilters = {};
@@ -226,6 +234,7 @@ export default () => ({
         for (const key of urlParams.keys()) {
             if (key === this.paramKey('search') || key === this.paramKey('page') ||
                 key === this.paramKey('per_page') || key === this.paramKey('selected') ||
+                key === this.paramKey('hidden_cols') ||
                 key.startsWith(`${prefix}filter[`) || key.startsWith(`${prefix}sort[`)) {
                 keysToDelete.push(key);
             }
@@ -239,6 +248,12 @@ export default () => ({
 
         Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, v));
         Object.entries(this.sorts).forEach(([k, v]) => v && urlParams.set(`${prefix}sort[${k}]`, v));
+
+        // Persist column visibility so a reload / shared link keeps the user's
+        // chosen columns. Only written once the user has hidden something — an
+        // empty selection falls back to the per-column defaults on next load.
+        if (this.hiddenColumns.length > 0)
+            urlParams.set(this.paramKey('hidden_cols'), this.hiddenColumns.join(','));
 
         if (this.selectedRows.length > 0)
             urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
@@ -257,6 +272,10 @@ export default () => ({
 
         Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = v));
         Object.entries(this.sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
+        // Always send hidden_cols (even empty) so the server treats the client's
+        // column-visibility selection as authoritative rather than re-applying
+        // the per-column defaults.
+        p.hidden_cols = this.hiddenColumns.join(',');
         return p;
     },
 
@@ -522,6 +541,9 @@ export default () => ({
         } else {
             this.hiddenColumns = [...this.hiddenColumns, key];
         }
+        // Column visibility is resolved server-side: re-fetch so hidden columns
+        // are genuinely removed from the rendered table (not just CSS-hidden).
+        this.updateAndRefresh();
     },
 
     // TABLE ROW //
