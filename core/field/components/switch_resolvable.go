@@ -481,18 +481,6 @@ func (ir *SwitchResolvable[T, Val]) AcceptedFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// AcceptedIf runs Accepted only when the named field's value equals the expected set.
-func (ir *SwitchResolvable[T, Val]) AcceptedIf(fieldName string, equals []string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(fieldName, equals))
-	return ir
-}
-
-// AcceptedIfFn is the dynamic variant of AcceptedIf; resolves field name, expected values, and run flag per request.
-func (ir *SwitchResolvable[T, Val]) AcceptedIfFn(fn func(ctx *ctxForm.Field[T]) (fieldName string, equals []string, run bool)) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIfFn(field.AdaptRuleArgs3[T, string, []string, bool](fn)))
-	return ir
-}
-
 // Boolean fails if any non-empty value is not a recognised boolean string (true/false, 1/0, on/off, yes/no).
 func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Boolean())
@@ -514,18 +502,6 @@ func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
 // DeclinedFn runs Declined only when the callback returns true.
 func (ir *SwitchResolvable[T, Val]) DeclinedFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Declined()))
-	return ir
-}
-
-// DeclinedIf runs Declined only when the named field equals the expected value.
-func (ir *SwitchResolvable[T, Val]) DeclinedIf(fieldName string, equals string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(fieldName, equals))
-	return ir
-}
-
-// DeclinedIfFn is the dynamic variant of DeclinedIf; resolves field name, expected value, and run flag per request.
-func (ir *SwitchResolvable[T, Val]) DeclinedIfFn(fn func(ctx *ctxForm.Field[T]) (fieldName string, equals string, run bool)) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIfFn(field.AdaptRuleArgs3[T, string, string, bool](fn)))
 	return ir
 }
 

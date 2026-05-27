@@ -1,4 +1,5 @@
 import 'htmx-ext-preload';
+import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
@@ -55,6 +56,17 @@ export function init(Alpine, htmx) {
     Alpine.plugin(persist)
     Alpine.plugin(sort)
     RegisterHtmxAlpineMorph();
+
+    // safe-html: a DOMPurify-sanitized replacement for x-html.
+    // This is in use for notifications only currently.
+    Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
+        const getHtml = evaluateLater(expression);
+        effect(() => {
+            getHtml(html => {
+                el.innerHTML = DOMPurify.sanitize(html);
+            });
+        });
+    });
 
     // Alpine Stores
     registerMobileStore(Alpine);
