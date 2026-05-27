@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -35,8 +36,23 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		// Load session
 		session, err := auth.Store.Get(r, ctxkeys.AuthSessionId)
 		if err != nil {
-			logger.Error("[All] Failed to load session: %v", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			// A decode error here almost always means the cookie was signed by a
+			// different Iridium instance (different secret key) or is otherwise
+			// corrupt. Returning a 500 leaves the browser holding an undecodable
+			// cookie, so the page never renders and the only escape is manually
+			// clearing local storage. Instead, expire the bad cookie and redirect
+			// to login so the user can establish a fresh, valid session.
+			logger.Warn("[All] Failed to load session, clearing stale cookie: %v", err)
+			if session != nil {
+				if session.Options == nil {
+					session.Options = &sessions.Options{Path: "/"}
+				}
+				session.Options.MaxAge = -1
+				if saveErr := session.Save(r, w); saveErr != nil {
+					logger.Error("[All] Failed to clear stale session cookie: %v", saveErr)
+				}
+			}
+			http.Redirect(w, r, loginPath, http.StatusSeeOther)
 			return
 		}
 

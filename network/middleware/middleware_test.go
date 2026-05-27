@@ -1,12 +1,15 @@
 package middleware
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
@@ -382,5 +385,63 @@ func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
 	got := rec.Header().Get("Strict-Transport-Security")
 	if got != "" {
 		t.Errorf("expected no Strict-Transport-Security header in non-production, got %q", got)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// RequireUserAccount
+// ---------------------------------------------------------------------------
+
+// withPanelPath injects the panel path the middleware expects in context.
+func withPanelPath(req *http.Request, panelPath string) *http.Request {
+	ctx := context.WithValue(req.Context(), ctxkeys.PanelPath, panelPath)
+	return req.WithContext(ctx)
+}
+
+// TestRequireUserAccount_StaleCookieRedirectsAndClears simulates launching a
+// second Iridium instance: the browser holds a cookie signed by a DIFFERENT
+// secret key, so the store fails to decode it. The middleware must NOT 500 —
+// it should expire the stale cookie and redirect to login so the user can
+// recover without manually clearing local storage.
+func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
+	// Instance A signs a cookie; instance B (our middleware) uses a different key.
+	instanceA := sessions.NewCookieStore([]byte("instance-a-secret-key-0123456789"))
+	auth.Store = sessions.NewCookieStore([]byte("instance-b-secret-key-9876543210"))
+	t.Cleanup(func() { auth.Store = nil })
+
+	// Produce a cookie as instance A would have written it.
+	recA := httptest.NewRecorder()
+	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	sessA, _ := instanceA.Get(reqA, ctxkeys.AuthSessionId)
+	sessA.Values["user_id"] = uint(1)
+	if err := sessA.Save(reqA, recA); err != nil {
+		t.Fatalf("saving instance A session: %v", err)
+	}
+	staleCookie := recA.Result().Cookies()[0]
+
+	// Hit instance B's middleware carrying instance A's cookie.
+	handler := RequireUserAccount(okHandler)
+	req := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin", nil), "/admin")
+	req.AddCookie(staleCookie)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("expected redirect (303) on undecodable cookie, got %d", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/admin/login" {
+		t.Errorf("expected redirect to /admin/login, got %q", loc)
+	}
+
+	// The stale cookie must be expired (Set-Cookie with MaxAge<=0).
+	var cleared bool
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == ctxkeys.AuthSessionId && c.MaxAge < 0 {
+			cleared = true
+		}
+	}
+	if !cleared {
+		t.Errorf("expected stale session cookie to be expired via Set-Cookie, headers: %v", rec.Header().Values("Set-Cookie"))
 	}
 }
