@@ -298,15 +298,7 @@ func (ir *RangeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
+// CustomArrRules adds typed callbacks that receive the full value slice during validation.
 func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *RangeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -316,259 +308,311 @@ func (ir *RangeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 	return ir
 }
 
-func (r *RangeResolvable[T, Val]) Prohibited() *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+// CustomRules adds typed callbacks that run as validation rules against this field.
+func (ir *RangeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *RangeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
-func (r *RangeResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
-	return r
+// ExactLength fails if any non-empty value is not exactly length runes.
+func (ir *RangeResolvable[T, Val]) ExactLength(length int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
 }
 
-// TODO - update with typing conversions!
+// ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
+func (ir *RangeResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// In fails if any non-empty value is not in the allowed set.
 func (ir *RangeResolvable[T, Val]) In(allowed ...string) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
+// InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
 func (ir *RangeResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
+// Is fails if the submitted values differ from expected — useful for asserting a readonly field was not tampered with.
+func (ir *RangeResolvable[T, Val]) Is(expected []string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
+	return ir
+}
+
+// IsFn is the dynamic variant of Is; resolves the expected values per request.
+func (ir *RangeResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// LengthBetween fails if any non-empty value's rune count is outside [min, max].
+func (ir *RangeResolvable[T, Val]) LengthBetween(min, max int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
+}
+
+// LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
+func (ir *RangeResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return ir
+}
+
+// MaxLength fails if any non-empty value exceeds length runes.
+func (ir *RangeResolvable[T, Val]) MaxLength(length int) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
+// MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
+func (ir *RangeResolvable[T, Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// MinLength fails if any non-empty value is shorter than length runes.
 func (ir *RangeResolvable[T, Val]) MinLength(length int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
 	return ir
 }
 
+// MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
 func (ir *RangeResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+// NoImplicitRules disables any automatically-applied validation rules for this field.
+func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// NotIn fails if any non-empty value appears in the disallowed set.
+func (ir *RangeResolvable[T, Val]) NotIn(disallowed ...string) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
+	return ir
+}
+
+// NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
+func (ir *RangeResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// Prohibited fails if any non-empty value is submitted for this field.
+func (r *RangeResolvable[T, Val]) Prohibited() *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *RangeResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+// ProhibitedFn runs Prohibited only when the callback returns true.
+func (r *RangeResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+// Prohibits fails if this field has a value and the named other field also has a value.
+func (r *RangeResolvable[T, Val]) Prohibits(other string) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
+func (r *RangeResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
+
+// Required marks this field as required and fails if no non-blank value is submitted.
+// Also shows a red asterisk indicator on the field label.
 func (r *RangeResolvable[T, Val]) Required() *RangeResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
+// RequiredFn conditionally marks the field required based on the callback's return value.
+// Drives both the asterisk indicator and the validation rule per request.
 func (r *RangeResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
 }
 
+// Rules sets a list of validation rules to run against this field's value.
+func (r *RangeResolvable[T, Val]) Rules(fns ...*rules.Rule) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+func (r *RangeResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *RangeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+	return r
+}
+
+// Same fails if this field's values do not exactly match the values of the named other field.
 func (ir *RangeResolvable[T, Val]) Same(other string) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
+// SameFn is the dynamic variant of Same; resolves the other field name per request.
 func (ir *RangeResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *RangeResolvable[T, Val]) NotIn(disallowed ...string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *RangeResolvable[T, Val]) MaxLength(length int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-// ExactLength validates that the field value is exactly the given length.
-func (ir *RangeResolvable[T, Val]) ExactLength(length int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-func (r *RangeResolvable[T, Val]) Prohibits(other string) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (r *RangeResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *RangeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
-	return r
-}
-
-func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
+// Single fails if more than one value is provided.
 func (ir *RangeResolvable[T, Val]) Single() *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Single())
 	return ir
 }
 
+// SingleFn runs Single only when the callback returns true.
 func (ir *RangeResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *RangeResolvable[T, Val]) LengthBetween(min, max int) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Is(expected []string) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) LessThanOrEqualFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqualFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Numeric() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) NumericFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Numeric()))
-	return ir
-}
-
+// Decimals fails if any non-empty value has more than maxPlaces decimal digits.
 func (ir *RangeResolvable[T, Val]) Decimals(maxPlaces int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Decimals(maxPlaces))
 	return ir
 }
 
+// DecimalsFn is the dynamic variant of Decimals; resolves the max decimal places per request.
 func (ir *RangeResolvable[T, Val]) DecimalsFn(fn func(ctx *ctxForm.Field[T]) (maxPlaces int, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DecimalsFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) NumberBetween(min, max float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) NumberBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max float64, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetweenFn(field.AdaptRuleArgs3[T, float64, float64, bool](fn)))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) GreaterThan(target float64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) GreaterThanFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) Integer() *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) IntegerFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Integer()))
-	return ir
-}
-
+// Digits fails if any non-empty value is not exactly n numeric digits long.
 func (ir *RangeResolvable[T, Val]) Digits(length int) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Digits(length))
 	return ir
 }
 
+// DigitsFn is the dynamic variant of Digits; resolves the required digit count per request.
 func (ir *RangeResolvable[T, Val]) DigitsFn(fn func(ctx *ctxForm.Field[T]) (n int, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DigitsFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 
-func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
-	return ir
-}
-
-func (ir *RangeResolvable[T, Val]) EqualsIntegerFn(fn func(ctx *ctxForm.Field[T]) (target int64, run bool)) *RangeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsIntegerFn(field.AdaptRuleArgs2[T, int64, bool](fn)))
-	return ir
-}
-
+// Equals fails if any non-empty float value differs from target by more than epsilon (default 1e-9).
 func (ir *RangeResolvable[T, Val]) Equals(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Equals(target, epsilon...))
 	return ir
 }
 
+// EqualsFn is the dynamic variant of Equals (uses default epsilon); resolves the target per request.
 func (ir *RangeResolvable[T, Val]) EqualsFn(fn func(ctx *ctxForm.Field[T]) (target float64, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
 	return ir
 }
 
+// EqualsInteger fails if any non-empty value does not equal target as an integer.
+func (ir *RangeResolvable[T, Val]) EqualsInteger(target int64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsInteger(target))
+	return ir
+}
+
+// EqualsIntegerFn is the dynamic variant of EqualsInteger; resolves the target per request.
+func (ir *RangeResolvable[T, Val]) EqualsIntegerFn(fn func(ctx *ctxForm.Field[T]) (target int64, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsIntegerFn(field.AdaptRuleArgs2[T, int64, bool](fn)))
+	return ir
+}
+
+// GreaterThan fails if any non-empty float value is not strictly greater than threshold.
+func (ir *RangeResolvable[T, Val]) GreaterThan(target float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThan(target))
+	return ir
+}
+
+// GreaterThanFn is the dynamic variant of GreaterThan; resolves the threshold per request.
+func (ir *RangeResolvable[T, Val]) GreaterThanFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+	return ir
+}
+
+// GreaterThanOrEqual fails if any non-empty float value is less than threshold (with epsilon tolerance).
 func (ir *RangeResolvable[T, Val]) GreaterThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqual(target, epsilon...))
 	return ir
 }
 
+// GreaterThanOrEqualFn is the dynamic variant of GreaterThanOrEqual (uses default epsilon); resolves the threshold per request.
 func (ir *RangeResolvable[T, Val]) GreaterThanOrEqualFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqualFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
 	return ir
 }
 
+// Integer fails if any non-empty value cannot be parsed as a whole number.
+func (ir *RangeResolvable[T, Val]) Integer() *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Integer())
+	return ir
+}
+
+// IntegerFn runs Integer only when the callback returns true.
+func (ir *RangeResolvable[T, Val]) IntegerFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Integer()))
+	return ir
+}
+
+// LessThan fails if any non-empty float value is not strictly less than threshold.
 func (ir *RangeResolvable[T, Val]) LessThan(target float64) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThan(target))
 	return ir
 }
 
+// LessThanFn is the dynamic variant of LessThan; resolves the threshold per request.
 func (ir *RangeResolvable[T, Val]) LessThanFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+	return ir
+}
+
+// LessThanOrEqual fails if any non-empty float value exceeds threshold (with epsilon tolerance).
+func (ir *RangeResolvable[T, Val]) LessThanOrEqual(target float64, epsilon ...float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqual(target, epsilon...))
+	return ir
+}
+
+// LessThanOrEqualFn is the dynamic variant of LessThanOrEqual (uses default epsilon); resolves the threshold per request.
+func (ir *RangeResolvable[T, Val]) LessThanOrEqualFn(fn func(ctx *ctxForm.Field[T]) (threshold float64, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqualFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+	return ir
+}
+
+// NumberBetween fails if any non-empty numeric value is outside [min, max].
+func (ir *RangeResolvable[T, Val]) NumberBetween(min, max float64) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetween(min, max))
+	return ir
+}
+
+// NumberBetweenFn is the dynamic variant of NumberBetween; resolves min and max per request.
+func (ir *RangeResolvable[T, Val]) NumberBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max float64, run bool)) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetweenFn(field.AdaptRuleArgs3[T, float64, float64, bool](fn)))
+	return ir
+}
+
+// Numeric fails if any non-empty value cannot be parsed as an integer or decimal number.
+func (ir *RangeResolvable[T, Val]) Numeric() *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Numeric())
+	return ir
+}
+
+// NumericFn runs Numeric only when the callback returns true.
+func (ir *RangeResolvable[T, Val]) NumericFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Numeric()))
 	return ir
 }
 

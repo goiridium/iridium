@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/format"
 	"os"
+	"sort"
 	"strings"
 	"text/template"
 
@@ -205,7 +206,15 @@ func generateRuleMethods(cfg FieldConfig) string {
 			continue
 		}
 
-		for ruleName, ruleTemplate := range group {
+		// Sort keys so generated output is deterministic across runs.
+		keys := make([]string, 0, len(group))
+		for k := range group {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+
+		for _, ruleName := range keys {
+			ruleTemplate := group[ruleName]
 			if isExcluded(ruleName) {
 				continue
 			}

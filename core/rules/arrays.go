@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
-// ArrayContains passes if the []string contains the exact needle at least once.
+// ArrayContains fails if the value slice does not contain needle at least once.
 func ArrayContains(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -23,7 +23,20 @@ func ArrayContains(needle string) *Rule {
 	}
 }
 
-// ArrayDoesntContain fails if the []string contains the exact needle anywhere.
+// ArrayContainsFn is the dynamic variant of ArrayContains; resolves the needle per request.
+func ArrayContainsFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			needle, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayContains(needle).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayDoesntContain fails if the value slice contains needle anywhere.
 func ArrayDoesntContain(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -38,7 +51,20 @@ func ArrayDoesntContain(needle string) *Rule {
 	}
 }
 
-// Distinct ensures all non-empty items in the []string are unique.
+// ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain; resolves the needle per request.
+func ArrayDoesntContainFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			needle, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayDoesntContain(needle).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayDistinct fails if any two non-empty items in the slice are equal after trimming.
 func ArrayDistinct() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -59,7 +85,12 @@ func ArrayDistinct() *Rule {
 	}
 }
 
-// ArrayCount the length of the value array must equal count exactly.
+// ArrayDistinctFn runs ArrayDistinct only when the callback returns true.
+func ArrayDistinctFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+	return Conditional(fn, ArrayDistinct())
+}
+
+// ArrayCount fails if the number of items in the slice is not exactly count.
 func ArrayCount(count int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -72,7 +103,20 @@ func ArrayCount(count int) *Rule {
 	}
 }
 
-// MinCount requires at least min non-empty items in the []string.
+// ArrayCountFn is the dynamic variant of ArrayCount; resolves the required count per request.
+func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			count, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayCount(count).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayMinCount fails if fewer than min non-empty items are present.
 func ArrayMinCount(min int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -91,7 +135,20 @@ func ArrayMinCount(min int) *Rule {
 	}
 }
 
-// MaxCount requires no more than max non-empty items in the []string.
+// ArrayMinCountFn is the dynamic variant of ArrayMinCount; resolves the minimum per request.
+func ArrayMinCountFn(fn func(ctx ctxRules.ICtxRule) (min int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			min, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayMinCount(min).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayMaxCount fails if more than max non-empty items are present.
 func ArrayMaxCount(max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -110,7 +167,20 @@ func ArrayMaxCount(max int) *Rule {
 	}
 }
 
-// CountBetween requires the number of non-empty items to be within [min, max].
+// ArrayMaxCountFn is the dynamic variant of ArrayMaxCount; resolves the maximum per request.
+func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			max, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayMaxCount(max).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayCountBetween fails if the number of non-empty items is outside [min, max].
 func ArrayCountBetween(min int, max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
@@ -129,79 +199,7 @@ func ArrayCountBetween(min int, max int) *Rule {
 	}
 }
 
-// --- Fn (dynamic) variants ---
-
-// ArrayDistinctFn runs ArrayDistinct only when the callback returns true.
-func ArrayDistinctFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
-	return Conditional(fn, ArrayDistinct())
-}
-
-// ArrayContainsFn is the dynamic variant of ArrayContains.
-func ArrayContainsFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			needle, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			return ArrayContains(needle).ValidationCallback(ctx, value)
-		},
-	}
-}
-
-// ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain.
-func ArrayDoesntContainFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			needle, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			return ArrayDoesntContain(needle).ValidationCallback(ctx, value)
-		},
-	}
-}
-
-// ArrayCountFn is the dynamic variant of ArrayCount.
-func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			count, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			return ArrayCount(count).ValidationCallback(ctx, value)
-		},
-	}
-}
-
-// ArrayMinCountFn is the dynamic variant of ArrayMinCount.
-func ArrayMinCountFn(fn func(ctx ctxRules.ICtxRule) (min int, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			min, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			return ArrayMinCount(min).ValidationCallback(ctx, value)
-		},
-	}
-}
-
-// ArrayMaxCountFn is the dynamic variant of ArrayMaxCount.
-func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			max, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			return ArrayMaxCount(max).ValidationCallback(ctx, value)
-		},
-	}
-}
-
-// ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween.
+// ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min and max per request.
 func ArrayCountBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
