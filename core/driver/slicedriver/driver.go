@@ -726,7 +726,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 		return indices
 	}
 
-	searchTerm := strings.ToLower(ctx.TableRequest.Search)
+	searchTerm := ctx.TableRequest.Search
 
 	type searchColInfo struct {
 		col      driver.IDriverColumn[T]
