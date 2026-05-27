@@ -212,6 +212,144 @@ func LessThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 	)
 }
 
+// --- Fn (dynamic) variants ---
+
+// NumericFn runs Numeric only when the callback returns true.
+func NumericFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Numeric()) }
+
+// IntegerFn runs Integer only when the callback returns true.
+func IntegerFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Integer()) }
+
+// DecimalsFn is the dynamic variant of Decimals.
+func DecimalsFn(fn func(ctx ctxRules.ICtxRule) (maxPlaces int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			maxPlaces, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Decimals(maxPlaces).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// NumberBetweenFn is the dynamic variant of NumberBetween.
+func NumberBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			min, max, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return NumberBetween(min, max).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// DigitsFn is the dynamic variant of Digits.
+func DigitsFn(fn func(ctx ctxRules.ICtxRule) (n int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			n, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Digits(n).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// EqualsIntegerFn is the dynamic variant of EqualsInteger.
+func EqualsIntegerFn(fn func(ctx ctxRules.ICtxRule) (target int64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			target, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return EqualsInteger(target).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// EqualsFn is the dynamic variant of Equals (uses default epsilon).
+func EqualsFn(fn func(ctx ctxRules.ICtxRule) (target float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			target, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Equals(target).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// GreaterThanFn is the dynamic variant of GreaterThan.
+func GreaterThanFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			threshold, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return GreaterThan(threshold).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// GreaterThanOrEqualFn is the dynamic variant of GreaterThanOrEqual (uses default epsilon).
+func GreaterThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			threshold, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return GreaterThanOrEqual(threshold).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// LessThanFn is the dynamic variant of LessThan.
+func LessThanFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			threshold, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return LessThan(threshold).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// LessThanOrEqualFn is the dynamic variant of LessThanOrEqual (uses default epsilon).
+func LessThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			threshold, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return LessThanOrEqual(threshold).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// StepFn is the dynamic variant of Step: step size and run flag resolved per request.
+func StepFn(fn func(ctx ctxRules.ICtxRule) (step float64, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			step, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Step(step).ValidationCallback(ctx, value)
+		},
+	}
+}
+
 // Step validates that each non-empty value is a multiple of the given step.
 func Step(step float64, epsilon ...float64) *Rule {
 	e := EPSILON

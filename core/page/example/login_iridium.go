@@ -14,9 +14,11 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -51,67 +53,118 @@ func Form(d ...driver.IDriver[User]) *form.FormDefinitionResolvable[User] {
 
 // Form Fields //
 
+// FormInput is a single line text-input.
 func FormInput(name string) *components.InputResolvable[User, string] {
 	return components.NewInputResolvable[User, string](name)
 }
 
+// FormRadio renders a group of radio buttons backed by .Options(...).
 func FormRadio(name string) *components.RadioResolvable[User, string] {
 	return components.NewRadioResolvable[User, string](name)
 }
 
+// FormSelect is a dropdown with optional search and remote loading.
 func FormSelect(name string) *components.SelectResolvable[User, string] {
 	return components.NewSelectResolvable[User, string](name)
 }
 
+// FormTextArea is a multi-line text input.
 func FormTextArea(name string) *components.TextAreaResolvable[User, string] {
 	return components.NewTextAreaResolvable[User, string](name)
 }
 
+// FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
 func FormSwitch(name string) *components.SwitchResolvable[User, bool] {
 	return components.NewSwitchResolvable[User, bool](name)
 }
 
+// FormColorPicker displays a native colour selector on the form.
+func FormColorPicker(name string) *components.ColorResolvable[User, string] {
+	return components.NewColorResolvable[User, string](name)
+}
+
+// FormTime is a date/time picker.
 func FormTime(name string) *components.TimeResolvable[User, time.Time] {
 	return components.NewTimeResolvable[User, time.Time](name)
 }
 
+// FormRange is a numeric slider.
 func FormRange(name string) *components.RangeResolvable[User, float64] {
 	return components.NewRangeResolvable[User, float64](name)
 }
 
+// FormFileUpload is a FilePond-backed uploader. Pass one or more
+// FilePondDriver instances to control where uploads land (filesystem,
+// S3, custom).
 func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[User, string] {
 	return components.NewFileUploadResolvable[User](name, drivers...)
 }
 
+// FormCustom allows for a custom templ component to be rendered apart of a form.
 func FormCustom(name string) *components.CustomResolvable[User] {
 	return components.NewCustomResolvable[User](name)
 }
 
 // Form Layouts //
 
+// FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[User] {
 	return layout.NewGridResolvable[User](name)
 }
 
+// FormCard wraps its children in a card with an
+// optional header.
 func FormCard(name string) *layout.CardResolvable[User] {
 	return layout.NewCardResolvable[User](name)
 }
 
+// FormFieldSet wraps its children in an HTML fieldset/legend pair.
 func FormFieldSet(name string) *layout.FieldSetResolvable[User] {
 	return layout.NewFieldSetResolvable[User](name)
 }
 
+// FormRepeater renders a repeating set of "card" sub-forms backed by
+// a slice on the model. Define the per-card schema once via .Schema()
+// and the framework stamps it out N times based on the slice length.
+// Supports add / delete / reorder server-side; see the repeater
+// package for full configuration.
+func FormRepeater(name string) *repeater.RepeaterResolvable[User] {
+	return repeater.NewRepeaterResolvable[User](name)
+}
+
+// FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
+// to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[User] {
 	return tabs.NewTabContainerResolvable[User](name)
 }
 
+// FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[User] {
 	return tabs.NewTabResolvable[User](name)
 }
 
+// FormWizard is a multi-step "stepper" form layout. Coming after V1.
+// func FormWizard(name string) *wizard.WizardResolvable[User] {
+// 	return wizard.NewWizardResolvable[User](name)
+// }
+
+// WizardStep is one step inside a FormWizard.
+// func WizardStep(name string) *wizard.WizardStepResolvable[User] {
+// 	return wizard.NewWizardStepResolvable[User](name)
+// }
+
+// Set accepts the current Fn's context, a path, and a typed value.
+// Use Set to set the value of another form field by providing its path.
+// Example: Set[int](ctx, "other_integer_field", 24)
 func Set[T types.Value](ctx *ctxForm.Field[User], path string, values T) error {
 	return ctx.SetArr(path, types.ToStringArr[T](values))
 }
+
+// Get reads a typed value from the form's data tree at the given path.
+// Returns the zero value of T plus an error if the path is missing or
+// the value can't be parsed into T.
+// An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
+// To avoid this, see GetRaw
 func Get[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetArr(path)
@@ -124,6 +177,9 @@ func Get[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
 	}
 	return parsed, nil
 }
+
+// GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
+// Use with caution.
 func GetRaw[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetRawArr(path)
@@ -198,6 +254,13 @@ func GroupedActions() *action.RowGroupedActionsResolvable[User] {
 	return action.NewRowGroupedActionsResolvable[User]()
 }
 
+// MenuAction is a single entry in a table row's grouped-actions menu. Its
+// callback receives the row context (Model, RowIndex, ...). Pass these to
+// GroupedActions().MenuActions(...).
+func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[User]] {
+	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[User]](name)
+}
+
 // HeaderAction is an action placed within the table header.
 // It will receive the current table's state in it's action callback.
 func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[User], *ctxTable.Table[User], User] {
@@ -207,24 +270,36 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[User], 
 /*###########*/
 /*# Filters #*/
 /*###########*/
-func TextFilter(name string) *filter.TextFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
-	return filter.NewTextFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
+// Filters narrow the rows shown in a table.  Each filter type comes with
+// its own UI affordance (text input, date picker, tab strip, etc.) and
+// a Query callback that translates the filter's value into a driver-
+// specific predicate.  Pass them to a table via .Filters(...).
+
+// TextFilter is a free-form text input - debounced, runs Query on every
+// change.
+func TextFilter(name string) *filter.TextFilterResolvable[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewTextFilterResolvable[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-func TimeFilter(name string) *filter.TimeFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
-	return filter.NewTimeFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
+// TimeFilter is a date / date-time picker.
+func TimeFilter(name string) *filter.TimeFilterResolvable[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewTimeFilterResolvable[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-//func TabFilter(name string) *filter.TabFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
-//	return filter.NewTabFilterConcrete[User, slicedriver.ArrayFilterQuery[User]]("status")
-//}
-
-func SwitchFilter(name string) *filter.SwitchFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
-	return filter.NewSwitchFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
+// TabFilter is a row of mutually-exclusive tab buttons.
+// Usually place .AboveTable().
+func TabFilter(name string) *filter.TabFilterResolvable[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewTabFilterResolvable[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
-func SelectFilter(name string) *filter.SelectFilterConcrete[User, slicedriver.ArrayFilterQuery[User]] {
-	return filter.NewSelectFilterConcrete[User, slicedriver.ArrayFilterQuery[User]](name)
+// SwitchFilter is a single boolean toggle filter.
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewSwitchFilterResolvable[User, slicedriver.ArrayFilterQuery[User]](name)
+}
+
+// SelectFilter is a dropdown; single or multi-select via .Multiple().
+func SelectFilter(name string) *filter.SelectFilterResolvable[User, slicedriver.ArrayFilterQuery[User]] {
+	return filter.NewSelectFilterResolvable[User, slicedriver.ArrayFilterQuery[User]](name)
 }
 
 /*############*/
@@ -232,6 +307,10 @@ func SelectFilter(name string) *filter.SelectFilterConcrete[User, slicedriver.Ar
 /*############*/
 type UserResource = resource.IResource[User]
 
+// Resource constructs the top-level admin section for User.
+// Chain .Driver(...), .Pages(...), and .Navigation*(...) to wire up the
+// data source, the pages users navigate (List/Create/Edit/View), and the
+// sidebar entry.  See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[User] {
 	return resource.NewResource[User](name)
 }
@@ -239,15 +318,21 @@ func Resource(name string) *resource.BaseResource[User] {
 /*#########*/
 /*# Pages #*/
 /*#########*/
+
+// Action constructs a header-level action button on a panel page.
 func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, User] {
 	return page.NewHeaderActionResolvable[User](name)
 }
 
+// RecordAction constructs an action button bound to a single record's
+// page (View / Edit). The action's callback receives a context that
+// has the record loaded.
 func RecordAction(name string, d driver.IDriver[User]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[User], *ctxPanel.PanelPageRecord[User], User] {
 	// Driver is set to nil. This will be set by the pages required driver.
 	return page.NewHeaderRecordActionResolvable[User](name, d)
 }
 
+// ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
 func ListPage(t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 	return PanelTablePage("List", t).
 		Title("User").
@@ -255,12 +340,14 @@ func ListPage(t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 		ContentSize(enum.PageSize6Xl)
 }
 
+// ViewPage is a preconfigured read-only detail page for a single record.
 func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("User").
 		Description("View User details.")
 }
 
+// CreatePage is a preconfigured "Create" page for a new record.
 func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
@@ -274,6 +361,7 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 
 }
 
+// EditPage is a preconfigured "Edit" page for a single record.
 func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
@@ -286,22 +374,37 @@ func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage
 		Description("Editing a User.")
 }
 
+// PanelCustomPage is a custom page apart of your panel.
+// CustomPages require you to provide a templ component inside of their .Content() method
+// in order to display custom fields.
+// If your custom page requires network routes, feel free to use the CustomRoutes
+// method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
+func PanelCustomPage(name string) *panel.CustomPanelPage {
+	return panel.NewCustomPanelPage(name, name)
+}
+
+// PanelTablePage is a table page apart of a panel.
 func PanelTablePage(name string, t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 	return panel.NewPanelTablePage[User](name, name, t)
 }
 
+// PanelFormPage is a form page that does not have an underlying record associated it, as contracts to a PanelFormRecordPage.
+// An example would be say, a "Settings" page that edits a singleton config struct rather than a database record.
 func PanelFormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
 	return panel.NewPanelFormPage[User](name, name, f)
 }
 
+// PanelFormRecordPage creates a new panel page specifically for a single record that is found through a driver and a url parameter.
 func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	return panel.NewPanelFormRecordPage[User](name, "/{id}/"+name, f)
 }
 
+// FormPage creates a new FormPage outside of a panel.
 func FormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.FormPage[User] {
 	return panel.NewFormPage[User](name, name, f)
 }
 
+// TablePage creates a new TablePage outside of a Panel.
 func TablePage(name string, t *table.TableDefinition[User]) *panel.TablePage[User] {
 	return panel.NewTablePage[User](name, name, t)
 }

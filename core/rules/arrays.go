@@ -128,3 +128,88 @@ func ArrayCountBetween(min int, max int) *Rule {
 		},
 	}
 }
+
+// --- Fn (dynamic) variants ---
+
+// ArrayDistinctFn runs ArrayDistinct only when the callback returns true.
+func ArrayDistinctFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+	return Conditional(fn, ArrayDistinct())
+}
+
+// ArrayContainsFn is the dynamic variant of ArrayContains.
+func ArrayContainsFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			needle, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayContains(needle).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain.
+func ArrayDoesntContainFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			needle, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayDoesntContain(needle).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayCountFn is the dynamic variant of ArrayCount.
+func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			count, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayCount(count).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayMinCountFn is the dynamic variant of ArrayMinCount.
+func ArrayMinCountFn(fn func(ctx ctxRules.ICtxRule) (min int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			min, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayMinCount(min).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayMaxCountFn is the dynamic variant of ArrayMaxCount.
+func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			max, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayMaxCount(max).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween.
+func ArrayCountBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			min, max, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ArrayCountBetween(min, max).ValidationCallback(ctx, value)
+		},
+	}
+}

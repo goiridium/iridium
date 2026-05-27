@@ -103,3 +103,41 @@ func DeclinedIf(field, equals string) *Rule {
 		},
 	}
 }
+
+// --- Fn (dynamic) variants ---
+
+// AcceptedFn runs Accepted only when the callback returns true.
+func AcceptedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Accepted()) }
+
+// BooleanFn runs Boolean only when the callback returns true.
+func BooleanFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Boolean()) }
+
+// DeclinedFn runs Declined only when the callback returns true.
+func DeclinedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Declined()) }
+
+// AcceptedIfFn is the dynamic variant of AcceptedIf: field name, expected values,
+// and whether the rule runs are all resolved per request.
+func AcceptedIfFn(fn func(ctx ctxRules.ICtxRule) (field string, equals []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			field, equals, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return AcceptedIf(field, equals).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// DeclinedIfFn is the dynamic variant of DeclinedIf.
+func DeclinedIfFn(fn func(ctx ctxRules.ICtxRule) (field string, equals string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			field, equals, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return DeclinedIf(field, equals).ValidationCallback(ctx, value)
+		},
+	}
+}

@@ -310,3 +310,101 @@ func Json() *Rule {
 		},
 	}
 }
+
+// --- Fn (dynamic) variants ---
+
+// AlphaFn runs Alpha only when the callback returns true.
+func AlphaFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Alpha()) }
+
+// AlphaNumericFn runs AlphaNumeric only when the callback returns true.
+func AlphaNumericFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+	return Conditional(fn, AlphaNumeric())
+}
+
+// AlphaDashFn runs AlphaDash only when the callback returns true.
+func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, AlphaDash()) }
+
+// AsciiFn runs Ascii only when the callback returns true.
+func AsciiFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Ascii()) }
+
+// LowercaseFn runs Lowercase only when the callback returns true.
+func LowercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Lowercase()) }
+
+// UppercaseFn runs Uppercase only when the callback returns true.
+func UppercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Uppercase()) }
+
+// EmailFn runs Email only when the callback returns true.
+func EmailFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Email()) }
+
+// IPAddressFn runs IPAddress only when the callback returns true.
+func IPAddressFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, IPAddress()) }
+
+// JsonFn runs Json only when the callback returns true.
+func JsonFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Json()) }
+
+// StartsWithFn is the dynamic variant of StartsWith: the prefix set and whether
+// the rule runs are resolved per request.
+func StartsWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			prefixes, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return StartsWith(prefixes...).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// DoesntStartWithFn is the dynamic variant of DoesntStartWith.
+func DoesntStartWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			prefixes, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return DoesntStartWith(prefixes...).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// EndsWithFn is the dynamic variant of EndsWith.
+func EndsWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			suffixes, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return EndsWith(suffixes...).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// DoesntEndWithFn is the dynamic variant of DoesntEndWith.
+func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			suffixes, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return DoesntEndWith(suffixes...).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// SameFn is the dynamic variant of Same: the target field name and whether the
+// rule runs are resolved per request.
+func SameFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			other, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Same(other).ValidationCallback(ctx, value)
+		},
+	}
+}
