@@ -1239,3 +1239,87 @@ func arrcmp(a, b []string) bool {
 func GetNewTestForm(driver driver2.IDriver[TestForm]) *form.FormDefinitionResolvable[TestForm] {
 	return form.NewForm[TestForm](driver).AfterAction(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
 }
+
+func TestDisabledLayoutPropagation(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	t.Run("disabled layout disables all nested fields and sub-layouts", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				layout.NewGridResolvable[TestForm]("outer").
+					Disabled().
+					Schema(
+						components.NewInputResolvable[TestForm, string]("name"),
+						layout.NewCardResolvable[TestForm]("inner").
+							Schema(
+								components.NewInputResolvable[TestForm, string]("age"),
+							),
+					),
+			)
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), map[string][]string{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(result.FieldsMap) == 0 {
+			t.Fatal("expected resolved fields, got none")
+		}
+		// Every node in the subtree (the grid, the nested card, and both
+		// leaf inputs) must be disabled because the grid is disabled.
+		for key, fld := range result.FieldsMap {
+			if !fld.IsDisabled() {
+				t.Errorf("expected field %q to be disabled by ancestor layout", key)
+			}
+		}
+	})
+
+	t.Run("non-disabled layout leaves nested fields enabled", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				layout.NewGridResolvable[TestForm]("outer").
+					Schema(
+						components.NewInputResolvable[TestForm, string]("name"),
+					),
+			)
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), map[string][]string{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for key, fld := range result.FieldsMap {
+			if fld.IsDisabled() {
+				t.Errorf("expected field %q to remain enabled, but it was disabled", key)
+			}
+		}
+	})
+
+	t.Run("DisabledFn resolving true propagates to children", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				layout.NewGridResolvable[TestForm]("outer").
+					DisabledFn(func(ctx *ctxForm.Field[TestForm]) bool { return true }).
+					Schema(
+						components.NewInputResolvable[TestForm, string]("name"),
+					),
+			)
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), map[string][]string{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for key, fld := range result.FieldsMap {
+			if !fld.IsDisabled() {
+				t.Errorf("expected field %q to be disabled via DisabledFn ancestor", key)
+			}
+		}
+	})
+}

@@ -145,4 +145,19 @@ func (ir *GridResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *
 	return ir
 }
 
+// Disabled disables this layout. When a layout is disabled, every form
+// component nested underneath it is disabled too (they can not be interacted
+// with and are not submitted with the form).
+func (ir *GridResolvable[T]) Disabled() *GridResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, true)
+	return ir
+}
+
+// DisabledFn is a callback wrapper for Disabled, resolving the disabled state
+// per request. When it resolves true, all descendant components are disabled.
+func (ir *GridResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *GridResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, value)
+	return ir
+}
+
 // END GENERATED METHODS
