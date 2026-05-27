@@ -145,6 +145,53 @@ func TestTextArea(t *testing.T) {
 				},
 			},
 		},
+		{
+			Name: "Rows",
+			Form: Form("name", d).Schema(
+				FormTextArea("Name").Rows(30),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"rows": "30",
+					},
+				},
+			},
+		},
+		{
+			Name: "RowsFn",
+			Form: Form("name", d).Schema(
+				FormTextArea("Name").RowsFn(func(ctx *ctxForm.Field[BasicModel]) uint {
+					return 12
+				}),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"rows": "12",
+					},
+				},
+			},
+		},
+		{
+			Name: "MaxLength and MinLength",
+			Form: Form("name", d).Schema(
+				FormTextArea("Name").
+					MaxLength(250).
+					MinLength(10),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"maxlength": "250",
+						"minlength": "10",
+					},
+				},
+			},
+		},
 
 		// Debounce
 		{

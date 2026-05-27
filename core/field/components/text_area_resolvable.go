@@ -48,22 +48,26 @@ func (i *TextAreaResolvable[T, Val]) ResizeableFn(fn func(fieldContext *ctxForm.
 }
 
 func (i *TextAreaResolvable[T, Val]) MaxLength(maxLength uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxLengthInt, maxLength)
+	tools.SetFieldValue(&i.MaxLengthInt, int(maxLength))
 	return i
 }
 
 func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxLengthInt, fn)
+	tools.SetFieldValue(&i.MaxLengthInt, func(ctx *ctxForm.Field[T]) int {
+		return int(fn(ctx))
+	})
 	return i
 }
 
 func (i *TextAreaResolvable[T, Val]) MinLength(minLength uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MinLengthInt, minLength)
+	tools.SetFieldValue(&i.MinLengthInt, int(minLength))
 	return i
 }
 
 func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MinLengthInt, fn)
+	tools.SetFieldValue(&i.MinLengthInt, func(ctx *ctxForm.Field[T]) int {
+		return int(fn(ctx))
+	})
 	return i
 }
 
@@ -81,13 +85,15 @@ func (i *TextAreaResolvable[T, Val]) SpellCheckFn(fn func(fieldContext *ctxForm.
 // When set, the textarea renders with this fixed height rather than the
 // browser default. Use 0 to leave unset.
 func (i *TextAreaResolvable[T, Val]) Rows(rows uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.RowsInt, rows)
+	tools.SetFieldValue(&i.RowsInt, int(rows))
 	return i
 }
 
 // RowsFn is a callback wrapper for Rows.
 func (i *TextAreaResolvable[T, Val]) RowsFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.RowsInt, fn)
+	tools.SetFieldValue(&i.RowsInt, func(ctx *ctxForm.Field[T]) int {
+		return int(fn(ctx))
+	})
 	return i
 }
 
