@@ -31,6 +31,12 @@ export default () => ({
     perPage: 10,
     hiddenColumns: [],
     allToggleableColumnKeys: [],
+    // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
+    // active-filters bar show the chosen label instead of the raw value.
+    filterLabels: {},
+    // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
+    // Clearing one re-applies its default rather than removing it.
+    requiredFilters: {},
 
     // Config (read from data-table-config in init)
     pollInterval: 0,
@@ -57,6 +63,8 @@ export default () => ({
                 this.isInfinite = config.infinite ?? false;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.hiddenColumns = config.defaultHiddenColKeys ?? [];
+                this.filterLabels = config.filterLabels ?? {};
+                this.requiredFilters = config.requiredFilters ?? {};
             } catch { /* ignore parse errors */ }
         }
 
@@ -334,6 +342,12 @@ export default () => ({
     },
 
     clearFilter(col) {
+        // Non-dismissable filters never clear away to an unfiltered state — they
+        // revert to their configured default instead.
+        if (this.isFilterRequired(col)) {
+            this.setFilter(col, this.requiredFilters[col]);
+            return;
+        }
         const updated = { ...this.filters };
         delete updated[col];
         this.filters = updated;
@@ -347,9 +361,16 @@ export default () => ({
     clearAllFilters() {
         this.setSearch("")
         const keys = Object.keys(this.filters);
-        this.filters = {};
+        // Preserve required filters at their default value rather than removing
+        // them — the user must always have these applied.
+        const preserved = {};
+        Object.keys(this.requiredFilters).forEach(col => {
+            preserved[col] = this.requiredFilters[col];
+        });
+        this.filters = preserved;
         this.page = 1;
         keys.forEach(col => {
+            if (this.isFilterRequired(col)) return; // keep required filters intact
             window.dispatchEvent(new CustomEvent('table-filter:clear', {
                 detail: { name: col }
             }));
@@ -444,8 +465,26 @@ export default () => ({
     activeFilterCount() {
         return Object.keys(this.filters).length;
     },
+    // Maps a stored filter value to its display label (falls back to the raw
+    // value when the filter has no registered labels).
+    filterDisplayValue(key, value) {
+        const labels = this.filterLabels[key];
+        if (labels && labels[value] !== undefined) return labels[value];
+        return value;
+    },
+    isFilterRequired(key) {
+        return Object.prototype.hasOwnProperty.call(this.requiredFilters, key);
+    },
+    // Returns enriched entries for the active-filters bar. Objects (not tuples)
+    // so the CSP-safe template can use member access: entry.key/label/required.
     activeFilterEntries() {
-        return Object.entries(this.filters);
+        return Object.entries(this.filters).map(([key, value]) => ({
+            key,
+            value,
+            label: this.filterDisplayValue(key, value),
+            required: this.isFilterRequired(key),
+            dismissable: !this.isFilterRequired(key),
+        }));
     },
 
     // Column Visibility
@@ -507,7 +546,10 @@ export default () => ({
 
     clearFilterFromEvent(event) {
         const key = event.currentTarget.dataset.filterKey;
-        if (key) this.clearFilter(key);
+        if (!key) return;
+        // Required filters are non-dismissable — clicking their chip does nothing.
+        if (this.isFilterRequired(key)) return;
+        this.clearFilter(key);
     },
 
     clearSearch() {

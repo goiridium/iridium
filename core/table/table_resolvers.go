@@ -177,6 +177,7 @@ func RegisterTableResolvers[T core.Model]() {
 				PollMs:                  concreteTable.PollMsInt,
 				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:        concreteTable.SearchDebounceMsInt,
+				EmptyMessage:            v.TableDefinition.EmptyMessageStr.Get(ctx),
 			}, nil
 		},
 	)

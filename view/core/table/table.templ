@@ -30,12 +30,14 @@ templ (c *Table[T]) Component() {
 			baseSlug = c.BaseSlug
 		}
 		type tableConfig struct {
-			PollMs               int      `json:"pollms"`
-			BasePath             string   `json:"basePath"`
-			FeId                 string   `json:"feid"`
-			Infinite             bool     `json:"infinite"`
-			AllToggleableColKeys []string `json:"allToggleableColKeys"`
-			DefaultHiddenColKeys []string `json:"defaultHiddenColKeys"`
+			PollMs               int                          `json:"pollms"`
+			BasePath             string                       `json:"basePath"`
+			FeId                 string                       `json:"feid"`
+			Infinite             bool                         `json:"infinite"`
+			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
+			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
+			FilterLabels         map[string]map[string]string `json:"filterLabels"`
+			RequiredFilters      map[string]string            `json:"requiredFilters"`
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -44,6 +46,8 @@ templ (c *Table[T]) Component() {
 			Infinite:             c.IsInfinitelyScrolling,
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
+			FilterLabels:         c.FilterValueLabels(),
+			RequiredFilters:      c.RequiredFilterDefaults(),
 		})
 	}}
 	<div
@@ -173,14 +177,17 @@ templ (c *Table[T]) ActiveFilters() {
 		<div class="active-filters-container">
 			<div class="active-filters-list">
 				<span class="text-sm">Active Filters:</span>
-				<template x-for="[key, value] in activeFilterEntries()" :key="key">
+				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
 						@click="clearFilterFromEvent"
 						class="badge badge-secondary active-filter-badge"
-						:data-filter-key="key"
+						:data-filter-key="entry.key"
+						:data-required="entry.required"
 					>
-						<span><span x-text="key"></span>: <span x-text="value"></span></span>
-						@icons.X.Component()
+						<span><span x-text="entry.key"></span>: <span x-text="entry.label"></span></span>
+						<span x-show="entry.dismissable">
+							@icons.X.Component()
+						</span>
 					</button>
 				</template>
 				<template x-if="search">
@@ -464,8 +471,16 @@ templ (c *Table[T]) TableSkeleton() {
 
 // Seperated because it needs to be a fragment with <tbody> parent for HTMX to swap correctly
 templ (c *Table[T]) TableRows() {
-	for _, tableRow := range c.TableRowInstances {
-		@tableRow.Component()
+	if c.HasRows() {
+		for _, tableRow := range c.TableRowInstances {
+			@tableRow.Component()
+		}
+	} else {
+		<tr class="table-empty-row">
+			<td colspan={ strconv.Itoa(c.ColSpan()) } class="table-empty-cell">
+				<div class="table-empty-message">{ c.EmptyMessage }</div>
+			</td>
+		</tr>
 	}
 }
 
