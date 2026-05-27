@@ -4,8 +4,8 @@ export function registerNavStore(Alpine) {
         path: location.pathname,
         // activeFlyoutPath is the URL of the deepest currently-hovered flyout
         // group. Because sub-page URLs are hierarchical (/a, /a/b, /a/b/c), a
-        // flyout is "open" when its URL is an ancestor-or-self of this path —
-        // which keeps the whole cascade (root → … → hovered) open at once.
+        // flyout is "open" when its URL is an ancestor-or-self of this path,
+        // which keeps the whole cascade open at once.
         activeFlyoutPath: '',
         _closeTimer: null,
 
@@ -24,7 +24,15 @@ export function registerNavStore(Alpine) {
         },
 
         scheduleFlyoutClose() {
-            this._closeTimer = setTimeout(() => { this.activeFlyoutPath = ''; }, 200);
+            this._closeTimer = setTimeout(() => {
+                // Moving between cascading flyouts can briefly fire mouseleave
+                // before the destination flyout sees mouseenter. If the pointer
+                // is still inside the sidebar cascade, keep the current menu open.
+                if (document.querySelector('[data-sidebar-item]:hover, [data-flyout]:hover')) {
+                    return;
+                }
+                this.activeFlyoutPath = '';
+            }, 200);
         },
 
         clearFlyoutClose() {
