@@ -24,6 +24,9 @@ type MenuResolvable[Context context.CustomContext] struct {
 	AvatarStr      tools.Resolvable[Context, string]
 	LabelStr       tools.Resolvable[Context, string]
 	DescriptionStr tools.Resolvable[Context, string]
+	// NoAvatarBool, when true, renders the user menu with no avatar image at all
+	// (not even the default placeholder).
+	NoAvatarBool bool
 }
 
 func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
@@ -84,6 +87,13 @@ func (rm *MenuResolvable[Context]) AvatarFn(fn func(ctx Context) string) *MenuRe
 	return rm
 }
 
+// NoAvatar renders the user menu without any avatar image, not even the
+// default placeholder. Useful when you don't want a per-user icon at all.
+func (rm *MenuResolvable[Context]) NoAvatar() *MenuResolvable[Context] {
+	rm.NoAvatarBool = true
+	return rm
+}
+
 // Text sets the static primary label shown on the user menu button.
 func (rm *MenuResolvable[Context]) Text(text string) *MenuResolvable[Context] {
 	tools.SetFieldValue(&rm.LabelStr, text)
@@ -126,6 +136,7 @@ func (rm *MenuResolvable[Context]) ResolveToConcrete(ctx Context) *MenuConcrete 
 		Position:    rm.PositionStr.Get(ctx),
 		OffsetPx:    rm.OffsetPxStr.Get(ctx),
 		Avatar:      rm.AvatarStr.Get(ctx),
+		NoAvatar:    rm.NoAvatarBool,
 		Label:       rm.LabelStr.Get(ctx),
 		Description: rm.DescriptionStr.Get(ctx),
 	}

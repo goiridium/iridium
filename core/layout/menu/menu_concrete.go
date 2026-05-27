@@ -15,6 +15,7 @@ type MenuConcrete struct {
 	Avatar      string
 	Label       string
 	Description string
+	NoAvatar    bool
 }
 
 func (mc *MenuConcrete) GetTitle() string {
@@ -47,6 +48,10 @@ func (mc *MenuConcrete) GetLabel() string {
 
 func (mc *MenuConcrete) GetDescription() string {
 	return mc.Description
+}
+
+func (mc *MenuConcrete) ShouldHideAvatar() bool {
+	return mc.NoAvatar
 }
 
 func (mc *MenuConcrete) Component() templ.Component {

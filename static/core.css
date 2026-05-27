@@ -971,7 +971,7 @@
       }
     }
     &::backdrop {
-      @apply bg-black/50 opacity-0 transition-all transition-discrete;
+      @apply bg-black/60 backdrop-blur-sm opacity-0 transition-all transition-discrete;
     }
     > article {
       @apply bg-background fixed top-[50%] left-[50%] z-50 flex flex-col w-full max-w-[calc(100%_-_2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg max-h-[calc(100%_-_2rem)];
@@ -1440,18 +1440,19 @@
         @apply flex-wrap py-1.5;
       }
 
-      /* Pin the clear/chevron column to the top-right so it doesn't float
-               to the vertical centre when there are many rows of badges */
+      /* Vertically centre the clear/chevron actions (matching the single
+         select and other inputs). With one row of badges this lines up
+         cleanly; with several wrapped rows it centres in the grown trigger. */
       [data-select-actions] {
-        @apply self-start pt-[0.3125rem]; /* ~5px - aligns with first badge row */
+        @apply self-center;
       }
 
-      /* Keep the prefix/postfix icon column stretched to the full (growing)
-         height so its background box reaches the bottom of the trigger, but
-         top-align the icon itself so it lines up with the first badge row. */
+      /* Keep the prefix/postfix icon box stretched to the full (growing)
+         height so its background reaches the bottom of the trigger; the icon
+         itself stays vertically centred via the base items-center. */
       [data-select-prefix],
       [data-select-postfix] {
-        @apply self-stretch items-start pt-[0.3125rem];
+        @apply self-stretch items-center;
       }
     }
 
@@ -2093,14 +2094,20 @@
     transition: none !important;
   }
 
-  /* Top sidebar structure */
+  /* Top sidebar structure. The nav links live here, between the app title and
+     the header actions. When there are more links than fit, this section scrolls
+     horizontally instead of pushing the actions off-screen. min-width:0 lets the
+     flex item actually shrink so the overflow kicks in. */
   [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
     @apply h-full p-1 flex-1;
     display: flex;
-    align-items: start;
+    align-items: center;
     justify-content: flex-start;
     gap: 0.25rem;
-    overflow: visible !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-width: 0;
+    scrollbar-width: thin;
     align-content: center;
   }
 
@@ -2690,15 +2697,26 @@
 
   /* Active Filters */
   .active-filters-container {
-    @apply flex flex-col gap-3 px-4 py-3 border-b bg-muted/30 sm:flex-row sm:items-center sm:justify-between;
+    @apply flex items-center gap-3 px-4 py-3 border-b bg-muted/30;
   }
 
+  .active-filters-label {
+    @apply text-sm shrink-0;
+  }
+
+  /* The chip list takes the remaining width and scrolls horizontally when there
+     are more active filters than fit, while the label and "Clear all" stay put. */
   .active-filters-list {
-    @apply flex items-center gap-2 flex-wrap;
+    @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0;
+    scrollbar-width: thin;
+  }
+
+  .active-filters-clear {
+    @apply shrink-0;
   }
 
   .active-filter-badge {
-    @apply cursor-pointer hover:bg-secondary/80 transition-colors flex items-center gap-1;
+    @apply cursor-pointer hover:bg-secondary/80 transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap;
   }
 
   /* Bulk Actions */
@@ -3144,6 +3162,7 @@
   .textarea[rows] {
     field-sizing: fixed;
     max-height: none;
+    overflow-y: auto;
   }
 
   .form textarea[data-resizable="false"],
@@ -3504,4 +3523,3 @@
     }
   }
 }
-

@@ -13,6 +13,7 @@ type IViewMenu interface {
     GetAvatar() string
     GetLabel() string
     GetDescription() string
+    ShouldHideAvatar() bool
 }
 
 type IViewMenuAction interface {
@@ -83,7 +84,9 @@ templ (m *Menu) Menu() {
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         <button class="menu-button">
-            <img src={ m.avatarSrc() } class="menu-button-avatar" alt=""/>
+            if !m.ShouldHideAvatar() {
+                <img src={ m.avatarSrc() } class="menu-button-avatar" alt=""/>
+            }
             <span class="menu-button-text">
                 <span class="menu-button-username">{ m.label() }</span>
                 if m.GetDescription() != "" {

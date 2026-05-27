@@ -177,8 +177,8 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="active-filters-container">
+			<span class="active-filters-label">Active Filters:</span>
 			<div class="active-filters-list">
-				<span class="text-sm">Active Filters:</span>
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
 						@click="clearFilterFromEvent"
@@ -204,7 +204,7 @@ templ (c *Table[T]) ActiveFilters() {
 			</div>
 			<button
 				@click="clearAllFilters"
-				class="btn-sm-link"
+				class="btn-sm-link active-filters-clear"
 			>
 				Clear all
 			</button>
