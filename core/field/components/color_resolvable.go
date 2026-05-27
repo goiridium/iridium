@@ -265,15 +265,7 @@ func (ir *ColorResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
+// CustomArrRules adds typed callbacks that receive the full value slice during validation.
 func (ir *ColorResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *ColorResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -283,245 +275,297 @@ func (ir *ColorResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidatio
 	return ir
 }
 
-func (r *ColorResolvable[T, Val]) Prohibited() *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+// CustomRules adds typed callbacks that run as validation rules against this field.
+func (ir *ColorResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *ColorResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
-func (r *ColorResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
-	return r
+// ExactLength fails if any non-empty value is not exactly length runes.
+func (ir *ColorResolvable[T, Val]) ExactLength(length int) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
 }
 
-// TODO - update with typing conversions!
+// ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
+func (ir *ColorResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// In fails if any non-empty value is not in the allowed set.
 func (ir *ColorResolvable[T, Val]) In(allowed ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
+// InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
 func (ir *ColorResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *ColorResolvable[T, Val]) Rules(fns ...*rules.Rule) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+// Is fails if the submitted values differ from expected — useful for asserting a readonly field was not tampered with.
+func (ir *ColorResolvable[T, Val]) Is(expected []string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
+	return ir
+}
+
+// IsFn is the dynamic variant of Is; resolves the expected values per request.
+func (ir *ColorResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// LengthBetween fails if any non-empty value's rune count is outside [min, max].
+func (ir *ColorResolvable[T, Val]) LengthBetween(min, max int) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
+}
+
+// LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
+func (ir *ColorResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return ir
+}
+
+// NoImplicitRules disables any automatically-applied validation rules for this field.
+func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// NotIn fails if any non-empty value appears in the disallowed set.
+func (ir *ColorResolvable[T, Val]) NotIn(disallowed ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
+	return ir
+}
+
+// NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
+func (ir *ColorResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// Prohibited fails if any non-empty value is submitted for this field.
+func (r *ColorResolvable[T, Val]) Prohibited() *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *ColorResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+// ProhibitedFn runs Prohibited only when the callback returns true.
+func (r *ColorResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+// Prohibits fails if this field has a value and the named other field also has a value.
+func (r *ColorResolvable[T, Val]) Prohibits(other string) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
+func (r *ColorResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
+
+// Required marks this field as required and fails if no non-blank value is submitted.
+// Also shows a red asterisk indicator on the field label.
 func (r *ColorResolvable[T, Val]) Required() *ColorResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
+// RequiredFn conditionally marks the field required based on the callback's return value.
+// Drives both the asterisk indicator and the validation rule per request.
 func (r *ColorResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
 }
 
+// Rules sets a list of validation rules to run against this field's value.
+func (r *ColorResolvable[T, Val]) Rules(fns ...*rules.Rule) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+func (r *ColorResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *ColorResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+	return r
+}
+
+// Same fails if this field's values do not exactly match the values of the named other field.
 func (ir *ColorResolvable[T, Val]) Same(other string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
+// SameFn is the dynamic variant of Same; resolves the other field name per request.
 func (ir *ColorResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *ColorResolvable[T, Val]) NotIn(disallowed ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-// ExactLength validates that the field value is exactly the given length.
-func (ir *ColorResolvable[T, Val]) ExactLength(length int) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-func (r *ColorResolvable[T, Val]) Prohibits(other string) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (r *ColorResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *ColorResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
-	return r
-}
-
-func (ir *ColorResolvable[T, Val]) NoImplicitRules() *ColorResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
+// Single fails if more than one value is provided.
 func (ir *ColorResolvable[T, Val]) Single() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Single())
 	return ir
 }
 
+// SingleFn runs Single only when the callback returns true.
 func (ir *ColorResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
 	return ir
 }
 
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *ColorResolvable[T, Val]) LengthBetween(min, max int) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Is(expected []string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) DoesntStartWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) AlphaNumeric() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) AlphaNumericFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaNumeric()))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Lowercase()))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) StartsWith(prefixes ...string) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) StartsWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) IPAddress() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) Json() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
-	return ir
-}
-
-func (ir *ColorResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
-	return ir
-}
-
+// Alpha fails if any non-empty value contains a character that is not a letter (a-z, A-Z).
 func (ir *ColorResolvable[T, Val]) Alpha() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Alpha())
 	return ir
 }
 
+// AlphaFn runs Alpha only when the callback returns true.
 func (ir *ColorResolvable[T, Val]) AlphaFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Alpha()))
 	return ir
 }
 
+// AlphaDash fails if any non-empty value contains a character other than letters, digits, hyphens, or underscores.
 func (ir *ColorResolvable[T, Val]) AlphaDash() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaDash())
 	return ir
 }
 
+// AlphaDashFn runs AlphaDash only when the callback returns true.
 func (ir *ColorResolvable[T, Val]) AlphaDashFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaDash()))
 	return ir
 }
 
+// AlphaNumeric fails if any non-empty value contains a character that is not a letter or digit.
+func (ir *ColorResolvable[T, Val]) AlphaNumeric() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AlphaNumeric())
+	return ir
+}
+
+// AlphaNumericFn runs AlphaNumeric only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) AlphaNumericFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaNumeric()))
+	return ir
+}
+
+// Ascii fails if any byte in any value exceeds the ASCII range (> 127).
 func (ir *ColorResolvable[T, Val]) Ascii() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Ascii())
 	return ir
 }
 
+// AsciiFn runs Ascii only when the callback returns true.
 func (ir *ColorResolvable[T, Val]) AsciiFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Ascii()))
 	return ir
 }
 
+// DoesntEndWith fails if any non-empty value ends with one of the given suffixes.
 func (ir *ColorResolvable[T, Val]) DoesntEndWith(suffixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWith(suffixes...))
 	return ir
 }
 
+// DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
 func (ir *ColorResolvable[T, Val]) DoesntEndWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
+// DoesntStartWith fails if any non-empty value begins with one of the given prefixes.
+func (ir *ColorResolvable[T, Val]) DoesntStartWith(prefixes ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWith(prefixes...))
+	return ir
+}
+
+// DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
+func (ir *ColorResolvable[T, Val]) DoesntStartWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// EndsWith fails if any non-empty value does not end with at least one of the given suffixes.
 func (ir *ColorResolvable[T, Val]) EndsWith(suffixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWith(suffixes...))
 	return ir
 }
 
+// EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
 func (ir *ColorResolvable[T, Val]) EndsWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
+// IPAddress fails if any non-empty value is not a valid IPv4 or IPv6 address.
+func (ir *ColorResolvable[T, Val]) IPAddress() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddress())
+	return ir
+}
+
+// IPAddressFn runs IPAddress only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
+	return ir
+}
+
+// Json fails if any non-empty value is not valid JSON.
+func (ir *ColorResolvable[T, Val]) Json() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+	return ir
+}
+
+// JsonFn runs Json only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+	return ir
+}
+
+// Lowercase fails if any value is not entirely lowercase.
+func (ir *ColorResolvable[T, Val]) Lowercase() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Lowercase())
+	return ir
+}
+
+// LowercaseFn runs Lowercase only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Lowercase()))
+	return ir
+}
+
+// StartsWith fails if any non-empty value does not begin with at least one of the given prefixes.
+func (ir *ColorResolvable[T, Val]) StartsWith(prefixes ...string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))
+	return ir
+}
+
+// StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
+func (ir *ColorResolvable[T, Val]) StartsWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// Uppercase fails if any value is not entirely uppercase.
 func (ir *ColorResolvable[T, Val]) Uppercase() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Uppercase())
 	return ir
 }
 
+// UppercaseFn runs Uppercase only when the callback returns true.
 func (ir *ColorResolvable[T, Val]) UppercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Uppercase()))
 	return ir

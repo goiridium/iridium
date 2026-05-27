@@ -476,15 +476,7 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
+// CustomArrRules adds typed callbacks that receive the full value slice during validation.
 func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
 	var customRules []*rules.CustomRule[T]
 	for _, r := range rs {
@@ -494,189 +486,227 @@ func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidation
 	return ir
 }
 
-func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
+// CustomRules adds typed callbacks that run as validation rules against this field.
+func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
+	var customRules []*rules.CustomRule[T]
+	for _, r := range rs {
+		customRules = append(customRules, rules.Custom[T](r))
+	}
+	ir.CustomValidationRulesArr = customRules
+	return ir
 }
 
-func (r *TimeResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
-	return r
+// ExactLength fails if any non-empty value is not exactly length runes.
+func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
 }
 
-// TODO - update with typing conversions!
+// ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
+func (ir *TimeResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// In fails if any non-empty value is not in the allowed set.
 func (ir *TimeResolvable[T, Val]) In(allowed ...string) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
 
+// InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
 func (ir *TimeResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
-// MinLength validates that the field value is at least the given length.
+// Is fails if the submitted values differ from expected — useful for asserting a readonly field was not tampered with.
+func (ir *TimeResolvable[T, Val]) Is(expected []string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
+	return ir
+}
+
+// IsFn is the dynamic variant of Is; resolves the expected values per request.
+func (ir *TimeResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// LengthBetween fails if any non-empty value's rune count is outside [min, max].
+func (ir *TimeResolvable[T, Val]) LengthBetween(min, max int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
+}
+
+// LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
+func (ir *TimeResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return ir
+}
+
+// MaxLength fails if any non-empty value exceeds length runes.
+func (ir *TimeResolvable[T, Val]) MaxLength(length int) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
+	return ir
+}
+
+// MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
+func (ir *TimeResolvable[T, Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// MinLength fails if any non-empty value is shorter than length runes.
 func (ir *TimeResolvable[T, Val]) MinLength(length int) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
 	return ir
 }
 
+// MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
 func (ir *TimeResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 
-// Rules //
-// Rules allows you to provide a list of validation rules to run on your field.
-func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+// NoImplicitRules disables any automatically-applied validation rules for this field.
+func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// NotIn fails if any non-empty value appears in the disallowed set.
+func (ir *TimeResolvable[T, Val]) NotIn(disallowed ...string) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
+	return ir
+}
+
+// NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
+func (ir *TimeResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// Prohibited fails if any non-empty value is submitted for this field.
+func (r *TimeResolvable[T, Val]) Prohibited() *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
 
-func (r *TimeResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+// ProhibitedFn runs Prohibited only when the callback returns true.
+func (r *TimeResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+// Prohibits fails if this field has a value and the named other field also has a value.
+func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
+func (r *TimeResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
+
+// Required marks this field as required and fails if no non-blank value is submitted.
+// Also shows a red asterisk indicator on the field label.
 func (r *TimeResolvable[T, Val]) Required() *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
 }
 
+// RequiredFn conditionally marks the field required based on the callback's return value.
+// Drives both the asterisk indicator and the validation rule per request.
 func (r *TimeResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
 }
 
+// Rules sets a list of validation rules to run against this field's value.
+func (r *TimeResolvable[T, Val]) Rules(fns ...*rules.Rule) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+func (r *TimeResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *TimeResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+	return r
+}
+
+// Same fails if this field's values do not exactly match the values of the named other field.
 func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
 	return ir
 }
 
+// SameFn is the dynamic variant of Same; resolves the other field name per request.
 func (ir *TimeResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 
-// TODO - update with typing conversions!
-func (ir *TimeResolvable[T, Val]) NotIn(disallowed ...string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-// MaxLength validates that the field value does not exceed the given length.
-func (ir *TimeResolvable[T, Val]) MaxLength(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-// ExactLength validates that the field value is exactly the given length.
-func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-func (r *TimeResolvable[T, Val]) Prohibits(other string) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
-	return r
-}
-
-func (r *TimeResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *TimeResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
-	return r
-}
-
-func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
-	return ir
-}
-
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *TimeResolvable[T, Val]) LengthBetween(min, max int) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) Is(expected []string) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqual(min))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateAfterOrEqualFn(fn func(ctx *ctxForm.Field[T]) (min time.Time, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBefore(max))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateBeforeFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqual(max))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateBeforeOrEqualFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
-	return ir
-}
-
-func (ir *TimeResolvable[T, Val]) DateEqualsFn(fn func(ctx *ctxForm.Field[T]) (exact time.Time, run bool)) *TimeResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEqualsFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
-	return ir
-}
-
+// DateAfter fails if any non-empty datetime value is not strictly after min.
 func (ir *TimeResolvable[T, Val]) DateAfter(min time.Time) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfter(min))
 	return ir
 }
 
+// DateAfterFn is the dynamic variant of DateAfter; resolves the minimum time per request.
 func (ir *TimeResolvable[T, Val]) DateAfterFn(fn func(ctx *ctxForm.Field[T]) (min time.Time, run bool)) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+	return ir
+}
+
+// DateAfterOrEqual fails if any non-empty datetime value is before min.
+func (ir *TimeResolvable[T, Val]) DateAfterOrEqual(min time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqual(min))
+	return ir
+}
+
+// DateAfterOrEqualFn is the dynamic variant of DateAfterOrEqual; resolves the minimum time per request.
+func (ir *TimeResolvable[T, Val]) DateAfterOrEqualFn(fn func(ctx *ctxForm.Field[T]) (min time.Time, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+	return ir
+}
+
+// DateBefore fails if any non-empty datetime value is not strictly before max.
+func (ir *TimeResolvable[T, Val]) DateBefore(max time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBefore(max))
+	return ir
+}
+
+// DateBeforeFn is the dynamic variant of DateBefore; resolves the maximum time per request.
+func (ir *TimeResolvable[T, Val]) DateBeforeFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+	return ir
+}
+
+// DateBeforeOrEqual fails if any non-empty datetime value is after max.
+func (ir *TimeResolvable[T, Val]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqual(max))
+	return ir
+}
+
+// DateBeforeOrEqualFn is the dynamic variant of DateBeforeOrEqual; resolves the maximum time per request.
+func (ir *TimeResolvable[T, Val]) DateBeforeOrEqualFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+	return ir
+}
+
+// DateEquals fails if any non-empty datetime value does not equal the exact time.
+func (ir *TimeResolvable[T, Val]) DateEquals(exact time.Time) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEquals(exact))
+	return ir
+}
+
+// DateEqualsFn is the dynamic variant of DateEquals; resolves the exact time per request.
+func (ir *TimeResolvable[T, Val]) DateEqualsFn(fn func(ctx *ctxForm.Field[T]) (exact time.Time, run bool)) *TimeResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEqualsFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
 

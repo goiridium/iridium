@@ -1,11 +1,7 @@
 package rules
 
 import (
-	"strings"
-
-	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/i18n"
 )
 
 // This file holds the "dynamic" rule constructors: variants whose arguments
@@ -18,53 +14,6 @@ import (
 // Convention: every dynamic arg callback returns its argument(s) followed by a
 // trailing `run bool`. When run is false the rule is skipped entirely (the
 // value passes), which is how a rule can be turned off per request.
-
-// InFn is the dynamic variant of In. The callback returns the allowed set and
-// whether the rule should run at all, both resolved per request from the live
-// field context (model, request, sibling field values).
-func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			allowed, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			set := collections.SetOf[string](allowed...)
-			for _, v := range value {
-				if v == "" {
-					continue
-				}
-				if !set.Contains(v) {
-					return false, w(i18n.T("validation.in", strings.Join(allowed, ", ")))
-				}
-			}
-			return true, []string{}
-		},
-	}
-}
-
-// NotInFn is the dynamic variant of NotIn. The callback returns the disallowed
-// set and whether the rule should run.
-func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Rule {
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			disallowed, run := fn(ctx)
-			if !run {
-				return true, []string{}
-			}
-			set := collections.SetOf[string](disallowed...)
-			for _, v := range value {
-				if v == "" {
-					continue
-				}
-				if set.Contains(v) {
-					return false, w(i18n.T("validation.not_in", strings.Join(disallowed, ", ")))
-				}
-			}
-			return true, []string{}
-		},
-	}
-}
 
 // Conditional wraps a rule so it only runs when predicate returns true at
 // validation time. When the predicate returns false the wrapped rule is treated
