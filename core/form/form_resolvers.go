@@ -120,8 +120,13 @@ func RegisterFormResolver[T core.Model]() {
 			}
 			ctx.Data = data.Values
 
-			// Set the model id if the type is not ANY
-			if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+			// Set the model id if the type is a struct or interface
+			t := reflect.TypeFor[T]()
+			if t.Kind() == reflect.Ptr {
+				t = t.Elem()
+			}
+			switch t.Kind() {
+			case reflect.Struct:
 				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			}
 
@@ -194,7 +199,12 @@ func RegisterFormResolver[T core.Model]() {
 			}
 			ctx.Data = data.Values
 			// Set the model id if the type is not ANY
-			if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+			t := reflect.TypeFor[T]()
+			if t.Kind() == reflect.Ptr {
+				t = t.Elem()
+			}
+			switch t.Kind() {
+			case reflect.Struct:
 				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			}
 

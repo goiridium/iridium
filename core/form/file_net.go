@@ -53,7 +53,12 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			http.Error(w, i18n.T("errors.bad_request"), http.StatusBadRequest)
 			return
 		}
-		if reflect.TypeFor[T]() != reflect.TypeFor[any]() {
+		t := reflect.TypeFor[T]()
+		if t.Kind() == reflect.Ptr {
+			t = t.Elem()
+		}
+		switch t.Kind() {
+		case reflect.Struct:
 			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 		}
 

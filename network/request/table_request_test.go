@@ -278,3 +278,72 @@ func TestNewTableRequest_Combined(t *testing.T) {
 		t.Errorf("Sort: expected 1, got %d", len(tr.Sort))
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Hidden columns + column order parsing
+// ---------------------------------------------------------------------------
+
+func TestNewTableRequest_HiddenColumns(t *testing.T) {
+	t.Run("absent param leaves HiddenColumnsSet false", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/table", nil)
+		tr := request.NewTableRequest(r)
+		if tr.HiddenColumnsSet {
+			t.Error("expected HiddenColumnsSet=false when param absent")
+		}
+		if len(tr.HiddenColumns) != 0 {
+			t.Errorf("expected no hidden columns, got %v", tr.HiddenColumns)
+		}
+	})
+
+	t.Run("present-empty means show everything", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/table?hidden_cols=", nil)
+		tr := request.NewTableRequest(r)
+		if !tr.HiddenColumnsSet {
+			t.Error("expected HiddenColumnsSet=true when param present (even empty)")
+		}
+		if len(tr.HiddenColumns) != 0 {
+			t.Errorf("expected empty hidden list, got %v", tr.HiddenColumns)
+		}
+	})
+
+	t.Run("comma-separated keys parsed and trimmed", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/table?hidden_cols=name,%20email%20,age", nil)
+		tr := request.NewTableRequest(r)
+		if !tr.HiddenColumnsSet {
+			t.Error("expected HiddenColumnsSet=true")
+		}
+		want := []string{"name", "email", "age"}
+		if len(tr.HiddenColumns) != len(want) {
+			t.Fatalf("expected %v, got %v", want, tr.HiddenColumns)
+		}
+		for i := range want {
+			if tr.HiddenColumns[i] != want[i] {
+				t.Fatalf("expected %v, got %v", want, tr.HiddenColumns)
+			}
+		}
+	})
+}
+
+func TestNewTableRequest_ColumnOrder(t *testing.T) {
+	t.Run("absent means no order", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/table", nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.ColumnOrder) != 0 {
+			t.Errorf("expected no column order, got %v", tr.ColumnOrder)
+		}
+	})
+
+	t.Run("parses ordered keys", func(t *testing.T) {
+		r := httptest.NewRequest("GET", "/table?col_order=c,a,b", nil)
+		tr := request.NewTableRequest(r)
+		want := []string{"c", "a", "b"}
+		if len(tr.ColumnOrder) != len(want) {
+			t.Fatalf("expected %v, got %v", want, tr.ColumnOrder)
+		}
+		for i := range want {
+			if tr.ColumnOrder[i] != want[i] {
+				t.Fatalf("expected %v, got %v", want, tr.ColumnOrder)
+			}
+		}
+	})
+}

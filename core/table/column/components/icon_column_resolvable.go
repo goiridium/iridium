@@ -95,6 +95,13 @@ func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *I
 	return tcr
 }
 
+// Resizeable lets the user drag this column's right edge to change its width.
+// Widths are applied client-side and persisted in the URL so they survive a reload.
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizeableBool = true
+	return tcr
+}
+
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)

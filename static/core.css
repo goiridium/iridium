@@ -2719,6 +2719,40 @@
     @apply flex items-center justify-start gap-1;
   }
 
+  /* Reorder + resize affordances on column headers */
+  /* All column headers are positioned so their divider bar (an absolutely
+     positioned child) anchors to the cell rather than the table. */
+  .table-header-cell {
+    @apply relative;
+  }
+  .table-header-cell-inner {
+    @apply flex items-center gap-1;
+  }
+  .table-col-drag-handle {
+    @apply cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground opacity-0 transition-opacity;
+  }
+  th:hover .table-col-drag-handle {
+    @apply opacity-100;
+  }
+  /* Divider bar between every pair of column headers. */
+  .table-col-divider {
+    @apply absolute top-1/2 right-0 -translate-y-1/2 flex items-center justify-center h-3/5 w-2 select-none;
+  }
+  .table-col-divider::after {
+    content: "";
+    @apply block h-full w-px rounded bg-border transition-all;
+  }
+  /* Resizeable columns make the divider interactive: a resize cursor and a
+     highlighted bar on hover/drag. Non-resizeable dividers are purely visual. */
+  .table-col-resize-handle {
+    @apply cursor-col-resize;
+    touch-action: none;
+  }
+  .table-col-resize-handle:hover::after,
+  .table-col-resize-handle:active::after {
+    @apply w-0.5 bg-primary;
+  }
+
   .table-header-checkbox-cell {
     @apply w-12 text-center;
   }

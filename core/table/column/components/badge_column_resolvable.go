@@ -130,6 +130,13 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *
 	return tcr
 }
 
+// Resizeable lets the user drag this column's right edge to change its width.
+// Widths are applied client-side and persisted in the URL so they survive a reload.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizeableBool = true
+	return tcr
+}
+
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)

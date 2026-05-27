@@ -53,6 +53,7 @@ type TableDefinition[T core.Model] struct {
 	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
 	EmptyMessageStr         tools.Resolvable[*ctxDriver.Column, string]
+	ReorderableBool         tools.Resolvable[*ctxDriver.Column, bool]
 	hasClickAction          bool
 	setClick                bool
 }
@@ -90,6 +91,25 @@ func (rt *TableDefinition[T]) EmptyMessage(message string) *TableDefinition[T] {
 // message per request.
 func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Column) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.EmptyMessageStr, fn)
+	return rt
+}
+
+// Reorderable enables (default) or disables the ability for users to drag column
+// headers left/right to reorder them. Reordering is resolved server-side via the
+// col_order parameter; when disabled, no drag handles are rendered.
+func (rt *TableDefinition[T]) Reorderable(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.ReorderableBool, on)
+	return rt
+}
+
+// ReorderableFn is a callback alias for Reorderable, resolving whether column
+// reordering is allowed per request.
+func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.ReorderableBool, fn)
 	return rt
 }
 

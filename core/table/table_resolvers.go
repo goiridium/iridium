@@ -83,11 +83,12 @@ func RegisterTableResolvers[T core.Model]() {
 				driverFilters = append(driverFilters, filter.GetDriverFilter())
 			}
 
-			// Column visibility is resolved server-side. Hidden columns are
-			// neither fetched from the driver nor rendered; only the visible set
+			// Column order and visibility are resolved server-side. Columns are
+			// reordered to the user's preference first; hidden columns are then
+			// neither fetched from the driver nor rendered. Only the visible set
 			// flows into ListQuery and the row instances (keeping cell data and
 			// column order index-aligned).
-			allColumns := concreteTable.GetColumnList()
+			allColumns := reorderColumns(concreteTable.GetColumnList(), ctx.TableRequest.ColumnOrder)
 			hiddenKeys := resolveHiddenColumns(ctx.TableRequest, allColumns)
 			visibleColumns := make([]column.IColumnConcrete[T], 0, len(allColumns))
 			for _, c := range allColumns {
@@ -180,12 +181,15 @@ func RegisterTableResolvers[T core.Model]() {
 			}
 
 			return &TableInstance[T]{
-				Title:                   v.TableDefinition.TitleStr.Get(ctx),
-				TitleIcon:               v.TableDefinition.TitleIconObj.Get(ctx),
-				TitleDescription:        v.TableDefinition.TitleDescriptionStr.Get(ctx),
-				FEIdable:                v.TableDefinition.FEIdable,
-				BaseSlug:                v.RootSlug,
-				Columns:                 concreteTable.ColumnsMap.Values(),
+				Title:            v.TableDefinition.TitleStr.Get(ctx),
+				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
+				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
+				FEIdable:         v.TableDefinition.FEIdable,
+				BaseSlug:         v.RootSlug,
+				// Reordered (all) columns so the header renders in the user's
+				// chosen order, matching the reordered row cells. The popover
+				// still gets the full set via this same slice.
+				Columns:                 allColumns,
 				HeaderActions:           concreteTable.HeaderActionsArr,
 				BulkActions:             concreteTable.BulkActionsArr,
 				Filters:                 concreteTable.FiltersMap.Values(),
@@ -199,6 +203,7 @@ func RegisterTableResolvers[T core.Model]() {
 				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:        concreteTable.SearchDebounceMsInt,
 				EmptyMessage:            v.TableDefinition.EmptyMessageStr.Get(ctx),
+				Reorderable:             v.TableDefinition.ReorderableBool.Get(ctx),
 				HiddenColumnKeys:        hiddenKeysSlice(hiddenKeys),
 			}, nil
 		},
@@ -300,4 +305,36 @@ func hiddenKeysSlice(hidden map[string]bool) []string {
 		keys = append(keys, k)
 	}
 	return keys
+}
+
+// reorderColumns returns the columns arranged to match the user's preferred
+// order (a list of column keys). Keys present in order are emitted first in
+// that order; any columns not mentioned keep their original relative order and
+// follow. Unknown keys in order are ignored. With an empty order the original
+// slice is returned unchanged.
+func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []string) []column.IColumnConcrete[T] {
+	if len(order) == 0 {
+		return columns
+	}
+
+	byKey := make(map[string]column.IColumnConcrete[T], len(columns))
+	for _, c := range columns {
+		byKey[c.GetKey()] = c
+	}
+
+	out := make([]column.IColumnConcrete[T], 0, len(columns))
+	placed := make(map[string]bool, len(columns))
+	for _, key := range order {
+		if c, ok := byKey[key]; ok && !placed[key] {
+			out = append(out, c)
+			placed[key] = true
+		}
+	}
+	// Append any columns the order didn't mention, preserving original order.
+	for _, c := range columns {
+		if !placed[c.GetKey()] {
+			out = append(out, c)
+		}
+	}
+	return out
 }

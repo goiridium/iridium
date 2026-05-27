@@ -14,8 +14,7 @@ func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn
 }
 
 templ (ic *IconColumn[T]) Component() {
-	{{ key, _ := templ.JSONString(ic.Key) }}
-	<td x-show={ "!isColumnHidden(" + key + ")" } { ic.AttributesMap... }>
+	<td { ic.AttributesMap... }>
 		@ic.IconObj.Component()
 	</td>
 }

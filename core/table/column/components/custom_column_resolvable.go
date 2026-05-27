@@ -96,6 +96,13 @@ func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() 
 	return tcr
 }
 
+// Resizeable lets the user drag this column's right edge to change its width.
+// Widths are applied client-side and persisted in the URL so they survive a reload.
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizeableBool = true
+	return tcr
+}
+
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)

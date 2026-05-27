@@ -24,6 +24,7 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
+	ResizeableBool      bool
 
 	// Driver-specific query functions
 	SearchQueryFn              SearchQuery
@@ -73,6 +74,14 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *ColumnReso
 func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *ColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
+	return tcr
+}
+
+// Resizeable lets the user drag this column's right edge to change its width.
+// Widths are applied client-side and persisted in the URL so they survive a
+// reload.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizeableBool = true
 	return tcr
 }
 
