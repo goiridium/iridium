@@ -10,6 +10,9 @@ type IViewMenu interface {
     GetMenuActions() []IViewMenuAction
     GetPosition() string
     GetOffsetPx() int
+    GetAvatar() string
+    GetLabel() string
+    GetDescription() string
 }
 
 type IViewMenuAction interface {
@@ -80,16 +83,35 @@ templ (m *Menu) Menu() {
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         <button class="menu-button">
-            <img src="../../../static/assets/img/profile.png" class="menu-button-avatar" alt=""/>
+            <img src={ m.avatarSrc() } class="menu-button-avatar" alt=""/>
             <span class="menu-button-text">
-                <span class="menu-button-username">User</span>
-                <span class="menu-button-handle">user 2</span>
+                <span class="menu-button-username">{ m.label() }</span>
+                if m.GetDescription() != "" {
+                    <span class="menu-button-handle">{ m.GetDescription() }</span>
+                }
             </span>
             <div class="menu-button-icon">
                 @icons.EllipsisVertical.Component()
             </div>
         </button>
     }
+}
+
+// avatarSrc returns the configured avatar image path, falling back to the
+// default bundled profile image when none was provided on the panel's user menu.
+func (m *Menu) avatarSrc() string {
+    if a := m.GetAvatar(); a != "" {
+        return a
+    }
+    return "../../../static/assets/img/profile.png"
+}
+
+// label returns the configured user menu label, defaulting to "User".
+func (m *Menu) label() string {
+    if l := m.GetLabel(); l != "" {
+        return l
+    }
+    return "User"
 }
 
 templ (m *Menu) ButtomMenuComponent(btn blocks.IViewButton) {
