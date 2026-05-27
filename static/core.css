@@ -3153,11 +3153,16 @@
 @layer components {
   .form textarea,
   .textarea {
-    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
   }
 
-  /* When an explicit rows attribute is set, honour it: disable field-sizing-content
-       so the browser respects the row count, and remove the max-height cap. */
+  /* Autosize only textareas without an explicit row count. Rows(n) should cap
+     the initial height and let overflowing content scroll inside the textarea. */
+  .form textarea:not([rows]),
+  .textarea:not([rows]) {
+    @apply field-sizing-content;
+  }
+
   .form textarea[rows],
   .textarea[rows] {
     field-sizing: fixed;
