@@ -38,6 +38,10 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	// always have one tab selected. Clearing it (via the active-filter chip or
 	// "Clear all") re-applies the default tab instead of removing the filter.
 	RequiredBool bool
+	// HideFromActiveFiltersBool removes this filter from the active-filters bar
+	// and exempts it from "Clear all" (its current value is left untouched).
+	// Useful when the filter has its own always-visible control (the tab strip).
+	HideFromActiveFiltersBool bool
 }
 
 func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcrete[T, Query] {
@@ -103,6 +107,29 @@ func (tfc *TabFilterConcrete[T, Query]) GetTabsArr() collections.IOrderedMap[str
 func (tfc *TabFilterConcrete[T, Query]) Required() *TabFilterConcrete[T, Query] {
 	tfc.RequiredBool = true
 	return tfc
+}
+
+// HideFromActiveFilters removes this filter from the active-filters bar and
+// exempts it from "Clear all". The filter still applies — it's just managed via
+// its own control (the tab strip) rather than the active-filters chips.
+func (tfc *TabFilterConcrete[T, Query]) HideFromActiveFilters() *TabFilterConcrete[T, Query] {
+	tfc.HideFromActiveFiltersBool = true
+	return tfc
+}
+
+// Sticky is the convenience for a "silent" tab filter: it's Required (always one
+// tab selected, never cleared away) AND hidden from the active-filters bar. The
+// table sets the default on first render and the user flips between tabs, but
+// can never end up in an unfiltered state. Pair with DefaultTab.
+func (tfc *TabFilterConcrete[T, Query]) Sticky() *TabFilterConcrete[T, Query] {
+	tfc.RequiredBool = true
+	tfc.HideFromActiveFiltersBool = true
+	return tfc
+}
+
+// IsHiddenFromActiveFilters implements filter.IHiddenActiveFilter.
+func (tfc *TabFilterConcrete[T, Query]) IsHiddenFromActiveFilters() bool {
+	return tfc.HideFromActiveFiltersBool
 }
 
 // GetValueLabels implements filter.IFilterLabels: maps each tab key to its label

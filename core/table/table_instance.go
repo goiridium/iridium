@@ -126,6 +126,19 @@ func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 	return out
 }
 
+// HiddenActiveFilterKeys returns the keys of filters that should not appear in
+// the active-filters bar and should be skipped by "Clear All" (their value left
+// untouched). These are typically filters with their own visible control.
+func (tc *TableInstance[T]) HiddenActiveFilterKeys() []string {
+	keys := make([]string, 0)
+	for _, f := range tc.Filters {
+		if h, ok := f.(filter.IHiddenActiveFilter); ok && h.IsHiddenFromActiveFilters() {
+			keys = append(keys, f.GetKey())
+		}
+	}
+	return keys
+}
+
 func (tc *TableInstance[T]) HasColumns() bool {
 	return len(tc.Columns) > 0
 }
