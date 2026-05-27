@@ -52,6 +52,7 @@ type TableDefinition[T core.Model] struct {
 	PollMsInt               tools.Resolvable[*ctxDriver.Column, int]
 	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
+	EmptyMessageStr         tools.Resolvable[*ctxDriver.Column, string]
 	hasClickAction          bool
 	setClick                bool
 }
@@ -73,7 +74,23 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ModelDriver:             drFn,
 		SearchDebounceMsInt:     tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
+		EmptyMessageStr:         tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
 	}
+}
+
+// EmptyMessage sets the message shown centered in the table body when there are
+// no rows to display (empty dataset or a search/filter that matched nothing).
+// Defaults to "No results found".
+func (rt *TableDefinition[T]) EmptyMessage(message string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.EmptyMessageStr, message)
+	return rt
+}
+
+// EmptyMessageFn is a callback alias for EmptyMessage, resolving the empty-state
+// message per request.
+func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Column) string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.EmptyMessageStr, fn)
+	return rt
 }
 
 // Title sets the heading shown above the table.  Defaults to empty —

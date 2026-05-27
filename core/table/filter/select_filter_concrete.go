@@ -58,6 +58,20 @@ func (swc *SelectFilterConcrete[T, Query]) Multiple() *SelectFilterConcrete[T, Q
 	return swc
 }
 
+// GetValueLabels implements filter.IFilterLabels: maps each option key to its
+// label so the active-filters bar shows the chosen label rather than the raw
+// stored option key.
+func (swc *SelectFilterConcrete[T, Query]) GetValueLabels() map[string]string {
+	labels := make(map[string]string)
+	if swc.OptionsMap == nil {
+		return labels
+	}
+	for _, pair := range swc.OptionsMap.Items() {
+		labels[pair.Key] = pair.Value
+	}
+	return labels
+}
+
 func (swc *SelectFilterConcrete[T, Query]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent

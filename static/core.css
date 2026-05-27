@@ -2608,6 +2608,15 @@
       @apply text-muted-foreground mt-4 text-sm;
     }
   }
+  .table-empty-row {
+    @apply hover:bg-transparent border-b-0;
+  }
+  .table-empty-cell {
+    @apply p-0;
+  }
+  .table-empty-message {
+    @apply flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 w-full;
+  }
   .table-scroll-wrapper {
     @apply overflow-auto h-full w-full;
   }

@@ -17,6 +17,7 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 
 	TabsMap       tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
 	DefaultTabKey string
+	RequiredBool  bool
 }
 
 func NewTabFilterResolvable[T core.Model, Query any](name string) *TabFilterResolvable[T, Query] {
@@ -54,6 +55,14 @@ func (tfc *TabFilterResolvable[T, Query]) DefaultTab(key string) *TabFilterResol
 	return tfc
 }
 
+// Required marks this tab filter as non-dismissable: the user must always have a
+// tab selected, and clearing filters re-applies the default tab rather than
+// removing it. Pair with DefaultTab to choose the fallback.
+func (tfc *TabFilterResolvable[T, Query]) Required() *TabFilterResolvable[T, Query] {
+	tfc.RequiredBool = true
+	return tfc
+}
+
 // Resolve assembles the concrete tab filter for this request.
 func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
 	concrete := NewTabFilterConcrete[T, Query](tfc.GetKey())
@@ -63,6 +72,7 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 		concrete.TabsMap = tabs
 	}
 	concrete.DefaultTabKey = tfc.DefaultTabKey
+	concrete.RequiredBool = tfc.RequiredBool
 	return concrete
 }
 

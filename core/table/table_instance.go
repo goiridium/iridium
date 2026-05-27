@@ -34,6 +34,29 @@ type TableInstance[T core.Model] struct {
 	ActiveFilterPositionStr config.ActiveFilterPosition
 	PollMs                  int
 	TableContentUrl         string
+	EmptyMessage            string
+}
+
+// HasRows reports whether the table has any data rows to render.
+func (tc *TableInstance[T]) HasRows() bool {
+	return len(tc.TableRowInstances) > 0
+}
+
+// ColSpan returns the total number of <th>/<td> columns in a row, including the
+// bulk-select checkbox column and the row-actions column when present. Used to
+// span the full table width for the empty-state row.
+func (tc *TableInstance[T]) ColSpan() int {
+	span := len(tc.Columns)
+	if tc.HasBulkActions() {
+		span++
+	}
+	if tc.HasRowActions() {
+		span++
+	}
+	if span < 1 {
+		span = 1
+	}
+	return span
 }
 
 func (tc *TableInstance[T]) HasBulkActions() bool {
@@ -71,6 +94,36 @@ func (tc *TableInstance[T]) GetAllToggleableColumnKeys() []string {
 
 func (tc *TableInstance[T]) HasFilters() bool {
 	return len(tc.Filters) > 0
+}
+
+// FilterValueLabels returns, per filter key, a map of stored-value -> display
+// label for option-based filters (select, tab). The client uses it to render
+// the chosen label rather than the raw value in the
+// active-filters bar. Filters without labels are omitted.
+func (tc *TableInstance[T]) FilterValueLabels() map[string]map[string]string {
+	out := make(map[string]map[string]string)
+	for _, f := range tc.Filters {
+		if labeller, ok := f.(filter.IFilterLabels); ok {
+			labels := labeller.GetValueLabels()
+			if len(labels) > 0 {
+				out[f.GetKey()] = labels
+			}
+		}
+	}
+	return out
+}
+
+// RequiredFilterDefaults returns, per required (non-dismissable) filter key, the
+// default value the client should fall back to instead of removing the filter.
+// Only filters that report IsFilterRequired() are included.
+func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
+	out := make(map[string]string)
+	for _, f := range tc.Filters {
+		if req, ok := f.(filter.IRequiredFilter); ok && req.IsFilterRequired() {
+			out[f.GetKey()] = req.GetRequiredDefault()
+		}
+	}
+	return out
 }
 
 func (tc *TableInstance[T]) HasColumns() bool {

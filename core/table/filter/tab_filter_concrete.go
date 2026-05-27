@@ -34,6 +34,10 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	// component (tab_filter.js) when the URL has no filter value yet
 	// for this filter - effectively a pre-selection on first render.
 	DefaultTabKey string
+	// RequiredBool marks this tab filter as non-dismissable: the user must
+	// always have one tab selected. Clearing it (via the active-filter chip or
+	// "Clear all") re-applies the default tab instead of removing the filter.
+	RequiredBool bool
 }
 
 func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcrete[T, Query] {
@@ -91,6 +95,38 @@ func (tfc *TabFilterConcrete[T, Query]) GetName() string {
 
 func (tfc *TabFilterConcrete[T, Query]) GetTabsArr() collections.IOrderedMap[string, string] {
 	return tfc.TabsMap
+}
+
+// Required marks this tab filter as non-dismissable — the user must always have
+// a tab selected. Combine with DefaultTab to set the initial selection. See the
+// IRequiredFilter interface for the behaviour this enables.
+func (tfc *TabFilterConcrete[T, Query]) Required() *TabFilterConcrete[T, Query] {
+	tfc.RequiredBool = true
+	return tfc
+}
+
+// GetValueLabels implements filter.IFilterLabels: maps each tab key to its label
+// so the active-filters bar can show the label instead of the raw key.
+func (tfc *TabFilterConcrete[T, Query]) GetValueLabels() map[string]string {
+	labels := make(map[string]string)
+	if tfc.TabsMap == nil {
+		return labels
+	}
+	for _, pair := range tfc.TabsMap.Items() {
+		labels[pair.Key] = pair.Value
+	}
+	return labels
+}
+
+// IsFilterRequired implements filter.IRequiredFilter.
+func (tfc *TabFilterConcrete[T, Query]) IsFilterRequired() bool {
+	return tfc.RequiredBool
+}
+
+// GetRequiredDefault implements filter.IRequiredFilter: the default tab is the
+// value the table falls back to when a required filter would be cleared.
+func (tfc *TabFilterConcrete[T, Query]) GetRequiredDefault() string {
+	return tfc.GetDefaultTabKey()
 }
 
 // GetDefaultTabKey returns the configured default tab key, or "" if none
