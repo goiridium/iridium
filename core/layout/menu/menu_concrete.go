@@ -12,6 +12,9 @@ type MenuConcrete struct {
 	MenuActions []*MenuActionConcrete
 	Position    MenuOffSet
 	OffsetPx    int
+	Avatar      string
+	Label       string
+	Description string
 }
 
 func (mc *MenuConcrete) GetTitle() string {
@@ -32,6 +35,18 @@ func (mc *MenuConcrete) GetPosition() string {
 
 func (mc *MenuConcrete) GetOffsetPx() int {
 	return mc.OffsetPx
+}
+
+func (mc *MenuConcrete) GetAvatar() string {
+	return mc.Avatar
+}
+
+func (mc *MenuConcrete) GetLabel() string {
+	return mc.Label
+}
+
+func (mc *MenuConcrete) GetDescription() string {
+	return mc.Description
 }
 
 func (mc *MenuConcrete) Component() templ.Component {

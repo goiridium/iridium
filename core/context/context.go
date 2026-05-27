@@ -34,8 +34,20 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-// TODO - remove since this is duplicated by FromCtx in sessions
+// User returns the authenticated user for the current request, if any.
+//
+// Fast path: the auth middleware (RequireUserAccount) resolves the user once
+// per request and stashes it on the request context under ctxkeys.User. We
+// prefer that so repeated calls don't re-hit the session store and database.
+// The session fallback below still covers routes that resolve a user without
+// that middleware in front of them.
 func (a *Context) User() (user.IUser, bool) {
+	if v := a.GetRequest().Context().Value(ctxkeys.User); v != nil {
+		if u, ok := v.(user.IUser); ok {
+			return u, true
+		}
+	}
+
 	session, err := auth.Store.Get(a.GetRequest(), ctxkeys.AuthSessionId)
 	if err != nil {
 		return nil, false

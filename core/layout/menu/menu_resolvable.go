@@ -17,6 +17,13 @@ type MenuResolvable[Context context.CustomContext] struct {
 	MenuActions []*MenuActionResolvable[Context]
 	PositionStr tools.Resolvable[Context, MenuOffSet]
 	OffsetPxStr tools.Resolvable[Context, int]
+	// User-menu display fields. These drive the avatar/label/description shown on
+	// the user menu button in the nav bar; each can be set statically or resolved
+	// per request from the menu context (which carries the request, so callbacks
+	// can read the authenticated user, etc.).
+	AvatarStr      tools.Resolvable[Context, string]
+	LabelStr       tools.Resolvable[Context, string]
+	DescriptionStr tools.Resolvable[Context, string]
 }
 
 func NewMenuResolvable[Context context.CustomContext]() *MenuResolvable[Context] {
@@ -65,6 +72,42 @@ func (rm *MenuResolvable[Context]) OffsetPxFn(offsetPx func(ctx Context) int) *M
 	return rm
 }
 
+// Avatar sets a static path to the image shown on the user menu button.
+func (rm *MenuResolvable[Context]) Avatar(path string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.AvatarStr, path)
+	return rm
+}
+
+// AvatarFn resolves the user menu avatar image path per request.
+func (rm *MenuResolvable[Context]) AvatarFn(fn func(ctx Context) string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.AvatarStr, fn)
+	return rm
+}
+
+// Text sets the static primary label shown on the user menu button.
+func (rm *MenuResolvable[Context]) Text(text string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.LabelStr, text)
+	return rm
+}
+
+// TextFn resolves the user menu primary label per request.
+func (rm *MenuResolvable[Context]) TextFn(fn func(ctx Context) string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.LabelStr, fn)
+	return rm
+}
+
+// Description sets the static secondary line shown under the user menu label.
+func (rm *MenuResolvable[Context]) Description(desc string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.DescriptionStr, desc)
+	return rm
+}
+
+// DescriptionFn resolves the user menu secondary line per request.
+func (rm *MenuResolvable[Context]) DescriptionFn(fn func(ctx Context) string) *MenuResolvable[Context] {
+	tools.SetFieldValue(&rm.DescriptionStr, fn)
+	return rm
+}
+
 func (rm *MenuResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
 	return bootstrap.MustResolveComponentFromResolvableWithContext[*MenuResolvable[Context], *MenuConcrete, Context](
 		ctx, resolvers.MenuResolver, views.LayoutMenu, rm,
@@ -82,5 +125,8 @@ func (rm *MenuResolvable[Context]) ResolveToConcrete(ctx Context) *MenuConcrete 
 		MenuActions: concreteMenuActions,
 		Position:    rm.PositionStr.Get(ctx),
 		OffsetPx:    rm.OffsetPxStr.Get(ctx),
+		Avatar:      rm.AvatarStr.Get(ctx),
+		Label:       rm.LabelStr.Get(ctx),
+		Description: rm.DescriptionStr.Get(ctx),
 	}
 }

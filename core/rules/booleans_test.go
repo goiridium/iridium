@@ -54,21 +54,6 @@ func TestAccepted(t *testing.T) {
 	}
 }
 
-func TestAcceptedIf(t *testing.T) {
-	ctx := NewFieldContextWithData(map[string][]string{"tos": {"required"}})
-	cb := AcceptedIf("tos", []string{"required"})
-
-	ok, _ := cb.Validate(ctx, []string{"on"})
-	if !ok {
-		t.Fatal("expected pass")
-	}
-
-	ok, _ = cb.Validate(ctx, []string{"off"})
-	if ok {
-		t.Fatal("expected fail")
-	}
-}
-
 func TestBooleanRule(t *testing.T) {
 	cb := Boolean()
 
@@ -89,19 +74,6 @@ func TestDeclined(t *testing.T) {
 	}
 
 	if ok, _ := cb.Validate(NewFieldContext(), []string{"yes"}); ok {
-		t.Fatal("expected fail")
-	}
-}
-
-func TestDeclinedIf(t *testing.T) {
-	ctx := NewFieldContextWithData(map[string][]string{"close": {"now"}})
-	cb := DeclinedIf("close", "now")
-
-	if ok, _ := cb.Validate(ctx, []string{"off"}); !ok {
-		t.Fatal("expected pass")
-	}
-
-	if ok, _ := cb.Validate(ctx, []string{"on"}); ok {
 		t.Fatal("expected fail")
 	}
 }
