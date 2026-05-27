@@ -41,9 +41,6 @@ func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) 
 	return tcr
 }
 
-// Disabled / DisabledFn are generated (see the generated methods block below);
-// a disabled tab container dims itself and disables every nested component.
-
 func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, tab)
 	return tcr
