@@ -1,24 +1,24 @@
 package rules
 
 var GeneralRules = map[string]string{
-	"Rules":           Rules,
-	"RulesFn":         RulesFn,
-	"CustomRules":     CustomRules,
-	"CustomArrRules":  CustomArrRules,
-	"Required":        Required,
-	"RequiredFn":      RequiredFn,
-	"Prohibited":      Prohibited,
-	"Prohibits":       Prohibits,
-	"Same":            Same,
-	"In":              In,
-	"InFn":            InFn,
-	"NotIn":           NotIn,
-	"NotInFn":         NotInFn,
+	"Rules":          Rules,
+	"RulesFn":        RulesFn,
+	"CustomRules":    CustomRules,
+	"CustomArrRules": CustomArrRules,
+	"Required":       Required,
+	"RequiredFn":     RequiredFn,
+	"Prohibited":     Prohibited,
+	"Prohibits":      Prohibits,
+	"Same":           Same,
+	"In":             In,
+	"NotIn":          NotIn,
 	"NoImplicitRules": NoImplicitRules,
-	"MaxLength":       MaxLength,
-	"MinLength":       MinLength,
-	"ExactLength":     ExactLength,
-	"LengthBetween":   LengthBetween,
+	"MaxLength":      MaxLength,
+	"MinLength":      MinLength,
+	"ExactLength":    ExactLength,
+	"LengthBetween":  LengthBetween,
+	"Single":         Single,
+	"Is":             Is,
 }
 
 var Rules = `
@@ -64,6 +64,11 @@ func (r *{{.Name}}Resolvable[T,Val]) Prohibited() *{{.Name}}Resolvable[T,Val] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
 }
+
+func (r *{{.Name}}Resolvable[T,Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+	return r
+}
 `
 
 var Prohibits = `
@@ -71,10 +76,21 @@ func (r *{{.Name}}Resolvable[T,Val]) Prohibits(other string) *{{.Name}}Resolvabl
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
 	return r
 }
+
+func (r *{{.Name}}Resolvable[T,Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
 `
+
 var Same = `
 func (ir *{{.Name}}Resolvable[T,Val]) Same(other string) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T,Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 `
@@ -85,6 +101,11 @@ func (ir *{{.Name}}Resolvable[T,Val]) In(allowed ...string) *{{.Name}}Resolvable
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
 	return ir
 }
+
+func (ir *{{.Name}}Resolvable[T,Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
 `
 
 var NotIn = `
@@ -93,21 +114,7 @@ func (ir *{{.Name}}Resolvable[T,Val]) NotIn(disallowed ...string) *{{.Name}}Reso
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
 	return ir
 }
-`
 
-// InFn is the dynamic variant of In: the allowed set AND whether the rule runs
-// are resolved per request from the callback, which receives the live field
-// context (model, request, sibling field values). Return run=false to skip.
-var InFn = `
-func (ir *{{.Name}}Resolvable[T,Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *{{.Name}}Resolvable[T,Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-`
-
-// NotInFn is the dynamic variant of NotIn: the disallowed set and whether the
-// rule runs are resolved per request. Return run=false to skip.
-var NotInFn = `
 func (ir *{{.Name}}Resolvable[T,Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
@@ -148,12 +155,22 @@ func (ir *{{.Name}}Resolvable[T,Val]) MaxLength(length int) *{{.Name}}Resolvable
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLength(length))
 	return ir
 }
+
+func (ir *{{.Name}}Resolvable[T,Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
 `
 
 var MinLength = `
 // MinLength validates that the field value is at least the given length.
 func (ir *{{.Name}}Resolvable[T,Val]) MinLength(length int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLength(length))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T,Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 `
@@ -164,12 +181,46 @@ func (ir *{{.Name}}Resolvable[T,Val]) ExactLength(length int) *{{.Name}}Resolvab
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
 	return ir
 }
+
+func (ir *{{.Name}}Resolvable[T,Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
 `
 
 var LengthBetween = `
 // LengthBetween validates that the field value length is between min and max (inclusive).
 func (ir *{{.Name}}Resolvable[T,Val]) LengthBetween(min, max int) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T,Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return ir
+}
+`
+
+var Single = `
+func (ir *{{.Name}}Resolvable[T,Val]) Single() *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Single())
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T,Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+	return ir
+}
+`
+
+var Is = `
+func (ir *{{.Name}}Resolvable[T,Val]) Is(expected []string) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
+	return ir
+}
+
+func (ir *{{.Name}}Resolvable[T,Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 `

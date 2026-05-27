@@ -188,3 +188,91 @@ func Is(expected []string) *Rule {
 		},
 	}
 }
+
+// --- Fn (dynamic) variants ---
+
+// SingleFn runs Single only when the callback returns true.
+func SingleFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Single()) }
+
+// ProhibitedFn runs Prohibited only when the callback returns true.
+func ProhibitedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Prohibited()) }
+
+// ProhibitsFn is the dynamic variant of Prohibits: the other field name and
+// whether the rule runs are resolved per request.
+func ProhibitsFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			other, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Prohibits(other).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// MaxLengthFn is the dynamic variant of MaxLength.
+func MaxLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			length, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return MaxLength(length).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// MinLengthFn is the dynamic variant of MinLength.
+func MinLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			length, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return MinLength(length).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// ExactLengthFn is the dynamic variant of ExactLength.
+func ExactLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			length, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return ExactLength(length).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// LengthBetweenFn is the dynamic variant of LengthBetween.
+func LengthBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			min, max, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return LengthBetween(min, max).ValidationCallback(ctx, value)
+		},
+	}
+}
+
+// IsFn is the dynamic variant of Is: the expected values and whether the rule
+// runs are resolved per request.
+func IsFn(fn func(ctx ctxRules.ICtxRule) (expected []string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+			expected, run := fn(ctx)
+			if !run {
+				return true, []string{}
+			}
+			return Is(expected).ValidationCallback(ctx, value)
+		},
+	}
+}

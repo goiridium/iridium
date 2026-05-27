@@ -283,15 +283,24 @@ func (ir *SwitchResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
-func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, true)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
-	return r
+// LengthBetween validates that the field value length is between min and max (inclusive).
+func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+func (ir *SwitchResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) Is(expected []string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Is(expected))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
@@ -313,10 +322,25 @@ func (ir *SwitchResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidati
 	return ir
 }
 
-func (r *SwitchResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
-	tools.SetFieldValue(&r.RequiredBool, fn)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
 	return r
+}
+
+func (r *SwitchResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+	return r
+}
+
+// TODO - update with typing conversions!
+func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
 }
 
 // MinLength validates that the field value is at least the given length.
@@ -325,35 +349,8 @@ func (ir *SwitchResolvable[T, Val]) MinLength(length int) *SwitchResolvable[T, V
 	return ir
 }
 
-// ExactLength validates that the field value is exactly the given length.
-func (ir *SwitchResolvable[T, Val]) ExactLength(length int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
-	return ir
-}
-
-func (r *SwitchResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
-	return r
-}
-
-func (r *SwitchResolvable[T, Val]) Prohibited() *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
-	return r
-}
-
-func (ir *SwitchResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-func (ir *SwitchResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
-	return ir
-}
-
-// LengthBetween validates that the field value length is between min and max (inclusive).
-func (ir *SwitchResolvable[T, Val]) LengthBetween(min, max int) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetween(min, max))
+func (ir *SwitchResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
 
@@ -364,14 +361,31 @@ func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T
 	return r
 }
 
-func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+func (r *SwitchResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r
 }
 
-// TODO - update with typing conversions!
-func (ir *SwitchResolvable[T, Val]) In(allowed ...string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+// Required is an alias for the Required Rule (RuleRequired). This will make your field required and mark it with a red asterisk.
+func (r *SwitchResolvable[T, Val]) Required() *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+func (r *SwitchResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, fn)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	return r
+}
+
+func (ir *SwitchResolvable[T, Val]) Same(other string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 
@@ -381,8 +395,8 @@ func (ir *SwitchResolvable[T, Val]) NotIn(disallowed ...string) *SwitchResolvabl
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
-	ir.ImplicitRulesBool = false
+func (ir *SwitchResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
 
@@ -392,8 +406,54 @@ func (ir *SwitchResolvable[T, Val]) MaxLength(length int) *SwitchResolvable[T, V
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) DeclinedIf(field string, equals string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(field, equals))
+func (ir *SwitchResolvable[T, Val]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+// ExactLength validates that the field value is exactly the given length.
+func (ir *SwitchResolvable[T, Val]) ExactLength(length int) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+	return ir
+}
+
+func (r *SwitchResolvable[T, Val]) Prohibits(other string) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+func (r *SwitchResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *SwitchResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
+
+func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) Single() *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Single())
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) DeclinedIf(fieldName string, equals string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIf(fieldName, equals))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) DeclinedIfFn(fn func(ctx *ctxForm.Field[T]) (fieldName string, equals string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DeclinedIfFn(field.AdaptRuleArgs3[T, string, string, bool](fn)))
 	return ir
 }
 
@@ -402,8 +462,18 @@ func (ir *SwitchResolvable[T, Val]) Accepted() *SwitchResolvable[T, Val] {
 	return ir
 }
 
-func (ir *SwitchResolvable[T, Val]) AcceptedIf(field string, equals []string) *SwitchResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(field, equals))
+func (ir *SwitchResolvable[T, Val]) AcceptedFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Accepted()))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) AcceptedIf(fieldName string, equals []string) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIf(fieldName, equals))
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) AcceptedIfFn(fn func(ctx *ctxForm.Field[T]) (fieldName string, equals []string, run bool)) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.AcceptedIfFn(field.AdaptRuleArgs3[T, string, []string, bool](fn)))
 	return ir
 }
 
@@ -412,8 +482,18 @@ func (ir *SwitchResolvable[T, Val]) Boolean() *SwitchResolvable[T, Val] {
 	return ir
 }
 
+func (ir *SwitchResolvable[T, Val]) BooleanFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Boolean()))
+	return ir
+}
+
 func (ir *SwitchResolvable[T, Val]) Declined() *SwitchResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Declined())
+	return ir
+}
+
+func (ir *SwitchResolvable[T, Val]) DeclinedFn(fn func(ctx *ctxForm.Field[T]) bool) *SwitchResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Declined()))
 	return ir
 }
 
