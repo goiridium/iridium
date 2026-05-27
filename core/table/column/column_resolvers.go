@@ -30,18 +30,13 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 		},
 	)
 
-	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
 	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.BaseColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
-			cellValue := ctx.Value
-			if v.StateCallbackFn != nil {
-				cellValue = v.StateCallbackFn(cellValue, ctx)
-			}
 			return &ColumnInstance[T]{
 				ColumConcrete:      *v,
 				ColumnCellConcrete: *v.ColumnCellResolvable.Resolve(ctx),
-				ValueStr:           cellValue,
+				ValueStr:           ctx.Value,
 			}, nil
 		},
 	)
