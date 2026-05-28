@@ -120,14 +120,9 @@ func (ptp *PanelFormPage[T]) SlugResolver(resolver routes.SlugResolverConfig) *P
 }
 
 // Operation tags the form with one of the FormOperation values
-// (Create / Edit / View).  Operation drives whether the framework
-// expects to load an existing record before rendering, and whether the
-// form's action saves a new row or updates an existing one.  Each
-// CreatePage/EditPage/ViewPage variant already calls this with the
-// right value — only call it directly if you're using the lower-level
-// PanelFormPage constructor.
-func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormPage[T] {
-	ptp.FormPage.Form.Operation(operation)
+// (Create / Edit / View). See more in the form.Operation function.
+func (ptp *PanelFormPage[T]) Operation(operation string) *PanelFormPage[T] {
+	ptp.FormPage.Form.FormDefinition.Operation(operation)
 	return ptp
 }
 

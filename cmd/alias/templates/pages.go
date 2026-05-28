@@ -44,6 +44,7 @@ func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTabl
 func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return PanelFormRecordPage("View",  f.Disabled()).
 		Title("{{.TypeName}}").
+		Operation(enum.FormOperationView.String()).
 		Description("View {{.TypeName}} details.")
 }
 
@@ -57,6 +58,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 	}	
 	return PanelFormPage("Create",  f).
 		Title("Create {{.TypeName}}").
+		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new {{.TypeName}}.")
 		
 }
@@ -71,6 +73,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit {{.TypeName}}").
+		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a {{.TypeName}}.")
 }
 

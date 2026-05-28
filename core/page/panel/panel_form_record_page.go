@@ -37,9 +37,9 @@ type PanelFormRecordPage[T core.Model] struct {
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
 	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
-	//if dd.Resolver == nil || dd.StaticValue == nil {
+	// if dd.Resolver == nil || dd.StaticValue == nil {
 	//	logger.Assert("You can not create a new panel form record page without a model driver attached to the form.")
-	//}
+	// }
 	if !strings.Contains(slug, "{id}") {
 		logger.Assert("You can not create a new panel form record page without a {id} route parameter. Did you mean FormPage instead?.")
 	}
@@ -102,6 +102,13 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
 	ptp.NavigationLabel(slug)
+}
+
+// Operation tags the form with one of the FormOperation values
+// (Create / Edit / View). See more in the form.Operation function.
+func (ptp *PanelFormRecordPage[T]) Operation(operation string) *PanelFormRecordPage[T] {
+	ptp.FormPage.Form.FormDefinition.Operation(operation)
+	return ptp
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

@@ -7,7 +7,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
 )
 
 // FormSubmit is the context for a form submission.
@@ -16,13 +15,13 @@ import (
 type FormSubmit[M core.Model] struct {
 	context.Context
 	Model     *M
-	Operation enum.FormOperation
+	Operation string
 	TargetId  string
 	Driver    driver.IDriver[M]
 	Data      url.Values
 }
 
-func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation string, dr driver.IDriver[M]) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
@@ -30,7 +29,7 @@ func NewFormSubmitContext[M core.Model](request *http.Request, writer http.Respo
 		Driver:    dr,
 	}
 }
-func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation enum.FormOperation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation string, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,

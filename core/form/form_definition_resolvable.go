@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -21,6 +22,7 @@ import (
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIdable
+	OperationStr                tools.Resolvable[*context.Context, string]
 	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	FieldRelationships          map[string]any
@@ -135,6 +137,28 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable[T] {
 	fd.FEIdable.FeId = id
 	return fd
+}
+
+// Operation allows you to set a simple string associated with this form that will later be passed back in your table's
+// contexts. For example, you may set the operation of this form to "create" when passing it into your "create" page,
+// so you can change your form's behaviour when the user is creating a record. As would go for "edit" for the "Edit" page.
+// Setting the operation to "view" will disable all form fields automatically for you.
+//
+// Iridium's pre-generated pages already set "create", "edit", "view" as the operation where applicableble.
+//
+// You can set an operation directly on a form, or on the form page itself. Keep in mind, if you set this to a static
+// value where you define your form, then all pages will receive forms with the same operation string. Generally, you
+// want to set this where you pass a form into a page after creating a new form instance from your definition
+// or on the form page itself, otherwise its essentially useless.
+func (rt *FormDefinitionResolvable[T]) Operation(o string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&rt.OperationStr, o)
+	return rt
+}
+
+// OperationFn is a callback alias for Operation
+func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&rt.OperationStr, fn)
+	return rt
 }
 
 // Driver swaps the data driver this form reads/writes through.  Resources
@@ -263,6 +287,7 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
+		OperationStr:                fd.OperationStr,
 		FEIdable:                    fd.FEIdable,
 		Actionable:                  fd.Actionable,
 		DisabledBool:                fd.DisabledBool,

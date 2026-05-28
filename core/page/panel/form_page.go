@@ -107,3 +107,10 @@ func (p *FormPage[T]) SkipPanel() *FormPage[T] {
 	return p
 }
 func (p *FormPage[T]) SkipAuth() *FormPage[T] { p.SkipAuthBool = true; return p }
+
+// Operation tags the form with one of the FormOperation values
+// (Create / Edit / View). See more in the form.Operation function.
+func (ptp *FormPage[T]) Operation(operation string) *FormPage[T] {
+	ptp.Form.FormDefinition.Operation(operation)
+	return ptp
+}
