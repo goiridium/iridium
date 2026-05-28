@@ -3,11 +3,13 @@ package ctxTable
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 type TableBulkAction[T core.Model] struct {
 	context.Context
-	Models []T
+	TableRequest request.TableRequest
+	Models       []T
 }
 
 func (a *TableBulkAction[T]) HasModels() bool {

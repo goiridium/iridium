@@ -125,12 +125,15 @@ func registerTableRowAction[T core.Model]() {
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
-				Context: context.NewContext(r, w),
-				Model:   model,
+				Context:      context.NewContext(r, w),
+				Model:        model,
+				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](nil)
+	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel)
+	})
 }
 
 func registerTableBulkAction[T core.Model]() {
@@ -160,8 +163,9 @@ func registerTableBulkAction[T core.Model]() {
 			}
 
 			return &ctxTable.TableBulkAction[T]{
-				Context: context.NewContext(r, w),
-				Models:  models,
+				Context:      context.NewContext(r, w),
+				Models:       models,
+				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)

@@ -10,11 +10,12 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 func RegisterGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
-	//actions.RegisterActionResolver[*context.TableRowAction[T]]()
+	// actions.RegisterActionResolver[*context.TableRowAction[T]]()
 
 	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *ctxTable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
@@ -25,8 +26,9 @@ func RegisterGroupedRowActions[T core.Model]() {
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
-				Context: context.NewContext(r, w),
-				Model:   model,
+				Context:      context.NewContext(r, w),
+				Model:        model,
+				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)

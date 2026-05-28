@@ -130,9 +130,10 @@ func RegisterTableResolvers[T core.Model]() {
 				}
 
 				tableRowActionContext := &ctxTable.TableRowAction[T]{
-					Context:  context.NewContext(ctx.Request, ctx.Writer),
-					Model:    &rowResult.Model,
-					RowIndex: index,
+					Context:      context.NewContext(ctx.Request, ctx.Writer),
+					Model:        &rowResult.Model,
+					RowIndex:     index,
+					TableRequest: ctx.TableRequest,
 				}
 				for _, a := range concreteTable.ActionsArr {
 					resolved := a.Copy().Resolve(tableRowActionContext)

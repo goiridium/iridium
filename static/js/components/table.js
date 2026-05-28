@@ -321,6 +321,13 @@ export default () => ({
         return new URLSearchParams(this.getServerParams()).toString();
     },
 
+    // This is simply a utility function to wrap the server query string in base url.
+    // This is mostly used by actions to insure they include the current query params of their parent table
+    // so they can populate their ctx's table request field as well (useful for action fn callbacks)
+    wrapServerQueryString(qs) {
+        return qs + "?" + new URLSearchParams(this.getServerParams()).toString();
+    },
+
     triggerTableUpdate() {
         this.$nextTick(() => {
             // For infinite scroll tables use innerHTML so any rows that were appended
