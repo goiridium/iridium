@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -25,7 +24,6 @@ type FormResolvable[T core.Model] struct {
 	*id.FEIdable
 	Slug                   string
 	FormDefinition         *FormDefinitionResolvable[T]
-	OperationConst         enum.FormOperation
 	FormRoute              string
 	LiveRoute              string
 	ActionRoute            string
@@ -153,11 +151,6 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 		return resolvable
 	})
 	cf.ActionSlugResolverFn = slugResolver
-	return cf
-}
-
-func (cf *FormResolvable[T]) Operation(operation enum.FormOperation) *FormResolvable[T] {
-	cf.OperationConst = operation
 	return cf
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -29,8 +30,9 @@ func RegisterFormResolver[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
+			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 			model, targetId, _ := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -38,11 +40,12 @@ func RegisterFormResolver[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
+			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -50,11 +53,12 @@ func RegisterFormResolver[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
+			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, v.OperationConst, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 
@@ -81,7 +85,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitVisible := v.OperationConst != enum.FormOperationView
+			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 
 			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
@@ -157,7 +161,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			submitVisible := v.OperationConst != enum.FormOperationView
+			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 
 			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
@@ -229,7 +233,7 @@ func RegisterFormResolver[T core.Model]() {
 			if !results.AllValidationPassed {
 				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
-				submitVisible := v.OperationConst != enum.FormOperationView
+				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{
 					FEIdable:          v.FEIdable,
 					FieldsArr:         results.Fields,
@@ -300,6 +304,7 @@ func RegisterFormResolver[T core.Model]() {
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
 			r := &FormDefinitonConcrete[T]{
 				Actionable:     v.Actionable,
+				OperationStr:   v.OperationStr.Get(&ctx.Context),
 				FieldsArr:      v.FieldsArr.Get(ctx),
 				FieldsMap:      v.FieldsMap.Get(ctx),
 				GridColumnsMap: v.GridColumnsMap.Get(ctx),

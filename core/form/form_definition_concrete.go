@@ -9,6 +9,7 @@ import (
 
 type FormDefinitonConcrete[T any] struct {
 	*traits2.Actionable
+	OperationStr   string
 	FieldsArr      []field.IFormFieldResolvable[T]
 	FieldsMap      map[string]field.IFormFieldResolvable[T]
 	GridColumnsMap map[string]int

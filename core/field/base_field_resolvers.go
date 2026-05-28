@@ -48,7 +48,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			}
 
 			// Derive disabled based on operation
-			disabled := ctx.Operation == enum.FormOperationView
+			disabled := ctx.Operation == enum.FormOperationView.String()
 			if !disabled {
 				disabled = bf.DisabledBool.Get(ctx)
 			}
