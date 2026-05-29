@@ -301,6 +301,13 @@ export default () => ({
     // Returns paramaters required by the server
     getServerParams() {
         const p = {};
+        // Echo our front-end id back so the server renders the data fragment with
+        // the SAME id we already have in the DOM. Required when one table
+        // definition is rendered multiple times per page.
+        // each instance carries a distinct feid, and without sending it the data
+        // route would fall back to the definition's id and break per-instance
+        // targeting/namespacing on refresh.
+        if (this.feId) p.feid = this.feId;
         if (this.search) p.search = this.search;
         if (this.page > 1) p.page = this.page;
         if (this.perPage !== 10) p.per_page = this.perPage;

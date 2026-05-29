@@ -135,7 +135,7 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 }
 
 func (fd *FormDefinitionResolvable[T]) FeId(feId string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.FeId = feId
+	fd.FEIdable.SetFEId(feId)
 	return fd
 }
 
@@ -146,7 +146,16 @@ func (fd *FormDefinitionResolvable[T]) FeId(feId string) *FormDefinitionResolvab
 // trip over each other — particularly when the same form is rendered multiple
 // times (e.g. under the layout manager).
 func (fd *FormDefinitionResolvable[T]) FeIdPrefix(prefix string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.FeId = id.PrefixedCmpId(prefix)
+	fd.FEIdable.SetFEId(id.PrefixedCmpId(prefix))
+	return fd
+}
+
+// FeIdFn sets a per-request hook that computes the form's front-end id. Use it
+// when one form definition is rendered as several independently-scoped
+// instances. Returning "" falls back to the echoed "feid" param, a host context
+// override, then the static FeId. See id.FEIdable.ResolveFEId for precedence.
+func (fd *FormDefinitionResolvable[T]) FeIdFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+	fd.FEIdable.SetFEIdFn(fn)
 	return fd
 }
 

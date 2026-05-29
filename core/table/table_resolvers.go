@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -76,7 +77,12 @@ func RegisterTableResolvers[T core.Model]() {
 			// misses them. NewTableRequestForTable reads the namespaced keys (and
 			// falls back to un-namespaced for the data route), so the first render
 			// applies the same state the client hydrates from the URL.
-			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, v.TableDefinition.FEIdable.GetFEId())
+			// The effective FeId may be overridden per render (e.g. the layout
+			// manager renders one definition many times). Resolve it once and use
+			// it both for namespaced request parsing and for the rendered
+			// instance's id so every consumer agrees on the same value.
+			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
+			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, feId)
 
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
 			for _, filter := range concreteTable.FiltersMap.Values() {
@@ -185,7 +191,7 @@ func RegisterTableResolvers[T core.Model]() {
 				Title:            v.TableDefinition.TitleStr.Get(ctx),
 				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
 				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
-				FEIdable:         v.TableDefinition.FEIdable,
+				FEIdable:         id.StaticFEIdable(feId),
 				BaseSlug:         v.RootSlug,
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
