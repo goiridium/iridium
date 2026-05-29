@@ -478,8 +478,19 @@ func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, d
 	return rt.ModelDriver
 }
 
-func (rt *TableDefinition[T]) FEId(id string) *TableDefinition[T] {
-	rt.FEIdable.FeId = id
+func (rt *TableDefinition[T]) FEId(feId string) *TableDefinition[T] {
+	rt.FEIdable.FeId = feId
+	return rt
+}
+
+// FEIdPrefix sets the table's front-end id to the given prefix plus a short
+// random suffix (e.g. FEIdPrefix("events") -> "events-1a2b3c4d"). Use this when
+// many tables should be refreshable as a group via SSE
+// UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
+// trip over each other — particularly when the same table is rendered multiple
+// times (e.g. under the layout manager).
+func (rt *TableDefinition[T]) FEIdPrefix(prefix string) *TableDefinition[T] {
+	rt.FEIdable.FeId = id.PrefixedCmpId(prefix)
 	return rt
 }
 

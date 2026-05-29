@@ -2281,6 +2281,12 @@
 @layer components {
   .paginator-nav {
     @apply mx-auto flex w-full justify-center;
+    /* Establish a container so the paginator collapses based on its own
+       (the table container's) width, not just the viewport. A table widget
+       shrunk into a narrow grid cell will therefore collapse to arrows even
+       on a wide screen. */
+    container-type: inline-size;
+    container-name: paginator;
   }
 
   .paginator-list {
@@ -2303,8 +2309,10 @@
     @apply shrink-0;
   }
 
+  /* Hidden by default; revealed by the container query below once the
+     paginator's own width is large enough. */
   .paginator-page-item {
-    @apply hidden sm:block;
+    @apply hidden;
   }
 
   .paginator-ellipsis {
@@ -2327,23 +2335,31 @@
     }
   }
 
-  /* Mobile responsive - hide text on small screens */
-  @media (max-width: 640px) {
-    .paginator-btn-text {
-      @apply hidden;
-    }
+  /* Collapsed (narrow container): icon-only prev/next buttons, no page
+     numbers, no button text. This is the default state. */
+  .paginator-btn-text {
+    @apply hidden;
+  }
 
+  .paginator-btn {
+    @apply size-9 px-0;
+  }
+
+  /* Expanded: once the paginator's container is wide enough, reveal the page
+     numbers and restore the full-size text buttons. Driven by the container
+     width so a table widget squeezed into a narrow grid cell stays collapsed
+     even on a wide viewport. */
+  @container paginator (min-width: 640px) {
     .paginator-page-item {
-      @apply hidden;
+      @apply block;
     }
 
     .paginator-btn {
-      @apply size-9 px-0;
+      @apply h-9 px-4 py-2 w-auto;
     }
   }
 
-  /* Desktop - show text */
-  @media (min-width: 700px) {
+  @container paginator (min-width: 700px) {
     .paginator-btn-text {
       @apply inline;
     }
@@ -2363,8 +2379,10 @@
     background-color: transparent;
 
     .toast-item {
-      /* Adding top/bottom to transition-all for smooth sliding */
-      @apply absolute w-full transition-all duration-300 ease-in-out select-none sm:max-w-xs;
+      /* Adding top/bottom to transition-all for smooth sliding.
+         Note: deliberately NOT select-none — users want to copy the
+         notification text. */
+      @apply absolute w-full transition-all duration-300 ease-in-out sm:max-w-xs;
       will-change: transform, scale, opacity, top, bottom;
     }
 
@@ -2385,6 +2403,13 @@
 
     .toast-body {
       @apply relative;
+    }
+
+    /* Reserve room on the right for the absolutely-positioned close button so
+       the message/description text doesn't flow underneath it. Only applied
+       when the toast is actually dismissable (has the X). */
+    .toast-content[data-has-close="true"] .toast-body {
+      @apply pr-7;
     }
 
     .toast-header {
@@ -2485,6 +2510,12 @@
 
   .menu-button-avatar {
     @apply object-cover w-8 h-8 rounded-full border border-border;
+  }
+
+  /* Initials fallback shown when the user menu has no avatar image. Keeps the
+     trigger clickable in the mini sidebar / top bar where the label is hidden. */
+  .menu-button-avatar-fallback {
+    @apply inline-flex items-center justify-center bg-muted text-muted-foreground text-xs font-semibold uppercase select-none;
   }
 
   .menu-button-text {

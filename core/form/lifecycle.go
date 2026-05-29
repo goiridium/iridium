@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/form/options"
@@ -689,6 +690,13 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 			}
 
 			layout.SetFields(childResolved)
+
+			// Constrain each child's column span against THIS layout's own
+			// grid (not the outer form's). This is also where ColumnSpanFull
+			// resolves: a child whose span map was left empty by ColumnSpanFull
+			// is expanded to the layout's full column count here. Without this,
+			// such children fall through to col-span-1.
+			constrainLayoutChildren(layout)
 		}
 
 		// Track the resolved node
@@ -697,6 +705,17 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 	}
 
 	return resolved
+}
+
+// constrainLayoutChildren clamps every direct child of a layout to the
+// layout's own grid column count and resolves ColumnSpanFull (empty span map)
+// to that full count. Children of type IField satisfy fieldUtil.HasColumnSpan
+// via GetColumnSpan/SetColumnSpan.
+func constrainLayoutChildren(layout field.IFormLayout) {
+	gridCols := layout.GetGridColumns()
+	for _, child := range layout.GetFields() {
+		fieldUtil.ConstrainColumnSpans(gridCols, child)
+	}
 }
 
 // disableFieldTree force-disables every field in the slice and, for any field

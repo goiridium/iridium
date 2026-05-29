@@ -134,8 +134,19 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) FeId(id string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.FeId = id
+func (fd *FormDefinitionResolvable[T]) FeId(feId string) *FormDefinitionResolvable[T] {
+	fd.FEIdable.FeId = feId
+	return fd
+}
+
+// FeIdPrefix sets the form's front-end id to the given prefix plus a short
+// random suffix (e.g. FeIdPrefix("events") -> "events-1a2b3c4d"). Use this when
+// many forms should be refreshable as a group via SSE
+// UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
+// trip over each other — particularly when the same form is rendered multiple
+// times (e.g. under the layout manager).
+func (fd *FormDefinitionResolvable[T]) FeIdPrefix(prefix string) *FormDefinitionResolvable[T] {
+	fd.FEIdable.FeId = id.PrefixedCmpId(prefix)
 	return fd
 }
 

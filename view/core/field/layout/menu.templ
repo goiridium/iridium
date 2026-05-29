@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "strconv"
+import "strings"
 import "fmt"
 
 type IViewMenu interface {
@@ -84,8 +85,17 @@ templ (m *Menu) Menu() {
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         <button class="menu-button">
-            if !m.ShouldHideAvatar() {
-                <img src={ m.avatarSrc() } class="menu-button-avatar" alt=""/>
+            if m.hasAvatarImage() {
+                <img src={ m.GetAvatar() } class="menu-button-avatar" alt=""/>
+            } else {
+                // Always render *something* avatar-sized so the user menu stays
+                // clickable. In the mini sidebar / top bar the label and chevron
+                // are hidden, so without this the trigger would collapse to zero
+                // width when the panel opts out of an avatar image. Falls back to
+                // a circle with the first letter of the user's label.
+                <span class="menu-button-avatar menu-button-avatar-fallback" aria-hidden="true">
+                    { m.avatarInitial() }
+                </span>
             }
             <span class="menu-button-text">
                 <span class="menu-button-username">{ m.label() }</span>
@@ -100,13 +110,11 @@ templ (m *Menu) UserMenuComponent() {
     }
 }
 
-// avatarSrc returns the configured avatar image path, falling back to the
-// default bundled profile image when none was provided on the panel's user menu.
-func (m *Menu) avatarSrc() string {
-    if a := m.GetAvatar(); a != "" {
-        return a
-    }
-    return "../../../static/assets/img/profile.png"
+// hasAvatarImage reports whether a real avatar image should be shown: a path was
+// configured and the panel didn't opt out via NoAvatar(). Otherwise the menu
+// renders the initials fallback instead.
+func (m *Menu) hasAvatarImage() bool {
+    return !m.ShouldHideAvatar() && m.GetAvatar() != ""
 }
 
 // label returns the configured user menu label, defaulting to "User".
@@ -115,6 +123,16 @@ func (m *Menu) label() string {
         return l
     }
     return "User"
+}
+
+// avatarInitial returns the upper-cased first letter of the user menu label, used
+// for the no-image avatar fallback circle. Defaults to "U" when the label is
+// empty/whitespace.
+func (m *Menu) avatarInitial() string {
+    for _, r := range strings.TrimSpace(m.label()) {
+        return strings.ToUpper(string(r))
+    }
+    return "U"
 }
 
 templ (m *Menu) ButtomMenuComponent(btn blocks.IViewButton) {
