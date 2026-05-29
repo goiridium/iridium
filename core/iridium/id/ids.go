@@ -6,6 +6,9 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 const idPrefix = "iridium-"
@@ -21,16 +24,19 @@ const shortTailLen = 8
 //	plugin, we need some way to identify different form components.
 //	This is rudimentary, but it gets the job done
 func GetRandCmpId() string {
-	uid, err := uuid.NewUUID()
+	// Use a random (v4) UUID rather than a time-based (v1) one: the result is
+	// truncated, and a v1 UUID's leading characters are the slowly-advancing
+	// timestamp, so rapidly-generated ids would collide once truncated. v4 is
+	// random throughout, so any prefix stays unique. Not for security — this
+	// only needs to disambiguate DOM elements.
+	uid, err := uuid.NewRandom()
 	var uuidStr string
 	if err != nil {
-		// We don't care about proper randomness here. It's just for iding elements.
-		// Don't use this for security, obviously.
-		uuidStr = strconv.FormatUint(rand.Uint64(), 10)
+		uuidStr = strconv.FormatUint(rand.Uint64(), 16)
 	} else {
-		uuidStr = uid.String()
+		uuidStr = strings.ReplaceAll(uid.String(), "-", "")
 	}
-	return idPrefix + uuidStr[0:min(len(uuidStr), 24)]
+	return idPrefix + uuidStr[0:min(len(uuidStr), shortTailLen)]
 }
 
 // shortRandTail returns a short, lowercase, alphanumeric random string used to
@@ -65,17 +71,100 @@ type IFEIdable interface {
 	GetFEId() string
 }
 
-// FEIdable see GetRandCmpId
+// FEIdable carries a component's front-end id (see GetRandCmpId). Both tables
+// and forms embed it. The id is used as a DOM id, a URL state namespace, and an
+// SSE target, so it must be unique per rendered instance — which is a problem
+// when one definition is rendered many times (e.g. the layout manager). Making
+// FeId a tools.Resolvable lets a developer compute it per request from the bare
+// context, mirroring how the rest of the framework resolves fields. ResolveFEId
+// layers the framework's request-scoped overrides on top of that resolution.
 type FEIdable struct {
-	FeId string
+	// FeId resolves the component's front-end id. The common case is a static
+	// value; a resolver lets the id be computed per request from the bare
+	// context (e.g. derived from a path/query value so one definition renders as
+	// several independently-scoped instances). A resolver returning "" falls
+	// through to the rest of the precedence chain (see ResolveFEId).
+	FeId tools.Resolvable[*context.Context, string]
 }
 
 func NewFEIdable() *FEIdable {
-	return &FEIdable{
-		FeId: GetRandCmpId(),
-	}
+	return StaticFEIdable(GetRandCmpId())
 }
 
+// StaticFEIdable builds a FEIdable with a fixed front-end id. Use it when
+// baking an already-resolved id into a concrete (post-resolution) instance.
+func StaticFEIdable(feId string) *FEIdable {
+	return &FEIdable{FeId: tools.Resolvable[*context.Context, string]{StaticValue: feId, IsStatic: true}}
+}
+
+// SetFEId sets a static front-end id.
+func (f *FEIdable) SetFEId(feId string) {
+	f.FeId = tools.Resolvable[*context.Context, string]{StaticValue: feId, IsStatic: true}
+}
+
+// SetFEIdFn sets a resolver that computes the front-end id per request from the
+// bare context. Returning "" falls through to the rest of the precedence chain.
+func (f *FEIdable) SetFEIdFn(fn func(ctx *context.Context) string) {
+	f.FeId = tools.Resolvable[*context.Context, string]{Resolver: fn}
+}
+
+// GetFEId returns the static front-end id. Prefer ResolveFEId in request-scoped
+// render paths so per-request overrides (the resolver, the echoed "feid" param,
+// or a host context override) are honoured.
 func (f *FEIdable) GetFEId() string {
-	return f.FeId
+	return f.FeId.GetStatic()
+}
+
+// ResolveFEId determines the effective front-end id for a single render.
+// Precedence, highest first:
+//
+//  1. the "feid" request param — echoed back by the client (table.js / form
+//     self-sync) so an overridden id stays stable across data-route refreshes;
+//  2. the FeId resolver — the developer hook, when set and non-empty;
+//  3. a ctxkeys.FEIdOverride value on the request context — placed by a host
+//     that renders one definition many times (the layout manager);
+//  4. the static FeId.
+//
+// The "feid" param wins so that a refresh always re-renders with the id the
+// client already holds in the DOM. All client/host-supplied values are
+// sanitized because they land in a DOM id and URL namespace.
+func (f *FEIdable) ResolveFEId(ctx *context.Context) string {
+	if ctx != nil {
+		if r := ctx.GetRequest(); r != nil {
+			if q := SanitizeFEId(r.URL.Query().Get("feid")); q != "" {
+				return q
+			}
+		}
+		if !f.FeId.IsStatic && f.FeId.Resolver != nil {
+			if s := SanitizeFEId(f.FeId.Resolver(ctx)); s != "" {
+				return s
+			}
+		}
+		if r := ctx.GetRequest(); r != nil {
+			if v, ok := r.Context().Value(ctxkeys.FEIdOverride).(string); ok {
+				if s := SanitizeFEId(v); s != "" {
+					return s
+				}
+			}
+		}
+	}
+	return f.FeId.GetStatic()
+}
+
+// SanitizeFEId keeps only characters safe for a DOM id / URL query namespace
+// ([A-Za-z0-9_-]) and caps the length, so a client- or host-supplied feid can't
+// inject markup or oversized keys.
+func SanitizeFEId(s string) string {
+	const maxLen = 128
+	if len(s) > maxLen {
+		s = s[:maxLen]
+	}
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -479,7 +480,7 @@ func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, d
 }
 
 func (rt *TableDefinition[T]) FEId(feId string) *TableDefinition[T] {
-	rt.FEIdable.FeId = feId
+	rt.FEIdable.SetFEId(feId)
 	return rt
 }
 
@@ -490,7 +491,17 @@ func (rt *TableDefinition[T]) FEId(feId string) *TableDefinition[T] {
 // trip over each other — particularly when the same table is rendered multiple
 // times (e.g. under the layout manager).
 func (rt *TableDefinition[T]) FEIdPrefix(prefix string) *TableDefinition[T] {
-	rt.FEIdable.FeId = id.PrefixedCmpId(prefix)
+	rt.FEIdable.SetFEId(id.PrefixedCmpId(prefix))
+	return rt
+}
+
+// FEIdFn sets a per-request hook that computes the table's front-end id. Use it
+// when one table definition is rendered as several independently-scoped
+// instances (e.g. derive the id from a request value). Returning "" falls back
+// to the echoed "feid" param, a host context override, then the static FeId.
+// See id.FEIdable.ResolveFEId for the full precedence.
+func (rt *TableDefinition[T]) FEIdFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
+	rt.FEIdable.SetFEIdFn(fn)
 	return rt
 }
 

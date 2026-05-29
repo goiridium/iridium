@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import	"github.com/iridiumgo/iridium/core/form"
 import "encoding/json"
 import "fmt"
+import "net/url"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type Form struct {
@@ -35,11 +36,22 @@ templ (cf *Form) Component() {
         if cf.SubmitLabelStr != "" {
             submitLabel = cf.SubmitLabelStr
         }
+
+        // Echo the resolved feid back on every server round-trip (self-sync and
+        // submit) so a form rendered many times from one definition (e.g. the
+        // layout manager) keeps its per-instance id across refreshes. Without
+        // this the data/action routes would re-render with the definition's
+        // static FeId and collide with sibling instances.
+        feId := cf.GetFEId()
+        feidQuery := ""
+        if feId != "" {
+            feidQuery = "?feid=" + url.QueryEscape(feId)
+        }
     }}
     <form
-      id={cf.FeId}
+      id={feId}
       class={ fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
-      hx-post={ panelPath + cf.ActionRouteStr  }
+      hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
       hx-target="form"
       hx-ext="alpine-morph"
       hx-swap="morph"
@@ -50,9 +62,9 @@ templ (cf *Form) Component() {
     >
         <!-- SSE Sync handler -->
         <div
-          hx-post={ panelPath + cf.DataRouteStr }
-          hx-trigger={"sync-" + cf.FeId + " from:body"}
-          hx-target={"#" + cf.FeId}
+          hx-post={ panelPath + cf.DataRouteStr + feidQuery }
+          hx-trigger={"sync-" + feId + " from:body"}
+          hx-target={"#" + feId}
           hx-swap="morph"
           hx-indicator="#htmx-indicator"
           hidden

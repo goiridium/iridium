@@ -32,7 +32,7 @@ templ (cf *Login) Component() {
 
                 <div data-login-form>
                     @cf.FormConcrete.Component()
-                   <button class="btn-primary" type="submit" form={cf.FormConcrete.FeId}>
+                   <button class="btn-primary" type="submit" form={cf.FormConcrete.GetFEId()}>
                        Login
                    </button>
                    <a href="/admin/reset-password" class="text-primary hover:underline">Reset your password</a>

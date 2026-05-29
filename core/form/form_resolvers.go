@@ -19,6 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/files/util"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -96,7 +97,7 @@ func RegisterFormResolver[T core.Model]() {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 			return &FormConcrete{
-				FEIdable:          v.FEIdable,
+				FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
 				FieldsArr:         result.Fields,
 				ActionRouteStr:    actionRoute,
 				LiveRouteStr:      liveRoute,
@@ -174,7 +175,7 @@ func RegisterFormResolver[T core.Model]() {
 			touched := results.TouchedFields.Union(data.TouchedFields)
 
 			return &FormConcrete{
-				FEIdable:          v.FEIdable,
+				FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
 				FieldsArr:         results.Fields,
 				ActionRouteStr:    actionRoute,
 				LiveRouteStr:      liveRoute,
@@ -235,7 +236,7 @@ func RegisterFormResolver[T core.Model]() {
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{
-					FEIdable:          v.FEIdable,
+					FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
 					FieldsArr:         results.Fields,
 					ActionRouteStr:    actionRoute,
 					LiveRouteStr:      liveRoute,
@@ -295,7 +296,7 @@ func RegisterFormResolver[T core.Model]() {
 
 			// TODO - this needs to be placed into an action callback not a resolver.
 			return &FormConcrete{
-				FEIdable: v.FEIdable,
+				FEIdable: id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
 			}, nil
 		},
 	)
