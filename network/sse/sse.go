@@ -232,6 +232,39 @@ func (b *Broker) UpdateByFeID(feId string) {
 	b.Broadcast("sync-"+feId, nil)
 }
 
+// feSyncPrefixEvent is the reserved event type used to trigger a prefix-matched
+// refresh. The client (sse.js) handles it specially: it finds every element
+// whose id starts with Payload.prefix and fires that element's normal
+// "sync-<feid>" trigger, so existing per-component htmx wiring keeps working.
+const feSyncPrefixEvent = "fe-sync-prefix"
+
+// UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
+// the given prefix, in a single broadcast — no need to enumerate each full
+// FeID. Assign structured IDs with .FEId("event-list"), .FEId("event-table"),
+// etc., then call UpdateByFeIDPrefix("event-") to refresh them all at once.
+func (b *Broker) UpdateByFeIDPrefix(prefix string) {
+	if prefix == "" {
+		return
+	}
+	b.Broadcast(feSyncPrefixEvent, map[string]string{"prefix": prefix})
+}
+
+// SendToUserByFeIDPrefix is the user-scoped variant of UpdateByFeIDPrefix.
+func (b *Broker) SendToUserByFeIDPrefix(userID uint, prefix string) {
+	if prefix == "" {
+		return
+	}
+	b.SendToUser(userID, feSyncPrefixEvent, map[string]string{"prefix": prefix})
+}
+
+// SendToSessionByFeIDPrefix is the anonymous-session-scoped variant.
+func (b *Broker) SendToSessionByFeIDPrefix(sessionID string, prefix string) {
+	if prefix == "" {
+		return
+	}
+	b.SendToSession(sessionID, feSyncPrefixEvent, map[string]string{"prefix": prefix})
+}
+
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
 func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName string, payload any) {
 	msg := StreamMessage{

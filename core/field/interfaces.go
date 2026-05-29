@@ -104,6 +104,10 @@ type IFormLayout interface {
 	GetFieldMap() map[string]IField
 	SetFields(fields []IField)
 	SetFieldMap(fieldsMap map[string]IField)
+	// GetGridColumns returns the column map this layout subdivides its direct
+	// children into, used to constrain child column spans (incl. resolving
+	// ColumnSpanFull) against the layout's own grid.
+	GetGridColumns() map[string]int
 }
 
 // Other

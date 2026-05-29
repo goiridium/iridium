@@ -30,6 +30,7 @@ templ NotificationCentre() {
                 :data-toast-type="toast.type"
                 :data-toast-padding="paddingAttr"
                 :data-has-description="hasDescription"
+                :data-has-close="!!toast.dismissable"
                 @click.shift="shiftDismiss"
              >
                 <template x-if="!toast.html">

@@ -150,7 +150,7 @@ func StartsWith(prefixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return false, w(i18n.T("validation.starts_with", strings.Join(prefixes, ", ")))
+					return false, w(i18n.T("validation.starts_with", summarizeList(prefixes)))
 				}
 			}
 			return true, []string{}
@@ -219,7 +219,7 @@ func EndsWith(suffixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return false, w(i18n.T("validation.ends_with", strings.Join(suffixes, ", ")))
+					return false, w(i18n.T("validation.ends_with", summarizeList(suffixes)))
 				}
 			}
 			return true, []string{}
@@ -302,7 +302,7 @@ func In(allowed []string) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return false, w(i18n.T("validation.in", strings.Join(allowed, ", ")))
+					return false, w(i18n.T("validation.in", summarizeList(allowed)))
 				}
 			}
 			return true, []string{}
@@ -326,7 +326,7 @@ func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return false, w(i18n.T("validation.in", strings.Join(allowed, ", ")))
+					return false, w(i18n.T("validation.in", summarizeList(allowed)))
 				}
 			}
 			return true, []string{}
@@ -344,7 +344,7 @@ func NotIn(disallowed []string) *Rule {
 					continue
 				}
 				if set.Contains(v) {
-					return false, w(i18n.T("validation.not_in", strings.Join(disallowed, ", ")))
+					return false, w(i18n.T("validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return true, []string{}
@@ -367,7 +367,7 @@ func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Ru
 					continue
 				}
 				if set.Contains(v) {
-					return false, w(i18n.T("validation.not_in", strings.Join(disallowed, ", ")))
+					return false, w(i18n.T("validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return true, []string{}

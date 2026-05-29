@@ -16,3 +16,22 @@ func TestGetDecimalPlaces(t *testing.T) {
 		}
 	}
 }
+
+func TestSummarizeList(t *testing.T) {
+	// At or below the cap: joined verbatim, no summary suffix.
+	short := []string{"a", "b", "c"}
+	if got := summarizeList(short); got != "a, b, c" {
+		t.Fatalf("short list: got %q", got)
+	}
+	exactly := []string{"a", "b", "c", "d", "e"}
+	if got := summarizeList(exactly); got != "a, b, c, d, e" {
+		t.Fatalf("exactly-cap list: got %q", got)
+	}
+
+	// Above the cap: first maxListItemsInMessage shown + "(+N more)".
+	long := []string{"a", "b", "c", "d", "e", "f", "g"}
+	want := "a, b, c, d, e … (+2 more)"
+	if got := summarizeList(long); got != want {
+		t.Fatalf("long list: got %q want %q", got, want)
+	}
+}

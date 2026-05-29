@@ -112,6 +112,25 @@ export default () => ({
                     }
                 }));
                 break;
+            case 'fe-sync-prefix': {
+                // Prefix-matched refresh: the server asked us to refresh every
+                // component whose FeID (element id) starts with payload.prefix,
+                // in one shot. We translate that into the normal per-component
+                // "sync-<feid>" body event each component already listens for
+                // (hx-trigger="sync-<FeId> from:body"), so no component needs
+                // special wiring.
+                const prefix = payload.prefix;
+                if (!prefix) break;
+                const escaped = (window.CSS && CSS.escape) ? CSS.escape(prefix) : prefix.replace(/"/g, '\\"');
+                document.querySelectorAll(`[id^="${escaped}"]`).forEach((el) => {
+                    document.body.dispatchEvent(new CustomEvent('sync-' + el.id, {
+                        bubbles: true,
+                        composed: true,
+                        detail: { sse: true, prefix }
+                    }));
+                });
+                break;
+            }
             default:
                 document.body.dispatchEvent(new CustomEvent(data.type, {
                     bubbles: true,

@@ -13,6 +13,13 @@ func NewBaseFormFieldLayoutConcrete(name string) *BaseFormFieldLayoutConcrete {
 	}
 }
 
+// GetGridColumns returns the column map this layout subdivides its children
+// into. Used to constrain (and resolve ColumnSpanFull on) the layout's direct
+// children against the layout's own grid rather than the outer form's grid.
+func (g *BaseFormFieldLayoutConcrete) GetGridColumns() map[string]int {
+	return g.GridColumnMap
+}
+
 func (g *BaseFormFieldLayoutConcrete) GetFields() []IField {
 	return g.Fields
 }
