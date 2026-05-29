@@ -18,4 +18,13 @@ const (
 	// param), which ResolveFEId reads first — keeping the override stable across
 	// refreshes without mutating shared definition state.
 	FEIdOverride = "ir-feid-override"
+
+	// FEIdResolved carries the already-resolved front-end id for the current
+	// render, stashed by the form resolver after it runs ResolveFEId once. The
+	// form's per-field live routes are generated mid-lifecycle (before the
+	// concrete instance exists), so they read this to echo the SAME effective id
+	// the form was rendered with — otherwise a live update would re-resolve to a
+	// bare host override and drop the grouping prefix, changing the form's DOM id
+	// out from under SSE/self-sync. Highest precedence in attribute.liveFEId.
+	FEIdResolved = "ir-feid-resolved"
 )

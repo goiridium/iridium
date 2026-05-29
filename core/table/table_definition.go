@@ -491,7 +491,7 @@ func (rt *TableDefinition[T]) FEId(feId string) *TableDefinition[T] {
 // trip over each other — particularly when the same table is rendered multiple
 // times (e.g. under the layout manager).
 func (rt *TableDefinition[T]) FEIdPrefix(prefix string) *TableDefinition[T] {
-	rt.FEIdable.SetFEId(id.PrefixedCmpId(prefix))
+	rt.FEIdable.SetFEIdPrefix(prefix)
 	return rt
 }
 

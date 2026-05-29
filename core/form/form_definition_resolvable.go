@@ -146,7 +146,7 @@ func (fd *FormDefinitionResolvable[T]) FeId(feId string) *FormDefinitionResolvab
 // trip over each other — particularly when the same form is rendered multiple
 // times (e.g. under the layout manager).
 func (fd *FormDefinitionResolvable[T]) FeIdPrefix(prefix string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.SetFEId(id.PrefixedCmpId(prefix))
+	fd.FEIdable.SetFEIdPrefix(prefix)
 	return fd
 }
 

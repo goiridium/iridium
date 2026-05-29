@@ -85,6 +85,14 @@ type FEIdable struct {
 	// several independently-scoped instances). A resolver returning "" falls
 	// through to the rest of the precedence chain (see ResolveFEId).
 	FeId tools.Resolvable[*context.Context, string]
+
+	// Prefix, when set (via FEIdPrefix), is the shared grouping prefix for this
+	// component. It is kept separate from FeId so a per-instance host override
+	// (the layout manager's block id) can be COMBINED with it as
+	// "<prefix>-<override>" instead of replacing it — otherwise the override
+	// would discard the prefix and SSE UpdateByFeIDPrefix("events") could no
+	// longer target every instance. See ResolveFEId.
+	Prefix string
 }
 
 func NewFEIdable() *FEIdable {
@@ -108,6 +116,15 @@ func (f *FEIdable) SetFEIdFn(fn func(ctx *context.Context) string) {
 	f.FeId = tools.Resolvable[*context.Context, string]{Resolver: fn}
 }
 
+// SetFEIdPrefix records the shared grouping prefix and seeds a static fallback
+// of "<prefix>-<rand>" (so a single, un-overridden render still gets a unique,
+// prefixed id). When a host override is present, ResolveFEId combines the
+// prefix with it instead.
+func (f *FEIdable) SetFEIdPrefix(prefix string) {
+	f.Prefix = prefix
+	f.SetFEId(PrefixedCmpId(prefix))
+}
+
 // GetFEId returns the static front-end id. Prefer ResolveFEId in request-scoped
 // render paths so per-request overrides (the resolver, the echoed "feid" param,
 // or a host context override) are honoured.
@@ -122,7 +139,11 @@ func (f *FEIdable) GetFEId() string {
 //     self-sync) so an overridden id stays stable across data-route refreshes;
 //  2. the FeId resolver — the developer hook, when set and non-empty;
 //  3. a ctxkeys.FEIdOverride value on the request context — placed by a host
-//     that renders one definition many times (the layout manager);
+//     that renders one definition many times (the layout manager). When a
+//     grouping Prefix is set (FEIdPrefix), the override is combined with it as
+//     "<prefix>-<override>" so the prefix is preserved (keeping SSE
+//     UpdateByFeIDPrefix working) while each instance stays unique; otherwise
+//     the override is used as-is;
 //  4. the static FeId.
 //
 // The "feid" param wins so that a refresh always re-renders with the id the
@@ -143,6 +164,9 @@ func (f *FEIdable) ResolveFEId(ctx *context.Context) string {
 		if r := ctx.GetRequest(); r != nil {
 			if v, ok := r.Context().Value(ctxkeys.FEIdOverride).(string); ok {
 				if s := SanitizeFEId(v); s != "" {
+					if f.Prefix != "" {
+						return f.Prefix + "-" + s
+					}
 					return s
 				}
 			}
