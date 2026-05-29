@@ -1,6 +1,7 @@
 package form
 
 import (
+	stdctx "context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -13,17 +14,33 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	field2 "github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	util2 "github.com/iridiumgo/iridium/core/files/util"
-	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
+
+// resolveAndStashFEId resolves this render's effective front-end id once and
+// stashes it on the request context (ctxkeys.FEIdResolved) before the form
+// lifecycle runs. The per-field live routes are generated mid-lifecycle and
+// read that stashed value (see attributes.liveFEId) so a live update echoes the
+// SAME id the form was rendered with — preserving any grouping prefix instead
+// of collapsing to a bare host override. Returns the concrete FEIdable to embed
+// in the rendered instance.
+func resolveAndStashFEId[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) *id.FEIdable {
+	feid := v.FEIdable.ResolveFEId(&ctx.Context)
+	if ctx.Request != nil {
+		ctx.Request = ctx.Request.WithContext(stdctx.WithValue(ctx.Request.Context(), ctxkeys.FEIdResolved, feid))
+	}
+	return id.StaticFEIdable(feid)
+}
 
 func RegisterFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -76,6 +93,10 @@ func RegisterFormResolver[T core.Model]() {
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
+			// Resolve the feid once and stash it before the lifecycle runs so the
+			// fields' live routes echo the same id (see resolveAndStashFEId).
+			feIdable := resolveAndStashFEId(ctx, v)
+
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
 			)
@@ -97,7 +118,7 @@ func RegisterFormResolver[T core.Model]() {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 			return &FormConcrete{
-				FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
+				FEIdable:          feIdable,
 				FieldsArr:         result.Fields,
 				ActionRouteStr:    actionRoute,
 				LiveRouteStr:      liveRoute,
@@ -139,6 +160,10 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, errors.New("Form is disabled")
 			}
 
+			// Resolve the feid once and stash it before the lifecycle runs so the
+			// fields' live routes echo the same id (see resolveAndStashFEId).
+			feIdable := resolveAndStashFEId(ctx, v)
+
 			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
 			if changedFieldName == "" {
 				changedFieldName = ctx.Request.Header.Get("Hx-Trigger")
@@ -175,7 +200,7 @@ func RegisterFormResolver[T core.Model]() {
 			touched := results.TouchedFields.Union(data.TouchedFields)
 
 			return &FormConcrete{
-				FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
+				FEIdable:          feIdable,
 				FieldsArr:         results.Fields,
 				ActionRouteStr:    actionRoute,
 				LiveRouteStr:      liveRoute,
@@ -217,6 +242,10 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, errors.New("Form is disabled")
 			}
 
+			// Resolve the feid once and stash it before the lifecycle runs so the
+			// fields' live routes echo the same id (see resolveAndStashFEId).
+			feIdable := resolveAndStashFEId(ctx, v)
+
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
 			)
@@ -236,7 +265,7 @@ func RegisterFormResolver[T core.Model]() {
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{
-					FEIdable:          id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
+					FEIdable:          feIdable,
 					FieldsArr:         results.Fields,
 					ActionRouteStr:    actionRoute,
 					LiveRouteStr:      liveRoute,
@@ -296,7 +325,7 @@ func RegisterFormResolver[T core.Model]() {
 
 			// TODO - this needs to be placed into an action callback not a resolver.
 			return &FormConcrete{
-				FEIdable: id.StaticFEIdable(v.FEIdable.ResolveFEId(&ctx.Context)),
+				FEIdable: feIdable,
 			}, nil
 		},
 	)
