@@ -1,6 +1,7 @@
 package ctxForm
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 
@@ -19,6 +20,41 @@ type FormSubmit[M core.Model] struct {
 	TargetId  string
 	Driver    driver.IDriver[M]
 	Data      url.Values
+
+	// HaltFn is injected by the form lifecycle manager. It records a fatal
+	// "stop this lifecycle stage now" signal carrying msg and returns the
+	// resulting error. Callbacks call it via Halt(msg). It is nil for contexts
+	// created outside the lifecycle (e.g. in tests); Halt falls back to a plain
+	// error in that case.
+	HaltFn func(msg string) error
+}
+
+// Halt aborts the current form lifecycle stage (fill / validation+action /
+// live) and surfaces an error built from msg. Use it from form-level hooks
+// (Action, BeforeAction, MutateFormDataBeforeValidation, ...) — or any field
+// callback, since Field embeds FormSubmit — when the form has hit an
+// unrecoverable, operational problem (a failed DB or network call, an invariant
+// the user can't fix by editing the form). It is the hard counterpart to
+// Field.Fail, which is a soft, per-field validation message that keeps the form
+// alive.
+//
+// Halt returns the error it raised so you can stop right at the call site —
+// the idiomatic use from any hook that returns an error is:
+//
+//	return ctx.Halt("could not reach payment provider")
+//
+// Returning the error is preferred because it stops the callback immediately.
+// If you call Halt without returning it, execution continues and the lifecycle
+// still short-circuits at the next stage boundary (a backstop for callbacks
+// with no error channel, e.g. rules), but you should return promptly.
+//
+// The msg is also shown to the user as a danger notification, so it should read
+// as user-facing feedback ("Could not save record"), not an internal log line.
+func (fs *FormSubmit[M]) Halt(msg string) error {
+	if fs.HaltFn != nil {
+		return fs.HaltFn(msg)
+	}
+	return errors.New(msg)
 }
 
 func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation string, dr driver.IDriver[M]) *FormSubmit[M] {

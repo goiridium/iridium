@@ -33,6 +33,42 @@ type Field[M core.Model] struct {
 
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
+
+	// FailFn is injected by the lifecycle manager and records a validation
+	// message against THIS field (keyed by its path on the manager, so it
+	// survives the per-callback context rebuilds). Callbacks reach it via
+	// Fail(msg). Nil for contexts created outside the lifecycle; Fail no-ops.
+	FailFn func(msg string)
+
+	// PendingFailuresFn returns the messages recorded via Fail for this field so
+	// far. The validation runner merges these into the field's result.
+	PendingFailuresFn func() []string
+}
+
+// Fail marks the current field's validation as failed and attaches msg as a
+// validation message shown on the field. It is the imperative counterpart to a
+// rule returning (false, msg): use it from any field callback (a custom rule, a
+// MutateStateBeforeValidate / AfterStateUpdated hook) when you need to run real
+// logic to decide validity and surface your own message. The form stays alive
+// so the user can correct the input — this is "soft" failure. For an
+// unrecoverable, operational error that should abort the whole submission, use
+// Halt instead.
+//
+// Recorded messages are merged into validation only when the field is in
+// validation scope (WillValidate() is true).
+func (ctx *Field[M]) Fail(msg string) {
+	if ctx.FailFn != nil {
+		ctx.FailFn(msg)
+	}
+}
+
+// PendingFailures returns the messages recorded for this field via Fail. The
+// validation runner consumes this; callers rarely need it directly.
+func (ctx *Field[M]) PendingFailures() []string {
+	if ctx.PendingFailuresFn != nil {
+		return ctx.PendingFailuresFn()
+	}
+	return nil
 }
 
 func (ctx *Field[M]) Get(target string) (string, error) {

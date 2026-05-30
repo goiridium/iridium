@@ -21,6 +21,8 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -169,6 +171,16 @@ type FormLifecycleManager[T core.Model] struct {
 	// This is different to activeSets. activeSets tracks the fields in the current chain and is consistently popped.
 	// touchedFields tracks ALL fields across all chains. This is used in the form's _touched hidden field.
 	touchedFields collections.Set[string]
+	// fieldFailures accumulates messages recorded via ctx.Fail(msg), keyed by
+	// field path. Stored here (not on the per-callback Field context, which is
+	// rebuilt fresh for every callback) so a Fail from any field callback
+	// reaches that field's validation result. Drained by RunFieldValidation via
+	// the field context's PendingFailures.
+	fieldFailures map[string][]string
+	// halted / haltErr capture a ctx.Halt(msg) call. Every lifecycle stage
+	// checks checkHalt() after running user callbacks and short-circuits.
+	halted  bool
+	haltErr error
 }
 
 func NewFormLifecycleManager[T core.Model](
@@ -182,7 +194,7 @@ func NewFormLifecycleManager[T core.Model](
 	// Perform component level value mutations. Used often with the file-uploader to convert a UUID to a path
 	// for convienent access by the user
 
-	return &FormLifecycleManager[T]{
+	flm := &FormLifecycleManager[T]{
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),
 		FormHooks:         definition.FormHooksArr,
@@ -191,7 +203,44 @@ func NewFormLifecycleManager[T core.Model](
 		ValidationOptions: validationOptions,
 		activeSets:        collections.SetOf[string](),
 		touchedFields:     collections.SetOf[string](),
+		fieldFailures:     map[string][]string{},
 	}
+
+	// Wire Halt onto the form context so form-level hooks can abort the
+	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
+	// createFieldLevelContext, so Halt works from field callbacks too — the
+	// closure always targets this same manager.
+	formSubmitContext.HaltFn = flm.halt
+
+	return flm
+}
+
+// halt records a Halt(msg) request from a user callback and returns the
+// resulting error so the callback can `return ctx.Halt(...)`. The first message
+// wins; later calls are ignored so the original cause survives. The message is
+// surfaced to the user as a danger notification immediately (rather than in the
+// resolver) so the feedback fires regardless of how the stage unwinds.
+func (flm *FormLifecycleManager[T]) halt(msg string) error {
+	flm.halted = true
+	if flm.haltErr == nil {
+		flm.haltErr = &HaltError{Msg: msg}
+		notification.New("Action failed").
+			Danger().
+			Description(msg).
+			Send(flm.FormCtx)
+	}
+	return flm.haltErr
+}
+
+// checkHalt returns the recorded halt error (and logs it) when a callback has
+// called ctx.Halt this request, else nil. Lifecycle stages call this after
+// running user callbacks and return the error to short-circuit.
+func (flm *FormLifecycleManager[T]) checkHalt() error {
+	if flm.halted {
+		logger.Error("form lifecycle halted by callback: %v", flm.haltErr)
+		return flm.haltErr
+	}
+	return nil
 }
 
 func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionResult, error) {
@@ -222,13 +271,28 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 		}
 	}
 
+	if err := flm.checkHalt(); err != nil {
+		return nil, err
+	}
+
 	// Resolve the form
 	results := flm.resolveForm()
+
+	// Past this point results is rendered, so a halt returns it alongside the
+	// error: the resolver re-renders the form (with the danger toast already
+	// shown) instead of surfacing a 500.
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
 
 	if flm.FormHooks.AfterFill != nil {
 		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := flm.checkHalt(); err != nil {
+		return results, err
 	}
 
 	return results, nil
@@ -263,7 +327,18 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	if err := flm.checkHalt(); err != nil {
+		return nil, err
+	}
+
 	results := flm.resolveForm()
+
+	// Past this point results is rendered, so a halt returns it alongside the
+	// error so the resolver can re-render the form (the danger toast has
+	// already been shown) rather than surfacing a 500.
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
 
 	// If any field didn't pass validation, early exit.
 	if !results.AllValidationPassed {
@@ -346,16 +421,28 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		}
 	}
 
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
+
 	if flm.FormHooks.Action != nil {
 		if err := flm.FormHooks.Action(model, flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
 
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
+
 	if flm.FormHooks.AfterAction != nil {
 		if err := flm.FormHooks.AfterAction(model, flm.FormCtx); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := flm.checkHalt(); err != nil {
+		return results, err
 	}
 
 	// Attach a list of all fields, so that all are marked touched, and hence all must be validated now.
@@ -467,8 +554,16 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 		flm.Data[changedFieldPath] = newState
 	}
 
+	if err := flm.checkHalt(); err != nil {
+		return nil, err
+	}
+
 	// Resolve the final form post modification from AfterStateUpdated hooks
 	results := flm.resolveForm()
+
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
 
 	// Make the touched fields = to the activeSets list of fields, so we can keep track of which fields where touched
 	// in the afterStateUpdated chain and thus needed to be validated, and thus need to be apart of the form's
@@ -566,6 +661,13 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	getArrFn := func(path string, validate bool) ([]string, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
+			// A path that doesn't resolve to a field is a programmer error (a
+			// typo, or a reference to a field that isn't on this form), not a
+			// runtime condition. Assert so it panics in development and is
+			// loudly logged (then degrades to the returned error) in production.
+			// Note: an EXISTING field that is merely empty does not reach here —
+			// that surfaces as a normal value error below.
+			logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
 			return []string{}, err
 		}
 		var f field.IField
@@ -584,6 +686,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	setArrFn := func(path string, value []string) error {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
+			// Same rationale as getArrFn: an unresolvable Set path is a
+			// programmer error — panic in dev, log + return the error in prod.
+			logger.Assert("Set: no field found at path %q on form. Check the path string.", path)
 			return err
 		}
 
@@ -644,6 +749,15 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		GetArrFn:         getArrFn,
 		Data:             flm.Data,
 		WillValidateBool: requiresValidation,
+		// Fail records a validation message against THIS node's path on the
+		// manager, so it survives the per-callback context rebuilds and is
+		// merged into the field's validation result by RunFieldValidation.
+		FailFn: func(msg string) {
+			flm.fieldFailures[node.FullPath] = append(flm.fieldFailures[node.FullPath], msg)
+		},
+		PendingFailuresFn: func() []string {
+			return flm.fieldFailures[node.FullPath]
+		},
 	}
 }
 
