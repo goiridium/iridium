@@ -37,6 +37,12 @@ export default () => ({
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
+    // defaultFilters: { [filterKey]: defaultValue } — every filter that carries
+    // a first-render default (tab default, single default, required default).
+    // Seeded into `filters` on init BEFORE watchers attach so the control shows
+    // selected and no redundant refresh fires; the server already rendered with
+    // these applied.
+    defaultFilters: {},
     // hiddenActiveFilters: [filterKey] — filters excluded from the active-filters
     // bar AND from Clear All (managed via their own control, e.g. a tab strip).
     hiddenActiveFilters: [],
@@ -74,6 +80,7 @@ export default () => ({
                 this.hiddenColumns = config.defaultHiddenColKeys ?? [];
                 this.filterLabels = config.filterLabels ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
+                this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
             } catch { /* ignore parse errors */ }
         }
@@ -82,6 +89,18 @@ export default () => ({
 
         // Hydrate from Browser URL (using Namespaced keys)
         this.hydrateFromURL();
+
+        // Seed filter defaults the URL didn't already specify. Done BEFORE the
+        // watchers below are attached so it does NOT trigger a refresh — the
+        // server has already rendered the table with these same defaults applied
+        // (see applyFilterDefaults in table_resolvers.go). This keeps the control
+        // (tab strip, select) showing as selected on first paint and avoids the
+        // wasted "apply default" round-trip that used to flash unfiltered rows.
+        const seededFilters = { ...this.filters };
+        Object.entries(this.defaultFilters).forEach(([k, v]) => {
+            if (v && seededFilters[k] === undefined) seededFilters[k] = v;
+        });
+        this.filters = seededFilters;
 
         // Add all watchers.
         const watchList = ['search', 'page', 'filters', 'sorts'];

@@ -144,6 +144,23 @@ func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 	return out
 }
 
+// DefaultFilters returns, per filter key, the value that filter applies on the
+// initial render when the request specifies none (tab default, single default
+// value, or required default). The client seeds these into its filter state on
+// init — before attaching watchers — so the control shows as selected and no
+// redundant "apply default" refresh fires. The server has already rendered the
+// table with these same defaults applied (see applyFilterDefaults), so the
+// seeded state matches the painted DOM.
+func (tc *TableInstance[T]) DefaultFilters() map[string]string {
+	out := make(map[string]string)
+	for _, f := range tc.Filters {
+		if v := filterDefaultValue(f); v != "" {
+			out[f.GetKey()] = v
+		}
+	}
+	return out
+}
+
 // HiddenActiveFilterKeys returns the keys of filters that should not appear in
 // the active-filters bar and should be skipped by "Clear All" (their value left
 // untouched). These are typically filters with their own visible control.

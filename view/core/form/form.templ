@@ -52,7 +52,7 @@ templ (cf *Form) Component() {
       id={feId}
       class={ fmt.Sprintf("form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
-      hx-target="form"
+      hx-target="this"
       hx-ext="alpine-morph"
       hx-swap="morph"
       hx-push-url="false"

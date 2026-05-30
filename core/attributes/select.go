@@ -7,7 +7,7 @@ func LiveSelectFieldAttributes(route string, debounceMs string) map[string]any {
 	return map[string]any{
 		"hx-post":    route,
 		"hx-trigger": "change",
-		"hx-target":  "form",
+		"hx-target":  "closest form",
 		"hx-swap":    "outerHTML",
 	}
 }
