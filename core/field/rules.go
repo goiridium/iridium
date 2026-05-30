@@ -28,5 +28,17 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 			out.NowRequired = rule.Required(ctx)
 		}
 	}
+
+	// Merge any messages recorded imperatively via ctx.Fail(...) from a user
+	// callback (a custom rule, or a mutate hook that ran earlier this request).
+	// Fail is the imperative equivalent of a rule returning (false, msg): it
+	// marks the field invalid and surfaces the message. We assert against an
+	// inline interface so the rules package needn't depend on ctxForm.
+	if failer, ok := ctx.(interface{ PendingFailures() []string }); ok {
+		if msgs := failer.PendingFailures(); len(msgs) > 0 {
+			out.Failed = true
+			out.ValidationMsgs = append(out.ValidationMsgs, msgs...)
+		}
+	}
 	return out
 }

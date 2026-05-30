@@ -104,7 +104,14 @@ func RegisterFormResolver[T core.Model]() {
 			result, err := lifecycleManager.RunLoadLifecycle()
 
 			if err != nil {
-				return nil, err
+				// A Halt is a soft, operational abort: ctx.Halt already showed
+				// the user a danger toast. Re-render the (resolved) form rather
+				// than bubbling a 500 into the HTMX target. Any other error is a
+				// genuine internal failure and still bubbles.
+				var he *HaltError
+				if !errors.As(err, &he) || result == nil {
+					return nil, err
+				}
 			}
 
 			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
@@ -184,7 +191,12 @@ func RegisterFormResolver[T core.Model]() {
 			results, err := lifecycleManager.RunLiveLifecycle(changedFieldName)
 
 			if err != nil {
-				return nil, err
+				// Halt: toast already shown by ctx.Halt; re-render the resolved
+				// form instead of a 500. Other errors still bubble.
+				var he *HaltError
+				if !errors.As(err, &he) || results == nil {
+					return nil, err
+				}
 			}
 
 			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
@@ -252,15 +264,23 @@ func RegisterFormResolver[T core.Model]() {
 
 			results, err := lifecycleManager.RunActionLifecycle()
 
+			halted := false
 			if err != nil {
-				return nil, err
+				// Halt: ctx.Halt already showed the user a danger toast. Re-render
+				// the form (like a validation failure) so the action's input is
+				// kept on screen rather than replaced by a 500. Other errors bubble.
+				var he *HaltError
+				if !errors.As(err, &he) || results == nil {
+					return nil, err
+				}
+				halted = true
 			}
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 
-			if !results.AllValidationPassed {
+			if halted || !results.AllValidationPassed {
 				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
