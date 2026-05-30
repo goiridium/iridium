@@ -2,6 +2,7 @@ package table
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -17,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -83,6 +85,20 @@ func RegisterTableResolvers[T core.Model]() {
 			// instance's id so every consumer agrees on the same value.
 			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
 			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, feId)
+
+			// On the INITIAL render only, pre-apply each filter's configured
+			// default so the very first paint already reflects it (data, active
+			// chips, tab highlight). Previously the table rendered unfiltered and
+			// the client (tab_filter.js) immediately fired a second request to
+			// apply the default — causing a visible flash of unfiltered rows.
+			//
+			// This is scoped to the base render and deliberately NOT done on the
+			// data/row refresh routes: those are client-authoritative (the URL/
+			// Alpine store carries the live filter state), so injecting defaults
+			// there would resurrect a filter the user just cleared.
+			if !isTableRefreshRequest(ctx.Request) {
+				applyFilterDefaults(ctx, concreteTable.FiltersMap.Values())
+			}
 
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
 			for _, filter := range concreteTable.FiltersMap.Values() {
@@ -215,6 +231,75 @@ func RegisterTableResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+}
+
+// isTableRefreshRequest reports whether the request targets one of the
+// client-authoritative refresh routes (the data/row endpoints). Those routes
+// carry the live filter state from the client, so server-side default injection
+// must be skipped for them — otherwise a filter the user just cleared would be
+// silently re-applied. Only the base table render gets defaults injected.
+func isTableRefreshRequest(r *http.Request) bool {
+	path := r.URL.Path
+	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
+}
+
+// filterDefaulter is the optional capability used to discover a filter's
+// configured single default value. Tab filters expose the default tab key;
+// option/field filters expose a single default value. These methods are all
+// already part of the concrete filter types — we assert against them
+// structurally so no filter has to opt in explicitly.
+type tabDefaulter interface{ GetDefaultTabKey() string }
+type singleDefaulter interface{ GetSingleDefaultValue() string }
+
+// filterDefaultValue returns the value a filter should fall back to on the
+// initial render, or "" when the filter has no default. Required filters take
+// precedence (their default must always be applied), then tab defaults, then a
+// plain single default value.
+func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
+	if rd, ok := any(f).(filter.IRequiredFilter); ok && rd.IsFilterRequired() {
+		if v := rd.GetRequiredDefault(); v != "" {
+			return v
+		}
+	}
+	if td, ok := any(f).(tabDefaulter); ok {
+		if v := td.GetDefaultTabKey(); v != "" {
+			return v
+		}
+	}
+	if sd, ok := any(f).(singleDefaulter); ok {
+		if v := sd.GetSingleDefaultValue(); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// applyFilterDefaults injects each filter's configured default into the request
+// when the request doesn't already specify a value for that filter. A filter is
+// considered "already specified" if its key appears in TableRequest.Filters at
+// all (even with an empty value), so an explicit clear on the base URL is still
+// honoured.
+func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
+	present := make(map[string]bool, len(ctx.TableRequest.Filters))
+	for _, f := range ctx.TableRequest.Filters {
+		present[f.Name] = true
+	}
+
+	for _, f := range filters {
+		key := f.GetKey()
+		if present[key] {
+			continue
+		}
+		def := filterDefaultValue(f)
+		if def == "" {
+			continue
+		}
+		ctx.TableRequest.Filters = append(ctx.TableRequest.Filters, request.TableFilter{
+			Name:  key,
+			Value: def,
+		})
+		present[key] = true
+	}
 }
 
 // func (rt *TableResolvable[M]) resolveBulkActions(c *driver.Column) *collections.OrderedMap[string, actions.IActionConcrete] {
