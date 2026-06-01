@@ -97,10 +97,23 @@ export default () => ({
         // (tab strip, select) showing as selected on first paint and avoids the
         // wasted "apply default" round-trip that used to flash unfiltered rows.
         const seededFilters = { ...this.filters };
+        let didSeedDefault = false;
         Object.entries(this.defaultFilters).forEach(([k, v]) => {
-            if (v && seededFilters[k] === undefined) seededFilters[k] = v;
+            if (v && seededFilters[k] === undefined) {
+                seededFilters[k] = v;
+                didSeedDefault = true;
+            }
         });
         this.filters = seededFilters;
+
+        // Reflect any newly-seeded defaults in the browser URL so a reload or a
+        // shared/bookmarked link carries the same filter state the server just
+        // rendered with. updateBrowserURL only rewrites the URL (replaceState);
+        // it does NOT trigger a server refresh, and we call it before the
+        // watchers attach, so the already-correct first paint is left untouched.
+        // Gated on didSeedDefault so only tables that actually have a default
+        // filter (and didn't already get it from the URL) touch the URL here.
+        if (didSeedDefault) this.updateBrowserURL();
 
         // Add all watchers.
         const watchList = ['search', 'page', 'filters', 'sorts'];

@@ -66,7 +66,6 @@ func RegisterTableResolvers[T core.Model]() {
 			})
 
 			panelPath := ctx.GetPanelPath()
-			concreteTable := *v.Resolve(ctx)
 			if d == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")
 				return &TableInstance[T]{}, nil
@@ -86,19 +85,35 @@ func RegisterTableResolvers[T core.Model]() {
 			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
 			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, feId)
 
-			// On the INITIAL render only, pre-apply each filter's configured
-			// default so the very first paint already reflects it (data, active
-			// chips, tab highlight). Previously the table rendered unfiltered and
-			// the client (tab_filter.js) immediately fired a second request to
-			// apply the default — causing a visible flash of unfiltered rows.
+			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
+			// resolving anything else. On the initial render each filter's
+			// configured default (default tab key, single default, required
+			// default) is applied to the request so the very first paint already
+			// reflects it: filtered data, active chips, tab highlight, AND every
+			// callback that reads the filter state — header / bulk / row action
+			// visibility (HiddenFn), the data query, etc.
 			//
-			// This is scoped to the base render and deliberately NOT done on the
-			// data/row refresh routes: those are client-authoritative (the URL/
-			// Alpine store carries the live filter state), so injecting defaults
-			// there would resurrect a filter the user just cleared.
+			// Filter defaults are request-independent, so we resolve the filters
+			// on their own here purely to discover them. The SECOND PASS below
+			// (the full table resolve) then runs every callback against this
+			// defaulted request. Previously defaults were injected AFTER
+			// v.Resolve, so header/bulk action callbacks and the resolved filter
+			// UI saw an un-defaulted request on the first load — a RowAction whose
+			// HiddenFn checked the default filter only appeared after a later
+			// client request put the default into the URL.
+			//
+			// Scoped to the base render and deliberately NOT done on the data/row
+			// refresh routes: those are client-authoritative (the URL / Alpine
+			// store carries the live filter state), so injecting defaults there
+			// would resurrect a filter the user just cleared.
 			if !isTableRefreshRequest(ctx.Request) {
-				applyFilterDefaults(ctx, concreteTable.FiltersMap.Values())
+				applyFilterDefaults(ctx, v.TableDefinition.ResolveFilters(ctx).Values())
 			}
+
+			// SECOND PASS — resolve the full concrete table against the
+			// (now possibly defaulted) request so all filter/action callbacks
+			// observe the defaulted state.
+			concreteTable := *v.Resolve(ctx)
 
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
 			for _, filter := range concreteTable.FiltersMap.Values() {

@@ -2,6 +2,7 @@ package blocks
 
 import "github.com/iridiumgo/iridium-icons/icon"
 import "strings"
+import "strconv"
 import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
@@ -38,6 +39,7 @@ templ (b *Button) Component() {
     if b.IsHTMLLink() {
         <a
             class={ b.GetCSSStyle() }
+            { b.ShortcutAttrs()... }
             { b.GetAttributes()... }
         >
             if b.GetIcon() != nil {
@@ -47,12 +49,15 @@ templ (b *Button) Component() {
             if b.GetLabel() != "" {
                 { b.GetLabel() }
             }
+
+            @b.ShortcutHint()
         </a>
     } else {
         <button
             class={ b.GetCSSStyle() }
             name={ b.GetName() }
             disabled?={ b.IsDisabled() }
+            { b.ShortcutAttrs()... }
             { b.GetAttributes()... }
         >
             if b.GetIcon() != nil {
@@ -62,7 +67,41 @@ templ (b *Button) Component() {
             if b.GetLabel() != "" {
                 { b.GetLabel() }
             }
+
+            @b.ShortcutHint()
         </button>
+    }
+}
+
+// ShortcutAttrs emits the data-shortcut-* attributes plus the x-shortcut
+// directive when this button has a shortcut configured. The x-shortcut Alpine
+// directive (see static/js/utils/general.js) registers a window keydown
+// listener that clicks this element on a match — and is a no-op when the
+// element is disabled or not visible. Returns nil (no attributes) when no
+// shortcut is set. Note: a hidden button is never rendered (Component returns
+// early), so its directive never attaches and the shortcut can't fire.
+func (b *Button) ShortcutAttrs() templ.Attributes {
+	s := b.GetShortcut()
+	if s == nil {
+		return nil
+	}
+	return templ.Attributes{
+		"x-shortcut":          true,
+		"data-shortcut-key":   s.Key,
+		"data-shortcut-meta":  strconv.FormatBool(s.Meta),
+		"data-shortcut-ctrl":  strconv.FormatBool(s.Ctrl),
+		"data-shortcut-alt":   strconv.FormatBool(s.Alt),
+		"data-shortcut-shift": strconv.FormatBool(s.Shift),
+	}
+}
+
+// ShortcutHint renders the platform-aware shortcut badge (e.g. ⌘K) next to the
+// label. It is suppressed when no shortcut is set or when the button opted out
+// via HideShortcut()/HideShortcutFn() — that hides only the visual hint; the
+// key binding itself still fires.
+templ (b *Button) ShortcutHint() {
+    if b.GetShortcut() != nil && !b.IsShortcutHidden() {
+        <kbd class="btn-shortcut-hint">{ b.GetShortcut().ToDisplayString() }</kbd>
     }
 }
 
