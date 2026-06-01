@@ -722,10 +722,14 @@ export default () => ({
         observer.observe(el);
     },
 
-    // clickTableRow is used to fire an event on the current element telling it do a page transition to the target page.
-    // Exists to prevent shift-clicking (used for row selection). Can't use hx-trigger=click[!shiftKey] as that uses eval() :/
+    // clickTableRow fires the row-click event that htmx listens on to perform
+    // the row's click operation (navigation, etc.).
     clickTableRow(event) {
-        if (event.shiftKey) return;
+        if (event.shiftKey) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         this.$el.dispatchEvent(new Event("row-click"));
     },
 
