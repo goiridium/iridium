@@ -104,7 +104,7 @@ templ (row *TableRow[T]) Component() {
 
 templ (row *TableRow[T]) TableRowContent() {
     {{
-        rowId, _ := templ.JSONString(row.ID)
+        rowId := row.ID
     }}
 
     if row.IsSelectable {
