@@ -44,7 +44,7 @@ func (row *TableRow[T]) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		rowId, _ := templ.JSONString(row.ID)
+		rowId := row.ID
 		infiniteUrl := templ.URL(row.InfiniteTriggerUrl)
 		// RowClickAttributes wins over ClickUrl when both are set —
 		// see TableDefinition.RowClickAction for the rationale.
