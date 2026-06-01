@@ -1,0 +1,14 @@
+package form
+
+// HaltError is the error raised by a ctx.Halt(msg) call. The form lifecycle
+// short-circuits on it, and the form resolvers recognise it (via errors.As) so
+// they can re-render the current form instead of surfacing a hard 500.
+//
+// Msg is the user-facing reason. It is delivered to the user as a danger
+// notification at the moment Halt is called (see FormLifecycleManager.halt), so
+// the feedback fires regardless of how the current lifecycle stage unwinds.
+type HaltError struct {
+	Msg string
+}
+
+func (e *HaltError) Error() string { return e.Msg }

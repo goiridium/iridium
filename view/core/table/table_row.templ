@@ -17,7 +17,7 @@ func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
 
 templ (row *TableRow[T]) Component() {
     {{
-        rowId, _ := templ.JSONString(row.ID)
+        rowId := row.ID
         infiniteUrl := templ.URL(row.InfiniteTriggerUrl)
         // RowClickAttributes wins over ClickUrl when both are set —
         // see TableDefinition.RowClickAction for the rationale.
