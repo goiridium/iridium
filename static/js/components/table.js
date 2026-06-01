@@ -556,9 +556,17 @@ export default () => ({
 
     // Drag & Drop
     startDrag(id) { this.isDragging = true; this.toggleRowSelection(id); },
-    getSelectedRowsJSON() { return JSON.stringify({ ids: this.selectedRows }); },
     handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
     stopDrag() { this.isDragging = false },
+
+    // Used to get the ids for bulk action selections.
+    getSelectedRowsJSON() {
+        const ids = this.selectedRows.map(id => {
+            const n = Number(id);
+            return Number.isNaN(n) ? id : n;
+        });
+        return JSON.stringify({ ids });
+    },
 
     // Table helpers
     isFilterHiddenFromActive(key) {
