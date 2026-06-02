@@ -36,12 +36,13 @@ var reg = &registry{
 }
 
 type registry struct {
-	mu      sync.RWMutex
-	assets  []*Asset          // ordered as registered (head injection order)
-	byURL   map[string]*Asset // served URL -> asset (file-backed only)
-	cssVars map[string]string // :root CSS custom properties
-	favicon *Asset            // optional; served at /favicon.ico
-	seen    map[string]bool   // pkg+kind+id dedupe
+	mu        sync.RWMutex
+	assets    []*Asset          // ordered as registered (head injection order)
+	byURL     map[string]*Asset // served URL -> asset (file-backed only)
+	cssVars   map[string]string // :root CSS custom properties
+	favicon   *Asset            // optional; served at /favicon.ico
+	seen      map[string]bool   // pkg+kind+id dedupe
+	headFuncs []HeadFunc        // per-request, ctx-aware <head> renderers
 }
 
 // Register adds one or more assets to the registry. Call it from your app's

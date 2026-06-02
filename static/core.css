@@ -1689,6 +1689,18 @@
   .nav-header-actions {
     @apply flex h-14 w-full items-center gap-2 px-4;
   }
+  /* Three header zones: left (auto), centre (grows + centres its content),
+     right (auto). The centre's flex-1 takes up the slack so the left group
+     pins left and the right group pins right with no ml-auto needed. */
+  .nav-header-left {
+    @apply flex items-center gap-2;
+  }
+  .nav-header-centre {
+    @apply flex flex-1 items-center justify-center gap-2 min-w-0;
+  }
+  .nav-header-right {
+    @apply flex items-center gap-2;
+  }
 }
 
 @layer utilities {
