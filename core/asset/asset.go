@@ -20,7 +20,11 @@
 
 package asset
 
-import "io/fs"
+import (
+	"io/fs"
+
+	"github.com/iridiumgo/iridium/core/logger"
+)
 
 // kind distinguishes a stylesheet from a script for tag rendering + extension.
 type kind int
@@ -116,3 +120,62 @@ func (a *Asset) Attr(key, value string) *Asset {
 
 // ID returns the asset's unique id.
 func (a *Asset) ID() string { return a.id }
+
+// FileAsset is an arbitrary embedded file served verbatim at an explicit URL —
+// the general escape hatch for non-CSS/JS assets (web app manifest, robots.txt,
+// a service worker, .well-known files, Open Graph images, …). Unlike Css/Js it
+// does no <head> injection and forces no extension; the Content-Type is
+// inferred from the path's extension and can be overridden.
+type FileAsset struct {
+	url         string
+	fsys        fs.FS
+	path        string
+	contentType string
+	headers     map[string]string
+}
+
+// File registers an embedded file to be served at the given absolute URL
+// (e.g. "/manifest.webmanifest", "/robots.txt", "/.well-known/security.txt").
+// Register it at boot, before app.Serve. Returns the asset for option chaining.
+//
+//	asset.File("/robots.txt", appAssets, "public/robots.txt")
+//	asset.File("/manifest.webmanifest", appAssets, "public/manifest.webmanifest").
+//	    ContentType("application/manifest+json")
+//
+// The URL is mounted exactly as given, so it can live at the site root (which a
+// service worker needs for scope). Re-registering the same URL replaces the
+// previous entry. If you also want a <head> tag (e.g. <link rel="manifest">),
+// add it with asset.RegisterHead or config.RootTags.
+func File(url string, fsys fs.FS, path string) *FileAsset {
+	if url == "" {
+		logger.Assert("asset.File: url must not be empty")
+		return &FileAsset{}
+	}
+	fa := &FileAsset{url: url, fsys: fsys, path: path}
+	reg.mu.Lock()
+	if reg.files == nil {
+		reg.files = map[string]*FileAsset{}
+	}
+	reg.files[url] = fa
+	reg.mu.Unlock()
+	return fa
+}
+
+// ContentType overrides the Content-Type that would otherwise be inferred from
+// the file extension. Needed for types Go's mime package doesn't know, e.g.
+// .webmanifest -> "application/manifest+json".
+func (f *FileAsset) ContentType(ct string) *FileAsset {
+	f.contentType = ct
+	return f
+}
+
+// Header sets an extra response header on the served file (e.g.
+// "Service-Worker-Allowed", "Access-Control-Allow-Origin", a custom
+// Cache-Control). Applied after the default Cache-Control, so it can override.
+func (f *FileAsset) Header(key, value string) *FileAsset {
+	if f.headers == nil {
+		f.headers = map[string]string{}
+	}
+	f.headers[key] = value
+	return f
+}

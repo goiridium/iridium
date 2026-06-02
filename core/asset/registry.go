@@ -37,12 +37,13 @@ var reg = &registry{
 
 type registry struct {
 	mu        sync.RWMutex
-	assets    []*Asset          // ordered as registered (head injection order)
-	byURL     map[string]*Asset // served URL -> asset (file-backed only)
-	cssVars   map[string]string // :root CSS custom properties
-	favicon   *Asset            // optional; served at /favicon.ico
-	seen      map[string]bool   // pkg+kind+id dedupe
-	headFuncs []HeadFunc        // per-request, ctx-aware <head> renderers
+	assets    []*Asset              // ordered as registered (head injection order)
+	byURL     map[string]*Asset     // served URL -> asset (file-backed only)
+	cssVars   map[string]string     // :root CSS custom properties
+	favicon   *Asset                // optional; served at /favicon.ico
+	seen      map[string]bool       // pkg+kind+id dedupe
+	headFuncs []HeadFunc            // per-request, ctx-aware <head> renderers
+	files     map[string]*FileAsset // arbitrary files keyed by their served URL
 }
 
 // Register adds one or more assets to the registry. Call it from your app's
@@ -230,6 +231,27 @@ func writeAttrs(b *strings.Builder, attrs map[string]string) {
 func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc(servePrefix, serveAsset)
 	mux.HandleFunc(faviconRoute, serveFavicon)
+
+	// Mount each arbitrary file (asset.File) at its own explicit URL. Done here
+	// (route-setup time) because the URL is consumer-chosen rather than under a
+	// fixed prefix. The handler reads the asset by closure so later option
+	// mutations (ContentType/Header) are still picked up at request time.
+	reg.mu.RLock()
+	files := make([]*FileAsset, 0, len(reg.files))
+	for _, fa := range reg.files {
+		files = append(files, fa)
+	}
+	reg.mu.RUnlock()
+	for _, fa := range files {
+		fa := fa
+		mux.HandleFunc(fa.url, func(w http.ResponseWriter, r *http.Request) {
+			if fa.fsys == nil {
+				http.NotFound(w, r)
+				return
+			}
+			streamFile(w, r, fa.fsys, fa.path, fa.contentType, fa.headers)
+		})
+	}
 }
 
 func serveAsset(w http.ResponseWriter, r *http.Request) {
@@ -240,7 +262,7 @@ func serveAsset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	streamFile(w, r, a.fsys, a.path)
+	streamFile(w, r, a.fsys, a.path, "", nil)
 }
 
 func serveFavicon(w http.ResponseWriter, r *http.Request) {
@@ -251,10 +273,13 @@ func serveFavicon(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	streamFile(w, r, fav.fsys, fav.path)
+	streamFile(w, r, fav.fsys, fav.path, "", nil)
 }
 
-func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p string) {
+// streamFile serves the file at p from fsys. contentType overrides the
+// extension-inferred Content-Type when non-empty; extraHeaders are applied last
+// (so a consumer can set caching/CORS/etc. or override the type).
+func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentType string, extraHeaders map[string]string) {
 	f, err := fsys.Open(p)
 	if err != nil {
 		http.NotFound(w, r)
@@ -262,7 +287,11 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p string) {
 	}
 	defer f.Close()
 
-	if ct := mime.TypeByExtension(path.Ext(p)); ct != "" {
+	ct := contentType
+	if ct == "" {
+		ct = mime.TypeByExtension(path.Ext(p))
+	}
+	if ct != "" {
 		w.Header().Set("Content-Type", ct)
 	}
 	// Modest caching in production; URLs are not content-hashed, so avoid
@@ -271,6 +300,9 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p string) {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")
+	}
+	for k, v := range extraHeaders {
+		w.Header().Set(k, v)
 	}
 
 	rs, ok := f.(io.ReadSeeker)
