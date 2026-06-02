@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/security/csp"
 	"github.com/iridiumgo/iridium/view/core/notification"
@@ -30,6 +31,7 @@ templ Root() {
 			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/core.css" nonce={ nonce }/>
 			@RootTags(config.Config.RootTags, nonce)
+			@templ.Raw(asset.HeadTags(nonce))
 		</head>
 		<body
 			x-data="global_body"

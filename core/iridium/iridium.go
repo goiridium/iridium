@@ -15,6 +15,7 @@ import (
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
 )
@@ -28,6 +29,8 @@ func InitDefaultBootstraps() {
 
 func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	network.GeneralRoutes(mux)
+	// Serve consumer-registered assets (asset.Register / asset.Favicon).
+	asset.RegisterRoutes(mux)
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
 	}

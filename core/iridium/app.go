@@ -34,7 +34,6 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	}
 	App.setConfig(cfg)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
-	InitDefaultBootstraps()
 
 	return App
 }
@@ -94,4 +93,8 @@ func (app *IridiumApp) GetExternalPages() []page.IPage {
 
 func (app *IridiumApp) GetConfig() *config.IridiumConfig {
 	return app.Config
+}
+
+func init() {
+	InitDefaultBootstraps()
 }
