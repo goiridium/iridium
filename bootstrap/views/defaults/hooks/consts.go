@@ -1,16 +1,17 @@
 package hooks
 
 const (
-	ActionBefore string = "header-actions-before"
-	ActionAfter  string = "header-actions-after"
-
 	// Page-level hooks (inside <body>, outside the sidebar/main layout)
 	RootTop    string = "root-top"
 	RootBottom string = "root-bottom"
 
-	// Nav-header hooks (inside the sticky header bar above the content area)
-	MainTop        string = "main-top"         // above the nav-header, full width of main
-	NavHeaderRight string = "nav-header-right" // pinned to the right end of the nav-header
+	MainTop string = "main-top" // above the nav-header, full width of main
+
+	LeftHeaderActionsBefore  string = "left-header-actions-before"
+	LeftHeaderActionsAfter   string = "left-header-actions-after"
+	CentreHeaderActions      string = "centre-header-actions"
+	RightHeaderActionsBefore string = "right-header-actions-before"
+	RightHeaderActionsAfter  string = "right-header-actions-after"
 
 	// Left sidebar hooks (inside the sidebar <nav>)
 	NavLeftTop    string = "nav-left-top"    // below the nav top menu, above links

@@ -7,10 +7,18 @@ import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 templ SideBarHeader() {
 	<header class="nav-header">
 		<div class="nav-header-actions">
-			@bootstrap.MustResolveStaticView(views.SidebarCollapser)
-			<div class="ml-auto flex items-center gap-2">
+			<div class="nav-header-left">
+				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
+				@bootstrap.MustResolveStaticView(views.SidebarCollapser)
+				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
+			</div>
+			<div class="nav-header-centre">
+				@bootstrap.MustResolveStaticView(hooks.CentreHeaderActions)
+			</div>
+			<div class="nav-header-right">
+				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsBefore)
 				{children...}
-				@bootstrap.MustResolveStaticView(hooks.NavHeaderRight)
+				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsAfter)
 			</div>
 		</div>
 	</header>
