@@ -40,6 +40,8 @@ templ (c *Table[T]) Component() {
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
 			DefaultFilters       map[string]string            `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
+			ShowSortLabels       bool                         `json:"showSortLabels"`
+			ColumnLabels         map[string]string            `json:"columnLabels"`
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -52,6 +54,8 @@ templ (c *Table[T]) Component() {
 			RequiredFilters:      c.RequiredFilterDefaults(),
 			DefaultFilters:       c.DefaultFilters(),
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
+			ShowSortLabels:       c.ShowSortLabels,
+			ColumnLabels:         c.ColumnLabels(),
 		})
 	}}
 	<div
@@ -201,6 +205,16 @@ templ (c *Table[T]) ActiveFilters() {
 						class="badge badge-secondary active-filter-badge"
 					>
 						<span>Search: <span x-text="search"></span></span>
+						@icons.X.Component()
+					</button>
+				</template>
+				<template x-for="entry in activeSortEntries()" :key="entry.col">
+					<button
+						@click="removeSortFromEvent"
+						class="badge badge-secondary active-filter-badge"
+						:data-sort-col="entry.col"
+					>
+						<span>Sorted by <span x-text="entry.label"></span> (<span x-text="entry.dirLabel"></span>)</span>
 						@icons.X.Component()
 					</button>
 				</template>
