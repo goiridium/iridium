@@ -1,0 +1,286 @@
+package asset
+
+import (
+	"fmt"
+	"html"
+	"io"
+	"io/fs"
+	"mime"
+	"net/http"
+	"path"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/logger"
+)
+
+const (
+	defaultPackage = "app"
+	// servePrefix is the URL namespace under which all file-backed registered
+	// assets are served. Kept distinct from Iridium's own /static/assets/ so
+	// consumer ids can never collide with core asset names.
+	servePrefix = "/static/registered/"
+	// faviconRoute is where the registered favicon is served. Browsers also
+	// request /favicon.ico by default, so we mount there too.
+	faviconRoute = "/favicon.ico"
+)
+
+// reg is the process-wide asset registry. Registration happens once at boot
+// (single goroutine); reads happen per request, so a RWMutex is sufficient.
+var reg = &registry{
+	byURL:   map[string]*Asset{},
+	cssVars: map[string]string{},
+}
+
+type registry struct {
+	mu      sync.RWMutex
+	assets  []*Asset          // ordered as registered (head injection order)
+	byURL   map[string]*Asset // served URL -> asset (file-backed only)
+	cssVars map[string]string // :root CSS custom properties
+	favicon *Asset            // optional; served at /favicon.ico
+	seen    map[string]bool   // pkg+kind+id dedupe
+}
+
+// Register adds one or more assets to the registry. Call it from your app's
+// bootstrap, before app.Serve. Re-registering the same package+kind+id is
+// ignored (first registration wins) so a plugin and an app can't double-inject.
+func Register(assets ...*Asset) {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	if reg.seen == nil {
+		reg.seen = map[string]bool{}
+	}
+	for _, a := range assets {
+		if a == nil {
+			continue
+		}
+		if a.id == "" {
+			logger.Assert("asset.Register: asset id must not be empty")
+			continue
+		}
+		key := fmt.Sprintf("%s/%d/%s", a.pkg, a.kind, a.id)
+		if reg.seen[key] {
+			logger.Warn("asset.Register: duplicate asset %q (package %q) ignored", a.id, a.pkg)
+			continue
+		}
+		reg.seen[key] = true
+		reg.assets = append(reg.assets, a)
+		if a.url == "" {
+			reg.byURL[a.servedURL()] = a
+		}
+	}
+}
+
+// RegisterCSSVariables exposes backend values to CSS as :root custom
+// properties, rendered into a <style> block in <head>. Access them in any
+// stylesheet with var(--key).
+func RegisterCSSVariables(vars map[string]string) {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	for k, v := range vars {
+		reg.cssVars[k] = v
+	}
+}
+
+// Favicon registers a favicon served from fsys at path. It is served at
+// /favicon.ico (the browser default) and linked in <head>.
+func Favicon(fsys fs.FS, p string) {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	reg.favicon = &Asset{id: "favicon", pkg: defaultPackage, fsys: fsys, path: p}
+}
+
+// FaviconURL registers a favicon from an external URL (linked only).
+func FaviconURL(url string) {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	reg.favicon = &Asset{id: "favicon", pkg: defaultPackage, url: url}
+}
+
+// servedURL is the public URL Iridium serves a file-backed asset at. Stable so
+// it can be referenced from views and lazy loaders.
+func (a *Asset) servedURL() string {
+	if a.url != "" {
+		return a.url
+	}
+	ext := "css"
+	if a.kind == kindJS {
+		ext = "js"
+	}
+	return servePrefix + a.pkg + "/" + a.id + "." + ext
+}
+
+// StyleHref returns the URL for a registered CSS asset, for lazy/manual loading.
+// pkg is optional (defaults to "app").
+func StyleHref(id string, pkg ...string) string { return hrefFor(id, kindCSS, pkg...) }
+
+// ScriptSrc returns the URL for a registered JS asset.
+func ScriptSrc(id string, pkg ...string) string { return hrefFor(id, kindJS, pkg...) }
+
+func hrefFor(id string, k kind, pkg ...string) string {
+	p := defaultPackage
+	if len(pkg) > 0 && pkg[0] != "" {
+		p = pkg[0]
+	}
+	reg.mu.RLock()
+	defer reg.mu.RUnlock()
+	for _, a := range reg.assets {
+		if a.id == id && a.kind == k && a.pkg == p {
+			return a.servedURL()
+		}
+	}
+	return ""
+}
+
+// HeadTags renders the <head> markup for every non-lazy registered asset (and
+// the CSS-variables block and favicon link), with the CSP nonce applied. It is
+// injected by the root template; consumers don't call it directly. The result
+// is trusted HTML built from developer-registered values (attribute values are
+// escaped defensively).
+func HeadTags(nonce string) string {
+	reg.mu.RLock()
+	defer reg.mu.RUnlock()
+
+	var b strings.Builder
+
+	if reg.favicon != nil {
+		href := reg.favicon.url
+		if href == "" {
+			href = reg.favicon.servedURL()
+		}
+		fmt.Fprintf(&b, `<link rel="icon" href="%s"/>`, html.EscapeString(href))
+	}
+
+	if len(reg.cssVars) > 0 {
+		b.WriteString(`<style`)
+		writeNonce(&b, nonce)
+		b.WriteString(`>:root{`)
+		// Deterministic order.
+		keys := make([]string, 0, len(reg.cssVars))
+		for k := range reg.cssVars {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "--%s:%s;", html.EscapeString(k), html.EscapeString(reg.cssVars[k]))
+		}
+		b.WriteString(`}</style>`)
+	}
+
+	for _, a := range reg.assets {
+		if a.lazy {
+			continue
+		}
+		href := a.servedURL()
+		switch a.kind {
+		case kindCSS:
+			b.WriteString(`<link rel="stylesheet" href="`)
+			b.WriteString(html.EscapeString(href))
+			b.WriteString(`"`)
+			writeNonce(&b, nonce)
+			writeAttrs(&b, a.attrs)
+			b.WriteString(`/>`)
+		case kindJS:
+			b.WriteString(`<script src="`)
+			b.WriteString(html.EscapeString(href))
+			b.WriteString(`"`)
+			if a.module {
+				b.WriteString(` type="module"`)
+			}
+			if a.defer_ {
+				b.WriteString(` defer`)
+			}
+			writeNonce(&b, nonce)
+			writeAttrs(&b, a.attrs)
+			b.WriteString(`></script>`)
+		}
+	}
+
+	return b.String()
+}
+
+func writeNonce(b *strings.Builder, nonce string) {
+	if nonce != "" {
+		b.WriteString(` nonce="`)
+		b.WriteString(html.EscapeString(nonce))
+		b.WriteString(`"`)
+	}
+}
+
+func writeAttrs(b *strings.Builder, attrs map[string]string) {
+	if len(attrs) == 0 {
+		return
+	}
+	keys := make([]string, 0, len(attrs))
+	for k := range attrs {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		fmt.Fprintf(b, ` %s="%s"`, html.EscapeString(k), html.EscapeString(attrs[k]))
+	}
+}
+
+// RegisterRoutes mounts the handler that serves file-backed registered assets.
+// Called by Iridium during route setup; consumers don't call it.
+func RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc(servePrefix, serveAsset)
+	mux.HandleFunc(faviconRoute, serveFavicon)
+}
+
+func serveAsset(w http.ResponseWriter, r *http.Request) {
+	reg.mu.RLock()
+	a := reg.byURL[r.URL.Path]
+	reg.mu.RUnlock()
+	if a == nil || a.fsys == nil {
+		http.NotFound(w, r)
+		return
+	}
+	streamFile(w, r, a.fsys, a.path)
+}
+
+func serveFavicon(w http.ResponseWriter, r *http.Request) {
+	reg.mu.RLock()
+	fav := reg.favicon
+	reg.mu.RUnlock()
+	if fav == nil || fav.fsys == nil {
+		http.NotFound(w, r)
+		return
+	}
+	streamFile(w, r, fav.fsys, fav.path)
+}
+
+func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p string) {
+	f, err := fsys.Open(p)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+
+	if ct := mime.TypeByExtension(path.Ext(p)); ct != "" {
+		w.Header().Set("Content-Type", ct)
+	}
+	// Modest caching in production; URLs are not content-hashed, so avoid
+	// "immutable". In dev, don't cache so edits show on reload.
+	if config.Config != nil && config.Config.IsProduction() {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
+
+	rs, ok := f.(io.ReadSeeker)
+	if !ok {
+		// Fallback: copy without range support.
+		_, _ = io.Copy(w, f)
+		return
+	}
+	modTime := time.Now()
+	if fi, err := f.Stat(); err == nil {
+		modTime = fi.ModTime()
+	}
+	http.ServeContent(w, r, path.Base(p), modTime, rs)
+}
