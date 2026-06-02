@@ -29,7 +29,6 @@ templ (row *TableRow[T]) Component() {
            if hasClickAction {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
-               { row.RowClickAttributes... }
            }
            if !hasClickAction && row.ClickUrl != "" {
                x-on:click="clickTableRow"
@@ -39,8 +38,9 @@ templ (row *TableRow[T]) Component() {
                hx-target="#content"
                hx-swap="innerHTML"
            }
-           class="table-row"
+           class={ row.RowClass() }
            data-row-id={ rowId }
+           { row.RowAttributesMerged()... }
            data-infinite-trigger
            data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
            data-infinite-url={ infiniteUrl }
@@ -57,9 +57,9 @@ templ (row *TableRow[T]) Component() {
             <tr
                 x-on:click="clickTableRow"
                 hx-trigger="row-click"
-                { row.RowClickAttributes... }
-                class="table-row"
+                class={ row.RowClass() }
                 data-row-id={ rowId }
+                { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown.shift.prevent="handleStartDrag"
                     @mouseenter="handleDragEnterEvent"
@@ -70,8 +70,9 @@ templ (row *TableRow[T]) Component() {
             </tr>
         } else if row.ClickUrl == "" {
             <tr
-                class="table-row"
+                class={ row.RowClass() }
                 data-row-id={ rowId }
+                { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown.shift.prevent="handleStartDrag"
                     @mouseenter="handleDragEnterEvent"
@@ -88,8 +89,9 @@ templ (row *TableRow[T]) Component() {
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
-                class="table-row"
+                class={ row.RowClass() }
                 data-row-id={ rowId }
+                { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown.shift.prevent="handleStartDrag"
                     @mouseenter="handleDragEnterEvent"

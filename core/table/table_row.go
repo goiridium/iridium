@@ -12,14 +12,23 @@ import (
 )
 
 type TableRowInstance[T core.Model] struct {
-	ID                      string
-	Model                   T
-	Columns                 []column.IColumnInstance[T]
-	Actions                 []actions.IActionConcrete
-	GroupedActions          *action.RowGroupedActionsConcrete
-	IsSelectable            bool
-	ClickUrl                string
-	RowClickAttributes      templ.Attributes
+	ID             string
+	Model          T
+	Columns        []column.IColumnInstance[T]
+	Actions        []actions.IActionConcrete
+	GroupedActions *action.RowGroupedActionsConcrete
+	IsSelectable   bool
+	ClickUrl       string
+	// RowClickAttributes are the attributes that drive a whole-row click action
+	// (hx-post / hx-confirm / @click / data-modal-url, ...). They're also the
+	// signal the row template uses to decide it has a click action.
+	RowClickAttributes templ.Attributes
+	// RowAttributes are consumer-supplied attributes for the row's <tr>
+	// (from TableDefinition.RowAttributes / RowAttributesFn). A "class" entry
+	// fully overrides the default row class via RowClass(); the rest is merged
+	// over the row-click attributes (consumer wins on a clash) via
+	// RowAttributesMerged().
+	RowAttributes           templ.Attributes
 	IsInfiniteTrigger       bool
 	InfiniteTriggerUrl      string
 	InfiniteTriggerNextPage int
@@ -27,4 +36,48 @@ type TableRowInstance[T core.Model] struct {
 
 func (tr *TableRowInstance[T]) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableRow, tr)
+}
+
+// RowClass returns the row's class string. A "class" entry in RowAttributes
+// fully OVERRIDES the default "table-row" (it is not merged): the consumer is
+// responsible for re-including "table-row" plus any extras if they want the
+// base styling kept. Inspect the current class first to get it right. Rendering
+// the class here (rather than spreading a second class attribute, which the
+// browser ignores as a duplicate) is what makes the override take effect.
+func (tr *TableRowInstance[T]) RowClass() string {
+	if tr.RowAttributes != nil {
+		if c, ok := tr.RowAttributes["class"]; ok {
+			if cs, ok := c.(string); ok && cs != "" {
+				return cs
+			}
+		}
+	}
+	return "table-row"
+}
+
+// RowAttributesMerged returns a single attribute map to spread onto the <tr>:
+// the row-click attributes overlaid with the consumer's RowAttributes, so the
+// consumer wins on any clash. "class" is excluded from both (RowClass folds the
+// consumer's class into the base class attribute, and the click attributes
+// never carry a class). Merging into one map — rather than spreading two — means
+// there are never duplicate attributes in the rendered HTML, so the consumer's
+// override actually takes effect (a duplicate attribute would otherwise be
+// ignored by the browser, keeping the first/click value).
+func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
+	if len(tr.RowClickAttributes) == 0 && len(tr.RowAttributes) == 0 {
+		return nil
+	}
+	out := make(templ.Attributes, len(tr.RowClickAttributes)+len(tr.RowAttributes))
+	for k, v := range tr.RowClickAttributes {
+		if k != "class" {
+			out[k] = v
+		}
+	}
+	// Consumer attributes are applied last so they override the click attributes.
+	for k, v := range tr.RowAttributes {
+		if k != "class" {
+			out[k] = v
+		}
+	}
+	return out
 }

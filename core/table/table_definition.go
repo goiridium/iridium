@@ -1,6 +1,7 @@
 package table
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
@@ -50,13 +51,22 @@ type TableDefinition[T core.Model] struct {
 	ModelDriver             tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
-	PollMsInt               tools.Resolvable[*ctxDriver.Column, int]
-	SearchDebounceMsInt     tools.Resolvable[*ctxDriver.Column, int]
-	PersistBool             tools.Resolvable[*ctxDriver.Column, bool]
-	EmptyMessageStr         tools.Resolvable[*ctxDriver.Column, string]
-	ReorderableBool         tools.Resolvable[*ctxDriver.Column, bool]
-	hasClickAction          bool
-	setClick                bool
+	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
+	// active-filters bar, so operators can plainly see a table is sorted.
+	ShowSortLabelsBool  tools.Resolvable[*ctxDriver.Column, bool]
+	PollMsInt           tools.Resolvable[*ctxDriver.Column, int]
+	SearchDebounceMsInt tools.Resolvable[*ctxDriver.Column, int]
+	PersistBool         tools.Resolvable[*ctxDriver.Column, bool]
+	EmptyMessageStr     tools.Resolvable[*ctxDriver.Column, string]
+	ReorderableBool     tools.Resolvable[*ctxDriver.Column, bool]
+	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
+	// per row with the row's model in context. A "class" key fully overrides the
+	// default row class (include "table-row" yourself to keep it); everything
+	// else (style, data-*, ...) is merged over the row-click attributes. Use it
+	// to style a whole row from its model (e.g. highlight a row).
+	RowAttributesObj tools.Resolvable[*ctxTable.TableRowAction[T], templ.Attributes]
+	hasClickAction   bool
+	setClick         bool
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
@@ -111,6 +121,26 @@ func (rt *TableDefinition[T]) Reorderable(enabled ...bool) *TableDefinition[T] {
 // reordering is allowed per request.
 func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ReorderableBool, fn)
+	return rt
+}
+
+// ActiveSortingLabels surfaces the table's active column sort(s) as chips in the
+// active-filters bar — alongside filters and search — so an operator can plainly
+// see the table is sorted (and clear a sort from the chip). Off by default.
+// Pass false to disable explicitly.
+func (rt *TableDefinition[T]) ActiveSortingLabels(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.ShowSortLabelsBool, on)
+	return rt
+}
+
+// ActiveSortingLabelsFn is a callback alias for ActiveSortingLabels, resolving
+// whether sort chips are shown per request.
+func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.ShowSortLabelsBool, fn)
 	return rt
 }
 
@@ -263,6 +293,30 @@ func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]
 		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
 	}
 	rt.ActionsArr = actions
+	return rt
+}
+
+// RowAttributes sets a fixed set of HTML attributes applied to every row's
+// <tr>. A "class" entry fully replaces the default "table-row" class (include
+// it yourself to keep the base styling); other attributes (style, data-*, etc.)
+// are applied as-is. For model-dependent styling use RowAttributesFn.
+func (rt *TableDefinition[T]) RowAttributes(attrs templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RowAttributesObj, attrs)
+	return rt
+}
+
+// RowAttributesFn sets a callback that returns the <tr> attributes for each
+// row, with the row's model available on the context (ctx.Model). Use it to
+// style an entire row from its data — e.g. highlight the background:
+//
+//	RowAttributesFn(func(ctx *ctxTable.TableRowAction[Event]) templ.Attributes {
+//	    if ctx.Model != nil && ctx.Model.ByteStatus == events.Problem {
+//	        return templ.Attributes{"class": "bg-destructive/10"}
+//	    }
+//	    return nil
+//	})
+func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowAction[T]) templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RowAttributesObj, fn)
 	return rt
 }
 

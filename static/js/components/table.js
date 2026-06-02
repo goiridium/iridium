@@ -46,6 +46,12 @@ export default () => ({
     // hiddenActiveFilters: [filterKey] — filters excluded from the active-filters
     // bar AND from Clear All (managed via their own control, e.g. a tab strip).
     hiddenActiveFilters: [],
+    // showSortLabels: when true, active column sort(s) are surfaced as chips in
+    // the active-filters bar (TableDefinition.ActiveSortingLabels).
+    showSortLabels: false,
+    // columnLabels: { [colKey]: label } — used to render readable active-sort
+    // chips ("Sorted by Name") rather than the raw column key.
+    columnLabels: {},
     // columnOrder: [colKey] — user's left-to-right column order. Sent to the
     // server (col_order) which renders columns in this order.
     columnOrder: [],
@@ -82,6 +88,8 @@ export default () => ({
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
+                this.showSortLabels = config.showSortLabels ?? false;
+                this.columnLabels = config.columnLabels ?? {};
             } catch { /* ignore parse errors */ }
         }
 
@@ -483,6 +491,9 @@ export default () => ({
             if (preserved[col] === undefined) preserved[col] = this.requiredFilters[col];
         });
         this.filters = preserved;
+        // When sorts are surfaced as active chips, "Clear all" clears them too so
+        // every chip in the bar is removed in one action.
+        if (this.showSortLabels) this.sorts = {};
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col) || this.isFilterHiddenFromActive(col)) return;
@@ -587,7 +598,23 @@ export default () => ({
         return Object.keys(this.filters).filter(k => !this.isFilterHiddenFromActive(k));
     },
     hasActiveFilters() {
-        return this.visibleFilterKeys().length > 0 || !!this.search;
+        return this.visibleFilterKeys().length > 0
+            || !!this.search
+            || (this.showSortLabels && this.activeSortEntries().length > 0);
+    },
+    // Active sort chips for the active-filters bar. Empty unless ActiveSortingLabels
+    // is enabled. Each entry carries the readable column label + a direction word
+    // so an operator can plainly see the table is sorted.
+    activeSortEntries() {
+        if (!this.showSortLabels) return [];
+        return Object.entries(this.sorts)
+            .filter(([, dir]) => !!dir)
+            .map(([col, dir]) => ({
+                col,
+                dir,
+                label: this.columnLabels[col] || col,
+                dirLabel: dir === 'asc' ? 'ascending' : 'descending',
+            }));
     },
     activeFilterCount() {
         return this.visibleFilterKeys().length;
@@ -739,6 +766,12 @@ export default () => ({
         // Required filters are non-dismissable — clicking their chip does nothing.
         if (this.isFilterRequired(key)) return;
         this.clearFilter(key);
+    },
+
+    // Removes a single column sort from its active-sort chip.
+    removeSortFromEvent(event) {
+        const col = event.currentTarget.dataset.sortCol;
+        if (col) this.removeSort(col);
     },
 
     clearSearch() {

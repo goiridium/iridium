@@ -202,6 +202,11 @@ func RegisterTableResolvers[T core.Model]() {
 					}
 				}
 
+				// Resolve consumer-supplied per-row <tr> attributes from the
+				// model (TableDefinition.RowAttributes / RowAttributesFn). Nil
+				// when unset; merged/spread by the row template.
+				rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
+
 				// Create row instance
 				tr := TableRowInstance[T]{
 					ID:                      rowResult.ID,
@@ -211,6 +216,7 @@ func RegisterTableResolvers[T core.Model]() {
 					IsSelectable:            concreteTable.HasABulkAction(),
 					ClickUrl:                concreteTable.ClickUrlStr.Get(rowContext),
 					RowClickAttributes:      rowClickAttrs,
+					RowAttributes:           rowAttrs,
 					IsInfiniteTrigger:       concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerUrl:      panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage: int(data.Page + 1),
@@ -237,6 +243,7 @@ func RegisterTableResolvers[T core.Model]() {
 				Searchable:              concreteTable.HasOneSearchableField(),
 				BulkActionPositionStr:   concreteTable.BulkActionPositionStr,
 				ActiveFilterPositionStr: concreteTable.ActiveFilterPositionStr,
+				ShowSortLabels:          v.TableDefinition.ShowSortLabelsBool.Get(ctx),
 				PollMs:                  concreteTable.PollMsInt,
 				TableContentUrl:         panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:        concreteTable.SearchDebounceMsInt,

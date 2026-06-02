@@ -32,9 +32,12 @@ type TableInstance[T core.Model] struct {
 	SearchDebounceMs        int
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
-	PollMs                  int
-	TableContentUrl         string
-	EmptyMessage            string
+	// ShowSortLabels surfaces active column sort(s) as chips in the
+	// active-filters bar (see TableDefinition.ActiveSortingLabels).
+	ShowSortLabels  bool
+	PollMs          int
+	TableContentUrl string
+	EmptyMessage    string
 	// Reorderable enables drag-to-reorder on the column headers.
 	Reorderable bool
 	// HiddenColumnKeys are the column keys resolved as hidden for this request
@@ -112,6 +115,17 @@ func (tc *TableInstance[T]) GetAllToggleableColumnKeys() []string {
 
 func (tc *TableInstance[T]) HasFilters() bool {
 	return len(tc.Filters) > 0
+}
+
+// ColumnLabels maps each column key to its display label, so the client can
+// render a readable active-sort chip ("Sorted by Name") rather than the raw
+// column key. Used only when ActiveSortingLabels is enabled.
+func (tc *TableInstance[T]) ColumnLabels() map[string]string {
+	out := make(map[string]string, len(tc.Columns))
+	for _, col := range tc.Columns {
+		out[col.GetKey()] = col.GetLabel()
+	}
+	return out
 }
 
 // FilterValueLabels returns, per filter key, a map of stored-value -> display
