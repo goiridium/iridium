@@ -14,6 +14,7 @@ import (
 // PrecomputeModelCycleSafety panics at boot if T's shape can produce a reference
 // cycle. Wired into RegisterUserType so every model is validated once on startup.
 func PrecomputeModelCycleSafety[T core.Model]() {
+
 	t := reflect.TypeFor[T]()
 
 	// Only struct-shaped models can produce a serialization cycle. Skip anything
