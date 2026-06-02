@@ -55,6 +55,7 @@ templ (c *Table[T]) Component() {
 		})
 	}}
 	<div
+		id={ c.GetFEId() }
 		x-data="global_table"
 		data-table-config={ string(config) }
 	>
