@@ -5,11 +5,12 @@ package columns
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
-
-import "github.com/iridiumgo/iridium/core/table/column/components"
-import "github.com/iridiumgo/iridium/core"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/table/column/components"
+)
 
 type IconColumn[T core.Model] struct {
 	components.IconColumnInstance[T]
@@ -46,7 +47,7 @@ func (ic *IconColumn[T]) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, ic.AttributesMap)
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, ic.ColumnAttributesMap)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

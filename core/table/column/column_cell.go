@@ -11,8 +11,13 @@ import (
 )
 
 type ColumnCellResolvable[T core.Model] struct {
-	StateCallbackFn   func(val string, ctx *ctxDriver.TableCell[T]) string
+	StateCallbackFn func(val string, ctx *ctxDriver.TableCell[T]) string
+	// CellAttributesMap is a map of attributes that are applied to the cell's <tr> tag
 	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
+	// ComponentAttributeMap is a map of attributes that are applied to the component itself. This is similar to
+	// how form's have their Attributes. For example, providing a style attribute here will apply it directly
+	// to a badge's span tag (if column is a BadgeColumn). This is a more targeted set of attributes, than CellAttributesMap
+	ComponentAttributeMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 }
 
 func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnCellConcrete[T] {
@@ -26,6 +31,7 @@ func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctx
 }
 
 type ColumnCellConcrete[T core.Model] struct {
-	StateFn           func(val string, ctx *ctxDriver.TableCell[T]) string
-	CellAttributesMap templ.Attributes
+	StateFn               func(val string, ctx *ctxDriver.TableCell[T]) string
+	CellAttributesMap     templ.Attributes
+	ComponentAttributeMap templ.Attributes
 }
