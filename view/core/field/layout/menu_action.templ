@@ -35,7 +35,7 @@ templ (ma *MenuAction) Component() {
 	    >
 		<span>
 			if ma.GetIcon() != nil {
-				<span class="menu-item-icon">
+				<span class="ir-menu-item-icon">
 					@ma.GetIcon().Component()
 				</span>
 			}
@@ -44,7 +44,7 @@ templ (ma *MenuAction) Component() {
 			}
 		</span>
 		if ma.GetShortcut() != nil {
-		    <span class="menu-item-kbd">
+		    <span class="ir-menu-item-kbd">
                 {ma.GetShortcut().ToDisplayString()}
 		    </span>
 		}

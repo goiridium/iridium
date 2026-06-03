@@ -10,20 +10,20 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
         linkPath = topMenu.LinkStr
     }
     }}
-    <header class="nav-top-header" data-sidebar-header>
+    <header class="ir-nav-top-header" data-sidebar-header>
        <a href={ templ.URL(linkPath) }
-          class="nav-top-link"
+          class="ir-nav-top-link"
           aria-current="page"
           { topMenu.Attributes... }
         >
            if topMenu.IconObj != nil {
-                <div class="nav-top-icon-box">
+                <div class="ir-nav-top-icon-box">
                     @topMenu.IconObj.Component()
                 </div>
            }
-          <div class="nav-top-content">
-             <span class="nav-top-title">{ topMenu.TitleStr }</span>
-             <span class="nav-top-desc">{ topMenu.DescriptionStr }</span>
+          <div class="ir-nav-top-content">
+             <span class="ir-nav-top-title">{ topMenu.TitleStr }</span>
+             <span class="ir-nav-top-desc">{ topMenu.DescriptionStr }</span>
           </div>
        </a>
     </header>

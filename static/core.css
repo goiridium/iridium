@@ -228,7 +228,7 @@
 
 /* Form */
 @layer components {
-  .form {
+  .ir-form {
     @apply grid gap-4 pt-5;
   }
 
@@ -358,63 +358,63 @@
 
   /* Validation */
 
-  .validation-message {
+  .ir-validation-message {
     @apply mt-2 flex items-center gap-2;
   }
 
-  .validation-message-primary {
+  .ir-validation-message-primary {
     @apply text-sm font-semibold text-destructive leading-none;
   }
 
-  .validation-popover-wrapper {
+  .ir-validation-popover-wrapper {
     @apply inline-flex items-center;
   }
 
-  .validation-badge {
+  .ir-validation-badge {
     @apply border-transparent bg-destructive text-white rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-destructive/90 dark:bg-destructive/60 inline-flex items-center justify-center font-medium;
   }
 
-  .validation-popover {
+  .ir-validation-popover {
     @apply w-96 z-50;
   }
 
-  .validation-popover-content {
+  .ir-validation-popover-content {
     @apply rounded-md border border-border shadow-2xl overflow-hidden bg-popover text-popover-foreground;
   }
 
-  .validation-popover-header {
+  .ir-validation-popover-header {
     @apply px-2.5 py-1.5 border-b border-border bg-muted/50;
   }
 
-  .validation-popover-title {
+  .ir-validation-popover-title {
     @apply text-[10px] font-black uppercase tracking-widest text-muted-foreground;
   }
 
-  .validation-popover-body {
+  .ir-validation-popover-body {
     @apply p-3;
   }
 
-  .validation-error-list {
+  .ir-validation-error-list {
     @apply space-y-2;
   }
 
-  .validation-error-item {
+  .ir-validation-error-item {
     @apply text-xs leading-relaxed flex items-start gap-2 text-popover-foreground;
   }
 
-  .validation-error-icon {
+  .ir-validation-error-icon {
     @apply mt-0.5 flex-shrink-0 text-destructive;
   }
 
-  .validation-error-text {
+  .ir-validation-error-text {
     @apply font-medium truncate;
   }
 }
 
 /* Alert */
 @layer components {
-  .alert,
-  .alert-destructive {
+  .ir-alert,
+  .ir-alert-destructive {
     @apply relative w-full rounded-lg border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current;
 
     h2 {
@@ -428,10 +428,10 @@
       }
     }
   }
-  .alert {
+  .ir-alert {
     @apply bg-card text-card-foreground;
   }
-  .alert-destructive {
+  .ir-alert-destructive {
     @apply text-destructive bg-card [&>svg]:text-current;
 
     section {
@@ -442,174 +442,174 @@
 
 /* Button */
 @layer components {
-  .btn,
-  .btn-primary,
-  .btn-secondary,
-  .btn-outline,
-  .btn-ghost,
-  .btn-link,
-  .btn-destructive,
-  .btn-sm,
-  .btn-sm-primary,
-  .btn-sm-secondary,
-  .btn-sm-outline,
-  .btn-sm-ghost,
-  .btn-sm-link,
-  .btn-sm-destructive,
-  .btn-lg,
-  .btn-lg-primary,
-  .btn-lg-secondary,
-  .btn-lg-outline,
-  .btn-lg-ghost,
-  .btn-lg-link,
-  .btn-lg-destructive,
-  .btn-icon,
-  .btn-icon-primary,
-  .btn-icon-secondary,
-  .btn-icon-outline,
-  .btn-icon-ghost,
-  .btn-icon-link,
-  .btn-icon-destructive,
-  .btn-sm-icon,
-  .btn-sm-icon-primary,
-  .btn-sm-icon-secondary,
-  .btn-sm-icon-outline,
-  .btn-sm-icon-ghost,
-  .btn-sm-icon-link,
-  .btn-sm-icon-destructive,
-  .btn-lg-icon,
-  .btn-lg-icon-primary,
-  .btn-lg-icon-secondary,
-  .btn-lg-icon-outline,
-  .btn-lg-icon-ghost,
-  .btn-lg-icon-link,
-  .btn-lg-icon-destructive {
+  .ir-btn,
+  .ir-btn-primary,
+  .ir-btn-secondary,
+  .ir-btn-outline,
+  .ir-btn-ghost,
+  .ir-btn-link,
+  .ir-btn-destructive,
+  .ir-btn-sm,
+  .ir-btn-sm-primary,
+  .ir-btn-sm-secondary,
+  .ir-btn-sm-outline,
+  .ir-btn-sm-ghost,
+  .ir-btn-sm-link,
+  .ir-btn-sm-destructive,
+  .ir-btn-lg,
+  .ir-btn-lg-primary,
+  .ir-btn-lg-secondary,
+  .ir-btn-lg-outline,
+  .ir-btn-lg-ghost,
+  .ir-btn-lg-link,
+  .ir-btn-lg-destructive,
+  .ir-btn-icon,
+  .ir-btn-icon-primary,
+  .ir-btn-icon-secondary,
+  .ir-btn-icon-outline,
+  .ir-btn-icon-ghost,
+  .ir-btn-icon-link,
+  .ir-btn-icon-destructive,
+  .ir-btn-sm-icon,
+  .ir-btn-sm-icon-primary,
+  .ir-btn-sm-icon-secondary,
+  .ir-btn-sm-icon-outline,
+  .ir-btn-sm-icon-ghost,
+  .ir-btn-sm-icon-link,
+  .ir-btn-sm-icon-destructive,
+  .ir-btn-lg-icon,
+  .ir-btn-lg-icon-primary,
+  .ir-btn-lg-icon-secondary,
+  .ir-btn-lg-icon-outline,
+  .ir-btn-lg-icon-ghost,
+  .ir-btn-lg-icon-link,
+  .ir-btn-lg-icon-destructive {
     @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md;
   }
-  .btn,
-  .btn-primary,
-  .btn-secondary,
-  .btn-outline,
-  .btn-ghost,
-  .btn-link,
-  .btn-destructive {
+  .ir-btn,
+  .ir-btn-primary,
+  .ir-btn-secondary,
+  .ir-btn-outline,
+  .ir-btn-ghost,
+  .ir-btn-link,
+  .ir-btn-destructive {
     @apply gap-2 h-9 px-4 py-2 has-[>svg]:px-3;
   }
-  .btn-icon,
-  .btn-icon-primary,
-  .btn-icon-secondary,
-  .btn-icon-outline,
-  .btn-icon-ghost,
-  .btn-icon-link,
-  .btn-icon-destructive {
+  .ir-btn-icon,
+  .ir-btn-icon-primary,
+  .ir-btn-icon-secondary,
+  .ir-btn-icon-outline,
+  .ir-btn-icon-ghost,
+  .ir-btn-icon-link,
+  .ir-btn-icon-destructive {
     @apply size-9;
   }
-  .btn-sm,
-  .btn-sm-primary,
-  .btn-sm-secondary,
-  .btn-sm-outline,
-  .btn-sm-ghost,
-  .btn-sm-link,
-  .btn-sm-destructive {
+  .ir-btn-sm,
+  .ir-btn-sm-primary,
+  .ir-btn-sm-secondary,
+  .ir-btn-sm-outline,
+  .ir-btn-sm-ghost,
+  .ir-btn-sm-link,
+  .ir-btn-sm-destructive {
     @apply gap-1.5 h-8 px-3 has-[>svg]:px-2.5;
   }
-  .btn-sm-icon,
-  .btn-sm-icon-primary,
-  .btn-sm-icon-secondary,
-  .btn-sm-icon-outline,
-  .btn-sm-icon-ghost,
-  .btn-sm-icon-link,
-  .btn-sm-icon-destructive {
+  .ir-btn-sm-icon,
+  .ir-btn-sm-icon-primary,
+  .ir-btn-sm-icon-secondary,
+  .ir-btn-sm-icon-outline,
+  .ir-btn-sm-icon-ghost,
+  .ir-btn-sm-icon-link,
+  .ir-btn-sm-icon-destructive {
     @apply size-8;
   }
-  .btn-lg,
-  .btn-lg-primary,
-  .btn-lg-secondary,
-  .btn-lg-outline,
-  .btn-lg-ghost,
-  .btn-lg-link,
-  .btn-lg-destructive {
+  .ir-btn-lg,
+  .ir-btn-lg-primary,
+  .ir-btn-lg-secondary,
+  .ir-btn-lg-outline,
+  .ir-btn-lg-ghost,
+  .ir-btn-lg-link,
+  .ir-btn-lg-destructive {
     @apply gap-2 h-10 px-6 has-[>svg]:px-4;
   }
-  .btn-lg-icon,
-  .btn-lg-icon-primary,
-  .btn-lg-icon-secondary,
-  .btn-lg-icon-outline,
-  .btn-lg-icon-ghost,
-  .btn-lg-icon-link,
-  .btn-lg-icon-destructive {
+  .ir-btn-lg-icon,
+  .ir-btn-lg-icon-primary,
+  .ir-btn-lg-icon-secondary,
+  .ir-btn-lg-icon-outline,
+  .ir-btn-lg-icon-ghost,
+  .ir-btn-lg-icon-link,
+  .ir-btn-lg-icon-destructive {
     @apply size-10;
   }
-  .btn,
-  .btn-primary,
-  .btn-sm,
-  .btn-sm-primary,
-  .btn-lg,
-  .btn-lg-primary,
-  .btn-icon,
-  .btn-icon-primary,
-  .btn-sm-icon,
-  .btn-sm-icon-primary,
-  .btn-lg-icon,
-  .btn-lg-icon-primary {
+  .ir-btn,
+  .ir-btn-primary,
+  .ir-btn-sm,
+  .ir-btn-sm-primary,
+  .ir-btn-lg,
+  .ir-btn-lg-primary,
+  .ir-btn-icon,
+  .ir-btn-icon-primary,
+  .ir-btn-sm-icon,
+  .ir-btn-sm-icon-primary,
+  .ir-btn-lg-icon,
+  .ir-btn-lg-icon-primary {
     @apply bg-primary text-primary-foreground shadow-xs hover:bg-primary/90;
     &[aria-pressed="true"] {
       @apply bg-primary/90;
     }
   }
-  .btn-secondary,
-  .btn-sm-secondary,
-  .btn-lg-secondary,
-  .btn-icon-secondary,
-  .btn-sm-icon-secondary,
-  .btn-lg-icon-secondary {
+  .ir-btn-secondary,
+  .ir-btn-sm-secondary,
+  .ir-btn-lg-secondary,
+  .ir-btn-icon-secondary,
+  .ir-btn-sm-icon-secondary,
+  .ir-btn-lg-icon-secondary {
     @apply bg-secondary text-secondary-foreground shadow-xs;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-secondary/80;
     }
   }
-  .btn-outline,
-  .btn-sm-outline,
-  .btn-lg-outline,
-  .btn-icon-outline,
-  .btn-sm-icon-outline,
-  .btn-lg-icon-outline {
+  .ir-btn-outline,
+  .ir-btn-sm-outline,
+  .ir-btn-lg-outline,
+  .ir-btn-icon-outline,
+  .ir-btn-sm-icon-outline,
+  .ir-btn-lg-icon-outline {
     @apply border bg-background shadow-xs dark:bg-input/30 dark:border-input;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
     }
   }
-  .btn-ghost,
-  .btn-sm-ghost,
-  .btn-lg-ghost,
-  .btn-icon-ghost,
-  .btn-sm-icon-ghost,
-  .btn-lg-icon-ghost {
+  .ir-btn-ghost,
+  .ir-btn-sm-ghost,
+  .ir-btn-lg-ghost,
+  .ir-btn-icon-ghost,
+  .ir-btn-sm-icon-ghost,
+  .ir-btn-lg-icon-ghost {
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
     }
   }
-  .btn-link,
-  .btn-sm-link,
-  .btn-lg-link,
-  .btn-icon-link,
-  .btn-sm-icon-link,
-  .btn-lg-icon-link {
+  .ir-btn-link,
+  .ir-btn-sm-link,
+  .ir-btn-lg-link,
+  .ir-btn-icon-link,
+  .ir-btn-sm-icon-link,
+  .ir-btn-lg-icon-link {
     @apply text-primary underline-offset-4;
     &:hover,
     &[aria-pressed="true"] {
       @apply hover:underline;
     }
   }
-  .btn-destructive,
-  .btn-sm-destructive,
-  .btn-lg-destructive,
-  .btn-icon-destructive,
-  .btn-sm-icon-destructive,
-  .btn-lg-icon-destructive {
+  .ir-btn-destructive,
+  .ir-btn-sm-destructive,
+  .ir-btn-lg-destructive,
+  .ir-btn-icon-destructive,
+  .ir-btn-sm-icon-destructive,
+  .ir-btn-lg-icon-destructive {
     @apply bg-destructive text-white shadow-xs focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60;
     &:hover,
     &[aria-pressed="true"] {
@@ -620,24 +620,24 @@
 
 /* Badge */
 @layer components {
-  .badge,
-  .badge-primary,
-  .badge-secondary,
-  .badge-destructive,
-  .badge-outline {
+  .ir-badge,
+  .ir-badge-primary,
+  .ir-badge-secondary,
+  .ir-badge-destructive,
+  .ir-badge-outline {
     @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
   }
-  .badge,
-  .badge-primary {
+  .ir-badge,
+  .ir-badge-primary {
     @apply border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90;
   }
-  .badge-secondary {
+  .ir-badge-secondary {
     @apply border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90;
   }
-  .badge-destructive {
+  .ir-badge-destructive {
     @apply border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60;
   }
-  .badge-outline {
+  .ir-badge-outline {
     @apply text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground;
   }
 }
@@ -645,11 +645,11 @@
 /* Badge styles for multi-select component */
 @layer components {
   /* Allow badges in select to have pointer events on child buttons */
-  .select .badge-primary,
-  .select .badge-destructive,
-  .select .badge-outline,
-  .select .badge-secondary,
-  .select .badge {
+  .ir-select .ir-badge-primary,
+  .ir-select .ir-badge-destructive,
+  .ir-select .ir-badge-outline,
+  .ir-select .ir-badge-secondary,
+  .ir-select .ir-badge {
     @apply [&>button]:pointer-events-auto [&>button>svg]:size-3 [&>button]:shrink-0;
 
     /* Style the remove button within badges */
@@ -663,7 +663,7 @@
   }
 
   /* Ensure multi-select buttons can wrap */
-  .select button[aria-haspopup="listbox"].btn-outline {
+  .ir-select button[aria-haspopup="listbox"].ir-btn-outline {
     &.flex-wrap {
       @apply items-start justify-start;
     }
@@ -672,7 +672,7 @@
 
 /* Card */
 @layer components {
-  .card {
+  .ir-card {
     @apply bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm;
 
     > header {
@@ -715,11 +715,11 @@
 
 /* Repeater */
 @layer components {
-  .repeater-container {
+  .ir-repeater-container {
     @apply space-y-4 rounded-lg border border-dashed p-4 bg-muted/10;
   }
 
-  .repeater-item {
+  .ir-repeater-item {
     @apply bg-card text-card-foreground rounded-xl border shadow-sm transition-all relative mb-4;
 
     /* Sortable ghost state */
@@ -748,28 +748,28 @@
     }
   }
 
-  .repeater-add-button-centered {
+  .ir-repeater-add-button-centered {
     @apply inline-flex items-center justify-center gap-2 rounded-md border
         bg-background px-4 py-2 text-sm font-medium shadow-sm transition-colors
         hover:bg-accent hover:text-accent-foreground w-auto mx-auto;
   }
 }
 
-/* Wizard — multi-step stepper.  Header strip (.wizard-nav) lays out
+/* Wizard — multi-step stepper.  Header strip (.ir-wizard-nav) lays out
    markers horizontally with a connecting line; each marker reflects
    its step's state via [data-state].  Body holds every step's content
    stacked in the DOM and only one is x-show'd at a time.  Footer
    houses Back / Next / Submit. */
 @layer components {
-  .wizard {
+  .ir-wizard {
     @apply flex flex-col gap-6 rounded-xl border bg-card text-card-foreground p-6 shadow-sm;
   }
 
-  .wizard-nav {
+  .ir-wizard-nav {
     @apply w-full;
   }
 
-  .wizard-steps {
+  .ir-wizard-steps {
     @apply flex items-start justify-between gap-2 list-none p-0 m-0 relative;
 
     /* The connecting line behind the markers — sits at circle-center
@@ -782,7 +782,7 @@
     }
   }
 
-  .wizard-step-marker {
+  .ir-wizard-step-marker {
     @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
     z-index: 1;
 
@@ -791,14 +791,14 @@
     &[role="button"] {
       @apply cursor-pointer;
 
-      &:hover .wizard-step-circle {
+      &:hover .ir-wizard-step-circle {
         @apply ring-2 ring-primary/30;
       }
 
       &:focus-visible {
         @apply outline-none;
 
-        .wizard-step-circle {
+        .ir-wizard-step-circle {
           @apply ring-2 ring-ring;
         }
       }
@@ -809,7 +809,7 @@
     }
   }
 
-  .wizard-step-circle {
+  .ir-wizard-step-circle {
     @apply flex h-8 w-8 items-center justify-center rounded-full border-2 bg-background text-sm font-medium transition-colors shrink-0;
     @apply border-border text-muted-foreground;
 
@@ -821,53 +821,53 @@
 
   /* State-driven styling — global_wizard sets data-state="current",
      "complete", or "upcoming" on each marker. */
-  .wizard-step-marker[data-state="current"] {
-    .wizard-step-circle {
+  .ir-wizard-step-marker[data-state="current"] {
+    .ir-wizard-step-circle {
       @apply border-primary bg-primary text-primary-foreground;
     }
 
-    .wizard-step-label {
+    .ir-wizard-step-label {
       @apply text-foreground font-semibold;
     }
   }
 
-  .wizard-step-marker[data-state="complete"] {
-    .wizard-step-circle {
+  .ir-wizard-step-marker[data-state="complete"] {
+    .ir-wizard-step-circle {
       @apply border-primary bg-primary/10 text-primary;
     }
 
-    .wizard-step-label {
+    .ir-wizard-step-label {
       @apply text-foreground;
     }
   }
 
-  .wizard-step-marker[data-state="upcoming"] {
-    .wizard-step-circle {
+  .ir-wizard-step-marker[data-state="upcoming"] {
+    .ir-wizard-step-circle {
       @apply border-border bg-background text-muted-foreground;
     }
 
-    .wizard-step-label {
+    .ir-wizard-step-label {
       @apply text-muted-foreground;
     }
   }
 
-  .wizard-step-text {
+  .ir-wizard-step-text {
     @apply flex flex-col items-center gap-0.5 text-center min-w-0 max-w-full;
   }
 
-  .wizard-step-label {
+  .ir-wizard-step-label {
     @apply text-sm leading-tight truncate max-w-full;
   }
 
-  .wizard-step-description {
+  .ir-wizard-step-description {
     @apply text-xs text-muted-foreground leading-tight line-clamp-2 max-w-full;
   }
 
-  .wizard-body {
+  .ir-wizard-body {
     @apply flex flex-col;
   }
 
-  .wizard-step-content {
+  .ir-wizard-step-content {
     @apply flex flex-col gap-6;
 
     /* When an inner schema is grid-shaped, let the grid take over —
@@ -877,43 +877,43 @@
     }
   }
 
-  .wizard-footer {
+  .ir-wizard-footer {
     @apply flex items-center justify-between gap-2 border-t pt-4 mt-2;
   }
 
   /* Back is left-aligned; Next + Submit are right-aligned.  Push
      Back away from the others by giving it auto-margin on the right
      when no other left-side content exists. */
-  .wizard-btn-back {
+  .ir-wizard-btn-back {
     @apply mr-auto;
   }
 
-  .wizard-btn {
+  .ir-wizard-btn {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium
         shadow-sm transition-colors disabled:pointer-events-none disabled:opacity-50;
   }
 
-  .wizard-btn-back {
+  .ir-wizard-btn-back {
     @apply border bg-background hover:bg-accent hover:text-accent-foreground;
   }
 
-  .wizard-btn-next,
-  .wizard-btn-submit {
+  .ir-wizard-btn-next,
+  .ir-wizard-btn-submit {
     @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
 
   /* Hide the form's own footer when a wizard is in the form — the
      wizard renders its own submit button on the final step.  Without
      this users see two submit buttons stacked. */
-  .form:has([data-form-hide-footer-when-wizard]) > footer {
+  .ir-form:has([data-form-hide-footer-when-wizard]) > footer {
     @apply hidden;
   }
 }
 
 /* Checkbox */
 @layer components {
-  .form input[type="checkbox"]:not([role="switch"]),
-  .input[type="checkbox"]:not([role="switch"]) {
+  .ir-form input[type="checkbox"]:not([role="switch"]),
+  .ir-input[type="checkbox"]:not([role="switch"]) {
     @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
 
     &:checked:after {
@@ -946,7 +946,7 @@
 
 /* Dialog */
 @layer components {
-  .dialog {
+  .ir-dialog {
     @apply inset-y-0 opacity-0 transition-all transition-discrete;
 
     &:is([open], :popover-open) {
@@ -1007,7 +1007,7 @@
 
 /* Dropdown Menu */
 @layer components {
-  .dropdown-menu {
+  .ir-dropdown-menu {
     @apply relative inline-flex;
 
     [data-popover] {
@@ -1046,32 +1046,32 @@
 
 /* Input */
 @layer components {
-  .form input[type="text"],
-  .form input[type="email"],
-  .form input[type="password"],
-  .form input[type="number"],
-  .form input[type="file"],
-  .form input[type="tel"],
-  .form input[type="url"],
-  .form input[type="search"],
-  .form input[type="date"],
-  .form input[type="datetime-local"],
-  .form input[type="month"],
-  .form input[type="week"],
-  .form input[type="time"],
-  .input[type="text"],
-  .input[type="email"],
-  .input[type="password"],
-  .input[type="number"],
-  .input[type="file"],
-  .input[type="tel"],
-  .input[type="url"],
-  .input[type="search"],
-  .input[type="date"],
-  .input[type="datetime-local"],
-  .input[type="month"],
-  .input[type="week"],
-  .input[type="time"] {
+  .ir-form input[type="text"],
+  .ir-form input[type="email"],
+  .ir-form input[type="password"],
+  .ir-form input[type="number"],
+  .ir-form input[type="file"],
+  .ir-form input[type="tel"],
+  .ir-form input[type="url"],
+  .ir-form input[type="search"],
+  .ir-form input[type="date"],
+  .ir-form input[type="datetime-local"],
+  .ir-form input[type="month"],
+  .ir-form input[type="week"],
+  .ir-form input[type="time"],
+  .ir-input[type="text"],
+  .ir-input[type="email"],
+  .ir-input[type="password"],
+  .ir-input[type="number"],
+  .ir-input[type="file"],
+  .ir-input[type="tel"],
+  .ir-input[type="url"],
+  .ir-input[type="search"],
+  .ir-input[type="date"],
+  .ir-input[type="datetime-local"],
+  .ir-input[type="month"],
+  .ir-input[type="week"],
+  .ir-input[type="time"] {
     @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
@@ -1100,11 +1100,11 @@
   }
 
   /* Input icons */
-  .input-wrapper {
+  .ir-input-wrapper {
     @apply relative flex items-center w-full;
   }
 
-  .input-icon {
+  .ir-input-icon {
     @apply absolute inset-y-0 flex items-center justify-center w-9;
 
     &[data-icon-left] {
@@ -1134,7 +1134,7 @@
     }
   }
 
-  .input-password-visibility {
+  .ir-input-password-visibility {
     @apply absolute inset-y-0 right-0 flex items-center justify-center w-9
         text-muted-foreground hover:text-foreground focus:outline-none
         border-l border-border bg-muted/50 rounded-r-md
@@ -1143,10 +1143,10 @@
 }
 /* Label + Legend */
 @layer components {
-  .form label,
-  .label,
-  .form legend,
-  .legend {
+  .ir-form label,
+  .ir-label,
+  .ir-form legend,
+  .ir-legend {
     @apply flex items-center gap-2 text-sm leading-none font-medium select-none peer-disabled:pointer-events-none peer-disabled:opacity-50;
 
     /* Apply same disabled styling if child or next sibling is disabled */
@@ -1223,7 +1223,7 @@
       }
     }
   }
-  .popover {
+  .ir-popover {
     @apply relative inline-flex;
 
     [data-popover] {
@@ -1235,15 +1235,15 @@
 /* Radio */
 @layer components {
   /* Container/layout hooks */
-  .radio-field {
+  .ir-radio-field {
     @apply flex flex-col gap-3 w-full;
   }
-  .radio-fieldset {
+  .ir-radio-fieldset {
     @apply grid gap-3 w-full;
   }
 
   /* Row and text stacking */
-  .radio-row {
+  .ir-radio-row {
     @apply flex items-start gap-3 cursor-pointer w-full transition-opacity;
   }
 
@@ -1252,45 +1252,45 @@
        1. pointer-events-none: stops clicks
        2. opacity-60: visual cue
     */
-  .radio-row[data-readonly="true"],
-  .radio-row:has(input[data-readonly="true"]) {
+  .ir-radio-row[data-readonly="true"],
+  .ir-radio-row:has(input[data-readonly="true"]) {
     @apply pointer-events-none opacity-60 cursor-default;
   }
 
-  .radio-text {
+  .ir-radio-text {
     @apply flex flex-col min-w-0 w-full;
   }
-  .radio-label-text {
+  .ir-radio-label-text {
     @apply leading-5 break-words break-all whitespace-normal hyphens-auto;
   }
-  .radio-description {
+  .ir-radio-description {
     @apply mt-1 text-muted-foreground text-sm leading-4 break-words break-all whitespace-normal hyphens-auto;
   }
 
   /* Prevent horizontal overflow of the group container */
-  .radio-group-item {
+  .ir-radio-group-item {
     @apply border border-input rounded-md p-3 bg-background transition-colors w-full overflow-hidden;
   }
 
   /* Hover effects (Only when NOT readonly) */
-  .radio-group-item:not(:has([data-readonly="true"])):hover {
+  .ir-radio-group-item:not(:has([data-readonly="true"])):hover {
     @apply bg-muted/40;
   }
-  .radio-group-item:focus-within {
+  .ir-radio-group-item:focus-within {
     @apply ring-2 ring-ring/50;
   }
 
   /* Radio input base */
-  .radio-row input[type="radio"] {
+  .ir-radio-row input[type="radio"] {
     @apply shrink-0 appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
   }
 
   /* Readonly Input specific overrides (if needed directly on input) */
-  .radio-row input[type="radio"][data-readonly="true"] {
+  .ir-radio-row input[type="radio"][data-readonly="true"] {
     @apply cursor-default;
   }
 
-  .radio-row input[type="radio"]:checked:before {
+  .ir-radio-row input[type="radio"]:checked:before {
     @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
   }
 }
@@ -1313,8 +1313,8 @@
     @apply flex-row-reverse items-center;
   }
 
-  .form input[type="range"],
-  .input[type="range"] {
+  .ir-form input[type="range"],
+  .ir-input[type="range"] {
     @apply w-full h-full appearance-none flex items-center cursor-pointer bg-transparent z-30
 
             /* Webkit (Chrome, Safari, Edge) */
@@ -1368,15 +1368,15 @@
   }
 
   /* Webkit Shadow Hack for Fill Effect */
-  .form input[type="range"]::-webkit-slider-thumb,
-  .input[type="range"]::-webkit-slider-thumb {
+  .ir-form input[type="range"]::-webkit-slider-thumb,
+  .ir-input[type="range"]::-webkit-slider-thumb {
     box-shadow: -999px 0 0 990px var(--secondary);
   }
 }
 
 /* Select */
 @layer components {
-  .form select,
+  .ir-form select,
   select.select {
     @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent pl-3 pr-9 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
     @apply bg-[image:var(--chevron-down-icon-50)] bg-no-repeat bg-position-[center_right_0.75rem] bg-size-[1rem];
@@ -1386,7 +1386,7 @@
       @apply bg-popover text-popover-foreground;
     }
   }
-  *:not(select).select {
+  *:not(select).ir-select {
     @apply relative flex flex-col w-full;
 
     /* Label positioning */
@@ -1408,7 +1408,7 @@
       @apply w-full justify-between items-center;
 
       /* Text/badges container on left */
-      > span:not(.badge-secondary),
+      > span:not(.ir-badge-secondary),
       > template {
         @apply text-left flex-1 min-w-0;
       }
@@ -1420,7 +1420,7 @@
     }
   }
 
-  .select-trigger {
+  .ir-select-trigger {
     /* Standard base styles */
     @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border bg-transparent text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
@@ -1527,7 +1527,7 @@
     }
   }
 
-  .select-popover {
+  .ir-select-popover {
     @apply transition-[visibility];
 
     @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
@@ -1584,121 +1584,121 @@
 /* File Upload */
 @layer components {
   /* Main container */
-  .file-upload-field {
+  .ir-file-upload-field {
     @apply grid gap-2;
   }
 
   /* Container for both upload and list views */
-  .file-upload-container {
+  .ir-file-upload-container {
     @apply relative min-h-[200px];
   }
 
   /* Upload dropzone area */
-  .file-upload-dropzone {
+  .ir-file-upload-dropzone {
     @apply absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-background p-6 text-center transition-colors hover:bg-accent/50;
   }
 
-  .file-upload-dropzone-drag {
+  .ir-file-upload-dropzone-drag {
     @apply ring-2 ring-ring/50 border-ring bg-accent/60;
   }
 
   /* Icon in upload area */
-  .file-upload-icon {
+  .ir-file-upload-icon {
     @apply flex items-center justify-center rounded-full bg-secondary text-secondary-foreground size-10;
   }
 
   /* Text content in upload area */
-  .file-upload-text-container {
+  .ir-file-upload-text-container {
     @apply flex flex-col items-center gap-1;
   }
 
-  .file-upload-prompt {
+  .ir-file-upload-prompt {
     @apply text-sm;
   }
 
-  .file-upload-prompt-text {
+  .ir-file-upload-prompt-text {
     @apply px-1 text-muted-foreground;
   }
 
-  .file-upload-hint {
+  .ir-file-upload-hint {
     @apply text-xs text-muted-foreground;
   }
 
   /* File list view container */
-  .file-upload-list-view {
+  .ir-file-upload-list-view {
     @apply absolute inset-0 rounded-md border bg-card flex flex-col;
   }
 
   /* Scrollable area for files */
-  .file-upload-list-scroll {
+  .ir-file-upload-list-scroll {
     @apply overflow-y-auto flex-1 max-h-[400px];
   }
 
   /* File list */
-  .file-upload-list {
+  .ir-file-upload-list {
     @apply divide-y;
   }
 
   /* Individual file item */
-  .file-upload-list-item {
+  .ir-file-upload-list-item {
     @apply flex items-center gap-3 px-3 py-2;
   }
 
   /* File icon wrapper */
-  .file-upload-file-icon {
+  .ir-file-upload-file-icon {
     @apply flex items-center justify-center rounded-md bg-muted text-foreground/80 size-8 shrink-0;
   }
 
   /* File info (name and size) */
-  .file-upload-file-info {
+  .ir-file-upload-file-info {
     @apply min-w-0 flex-1;
   }
 
-  .file-upload-file-name {
+  .ir-file-upload-file-name {
     @apply text-sm font-medium truncate;
   }
 
-  .file-upload-file-size {
+  .ir-file-upload-file-size {
     @apply text-xs text-muted-foreground;
   }
 
   /* File list footer */
-  .file-upload-list-footer {
+  .ir-file-upload-list-footer {
     @apply flex items-center justify-between px-3 py-2 border-t bg-muted/30 shrink-0;
   }
 
-  .file-upload-list-count {
+  .ir-file-upload-list-count {
     @apply text-xs text-muted-foreground;
   }
 
-  .file-upload-list-actions {
+  .ir-file-upload-list-actions {
     @apply flex gap-2;
   }
 
   /* Error messages */
-  .file-upload-errors {
+  .ir-file-upload-errors {
     @apply flex flex-col gap-1 text-destructive text-sm rounded-md border border-destructive/20 bg-destructive/10 p-2;
   }
 }
 
 /* Navigation Header */
 @layer components {
-  .nav-header {
+  .ir-nav-header {
     @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50 border-b;
   }
-  .nav-header-actions {
+  .ir-nav-header-actions {
     @apply flex h-14 w-full items-center gap-2 px-4;
   }
   /* Three header zones: left (auto), centre (grows + centres its content),
      right (auto). The centre's flex-1 takes up the slack so the left group
      pins left and the right group pins right with no ml-auto needed. */
-  .nav-header-left {
+  .ir-nav-header-left {
     @apply flex items-center gap-2;
   }
-  .nav-header-centre {
+  .ir-nav-header-centre {
     @apply flex flex-1 items-center justify-center gap-2 min-w-0;
   }
-  .nav-header-right {
+  .ir-nav-header-right {
     @apply flex items-center gap-2;
   }
 }
@@ -1711,28 +1711,28 @@
 
 /* Navigation Top Menu */
 @layer components {
-  .nav-top-header {
+  .ir-nav-top-header {
     @apply flex items-center;
   }
 
-  .nav-top-link {
+  .ir-nav-top-link {
     @apply p-2 h-12 w-full justify-start flex items-center gap-2 no-underline;
   }
 
-  .nav-top-icon-box {
+  .ir-nav-top-icon-box {
     @apply bg-primary text-primary-foreground flex aspect-square size-8
         items-center justify-center rounded-lg shrink-0;
   }
 
-  .nav-top-content {
+  .ir-nav-top-content {
     @apply grid flex-1 text-left text-sm leading-tight min-w-0;
   }
 
-  .nav-top-title {
+  .ir-nav-top-title {
     @apply truncate font-medium;
   }
 
-  .nav-top-desc {
+  .ir-nav-top-desc {
     @apply truncate text-xs opacity-80;
   }
 }
@@ -1874,32 +1874,32 @@
   }
   /* User Menu */
   /* Footer menu button overrides */
-  footer .menu-button {
+  footer .ir-menu-button {
     @apply bg-transparent border shadow-none;
     padding: 0.5rem;
   }
-  footer .menu-button:is(.dark *) {
+  footer .ir-menu-button:is(.dark *) {
     @apply bg-transparent border shadow-none;
     padding: 0.5rem;
   }
 
-  [data-sidebar][data-side="top"] footer .menu-button,
-  [data-sidebar][data-sidebar-state="mini"] footer .menu-button {
+  [data-sidebar][data-side="top"] footer .ir-menu-button,
+  [data-sidebar][data-sidebar-state="mini"] footer .ir-menu-button {
     @apply border-0 shadow-none;
   }
 
-  footer .menu-button-avatar {
+  footer .ir-menu-button-avatar {
     @apply w-8 h-8 rounded-full object-cover;
   }
 
-  footer .menu-button-text {
+  footer .ir-menu-button-text {
     display: inline-flex;
   }
 
-  [data-sidebar][data-sidebar-state="mini"] footer .menu-button-text,
-  [data-sidebar][data-sidebar-state="mini"] footer .menu-button svg,
-  [data-sidebar][data-side="top"] footer .menu-button svg,
-  [data-sidebar][data-side="top"] footer .menu-button-text {
+  [data-sidebar][data-sidebar-state="mini"] footer .ir-menu-button-text,
+  [data-sidebar][data-sidebar-state="mini"] footer .ir-menu-button svg,
+  [data-sidebar][data-side="top"] footer .ir-menu-button svg,
+  [data-sidebar][data-side="top"] footer .ir-menu-button-text {
     @apply hidden;
   }
 
@@ -2217,7 +2217,7 @@
 @layer components {
   /* Overlay - full-viewport backdrop with a subtle blur so the modal feels
      anchored above the page rather than floating over a flat dim. */
-  .modal-overlay {
+  .ir-modal-overlay {
     @apply fixed inset-0 z-50 grid place-items-center;
     @apply bg-black/60 backdrop-blur-sm;
     @apply px-4 sm:px-6;
@@ -2226,7 +2226,7 @@
   /* Dialog - default (medium) width.  Padded to give the form room without
      looking cramped at small sizes; max-height + overflow keep tall forms
      scrollable inside the dialog instead of busting through the viewport. */
-  .modal-dialog {
+  .ir-modal-dialog {
     @apply relative w-full max-w-lg;
     @apply border bg-background text-foreground;
     @apply rounded-lg shadow-2xl;
@@ -2241,17 +2241,17 @@
   /* Size variants - applied via x-bind:class from modal.js based on the
      data-modal-size attribute of the action button that opened the modal.
      "default" (no class) is medium; explicit modifiers override. */
-  .modal-size-sm  { @apply max-w-sm; }
-  .modal-size-md  { @apply max-w-md; }
-  .modal-size-lg  { @apply max-w-2xl; }
-  .modal-size-xl  { @apply max-w-4xl; }
-  .modal-size-full {
+  .ir-modal-size-sm  { @apply max-w-sm; }
+  .ir-modal-size-md  { @apply max-w-md; }
+  .ir-modal-size-lg  { @apply max-w-2xl; }
+  .ir-modal-size-xl  { @apply max-w-4xl; }
+  .ir-modal-size-full {
     @apply max-w-[min(96rem,calc(100vw-2rem))];
     @apply max-h-[calc(100vh-2rem)];
   }
 
   /* Close button */
-  .modal-close-btn {
+  .ir-modal-close-btn {
     @apply absolute right-3 top-3;
     @apply inline-flex h-7 w-7 items-center justify-center;
     @apply rounded-md opacity-60 hover:opacity-100;
@@ -2262,27 +2262,27 @@
 
   /* Content layout - gentle vertical rhythm between header / form /
      footer slots without the form having to know about the modal. */
-  .modal-content {
+  .ir-modal-content {
     @apply flex flex-col gap-4;
   }
 
   /* Header (shadcn-style header above the form) */
-  .modal-header {
+  .ir-modal-header {
     @apply flex flex-col gap-1.5 pb-2;
     @apply border-b border-border/40;
     @apply pr-8; /* leave room for the close button */
   }
 
-  .modal-title {
+  .ir-modal-title {
     @apply text-base font-semibold leading-tight tracking-tight;
   }
 
-  .modal-description {
+  .ir-modal-description {
     @apply text-sm text-muted-foreground;
   }
 
   /* Footer */
-  .modal-footer {
+  .ir-modal-footer {
     @apply flex flex-col-reverse gap-2 pt-2;
     @apply border-t border-border/40;
     @apply sm:flex-row sm:justify-end sm:space-x-2;
@@ -2291,7 +2291,7 @@
 
 /* Paginator Styles */
 @layer components {
-  .paginator-nav {
+  .ir-paginator-nav {
     @apply mx-auto flex w-full justify-center;
     /* Establish a container so the paginator collapses based on its own
        (the table container's) width, not just the viewport. A table widget
@@ -2301,11 +2301,11 @@
     container-name: paginator;
   }
 
-  .paginator-list {
+  .ir-paginator-list {
     @apply flex flex-row items-center gap-1;
   }
 
-  .paginator-btn {
+  .ir-paginator-btn {
     @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
     &:hover:not(:disabled),
     &[aria-pressed="true"] {
@@ -2313,33 +2313,33 @@
     }
   }
 
-  .paginator-btn-disabled {
+  .ir-paginator-btn-disabled {
     @apply opacity-50 cursor-not-allowed;
   }
 
-  .paginator-icon {
+  .ir-paginator-icon {
     @apply shrink-0;
   }
 
   /* Hidden by default; revealed by the container query below once the
      paginator's own width is large enough. */
-  .paginator-page-item {
+  .ir-paginator-page-item {
     @apply hidden;
   }
 
-  .paginator-ellipsis {
+  .ir-paginator-ellipsis {
     @apply size-9 flex items-center justify-center;
   }
 
-  .paginator-ellipsis-icon {
+  .ir-paginator-ellipsis-icon {
     @apply size-4 shrink-0;
   }
 
-  .paginator-page-current {
+  .ir-paginator-page-current {
     @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
   }
 
-  .paginator-page-btn {
+  .ir-paginator-page-btn {
     @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
     &:hover,
     &[aria-pressed="true"] {
@@ -2349,11 +2349,11 @@
 
   /* Collapsed (narrow container): icon-only prev/next buttons, no page
      numbers, no button text. This is the default state. */
-  .paginator-btn-text {
+  .ir-paginator-btn-text {
     @apply hidden;
   }
 
-  .paginator-btn {
+  .ir-paginator-btn {
     @apply size-9 px-0;
   }
 
@@ -2362,17 +2362,17 @@
      width so a table widget squeezed into a narrow grid cell stays collapsed
      even on a wide viewport. */
   @container paginator (min-width: 640px) {
-    .paginator-page-item {
+    .ir-paginator-page-item {
       @apply block;
     }
 
-    .paginator-btn {
+    .ir-paginator-btn {
       @apply h-9 px-4 py-2 w-auto;
     }
   }
 
   @container paginator (min-width: 700px) {
-    .paginator-btn-text {
+    .ir-paginator-btn-text {
       @apply inline;
     }
   }
@@ -2381,7 +2381,7 @@
 /* Notifications */
 @layer components {
   /* Container */
-  .toast-container {
+  .ir-toast-container {
     @apply fixed z-[99] w-full sm:max-w-xs transition-[height] duration-300 ease-in-out;
     /* FIX: pointer-events-auto makes the container 'solid' for the mouse.
            Since we use sm:max-w-xs, it won't block clicks on the rest of the page.
@@ -2390,7 +2390,7 @@
     /* Ensures the gap is hoverable */
     background-color: transparent;
 
-    .toast-item {
+    .ir-toast-item {
       /* Adding top/bottom to transition-all for smooth sliding.
          Note: deliberately NOT select-none — users want to copy the
          notification text. */
@@ -2399,109 +2399,109 @@
     }
 
     /* Toast content */
-    .toast-content {
+    .ir-toast-content {
       @apply relative flex flex-col items-start shadow-[0_5px_15px_-3px_rgb(0_0_0_/_0.08)] w-full transition-all duration-300 ease-out border sm:rounded-md sm:max-w-xs;
       @apply bg-card text-card-foreground;
     }
 
     /* Padding Variants using data attribute */
-    .toast-content[data-toast-padding="padded"] {
+    .ir-toast-content[data-toast-padding="padded"] {
       @apply p-3;
     }
 
-    .toast-content[data-toast-padding="no-padding"] {
+    .ir-toast-content[data-toast-padding="no-padding"] {
       @apply p-0;
     }
 
-    .toast-body {
+    .ir-toast-body {
       @apply relative;
     }
 
     /* Reserve room on the right for the absolutely-positioned close button so
        the message/description text doesn't flow underneath it. Only applied
        when the toast is actually dismissable (has the X). */
-    .toast-content[data-has-close="true"] .toast-body {
+    .ir-toast-content[data-has-close="true"] .ir-toast-body {
       @apply pr-7;
     }
 
-    .toast-header {
+    .ir-toast-header {
       @apply flex items-center;
     }
 
     /* Type Variants */
-    .toast-content[data-toast-type="success"] {
+    .ir-toast-content[data-toast-type="success"] {
       @apply border-green-400;
     }
-    .toast-content[data-toast-type="error"],
-    .toast-content[data-toast-type="danger"] {
+    .ir-toast-content[data-toast-type="error"],
+    .ir-toast-content[data-toast-type="danger"] {
       @apply border-destructive;
     }
-    .toast-content[data-toast-type="warning"] {
+    .ir-toast-content[data-toast-type="warning"] {
       @apply border-orange-400;
     }
-    .toast-content[data-toast-type="info"] {
+    .ir-toast-content[data-toast-type="info"] {
       @apply border-blue-400;
     }
-    .toast-content[data-toast-type="default"] {
+    .ir-toast-content[data-toast-type="default"] {
     }
 
-    .toast-icon svg {
+    .ir-toast-icon svg {
       @apply w-4 h-4 mr-1.5 -ml-1;
     }
 
-    .toast-icon[data-toast-type="success"] {
+    .ir-toast-icon[data-toast-type="success"] {
       svg {
         @apply stroke-green-400;
       }
     }
-    .toast-icon[data-toast-type="error"],
-    .toast-icon[data-toast-type="danger"] {
+    .ir-toast-icon[data-toast-type="error"],
+    .ir-toast-icon[data-toast-type="danger"] {
       svg {
         @apply stroke-red-500;
       }
     }
-    .toast-icon[data-toast-type="warning"] {
+    .ir-toast-icon[data-toast-type="warning"] {
       svg {
         @apply stroke-orange-400;
       }
     }
-    .toast-icon[data-toast-type="info"] {
+    .ir-toast-icon[data-toast-type="info"] {
       svg {
         @apply stroke-blue-400;
       }
     }
 
-    .toast-message {
+    .ir-toast-message {
       @apply text-[13px] font-medium leading-none tracking-tight;
     }
 
-    .toast-content .toast-description {
+    .ir-toast-content .ir-toast-description {
       @apply mt-1.5 text-xs leading-relaxed text-muted-foreground;
     }
 
-    .toast-close {
+    .ir-toast-close {
       @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground;
     }
 
-    .toast-close-centered {
+    .ir-toast-close-centered {
       @apply top-1/2 -translate-y-1/2;
     }
 
-    .toast-close-top {
+    .ir-toast-close-top {
       @apply top-0 mt-2.5;
     }
 
-    .toast-close-icon {
+    .ir-toast-close-icon {
       @apply w-3 h-3;
     }
 
-    .clear-all-btn {
+    .ir-clear-all-btn {
       @apply flex items-center space-x-1 px-2.5 py-1 rounded-full border bg-background/80 backdrop-blur-sm shadow-sm;
       @apply text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-all;
       @apply hover:bg-accent hover:text-accent-foreground hover:border-accent-foreground/20;
     }
 
-    .clear-all-btn svg {
+    .ir-clear-all-btn svg {
       @apply w-3 h-3;
     }
   }
@@ -2512,53 +2512,53 @@
   /* ================
        Menu component
        ================ */
-  .menu {
+  .ir-menu {
     @apply relative w-full z-99999;
   }
 
-  .menu-button {
+  .ir-menu-button {
     @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus:outline-none disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
   }
 
-  .menu-button-avatar {
+  .ir-menu-button-avatar {
     @apply object-cover w-8 h-8 rounded-full border border-border;
   }
 
   /* Initials fallback shown when the user menu has no avatar image. Keeps the
      trigger clickable in the mini sidebar / top bar where the label is hidden. */
-  .menu-button-avatar-fallback {
+  .ir-menu-button-avatar-fallback {
     @apply inline-flex items-center justify-center bg-muted text-muted-foreground text-xs font-semibold uppercase select-none;
   }
 
-  .menu-button-text {
+  .ir-menu-button-text {
     @apply flex flex-col flex-shrink-0 items-start ml-2 h-full leading-none;
   }
 
-  .menu-button-username {
+  .ir-menu-button-username {
     @apply text-foreground;
   }
 
-  .menu-button-handle {
+  .ir-menu-button-handle {
     @apply text-xs font-light text-muted-foreground;
   }
 
-  .menu-button-icon {
+  .ir-menu-button-icon {
     @apply ml-auto  pointer-events-none;
   }
 
-  .menu-popover {
+  .ir-menu-popover {
     @apply transition-none;
   }
 
-  .menu-panel {
+  .ir-menu-panel {
     @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
   }
 
-  .menu-group-title {
+  .ir-menu-group-title {
     @apply px-2 py-1.5 text-sm font-semibold text-foreground;
   }
 
-  .menu-separator {
+  .ir-menu-separator {
     @apply -mx-1 my-1 h-px bg-border;
   }
 
@@ -2570,44 +2570,44 @@
     @apply flex items-center gap-2 flex-1 min-w-0;
   }
 
-  .menu-item-icon {
+  .ir-menu-item-icon {
     @apply w-4 h-4 shrink-0;
   }
 
-  .menu-item-kbd {
+  .ir-menu-item-kbd {
     @apply text-xs tracking-widest text-muted-foreground opacity-60 shrink-0 ml-4;
   }
 
-  .menu-link {
+  .ir-menu-link {
     @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
   /* Submenu */
-  .menu-submenu {
+  .ir-menu-submenu {
     @apply relative w-full;
   }
 
-  .menu-submenu-trigger {
+  .ir-menu-submenu-trigger {
     @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
-  .menu-submenu-popover {
+  .ir-menu-submenu-popover {
     @apply absolute top-0 right-0 invisible mr-1 opacity-0 duration-200 ease-out translate-x-full;
   }
 
-  .menu-submenu:hover .menu-submenu-popover {
+  .ir-menu-submenu:hover .ir-menu-submenu-popover {
     @apply mr-0 visible opacity-100 translate-x-0;
   }
 
-  .menu-submenu-panel {
+  .ir-menu-submenu-panel {
     @apply z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md w-40 text-popover-foreground;
   }
 }
 
 /* Switch */
 @layer components {
-  .form input[type="checkbox"][role="switch"],
-  .input[type="checkbox"][role="switch"] {
+  .ir-form input[type="checkbox"][role="switch"],
+  .ir-input[type="checkbox"][role="switch"] {
     @apply appearance-none focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
     @apply bg-input dark:bg-input/80 checked:bg-primary dark:checked:bg-primary;
     @apply before:content-[''] before:pointer-events-none before:block before:size-4 before:rounded-full before:ring-0 before:transition-all;
@@ -2618,23 +2618,23 @@
 
 /* Tables */
 @layer components {
-  .table-container {
+  .ir-table-container {
     /* min-w-0 lets the container shrink inside a flex/grid parent (e.g. a
-       widget grid cell) so the inner .table-scroll-wrapper handles horizontal
+       widget grid cell) so the inner .ir-table-scroll-wrapper handles horizontal
        overflow — without it the whole table (incl. footer/pagination) overflows
        the cell and the pagination ends up off-screen. */
     @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card w-full min-w-0;
   }
 
-  .table-container-infinite {
+  .ir-table-container-infinite {
     @apply text-card-foreground flex flex-col  h-[calc(70vh-200px)] overflow-hidden;
   }
 
-  .table-content-wrapper {
+  .ir-table-content-wrapper {
     @apply flex flex-col flex-1 min-h-0;
   }
 
-  .table {
+  .ir-table {
     @apply w-full caption-bottom text-sm;
     thead {
       @apply [&_tr]:border-b bg-secondary;
@@ -2658,51 +2658,51 @@
       @apply text-muted-foreground mt-4 text-sm;
     }
   }
-  .table-empty-row {
+  .ir-table-empty-row {
     @apply hover:bg-transparent border-b-0;
   }
-  .table-empty-cell {
+  .ir-table-empty-cell {
     @apply p-0;
   }
-  .table-empty-message {
+  .ir-table-empty-message {
     @apply flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 w-full;
   }
-  .table-scroll-wrapper {
+  .ir-table-scroll-wrapper {
     @apply overflow-auto h-full w-full;
   }
 
   /* Allow table to grow beyond container on mobile */
-  .table-scroll-wrapper .table {
+  .ir-table-scroll-wrapper .ir-table {
     @apply min-w-max;
   }
 
   /* Remove table-fixed on mobile, allow natural width */
   @media (max-width: 640px) {
-    .table-scroll-wrapper .table {
+    .ir-table-scroll-wrapper .ir-table {
       @apply table-auto min-w-full;
     }
   }
 
   /* Pinned Filters */
-  .table-pinned-filters {
+  .ir-table-pinned-filters {
     @apply flex items-center gap-2 mb-1;
   }
 
   /* Table Title */
-  .table-title-header {
+  .ir-table-title-header {
     @apply px-4 py-3 border-b flex items-center justify-between gap-4; /* gap-4 handles spacing on small screens if text gets long */
   }
 
-  .table-title-text {
+  .ir-table-title-text {
     @apply font-semibold text-sm tracking-tight flex items-center gap-2; /* gap-2 separates icon and text */
   }
 
-  .table-title-description {
+  .ir-table-title-description {
     @apply text-sm text-muted-foreground text-right font-normal;
   }
 
   /* Table Topbar */
-  .table-topbar {
+  .ir-table-topbar {
     /* Stay on one row until the viewport is genuinely too narrow (below `sm`).
            At sm+ the filter area and actions sit side-by-side.  Going to flex-col
            on every intermediate width caused the filter popover button to wrap below
@@ -2710,7 +2710,7 @@
     @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-start;
   }
 
-  .table-topbar-filters {
+  .ir-table-topbar-filters {
     /* Allow filters to wrap onto a second line only when there are truly too many
            to fit, not on every slight width change.  min-width: 0 lets flex children
            shrink before wrapping. */
@@ -2721,146 +2721,146 @@
     }
 
     /* Selects inside the topbar should be auto-sized, not expand to fill the row */
-    .select {
+    .ir-select {
       @apply w-auto;
 
-      .select-trigger {
+      .ir-select-trigger {
         @apply w-auto min-w-[8rem] max-w-[14rem];
       }
     }
   }
 
-  .table-topbar-actions {
+  .ir-table-topbar-actions {
     @apply flex items-center gap-2 shrink-0;
   }
 
-  .table-header-actions-slot {
+  .ir-table-header-actions-slot {
     @apply flex items-center gap-2;
   }
 
   /* Active Filters */
-  .active-filters-container {
+  .ir-active-filters-container {
     @apply flex items-center gap-3 px-4 py-3 border-b bg-muted/30;
   }
 
-  .active-filters-label {
+  .ir-active-filters-label {
     @apply text-sm shrink-0;
   }
 
   /* The chip list takes the remaining width and scrolls horizontally when there
      are more active filters than fit, while the label and "Clear all" stay put. */
-  .active-filters-list {
+  .ir-active-filters-list {
     @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0;
     scrollbar-width: thin;
   }
 
-  .active-filters-clear {
+  .ir-active-filters-clear {
     @apply shrink-0;
   }
 
-  .active-filter-badge {
+  .ir-active-filter-badge {
     @apply cursor-pointer hover:bg-secondary/80 transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap;
   }
 
   /* Bulk Actions */
-  .table-bulk-actions {
+  .ir-table-bulk-actions {
     @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
   }
 
   /* Table Header */
-  .table-header {
+  .ir-table-header {
     @apply sticky top-0 z-10 bg-background;
   }
 
-  .table-header-cell-sortable {
+  .ir-table-header-cell-sortable {
     @apply cursor-pointer;
   }
 
-  .table-header-sort-icon {
+  .ir-table-header-sort-icon {
     @apply flex items-center justify-start gap-1;
   }
 
   /* Reorder + resize affordances on column headers */
   /* All column headers are positioned so their divider bar (an absolutely
      positioned child) anchors to the cell rather than the table. */
-  .table-header-cell {
+  .ir-table-header-cell {
     @apply relative;
   }
-  .table-header-cell-inner {
+  .ir-table-header-cell-inner {
     @apply flex items-center gap-1;
   }
-  .table-col-drag-handle {
+  .ir-table-col-drag-handle {
     @apply cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground opacity-0 transition-opacity;
   }
-  th:hover .table-col-drag-handle {
+  th:hover .ir-table-col-drag-handle {
     @apply opacity-100;
   }
   /* Divider bar between every pair of column headers. */
-  .table-col-divider {
+  .ir-table-col-divider {
     @apply absolute top-1/2 right-0 -translate-y-1/2 flex items-center justify-center h-3/5 w-2 select-none;
   }
-  .table-col-divider::after {
+  .ir-table-col-divider::after {
     content: "";
     @apply block h-full w-px rounded bg-border transition-all;
   }
   /* Resizeable columns make the divider interactive: a resize cursor and a
      highlighted bar on hover/drag. Non-resizeable dividers are purely visual. */
-  .table-col-resize-handle {
+  .ir-table-col-resize-handle {
     @apply cursor-col-resize;
     touch-action: none;
   }
-  .table-col-resize-handle:hover::after,
-  .table-col-resize-handle:active::after {
+  .ir-table-col-resize-handle:hover::after,
+  .ir-table-col-resize-handle:active::after {
     @apply w-0.5 bg-primary;
   }
 
-  .table-header-checkbox-cell {
+  .ir-table-header-checkbox-cell {
     @apply w-12 text-center;
   }
 
-  .table-header-checkbox-wrapper {
+  .ir-table-header-checkbox-wrapper {
     @apply flex items-center justify-center w-full;
   }
 
-  .table-footer {
+  .ir-table-footer {
     @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
   }
 
-  .table-footer-info {
+  .ir-table-footer-info {
     @apply text-sm text-muted-foreground justify-self-start whitespace-nowrap;
   }
 
-  .table-footer-center {
+  .ir-table-footer-center {
     @apply justify-self-center;
   }
 
-  .table-footer-right {
+  .ir-table-footer-right {
     @apply justify-self-end flex items-center justify-end;
   }
 }
 
 /* Table Row */
 @layer components {
-  .table-row {
+  .ir-table-row {
     @apply cursor-pointer;
   }
 
-  .table-row-checkbox-cell {
+  .ir-table-row-checkbox-cell {
     @apply w-12 p-0;
   }
 
-  .table-row-checkbox-wrapper {
+  .ir-table-row-checkbox-wrapper {
     @apply flex items-center justify-center w-full h-full;
   }
 
-  .table-row-actions-cell {
+  .ir-table-row-actions-cell {
     @apply text-right;
   }
 
-  .table-row-actions {
+  .ir-table-row-actions {
     @apply flex justify-end items-center gap-2 flex-nowrap;
 
-    .menu {
+    .ir-menu {
       width: auto;
     }
   }
@@ -2868,11 +2868,11 @@
 
 /* Filter Popover */
 @layer components {
-  .filter-popover {
+  .ir-filter-popover {
     @apply relative inline-flex;
   }
 
-  .filter-popover-trigger {
+  .ir-filter-popover-trigger {
     @apply relative flex items-center justify-center rounded-md border border-input bg-background
         hover:bg-accent hover:text-accent-foreground
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
@@ -2883,11 +2883,11 @@
         dark:bg-input/30 dark:border-input;
   }
 
-  .filter-popover-trigger[aria-expanded="true"] {
+  .ir-filter-popover-trigger[aria-expanded="true"] {
     @apply bg-accent text-accent-foreground;
   }
 
-  .filter-popover-badge {
+  .ir-filter-popover-badge {
     @apply absolute -top-1 -right-1
         flex items-center justify-center
         size-5
@@ -2898,50 +2898,50 @@
         border-2 border-background;
   }
 
-  .filter-popover-content {
+  .ir-filter-popover-content {
     @apply absolute z-50 min-w-[300px]
         opacity-100 scale-100 visible;
   }
 
-  .filter-popover-content[aria-hidden="true"] {
+  .ir-filter-popover-content[aria-hidden="true"] {
     @apply opacity-0 scale-95 invisible;
   }
 
-  .filter-popover-inner {
+  .ir-filter-popover-inner {
     @apply w-full rounded-md border border-border bg-popover
         text-popover-foreground
         shadow-md
         flex flex-col;
   }
 
-  .filter-popover-header {
+  .ir-filter-popover-header {
     @apply flex items-center justify-between
         px-4 py-3
         border-b border-border;
   }
 
-  .filter-popover-title {
+  .ir-filter-popover-title {
     @apply text-base font-semibold;
   }
 
-  .filter-popover-list {
+  .ir-filter-popover-list {
     @apply flex flex-col gap-4 p-4;
   }
 
-  .filter-popover-header button {
+  .ir-filter-popover-header button {
     @apply text-accent-foreground text-sm font-medium transition-opacity underline;
   }
 
-  .filter-popover-header button[data-disabled="true"] {
+  .ir-filter-popover-header button[data-disabled="true"] {
     @apply opacity-50 cursor-not-allowed pointer-events-none underline;
   }
 
   /* Column visibility popover - tighter width than filter popover */
-  .col-visibility-popover-content {
+  .ir-col-visibility-popover-content {
     @apply min-w-[180px];
   }
 
-  .col-visibility-list {
+  .ir-col-visibility-list {
     @apply flex flex-col p-1;
 
     [role="option"] {
@@ -2964,23 +2964,23 @@
 /* Tabs */
 @layer components {
   /* Card spacing inside tabs */
-  .tabs > .card {
+  .ir-tabs > .ir-card {
     @apply py-0;
   }
-  .tabs > .card > header,
-  .tabs > .card > section,
-  .tabs > .card > footer {
+  .ir-tabs > .ir-card > header,
+  .ir-tabs > .ir-card > section,
+  .ir-tabs > .ir-card > footer {
     @apply px-0;
   }
 
   /* A disabled tab container is dimmed and non-interactive (Disabled()). Use
      Hidden() to remove it from the form entirely instead. */
-  .tabs-disabled {
+  .ir-tabs-disabled {
     @apply opacity-50 pointer-events-none;
   }
 
   /* Tabs layout and styles */
-  .tabs {
+  .ir-tabs {
     @apply flex flex-col gap-1;
 
     &[data-orientation="vertical"] {
@@ -2996,16 +2996,16 @@
     }
 
     /* Tabs title */
-    .tabs-title {
+    .ir-tabs-title {
       @apply text-foreground;
     }
 
     /* Wrapper for title and nav */
-    .tabs-nav-wrapper {
+    .ir-tabs-nav-wrapper {
       @apply flex items-center gap-4;
 
       /* In aside mode: vertical layout with title above tabs */
-      .tabs[data-orientation="aside"] & {
+      .ir-tabs[data-orientation="aside"] & {
         @apply flex-col items-stretch gap-0 bg-card border border-r-0 rounded-l-lg;
         width: 240px;
         min-width: 240px;
@@ -3017,7 +3017,7 @@
       }
 
       /* Title in aside mode - fixed at top, not scrollable */
-      .tabs[data-orientation="aside"] & .tabs-title {
+      .ir-tabs[data-orientation="aside"] & .ir-tabs-title {
         @apply px-4 pt-4 pb-3 border-b border-border;
         flex-shrink: 0; /* Prevent title from shrinking */
         flex-grow: 0; /* Prevent title from growing */
@@ -3028,7 +3028,7 @@
       @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
       padding: 2px;
 
-      &:not(.tabs[data-orientation="aside"] &) {
+      &:not(.ir-tabs[data-orientation="aside"] &) {
         /* Wrap-capable segmented pill: w-fit keeps it tight for a handful of
            tabs, while max-w-full + flex-wrap let long tab strips (e.g. a page
            with many sub-pages) wrap onto multiple rows instead of overflowing.
@@ -3036,15 +3036,15 @@
         @apply inline-flex flex-wrap w-fit max-w-full min-h-8 items-center justify-center gap-y-1;
       }
 
-      .tabs[data-full="true"] & {
+      .ir-tabs[data-full="true"] & {
         @apply w-full;
       }
 
-      .tabs[data-variant="underline"] & {
+      .ir-tabs[data-variant="underline"] & {
         @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
       }
 
-      .tabs[data-orientation="aside"] & {
+      .ir-tabs[data-orientation="aside"] & {
         @apply flex-col w-full bg-transparent border-0 rounded-none p-3 gap-1;
 
         @apply flex w-full h-full;
@@ -3078,15 +3078,15 @@
                 disabled:pointer-events-none disabled:opacity-50
                 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 
-        .tabs[data-size="sm"] & {
+        .ir-tabs[data-size="sm"] & {
           @apply h-7 px-2 py-1 text-xs;
         }
-        .tabs[data-size="lg"] & {
+        .ir-tabs[data-size="lg"] & {
           @apply h-7 px-4 py-2 text-base;
         }
 
         /* Aside orientation tab styles */
-        .tabs[data-orientation="aside"] & {
+        .ir-tabs[data-orientation="aside"] & {
           @apply w-full justify-start text-left flex-shrink-0;
         }
 
@@ -3095,7 +3095,7 @@
         }
 
         /* Aside selected state */
-        .tabs[data-orientation="aside"] &[aria-selected="true"] {
+        .ir-tabs[data-orientation="aside"] &[aria-selected="true"] {
           @apply bg-primary text-primary-foreground;
           box-shadow: none;
         }
@@ -3105,22 +3105,22 @@
         }
 
         /* Underline variant */
-        .tabs[data-variant="underline"] & {
+        .ir-tabs[data-variant="underline"] & {
           @apply rounded-none border-0 bg-transparent px-2 py-2;
           box-shadow: inset 0 -2px transparent;
         }
-        .tabs[data-variant="underline"] &[aria-selected="true"] {
+        .ir-tabs[data-variant="underline"] &[aria-selected="true"] {
           box-shadow: inset 0 -2px var(--color-ring);
           @apply text-foreground;
         }
-        .tabs[data-variant="underline"] &:not([aria-selected="true"]):hover {
+        .ir-tabs[data-variant="underline"] &:not([aria-selected="true"]):hover {
           box-shadow: inset 0 -2px
             color-mix(in oklab, var(--color-ring) 40%, transparent);
         }
       }
     }
 
-    .tabs-divider {
+    .ir-tabs-divider {
       @apply border-b border-border/70;
     }
 
@@ -3128,15 +3128,15 @@
       @apply flex-1 outline-none;
     }
 
-    /* Lay tab content out as a grid with the same gap as the main form (.form
+    /* Lay tab content out as a grid with the same gap as the main form (.ir-form
        uses grid gap-4) so spacing between fields inside a tab matches the rest
        of the form rather than collapsing to each field-wrapper's own margins. */
-    .tabs-content {
+    .ir-tabs-content {
       @apply grid gap-4 p-4;
     }
 
     /* Content area in aside mode - attached to tabs */
-    &[data-orientation="aside"] > .card {
+    &[data-orientation="aside"] > .ir-card {
       @apply flex-1 rounded-l-none;
       min-height: 0;
       align-self: stretch;
@@ -3148,85 +3148,85 @@
 
 /* Panel Page */
 @layer components {
-  .panel-page {
+  .ir-panel-page {
     @apply scroll-mt-14 mx-auto;
   }
 
-  .panel-page-header {
+  .ir-panel-page-header {
     @apply flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
   }
 
-  .panel-page-header-content {
+  .ir-panel-page-header-content {
     @apply flex flex-col;
   }
 
-  .panel-page-title {
+  .ir-panel-page-title {
     @apply text-2xl font-bold tracking-tight sm:text-lg md:text-xl;
   }
 
-  .panel-page-description {
+  .ir-panel-page-description {
     @apply text-sm text-muted-foreground;
   }
 
-  .panel-page-actions {
+  .ir-panel-page-actions {
     @apply flex flex-wrap gap-2;
   }
 
-  .panel-page-section {
+  .ir-panel-page-section {
     @apply mt-0.5;
   }
 
-  .panel-page-widgets {
+  .ir-panel-page-widgets {
     @apply flex flex-col gap-4;
   }
 
-  .panel-page-content {
+  .ir-panel-page-content {
     @apply mt-4;
   }
 
-  /* Outer spacing only. The tab strip itself reuses the shared .tabs /
+  /* Outer spacing only. The tab strip itself reuses the shared .ir-tabs /
      [role="tablist"] / [role="tab"] block (the same grey segmented pill used by
      filters and FormTabs) so every tab surface looks identical. */
-  .panel-page-tabs {
+  .ir-panel-page-tabs {
     @apply mt-4 mb-4;
   }
 }
 
 /* Textarea */
 @layer components {
-  .form textarea,
-  .textarea {
+  .ir-form textarea,
+  .ir-textarea {
     @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
   }
 
   /* Autosize only textareas without an explicit row count. Rows(n) should cap
      the initial height and let overflowing content scroll inside the textarea. */
-  .form textarea:not([rows]),
-  .textarea:not([rows]) {
+  .ir-form textarea:not([rows]),
+  .ir-textarea:not([rows]) {
     @apply field-sizing-content;
   }
 
-  .form textarea[rows],
-  .textarea[rows] {
+  .ir-form textarea[rows],
+  .ir-textarea[rows] {
     field-sizing: fixed;
     max-height: none;
     overflow-y: auto;
   }
 
-  .form textarea[data-resizable="false"],
-  .textarea[data-resizable="false"] {
+  .ir-form textarea[data-resizable="false"],
+  .ir-textarea[data-resizable="false"] {
     resize: none;
   }
 }
 
-.file-drop.dragover {
+.ir-file-drop.dragover {
   border-color: var(--ring);
   background-color: var(--muted);
 }
 
 /* Toasts */
 @layer components {
-  .toaster {
+  .ir-toaster {
     @apply fixed bottom-0 p-4 pointer-events-none z-50 w-full sm:max-w-90 flex flex-col-reverse;
 
     &:not([data-align]),
@@ -3239,10 +3239,10 @@
     &[data-align="center"] {
       @apply left-1/2 -translate-x-1/2;
     }
-    .toast {
+    .ir-toast {
       @apply pointer-events-auto w-full mt-4 animate-[toast-up_0.3s_ease-in-out] grid  grid-rows-[1fr] transition-[grid-template-rows,opacity,margin] duration-300 ease-in-out;
 
-      .toast-content {
+      .ir-toast-content {
         @apply text-popover-foreground text-[13px] bg-popover border shadow-lg rounded-lg overflow-hidden flex gap-2.5 p-3 items-center;
 
         svg {
@@ -3268,7 +3268,7 @@
       &[aria-hidden="true"] {
         @apply grid-rows-[0fr] opacity-0 m-0 border-0 p-0 overflow-hidden;
 
-        .toast-content {
+        .ir-toast-content {
           @apply border-0;
         }
       }
@@ -3341,11 +3341,11 @@
 
 /* Stat Widget */
 @layer components {
-  .stat-widgets {
+  .ir-stat-widgets {
     @apply flex flex-col gap-4 sm:flex-row;
   }
 
-  .stat-widget {
+  .ir-stat-widget {
     @apply flex-1 rounded-lg border shadow-lg p-4 flex flex-col justify-between text-card-foreground;
 
     background: linear-gradient(
@@ -3355,23 +3355,23 @@
     );
   }
 
-  .stat-widget-header {
+  .ir-stat-widget-header {
     @apply flex items-center justify-between;
   }
 
-  .stat-widget-title {
+  .ir-stat-widget-title {
     @apply text-sm font-medium text-muted-foreground;
   }
 
-  .stat-widget-description {
+  .ir-stat-widget-description {
     @apply text-2xl font-bold;
   }
 
-  .stat-widget-icon {
+  .ir-stat-widget-icon {
     @apply text-[var(--chart-1)];
   }
 
-  .stat-widget-name {
+  .ir-stat-widget-name {
     @apply text-xs mt-2 text-muted-foreground;
   }
 }
@@ -3420,7 +3420,7 @@
     @apply border-none;
   }
 
-  .fieldset-legend {
+  .ir-fieldset-legend {
     @apply px-2 text-xs font-semibold text-muted-foreground tracking-wide;
   }
 }

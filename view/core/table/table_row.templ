@@ -110,8 +110,8 @@ templ (row *TableRow[T]) TableRowContent() {
     }}
 
     if row.IsSelectable {
-       <td @click.stop class="table-row-checkbox-cell">
-          <div class="table-row-checkbox-wrapper"
+       <td @click.stop class="ir-table-row-checkbox-cell">
+          <div class="ir-table-row-checkbox-wrapper"
                x-data="global_table_row_check"
                data-row-id={ rowId }
           >
@@ -131,8 +131,8 @@ templ (row *TableRow[T]) TableRowContent() {
     }
 
     if len(row.Actions) > 0 {
-       <td @click.stop class="table-row-actions-cell">
-          <div class="table-row-actions">
+       <td @click.stop class="ir-table-row-actions-cell">
+          <div class="ir-table-row-actions">
              for _, action := range row.Actions {
                     @action.Component()
                 }

@@ -18,13 +18,13 @@ templ (tc *TabContainer) Component() {
             defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
     }}
 
-        <div class={ "tabs", templ.KV("tabs-disabled", tc.IsDisabled()) }
+        <div class={ "ir-tabs", templ.KV("ir-tabs-disabled", tc.IsDisabled()) }
              data-orientation={ tc.GetOrientation() }
              x-data="global_tab_container"
              data-default-tab={ string(defaultTabJSON) }
              {tc.AttributesMap...}>
 
-            <div class="tabs-nav-wrapper">
+            <div class="ir-tabs-nav-wrapper">
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
                     for _, tab := range tc.Fields {
                         {{
@@ -47,11 +47,11 @@ templ (tc *TabContainer) Component() {
                                 @tab.PrefixIconObj.Component()
                             }
                             if tab.PrefixTextStr != "" {
-                                <span class="badge">{tab.PrefixTextStr}</span>
+                                <span class="ir-badge">{tab.PrefixTextStr}</span>
                             }
                             <span>{ tab.LabelStr }</span>
                             if tab.PostfixTextStr != "" {
-                                <span class="badge">{tab.PostfixTextStr}</span>
+                                <span class="ir-badge">{tab.PostfixTextStr}</span>
                             }
                             if tab.PostfixIconObj != nil {
                                 @tab.PostfixIconObj.Component()
@@ -61,7 +61,7 @@ templ (tc *TabContainer) Component() {
                 </nav>
             </div>
 
-            <div class="card">
+            <div class="ir-card">
                 for _, tab := range tc.Fields {
                     {{
                         x, _ := json.Marshal(tab.GetId())
@@ -69,7 +69,7 @@ templ (tc *TabContainer) Component() {
                     }}
 
                     if tab.IsDisabled() == false {
-                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" role="tabpanel" class="tabs-content">
+                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" role="tabpanel" class="ir-tabs-content">
                            @tab.Component()
                        </div>
                     }

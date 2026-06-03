@@ -61,7 +61,7 @@ type TableDefinition[T core.Model] struct {
 	ReorderableBool     tools.Resolvable[*ctxDriver.Column, bool]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
 	// per row with the row's model in context. A "class" key fully overrides the
-	// default row class (include "table-row" yourself to keep it); everything
+	// default row class (include "ir-table-row" yourself to keep it); everything
 	// else (style, data-*, ...) is merged over the row-click attributes. Use it
 	// to style a whole row from its model (e.g. highlight a row).
 	RowAttributesObj tools.Resolvable[*ctxTable.TableRowAction[T], templ.Attributes]
@@ -297,7 +297,7 @@ func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]
 }
 
 // RowAttributes sets a fixed set of HTML attributes applied to every row's
-// <tr>. A "class" entry fully replaces the default "table-row" class (include
+// <tr>. A "class" entry fully replaces the default "ir-table-row" class (include
 // it yourself to keep the base styling); other attributes (style, data-*, etc.)
 // are applied as-is. For model-dependent styling use RowAttributesFn.
 func (rt *TableDefinition[T]) RowAttributes(attrs templ.Attributes) *TableDefinition[T] {

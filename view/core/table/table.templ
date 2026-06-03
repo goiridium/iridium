@@ -67,7 +67,7 @@ templ (c *Table[T]) Component() {
 		<div
 			x-on:mouseenter="stopPolling()"
 			x-on:mouseleave="startPolling()"
-			class="table-container"
+			class="ir-table-container"
 		>
 			@c.TitleHeader()
 			@c.TopBar()
@@ -78,15 +78,15 @@ templ (c *Table[T]) Component() {
 
 templ (c *Table[T]) TitleHeader() {
 	if c.Title != "" {
-		<div class="table-title-header">
-			<h3 class="table-title-text">
+		<div class="ir-table-title-header">
+			<h3 class="ir-table-title-text">
 				if c.TitleIcon != nil {
 					@c.TitleIcon.Component()
 				}
 				{ c.Title }
 			</h3>
 			if c.TitleDescription != "" {
-				<div class="table-title-description">
+				<div class="ir-table-title-description">
 					{ c.TitleDescription }
 				</div>
 			}
@@ -106,7 +106,7 @@ templ (c *Table[T]) PinnedFilters() {
 		}
 	}}
 	if len(aboveTableFilters) != 0 {
-		<div class="table-pinned-filters">
+		<div class="ir-table-pinned-filters">
 			for _, filter := range aboveTableFilters {
 				if !filter.IsHidden() {
 					@filter.Component()
@@ -119,8 +119,8 @@ templ (c *Table[T]) PinnedFilters() {
 templ (c *Table[T]) TopBar() {
 	<div>
 		<!-- FiltersMap and Search Row -->
-		<div class="table-topbar">
-			<div class="table-topbar-filters">
+		<div class="ir-table-topbar">
+			<div class="ir-table-topbar-filters">
 				@c.FilterPopover()
 				@c.ColumnVisibilityPopover()
 				for _, filter := range c.Filters {
@@ -131,8 +131,8 @@ templ (c *Table[T]) TopBar() {
 					}
 				}
 			</div>
-			<div class="table-topbar-actions">
-				<div class="table-header-actions-slot">
+			<div class="ir-table-topbar-actions">
+				<div class="ir-table-header-actions-slot">
 					for _, a := range c.HeaderActions {
 						@a.Component()
 					}
@@ -169,7 +169,7 @@ templ (c *Table[T]) TopBar() {
 templ (c *Table[T]) BulkActionSection() {
 	if c.HasBulkActions() {
 		<div x-show="selectedRows.length > 0" x-collapse>
-			<div class="table-bulk-actions">
+			<div class="ir-table-bulk-actions">
 				for _, action := range c.BulkActions {
 					@action.Component()
 				}
@@ -183,13 +183,13 @@ templ (c *Table[T]) ActiveFilters() {
 		x-collapse
 		x-show="hasActiveFilters()"
 	>
-		<div class="active-filters-container">
-			<span class="active-filters-label">Active Filters:</span>
-			<div class="active-filters-list">
+		<div class="ir-active-filters-container">
+			<span class="ir-active-filters-label">Active Filters:</span>
+			<div class="ir-active-filters-list">
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
 						@click="clearFilterFromEvent"
-						class="badge badge-secondary active-filter-badge"
+						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-filter-key="entry.key"
 						:data-required="entry.required"
 					>
@@ -202,7 +202,7 @@ templ (c *Table[T]) ActiveFilters() {
 				<template x-if="search">
 					<button
 						@click="clearSearch"
-						class="badge badge-secondary active-filter-badge"
+						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 					>
 						<span>Search: <span x-text="search"></span></span>
 						@icons.X.Component()
@@ -211,7 +211,7 @@ templ (c *Table[T]) ActiveFilters() {
 				<template x-for="entry in activeSortEntries()" :key="entry.col">
 					<button
 						@click="removeSortFromEvent"
-						class="badge badge-secondary active-filter-badge"
+						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-sort-col="entry.col"
 					>
 						<span>Sorted by <span x-text="entry.label"></span> (<span x-text="entry.dirLabel"></span>)</span>
@@ -221,7 +221,7 @@ templ (c *Table[T]) ActiveFilters() {
 			</div>
 			<button
 				@click="clearAllFilters"
-				class="btn-sm-link active-filters-clear"
+				class="ir-btn-sm-link ir-active-filters-clear"
 			>
 				Clear all
 			</button>
@@ -240,9 +240,9 @@ templ (c *Table[T]) TableContent() {
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
 		}
-		<div class="table-content-wrapper">
-			<div class="table-scroll-wrapper">
-				<table class="table w-full">
+		<div class="ir-table-content-wrapper">
+			<div class="ir-table-scroll-wrapper">
+				<table class="ir-table w-full">
 					@c.TableHeader()
 					// Render BOTH the skeleton and the real body
 					if c.IsInfinitelyScrolling {
@@ -285,7 +285,7 @@ templ (c *Table[T]) TableBody() {
 }
 
 templ (c *Table[T]) TableHeader() {
-	<thead class="table-header">
+	<thead class="ir-table-header">
 		<tr
 			if c.Reorderable {
 				x-sort="handleColumnSort"
@@ -293,8 +293,8 @@ templ (c *Table[T]) TableHeader() {
 			}
 		>
 			if c.HasBulkActions() {
-				<th @click.stop class="table-header-checkbox-cell">
-					<div class="table-header-checkbox-wrapper">
+				<th @click.stop class="ir-table-header-checkbox-cell">
+					<div class="ir-table-header-checkbox-wrapper">
 						@components.NewSwitchConcrete("id").
 							Label("").
 							CheckBox().
@@ -309,14 +309,14 @@ templ (c *Table[T]) TableHeader() {
 			for _, column := range c.Columns {
 				if c.IsColumnVisible(column.GetKey()) {
 				<th
-					class={ "table-header-cell", templ.KV("table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
+					class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
 					data-col-key={ column.GetKey() }
 					x-sort:item
 				>
-					<div class="table-header-cell-inner">
+					<div class="ir-table-header-cell-inner">
 						if column.IsSortable() {
 							<div
-								class="table-header-sort-icon"
+								class="ir-table-header-sort-icon"
 								x-data="global_table_sort"
 								data-sort-col={ column.GetLabel() }
 								@click="toggle"
@@ -338,13 +338,13 @@ templ (c *Table[T]) TableHeader() {
 							<span>{ column.GetLabel() }</span>
 						}
 						if c.Reorderable {
-							<span data-col-drag-handle class="table-col-drag-handle" aria-label="Reorder column">
+							<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label="Reorder column">
 								@icons.GripVertical.Size("sm").Component()
 							</span>
 						}
 					</div>
 					<span
-						class={ "table-col-divider", templ.KV("table-col-resize-handle", column.IsResizeable()) }
+						class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
 						if column.IsResizeable() {
 							data-col-key={ column.GetKey() }
 							@mousedown="startColumnResize"
@@ -363,17 +363,17 @@ templ (c *Table[T]) TableHeader() {
 
 templ (c *Table[T]) FilterPopover() {
 	if c.HasOneModalFilter() {
-		<div x-data="global_filter_popover" class="filter-popover">
+		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
 				@click="popoverOpen = !popoverOpen"
-				class="filter-popover-trigger"
+				class="ir-filter-popover-trigger"
 			>
 				@icons.Funnel.Component()
 				<span
 					x-show="activeFilterCount() > 0"
 					x-text="activeFilterCount()"
-					class="filter-popover-badge"
+					class="ir-filter-popover-badge"
 					x-cloak
 				></span>
 			</button>
@@ -386,14 +386,14 @@ templ (c *Table[T]) FilterPopover() {
 				@modalfilter-close.window="isModalFilterOpen = false"
 				@keydown.escape.window="popoverOpen = false"
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
-				class="filter-popover-content"
+				class="ir-filter-popover-content"
 				x-cloak
 				x-transition:enter.duration.300ms
 				x-transition:leave.duration.200ms
 			>
-				<div class="filter-popover-inner">
-					<div class="filter-popover-header">
-						<h3 class="filter-popover-title">Filters</h3>
+				<div class="ir-filter-popover-inner">
+					<div class="ir-filter-popover-header">
+						<h3 class="ir-filter-popover-title">Filters</h3>
 						<button
 							:data-disabled="noActiveFilters"
 							@click="resetFilters"
@@ -401,7 +401,7 @@ templ (c *Table[T]) FilterPopover() {
 							Reset
 						</button>
 					</div>
-					<div class="filter-popover-list">
+					<div class="ir-filter-popover-list">
 						for _, filter := range c.Filters {
 							if filter.IsInFilterModal() {
 								@filter.Component()
@@ -416,11 +416,11 @@ templ (c *Table[T]) FilterPopover() {
 
 templ (c *Table[T]) ColumnVisibilityPopover() {
 	if c.HasToggleableColumns() {
-		<div x-data="global_filter_popover" class="filter-popover">
+		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
 				@click="popoverOpen = !popoverOpen"
-				class="filter-popover-trigger"
+				class="ir-filter-popover-trigger"
 				aria-label="Toggle columns"
 			>
 				@icons.Columns3.Component()
@@ -432,16 +432,16 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				@click.away="handleClickAway"
 				@keydown.escape.window="popoverOpen = false"
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
-				class="filter-popover-content col-visibility-popover-content"
+				class="ir-filter-popover-content ir-col-visibility-popover-content"
 				x-cloak
 				x-transition:enter.duration.300ms
 				x-transition:leave.duration.200ms
 			>
-				<div class="filter-popover-inner">
-					<div class="filter-popover-header">
-						<h3 class="filter-popover-title">Columns</h3>
+				<div class="ir-filter-popover-inner">
+					<div class="ir-filter-popover-header">
+						<h3 class="ir-filter-popover-title">Columns</h3>
 					</div>
-					<div class="col-visibility-list" role="listbox" aria-multiselectable="true">
+					<div class="ir-col-visibility-list" role="listbox" aria-multiselectable="true">
 						for _, col := range c.Columns {
 							if col.IsToggleable() {
 								<div
@@ -481,8 +481,8 @@ templ (c *Table[T]) TableSkeleton() {
 			<tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
 				// Checkbox Column Skeleton
 				if c.HasBulkActions() {
-					<td class="table-row-checkbox-cell">
-						<div class="table-row-checkbox-wrapper">
+					<td class="ir-table-row-checkbox-cell">
+						<div class="ir-table-row-checkbox-wrapper">
 							<div class="h-4 w-4 rounded bg-muted"></div>
 						</div>
 					</td>
@@ -501,7 +501,7 @@ templ (c *Table[T]) TableSkeleton() {
 				}
 				// Actions Column Skeleton
 				if c.HasRowActions() {
-					<td class="table-row-actions-cell">
+					<td class="ir-table-row-actions-cell">
 						<div class="flex justify-end gap-2">
 							<div class="h-8 w-8 rounded bg-muted"></div>
 						</div>
@@ -519,9 +519,9 @@ templ (c *Table[T]) TableRows() {
 			@tableRow.Component()
 		}
 	} else {
-		<tr class="table-empty-row">
-			<td colspan={ strconv.Itoa(c.ColSpan()) } class="table-empty-cell">
-				<div class="table-empty-message">{ c.EmptyMessage }</div>
+		<tr class="ir-table-empty-row">
+			<td colspan={ strconv.Itoa(c.ColSpan()) } class="ir-table-empty-cell">
+				<div class="ir-table-empty-message">{ c.EmptyMessage }</div>
 			</td>
 		</tr>
 	}
@@ -541,7 +541,7 @@ templ (c *Table[T]) BelowContent() {
 
 func (c *Table[T]) getTableStyles() string {
 	if c.IsInfinitelyScrolling {
-		return "table-container-infinite"
+		return "ir-table-container-infinite"
 	}
 	return ""
 }

@@ -14,7 +14,7 @@ func NewTabButtons(u *blocks.TabButtonsConcrete) *TabButtons {
 }
 
 templ (tb *TabButtons) Component() {
-	<div class="tabs" x-data="{value : ''}" { tb.AttributesMap... }>
+	<div class="ir-tabs" x-data="{value : ''}" { tb.AttributesMap... }>
 		<nav role="tablist" aria-orientation="horizontal" class="w-full">
 			for _, option := range tb.OptionsMap.Items() {
                 {{

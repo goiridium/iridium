@@ -16,7 +16,7 @@ func NewFieldset(u *layout.FieldSetConcrete) *Fieldset {
 templ (f *Fieldset) Component() {
     <fieldset data-fieldset data-borderless?={ f.IsBorderless() }>
         if f.GetLabel() != "" {
-            <legend class="fieldset-legend">{ f.GetLabel() }</legend>
+            <legend class="ir-fieldset-legend">{ f.GetLabel() }</legend>
         }
         <div
             data-grid

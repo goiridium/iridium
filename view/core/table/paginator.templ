@@ -19,35 +19,35 @@ func NewPaginator(u *table.PaginationConcrete) *Paginator {
 
 templ (p *Paginator) Component() {
 	if p.TotalPages > 1 && p.PaginationStyle != config.PaginationStyleNone {
-		<nav role="navigation" aria-label="pagination" class="paginator-nav">
-			<ul class="paginator-list">
+		<nav role="navigation" aria-label="pagination" class="ir-paginator-nav">
+			<ul class="ir-paginator-list">
 				// Previous button
 				<li>
 					if p.HasPrevious {
-						<button @click={ "setPage(page - 1)" } class="paginator-btn paginator-btn-prev">
+						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev">
 						    @icons.ChevronLeft.Component()
-							//<span class="paginator-btn-text">Previous</span>
+							//<span class="ir-paginator-btn-text">Previous</span>
 						</button>
 					} else {
-						<button class="paginator-btn paginator-btn-prev paginator-btn-disabled" disabled>
+						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled>
 						    @icons.ChevronLeft.Component()
-							//<span class="paginator-btn-text">Previous</span>
+							//<span class="ir-paginator-btn-text">Previous</span>
 						</button>
 					}
 				</li>
                 if p.PaginationStyle == config.PaginationStyleFull {
                     // Page numbers
                     for _, pageLink := range p.PageNumbers {
-                        <li class="paginator-page-item">
+                        <li class="ir-paginator-page-item">
                             if pageLink.Page == -1 {
                                 // Ellipsis
-                                <div class="paginator-ellipsis">
+                                <div class="ir-paginator-ellipsis">
                                     @icons.Ellipsis.Component()
                                 </div>
                             } else if pageLink.IsCurrent {
-                                <span class="paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
+                                <span class="ir-paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
                             } else {
-                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
+                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="ir-paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
                             }
                         </li>
                     }
@@ -55,13 +55,13 @@ templ (p *Paginator) Component() {
 				// Next button
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(page + 1)" } class="paginator-btn paginator-btn-next">
-							//<span class="paginator-btn-text">Next</span>
+						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next">
+							//<span class="ir-paginator-btn-text">Next</span>
 						    @icons.ChevronRight.Component()
 						</button>
 					} else {
-						<button class="paginator-btn paginator-btn-next paginator-btn-disabled" disabled>
-							//<span class="paginator-btn-text">Next</span>
+						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled>
+							//<span class="ir-paginator-btn-text">Next</span>
 						    @icons.ChevronRight.Component()
 						</button>
 					}

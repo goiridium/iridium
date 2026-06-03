@@ -11,7 +11,7 @@ templ NotificationCentre() {
         @notify.window="handleNotify"
         @mouseenter="setHovered"
         @mouseleave="clearHovered"
-       class="toast-container"
+       class="ir-toast-container"
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
        x-cloak
@@ -23,10 +23,10 @@ templ NotificationCentre() {
              x-data="global_toast_item"
              @mouseover="setToastHovered"
              @mouseout="clearToastHovered"
-             class="toast-item"
+             class="ir-toast-item"
           >
              <span
-                class="toast-content"
+                class="ir-toast-content"
                 :data-toast-type="toast.type"
                 :data-toast-padding="paddingAttr"
                 :data-has-description="hasDescription"
@@ -34,9 +34,9 @@ templ NotificationCentre() {
                 @click.shift="shiftDismiss"
              >
                 <template x-if="!toast.html">
-                   <div class="toast-body">
-                      <div class="toast-header">
-                        <div class="toast-icon" :data-toast-type="toast.type">
+                   <div class="ir-toast-body">
+                      <div class="ir-toast-header">
+                        <div class="ir-toast-icon" :data-toast-type="toast.type">
                             <template x-if="toast.type=='success'">
                                 <div>@icons.CircleCheck.Component()</div>
                             </template>
@@ -51,12 +51,12 @@ templ NotificationCentre() {
                             </template>
                         </div>
 
-                        <p class="toast-message" x-text="toast.message"></p>
+                        <p class="ir-toast-message" x-text="toast.message"></p>
                       </div>
                       <p
                          x-show="toast.description"
                          :class="descriptionClass"
-                         class="toast-description"
+                         class="ir-toast-description"
                          x-text="toast.description"
                       ></p>
                    </div>
@@ -67,10 +67,10 @@ templ NotificationCentre() {
                 <template x-if="!!toast.dismissable">
                     <span
                        @click="dismiss"
-                       class="toast-close"
+                       class="ir-toast-close"
                        :class="closeButtonClass"
                     >
-                       <svg class="toast-close-icon" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                       <svg class="ir-toast-close-icon" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
                     </span>
                 </template>
              </span>

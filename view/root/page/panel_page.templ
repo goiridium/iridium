@@ -15,9 +15,9 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) Component() {
-	<div class={ fmt.Sprintf("panel-page %s", p.ContentSizeEnum.String()) }>
+	<div class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }>
 		if len(p.PageTabsArr) > 0 {
-			<div class="tabs panel-page-tabs">
+			<div class="ir-tabs ir-panel-page-tabs">
 				<nav role="tablist" aria-orientation="horizontal">
 					for _, tab := range p.PageTabsArr {
 						<a
@@ -39,22 +39,22 @@ templ (p *PanelPage) Component() {
 				</nav>
 			</div>
 		}
-		<header class="panel-page-header">
-			<div class="panel-page-header-content">
-				<h1 class="panel-page-title">
+		<header class="ir-panel-page-header">
+			<div class="ir-panel-page-header-content">
+				<h1 class="ir-panel-page-title">
 					{ p.TitleStr }
 				</h1>
-				<p class="panel-page-description">
+				<p class="ir-panel-page-description">
 					{ p.DescriptionStr }
 				</p>
 			</div>
-			<div class="panel-page-actions">
+			<div class="ir-panel-page-actions">
 				for _, action := range p.HeaderActionsArr {
 					@action.Component()
 				}
 			</div>
 		</header>
-		<section class="panel-page-section">
+		<section class="ir-panel-page-section">
 			<div class={ widgetsContainerClass(p.HeaderColumnsMap) }>
 				for _, w := range p.HeaderWidgetsArr {
 					if len(p.HeaderColumnsMap) > 0 {
@@ -66,7 +66,7 @@ templ (p *PanelPage) Component() {
 					}
 				}
 			</div>
-			<div class="panel-page-content">
+			<div class="ir-panel-page-content">
 				@p.PanelPageInstance.ContentObj
 			</div>
 			<div class={ widgetsContainerClass(p.FooterColumnsMap) }>
@@ -98,7 +98,7 @@ func ariaSelected(active bool) string {
 // it switches to a responsive grid so widgets sit beside each other.
 func widgetsContainerClass(cols map[string]int) string {
 	if len(cols) == 0 {
-		return "panel-page-widgets"
+		return "ir-panel-page-widgets"
 	}
-	return "panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
+	return "ir-panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
 }

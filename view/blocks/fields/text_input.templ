@@ -30,7 +30,7 @@ templ inputField(i *Input) {
 	<div class="relative" x-data="{ show: false }">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
-            <div class="input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().AttributesMap) != 0}>
+            <div class="ir-input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().AttributesMap) != 0}>
 				@i.GetPrefixIcon().Component()
 			</div>
 		}
@@ -65,7 +65,7 @@ templ inputField(i *Input) {
             }
 			data-icon-left?={i.GetPrefixIcon() != nil}
             data-icon-right?={i.GetPostfixIcon() != nil}
-            class="input"
+            class="ir-input"
 			disabled?={ i.IsDisabled() }
 			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
 			if i.IsRequired() {
@@ -77,7 +77,7 @@ templ inputField(i *Input) {
 		if i.GetType() == "password" {
             <button
                 type="button"
-                class="input-password-visibility"
+                class="ir-input-password-visibility"
                 x-on:click="show = !show"
             >
                 <template x-if="show">
@@ -88,7 +88,7 @@ templ inputField(i *Input) {
                 </template>
             </button>
         } else if i.GetPostfixIcon() != nil {
-            <div class="input-icon"
+            <div class="ir-input-icon"
                 data-icon-right
                 data-clickable?={len(i.GetPostfixIcon().AttributesMap) != 0}>
                 @i.GetPostfixIcon().Component()
