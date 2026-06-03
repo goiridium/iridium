@@ -19,7 +19,7 @@ type ColumConcrete[T core.Model] struct {
 	HiddenByDefaultBool bool
 	ResizeableBool      bool
 	WidthStr            string
-	AttributesMap       templ.Attributes
+	ColumnAttributesMap templ.Attributes
 
 	// Driver-specific query functions
 	SortQueryFn                any
@@ -103,7 +103,7 @@ func (bc *ColumConcrete[T]) GetWidth() string {
 }
 
 func (bc *ColumConcrete[T]) GetAttributes() templ.Attributes {
-	return bc.AttributesMap
+	return bc.ColumnAttributesMap
 }
 
 func (bc *ColumConcrete[T]) IsSearchable() bool {
