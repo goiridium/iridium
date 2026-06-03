@@ -19,12 +19,12 @@ func NewModalForm(c *form.FormConcrete) *ModalForm {
 
 templ (m *ModalForm) Component() {
     if m.ModalHeaderObj != nil {
-        <header class="modal-header" data-form-modal-header>
+        <header class="ir-modal-header" data-form-modal-header>
             if m.ModalHeaderObj.Title != "" {
-                <h2 class="modal-title">{ m.ModalHeaderObj.Title }</h2>
+                <h2 class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
             }
             if m.ModalHeaderObj.Description != "" {
-                <p class="modal-description">{ m.ModalHeaderObj.Description }</p>
+                <p class="ir-modal-description">{ m.ModalHeaderObj.Description }</p>
             }
         </header>
     }

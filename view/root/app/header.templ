@@ -5,17 +5,17 @@ import "github.com/iridiumgo/iridium/bootstrap/views"
 import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 
 templ SideBarHeader() {
-	<header class="nav-header">
-		<div class="nav-header-actions">
-			<div class="nav-header-left">
+	<header class="ir-nav-header">
+		<div class="ir-nav-header-actions">
+			<div class="ir-nav-header-left">
 				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
 				@bootstrap.MustResolveStaticView(views.SidebarCollapser)
 				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
 			</div>
-			<div class="nav-header-centre">
+			<div class="ir-nav-header-centre">
 				@bootstrap.MustResolveStaticView(hooks.CentreHeaderActions)
 			</div>
-			<div class="nav-header-right">
+			<div class="ir-nav-header-right">
 				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsBefore)
 				{children...}
 				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsAfter)

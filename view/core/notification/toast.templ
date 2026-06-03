@@ -3,22 +3,22 @@ package notification
 import "github.com/iridiumgo/iridium/core/notification"
 
 templ Toast(n *notification.Notification) {
-<div class="toast-body">
-  <div class="toast-header">
+<div class="ir-toast-body">
+  <div class="ir-toast-header">
     if n.IconObj != nil {
-        <div class="toast-icon" data-toast-type={n.TypeStr}>
+        <div class="ir-toast-icon" data-toast-type={n.TypeStr}>
            <div>@n.IconObj.Component()</div>
         </div>
     }
 
-    <p class="toast-message">
+    <p class="ir-toast-message">
         {n.TitleStr}
     </p>
   </div>
   if n.DescriptionStr != "" {
-  //:class="{ 'pl-5' : toast.type!='default' }"
+  //:class="{ 'pl-5' : ir-toast.type!='default' }"
     <p
-         class="toast-description"
+         class="ir-toast-description"
       >
         {n.DescriptionStr}
       </p>

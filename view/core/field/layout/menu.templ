@@ -38,7 +38,7 @@ templ (m *Menu) Menu() {
 		x-data="{
             dropdownOpen: false
         }"
-		class="menu"
+		class="ir-menu"
 	>
 	    <div @click="dropdownOpen=true" x-ref="button">
 	        {children...}
@@ -53,27 +53,27 @@ templ (m *Menu) Menu() {
 			x-transition:leave="transition ease-in duration-150"
 			x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 			x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
-			class="menu-popover"
+			class="ir-menu-popover"
 			x-cloak
 		>
-			<div class="menu-panel">
+			<div class="ir-menu-panel">
 			    if m.GetTitle() != "" {
-                    <div class="menu-group-title">{m.GetTitle()}</div>
-                    <div class="menu-separator"></div>
+                    <div class="ir-menu-group-title">{m.GetTitle()}</div>
+                    <div class="ir-menu-separator"></div>
                 }
 
 				for _, item := range m.GetMenuActions() {
 
 				    if item.HasTopSeperator() {
-				        <div class="menu-separator"></div>
+				        <div class="ir-menu-separator"></div>
 				    }
 
-				    <div class="menu-submenu" @click="dropdownOpen=false">
+				    <div class="ir-menu-submenu" @click="dropdownOpen=false">
                         @item.Component()
                     </div>
 
 				    if item.HasBottomSeperator() {
-                        <div class="menu-separator"></div>
+                        <div class="ir-menu-separator"></div>
 				    }
 				}
             </div>
@@ -84,26 +84,26 @@ templ (m *Menu) Menu() {
 
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
-        <button class="menu-button">
+        <button class="ir-menu-button">
             if m.hasAvatarImage() {
-                <img src={ m.GetAvatar() } class="menu-button-avatar" alt=""/>
+                <img src={ m.GetAvatar() } class="ir-menu-button-avatar" alt=""/>
             } else {
                 // Always render *something* avatar-sized so the user menu stays
                 // clickable. In the mini sidebar / top bar the label and chevron
                 // are hidden, so without this the trigger would collapse to zero
                 // width when the panel opts out of an avatar image. Falls back to
                 // a circle with the first letter of the user's label.
-                <span class="menu-button-avatar menu-button-avatar-fallback" aria-hidden="true">
+                <span class="ir-menu-button-avatar ir-menu-button-avatar-fallback" aria-hidden="true">
                     { m.avatarInitial() }
                 </span>
             }
-            <span class="menu-button-text">
-                <span class="menu-button-username">{ m.label() }</span>
+            <span class="ir-menu-button-text">
+                <span class="ir-menu-button-username">{ m.label() }</span>
                 if m.GetDescription() != "" {
-                    <span class="menu-button-handle">{ m.GetDescription() }</span>
+                    <span class="ir-menu-button-handle">{ m.GetDescription() }</span>
                 }
             </span>
-            <div class="menu-button-icon">
+            <div class="ir-menu-button-icon">
                 @icons.EllipsisVertical.Component()
             </div>
         </button>

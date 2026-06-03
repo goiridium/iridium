@@ -107,7 +107,7 @@ templ (b *Button) ShortcutHint() {
 
 func (b *Button) GetCSSStyle() string {
 	sb := strings.Builder{}
-	sb.WriteString("btn")
+	sb.WriteString("ir-btn")
 	if b.GetSize() != "" {
 		sb.WriteString("-" + b.GetSize().String())
 	}

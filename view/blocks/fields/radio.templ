@@ -22,9 +22,9 @@ templ (r *Radio) Component() {
 			readOnlyAttrs["tabindex"] = "-1"
 		}
 	}}
-	<div class="radio-field">
+	<div class="ir-radio-field">
 		<fieldset
-			class="radio-fieldset"
+			class="ir-radio-fieldset"
 			disabled?={ r.IsDisabled() }
 			id={ r.GetId() }
 			name={ r.GetName() }
@@ -41,8 +41,8 @@ templ (r *Radio) Component() {
 			for _, option := range r.GetOptions().Items() {
 				{{ isChecked := option.Key == currentValue }}
 				if r.IsGrouped() {
-					<div class="radio-group-item">
-						<label class="radio-row">
+					<div class="ir-radio-group-item">
+						<label class="ir-radio-row">
 							<input
 								type="radio"
 								name={ r.GetName() }
@@ -53,17 +53,17 @@ templ (r *Radio) Component() {
 								{ r.getOptionAttribute(option.Key)... }
 								{ readOnlyAttrs... }
 							/>
-							<span class="radio-text">
-								<span class="radio-label-text">{ option.Value }</span>
+							<span class="ir-radio-text">
+								<span class="ir-radio-label-text">{ option.Value }</span>
 								{{ val, found := r.GetDescriptions()[option.Key] }}
 								if found {
-									<span class="radio-description">{ val }</span>
+									<span class="ir-radio-description">{ val }</span>
 								}
 							</span>
 						</label>
 					</div>
 				} else {
-					<label class="radio-row">
+					<label class="ir-radio-row">
 						<input
 							type="radio"
 							name={ r.GetName() }
@@ -74,11 +74,11 @@ templ (r *Radio) Component() {
 							{ r.getOptionAttribute(option.Key)... }
 							{ readOnlyAttrs... }
 						/>
-						<span class="radio-text">
-							<span class="radio-label-text">{ option.Value }</span>
+						<span class="ir-radio-text">
+							<span class="ir-radio-label-text">{ option.Value }</span>
 							{{ val, found := r.GetDescriptions()[option.Key] }}
 							if found {
-								<span class="radio-description">{ val }</span>
+								<span class="ir-radio-description">{ val }</span>
 							}
 						</span>
 					</label>

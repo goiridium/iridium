@@ -26,7 +26,7 @@ templ (r *RepeaterCard) Component() {
         orderName := fmt.Sprintf("%s.Order[]", r.RepeaterNameStr)
     }}
     <div
-        class="repeater-item"
+        class="ir-repeater-item"
         data-repeater-card
         data-repeater-index={ fmt.Sprint(r.Index) }
         x-sort:item

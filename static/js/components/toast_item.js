@@ -29,8 +29,8 @@ export default () => ({
 
     get closeButtonClass() {
         const positioned = (!this.toast?.description && this.toast?.padHtml)
-            ? 'toast-close-centered'
-            : 'toast-close-top';
+            ? 'ir-toast-close-centered'
+            : 'ir-toast-close-top';
         const opacity = this.toastHovered ? 'opacity-100' : 'opacity-0';
         return `${positioned} ${opacity}`;
     },

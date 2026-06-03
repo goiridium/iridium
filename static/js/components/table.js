@@ -179,9 +179,9 @@ export default () => ({
                         trigger.id === `table-content-${this.feId}` ||
                         trigger.hasAttribute('data-table-reload') ||
                         trigger.closest('[data-pagination]') ||
-                        trigger.closest('.table-topbar') ||
-                        trigger.closest('.table-header') ||
-                        trigger.closest('.table-footer');
+                        trigger.closest('.ir-table-topbar') ||
+                        trigger.closest('.ir-table-header') ||
+                        trigger.closest('.ir-table-footer');
 
                     if (isTableReload) {
                         this.shouldShowSkeleton = true;

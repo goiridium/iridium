@@ -22,7 +22,7 @@ templ (s *SelectNative) Component() {
                 <input type="text" readonly name={ s.GetName() } value={ currentValue } />
             } else {
                 <select
-                    class="select"
+                    class="ir-select"
                     id={s.GetId()}
                     name={ s.GetName() }
                     disabled?={ s.IsDisabled() }

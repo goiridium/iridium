@@ -3,9 +3,9 @@ package config
 type BadgeVariant string
 
 const (
-	BadgeDefault     BadgeVariant = "badge"
-	BadgePrimary     BadgeVariant = "badge-primary"
-	BadgeSecondary   BadgeVariant = "badge-secondary"
-	BadgeDestructive BadgeVariant = "badge-destructive"
-	BadgeOutline     BadgeVariant = "badge-outline"
+	BadgeDefault     BadgeVariant = "ir-badge"
+	BadgePrimary     BadgeVariant = "ir-badge-primary"
+	BadgeSecondary   BadgeVariant = "ir-badge-secondary"
+	BadgeDestructive BadgeVariant = "ir-badge-destructive"
+	BadgeOutline     BadgeVariant = "ir-badge-outline"
 )

@@ -47,7 +47,7 @@ templ (s *Select) Component() {
     @FieldWrapper(s) {
         <div
             id={ id + "-container" }
-            class="select"
+            class="ir-select"
             data-no-morph
             x-data="global_select"
             data-select-config={ string(config) }
@@ -87,7 +87,7 @@ templ (s *Select) Component() {
                              x-anchor.bottom-start="$refs.trigger"
                              role="dialog"
                              :aria-hidden="!open"
-                             class="select-popover border-sidebar-border"
+                             class="ir-select-popover border-sidebar-border"
                          >
                             if s.IsSearchable() {
                                 <header>
@@ -115,7 +115,7 @@ templ (s *Select) SelectButton() {
     if s.IsMultiple() {
         <button
             type="button"
-            class="select-trigger multi"
+            class="ir-select-trigger multi"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -137,7 +137,7 @@ templ (s *Select) SelectButton() {
                     </template>
                 }
                 <template x-for="(value, index) in values" :key="index">
-                    <span class="badge-secondary" data-select-badge @click.shift.stop="removeOption(keys[index])">
+                    <span class="ir-badge-secondary" data-select-badge @click.shift.stop="removeOption(keys[index])">
                         <span x-text="value"></span>
                         if !s.IsDisabled() {
                             <button
@@ -178,7 +178,7 @@ templ (s *Select) SelectButton() {
     } else {
         <button
             type="button"
-            class="select-trigger single"
+            class="ir-select-trigger single"
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"

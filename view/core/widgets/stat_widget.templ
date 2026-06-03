@@ -13,20 +13,20 @@ func NewStatWidgets(u *stats.StatsWidgetConcrete) *StatWidgets {
 }
 
 templ (sw *StatWidgets) Component() {
-	<div class="stat-widgets">
+	<div class="ir-stat-widgets">
 		for _, stat := range sw.Stats {
-			<div class="stat-widget">
-				<div class="stat-widget-header">
+			<div class="ir-stat-widget">
+				<div class="ir-stat-widget-header">
 					<div>
-						<p class="stat-widget-title">{ stat.Title }</p>
-						<p class="stat-widget-description">{ stat.Description }</p>
+						<p class="ir-stat-widget-title">{ stat.Title }</p>
+						<p class="ir-stat-widget-description">{ stat.Description }</p>
 					</div>
-					<div class="stat-widget-icon">
+					<div class="ir-stat-widget-icon">
 						@stat.Icon.Component()
 					</div>
 				</div>
 				if stat.Name != "" {
-					<p class="stat-widget-name">{ stat.Name }</p>
+					<p class="ir-stat-widget-name">{ stat.Name }</p>
 				}
 			</div>
 		}

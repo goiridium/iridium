@@ -122,18 +122,18 @@ templ Tooltip(text string) {
 
 templ ValidationMessages(errors []string) {
 	if len(errors) > 0 {
-		<div class="validation-message">
-			<p class="validation-message-primary">
+		<div class="ir-validation-message">
+			<p class="ir-validation-message-primary">
 				{ errors[0] }
 			</p>
 			if len(errors) > 1 {
 				<div
-					class="validation-popover-wrapper"
+					class="ir-validation-popover-wrapper"
 					x-data="{ open: false }"
 				>
 					<button
 						type="button"
-						class="validation-badge"
+						class="ir-validation-badge"
 						@mouseenter="open = true"
 						@mouseleave="open = false"
 						x-ref="trigger"
@@ -150,22 +150,22 @@ templ ValidationMessages(errors []string) {
 						x-transition:leave="transition ease-in duration-150"
 						x-transition:leave-start="opacity-100 scale-100"
 						x-transition:leave-end="opacity-0 scale-95"
-						class="validation-popover"
+						class="ir-validation-popover"
 					>
-						<div class="validation-popover-content">
-							<div class="validation-popover-header">
-								<span class="validation-popover-title">
+						<div class="ir-validation-popover-content">
+							<div class="ir-validation-popover-header">
+								<span class="ir-validation-popover-title">
 									{ i18n.T("validation.all_errors") } ({ fmt.Sprint(len(errors)) })
 								</span>
 							</div>
-							<div class="validation-popover-body">
-								<ul class="validation-error-list">
+							<div class="ir-validation-popover-body">
+								<ul class="ir-validation-error-list">
 									for _, err := range errors {
-										<li class="validation-error-item">
-											<span class="validation-error-icon">
+										<li class="ir-validation-error-item">
+											<span class="ir-validation-error-icon">
 												@icons.X.Size("xs").Component()
 											</span>
-											<span class="validation-error-text">{ err }</span>
+											<span class="ir-validation-error-text">{ err }</span>
 										</li>
 									}
 								</ul>

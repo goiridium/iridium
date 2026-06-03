@@ -61,7 +61,7 @@ templ (dt *Time) Component() {
         @FieldWrapper(dt) {
             <div class="relative" >
                 if dt.GetPrefixIcon() != nil {
-                    <div class="input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().AttributesMap) != 0}>
+                    <div class="ir-input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().AttributesMap) != 0}>
                         @dt.GetPrefixIcon().Component()
                     </div>
                 }
@@ -75,13 +75,13 @@ templ (dt *Time) Component() {
                     placeholder="Select Date..."
                     data-icon-left?={dt.GetPrefixIcon() != nil}
                     data-icon-right?={dt.GetPostfixIcon() != nil}
-                    class="input"
+                    class="ir-input"
                     autocomplete="off"
                     @click.prevent
                     {dt.GetAttributes()...}
                 />
                 if dt.GetPostfixIcon() != nil {
-                    <div class="input-icon"
+                    <div class="ir-input-icon"
                         data-icon-right
                         data-clickable?={len(dt.GetPostfixIcon().AttributesMap) != 0}>
                         @dt.GetPostfixIcon().Component()

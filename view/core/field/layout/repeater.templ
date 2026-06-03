@@ -55,7 +55,7 @@ templ (r *Repeater) Component() {
            />
 
            <div
-              class="repeater-container"
+              class="ir-repeater-container"
               if r.ReorderableBool && !r.DisabledBool {
                  x-sort="syncOrder"
                  x-sort:config="{ handle: '[data-repeater-handle]' }"
@@ -70,7 +70,7 @@ templ (r *Repeater) Component() {
               <div class="flex justify-center mt-4">
                  <button
                     type="button"
-                    class="repeater-add-button-centered"
+                    class="ir-repeater-add-button-centered"
                     @click="addItem"
                  >
                     @icons.Plus.Size("sm").Component()

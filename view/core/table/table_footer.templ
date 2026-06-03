@@ -19,14 +19,14 @@ templ (f *Footer) Component() {
         paginationOptions := f.Paginator.GetPaginationOptions()
         firstOption := fmt.Sprintf("%d", f.Paginator.PerPage)
     }}
-    <div class="table-footer">
-        <div class="table-footer-info">
+    <div class="ir-table-footer">
+        <div class="ir-table-footer-info">
             if f.LeftText != "" {
                 Total: { f.LeftText } records
             }
         </div>
 
-        <div class="table-footer-center">
+        <div class="ir-table-footer-center">
             @components.NewSelectConcrete("pagination").
                 Options(paginationOptions).
                 DefaultValue(firstOption).
@@ -36,7 +36,7 @@ templ (f *Footer) Component() {
                 Component()
         </div>
 
-        <div class="table-footer-right">
+        <div class="ir-table-footer-right">
             @f.Paginator.Component()
         </div>
     </div>

@@ -39,8 +39,8 @@ func (tr *TableRowInstance[T]) Component() templ.Component {
 }
 
 // RowClass returns the row's class string. A "class" entry in RowAttributes
-// fully OVERRIDES the default "table-row" (it is not merged): the consumer is
-// responsible for re-including "table-row" plus any extras if they want the
+// fully OVERRIDES the default "ir-table-row" (it is not merged): the consumer is
+// responsible for re-including "ir-table-row" plus any extras if they want the
 // base styling kept. Inspect the current class first to get it right. Rendering
 // the class here (rather than spreading a second class attribute, which the
 // browser ignores as a duplicate) is what makes the override take effect.
@@ -52,7 +52,7 @@ func (tr *TableRowInstance[T]) RowClass() string {
 			}
 		}
 	}
-	return "table-row"
+	return "ir-table-row"
 }
 
 // RowAttributesMerged returns a single attribute map to spread onto the <tr>:

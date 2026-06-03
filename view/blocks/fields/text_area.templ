@@ -21,7 +21,7 @@ templ (ta *TextArea) Component() {
             disabled?={ ta.IsDisabled() }
             readonly?={ ta.IsReadOnly() }
             required?={ta.IsRequired()}
-            class="textarea"
+            class="ir-textarea"
             placeholder={ta.GetPlaceholder()}
             spellcheck?={ta.IsSpellChecked()}
             if ta.GetMaxLength() > 0 {
