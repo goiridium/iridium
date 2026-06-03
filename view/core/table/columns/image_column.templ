@@ -15,6 +15,12 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 
 templ (ic *ImageColumn[T]) Component() {
 	<td { ic.ColumnAttributesMap... }>
-		<img class="ir-image-column" data-image-circle?={ ic.RoundedBool } src={ ic.GetImagePath() } alt={ ic.AltPathStr }/>
+		<img
+			class="ir-image-column"
+			data-image-circle?={ ic.RoundedBool }
+			src={ ic.GetImagePath() }
+			alt={ ic.AltPathStr }
+			{ ic.ComponentAttributeMap... }
+		/>
 	</td>
 }

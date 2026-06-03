@@ -14,6 +14,11 @@ func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn
 }
 
 templ (ic *IconColumn[T]) Component() {
+	{{
+		if ic.ComponentAttributeMap != nil || len(ic.ComponentAttributeMap) != 0 {
+			ic.IconObj.Copy().Attributes(ic.ComponentAttributeMap)
+		}
+	}}
 	<td { ic.ColumnAttributesMap... }>
 		@ic.IconObj.Component()
 	</td>
