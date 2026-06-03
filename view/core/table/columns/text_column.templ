@@ -15,6 +15,10 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 
 templ (tc *TextColumn[T]) Component() {
 	<td { tc.ColumnAttributesMap... }>
-		{ tc.ValueStr }
+		<span
+			{ tc.ComponentAttributeMap... }
+		>
+			{ tc.ValueStr }
+		</span>
 	</td>
 }
