@@ -7,7 +7,7 @@ var TableAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/context/ctxDriver",
 	"github.com/iridiumgo/iridium/core/context/ctxTable",
-	"github.com/iridiumgo/iridium/core/layout/menu",
+	"github.com/iridiumgo/iridium/core/action/actions",
 }
 
 var TableAliasTemplate = `
@@ -17,7 +17,7 @@ var TableAliasTemplate = `
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
 type TableCellContext = *ctxDriver.TableCell[{{.QualifiedTypeName}}]
 type TableGroupedActions = action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}]
-type TableMenuAction = menu.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}]
+type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
 func Table(driver driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
@@ -78,8 +78,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
-	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}](name)
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}](name)
 }
 
 // HeaderAction is an action placed within the table header.

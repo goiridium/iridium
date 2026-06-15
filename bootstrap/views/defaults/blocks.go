@@ -2,6 +2,7 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/layout/menu"
@@ -34,7 +35,7 @@ func blockViews() {
 		},
 	)
 	bootstrap.RegisterNamedView(
-		views.MenuAction, func(u *menu.MenuActionConcrete) (templ.Component, error) {
+		views.MenuAction, func(u *actions.MenuActionConcrete) (templ.Component, error) {
 			return layout.NewMenuAction(u.IActionConcrete.GetButtonBlock()).Component(), nil
 		},
 	)

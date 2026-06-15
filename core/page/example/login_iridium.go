@@ -2,6 +2,8 @@
 package example
 
 import (
+	"time"
+
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -18,7 +20,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -29,7 +30,6 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
-	"time"
 )
 
 // User resource type aliases
@@ -199,7 +199,7 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
 type UserTable = table.TableDefinition[User]
 type TableCellContext = *ctxDriver.TableCell[User]
 type TableGroupedActions = action.RowGroupedActionsResolvable[User]
-type TableMenuAction = menu.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
+type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
 func Table(driver driver.IDriver[User]) *table.TableDefinition[User] {
@@ -259,8 +259,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[User] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[User], User] {
-	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[User], User](name)
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User] {
+	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[User], User](name)
 }
 
 // HeaderAction is an action placed within the table header.

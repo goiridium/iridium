@@ -2,6 +2,8 @@
 package city
 
 import (
+	"time"
+
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -18,7 +20,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -29,7 +30,6 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
-	"time"
 )
 
 // City resource type aliases
@@ -257,8 +257,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[City] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[City]] {
-	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[City]](name)
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[City]] {
+	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[City]](name)
 }
 
 // HeaderAction is an action placed within the table header.

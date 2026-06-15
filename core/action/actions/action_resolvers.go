@@ -18,7 +18,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/request"
 )
@@ -139,8 +138,8 @@ func registerTableRowAction[T core.Model]() {
 }
 
 func registerTableMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d := v.ModelDriver.Get(dCtx)
 			if d == nil {

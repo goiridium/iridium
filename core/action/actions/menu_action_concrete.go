@@ -1,14 +1,13 @@
-package menu
+package actions
 
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action/actions"
 )
 
 type MenuActionConcrete struct {
-	actions.IActionConcrete
+	IActionConcrete
 	TopSeparatorBool    bool
 	BottomSeparatorBool bool
 }
