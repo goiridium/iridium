@@ -45,7 +45,7 @@ export default () => ({
         // Apply the size class BEFORE the htmx swap so the dialog renders
         // at the right width on its first paint - avoids a flash of the
         // default size before resizing.
-        this.sizeClass = size ? `modal-size-${size}` : '';
+        this.sizeClass = size ? `ir-modal-size-${size}` : '';
 
         if (url) {
             htmx.ajax('GET', url, {
