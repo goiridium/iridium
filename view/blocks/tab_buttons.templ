@@ -4,38 +4,41 @@ import "github.com/iridiumgo/iridium/core/blocks"
 import "encoding/json"
 
 type TabButtons struct {
-    *blocks.TabButtonsConcrete
+	*blocks.TabButtonsConcrete
 }
 
 func NewTabButtons(u *blocks.TabButtonsConcrete) *TabButtons {
-    return &TabButtons{
-        TabButtonsConcrete: u,
-    }
+	return &TabButtons{
+		TabButtonsConcrete: u,
+	}
 }
 
 templ (tb *TabButtons) Component() {
 	<div class="ir-tabs" x-data="{value : ''}" { tb.AttributesMap... }>
 		<nav role="tablist" aria-orientation="horizontal" class="w-full">
 			for _, option := range tb.OptionsMap.Items() {
-                {{
-                    keyJSON, _ := json.Marshal(option.Key)
-                    attributes, ok := tb.OptionAttributesMap[option.Key]
-                    if !ok {
-                        attributes = map[string]any{}
-                    }
-                }}
-                <button
-                    type="button"
-                    role="tab"
-                    x-data="global_tab_button"
-                    data-tab-id={ string(keyJSON) }
-                    {attributes...}
-                    @click="activate"
-                    :aria-selected="isSelected"
-                >
-                    { option.Value }
-                </button>
-            }
+				{{
+					if option.Key == "" {
+						continue
+					}
+					keyJSON, _ := json.Marshal(option.Key)
+					attributes, ok := tb.OptionAttributesMap[option.Key]
+					if !ok {
+						attributes = map[string]any{}
+					}
+				}}
+				<button
+					type="button"
+					role="tab"
+					x-data="global_tab_button"
+					data-tab-id={ string(keyJSON) }
+					{ attributes... }
+					@click="activate"
+					:aria-selected="isSelected"
+				>
+					{ option.Value }
+				</button>
+			}
 		</nav>
 	</div>
 }
