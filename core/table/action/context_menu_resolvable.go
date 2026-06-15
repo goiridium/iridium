@@ -9,12 +9,12 @@ import (
 )
 
 type RowContextMenuResolvable[T core.Model] struct {
-	Menu menu.MenuResolvable[*ctxTable.TableRowAction[T]]
+	Menu menu.MenuResolvable[*ctxTable.TableRowAction[T], T]
 }
 
 func NewRowContextMenuResolvable[T core.Model]() *RowContextMenuResolvable[T] {
 	return &RowContextMenuResolvable[T]{
-		Menu: *menu.NewMenuResolvable[*ctxTable.TableRowAction[T]](),
+		Menu: *menu.NewMenuResolvable[*ctxTable.TableRowAction[T], T](),
 	}
 }
 
