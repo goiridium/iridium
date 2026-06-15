@@ -311,6 +311,9 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
 
 func collectOptions(o collections.IOrderedMap[string, string]) (keys []string, values []string) {
     for _, item := range o.Items() {
+        if item.Key == "" {
+            continue
+        }
         keys = append(keys, item.Key)
         values = append(values, item.Value)
     }
