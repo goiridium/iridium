@@ -578,11 +578,7 @@ export default () => ({
         this.$nextTick(() => this.syncRows());
     },
 
-    // Drag & Drop
-    startDrag(id) { this.isDragging = true; this.toggleRowSelection(id); },
 
-    handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
-    stopDrag() { this.isDragging = false },
 
     getSelectedRowsJSON() {
         return JSON.stringify({ ids: this.selectedRows });
@@ -786,6 +782,17 @@ export default () => ({
         const rowId = event.currentTarget.dataset.rowId;
         if (rowId) this.handleDragEnter(rowId);
     },
+    handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
+    startDrag(id) {
+        this.isDragging = true;
+        document.body.style.userSelect = 'none';
+        this.toggleRowSelection(id);
+    },
+    stopDrag() {
+        this.isDragging = false;
+        document.body.style.userSelect = '';
+    },
+
 
     // scan DOM for all rows and register them (replaces per-row x-init)
     syncRows() {
