@@ -27,6 +27,9 @@ templ (f *TabFilter) Component() {
     <div class="ir-tabs">
        <nav role="tablist" aria-orientation="horizontal">
             for _, tab := range f.GetTabsArr().Items() {
+                if tab.Key == "" {
+                    {{continue}}
+                }
                 <button
                     type="button"
                     role="tab"

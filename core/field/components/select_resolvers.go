@@ -198,6 +198,9 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 	} else {
 		for _, key := range currentKeys {
+			if key == "" {
+				continue
+			}
 			alpineKeys = append(alpineKeys, key)
 			alpineLabels = append(alpineLabels, findLabel(key))
 		}
