@@ -79,6 +79,7 @@ func RegisterUserType[T core.Model]() {
 			// Actions
 			actions.RegisterActionResolvers[T]()
 			action.RegisterGroupedRowActions[T]()
+			menu.RegisterMenuResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
@@ -113,8 +114,6 @@ func RegisterUserType[T core.Model]() {
 			typed.TableViews[T]()
 			typed.WidgetViews[T]()
 
-			// Other
-			menu.RegisterMenuResolvers()
 		},
 	)
 }

@@ -9,12 +9,12 @@ import (
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu] {
-	return menu.NewMenuResolvable[*ctxPanel.PanelMenu]()
+func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu, any] {
+	return menu.NewMenuResolvable[*ctxPanel.PanelMenu, any]()
 }
 
-func NewMenuAction(name string) *menu.MenuActionResolvable[*ctxPanel.PanelMenu] {
-	return menu.NewResolvableMenuAction[*ctxPanel.PanelMenu](name)
+func NewMenuAction(name string) *menu.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
+	return menu.NewResolvableMenuAction[*ctxPanel.PanelMenu, any](name)
 }
 
 func NewHeaderAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {

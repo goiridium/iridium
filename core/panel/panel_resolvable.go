@@ -50,7 +50,7 @@ type Panel struct {
 	baseMux               *http.ServeMux
 	muxStack              *wrapper.PanelMuxStack
 	LoginMux              wrapper.IMux
-	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu]
+	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
 	HeaderActionsArr      []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents []templ.Component
 	SSEBroker             *sse.Broker
@@ -210,7 +210,7 @@ func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	return a
 }
 
-func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu]) *Panel {
+func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *Panel {
 	a.UserMenuObj = menu
 	a.Actionable.SubActionable(menu.Actionable)
 	return a
