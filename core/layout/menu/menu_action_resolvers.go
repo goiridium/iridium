@@ -18,5 +18,11 @@ func RegisterMenuResolvers[T core.Model]() {
 			}, nil
 		},
 	)
-
+	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
+			return &ctxPanel.PanelMenu{
+				Context: context.NewContext(r, w),
+			}, nil
+		},
+	)
 }
