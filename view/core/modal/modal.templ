@@ -15,16 +15,11 @@ templ Modal() {
 		@close-modal.window="handleClose($event)"
 	>
 		<div
-			class="ir-modal-dialog"
-			:class="sizeClass"
-			x-on:click.outside="close"
-			x-transition:enter="ease-out duration-200"
-			x-transition:enter-start="opacity-0 scale-95"
-			x-transition:enter-end="opacity-100 scale-100"
-			x-transition:leave="ease-in duration-150"
-			x-transition:leave-start="opacity-100 scale-100"
-			x-transition:leave-end="opacity-0 scale-95"
-		>
+            class="ir-modal-dialog"
+            :class="sizeClass"
+            x-on:click.outside="close"
+            x-transition.opacity.duration.200ms
+        >
 			<button class="ir-modal-close-btn" x-on:click="close" aria-label="Close modal" type="button">
 				<span class="text-xl leading-none">&times;</span>
 			</button>
