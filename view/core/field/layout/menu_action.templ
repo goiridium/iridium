@@ -12,6 +12,7 @@ type IViewMenuButton interface{
     GetShortcut() *shortcuts.Shortcut
     IsHTMLLink() bool
     IsShortcutHidden() bool
+    IsHidden() bool
 }
 
 type MenuAction struct {
@@ -25,6 +26,11 @@ func NewMenuAction(u IViewMenuButton) *MenuAction {
 }
 
 templ (ma *MenuAction) Component() {
+    if ma.IsHidden() {
+        {{ return }}
+    }
+
+
 	<button class="ir-menu-item"
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}
@@ -43,7 +49,7 @@ templ (ma *MenuAction) Component() {
 				{ ma.GetLabel() }
 			}
 		</span>
-		if ma.GetShortcut() != nil {
+		if ma.GetShortcut() != nil && !ma.IsShortcutHidden() {
 		    <span class="ir-menu-item-kbd">
                 {ma.GetShortcut().ToDisplayString()}
 		    </span>
