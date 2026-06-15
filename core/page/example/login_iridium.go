@@ -198,6 +198,8 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
 /*#########*/
 type UserTable = table.TableDefinition[User]
 type TableCellContext = *ctxDriver.TableCell[User]
+type TableGroupedActions = action.RowGroupedActionsResolvable[User]
+type TableMenuAction = menu.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
 
 // Table returns a new table definition instance. You can use this to customize your new table.
 func Table(driver driver.IDriver[User]) *table.TableDefinition[User] {
@@ -257,8 +259,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[User] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[User]] {
-	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[User]](name)
+func MenuAction(name string) *menu.MenuActionResolvable[*ctxTable.TableRowAction[User], User] {
+	return menu.NewResolvableMenuAction[*ctxTable.TableRowAction[User], User](name)
 }
 
 // HeaderAction is an action placed within the table header.
@@ -344,6 +346,7 @@ func ListPage(t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("User").
+		Operation(enum.FormOperationView.String()).
 		Description("View User details.")
 }
 
@@ -357,6 +360,7 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 	}
 	return PanelFormPage("Create", f).
 		Title("Create User").
+		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new User.")
 
 }
@@ -371,6 +375,7 @@ func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit User").
+		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a User.")
 }
 

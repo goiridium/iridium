@@ -16,7 +16,7 @@ import (
 )
 
 type RowGroupedActionsResolvable[T core.Model] struct {
-	Menu    menu.MenuResolvable[*ctxTable.TableRowAction[T]]
+	Menu    menu.MenuResolvable[*ctxTable.TableRowAction[T], T]
 	Trigger blocks.ButtonResolvable[*ctxTable.TableRowAction[T]]
 	Driver  driver.IDriver[T]
 }
@@ -28,7 +28,7 @@ func NewRowGroupedActionsResolvable[T core.Model]() *RowGroupedActionsResolvable
 		Style(config.ButtonStyleGhost)
 
 	rgar := &RowGroupedActionsResolvable[T]{
-		Menu:    *menu.NewMenuResolvable[*ctxTable.TableRowAction[T]](),
+		Menu:    *menu.NewMenuResolvable[*ctxTable.TableRowAction[T], T](),
 		Trigger: trigger,
 	}
 	return rgar
@@ -46,7 +46,7 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *ctxTable
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuActionResolvable[*ctxTable.TableRowAction[T]]) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T]) *RowGroupedActionsResolvable[T] {
 	rgar.Menu.Actions(acts...)
 	return rgar
 }
