@@ -114,7 +114,8 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, Val] {
 		s.DataSegmentStr = newName
 	}
 	tools.SetFieldValue(&s.MultipleBool, true)
-	return s
+
+	return cloneSelectResolvable()[T, Val, []string](s)
 }
 
 func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
@@ -297,6 +298,13 @@ func (s *SelectResolvable[T, Val]) PostfixIcon(i *icon.Icon) *SelectResolvable[T
 func (s *SelectResolvable[T, Val]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) *icon.Icon) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.PostfixIconObj, fn)
 	return s
+}
+
+func cloneSelectResolvable[T core.Model, From types.Value, To types.Value](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
+	return &SelectResolvable[T, To]{
+		BaseFormFieldResolvable: s.BaseFormFieldResolvable.Copy(),
+		SelectBlockResolvable:   s.SelectBlockResolvable.Clone(),
+	}
 }
 
 func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
