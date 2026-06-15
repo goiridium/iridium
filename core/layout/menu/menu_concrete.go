@@ -4,12 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/view/core/field/layout"
 )
 
 type MenuConcrete struct {
 	Title       string
-	MenuActions []*MenuActionConcrete
+	MenuActions []*actions.MenuActionConcrete
 	Position    MenuOffSet
 	OffsetPx    int
 	Avatar      string

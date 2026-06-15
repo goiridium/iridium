@@ -13,8 +13,8 @@ func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu, any] {
 	return menu.NewMenuResolvable[*ctxPanel.PanelMenu, any]()
 }
 
-func NewMenuAction(name string) *menu.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
-	return menu.NewResolvableMenuAction[*ctxPanel.PanelMenu, any](name)
+func NewMenuAction(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
+	return actions.NewResolvableMenuAction[*ctxPanel.PanelMenu, any](name)
 }
 
 func NewHeaderAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {

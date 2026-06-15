@@ -1,11 +1,10 @@
-package menu
+package actions
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -14,14 +13,14 @@ import (
 )
 
 type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
-	actions.ActionResolvable[Context, Context, T]
+	ActionResolvable[Context, Context, T]
 	TopSeparatorBool    tools.Resolvable[Context, bool]
 	BottomSeparatorBool tools.Resolvable[Context, bool]
 }
 
 func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	return &MenuActionResolvable[Context, T]{
-		ActionResolvable: *actions.NewActionResolvable[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
+		ActionResolvable: *NewActionResolvable[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
 	}
 }
 

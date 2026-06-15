@@ -15,7 +15,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/field/layout/wizard"
 	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table3 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -79,7 +78,7 @@ func RegisterUserType[T core.Model]() {
 			// Actions
 			actions.RegisterActionResolvers[T]()
 			action.RegisterGroupedRowActions[T]()
-			menu.RegisterMenuResolvers[T]()
+			actions.RegisterMenuResolvers[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()

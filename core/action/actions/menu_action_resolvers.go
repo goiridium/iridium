@@ -1,4 +1,4 @@
-package menu
+package actions
 
 import (
 	"net/http"

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
@@ -15,7 +16,7 @@ import (
 type MenuResolvable[Context context.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	TitleStr    tools.Resolvable[Context, string]
-	MenuActions []*MenuActionResolvable[Context, T]
+	MenuActions []*actions.MenuActionResolvable[Context, T]
 	PositionStr tools.Resolvable[Context, MenuOffSet]
 	OffsetPxStr tools.Resolvable[Context, int]
 	// User-menu display fields. These drive the avatar/label/description shown on
@@ -33,7 +34,7 @@ type MenuResolvable[Context context.CustomContext, T core.Model] struct {
 func NewMenuResolvable[Context context.CustomContext, T core.Model]() *MenuResolvable[Context, T] {
 	return &MenuResolvable[Context, T]{
 		Actionable:  traits.NewActionable(),
-		MenuActions: make([]*MenuActionResolvable[Context, T], 0),
+		MenuActions: make([]*actions.MenuActionResolvable[Context, T], 0),
 		PositionStr: tools.Resolvable[Context, MenuOffSet]{IsStatic: true, StaticValue: MenuOffSetBottom},
 	}
 }
@@ -48,7 +49,7 @@ func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx *ctxAction.Action) str
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) Actions(actions ...*MenuActionResolvable[Context, T]) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) Actions(actions ...*actions.MenuActionResolvable[Context, T]) *MenuResolvable[Context, T] {
 	rm.MenuActions = actions
 	for _, action := range actions {
 		rm.Actionable.PrefixedSubActionable("menu", action.Actionable)
@@ -126,7 +127,7 @@ func (rm *MenuResolvable[Context, T]) ResolveToComponent(ctx Context) templ.Comp
 }
 
 func (rm *MenuResolvable[Context, T]) ResolveToConcrete(ctx Context) *MenuConcrete {
-	concreteMenuActions := make([]*MenuActionConcrete, 0)
+	concreteMenuActions := make([]*actions.MenuActionConcrete, 0)
 	for _, action := range rm.MenuActions {
 		concreteMenuActions = append(concreteMenuActions, action.Resolve(ctx))
 	}

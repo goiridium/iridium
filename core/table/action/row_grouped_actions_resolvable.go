@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/blocks/config"
@@ -46,7 +47,7 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *ctxTable
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T]) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*actions.MenuActionResolvable[*ctxTable.TableRowAction[T], T]) *RowGroupedActionsResolvable[T] {
 	rgar.Menu.Actions(acts...)
 	return rgar
 }
