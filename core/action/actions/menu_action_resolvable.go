@@ -2,7 +2,6 @@ package actions
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
@@ -10,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
@@ -26,19 +24,7 @@ func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name s
 }
 
 func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context)) *MenuActionResolvable[Context, T] {
-	mar.CallbackFn = fn
-	mar.Actionable.Register(
-		"/header-actions/"+mar.GetName(),
-		func(route string, mux wrapper.IMux) {
-			mar.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*MenuActionResolvable[Context, T], Context](
-				route,
-				mar.CallbackFn,
-				mar,
-				mux,
-			)
-		},
-	)
+	mar.ActionResolvable.CallbackFn = fn
 	return mar
 }
 
@@ -89,11 +75,7 @@ func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Contex
 
 // Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
 func (mar *MenuActionResolvable[Context, T]) Hidden(bV ...bool) *MenuActionResolvable[Context, T] {
-	hidden := true
-	if len(bV) > 0 {
-		hidden = bV[0]
-	}
-	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, hidden)
+	mar.ActionResolvable.Hidden(bV...)
 	return mar
 }
 
@@ -165,6 +147,18 @@ func (mar *MenuActionResolvable[Context, T]) ConfirmationMessageFn(message func(
 	return mar
 }
 
+// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation
+func (mar *MenuActionResolvable[Context, T]) ConfirmationTitle(title string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
+// ConfirmationTitleFn is a callback alias for ConfirmationTitle
+func (mar *MenuActionResolvable[Context, T]) ConfirmationTitleFn(title func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
 // ModalTitle sets the title rendered above the form when this action opens
 // a modal sub-form (see ModalForm).
 func (mar *MenuActionResolvable[Context, T]) ModalTitle(title string) *MenuActionResolvable[Context, T] {
@@ -229,24 +223,7 @@ func (mar *MenuActionResolvable[Context, T]) ModalFull() *MenuActionResolvable[C
 // data-modal-url attribute set on the action's button (see
 // action_resolvers.go).
 func (mar *MenuActionResolvable[Context, T]) ModalForm(f net.NetRegisterable) *MenuActionResolvable[Context, T] {
-	// Capture the action's slug so the resolver can build a correct
-	// data-modal-url even if the user didn't also call Callback(). Without
-	// this, ActionRouting.SlugStr stays empty and the modal-url ends up
-	// pointing at the panel root + "/modal/form"
-	mar.Actionable.Register(
-		mar.routeprefix+mar.GetName(),
-		func(route string, mux wrapper.IMux) {
-			mar.ActionRouting.SlugStr = route
-		},
-	)
-
-	mar.Actionable.PrefixedSubActionable(mar.routeprefix+mar.GetName()+"/modal", f.GetActionable())
-	mar.Actionable.Register(mar.routeprefix+mar.GetName()+"/modal", func(route string, mux wrapper.IMux) {
-		f.SetSlug(route)
-		f.RegisterRoutes(mux)
-	})
-	mar.Registerable = f
-	mar.applyModalChromeIfRegistered()
+	mar.ActionResolvable.ModalForm(f)
 	return mar
 }
 
@@ -260,15 +237,7 @@ func (mar *MenuActionResolvable[Context, T]) ModalForm(f net.NetRegisterable) *M
 // separate interfaces because submit-label isn't modal-specific (any
 // form may want a custom button label).
 func (mar *MenuActionResolvable[Context, T]) applyModalChromeIfRegistered() {
-	if mar.Registerable == nil {
-		return
-	}
-	if cfg, ok := mar.Registerable.(net.ModalConfigurable); ok {
-		cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
-	}
-	if cfg, ok := mar.Registerable.(net.SubmitLabelConfigurable); ok {
-		cfg.SetSubmitLabel(mar.modalSubmitLabel)
-	}
+	mar.ActionResolvable.applyModalChromeIfRegistered()
 }
 
 // Other
