@@ -2513,7 +2513,7 @@
        Menu component
        ================ */
   .ir-menu {
-    @apply relative w-full z-99999;
+    @apply relative w-full;
   }
 
   .ir-menu-button {
@@ -2547,7 +2547,7 @@
   }
 
   .ir-menu-popover {
-    @apply transition-none;
+    @apply transition-none fixed z-[9999];
   }
 
   .ir-menu-panel {
