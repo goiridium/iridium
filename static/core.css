@@ -2547,7 +2547,7 @@
   }
 
   .ir-menu-popover {
-    @apply transition-none fixed z-[9999];
+    @apply transition-none fixed z-99999;
   }
 
   .ir-menu-panel {
