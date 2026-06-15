@@ -4,16 +4,15 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 )
 
-func RegisterMenuResolvers() {
-	actions.RegisterActionResolvers[any]()
+func RegisterMenuResolvers[T core.Model]() {
 	// Register default context creation method for panel menu
-	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu], *ctxPanel.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu]) (*ctxPanel.PanelMenu, error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
