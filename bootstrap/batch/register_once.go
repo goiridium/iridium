@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table3 "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/core/widget/chart"
@@ -77,6 +78,7 @@ func RegisterUserType[T core.Model]() {
 
 			// Actions
 			actions.RegisterActionResolvers[T]()
+			action.RegisterGroupedRowActions[T]()
 
 			// Other
 			field.RegisterBaseFormFieldLayoutResolvers[T]()
