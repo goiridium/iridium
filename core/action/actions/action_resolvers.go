@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/request"
 )
@@ -39,6 +40,7 @@ func RegisterActionResolvers[T core.Model]() {
 	registerTableRowAction[T]()
 	registerTableBulkAction[T]()
 	registerTableHeaderAction[T]()
+	registerTableMenuAction[T]()
 }
 
 func registerGeneralAction() {
@@ -113,6 +115,32 @@ func registerTableHeaderAction[T core.Model]() {
 func registerTableRowAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
+			dCtx := ctxDriver.NewResolveContext(w, r)
+			d := v.ModelDriver.Get(dCtx)
+			if d == nil {
+				logger.Assert("Driver not set for Row Action")
+				return nil, nil
+			}
+			model, _, err := driver.GetModelFromRequest[T](r, d)
+			if err != nil {
+				logger.Assert("Could not bind model from request for Row Action")
+				return nil, err
+			}
+			return &ctxTable.TableRowAction[T]{
+				Context:      context.NewContext(r, w),
+				Model:        model,
+				TableRequest: request.NewTableRequestForTable(r, ""),
+			}, nil
+		},
+	)
+	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel)
+	})
+}
+
+func registerTableMenuAction[T core.Model]() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *menu.MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d := v.ModelDriver.Get(dCtx)
 			if d == nil {
