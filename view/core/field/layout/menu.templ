@@ -142,7 +142,7 @@ templ (m *Menu) ButtomMenuComponent(btn blocks.IViewButton) {
 }
 
 func (m *Menu) getXAnchorCommand() string {
-    cmd := "x-anchor"
+    cmd := "x-anchor.fixed"
     offset := m.GetOffsetPx()
     position := m.GetPosition()
     if offset != 0 {
