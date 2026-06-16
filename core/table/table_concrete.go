@@ -53,6 +53,7 @@ type TableConcrete[T core.Model] struct {
 	RowClickActionResolvable actions.IActionResolvable[T]
 	BulkActionPositionStr    config.BulkActionsPosition
 	ActiveFilterPositionStr  config.ActiveFilterPosition
+	GroupedActionPositionStr config.GroupedActionsPosition
 	DensityStr               config.TableDensity
 	PollMsInt                int
 	SearchDebounceMsInt      int

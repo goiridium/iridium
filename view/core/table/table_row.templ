@@ -126,17 +126,24 @@ templ (row *TableRow[T]) TableRowContent() {
           </div>
        </td>
     }
+    if row.HasLeftGroupedActions() {
+       <td @click.stop class="ir-table-row-grouped-actions-cell">
+          <div class="ir-table-row-grouped-actions">
+             @row.GroupedActions.Component()
+          </div>
+       </td>
+    }
     for _, column := range row.Columns {
         @column.Component()
     }
 
-    if len(row.Actions) > 0 || row.GroupedActions != nil {
+    if row.HasRightRowActions() {
        <td @click.stop class="ir-table-row-actions-cell">
           <div class="ir-table-row-actions">
              for _, action := range row.Actions {
                  @action.Component()
              }
-             if row.GroupedActions != nil {
+             if row.GroupedActions != nil && !row.HasLeftGroupedActions() {
                  @row.GroupedActions.Component()
              }
           </div>

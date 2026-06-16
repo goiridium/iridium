@@ -30,6 +30,19 @@ func (bap BulkActionsPosition) String() string {
 	return string(bap)
 }
 
+type GroupedActionsPosition string
+
+const (
+	// GroupedActionsRight places grouped row actions in the right-side actions column.
+	GroupedActionsRight GroupedActionsPosition = "right"
+	// GroupedActionsLeft places grouped row actions next to the row selection column.
+	GroupedActionsLeft GroupedActionsPosition = "left"
+)
+
+func (gap GroupedActionsPosition) String() string {
+	return string(gap)
+}
+
 type PaginationStyle string
 
 const (

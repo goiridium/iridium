@@ -16,23 +16,24 @@ import (
 
 type TableInstance[T core.Model] struct {
 	*id.FEIdable
-	Title                   string
-	TitleIcon               *icon.Icon
-	TitleDescription        string
-	PaginationPerPage       []uint
-	BaseSlug                string
-	Columns                 []column.IColumnConcrete[T]
-	HeaderActions           []actions.IActionConcrete
-	BulkActions             []actions.IActionConcrete
-	Filters                 []filter.ITableFilter[T]
-	IsInfinitelyScrolling   bool
-	TableRowInstances       []TableRowInstance[T]
-	TableFooter             TableFooterConcrete
-	Searchable              bool
-	SearchDebounceMs        int
-	BulkActionPositionStr   config.BulkActionsPosition
-	ActiveFilterPositionStr config.ActiveFilterPosition
-	Density                 config.TableDensity
+	Title                    string
+	TitleIcon                *icon.Icon
+	TitleDescription         string
+	PaginationPerPage        []uint
+	BaseSlug                 string
+	Columns                  []column.IColumnConcrete[T]
+	HeaderActions            []actions.IActionConcrete
+	BulkActions              []actions.IActionConcrete
+	Filters                  []filter.ITableFilter[T]
+	IsInfinitelyScrolling    bool
+	TableRowInstances        []TableRowInstance[T]
+	TableFooter              TableFooterConcrete
+	Searchable               bool
+	SearchDebounceMs         int
+	BulkActionPositionStr    config.BulkActionsPosition
+	ActiveFilterPositionStr  config.ActiveFilterPosition
+	GroupedActionPositionStr config.GroupedActionsPosition
+	Density                  config.TableDensity
 	// ShowSortLabels surfaces active column sort(s) as chips in the
 	// active-filters bar (see TableDefinition.ActiveSortingLabels).
 	ShowSortLabels  bool
@@ -72,7 +73,10 @@ func (tc *TableInstance[T]) ColSpan() int {
 	if tc.HasBulkActions() {
 		span++
 	}
-	if tc.HasRowActions() {
+	if tc.HasLeftGroupedActions() {
+		span++
+	}
+	if tc.HasRightRowActions() {
 		span++
 	}
 	if span < 1 {
@@ -203,13 +207,33 @@ func (tc *TableInstance[T]) HasOneModalFilter() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) HasRowActions() bool {
+func (tc *TableInstance[T]) HasGroupedActions() bool {
 	for _, row := range tc.TableRowInstances {
-		if len(row.Actions) > 0 {
+		if row.GroupedActions != nil {
 			return true
 		}
 	}
 	return false
+}
+
+func (tc *TableInstance[T]) HasLeftGroupedActions() bool {
+	return tc.GroupedActionPositionStr == config.GroupedActionsLeft && tc.HasGroupedActions()
+}
+
+func (tc *TableInstance[T]) HasRightRowActions() bool {
+	for _, row := range tc.TableRowInstances {
+		if len(row.Actions) > 0 {
+			return true
+		}
+		if tc.GroupedActionPositionStr != config.GroupedActionsLeft && row.GroupedActions != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func (tc *TableInstance[T]) HasRowActions() bool {
+	return tc.HasLeftGroupedActions() || tc.HasRightRowActions()
 }
 
 func (it *TableInstance[T]) Component() templ.Component {

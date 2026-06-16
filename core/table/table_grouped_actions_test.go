@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	tableAction "github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -74,5 +75,35 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	}
 	if strings.Contains(got, "{id}") {
 		t.Fatalf("expected grouped action hx-post to resolve {id}, got %q", got)
+	}
+}
+
+func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
+	grouped := &tableAction.RowGroupedActionsConcrete{}
+
+	right := &TableInstance[groupedActionTestModel]{
+		GroupedActionPositionStr: config.GroupedActionsRight,
+		TableRowInstances: []TableRowInstance[groupedActionTestModel]{
+			{GroupedActions: grouped},
+		},
+	}
+	if right.HasLeftGroupedActions() {
+		t.Fatal("right-positioned grouped actions should not create a left action column")
+	}
+	if !right.HasRightRowActions() {
+		t.Fatal("right-positioned grouped actions should create a right action column")
+	}
+
+	left := &TableInstance[groupedActionTestModel]{
+		GroupedActionPositionStr: config.GroupedActionsLeft,
+		TableRowInstances: []TableRowInstance[groupedActionTestModel]{
+			{GroupedActions: grouped},
+		},
+	}
+	if !left.HasLeftGroupedActions() {
+		t.Fatal("left-positioned grouped actions should create a left action column")
+	}
+	if left.HasRightRowActions() {
+		t.Fatal("left-positioned grouped actions without inline row actions should not create a right action column")
 	}
 }
