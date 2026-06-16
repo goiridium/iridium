@@ -35,17 +35,12 @@ func NewMenu(u IViewMenu) *Menu {
 
 templ (m *Menu) Menu() {
 	<div
-		x-data="{
-            dropdownOpen: false,
-            closeMenu() {
-                this.dropdownOpen = false
-            }
-        }"
-		@htmx:before-request.window="closeMenu"
+		x-data="global_menu"
+		@iridium:menu-opened.window="closeWhenAnotherMenuOpens($event)"
 		@htmx:before-swap.window="closeMenu"
 		class="ir-menu"
 	>
-	    <div @click.stop="dropdownOpen = !dropdownOpen" x-ref="button">
+	    <div @click.stop="toggleMenu" x-ref="button">
 	        {children...}
 	    </div>
 		<template x-teleport="body">
@@ -68,7 +63,7 @@ templ (m *Menu) Menu() {
 							<div class="ir-menu-separator"></div>
 						}
 
-						<div class="ir-menu-submenu" @click="closeMenu">
+						<div class="ir-menu-submenu" @click="closeAfterAction">
 							@item.Component()
 						</div>
 

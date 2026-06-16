@@ -17,6 +17,7 @@ import { RegisterHtmxAlpineMorph } from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
+import menu from "./components/menu.js"
 
 import table from "./components/table.js"
 import tableSort from "./components/table_sort.js"
@@ -77,6 +78,7 @@ export function init(Alpine, htmx) {
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
+    Alpine.data('global_menu', menu);
     Alpine.data('global_table_sort', tableSort);
     Alpine.data('global_table_row_check', tableRowCheck);
     Alpine.data('tableRowContextMenu', tableRowContextMenu);
