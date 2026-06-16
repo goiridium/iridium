@@ -30,6 +30,10 @@ templ (row *TableRow[T]) Component() {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
            }
+           if row.HasRightClickContextMenu() {
+               x-data="tableRowContextMenu"
+               @contextmenu.prevent.stop="openRowContextMenu($event)"
+           }
            if !hasClickAction && row.ClickUrl != "" {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
@@ -57,6 +61,10 @@ templ (row *TableRow[T]) Component() {
             <tr
                 x-on:click="clickTableRow"
                 hx-trigger="row-click"
+                if row.HasRightClickContextMenu() {
+                    x-data="tableRowContextMenu"
+                    @contextmenu.prevent.stop="openRowContextMenu($event)"
+                }
                 class={ row.RowClass() }
                 data-row-id={ rowId }
                 { row.RowAttributesMerged()... }
@@ -70,6 +78,10 @@ templ (row *TableRow[T]) Component() {
             </tr>
         } else if row.ClickUrl == "" {
             <tr
+                if row.HasRightClickContextMenu() {
+                    x-data="tableRowContextMenu"
+                    @contextmenu.prevent.stop="openRowContextMenu($event)"
+                }
                 class={ row.RowClass() }
                 data-row-id={ rowId }
                 { row.RowAttributesMerged()... }
@@ -85,6 +97,10 @@ templ (row *TableRow[T]) Component() {
             <tr
                 x-on:click="clickTableRow"
                 hx-trigger="row-click"
+                if row.HasRightClickContextMenu() {
+                    x-data="tableRowContextMenu"
+                    @contextmenu.prevent.stop="openRowContextMenu($event)"
+                }
                 hx-get={ row.ClickUrl }
                 hx-push-url="true"
                 hx-target="#content"
@@ -148,5 +164,38 @@ templ (row *TableRow[T]) TableRowContent() {
              }
           </div>
        </td>
+    }
+    if row.HasRightClickContextMenu() {
+        <template x-teleport="body">
+            <div
+                x-show="contextMenuOpen"
+                @click.away="closeRowContextMenu"
+                @keydown.escape.window="closeRowContextMenu"
+                @htmx:before-request.window="closeRowContextMenu"
+                @htmx:before-swap.window="closeRowContextMenu"
+                x-ref="contextMenu"
+                class="ir-table-context-menu"
+                :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
+                x-cloak
+            >
+                <div class="ir-menu-panel">
+                    if row.GroupedActions.Menu.GetTitle() != "" {
+                        <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
+                        <div class="ir-menu-separator"></div>
+                    }
+                    for _, item := range row.GroupedActions.Menu.GetMenuActions() {
+                        if item.HasTopSeperator() {
+                            <div class="ir-menu-separator"></div>
+                        }
+                        <div class="ir-menu-submenu" @click="closeRowContextMenu">
+                            @item.Component()
+                        </div>
+                        if item.HasBottomSeperator() {
+                            <div class="ir-menu-separator"></div>
+                        }
+                    }
+                </div>
+            </div>
+        </template>
     }
 }

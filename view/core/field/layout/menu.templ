@@ -36,8 +36,13 @@ func NewMenu(u IViewMenu) *Menu {
 templ (m *Menu) Menu() {
 	<div
 		x-data="{
-            dropdownOpen: false
+            dropdownOpen: false,
+            closeMenu() {
+                this.dropdownOpen = false
+            }
         }"
+		@htmx:before-request.window="closeMenu"
+		@htmx:before-swap.window="closeMenu"
 		class="ir-menu"
 	>
 	    <div @click.stop="dropdownOpen = !dropdownOpen" x-ref="button">
@@ -46,7 +51,7 @@ templ (m *Menu) Menu() {
 		<template x-teleport="body">
 			<div
 				x-show="dropdownOpen"
-				@click.away="dropdownOpen=false"
+				@click.away="closeMenu"
 				{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
 				class="ir-menu-popover"
 				x-cloak
@@ -63,7 +68,7 @@ templ (m *Menu) Menu() {
 							<div class="ir-menu-separator"></div>
 						}
 
-						<div class="ir-menu-submenu" @click="dropdownOpen=false">
+						<div class="ir-menu-submenu" @click="closeMenu">
 							@item.Component()
 						</div>
 
