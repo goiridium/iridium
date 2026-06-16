@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/net"
+	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
@@ -301,7 +302,8 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.ISetDriver(rt.ModelDriver)
-		rt.Actionable.PrefixedSubActionable("/grouped-actions/", menuAction.GetActionable())
+		menuAction.SetSlugResolver(coreRoutes.IdSlugResolver)
+		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
 	}
 	return rt
 }
