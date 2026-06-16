@@ -2543,11 +2543,17 @@
   }
 
   .ir-table-container-infinite {
-    @apply text-card-foreground flex flex-col  h-[calc(70vh-200px)] overflow-hidden;
+    @apply text-card-foreground flex flex-col overflow-hidden;
   }
 
   .ir-table-content-wrapper {
-    @apply flex flex-col flex-1 min-h-0;
+    @apply flex flex-col flex-1 min-h-0 relative;
+  }
+
+  .ir-table-infinite-resize-handle {
+    @apply absolute bottom-1 right-1 z-10 size-6 cursor-ns-resize rounded-md border border-border bg-background/90 text-muted-foreground shadow-sm flex items-center justify-center;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    touch-action: none;
   }
 
   .ir-table {

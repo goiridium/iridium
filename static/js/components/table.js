@@ -72,6 +72,9 @@ export default () => ({
     basePath: '',
     feId: '',
     isInfinite: false,
+    infiniteTableHeight: null,
+    infiniteTableUserHeight: false,
+    infiniteTableMaxInitialRows: 10,
 
     init() {
         const raw = this.$el.dataset.tableConfig;
@@ -194,6 +197,7 @@ export default () => ({
                     // The header <th> elements were re-rendered; re-apply any
                     // stored resize widths to them.
                     this.applyColumnWidths();
+                    this.updateInfiniteTableHeight();
                 });
 
                 tableEl.addEventListener('htmx:responseError', () => {
@@ -208,6 +212,7 @@ export default () => ({
         this.$nextTick(() => {
             this.syncRows();
             this.applyColumnWidths();
+            this.updateInfiniteTableHeight();
         });
     },
 
@@ -575,7 +580,10 @@ export default () => ({
         this.loading = false;
         this.shouldShowSkeleton = false;
         // After skeleton hides, x-if renders real rows - sync their IDs
-        this.$nextTick(() => this.syncRows());
+        this.$nextTick(() => {
+            this.syncRows();
+            this.updateInfiniteTableHeight();
+        });
     },
 
 
@@ -707,6 +715,63 @@ export default () => ({
         });
     },
 
+    infiniteScrollStyle() {
+        if (!this.isInfinite || !this.infiniteTableHeight) return {};
+        return { height: `${this.infiniteTableHeight}px` };
+    },
+
+    updateInfiniteTableHeight() {
+        if (!this.isInfinite || this.infiniteTableUserHeight) return;
+
+        this.$nextTick(() => {
+            const wrapper = this.$refs.tableScrollWrapper;
+            if (!wrapper) return;
+
+            const header = wrapper.querySelector('thead');
+            const rows = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'));
+            const emptyRow = wrapper.querySelector('.ir-table-empty-row');
+            const headerHeight = header?.getBoundingClientRect().height || 40;
+
+            if (emptyRow && rows.length === 0) {
+                this.infiniteTableHeight = Math.ceil(headerHeight + emptyRow.getBoundingClientRect().height);
+                return;
+            }
+
+            const firstRowHeight = rows[0]?.getBoundingClientRect().height || 44;
+            const visibleRows = Math.max(1, Math.min(rows.length || 1, this.infiniteTableMaxInitialRows));
+            const nextHeight = headerHeight + (firstRowHeight * visibleRows) + 2;
+
+            this.infiniteTableHeight = Math.ceil(Math.max(96, nextHeight));
+        });
+    },
+
+    startInfiniteTableResize(event) {
+        if (!this.isInfinite) return;
+
+        const wrapper = this.$refs.tableScrollWrapper;
+        if (!wrapper) return;
+
+        const startY = event.clientY;
+        const startHeight = this.infiniteTableHeight || wrapper.getBoundingClientRect().height;
+        const minHeight = 96;
+        const maxHeight = Math.max(minHeight, Math.floor(window.innerHeight * 0.85));
+        this.infiniteTableUserHeight = true;
+
+        const onMove = (e) => {
+            const nextHeight = Math.min(maxHeight, Math.max(minHeight, startHeight + (e.clientY - startY)));
+            this.infiniteTableHeight = Math.round(nextHeight);
+        };
+        const onUp = () => {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+        };
+
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
+    },
+
     // TABLE ROW //
 
 
@@ -734,12 +799,18 @@ export default () => ({
                             this.loading = false;
                             // Register the observer for the newly-appended trigger row
                             // (if any) so that subsequent pages also load correctly.
-                            this.$nextTick(() => this.syncRows());
+                            this.$nextTick(() => {
+                                this.syncRows();
+                                this.updateInfiniteTableHeight();
+                            });
                         })
                         .catch(() => { this.loading = false; });
                 }
             });
-        }, { threshold: 0.1 });
+        }, {
+            root: this.$refs.tableScrollWrapper || null,
+            threshold: 0.1,
+        });
 
         this._infiniteObservers.push(observer);
         observer.observe(el);

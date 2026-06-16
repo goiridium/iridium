@@ -26,6 +26,7 @@ type TableInstance[T core.Model] struct {
 	BulkActions              []actions.IActionConcrete
 	Filters                  []filter.ITableFilter[T]
 	IsInfinitelyScrolling    bool
+	IsRowsOnlyRefresh        bool
 	TableRowInstances        []TableRowInstance[T]
 	TableFooter              TableFooterConcrete
 	Searchable               bool
