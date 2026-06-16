@@ -422,7 +422,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if len(row.Actions) > 0 {
+		if len(row.Actions) > 0 || row.GroupedActions != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<td @click.stop class=\"ir-table-row-actions-cell\"><div class=\"ir-table-row-actions\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
