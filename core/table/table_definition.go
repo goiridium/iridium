@@ -48,11 +48,12 @@ type TableDefinition[T core.Model] struct {
 	// rowClickAction is the internal, table-owned action backing the Click* /
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
-	rowClickAction          *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	ModelDriver             tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
-	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
-	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
-	DensityStr              tools.Resolvable[*ctxDriver.Column, config.TableDensity]
+	rowClickAction           *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
+	ModelDriver              tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
+	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
+	GroupedActionPositionStr tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]
+	DensityStr               tools.Resolvable[*ctxDriver.Column, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted.
 	ShowSortLabelsBool  tools.Resolvable[*ctxDriver.Column, bool]
@@ -74,23 +75,42 @@ type TableDefinition[T core.Model] struct {
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	drFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &TableDefinition[T]{
-		FEIdable:                id.NewFEIdable(),
-		PaginationPerPageArr:    tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
-		Actionable:              action2.NewActionable(),
-		ColumnsMap:              collections.NewOrderedMap[string, IColumnResolvable[T]](),
-		HeaderActionsArr:        make([]actions.IActionResolvable[T], 0),
-		BulkActionsArr:          make([]actions.IActionResolvable[T], 0),
-		ActionsArr:              make([]actions.IActionResolvable[T], 0),
-		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
-		Sort:                    make([]Sort, 0),
-		BulkActionPositionStr:   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
-		ActiveFilterPositionStr: tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
-		DensityStr:              tools.Resolvable[*ctxDriver.Column, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
-		ModelDriver:             drFn,
-		SearchDebounceMsInt:     tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
-		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
-		EmptyMessageStr:         tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
+		FEIdable:                 id.NewFEIdable(),
+		PaginationPerPageArr:     tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
+		Actionable:               action2.NewActionable(),
+		ColumnsMap:               collections.NewOrderedMap[string, IColumnResolvable[T]](),
+		HeaderActionsArr:         make([]actions.IActionResolvable[T], 0),
+		BulkActionsArr:           make([]actions.IActionResolvable[T], 0),
+		ActionsArr:               make([]actions.IActionResolvable[T], 0),
+		FiltersMap:               collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
+		Sort:                     make([]Sort, 0),
+		BulkActionPositionStr:    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
+		ActiveFilterPositionStr:  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
+		GroupedActionPositionStr: tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
+		DensityStr:               tools.Resolvable[*ctxDriver.Column, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
+		ModelDriver:              drFn,
+		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
+		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
+		EmptyMessageStr:          tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
 	}
+}
+
+// GroupedActionPosition controls whether grouped row actions render on the
+// right side of the row or beside the row selection checkbox.
+func (rt *TableDefinition[T]) GroupedActionPosition(position config.GroupedActionsPosition) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.GroupedActionPositionStr, position)
+	return rt
+}
+
+// GroupedActionPositionFn is a callback alias for GroupedActionPosition.
+func (rt *TableDefinition[T]) GroupedActionPositionFn(fn func(ctx *ctxDriver.Column) config.GroupedActionsPosition) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.GroupedActionPositionStr, fn)
+	return rt
+}
+
+func (rt *TableDefinition[T]) GroupedActionLeft() *TableDefinition[T] {
+	tools.SetFieldValue(&rt.GroupedActionPositionStr, config.GroupedActionsLeft)
+	return rt
 }
 
 // Density controls the vertical spacing used by the table chrome and rows.

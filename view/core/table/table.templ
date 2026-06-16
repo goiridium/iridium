@@ -306,8 +306,11 @@ templ (c *Table[T]) TableHeader() {
 								":checked": "isAllVisibleRowsSelected()",
 							}).
 							Component()
-					</div>
-				</th>
+						</div>
+					</th>
+			}
+			if c.HasLeftGroupedActions() {
+				<th class="ir-table-header-grouped-actions-cell"></th>
 			}
 			for _, column := range c.Columns {
 				if c.IsColumnVisible(column.GetKey()) {
@@ -357,7 +360,7 @@ templ (c *Table[T]) TableHeader() {
 				</th>
 				}
 			}
-			if c.HasRowActions() {
+			if c.HasRightRowActions() {
 				<th></th>
 			}
 		</tr>
@@ -490,6 +493,13 @@ templ (c *Table[T]) TableSkeleton() {
 						</div>
 					</td>
 				}
+				if c.HasLeftGroupedActions() {
+					<td class="ir-table-row-grouped-actions-cell">
+						<div class="flex justify-start gap-2">
+							<div class="h-8 w-8 rounded bg-muted"></div>
+						</div>
+					</td>
+				}
 				// Data Columns Skeleton
 				for _, col := range c.Columns {
 					if c.IsColumnVisible(col.GetKey()) {
@@ -503,7 +513,7 @@ templ (c *Table[T]) TableSkeleton() {
 					}
 				}
 				// Actions Column Skeleton
-				if c.HasRowActions() {
+				if c.HasRightRowActions() {
 					<td class="ir-table-row-actions-cell">
 						<div class="flex justify-end gap-2">
 							<div class="h-8 w-8 rounded bg-muted"></div>

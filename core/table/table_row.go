@@ -9,16 +9,18 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/config"
 )
 
 type TableRowInstance[T core.Model] struct {
-	ID             string
-	Model          T
-	Columns        []column.IColumnInstance[T]
-	Actions        []actions.IActionConcrete
-	GroupedActions *action.RowGroupedActionsConcrete
-	IsSelectable   bool
-	ClickUrl       string
+	ID                       string
+	Model                    T
+	Columns                  []column.IColumnInstance[T]
+	Actions                  []actions.IActionConcrete
+	GroupedActions           *action.RowGroupedActionsConcrete
+	GroupedActionPositionStr config.GroupedActionsPosition
+	IsSelectable             bool
+	ClickUrl                 string
 	// RowClickAttributes are the attributes that drive a whole-row click action
 	// (hx-post / hx-confirm / @click / data-modal-url, ...). They're also the
 	// signal the row template uses to decide it has a click action.
@@ -32,6 +34,14 @@ type TableRowInstance[T core.Model] struct {
 	IsInfiniteTrigger       bool
 	InfiniteTriggerUrl      string
 	InfiniteTriggerNextPage int
+}
+
+func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {
+	return tr.GroupedActionPositionStr == config.GroupedActionsLeft && tr.GroupedActions != nil
+}
+
+func (tr *TableRowInstance[T]) HasRightRowActions() bool {
+	return len(tr.Actions) > 0 || (tr.GroupedActionPositionStr != config.GroupedActionsLeft && tr.GroupedActions != nil)
 }
 
 func (tr *TableRowInstance[T]) Component() templ.Component {

@@ -2730,6 +2730,10 @@
     @apply w-12 text-center;
   }
 
+  .ir-table-header-grouped-actions-cell {
+    @apply w-12;
+  }
+
   .ir-table-header-checkbox-wrapper {
     @apply flex items-center justify-center w-full;
   }
@@ -2771,8 +2775,13 @@
     }
 
     .ir-table-row-checkbox-cell,
-    .ir-table-header-checkbox-cell {
+    .ir-table-header-checkbox-cell,
+    .ir-table-header-grouped-actions-cell {
       @apply w-9;
+    }
+
+    .ir-table-row-grouped-actions {
+      @apply gap-1;
     }
 
     .ir-table-row-actions {
@@ -2805,6 +2814,18 @@
 
   .ir-table-row-actions-cell {
     @apply text-right;
+  }
+
+  .ir-table-row-grouped-actions-cell {
+    @apply w-12 p-0;
+  }
+
+  .ir-table-row-grouped-actions {
+    @apply flex justify-start items-center gap-2 flex-nowrap;
+
+    .ir-menu {
+      width: auto;
+    }
   }
 
   .ir-table-row-actions {
