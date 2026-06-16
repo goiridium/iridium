@@ -148,6 +148,11 @@ func (rt *TableDefinition[T]) Compact() *TableDefinition[T] {
 	return rt.Density(config.TableDensityCompact)
 }
 
+// Mini uses compact table chrome with the tightest row padding.
+func (rt *TableDefinition[T]) Mini() *TableDefinition[T] {
+	return rt.Density(config.TableDensityMini)
+}
+
 // EmptyMessage sets the message shown centered in the table body when there are
 // no rows to display (empty dataset or a search/filter that matched nothing).
 // Defaults to "No results found".

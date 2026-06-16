@@ -2689,6 +2689,10 @@
     @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
   }
 
+  .ir-table-bulk-actions[data-position="footer"] {
+    @apply border-b-0 border-t;
+  }
+
   /* Table Header */
   .ir-table-header {
     @apply sticky top-0 z-10 bg-background;
@@ -2765,7 +2769,8 @@
     @apply min-w-0 justify-self-end flex items-center justify-end overflow-hidden;
   }
 
-  .ir-table-container[data-density="compact"] {
+  .ir-table-container[data-density="compact"],
+  .ir-table-container[data-density="mini"] {
     .ir-table-title-header {
       @apply px-3 py-2 gap-3;
     }
@@ -2804,6 +2809,12 @@
 
     .ir-table-empty-message {
       @apply py-8;
+    }
+  }
+
+  .ir-table-container[data-density="mini"] {
+    .ir-table td {
+      @apply py-0;
     }
   }
 }
