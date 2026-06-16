@@ -171,7 +171,7 @@ templ (row *TableRow[T]) TableRowContent() {
                 x-show="contextMenuOpen"
                 @click.away="closeRowContextMenu"
                 @keydown.escape.window="closeRowContextMenu"
-                @htmx:before-request.window="closeRowContextMenu"
+                @iridium:menu-opened.window="closeWhenAnotherMenuOpens($event)"
                 @htmx:before-swap.window="closeRowContextMenu"
                 x-ref="contextMenu"
                 class="ir-table-context-menu"
@@ -187,7 +187,7 @@ templ (row *TableRow[T]) TableRowContent() {
                         if item.HasTopSeperator() {
                             <div class="ir-menu-separator"></div>
                         }
-                        <div class="ir-menu-submenu" @click="closeRowContextMenu">
+                        <div class="ir-menu-submenu" @click="closeAfterAction">
                             @item.Component()
                         </div>
                         if item.HasBottomSeperator() {

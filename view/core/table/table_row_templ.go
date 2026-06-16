@@ -495,7 +495,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 			}
 		}
 		if row.HasRightClickContextMenu() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<template x-teleport=\"body\"><div x-show=\"contextMenuOpen\" @click.away=\"closeRowContextMenu\" @keydown.escape.window=\"closeRowContextMenu\" @htmx:before-request.window=\"closeRowContextMenu\" @htmx:before-swap.window=\"closeRowContextMenu\" x-ref=\"contextMenu\" class=\"ir-table-context-menu\" :style=\"`left: ${contextMenuX}px; top: ${contextMenuY}px;`\" x-cloak><div class=\"ir-menu-panel\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<template x-teleport=\"body\"><div x-show=\"contextMenuOpen\" @click.away=\"closeRowContextMenu\" @keydown.escape.window=\"closeRowContextMenu\" @iridium:menu-opened.window=\"closeWhenAnotherMenuOpens($event)\" @htmx:before-swap.window=\"closeRowContextMenu\" x-ref=\"contextMenu\" class=\"ir-table-context-menu\" :style=\"`left: ${contextMenuX}px; top: ${contextMenuY}px;`\" x-cloak><div class=\"ir-menu-panel\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -525,7 +525,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, " <div class=\"ir-menu-submenu\" @click=\"closeRowContextMenu\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, " <div class=\"ir-menu-submenu\" @click=\"closeAfterAction\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
