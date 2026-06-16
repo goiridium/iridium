@@ -130,15 +130,15 @@ templ (row *TableRow[T]) TableRowContent() {
         @column.Component()
     }
 
-    if len(row.Actions) > 0 {
+    if len(row.Actions) > 0 || row.GroupedActions != nil {
        <td @click.stop class="ir-table-row-actions-cell">
           <div class="ir-table-row-actions">
              for _, action := range row.Actions {
-                    @action.Component()
-                }
-                if row.GroupedActions != nil {
-                    @row.GroupedActions.Component()
-                }
+                 @action.Component()
+             }
+             if row.GroupedActions != nil {
+                 @row.GroupedActions.Component()
+             }
           </div>
        </td>
     }

@@ -40,44 +40,40 @@ templ (m *Menu) Menu() {
         }"
 		class="ir-menu"
 	>
-	    <div @click="dropdownOpen=true" x-ref="button">
+	    <div @click.stop="dropdownOpen = !dropdownOpen" x-ref="button">
 	        {children...}
 	    </div>
-		<div
-			x-show="dropdownOpen"
-			@click.away="dropdownOpen=false"
-			{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
-			x-transition:enter="transition ease-out duration-200"
-			x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
-			x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-			x-transition:leave="transition ease-in duration-150"
-			x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-			x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
-			class="ir-menu-popover"
-			x-cloak
-		>
-			<div class="ir-menu-panel">
-			    if m.GetTitle() != "" {
-                    <div class="ir-menu-group-title">{m.GetTitle()}</div>
-                    <div class="ir-menu-separator"></div>
-                }
+		<template x-teleport="body">
+			<div
+				x-show="dropdownOpen"
+				@click.away="dropdownOpen=false"
+				{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
+				class="ir-menu-popover"
+				x-cloak
+			>
+				<div class="ir-menu-panel">
+					if m.GetTitle() != "" {
+						<div class="ir-menu-group-title">{m.GetTitle()}</div>
+						<div class="ir-menu-separator"></div>
+					}
 
-				for _, item := range m.GetMenuActions() {
+					for _, item := range m.GetMenuActions() {
 
-				    if item.HasTopSeperator() {
-				        <div class="ir-menu-separator"></div>
-				    }
+						if item.HasTopSeperator() {
+							<div class="ir-menu-separator"></div>
+						}
 
-				    <div class="ir-menu-submenu" @click="dropdownOpen=false">
-                        @item.Component()
-                    </div>
+						<div class="ir-menu-submenu" @click="dropdownOpen=false">
+							@item.Component()
+						</div>
 
-				    if item.HasBottomSeperator() {
-                        <div class="ir-menu-separator"></div>
-				    }
-				}
-            </div>
-		</div>
+						if item.HasBottomSeperator() {
+							<div class="ir-menu-separator"></div>
+						}
+					}
+				</div>
+			</div>
+		</template>
 	</div>
 }
 

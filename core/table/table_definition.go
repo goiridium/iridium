@@ -281,6 +281,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
+		menuAction.ISetDriver(rt.ModelDriver)
 		rt.Actionable.PrefixedSubActionable("/grouped-actions/", menuAction.GetActionable())
 	}
 	return rt
