@@ -2289,94 +2289,6 @@
   }
 }
 
-/* Paginator Styles */
-@layer components {
-  .ir-paginator-nav {
-    @apply mx-auto flex w-full justify-center;
-    /* Establish a container so the paginator collapses based on its own
-       (the table container's) width, not just the viewport. A table widget
-       shrunk into a narrow grid cell will therefore collapse to arrows even
-       on a wide screen. */
-    container-type: inline-size;
-    container-name: paginator;
-  }
-
-  .ir-paginator-list {
-    @apply flex flex-row items-center gap-1;
-  }
-
-  .ir-paginator-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
-    &:hover:not(:disabled),
-    &[aria-pressed="true"] {
-      @apply bg-accent text-accent-foreground dark:bg-accent/50;
-    }
-  }
-
-  .ir-paginator-btn-disabled {
-    @apply opacity-50 cursor-not-allowed;
-  }
-
-  .ir-paginator-icon {
-    @apply shrink-0;
-  }
-
-  /* Hidden by default; revealed by the container query below once the
-     paginator's own width is large enough. */
-  .ir-paginator-page-item {
-    @apply hidden;
-  }
-
-  .ir-paginator-ellipsis {
-    @apply size-9 flex items-center justify-center;
-  }
-
-  .ir-paginator-ellipsis-icon {
-    @apply size-4 shrink-0;
-  }
-
-  .ir-paginator-page-current {
-    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
-  }
-
-  .ir-paginator-page-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
-    &:hover,
-    &[aria-pressed="true"] {
-      @apply bg-accent text-accent-foreground dark:bg-accent/50;
-    }
-  }
-
-  /* Collapsed (narrow container): icon-only prev/next buttons, no page
-     numbers, no button text. This is the default state. */
-  .ir-paginator-btn-text {
-    @apply hidden;
-  }
-
-  .ir-paginator-btn {
-    @apply size-9 px-0;
-  }
-
-  /* Expanded: once the paginator's container is wide enough, reveal the page
-     numbers and restore the full-size text buttons. Driven by the container
-     width so a table widget squeezed into a narrow grid cell stays collapsed
-     even on a wide viewport. */
-  @container paginator (min-width: 640px) {
-    .ir-paginator-page-item {
-      @apply block;
-    }
-
-    .ir-paginator-btn {
-      @apply h-9 px-4 py-2 w-auto;
-    }
-  }
-
-  @container paginator (min-width: 700px) {
-    .ir-paginator-btn-text {
-      @apply inline;
-    }
-  }
-}
 
 /* Notifications */
 @layer components {
@@ -2823,7 +2735,8 @@
   }
 
   .ir-table-footer {
-    @apply grid grid-cols-[1fr_auto_1fr] items-center px-2 py-2 border-t gap-2;
+    @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-2 py-2 border-t gap-2;
+    container: table-footer / inline-size;
   }
 
   .ir-table-footer-info {
@@ -2831,11 +2744,11 @@
   }
 
   .ir-table-footer-center {
-    @apply justify-self-center;
+    @apply min-w-0 justify-self-center;
   }
 
   .ir-table-footer-right {
-    @apply justify-self-end flex items-center justify-end;
+    @apply min-w-0 justify-self-end flex items-center justify-end overflow-hidden;
   }
 }
 
@@ -2862,6 +2775,90 @@
 
     .ir-menu {
       width: auto;
+    }
+  }
+}
+
+
+/* Paginator Styles */
+@layer components {
+  .ir-paginator-nav {
+    @apply flex max-w-full justify-end;
+  }
+
+  .ir-paginator-list {
+    @apply flex max-w-full flex-row items-center gap-1;
+  }
+
+  .ir-paginator-btn {
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
+    &:hover:not(:disabled),
+    &[aria-pressed="true"] {
+      @apply bg-accent text-accent-foreground dark:bg-accent/50;
+    }
+  }
+
+  .ir-paginator-btn-disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  .ir-paginator-icon {
+    @apply shrink-0;
+  }
+
+  /* Hidden by default; revealed by the container query below once the
+     paginator's own width is large enough. */
+  .ir-paginator-page-item {
+    @apply hidden;
+  }
+
+  .ir-paginator-ellipsis {
+    @apply size-9 flex items-center justify-center;
+  }
+
+  .ir-paginator-ellipsis-icon {
+    @apply size-4 shrink-0;
+  }
+
+  .ir-paginator-page-current {
+    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+  }
+
+  .ir-paginator-page-btn {
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
+    &:hover,
+    &[aria-pressed="true"] {
+      @apply bg-accent text-accent-foreground dark:bg-accent/50;
+    }
+  }
+
+  /* Collapsed (narrow container): icon-only prev/next buttons, no page
+     numbers, no button text. This is the default state. */
+  .ir-paginator-btn-text {
+    @apply hidden;
+  }
+
+  .ir-paginator-btn {
+    @apply size-9 px-0;
+  }
+
+  /* Expanded: once the paginator's container is wide enough, reveal the page
+     numbers and restore the full-size text buttons. Driven by the container
+     width so a table widget squeezed into a narrow grid cell stays collapsed
+     even on a wide viewport. */
+  @container table-footer (min-width: 640px) {
+    .ir-paginator-page-item {
+      @apply block;
+    }
+
+    .ir-paginator-btn {
+      @apply h-9 px-4 py-2 w-auto;
+    }
+  }
+
+  @container table-footer (min-width: 700px) {
+    .ir-paginator-btn-text {
+      @apply inline;
     }
   }
 }
