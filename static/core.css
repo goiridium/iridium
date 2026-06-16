@@ -2750,6 +2750,43 @@
   .ir-table-footer-right {
     @apply min-w-0 justify-self-end flex items-center justify-end overflow-hidden;
   }
+
+  .ir-table-container[data-density="compact"] {
+    .ir-table-title-header {
+      @apply px-3 py-2 gap-3;
+    }
+
+    .ir-table-topbar,
+    .ir-active-filters-container,
+    .ir-table-bulk-actions {
+      @apply px-3 py-2 gap-2;
+    }
+
+    .ir-table th {
+      @apply h-8 px-2;
+    }
+
+    .ir-table td {
+      @apply px-2 py-1;
+    }
+
+    .ir-table-row-checkbox-cell,
+    .ir-table-header-checkbox-cell {
+      @apply w-9;
+    }
+
+    .ir-table-row-actions {
+      @apply gap-1;
+    }
+
+    .ir-table-footer {
+      @apply py-1;
+    }
+
+    .ir-table-empty-message {
+      @apply py-8;
+    }
+  }
 }
 
 /* Table Row */
