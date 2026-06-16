@@ -244,7 +244,13 @@ templ (c *Table[T]) TableContent() {
 			@c.BulkActionSection()
 		}
 		<div class="ir-table-content-wrapper">
-			<div class="ir-table-scroll-wrapper">
+			<div
+				class="ir-table-scroll-wrapper"
+				if c.IsInfinitelyScrolling {
+					x-ref="tableScrollWrapper"
+					:style="infiniteScrollStyle()"
+				}
+			>
 				<table class="ir-table w-full">
 					@c.TableHeader()
 					// Render BOTH the skeleton and the real body
@@ -260,6 +266,16 @@ templ (c *Table[T]) TableContent() {
 					}
 				</table>
 			</div>
+			if c.IsInfinitelyScrolling {
+				<button
+					type="button"
+					class="ir-table-infinite-resize-handle"
+					@pointerdown.prevent="startInfiniteTableResize($event)"
+					aria-label="Resize table"
+				>
+					@icons.GripVertical.Size("sm").Component()
+				</button>
+			}
 			@c.BelowContent()
 		</div>
 	</div>
@@ -531,7 +547,7 @@ templ (c *Table[T]) TableRows() {
 		for _, tableRow := range c.TableRowInstances {
 			@tableRow.Component()
 		}
-	} else {
+	} else if !c.IsRowsOnlyRefresh {
 		<tr class="ir-table-empty-row">
 			<td colspan={ strconv.Itoa(c.ColSpan()) } class="ir-table-empty-cell">
 				<div class="ir-table-empty-message">{ c.EmptyMessage }</div>

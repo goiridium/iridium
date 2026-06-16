@@ -146,6 +146,8 @@ func RegisterTableResolvers[T core.Model]() {
 				return &TableInstance[T]{}, err
 			}
 
+			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
+
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
 			for index, rowResult := range data.Rows {
@@ -222,7 +224,7 @@ func RegisterTableResolvers[T core.Model]() {
 					ClickUrl:                  concreteTable.ClickUrlStr.Get(rowContext),
 					RowClickAttributes:        rowClickAttrs,
 					RowAttributes:             rowAttrs,
-					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool == true && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
+					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerUrl:        panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
 				}
@@ -243,6 +245,7 @@ func RegisterTableResolvers[T core.Model]() {
 				BulkActions:              concreteTable.BulkActionsArr,
 				Filters:                  concreteTable.FiltersMap.Values(),
 				IsInfinitelyScrolling:    concreteTable.InfiniteScrollBool,
+				IsRowsOnlyRefresh:        strings.HasSuffix(ctx.Request.URL.Path, "/table/row"),
 				TableRowInstances:        rowInstances,
 				TableFooter:              *NewTableFooterConcrete[T](&ctx.TableRequest, data, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr),
 				Searchable:               concreteTable.HasOneSearchableField(),
