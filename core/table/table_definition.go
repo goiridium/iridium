@@ -51,6 +51,7 @@ type TableDefinition[T core.Model] struct {
 	ModelDriver             tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	BulkActionPositionStr   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
+	DensityStr              tools.Resolvable[*ctxDriver.Column, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted.
 	ShowSortLabelsBool  tools.Resolvable[*ctxDriver.Column, bool]
@@ -83,11 +84,29 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		Sort:                    make([]Sort, 0),
 		BulkActionPositionStr:   tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr: tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
+		DensityStr:              tools.Resolvable[*ctxDriver.Column, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
 		ModelDriver:             drFn,
 		SearchDebounceMsInt:     tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:      tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr:         tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
 	}
+}
+
+// Density controls the vertical spacing used by the table chrome and rows.
+func (rt *TableDefinition[T]) Density(density config.TableDensity) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.DensityStr, density)
+	return rt
+}
+
+// DensityFn is a callback alias for Density, resolving the table density per request.
+func (rt *TableDefinition[T]) DensityFn(fn func(ctx *ctxDriver.Column) config.TableDensity) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.DensityStr, fn)
+	return rt
+}
+
+// Compact uses tighter padding for tables where scanning more rows matters.
+func (rt *TableDefinition[T]) Compact() *TableDefinition[T] {
+	return rt.Density(config.TableDensityCompact)
 }
 
 // EmptyMessage sets the message shown centered in the table body when there are

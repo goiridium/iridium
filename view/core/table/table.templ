@@ -68,6 +68,9 @@ templ (c *Table[T]) Component() {
 			x-on:mouseenter="stopPolling()"
 			x-on:mouseleave="startPolling()"
 			class="ir-table-container"
+			if c.Density.String() != "" {
+				data-density={ c.Density.String() }
+			}
 		>
 			@c.TitleHeader()
 			@c.TopBar()

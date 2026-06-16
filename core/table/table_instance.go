@@ -32,6 +32,7 @@ type TableInstance[T core.Model] struct {
 	SearchDebounceMs        int
 	BulkActionPositionStr   config.BulkActionsPosition
 	ActiveFilterPositionStr config.ActiveFilterPosition
+	Density                 config.TableDensity
 	// ShowSortLabels surfaces active column sort(s) as chips in the
 	// active-filters bar (see TableDefinition.ActiveSortingLabels).
 	ShowSortLabels  bool

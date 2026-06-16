@@ -34,27 +34,28 @@ type ITable[T core.Model] interface {
 }
 
 type TableConcrete[T core.Model] struct {
-	Slug                    string
-	ColumnsMap              *collections.OrderedMap[string, column.IColumnConcrete[T]]
-	HeaderActionsArr        []actions.IActionConcrete
-	BulkActionsArr          []actions.IActionConcrete
-	ActionsArr              []actions.IActionResolvable[T]
-	GroupedActions          *action.RowGroupedActionsResolvable[T]
-	SortArr                 []Sort
-	FiltersMap              *collections.OrderedMap[string, filter.ITableFilter[T]]
-	PaginationPerPageArr    []uint
-	PaginateBool            bool
-	PaginationStyleStr      config.PaginationStyle
-	InfiniteScrollBool      bool
-	ClickUrlStr             tools.Resolvable[*ctxDriver.TableRow[T], string]
+	Slug                 string
+	ColumnsMap           *collections.OrderedMap[string, column.IColumnConcrete[T]]
+	HeaderActionsArr     []actions.IActionConcrete
+	BulkActionsArr       []actions.IActionConcrete
+	ActionsArr           []actions.IActionResolvable[T]
+	GroupedActions       *action.RowGroupedActionsResolvable[T]
+	SortArr              []Sort
+	FiltersMap           *collections.OrderedMap[string, filter.ITableFilter[T]]
+	PaginationPerPageArr []uint
+	PaginateBool         bool
+	PaginationStyleStr   config.PaginationStyle
+	InfiniteScrollBool   bool
+	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[T], string]
 	// RowClickActionResolvable, when non-nil, is resolved per-row to
 	// produce the attributes that drive the row's click behaviour.
 	// See TableDefinition.RowClickAction for the user-facing API.
 	RowClickActionResolvable actions.IActionResolvable[T]
-	BulkActionPositionStr   config.BulkActionsPosition
-	ActiveFilterPositionStr config.ActiveFilterPosition
-	PollMsInt               int
-	SearchDebounceMsInt     int
+	BulkActionPositionStr    config.BulkActionsPosition
+	ActiveFilterPositionStr  config.ActiveFilterPosition
+	DensityStr               config.TableDensity
+	PollMsInt                int
+	SearchDebounceMsInt      int
 }
 
 type Sort struct {

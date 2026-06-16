@@ -41,3 +41,14 @@ const (
 func (ps PaginationStyle) String() string {
 	return string(ps)
 }
+
+type TableDensity string
+
+const (
+	TableDensityDefault TableDensity = ""
+	TableDensityCompact TableDensity = "compact"
+)
+
+func (td TableDensity) String() string {
+	return string(td)
+}
