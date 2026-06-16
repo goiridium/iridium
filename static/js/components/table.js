@@ -200,6 +200,12 @@ export default () => ({
                     this.updateInfiniteTableHeight();
                 });
 
+                tableEl.addEventListener('htmx:afterRequest', (e) => {
+                    if (!this.isSuccessfulHtmxRequest(e)) return;
+                    if (!e.detail.elt?.closest('.ir-table-bulk-actions')) return;
+                    this.resetBulkActionSelections();
+                });
+
                 tableEl.addEventListener('htmx:responseError', () => {
                     this.stopLoading();
                 });
@@ -563,8 +569,18 @@ export default () => ({
         this.selectedRows = this.selectedRows.filter(id => !visible.includes(id));
     },
     clearAllSelections() { this.selectedRows = []; },
+    resetBulkActionSelections() {
+        this.clearAllSelections();
+        this.updateBrowserURL();
+    },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
+
+    isSuccessfulHtmxRequest(event) {
+        if (event.detail.successful !== undefined) return event.detail.successful;
+        const status = event.detail.xhr?.status || 0;
+        return status >= 200 && status < 400;
+    },
 
     // Sort Helpers
     getSortDirection(col) { return this.sorts[col] || null; },

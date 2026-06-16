@@ -60,6 +60,7 @@ type TableDensity string
 const (
 	TableDensityDefault TableDensity = ""
 	TableDensityCompact TableDensity = "compact"
+	TableDensityMini    TableDensity = "mini"
 )
 
 func (td TableDensity) String() string {

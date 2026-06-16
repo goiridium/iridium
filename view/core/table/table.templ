@@ -172,7 +172,7 @@ templ (c *Table[T]) TopBar() {
 templ (c *Table[T]) BulkActionSection() {
 	if c.HasBulkActions() {
 		<div x-show="selectedRows.length > 0" x-collapse>
-			<div class="ir-table-bulk-actions">
+			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
 				for _, action := range c.BulkActions {
 					@action.Component()
 				}
