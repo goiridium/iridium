@@ -56,12 +56,13 @@ type TableDefinition[T core.Model] struct {
 	DensityStr               tools.Resolvable[*ctxDriver.Column, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted.
-	ShowSortLabelsBool  tools.Resolvable[*ctxDriver.Column, bool]
-	PollMsInt           tools.Resolvable[*ctxDriver.Column, int]
-	SearchDebounceMsInt tools.Resolvable[*ctxDriver.Column, int]
-	PersistBool         tools.Resolvable[*ctxDriver.Column, bool]
-	EmptyMessageStr     tools.Resolvable[*ctxDriver.Column, string]
-	ReorderableBool     tools.Resolvable[*ctxDriver.Column, bool]
+	ShowSortLabelsBool        tools.Resolvable[*ctxDriver.Column, bool]
+	PollMsInt                 tools.Resolvable[*ctxDriver.Column, int]
+	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
+	PersistBool               tools.Resolvable[*ctxDriver.Column, bool]
+	RightClickContextMenuBool tools.Resolvable[*ctxDriver.Column, bool]
+	EmptyMessageStr           tools.Resolvable[*ctxDriver.Column, string]
+	ReorderableBool           tools.Resolvable[*ctxDriver.Column, bool]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
 	// per row with the row's model in context. A "class" key fully overrides the
 	// default row class (include "ir-table-row" yourself to keep it); everything
@@ -105,6 +106,23 @@ func (rt *TableDefinition[T]) GroupedActionPosition(position config.GroupedActio
 // GroupedActionPositionFn is a callback alias for GroupedActionPosition.
 func (rt *TableDefinition[T]) GroupedActionPositionFn(fn func(ctx *ctxDriver.Column) config.GroupedActionsPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.GroupedActionPositionStr, fn)
+	return rt
+}
+
+// RightClickContextMenu lets rows open their GroupedActions menu from the
+// browser context-menu gesture.
+func (rt *TableDefinition[T]) RightClickContextMenu(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.RightClickContextMenuBool, on)
+	return rt
+}
+
+// RightClickContextMenuFn is a callback alias for RightClickContextMenu.
+func (rt *TableDefinition[T]) RightClickContextMenuFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RightClickContextMenuBool, fn)
 	return rt
 }
 

@@ -13,14 +13,15 @@ import (
 )
 
 type TableRowInstance[T core.Model] struct {
-	ID                       string
-	Model                    T
-	Columns                  []column.IColumnInstance[T]
-	Actions                  []actions.IActionConcrete
-	GroupedActions           *action.RowGroupedActionsConcrete
-	GroupedActionPositionStr config.GroupedActionsPosition
-	IsSelectable             bool
-	ClickUrl                 string
+	ID                        string
+	Model                     T
+	Columns                   []column.IColumnInstance[T]
+	Actions                   []actions.IActionConcrete
+	GroupedActions            *action.RowGroupedActionsConcrete
+	GroupedActionPositionStr  config.GroupedActionsPosition
+	RightClickContextMenuBool bool
+	IsSelectable              bool
+	ClickUrl                  string
 	// RowClickAttributes are the attributes that drive a whole-row click action
 	// (hx-post / hx-confirm / @click / data-modal-url, ...). They're also the
 	// signal the row template uses to decide it has a click action.
@@ -42,6 +43,10 @@ func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {
 
 func (tr *TableRowInstance[T]) HasRightRowActions() bool {
 	return len(tr.Actions) > 0 || (tr.GroupedActionPositionStr != config.GroupedActionsLeft && tr.GroupedActions != nil)
+}
+
+func (tr *TableRowInstance[T]) HasRightClickContextMenu() bool {
+	return tr.RightClickContextMenuBool && tr.GroupedActions != nil
 }
 
 func (tr *TableRowInstance[T]) Component() templ.Component {

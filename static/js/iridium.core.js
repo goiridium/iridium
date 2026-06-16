@@ -21,6 +21,7 @@ import modal from "./components/modal.js"
 import table from "./components/table.js"
 import tableSort from "./components/table_sort.js"
 import tableRowCheck from "./components/table_row_check.js"
+import tableRowContextMenu from "./components/table_row_context_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import sidebar from "./components/sidebar.js"
@@ -78,6 +79,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_table', table);
     Alpine.data('global_table_sort', tableSort);
     Alpine.data('global_table_row_check', tableRowCheck);
+    Alpine.data('tableRowContextMenu', tableRowContextMenu);
     Alpine.data('global_date_picker', date_picker);
     Alpine.data('global_notifications', notifications);
     Alpine.data('global_toast_item', toastItem);
