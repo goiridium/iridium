@@ -3257,7 +3257,7 @@
   }
 
   .ir-panel-page-content {
-    @apply mt-4;
+    /* @apply mt-4; */
   }
 
   /* Outer spacing only. The tab strip itself reuses the shared .ir-tabs /
