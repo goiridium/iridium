@@ -195,7 +195,7 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="ir-active-filters-container">
-			<span class="ir-badge-secondary ir-active-filters-label">Active Filters</span>
+			<span class="ir-badge-destructive ir-active-filters-label">Active Filters</span>
 			<div class="ir-active-filters-list">
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
@@ -330,58 +330,58 @@ templ (c *Table[T]) TableHeader() {
 								":checked": "isAllVisibleRowsSelected()",
 							}).
 							Component()
-						</div>
-					</th>
+					</div>
+				</th>
 			}
 			if c.HasLeftGroupedActions() {
 				<th class="ir-table-header-grouped-actions-cell"></th>
 			}
 			for _, column := range c.Columns {
 				if c.IsColumnVisible(column.GetKey()) {
-				<th
-					class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
-					data-col-key={ column.GetKey() }
-					x-sort:item
-				>
-					<div class="ir-table-header-cell-inner">
-						if column.IsSortable() {
-							<div
-								class="ir-table-header-sort-icon"
-								x-data="global_table_sort"
-								data-sort-col={ column.GetLabel() }
-								@click="toggle"
-							>
-								{ column.GetLabel() }
-								<span>
-									<span x-show="isAsc">
-										@icons.ChevronUp.Component()
+					<th
+						class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
+						data-col-key={ column.GetKey() }
+						x-sort:item
+					>
+						<div class="ir-table-header-cell-inner">
+							if column.IsSortable() {
+								<div
+									class="ir-table-header-sort-icon"
+									x-data="global_table_sort"
+									data-sort-col={ column.GetLabel() }
+									@click="toggle"
+								>
+									{ column.GetLabel() }
+									<span>
+										<span x-show="isAsc">
+											@icons.ChevronUp.Component()
+										</span>
+										<span x-show="isDesc">
+											@icons.ChevronDown.Component()
+										</span>
+										<span x-show="isNone">
+											@icons.ChevronsUpDown.Component()
+										</span>
 									</span>
-									<span x-show="isDesc">
-										@icons.ChevronDown.Component()
-									</span>
-									<span x-show="isNone">
-										@icons.ChevronsUpDown.Component()
-									</span>
+								</div>
+							} else {
+								<span>{ column.GetLabel() }</span>
+							}
+							if c.Reorderable {
+								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label="Reorder column">
+									@icons.GripVertical.Size("sm").Component()
 								</span>
-							</div>
-						} else {
-							<span>{ column.GetLabel() }</span>
-						}
-						if c.Reorderable {
-							<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label="Reorder column">
-								@icons.GripVertical.Size("sm").Component()
-							</span>
-						}
-					</div>
-					<span
-						class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
-						if column.IsResizeable() {
-							data-col-key={ column.GetKey() }
-							@mousedown="startColumnResize"
-							@click.stop
-						}
-					></span>
-				</th>
+							}
+						</div>
+						<span
+							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
+							if column.IsResizeable() {
+								data-col-key={ column.GetKey() }
+								@mousedown="startColumnResize"
+								@click.stop
+							}
+						></span>
+					</th>
 				}
 			}
 			if c.HasRightRowActions() {
