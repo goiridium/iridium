@@ -41,6 +41,7 @@ import tabContainer from './components/tab_container.js';
 import tabButton from './components/tab_button.js';
 import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
+import tooltip from './components/tooltip.js';
 
 
 export function init(Alpine, htmx) {
@@ -102,6 +103,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_tab_button', tabButton);
     Alpine.data('global_tab_filter', tabFilter);
     Alpine.data('global_wizard', wizard);
+    Alpine.data('global_tooltip', tooltip);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
     // Config
