@@ -32,7 +32,6 @@ templ (ma *MenuAction) Component() {
 
 
 	<button class="ir-menu-item"
-	    @click.stop
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}
 	    { ma.GetAttributes()... }

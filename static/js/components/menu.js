@@ -11,6 +11,7 @@ export default () => ({
 
         if (this.dropdownOpen) {
             this.$dispatch('iridium:menu-opened', { id: this.menuId });
+            this.$nextTick(() => this.processMenuContent());
         }
     },
 
@@ -22,6 +23,12 @@ export default () => ({
         setTimeout(() => {
             window.dispatchEvent(new CustomEvent('iridium:menu-opened'));
         }, 0);
+    },
+
+    processMenuContent() {
+        if (window.htmx && this.$refs.menuPopover) {
+            window.htmx.process(this.$refs.menuPopover);
+        }
     },
 
     closeWhenAnotherMenuOpens(event) {

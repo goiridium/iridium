@@ -61,6 +61,7 @@ type TableDefinition[T core.Model] struct {
 	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool               tools.Resolvable[*ctxDriver.Column, bool]
 	RightClickContextMenuBool tools.Resolvable[*ctxDriver.Column, bool]
+	DragSelectRowsBool        tools.Resolvable[*ctxDriver.Column, bool]
 	EmptyMessageStr           tools.Resolvable[*ctxDriver.Column, string]
 	ReorderableBool           tools.Resolvable[*ctxDriver.Column, bool]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
@@ -123,6 +124,23 @@ func (rt *TableDefinition[T]) RightClickContextMenu(enabled ...bool) *TableDefin
 // RightClickContextMenuFn is a callback alias for RightClickContextMenu.
 func (rt *TableDefinition[T]) RightClickContextMenuFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RightClickContextMenuBool, fn)
+	return rt
+}
+
+// DragSelectRows lets selectable rows be clicked and dragged without holding
+// shift. This is opt-in because it takes over normal row click behaviour.
+func (rt *TableDefinition[T]) DragSelectRows(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.DragSelectRowsBool, on)
+	return rt
+}
+
+// DragSelectRowsFn is a callback alias for DragSelectRows.
+func (rt *TableDefinition[T]) DragSelectRowsFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.DragSelectRowsBool, fn)
 	return rt
 }
 
@@ -388,6 +406,12 @@ func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowActi
 // InfiniteScroll toggles infinite scrolling for the table. It removes the footer that contains traditional pagination options
 func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, true)
+	return rt
+}
+
+// InfiniteScrollFn is a callback alias for InfiniteScroll
+func (rt *TableDefinition[T]) InfiniteScrollFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteScrollBool, fn)
 	return rt
 }
 

@@ -56,6 +56,7 @@ type TableConcrete[T core.Model] struct {
 	GroupedActionPositionStr  config.GroupedActionsPosition
 	DensityStr                config.TableDensity
 	RightClickContextMenuBool bool
+	DragSelectRowsBool        bool
 	PollMsInt                 int
 	SearchDebounceMsInt       int
 }

@@ -42,6 +42,7 @@ templ (c *Table[T]) Component() {
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
+			DragSelectRows       bool                         `json:"dragSelectRows"`
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -56,6 +57,7 @@ templ (c *Table[T]) Component() {
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 			ShowSortLabels:       c.ShowSortLabels,
 			ColumnLabels:         c.ColumnLabels(),
+			DragSelectRows:       c.DragSelectRows,
 		})
 	}}
 	<div
@@ -173,6 +175,12 @@ templ (c *Table[T]) BulkActionSection() {
 	if c.HasBulkActions() {
 		<div x-show="selectedRows.length > 0" x-collapse>
 			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
+				<div class="ir-table-selection-summary">
+					<span x-text="selectedRowCountLabel()"></span>
+					<button type="button" @click="clearAllSelectionsFromTable">
+						Clear
+					</button>
+				</div>
 				for _, action := range c.BulkActions {
 					@action.Component()
 				}

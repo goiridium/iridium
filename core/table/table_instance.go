@@ -35,6 +35,7 @@ type TableInstance[T core.Model] struct {
 	ActiveFilterPositionStr  config.ActiveFilterPosition
 	GroupedActionPositionStr config.GroupedActionsPosition
 	Density                  config.TableDensity
+	DragSelectRows           bool
 	// ShowSortLabels surfaces active column sort(s) as chips in the
 	// active-filters bar (see TableDefinition.ActiveSortingLabels).
 	ShowSortLabels  bool
