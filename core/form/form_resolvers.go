@@ -344,6 +344,7 @@ func RegisterFormResolver[T core.Model]() {
 			}
 
 			// TODO - this needs to be placed into an action callback not a resolver.
+			ctx.AppendHXTrigger("iridium:modal-close", nil)
 			return &FormConcrete{
 				FEIdable: feIdable,
 			}, nil

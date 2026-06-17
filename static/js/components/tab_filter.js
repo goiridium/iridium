@@ -18,11 +18,15 @@ export default () => ({
     },
 
     get isSelected() {
-        const current = this.filters[this.filterName] || this.defaultKey;
+        const current = this.filters[this.filterName];
         return current === this.filterKey;
     },
 
     activate() {
+        if (this.isSelected) {
+            this.clearFilter(this.filterName);
+            return;
+        }
         this.setFilter(this.filterName, this.filterKey);
     },
-})
+});

@@ -17,6 +17,11 @@ export default () => ({
             this.close();
         }, true /* capture */);
 
+        document.body.addEventListener('iridium:modal-close', () => {
+            if (!this.open) return;
+            this.close();
+        });
+
     //     document.addEventListener('click', (e) => {
     //         const modalBtn = e.target.closest('[data-modal-url]');
     //         if (modalBtn) {
