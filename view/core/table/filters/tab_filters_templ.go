@@ -62,7 +62,7 @@ func (f *TabFilter) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			attrs := map[string]any{}
+			attrs := templ.Attributes{}
 			ok := false
 			if f.GetTabsAttributesMap() != nil {
 				attrs, ok = f.GetTabsAttributesMap()[tab.Key]
