@@ -356,6 +356,14 @@
     @apply z-50 w-max max-w-xs rounded-md bg-zinc-900 dark:bg-zinc-700 px-3 py-1.5 text-xs text-white shadow-md;
   }
 
+  .ir-action-tooltip-wrapper {
+    @apply inline-flex items-center;
+  }
+
+  .ir-menu-action-tooltip-wrapper {
+    @apply flex w-full;
+  }
+
   /* Validation */
 
   .ir-validation-message {

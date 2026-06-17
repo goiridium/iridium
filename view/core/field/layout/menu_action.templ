@@ -2,10 +2,12 @@ package layout
 
 import "github.com/iridiumgo/iridium-icons/icon"
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type IViewMenuButton interface{
     GetName() string
     GetLabel() string
+    GetTooltip() string
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
     IsDisabled() bool
@@ -30,7 +32,16 @@ templ (ma *MenuAction) Component() {
         {{ return }}
     }
 
+	if ma.GetTooltip() != "" {
+		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+			@ma.MenuButton()
+		}
+	} else {
+		@ma.MenuButton()
+	}
+}
 
+templ (ma *MenuAction) MenuButton() {
 	<button class="ir-menu-item"
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}

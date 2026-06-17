@@ -39,6 +39,7 @@ func resolveButton[Context irctx.CustomContext](ctx Context, v *ButtonResolvable
 	return &ButtonConcrete{
 		NameStr:                  v.NameStr,
 		LabelStr:                 v.LabelStr.Get(ctx),
+		TooltipStr:               v.TooltipStr.Get(ctx),
 		StyleStr:                 v.StyleStr.Get(ctx),
 		SizeStr:                  v.SizeStr.Get(ctx),
 		IconObj:                  v.IconObj.Get(ctx),

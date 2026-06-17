@@ -9,6 +9,7 @@ import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 type IViewButton interface{
     GetName() string
     GetLabel() string
+    GetTooltip() string
     GetSize() config.ButtonSize
     GetStyle() config.ButtonStyle
     GetAttributes() templ.Attributes
@@ -36,6 +37,16 @@ templ (b *Button) Component() {
         {{ return }}
     }
 
+    if b.GetTooltip() != "" {
+        @TooltipTarget(b.GetTooltip(), "ir-action-tooltip-wrapper") {
+            @b.Element()
+        }
+    } else {
+        @b.Element()
+    }
+}
+
+templ (b *Button) Element() {
     if b.IsHTMLLink() {
         <a
             class={ b.GetCSSStyle() }

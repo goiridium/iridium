@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/view/blocks"
 )
 
 type ViewFormField interface {
@@ -32,7 +33,7 @@ templ Label(field ViewFormField) {
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
-                        @Tooltip(field.GetTooltip())
+                        @blocks.Tooltip(field.GetTooltip())
                     }
                     if field.IsRequired() {
                         @RequiredIcon()
@@ -52,7 +53,7 @@ templ Label(field ViewFormField) {
                         <span class="ir-field-label-inner">
                             { field.GetLabel() }
                             if field.GetTooltip() != "" {
-                                @Tooltip(field.GetTooltip())
+                                @blocks.Tooltip(field.GetTooltip())
                             }
                             if field.IsRequired() {
                                 @RequiredIcon()
@@ -90,35 +91,6 @@ templ FieldWrapper(field ViewFormField) {
 templ LabelDescription(text string) {
 	<span class="ir-field-description">{ text }</span>
 }
-
-templ Tooltip(text string) {
-	<span
-		class="ir-tooltip-wrapper"
-		x-data="{ open: false }"
-		@mouseenter="open = true"
-		@mouseleave="open = false"
-		x-ref="tooltipTrigger"
-	>
-		<span class="ir-tooltip-icon">
-			@icons.Info.Size("xs").Component()
-		</span>
-		<div
-			x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"
-			x-show="open"
-			x-cloak
-			x-transition:enter="transition ease-out duration-200"
-			x-transition:enter-start="opacity-0 scale-95"
-			x-transition:enter-end="opacity-100 scale-100"
-			x-transition:leave="transition ease-in duration-150"
-			x-transition:leave-start="opacity-100 scale-100"
-			x-transition:leave-end="opacity-0 scale-95"
-			class="ir-tooltip"
-		>
-			{ text }
-		</div>
-	</span>
-}
-
 
 templ ValidationMessages(errors []string) {
 	if len(errors) > 0 {

@@ -38,6 +38,16 @@ func (mar *MenuActionResolvable[Context, T]) LabelFn(label func(ctx Context) str
 	return mar
 }
 
+func (mar *MenuActionResolvable[Context, T]) Tooltip(tip string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.TooltipStr, tip)
+	return mar
+}
+
+func (mar *MenuActionResolvable[Context, T]) TooltipFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.TooltipStr, fn)
+	return mar
+}
+
 func (mar *MenuActionResolvable[Context, T]) Icon(icon *icon.Icon) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
