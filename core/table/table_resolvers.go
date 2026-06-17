@@ -45,6 +45,7 @@ func RegisterTableResolvers[T core.Model]() {
 				GroupedActionPositionStr:  rt.TableDefinition.GroupedActionPositionStr.Get(ctx),
 				DensityStr:                rt.TableDefinition.DensityStr.Get(ctx),
 				RightClickContextMenuBool: rt.TableDefinition.RightClickContextMenuBool.Get(ctx),
+				DragSelectRowsBool:        rt.TableDefinition.DragSelectRowsBool.Get(ctx),
 				PollMsInt:                 rt.TableDefinition.PollMsInt.Get(ctx),
 				SearchDebounceMsInt:       rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
 			}, nil
@@ -253,6 +254,7 @@ func RegisterTableResolvers[T core.Model]() {
 				ActiveFilterPositionStr:  concreteTable.ActiveFilterPositionStr,
 				GroupedActionPositionStr: concreteTable.GroupedActionPositionStr,
 				Density:                  concreteTable.DensityStr,
+				DragSelectRows:           concreteTable.DragSelectRowsBool,
 				ShowSortLabels:           v.TableDefinition.ShowSortLabelsBool.Get(ctx),
 				PollMs:                   concreteTable.PollMsInt,
 				TableContentUrl:          panelPath + concreteTable.Slug + "/table/data",

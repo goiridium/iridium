@@ -72,6 +72,10 @@ export default () => ({
     basePath: '',
     feId: '',
     isInfinite: false,
+    dragSelectRows: false,
+    dragSelectionTarget: true,
+    dragSelectionVisitedRows: [],
+    suppressNextRowClick: false,
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableMaxInitialRows: 10,
@@ -85,6 +89,7 @@ export default () => ({
                 this.basePath = config.basePath ?? '';
                 this.feId = config.feid ?? '';
                 this.isInfinite = config.infinite ?? false;
+                this.dragSelectRows = config.dragSelectRows ?? false;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.hiddenColumns = config.defaultHiddenColKeys ?? [];
                 this.filterLabels = config.filterLabels ?? {};
@@ -564,17 +569,24 @@ export default () => ({
     selectRow(id) { if (!this.selectedRows.includes(id)) this.selectedRows.push(id); },
     deselectRow(id) { this.selectedRows = this.selectedRows.filter(x => x !== id); },
     toggleRowSelection(id) { this.isRowSelected(id) ? this.deselectRow(id) : this.selectRow(id); },
+    setRowSelection(id, selected) { selected ? this.selectRow(id) : this.deselectRow(id); },
     clearAllVisibleRowSelections() {
         const visible = this.rowIds.filter(id => this.selectedRows.includes(id));
         this.selectedRows = this.selectedRows.filter(id => !visible.includes(id));
     },
     clearAllSelections() { this.selectedRows = []; },
-    resetBulkActionSelections() {
+    clearAllSelectionsFromTable() {
         this.clearAllSelections();
         this.updateBrowserURL();
     },
+    resetBulkActionSelections() {
+        this.clearAllSelectionsFromTable();
+    },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
+    selectedRowCountLabel() {
+        return `${this.selectedRowCount} ${this.selectedRowCount === 1 ? 'row' : 'rows'} selected`;
+    },
 
     isSuccessfulHtmxRequest(event) {
         if (event.detail.successful !== undefined) return event.detail.successful;
@@ -835,6 +847,12 @@ export default () => ({
     // clickTableRow fires the row-click event that htmx listens on to perform
     // the row's click operation (navigation, etc.).
     clickTableRow(event) {
+        if (this.suppressNextRowClick) {
+            this.suppressNextRowClick = false;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
         if (event.shiftKey) {
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -861,7 +879,14 @@ export default () => ({
         this.setSearch('');
     },
 
-    handleStartDrag(event) {
+    handleSelectableRowMouseDown(event) {
+        if (event.button !== 0) return;
+        if (!this.dragSelectRows && !event.shiftKey) return;
+        if (event.target.closest('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell')) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
         const rowId = event.currentTarget.dataset.rowId;
         if (rowId) this.startDrag(rowId);
     },
@@ -869,14 +894,28 @@ export default () => ({
         const rowId = event.currentTarget.dataset.rowId;
         if (rowId) this.handleDragEnter(rowId);
     },
-    handleDragEnter(id) { if (this.isDragging) { this.toggleRowSelection(id); } },
+    handleDragEnter(id) {
+        if (!this.isDragging || this.dragSelectionVisitedRows.includes(id)) return;
+        this.dragSelectionVisitedRows.push(id);
+        this.setRowSelection(id, this.dragSelectionTarget);
+    },
     startDrag(id) {
         this.isDragging = true;
+        this.suppressNextRowClick = true;
+        this.dragSelectionTarget = !this.isRowSelected(id);
+        this.dragSelectionVisitedRows = [id];
         document.body.style.userSelect = 'none';
-        this.toggleRowSelection(id);
+        this.setRowSelection(id, this.dragSelectionTarget);
+
+        const stop = () => {
+            document.removeEventListener('mouseup', stop);
+            this.stopDrag();
+        };
+        document.addEventListener('mouseup', stop);
     },
     stopDrag() {
         this.isDragging = false;
+        this.dragSelectionVisitedRows = [];
         document.body.style.userSelect = '';
     },
 

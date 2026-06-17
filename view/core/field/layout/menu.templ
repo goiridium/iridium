@@ -47,6 +47,7 @@ templ (m *Menu) Menu() {
 			<div
 				x-show="dropdownOpen"
 				@click.away="closeMenu"
+				x-ref="menuPopover"
 				{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
 				class="ir-menu-popover"
 				x-cloak

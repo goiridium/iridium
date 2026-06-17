@@ -2689,6 +2689,14 @@
     @apply flex items-center gap-2 px-4 py-3 border-b flex-wrap;
   }
 
+  .ir-table-selection-summary {
+    @apply mr-auto flex items-center gap-2 text-sm text-muted-foreground;
+  }
+
+  .ir-table-selection-summary button {
+    @apply text-foreground underline-offset-4 hover:underline;
+  }
+
   .ir-table-bulk-actions[data-position="footer"] {
     @apply border-b-0 border-t;
   }

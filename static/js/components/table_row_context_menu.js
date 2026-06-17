@@ -13,6 +13,7 @@ export default () => ({
 
         this.$nextTick(() => {
             const menu = this.$refs.contextMenu;
+            this.processContextMenuContent();
             const width = menu?.offsetWidth || 224;
             const height = menu?.offsetHeight || 160;
 
@@ -31,6 +32,12 @@ export default () => ({
         setTimeout(() => {
             window.dispatchEvent(new CustomEvent('iridium:menu-opened'));
         }, 0);
+    },
+
+    processContextMenuContent() {
+        if (window.htmx && this.$refs.contextMenu) {
+            window.htmx.process(this.$refs.contextMenu);
+        }
     },
 
     closeWhenAnotherMenuOpens(event) {
