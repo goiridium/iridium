@@ -1,13 +1,22 @@
 package blocks
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "strconv"
+import "github.com/iridiumgo/iridium/config"
+
+func tooltipDelayMilliseconds() string {
+	delay := config.Config.TooltipDelay.Milliseconds()
+	if delay < 0 {
+		delay = 0
+	}
+	return strconv.FormatInt(delay, 10)
+}
 
 templ Tooltip(text string) {
 	<span
 		class="ir-tooltip-wrapper"
-		x-data="{ open: false }"
-		@mouseenter="open = true"
-		@mouseleave="open = false"
+		x-data="global_tooltip"
+		data-tooltip-delay={ tooltipDelayMilliseconds() }
 		x-ref="tooltipTrigger"
 	>
 		<span class="ir-tooltip-icon">
@@ -20,9 +29,8 @@ templ Tooltip(text string) {
 templ TooltipTarget(text string, wrapperClass string) {
 	<span
 		class={ wrapperClass }
-		x-data="{ open: false }"
-		@mouseenter="open = true"
-		@mouseleave="open = false"
+		x-data="global_tooltip"
+		data-tooltip-delay={ tooltipDelayMilliseconds() }
 		x-ref="tooltipTrigger"
 	>
 		{ children... }
