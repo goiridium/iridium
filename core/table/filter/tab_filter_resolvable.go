@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -15,7 +16,9 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 	*UniversalFilterResolvable[T, Query]
 	*FilterFieldResolvable
 
-	TabsMap                   tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
+	TabsMap tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
+	// TabsAttributeMap allows users to apply attributes directly on an individual tab button
+	TabsAttributeMap          tools.Resolvable[*ctxDriver.Column, map[string]templ.Attributes]
 	DefaultTabKey             string
 	RequiredBool              bool
 	HideFromActiveFiltersBool bool
@@ -47,6 +50,18 @@ func (tfc *TabFilterResolvable[T, Query]) TabsFn(fn func(ctx *ctxDriver.Column) 
 // TabsOrderedMap sets the tab list from an already-built ordered map.
 func (tfc *TabFilterResolvable[T, Query]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterResolvable[T, Query] {
 	tools.SetFieldValue(&tfc.TabsMap, tabs)
+	return tfc
+}
+
+// TabsAttributes allows you to apply attributes to each tab button based on its tab key name
+func (tfc *TabFilterResolvable[T, Query]) TabsAttributes(attr map[string]templ.Attributes) *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.TabsAttributeMap, attr)
+	return tfc
+}
+
+// TabsAttributesFn is a callback alias for TabsAttributes
+func (tfc *TabFilterResolvable[T, Query]) TabsAttributesFn(fn func(ctx *ctxDriver.Column) map[string]templ.Attributes) *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.TabsAttributeMap, fn)
 	return tfc
 }
 
@@ -92,6 +107,7 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
 	concrete.HideFromActiveFiltersBool = tfc.HideFromActiveFiltersBool
+	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
 	return concrete
 }
 
