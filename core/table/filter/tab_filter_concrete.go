@@ -13,23 +13,14 @@ import (
 // (or wherever positioned) the table. Clicking a tab sets a single filter
 // value (the tab's key) on the table; the user-supplied query callback is
 // then run with that value to narrow the rows.
-//
-// Tabs are intended for low-cardinality enumerations a user toggles between
-// constantly - order status, active/archived, role, etc. For larger sets
-// or free-form values, use SelectFilter or TextFilter instead.
-//
-// Type parameters mirror the rest of the filter family:
-//   - T     - the model type the table is over.
-//   - Query - the driver-specific filter callback signature (e.g.
-//     gormdriver.GormFilterQuery[T] for GORM, drivers.ArrayQuery[T] for
-//     in-memory data). The driver picks the matching callback off the
-//     filter at list-query time.
 type TabFilterConcrete[T core.Model, Query any] struct {
 	*UniversalFilter[T, Query]
 	*FilterField
 	// TabsMap is the ordered list of {key -> label} entries shown as tabs.
 	// Iteration order is preserved so the UI matches the user's setup.
 	TabsMap collections.IOrderedMap[string, string]
+	// TabsAttributeMap allows you to specify attributes on a per tab button basis
+	TabsAttributeMap map[string]templ.Attributes
 	// DefaultTabKey, if set, is auto-selected by the front-end Alpine
 	// component (tab_filter.js) when the URL has no filter value yet
 	// for this filter - effectively a pre-selection on first render.
@@ -99,6 +90,10 @@ func (tfc *TabFilterConcrete[T, Query]) GetName() string {
 
 func (tfc *TabFilterConcrete[T, Query]) GetTabsArr() collections.IOrderedMap[string, string] {
 	return tfc.TabsMap
+}
+
+func (tfc *TabFilterConcrete[T, Query]) GetTabsAttributesMap() map[string]templ.Attributes {
+	return tfc.TabsAttributeMap
 }
 
 // Required marks this tab filter as non-dismissable — the user must always have

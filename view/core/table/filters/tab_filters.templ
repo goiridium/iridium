@@ -3,46 +3,57 @@ package filters
 import "github.com/iridiumgo/iridium/core/collections"
 
 type IViewTabFilter interface {
-    GetName() string
-    GetTabsArr() collections.IOrderedMap[string,string]
-    GetDefaultTabKey() string
+	GetName() string
+	GetTabsArr() collections.IOrderedMap[string, string]
+	GetDefaultTabKey() string
+	GetTabsAttributesMap() map[string]templ.Attributes
 }
 
 type TabFilter struct {
-    IViewTabFilter
+	IViewTabFilter
 }
 
 func NewTabFilter(i IViewTabFilter) *TabFilter {
-    return &TabFilter{
-        IViewTabFilter: i,
-    }
+	return &TabFilter{
+		IViewTabFilter: i,
+	}
 }
 
 templ (f *TabFilter) Component() {
-    {{
-        name := f.GetName()
-        defaultTabKey := f.GetDefaultTabKey()
-    }}
-
-    <div class="ir-tabs">
-       <nav role="tablist" aria-orientation="horizontal">
-            for _, tab := range f.GetTabsArr().Items() {
-                if tab.Key == "" {
-                    {{continue}}
-                }
-                <button
-                    type="button"
-                    role="tab"
-                    x-data="global_tab_filter"
-                    data-filter-name={ name }
-                    data-filter-key={ tab.Key }
-                    data-default-key={ defaultTabKey }
-                    @click="activate"
-                    :aria-selected="isSelected"
-                    >
-                    <span>{ tab.Value }</span>
-                </button>
-            }
-       </nav>
-    </div>
+	{{
+		name := f.GetName()
+		defaultTabKey := f.GetDefaultTabKey()
+	}}
+	<div class="ir-tabs">
+		<nav role="tablist" aria-orientation="horizontal">
+			for _, tab := range f.GetTabsArr().Items() {
+				if tab.Key == "" {
+					{{ continue }}
+				}
+				{{
+					attrs := templ.Attributes{}
+					ok := false
+					if f.GetTabsAttributesMap() != nil {
+						attrs, ok = f.GetTabsAttributesMap()[tab.Key]
+					}
+				}}
+				<button
+					type="button"
+					role="tab"
+					x-data="global_tab_filter"
+					data-filter-name={ name }
+					data-filter-key={ tab.Key }
+					data-default-key={ defaultTabKey }
+					@click="activate"
+					:aria-selected="isSelected"
+					if ok {
+						{ attrs... }
+					}
+				>
+					<span>{ tab.Value }</span>
+				</button>
+			}
+		</nav>
+	</div>
 }
+
