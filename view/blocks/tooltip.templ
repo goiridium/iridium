@@ -1,0 +1,48 @@
+package blocks
+
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+
+templ Tooltip(text string) {
+	<span
+		class="ir-tooltip-wrapper"
+		x-data="{ open: false }"
+		@mouseenter="open = true"
+		@mouseleave="open = false"
+		x-ref="tooltipTrigger"
+	>
+		<span class="ir-tooltip-icon">
+			@icons.Info.Size("xs").Component()
+		</span>
+		@tooltipContent(text)
+	</span>
+}
+
+templ TooltipTarget(text string, wrapperClass string) {
+	<span
+		class={ wrapperClass }
+		x-data="{ open: false }"
+		@mouseenter="open = true"
+		@mouseleave="open = false"
+		x-ref="tooltipTrigger"
+	>
+		{ children... }
+		@tooltipContent(text)
+	</span>
+}
+
+templ tooltipContent(text string) {
+	<div
+		x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"
+		x-show="open"
+		x-cloak
+		x-transition:enter="transition ease-out duration-200"
+		x-transition:enter-start="opacity-0 scale-95"
+		x-transition:enter-end="opacity-100 scale-100"
+		x-transition:leave="transition ease-in duration-150"
+		x-transition:leave-start="opacity-100 scale-100"
+		x-transition:leave-end="opacity-0 scale-95"
+		class="ir-tooltip"
+	>
+		{ text }
+	</div>
+}

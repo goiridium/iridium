@@ -15,6 +15,7 @@ import (
 type ButtonConcrete struct {
 	NameStr                  string
 	LabelStr                 string
+	TooltipStr               string
 	StyleStr                 config.ButtonStyle
 	SizeStr                  config.ButtonSize
 	DisabledBool             bool
@@ -43,6 +44,10 @@ func (b *ButtonConcrete) GetName() string {
 
 func (b *ButtonConcrete) GetLabel() string {
 	return b.LabelStr
+}
+
+func (b *ButtonConcrete) GetTooltip() string {
+	return b.TooltipStr
 }
 
 func (b *ButtonConcrete) GetSize() config.ButtonSize {
@@ -123,6 +128,7 @@ func (br *ButtonConcrete) Copy() *ButtonConcrete {
 	return &ButtonConcrete{
 		NameStr:                  br.NameStr,
 		LabelStr:                 br.LabelStr,
+		TooltipStr:               br.TooltipStr,
 		IconObj:                  br.IconObj,
 		StyleStr:                 br.StyleStr,
 		SizeStr:                  br.SizeStr,

@@ -18,6 +18,7 @@ import (
 type ButtonResolvable[Context context.CustomContext] struct {
 	NameStr                  string
 	LabelStr                 tools.Resolvable[Context, string]
+	TooltipStr               tools.Resolvable[Context, string]
 	IconObj                  tools.Resolvable[Context, *icon.Icon]
 	StyleStr                 tools.Resolvable[Context, config.ButtonStyle]
 	SizeStr                  tools.Resolvable[Context, config.ButtonSize]
@@ -48,6 +49,16 @@ func (br *ButtonResolvable[Context]) Label(label string) *ButtonResolvable[Conte
 
 func (br *ButtonResolvable[Context]) LabelFn(label func(ctx Context) string) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.LabelStr, label)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) Tooltip(tip string) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.TooltipStr, tip)
+	return br
+}
+
+func (br *ButtonResolvable[Context]) TooltipFn(fn func(ctx Context) string) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.TooltipStr, fn)
 	return br
 }
 
@@ -188,6 +199,7 @@ func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
 	return &ButtonResolvable[Context]{
 		NameStr:                  br.NameStr,
 		LabelStr:                 br.LabelStr,
+		TooltipStr:               br.TooltipStr,
 		IconObj:                  br.IconObj,
 		StyleStr:                 br.StyleStr,
 		SizeStr:                  br.SizeStr,

@@ -151,6 +151,18 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) LabelFn(label fun
 	return mar
 }
 
+// Tooltip sets hover help text for this action's rendered button.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Tooltip(tip string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.TooltipStr, tip)
+	return mar
+}
+
+// TooltipFn is a callback alias for Tooltip.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) TooltipFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.TooltipStr, fn)
+	return mar
+}
+
 // IsBasicLink replaces the attributes and tag of this action button to instead be a basic <a> tag with an href instead of a <button> with HTMX attributes.
 // This is particularly useful if you have an action serving a file, which HTMX can't really handle well.
 // If you're looking for the ability to redirect users, you can do that with a normal action by using the ctx provided in Callback either directly
