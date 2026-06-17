@@ -5,7 +5,7 @@ export default defineConfig({
     root: './static',
     build: {
         outDir: './assets',
-        emptyOutDir: false,
+        emptyOutDir: true,
         rollupOptions: {
             input: {
                 iridium:     './static/js/iridium.js',
