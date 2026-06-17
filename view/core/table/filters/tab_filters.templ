@@ -1,12 +1,15 @@
 package filters
 
+import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type IViewTabFilter interface {
 	GetName() string
 	GetTabsArr() collections.IOrderedMap[string, string]
 	GetDefaultTabKey() string
 	GetTabsAttributesMap() map[string]templ.Attributes
+	GetTabsShortcutMap() map[string]*shortcuts.Shortcut
 }
 
 type TabFilter struct {
@@ -32,9 +35,12 @@ templ (f *TabFilter) Component() {
 				}
 				{{
 					attrs := templ.Attributes{}
-					ok := false
 					if f.GetTabsAttributesMap() != nil {
-						attrs, ok = f.GetTabsAttributesMap()[tab.Key]
+						attrs = f.GetTabsAttributesMap()[tab.Key]
+					}
+					var shortcut *shortcuts.Shortcut
+					if f.GetTabsShortcutMap() != nil {
+						shortcut = f.GetTabsShortcutMap()[tab.Key]
 					}
 				}}
 				<button
@@ -44,17 +50,14 @@ templ (f *TabFilter) Component() {
 					data-filter-name={ name }
 					data-filter-key={ tab.Key }
 					data-default-key={ defaultTabKey }
-					@click="activate"
+					{ blocks.TabShortcutAttrs(shortcut)... }
+					{ attrs... }
 					:aria-selected="isSelected"
-					if ok {
-						{ attrs... }
-					}
 				>
-					{ ok }
 					<span>{ tab.Value }</span>
+					@blocks.TabShortcutHint(shortcut)
 				</button>
 			}
 		</nav>
 	</div>
 }
-

@@ -2,6 +2,7 @@ package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 import "encoding/json"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type TabContainer struct {
     *tabs.TabContainerConcrete
@@ -37,8 +38,8 @@ templ (tc *TabContainer) Component() {
                             role="tab"
                             x-data="global_tab_button"
                             data-tab-id={tabId}
+                            { blocks.TabShortcutAttrs(tab.ShortcutObj)... }
                             {tab.GetAttributes()...}
-                            @click="activate"
                             :aria-selected="isSelected"
                             disabled?={tab.IsDisabled()}
                             >
@@ -56,6 +57,7 @@ templ (tc *TabContainer) Component() {
                             if tab.PostfixIconObj != nil {
                                 @tab.PostfixIconObj.Component()
                             }
+                            @blocks.TabShortcutHint(tab.ShortcutObj)
                         </button>
                     }
                 </nav>

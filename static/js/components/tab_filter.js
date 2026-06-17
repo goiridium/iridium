@@ -15,6 +15,8 @@ export default () => ({
         if (this.filterKey === this.defaultKey && !this.filters[this.filterName]) {
             this.setFilter(this.filterName, this.defaultKey);
         }
+
+        this.$el.addEventListener('click', () => this.activate());
     },
 
     get isSelected() {

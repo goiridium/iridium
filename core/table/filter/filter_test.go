@@ -1,13 +1,17 @@
 package filter_test
 
 import (
+	"net/http/httptest"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 // FilterModel is the model used across filter tests. Trivial - what we
@@ -210,6 +214,43 @@ func TestTabFilter(t *testing.T) {
 		_ = got(&FilterModel{Status: "x"}, &ctxTable.FilterQuery{Value: "x"})
 		if !called {
 			t.Errorf("expected supplied callback to fire when invoked")
+		}
+	})
+
+	t.Run("tab attributes and shortcuts resolve per tab key", func(t *testing.T) {
+		ctx := ctxDriver.NewColumnContext(
+			httptest.NewRequest("GET", "/", nil),
+			httptest.NewRecorder(),
+			request.TableRequest{},
+		)
+
+		resolvable := filter.NewTabFilterResolvable[FilterModel, arrayQuery]("status").
+			Tabs([]collections.Pair[string, string]{
+				{Key: "active", Value: "Active"},
+				{Key: "archived", Value: "Archived"},
+			}).
+			TabsAttributes(map[string]templ.Attributes{
+				"active": {"data-track": "active-tab"},
+			}).
+			TabsShortcuts(map[string]string{
+				"active": "Cmd+1",
+			})
+
+		concrete, ok := resolvable.Resolve(ctx).(*filter.TabFilterConcrete[FilterModel, arrayQuery])
+		if !ok {
+			t.Fatalf("expected TabFilterConcrete, got %T", resolvable.Resolve(ctx))
+		}
+
+		if got := concrete.GetTabsAttributesMap()["active"]["data-track"]; got != "active-tab" {
+			t.Fatalf("expected active tab attribute to resolve, got %v", got)
+		}
+
+		shortcut := concrete.GetTabsShortcutMap()["active"]
+		if shortcut == nil {
+			t.Fatal("expected active tab shortcut to resolve")
+		}
+		if got := shortcut.ToDisplayString(); got != "⌘+1" {
+			t.Fatalf("expected shortcut display string, got %q", got)
 		}
 	})
 }

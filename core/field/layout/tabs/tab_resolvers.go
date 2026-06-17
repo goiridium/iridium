@@ -19,6 +19,7 @@ func RegisterTabResolvers[T core.Model]() {
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),
 				PrefixTextStr:  v.PrefixTextStr.Get(ctx),
 				PostfixTextStr: v.PostfixTextStr.Get(ctx),
+				ShortcutObj:    v.ShortcutObj.Get(ctx),
 				DisabledBool:   v.DisabledBool.Get(ctx),
 			}, nil
 		},

@@ -2,6 +2,7 @@ package tabs
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 
@@ -18,6 +19,7 @@ type TabResolvable[T core.Model] struct {
 	PostfixIconObj tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
 	PrefixTextStr  tools.Resolvable[*ctxForm.Field[T], string]
 	PostfixTextStr tools.Resolvable[*ctxForm.Field[T], string]
+	ShortcutObj    tools.Resolvable[*ctxForm.Field[T], *shortcuts.Shortcut]
 	DisabledBool   tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
@@ -81,6 +83,16 @@ func (tr *TabResolvable[T]) PostfixTextFn(text func(ctx *ctxForm.Field[T]) strin
 	return tr
 }
 
+func (tr *TabResolvable[T]) Shortcut(shortcut string) *TabResolvable[T] {
+	tools.SetFieldValue(&tr.ShortcutObj, shortcuts.NewShortcut(shortcut))
+	return tr
+}
+
+func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxForm.Field[T]) *shortcuts.Shortcut) *TabResolvable[T] {
+	tools.SetFieldValue(&tr.ShortcutObj, fn)
+	return tr
+}
+
 // Disabled / DisabledFn are generated (see the generated methods block below);
 // a disabled tab dims itself and disables every nested component.
 
@@ -100,6 +112,7 @@ func (tr *TabResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		PostfixIconObj:                tr.PostfixIconObj,
 		PrefixTextStr:                 tr.PrefixTextStr,
 		PostfixTextStr:                tr.PostfixTextStr,
+		ShortcutObj:                   tr.ShortcutObj,
 		DisabledBool:                  tr.DisabledBool,
 	}
 }
