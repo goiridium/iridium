@@ -3,6 +3,7 @@ package filter
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
@@ -19,6 +20,7 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 	TabsMap tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
 	// TabsAttributeMap allows users to apply attributes directly on an individual tab button
 	TabsAttributeMap          tools.Resolvable[*ctxDriver.Column, map[string]templ.Attributes]
+	TabsShortcutMap           tools.Resolvable[*ctxDriver.Column, map[string]*shortcuts.Shortcut]
 	DefaultTabKey             string
 	RequiredBool              bool
 	HideFromActiveFiltersBool bool
@@ -65,6 +67,32 @@ func (tfc *TabFilterResolvable[T, Query]) TabsAttributesFn(fn func(ctx *ctxDrive
 	return tfc
 }
 
+func (tfc *TabFilterResolvable[T, Query]) TabsShortcuts(shortcutsByTab map[string]string) *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.TabsShortcutMap, buildTabShortcuts(shortcutsByTab))
+	return tfc
+}
+
+func (tfc *TabFilterResolvable[T, Query]) TabsShortcutsFn(fn func(ctx *ctxDriver.Column) map[string]string) *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.TabsShortcutMap, func(ctx *ctxDriver.Column) map[string]*shortcuts.Shortcut {
+		return buildTabShortcuts(fn(ctx))
+	})
+	return tfc
+}
+
+func buildTabShortcuts(shortcutsByTab map[string]string) map[string]*shortcuts.Shortcut {
+	if len(shortcutsByTab) == 0 {
+		return nil
+	}
+	out := make(map[string]*shortcuts.Shortcut, len(shortcutsByTab))
+	for key, shortcut := range shortcutsByTab {
+		if key == "" || shortcut == "" {
+			continue
+		}
+		out[key] = shortcuts.NewShortcut(shortcut)
+	}
+	return out
+}
+
 // DefaultTab marks one tab key as the pre-selected ("no filter yet") state.
 func (tfc *TabFilterResolvable[T, Query]) DefaultTab(key string) *TabFilterResolvable[T, Query] {
 	tfc.DefaultTabKey = key
@@ -108,6 +136,7 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 	concrete.RequiredBool = tfc.RequiredBool
 	concrete.HideFromActiveFiltersBool = tfc.HideFromActiveFiltersBool
 	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
+	concrete.TabsShortcutMap = tfc.TabsShortcutMap.Get(ctx)
 	return concrete
 }
 

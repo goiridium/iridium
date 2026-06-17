@@ -1,0 +1,28 @@
+package blocks
+
+import (
+	"strconv"
+
+	templpkg "github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
+)
+
+func TabShortcutAttrs(s *shortcuts.Shortcut) templpkg.Attributes {
+	if s == nil {
+		return nil
+	}
+	return templpkg.Attributes{
+		"x-shortcut":          true,
+		"data-shortcut-key":   s.Key,
+		"data-shortcut-meta":  strconv.FormatBool(s.Meta),
+		"data-shortcut-ctrl":  strconv.FormatBool(s.Ctrl),
+		"data-shortcut-alt":   strconv.FormatBool(s.Alt),
+		"data-shortcut-shift": strconv.FormatBool(s.Shift),
+	}
+}
+
+templ TabShortcutHint(s *shortcuts.Shortcut) {
+	if s != nil {
+		<kbd class="btn-shortcut-hint">{ s.ToDisplayString() }</kbd>
+	}
+}

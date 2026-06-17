@@ -9,6 +9,7 @@ export default () => ({
         if (raw) {
             try { this.tabId = JSON.parse(raw); } catch { this.tabId = raw; }
         }
+        this.$el.addEventListener('click', () => this.activate());
     },
 
     get isSelected() {
@@ -18,4 +19,4 @@ export default () => ({
     activate() {
         this.currentTab = this.tabId;
     },
-})
+});

@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
@@ -21,6 +22,7 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	TabsMap collections.IOrderedMap[string, string]
 	// TabsAttributeMap allows you to specify attributes on a per tab button basis
 	TabsAttributeMap map[string]templ.Attributes
+	TabsShortcutMap  map[string]*shortcuts.Shortcut
 	// DefaultTabKey, if set, is auto-selected by the front-end Alpine
 	// component (tab_filter.js) when the URL has no filter value yet
 	// for this filter - effectively a pre-selection on first render.
@@ -94,6 +96,10 @@ func (tfc *TabFilterConcrete[T, Query]) GetTabsArr() collections.IOrderedMap[str
 
 func (tfc *TabFilterConcrete[T, Query]) GetTabsAttributesMap() map[string]templ.Attributes {
 	return tfc.TabsAttributeMap
+}
+
+func (tfc *TabFilterConcrete[T, Query]) GetTabsShortcutMap() map[string]*shortcuts.Shortcut {
+	return tfc.TabsShortcutMap
 }
 
 // Required marks this tab filter as non-dismissable — the user must always have
