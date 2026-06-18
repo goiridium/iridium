@@ -109,8 +109,19 @@ export const select = () => ({
         }, 300);
     },
 
-    toggleOpen() { this.open = !this.open; },
+    toggleOpen() {
+        this.open = !this.open;
+        if (this.open) {
+            this.$dispatch('iridium:select-opened', { id: this.id });
+        }
+    },
     closeDropdown() { this.open = false; },
+
+    closeWhenAnotherSelectOpens(event) {
+        if (!event.detail || event.detail.id !== this.id) {
+            this.closeDropdown();
+        }
+    },
 
     selectOptionFromEvent(event) {
         const el = event.currentTarget;

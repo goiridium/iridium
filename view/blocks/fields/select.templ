@@ -53,6 +53,7 @@ templ (s *Select) Component() {
             data-select-config={ string(config) }
             @keydown.escape.window="closeDropdown"
             @click.outside="closeDropdown"
+			@iridium:select-opened.window="closeWhenAnotherSelectOpens"
         >
                     @s.HiddenInput()
                     @s.SelectButton()
