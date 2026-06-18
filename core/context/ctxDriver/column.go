@@ -10,7 +10,9 @@ import (
 
 type Column struct {
 	context.Context
-	TableRequest request.TableRequest
+	TableRequest           request.TableRequest
+	TableFeId              string
+	TableInlineUpdateRoute string
 }
 
 func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *Column {

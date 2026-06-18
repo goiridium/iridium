@@ -46,6 +46,19 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(valu
 	return tcr
 }
 
+// ComponentAttributes allows you to specify the attributes directly on this column's component. This contrasts CellAttributes which allows you to set attributes directly
+// on the cell's <td> tag. For example, for a BadgeColumn, you can use ComponentAttributes to directly set a style attribute to change its colour.
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) ComponentAttributes(attrs templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.ComponentAttributeMap, attrs)
+	return tcr
+}
+
+// ComponentAttributesFn is a callback alias for ComponentAttributes
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) ComponentAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.ComponentAttributeMap, fn)
+	return tcr
+}
+
 // CellAttributes will apply the following attributes to all cells in this column.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.CellAttributesMap, attrs)

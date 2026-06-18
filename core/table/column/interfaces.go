@@ -3,10 +3,18 @@ package column
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"net/http"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
 )
+
+// IInlineEditableResolvable is implemented by columns that accept a targeted
+// cell update. Implementations own validation, authorization, and rendering.
+type IInlineEditableResolvable[T core.Model] interface {
+	GetKey() string
+	HandleInlineUpdate(w http.ResponseWriter, r *http.Request, modelDriver driver.IDriver[T])
+}
 
 type IColumnInstance[T core.Model] interface {
 	IColumn[T]

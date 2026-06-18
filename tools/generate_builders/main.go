@@ -24,6 +24,12 @@ type FieldConfig struct {
 	Option3      string
 	RuleGroups   []string // e.g., []string{"general", "bool"}
 	ExcludeRules []string // e.g., []string{"AcceptedIf"}
+	// RuleTypeParams overrides the default [T,Val] receiver used by rule
+	// templates. Inline field columns carry driver query type parameters too.
+	RuleTypeParams string
+	// RuleFieldPrefix forwards generated rule storage to a composed field while
+	// keeping the outer builder's fluent return type.
+	RuleFieldPrefix string
 }
 
 // templates map holds all parsed templates, keyed by their constant.
@@ -97,6 +103,7 @@ func main() {
 		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "SelectColumn", FilePath: "core/table/column/components/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T, SearchQuery, SortQuery", RuleFieldPrefix: "SelectField."},
 
 		// Pages
 		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any"},
@@ -222,7 +229,26 @@ func generateRuleMethods(cfg FieldConfig) string {
 			t := template.Must(template.New(ruleName).Parse(ruleTemplate))
 			var buf bytes.Buffer
 			t.Execute(&buf, cfg)
-			sb.WriteString(buf.String())
+			generated := buf.String()
+			if cfg.RuleTypeParams != "" {
+				generated = strings.ReplaceAll(
+					generated,
+					cfg.Name+"Resolvable[T,Val]",
+					cfg.Name+"Resolvable["+cfg.RuleTypeParams+"]",
+				)
+			}
+			if cfg.RuleFieldPrefix != "" {
+				for _, receiver := range []string{"r", "ir"} {
+					for _, fieldName := range []string{"ValidationRulesArr", "CustomValidationRulesArr", "RequiredBool", "ImplicitRulesBool"} {
+						generated = strings.ReplaceAll(
+							generated,
+							receiver+"."+fieldName,
+							receiver+"."+cfg.RuleFieldPrefix+fieldName,
+						)
+					}
+				}
+			}
+			sb.WriteString(generated)
 		}
 	}
 	return sb.String()

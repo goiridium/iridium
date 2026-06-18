@@ -16,7 +16,7 @@
     Row actions are handled elsewhere (inline in the rows)
 
     Each table relies on the table definitions unique identifier (feId) to namespace its options in the url (for saving filters, searches, etc.) and receive targeted update requests.
-    We don't persist table options to local storage (though that is an option as well for the future if users wanted cleaner urls).
+    Persisted tables store their state in localStorage under their stable feId.
  */
 
 export default () => ({
@@ -59,6 +59,10 @@ export default () => ({
     // to <th> elements after render and persisted in the URL.
     columnWidths: {},
 
+    // Persist() uses browser storage unless server-side load/save hooks are configured.
+    persistLocal: false,
+    filterKeys: [],
+
     // Config (read from data-table-config in init)
     pollInterval: 0,
     pollTimer: null,
@@ -98,6 +102,8 @@ export default () => ({
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? false;
                 this.columnLabels = config.columnLabels ?? {};
+                this.filterKeys = config.filterKeys ?? [];
+                this.persistLocal = config.persistLocal ?? false;
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
                 this.page = initial.page ?? 1;
@@ -111,8 +117,13 @@ export default () => ({
 
         if (!this.basePath.endsWith('/')) this.basePath += '/';
 
-        // Widths are client-only. Queryable table state is resolved by the
-        // server and arrives through initialState above.
+        // An explicit URL is authoritative so shared links never get replaced
+        // by an older browser-local state.
+        const restoredLocalState = this.persistLocal
+            && !this.hasExplicitTableStateInURL()
+            && this.restoreStateFromLocalStorage();
+
+        // URL widths are client-only and take precedence over stored widths.
         this.hydrateClientPreferencesFromURL();
 
         // Seed filter defaults the URL didn't already specify. Done BEFORE the
@@ -147,6 +158,12 @@ export default () => ({
             this.page = 1;
             this.updateAndRefresh();
         });
+
+        if (this.persistLocal) this.persistStateToLocalStorage();
+        if (restoredLocalState) {
+            this.updateBrowserURL();
+            this.triggerTableUpdate();
+        }
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
@@ -230,6 +247,83 @@ export default () => ({
         return this.feId ? `${this.feId}_${key}` : key;
     },
 
+    tableStateStorageKey() {
+        return `iridium:table-state:${this.feId}`;
+    },
+
+    hasExplicitTableStateInURL() {
+        const params = new URLSearchParams(window.location.search);
+        const prefix = this.feId ? `${this.feId}_` : '';
+        for (const key of params.keys()) {
+            if (key === this.paramKey('search') || key === this.paramKey('page') ||
+                key === this.paramKey('per_page') || key === this.paramKey('hidden_cols') ||
+                key === this.paramKey('col_order') || key.startsWith(`${prefix}filter[`) ||
+                key.startsWith(`${prefix}sort[`)) return true;
+        }
+        return false;
+    },
+
+    persistStateToLocalStorage() {
+        if (!this.persistLocal || !this.feId) return;
+        const state = {
+            search: String(this.search ?? '').slice(0, 255),
+            page: Math.max(1, Number(this.page) || 1),
+            perPage: Math.min(500, Math.max(1, Number(this.perPage) || 10)),
+            filters: this.filters,
+            sorts: this.sorts,
+            hiddenColumns: this.hiddenColumns,
+            columnOrder: this.columnOrder,
+            columnWidths: this.columnWidths,
+        };
+        try {
+            localStorage.setItem(this.tableStateStorageKey(), JSON.stringify({ version: 1, state }));
+        } catch { /* Browser storage may be unavailable or full. */ }
+    },
+
+    restoreStateFromLocalStorage() {
+        if (!this.feId) return false;
+        try {
+            const persisted = JSON.parse(localStorage.getItem(this.tableStateStorageKey()) || 'null');
+            if (!persisted || persisted.version !== 1 || !persisted.state) return false;
+
+            const state = persisted.state;
+            const allowedFilters = new Set(this.filterKeys);
+            const allowedColumns = new Set(Object.keys(this.columnLabels));
+            const cleanMap = (value, allowed, validValue, limit = 20) => {
+                if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+                return Object.fromEntries(Object.entries(value)
+                    .filter(([key, item]) => allowed.has(key) && validValue(item))
+                    .slice(0, limit)
+                    .map(([key, item]) => [key, String(item).slice(0, 255)]));
+            };
+            const cleanColumns = (value) => Array.isArray(value)
+                ? [...new Set(value.filter(key => typeof key === 'string' && allowedColumns.has(key)))].slice(0, 100)
+                : [];
+
+            this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
+            this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
+            this.perPage = Math.min(500, Math.max(1, Number.parseInt(state.perPage, 10) || 10));
+            this.filters = cleanMap(state.filters, allowedFilters, value => typeof value === 'string');
+            this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
+            this.hiddenColumns = cleanColumns(state.hiddenColumns)
+                .filter(key => this.allToggleableColumnKeys.includes(key));
+            this.columnOrder = cleanColumns(state.columnOrder);
+            this.columnWidths = Object.fromEntries(Object.entries(state.columnWidths || {})
+                .filter(([key, width]) => allowedColumns.has(key) && Number.isFinite(Number(width)))
+                .slice(0, 100)
+                .map(([key, width]) => [key, Math.min(2000, Math.max(48, Number(width)))]));
+            return true;
+        } catch {
+            this.clearPersistedState();
+            return false;
+        }
+    },
+
+    clearPersistedState() {
+        if (!this.feId) return;
+        try { localStorage.removeItem(this.tableStateStorageKey()); } catch { /* Ignore unavailable storage. */ }
+    },
+
     hydrateClientPreferencesFromURL() {
         const params = new URLSearchParams(window.location.search);
         const widthsKey = this.paramKey('col_widths');
@@ -249,6 +343,7 @@ export default () => ({
     },
 
     updateBrowserURL() {
+        this.persistStateToLocalStorage();
         const urlParams = new URLSearchParams(window.location.search);
         const prefix = this.feId ? `${this.feId}_` : '';
 

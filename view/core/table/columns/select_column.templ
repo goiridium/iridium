@@ -1,0 +1,22 @@
+package columns
+
+import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/core/table/column/components"
+
+type SelectColumn[T core.Model] struct {
+	components.SelectColumnInstance[T]
+}
+
+func NewSelectColumn[T core.Model](column components.SelectColumnInstance[T]) *SelectColumn[T] {
+	return &SelectColumn[T]{
+		SelectColumnInstance: column,
+	}
+}
+
+templ (sc *SelectColumn[T]) Component() {
+	<td { sc.ColumnAttributesMap... }>
+		if sc.Select != nil {
+			@sc.Select.Component()
+		}
+	</td>
+}

@@ -53,6 +53,8 @@ type TableInstance[T core.Model] struct {
 	// The client hydrates from it so persistence, URL overrides, and request hooks
 	// all share one source of truth.
 	TableRequest request.TableRequest
+	// PersistClientState tells Alpine to save this table's state in localStorage.
+	PersistClientState bool
 }
 
 // IsColumnVisible reports whether the given column key should be rendered. The

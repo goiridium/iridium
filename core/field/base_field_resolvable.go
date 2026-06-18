@@ -90,6 +90,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		IDStr:                       bf.IDStr,
 		Name:                        bf.Name,
 		DataSegmentStr:              bf.DataSegmentStr,
+		HiddenBool:                  bf.HiddenBool,
 		RequiredBool:                bf.RequiredBool,
 		LabelStr:                    bf.LabelStr,
 		ColumnSpanMap:               bf.ColumnSpanMap,

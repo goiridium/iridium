@@ -652,20 +652,20 @@ func (rt *TableDefinition[T]) FEIdFn(fn func(ctx *context.Context) string) *Tabl
 	return rt
 }
 
-// Persist saves table state to the user's session. A stable FEId is required so
-// the same table can restore its state on a later request.
+// Persist saves table state in the browser's local storage. A stable FEId is
+// required so the same table can restore its state on a later visit.
 func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PersistBool, true)
 	return rt
 }
 
-// LoadTableStateUsing replaces the default session-backed state loader.
+// LoadTableStateUsing opts into server-backed persistence and loads table state.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
-// SaveTableStateUsing replaces the default session-backed state saver.
+// SaveTableStateUsing opts into server-backed persistence and saves table state.
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feId string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt

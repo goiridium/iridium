@@ -78,6 +78,8 @@ func RegisterTableResolvers[T core.Model]() {
 			// it both for namespaced request parsing and for the rendered
 			// instance's id so every consumer agrees on the same value.
 			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
+			ctx.TableFeId = feId
+			ctx.TableInlineUpdateRoute = panelPath + v.InlineUpdateSlug
 			applyTableRequestLifecycle(ctx, v.TableDefinition, feId)
 
 			// Resolve the driver only after the request lifecycle so dynamic driver
@@ -166,6 +168,7 @@ func RegisterTableResolvers[T core.Model]() {
 						Column: ctx,
 						Value:  cellData,
 						Model:  &rowResult.Model,
+						Driver: d,
 					}
 					columnInstances = append(
 						columnInstances,
@@ -264,6 +267,7 @@ func RegisterTableResolvers[T core.Model]() {
 				Reorderable:              v.TableDefinition.ReorderableBool.Get(ctx),
 				HiddenColumnKeys:         hiddenKeysSlice(hiddenKeys),
 				TableRequest:             ctx.TableRequest,
+				PersistClientState:       usesClientTablePersistence(v.TableDefinition, ctx),
 			}, nil
 		},
 	)

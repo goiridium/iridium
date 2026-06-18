@@ -52,10 +52,11 @@ const (
 	TableTabsFilter   = "table::view:filter:tabs"
 
 	// Columns
-	TextColumn  = "table::view:column:text"
-	IconColumn  = "table::view:column:icon"
-	BadgeColumn = "table::view:column:badge"
-	ImageColumn = "table::view:column:image"
+	TextColumn   = "table::view:column:text"
+	IconColumn   = "table::view:column:icon"
+	BadgeColumn  = "table::view:column:badge"
+	ImageColumn  = "table::view:column:image"
+	SelectColumn = "table::view:column:select"
 
 	// Widgets
 	StatWidget  = "widget::view:stat"
