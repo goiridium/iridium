@@ -348,7 +348,7 @@ templ (c *Table[T]) TableHeader() {
 								<div
 									class="ir-table-header-sort-icon"
 									x-data="global_table_sort"
-									data-sort-col={ column.GetLabel() }
+									data-sort-col={ column.GetKey() }
 									@click="toggle"
 								>
 									{ column.GetLabel() }
