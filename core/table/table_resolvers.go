@@ -64,16 +64,7 @@ func RegisterTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance[T], error) {
-			// Resolve the driver
-			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
-				Context: ctx.Context,
-			})
-
 			panelPath := ctx.GetPanelPath()
-			if d == nil {
-				logger.Assert("ModelDriver not set for table. Aborting render...")
-				return &TableInstance[T]{}, nil
-			}
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
 			// page load the browser URL carries each table's filters/search/sort
@@ -87,7 +78,17 @@ func RegisterTableResolvers[T core.Model]() {
 			// it both for namespaced request parsing and for the rendered
 			// instance's id so every consumer agrees on the same value.
 			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
-			ctx.TableRequest = request.NewTableRequestForTable(ctx.Request, feId)
+			applyTableRequestLifecycle(ctx, v.TableDefinition, feId)
+
+			// Resolve the driver only after the request lifecycle so dynamic driver
+			// callbacks observe the same effective state as the rest of the table.
+			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
+				Context: ctx.Context,
+			})
+			if d == nil {
+				logger.Assert("ModelDriver not set for table. Aborting render...")
+				return &TableInstance[T]{}, nil
+			}
 
 			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
 			// resolving anything else. On the initial render each filter's
@@ -262,6 +263,7 @@ func RegisterTableResolvers[T core.Model]() {
 				EmptyMessage:             v.TableDefinition.EmptyMessageStr.Get(ctx),
 				Reorderable:              v.TableDefinition.ReorderableBool.Get(ctx),
 				HiddenColumnKeys:         hiddenKeysSlice(hiddenKeys),
+				TableRequest:             ctx.TableRequest,
 			}, nil
 		},
 	)

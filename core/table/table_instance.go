@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 type TableInstance[T core.Model] struct {
@@ -48,6 +49,10 @@ type TableInstance[T core.Model] struct {
 	// (server-side visibility). Headers/skeleton cells gate on IsColumnVisible;
 	// row cells are already filtered to the visible set when built.
 	HiddenColumnKeys []string
+	// TableRequest is the final server-resolved state used to render this table.
+	// The client hydrates from it so persistence, URL overrides, and request hooks
+	// all share one source of truth.
+	TableRequest request.TableRequest
 }
 
 // IsColumnVisible reports whether the given column key should be rendered. The

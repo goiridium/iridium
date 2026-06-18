@@ -98,13 +98,22 @@ export default () => ({
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? false;
                 this.columnLabels = config.columnLabels ?? {};
+                const initial = config.initialState ?? {};
+                this.search = initial.search ?? '';
+                this.page = initial.page ?? 1;
+                this.perPage = initial.perPage ?? 10;
+                this.filters = initial.filters ?? {};
+                this.sorts = initial.sorts ?? {};
+                this.hiddenColumns = initial.hiddenColumns ?? this.hiddenColumns;
+                this.columnOrder = initial.columnOrder ?? [];
             } catch { /* ignore parse errors */ }
         }
 
         if (!this.basePath.endsWith('/')) this.basePath += '/';
 
-        // Hydrate from Browser URL (using Namespaced keys)
-        this.hydrateFromURL();
+        // Widths are client-only. Queryable table state is resolved by the
+        // server and arrives through initialState above.
+        this.hydrateClientPreferencesFromURL();
 
         // Seed filter defaults the URL didn't already specify. Done BEFORE the
         // watchers below are attached so it does NOT trigger a refresh — the
@@ -137,18 +146,6 @@ export default () => ({
         this.$watch('perPage', () => {
             this.page = 1;
             this.updateAndRefresh();
-        });
-
-        // Re-hydrate when the browser restores the page from bfcache.
-        window.addEventListener('pageshow', (e) => {
-            if (e.persisted) {
-                this.hydrateFromURL();
-                this.triggerTableUpdate();
-            }
-        });
-        document.body.addEventListener('htmx:historyRestore', () => {
-            this.hydrateFromURL();
-            this.triggerTableUpdate();
         });
 
         // Allow sse events (or any client side event) to force refresh the table.
@@ -233,51 +230,8 @@ export default () => ({
         return this.feId ? `${this.feId}_${key}` : key;
     },
 
-    hydrateFromURL() {
-        this.search = '';
-        this.page = 1;
-        this.perPage = 10;
-        this.filters = {};
-        this.sorts = {};
-
+    hydrateClientPreferencesFromURL() {
         const params = new URLSearchParams(window.location.search);
-        const prefix = this.feId ? `${this.feId}_` : '';
-
-        // Simple values
-        const map = {
-            search: this.paramKey('search'),
-            page: this.paramKey('page'),
-            perPage: this.paramKey('per_page'),
-        };
-
-        if (params.has(map.search)) this.search = params.get(map.search);
-        if (params.has(map.page)) {
-            const n = parseInt(params.get(map.page));
-            if (!Number.isNaN(n) && n > 0) this.page = n;
-        }
-        if (params.has(map.perPage)) {
-            const n = parseInt(params.get(map.perPage));
-            if (!Number.isNaN(n) && n > 0) this.perPage = n;
-        }
-
-        const selKey = this.paramKey('selected');
-        if (params.has(selKey)) {
-            this.selectedRows = params.get(selKey).split(',').map(id => parseInt(id) || id);
-        }
-
-        // Column visibility: an explicit param overrides the server defaults
-        // already loaded from config (a shared link / reload keeps the user's
-        // chosen columns).
-        const hcKey = this.paramKey('hidden_cols');
-        if (params.has(hcKey)) {
-            this.hiddenColumns = params.get(hcKey).split(',').filter(Boolean);
-        }
-
-        // Column order (server-side) and widths (client-side) persist in the URL.
-        const orderKey = this.paramKey('col_order');
-        if (params.has(orderKey)) {
-            this.columnOrder = params.get(orderKey).split(',').filter(Boolean);
-        }
         const widthsKey = this.paramKey('col_widths');
         if (params.has(widthsKey)) {
             this.columnWidths = {};
@@ -287,20 +241,6 @@ export default () => ({
                 if (k && !Number.isNaN(n)) this.columnWidths[k] = n;
             });
         }
-
-        // Complex (Arrays/Objects). Build new objects rather than mutating
-        // in place so Alpine reactivity picks up the change.
-        const newFilters = {};
-        const newSorts = {};
-        for (const [k, v] of params.entries()) {
-            const fMatch = k.match(new RegExp(`^${prefix}filter\\[(.+)\\]$`));
-            if (fMatch) newFilters[fMatch[1]] = v;
-
-            const sMatch = k.match(new RegExp(`^${prefix}sort\\[(.+)\\]$`));
-            if (sMatch) newSorts[sMatch[1]] = v;
-        }
-        this.filters = newFilters;
-        this.sorts = newSorts;
     },
 
     updateAndRefresh() {

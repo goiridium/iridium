@@ -29,6 +29,15 @@ templ (c *Table[T]) Component() {
 		} else {
 			baseSlug = c.BaseSlug
 		}
+		type initialTableState struct {
+			Search        string            `json:"search"`
+			Page          int               `json:"page"`
+			PerPage       int               `json:"perPage"`
+			Filters       map[string]string `json:"filters"`
+			Sorts         map[string]string `json:"sorts"`
+			HiddenColumns []string          `json:"hiddenColumns"`
+			ColumnOrder   []string          `json:"columnOrder"`
+		}
 		type tableConfig struct {
 			PollMs               int                          `json:"pollms"`
 			BasePath             string                       `json:"basePath"`
@@ -43,6 +52,15 @@ templ (c *Table[T]) Component() {
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
+			InitialState         initialTableState            `json:"initialState"`
+		}
+		filters := make(map[string]string, len(c.TableRequest.Filters))
+		for _, tableFilter := range c.TableRequest.Filters {
+			filters[tableFilter.Name] = tableFilter.Value
+		}
+		sorts := make(map[string]string, len(c.TableRequest.Sort))
+		for _, tableSort := range c.TableRequest.Sort {
+			sorts[tableSort.Column] = string(tableSort.Direction)
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -58,6 +76,15 @@ templ (c *Table[T]) Component() {
 			ShowSortLabels:       c.ShowSortLabels,
 			ColumnLabels:         c.ColumnLabels(),
 			DragSelectRows:       c.DragSelectRows,
+			InitialState: initialTableState{
+				Search:        c.TableRequest.Search,
+				Page:          c.TableRequest.Page,
+				PerPage:       c.TableRequest.PerPage,
+				Filters:       filters,
+				Sorts:         sorts,
+				HiddenColumns: c.HiddenColumnKeys,
+				ColumnOrder:   c.TableRequest.ColumnOrder,
+			},
 		})
 	}}
 	<div

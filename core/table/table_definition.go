@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/network/request"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -60,6 +61,9 @@ type TableDefinition[T core.Model] struct {
 	PollMsInt                 tools.Resolvable[*ctxDriver.Column, int]
 	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool               tools.Resolvable[*ctxDriver.Column, bool]
+	LoadTableStateFn          func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)
+	SaveTableStateFn          func(ctx *ctxDriver.Column, feId string, state request.TableRequest) error
+	OnTableRequestFn          func(ctx *ctxDriver.Column, state request.TableRequest) request.TableRequest
 	RightClickContextMenuBool tools.Resolvable[*ctxDriver.Column, bool]
 	DragSelectRowsBool        tools.Resolvable[*ctxDriver.Column, bool]
 	EmptyMessageStr           tools.Resolvable[*ctxDriver.Column, string]
@@ -648,9 +652,28 @@ func (rt *TableDefinition[T]) FEIdFn(fn func(ctx *context.Context) string) *Tabl
 	return rt
 }
 
-// Persist enables alpine.js's persist plugin on your table, which saves state like
-// filters, searches, page numbers, etc.
+// Persist saves table state to the user's session. A stable FEId is required so
+// the same table can restore its state on a later request.
 func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PersistBool, true)
+	return rt
+}
+
+// LoadTableStateUsing replaces the default session-backed state loader.
+func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)) *TableDefinition[T] {
+	rt.LoadTableStateFn = fn
+	return rt
+}
+
+// SaveTableStateUsing replaces the default session-backed state saver.
+func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feId string, state request.TableRequest) error) *TableDefinition[T] {
+	rt.SaveTableStateFn = fn
+	return rt
+}
+
+// OnTableRequest mutates the effective request before filters, columns, actions,
+// and the model driver resolve against it.
+func (rt *TableDefinition[T]) OnTableRequest(fn func(ctx *ctxDriver.Column, state request.TableRequest) request.TableRequest) *TableDefinition[T] {
+	rt.OnTableRequestFn = fn
 	return rt
 }
