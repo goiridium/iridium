@@ -19,6 +19,12 @@ var MaxLength = 255
 // exports but small enough to keep a single query bounded.
 const MaxPerPage = 500
 
+const (
+	maxTableFilters       = 20
+	maxTableSorts         = 20
+	maxTableColumnChoices = 100
+)
+
 type TableRequest struct {
 	Filters []TableFilter
 	Sort    []TableSort
@@ -79,6 +85,102 @@ func NewTableRequestForTable(r *http.Request, feId string) TableRequest {
 		}
 	}
 	return parseTableRequest(query, "")
+}
+
+// HasTableStateForTable reports whether the request explicitly carries table
+// state for feId. The feid routing parameter itself is not table state.
+func HasTableStateForTable(r *http.Request, feId string) bool {
+	query := r.URL.Query()
+	prefix := ""
+	if feId != "" {
+		namespacedPrefix := feId + "_"
+		for key := range query {
+			if strings.HasPrefix(key, namespacedPrefix) {
+				prefix = namespacedPrefix
+				break
+			}
+		}
+	}
+
+	for key := range query {
+		if prefix != "" {
+			if !strings.HasPrefix(key, prefix) {
+				continue
+			}
+			key = strings.TrimPrefix(key, prefix)
+		}
+		if key == "search" || key == "page" || key == "per_page" ||
+			key == "hidden_cols" || key == "col_order" ||
+			(strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]")) ||
+			(strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]")) {
+			return true
+		}
+	}
+	return false
+}
+
+// NormalizeTableRequest applies the same safety bounds to table state supplied
+// by callbacks or persistence backends as state parsed from a URL.
+func NormalizeTableRequest(tr TableRequest) TableRequest {
+	clamp := func(value string) string {
+		if len(value) > MaxLength {
+			return value[:MaxLength]
+		}
+		return value
+	}
+
+	if tr.Page < 1 {
+		tr.Page = 1
+	}
+	if tr.PerPage < 1 {
+		tr.PerPage = 10
+	} else if tr.PerPage > MaxPerPage {
+		tr.PerPage = MaxPerPage
+	}
+	tr.Search = clamp(tr.Search)
+	if tr.Filters == nil {
+		tr.Filters = make([]TableFilter, 0)
+	}
+	if tr.Sort == nil {
+		tr.Sort = make([]TableSort, 0)
+	}
+	if tr.HiddenColumns == nil {
+		tr.HiddenColumns = make([]string, 0)
+	}
+	if tr.ColumnOrder == nil {
+		tr.ColumnOrder = make([]string, 0)
+	}
+
+	if len(tr.Filters) > maxTableFilters {
+		tr.Filters = tr.Filters[:maxTableFilters]
+	}
+	for i := range tr.Filters {
+		tr.Filters[i].Name = clamp(tr.Filters[i].Name)
+		tr.Filters[i].Value = clamp(tr.Filters[i].Value)
+	}
+
+	if len(tr.Sort) > maxTableSorts {
+		tr.Sort = tr.Sort[:maxTableSorts]
+	}
+	for i := range tr.Sort {
+		tr.Sort[i].Column = clamp(tr.Sort[i].Column)
+		tr.Sort[i].Direction = enum.SortDirectionFromKey(string(tr.Sort[i].Direction))
+	}
+
+	if len(tr.HiddenColumns) > maxTableColumnChoices {
+		tr.HiddenColumns = tr.HiddenColumns[:maxTableColumnChoices]
+	}
+	for i := range tr.HiddenColumns {
+		tr.HiddenColumns[i] = clamp(tr.HiddenColumns[i])
+	}
+	if len(tr.ColumnOrder) > maxTableColumnChoices {
+		tr.ColumnOrder = tr.ColumnOrder[:maxTableColumnChoices]
+	}
+	for i := range tr.ColumnOrder {
+		tr.ColumnOrder[i] = clamp(tr.ColumnOrder[i])
+	}
+
+	return tr
 }
 
 // parseTableRequest does the actual parsing. When prefix is non-empty only keys
