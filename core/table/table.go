@@ -4,7 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	context2 "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -18,6 +20,38 @@ func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.TableSlug, HandleTable(t))
 	mux.Handle(t.DataSlug, HandleTableData(t))
 	mux.Handle(t.RowSlug, HandleTableRows(t))
+	mux.Handle(t.InlineUpdateSlug, HandleInlineTableUpdate(t))
+}
+
+// HandleInlineTableUpdate dispatches a cell update only to a registered inline
+// column. Client-provided column names never select arbitrary model fields.
+func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		resolvable, ok := t.TableDefinition.ColumnsMap.Get(r.PathValue("column"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		editable, ok := resolvable.(column.IInlineEditableResolvable[T])
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+
+		d := t.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
+			Context: context2.NewContext(r, w),
+		})
+		if d == nil {
+			http.Error(w, "Table driver unavailable", http.StatusInternalServerError)
+			return
+		}
+		editable.HandleInlineUpdate(w, r, d)
+	}
 }
 
 // HandleTableRows returns the HTTP handler for the rows-only endpoint, used by

@@ -41,6 +41,7 @@ const (
 	BadgeColumnResolver  = "table::resolver:base"
 	ImageColumnResolver  = "table::resolver:image"
 	CustomColumnResolver = "table::resolver:custom"
+	SelectColumnResolver = "table::resolver:select"
 
 	// Layout
 	GridResolver         = "layout::resolver:grid"

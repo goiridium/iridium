@@ -51,7 +51,9 @@ templ (c *Table[T]) Component() {
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
+			FilterKeys           []string                     `json:"filterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
+			PersistLocal         bool                         `json:"persistLocal"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		filters := make(map[string]string, len(c.TableRequest.Filters))
@@ -75,7 +77,15 @@ templ (c *Table[T]) Component() {
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 			ShowSortLabels:       c.ShowSortLabels,
 			ColumnLabels:         c.ColumnLabels(),
+			FilterKeys: func() []string {
+				keys := make([]string, 0, len(c.Filters))
+				for _, tableFilter := range c.Filters {
+					keys = append(keys, tableFilter.GetKey())
+				}
+				return keys
+			}(),
 			DragSelectRows:       c.DragSelectRows,
+			PersistLocal:         c.PersistClientState,
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,

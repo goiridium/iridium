@@ -4,8 +4,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/request"
@@ -111,57 +109,31 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 	}
 }
 
-func TestDefaultTableStateSessionRoundTrip(t *testing.T) {
-	previousStore := auth.Store
-	auth.Store = sessions.NewCookieStore([]byte("01234567890123456789012345678901"))
-	t.Cleanup(func() { auth.Store = previousStore })
+func TestPersistWithoutHooksUsesClientPersistence(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(
+		httptest.NewRequest("GET", "/operators", nil),
+		httptest.NewRecorder(),
+		request.TableRequest{},
+	)
+	definition := NewTable[struct{}](nil).FEId("events").Persist()
 
-	saveRequest := httptest.NewRequest("GET", "/table/data", nil)
-	saveResponse := httptest.NewRecorder()
-	saveCtx := ctxDriver.NewColumnContext(saveRequest, saveResponse, request.TableRequest{})
-	want := request.TableRequest{
-		Page:    2,
-		PerPage: 25,
-		Search:  "broadcast",
-		Filters: []request.TableFilter{{Name: "Status", Value: "on_air"}},
-	}
-	if err := saveTableStateToSession(saveCtx, "events", want); err != nil {
-		t.Fatalf("save table state: %v", err)
-	}
-
-	loadRequest := httptest.NewRequest("GET", "/operators", nil)
-	for _, cookie := range saveResponse.Result().Cookies() {
-		loadRequest.AddCookie(cookie)
-	}
-	loadCtx := ctxDriver.NewColumnContext(loadRequest, httptest.NewRecorder(), request.TableRequest{})
-	got, err := loadTableStateFromSession(loadCtx, "events")
-	if err != nil {
-		t.Fatalf("load table state: %v", err)
-	}
-	if got == nil || got.Page != want.Page || got.Search != want.Search || len(got.Filters) != 1 {
-		t.Fatalf("unexpected restored state: %#v", got)
+	if !usesClientTablePersistence(definition, ctx) {
+		t.Fatal("Persist without server hooks should use localStorage")
 	}
 }
 
-func TestPersistLifecycleRestoresStateOnLaterPageVisit(t *testing.T) {
-	previousStore := auth.Store
-	auth.Store = sessions.NewCookieStore([]byte("01234567890123456789012345678901"))
-	t.Cleanup(func() { auth.Store = previousStore })
-	definition := NewTable[struct{}](nil).FEId("events").Persist()
+func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(
+		httptest.NewRequest("GET", "/operators", nil),
+		httptest.NewRecorder(),
+		request.TableRequest{},
+	)
+	definition := NewTable[struct{}](nil).
+		FEId("events").
+		Persist().
+		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error { return nil })
 
-	filterRequest := httptest.NewRequest("GET", "/table/data?feid=events&filter%5BStatus%5D=on_air&hidden_cols=", nil)
-	filterResponse := httptest.NewRecorder()
-	filterCtx := ctxDriver.NewColumnContext(filterRequest, filterResponse, request.TableRequest{})
-	applyTableRequestLifecycle(filterCtx, definition, "events")
-
-	returnRequest := httptest.NewRequest("GET", "/operators", nil)
-	for _, cookie := range filterResponse.Result().Cookies() {
-		returnRequest.AddCookie(cookie)
-	}
-	returnCtx := ctxDriver.NewColumnContext(returnRequest, httptest.NewRecorder(), request.TableRequest{})
-	applyTableRequestLifecycle(returnCtx, definition, "events")
-
-	if len(returnCtx.TableRequest.Filters) != 1 || returnCtx.TableRequest.Filters[0].Name != "Status" || returnCtx.TableRequest.Filters[0].Value != "on_air" {
-		t.Fatalf("persisted filter was not restored on the later visit: %#v", returnCtx.TableRequest.Filters)
+	if usesClientTablePersistence(definition, ctx) {
+		t.Fatal("server persistence hooks should disable localStorage persistence")
 	}
 }

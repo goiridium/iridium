@@ -55,6 +55,11 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[{{.Qualif
 	return tableComponents.NewCustomColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
 }
 
+// SelectColumn renders an inline editable select that validates with the same rules as a form select.
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ]{
+	return tableComponents.NewSelectColumnResolvable[{{.QualifiedTypeName}}, {{.Option1}}, {{.Option2}} ](name)
+}
+
 // Table Actions
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user

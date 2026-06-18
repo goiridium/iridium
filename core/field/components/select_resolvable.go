@@ -64,9 +64,8 @@ func (s *SelectResolvable[T, Val]) NoResultsFn(fn func(ctx *ctxForm.Field[T]) st
 	return s
 }
 
-// Nullable lets a single-select field be cleared back to "no value"
-// after an option has been picked, by exposing an X button next to
-// the input.
+// Nullable lets a select be cleared back to no value. For a multiple select it
+// also lowers the implicit minimum selection count from one to zero.
 func (s *SelectResolvable[T, Val]) Nullable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.NullableSingleBool, true)
 	return s

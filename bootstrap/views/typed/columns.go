@@ -34,4 +34,10 @@ func ColumnViews[T core.Model]() {
 			return columns.NewImageColumn(*u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[*components.SelectColumnInstance[T]](
+		views.SelectColumn, func(u *components.SelectColumnInstance[T]) (templ.Component, error) {
+			return columns.NewSelectColumn(*u).Component(), nil
+		},
+	)
 }

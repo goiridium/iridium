@@ -52,6 +52,7 @@ func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
 		SearchableBool:               i.SearchableBool,
 		ScrollableBool:               i.ScrollableBool,
 		MultipleBool:                 i.MultipleBool,
+		NullableSingleBool:           i.NullableSingleBool,
 		PlaceholderStr:               i.PlaceholderStr,
 		NoResultsStr:                 i.NoResultsStr,
 		OptionsArr:                   i.OptionsArr,
@@ -61,9 +62,11 @@ func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
 		SearchResultsCallback:        i.SearchResultsCallback,
 		GroupedSearchResultsCallback: i.GroupedSearchResultsCallback,
 		OptionLabelFromValueCallback: i.OptionLabelFromValueCallback,
+		SearchesRemoteBool:           i.SearchesRemoteBool,
 		MaxCountInt:                  i.MaxCountInt,
 		MinCountInt:                  i.MinCountInt,
 		PrefixIconObj:                i.PrefixIconObj,
 		PostfixIconObj:               i.PostfixIconObj,
+		HasCustomKeyValidation:       i.HasCustomKeyValidation,
 	}
 }

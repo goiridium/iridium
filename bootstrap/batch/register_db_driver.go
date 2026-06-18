@@ -14,6 +14,7 @@ func RegisterTypesForDriver[T core.Model, SearchQuery any, SortQuery any, Filter
 	components.RegisterBadgeColumnResolvers[T, SearchQuery, SortQuery]()
 	components.RegisterImageColumnResolvers[T, SearchQuery, SortQuery]()
 	components.RegisterCustomColumnResolvers[T, SearchQuery, SortQuery]()
+	components.RegisterSelectColumnResolvers[T, SearchQuery, SortQuery]()
 
 	// Tab filter view is generic over the driver's FilterQuery - the
 	// driver supplies it here so `typed` doesn't need to import driver
