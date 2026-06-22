@@ -27,10 +27,15 @@ import (
 
 type NavigationStyle string
 
+type TopBarVisibility string
+
 const (
-	NavTop                  NavigationStyle = "top"
-	NavLeft                 NavigationStyle = "left"
-	NavSideFullyCollapsable NavigationStyle = "side-full-collapsable"
+	NavTop                  NavigationStyle  = "top"
+	NavLeft                 NavigationStyle  = "left"
+	NavSideFullyCollapsable NavigationStyle  = "side-full-collapsable"
+	TopBarVisible           TopBarVisibility = "visible"
+	TopBarHidden            TopBarVisibility = "hidden"
+	TopBarRevealable        TopBarVisibility = "revealable"
 )
 
 type Panel struct {
@@ -53,6 +58,10 @@ type Panel struct {
 	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
 	HeaderActionsArr      []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents []templ.Component
+	topBarVisibility      TopBarVisibility
+	hideCollapser         bool
+	hideThemeSwitcher     bool
+	hideSidebarSwitcher   bool
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
 	NavTopMenu            navigation.NavTopMenu
@@ -61,14 +70,14 @@ type Panel struct {
 
 func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
-		resources:             make(map[string]resource.INavigableResource),
-		panelPages:            make(map[string]IPanel.IPanelPage),
-		path:                  routes.DefaultRoutePrefixAdmin,
-		id:                    routes.DefaultNamePrefixAdmin,
-		baseMux:               mux,
-		Actionable:            traits.NewActionable(),
-		HeaderTemplComponents: GetDefaultHeaderTemplComponents(),
-		NavTopMenu:            *navigation.NewNavTopMenu(),
+		resources:        make(map[string]resource.INavigableResource),
+		panelPages:       make(map[string]IPanel.IPanelPage),
+		path:             routes.DefaultRoutePrefixAdmin,
+		id:               routes.DefaultNamePrefixAdmin,
+		baseMux:          mux,
+		Actionable:       traits.NewActionable(),
+		topBarVisibility: TopBarVisible,
+		NavTopMenu:       *navigation.NewNavTopMenu(),
 	}
 }
 
@@ -88,6 +97,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		})
 	}
 
+	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
+	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
+
 	return &PanelConcrete{
 		id:                    a.id,
 		path:                  a.path,
@@ -99,7 +111,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		middleWare:            a.middleware,
 		authMiddleware:        a.authMiddleware,
 		HeaderActionsArr:      concreteActions,
-		HeaderTemplComponents: a.HeaderTemplComponents,
+		HeaderTemplComponents: headerComponents,
+		TopBarVisibility:      a.topBarVisibility,
+		HideCollapser:         a.hideCollapser,
 		UserMenuObj:           concreteMenu,
 		NavTopMenu:            a.NavTopMenu,
 		navGroupOrder:         a.navGroupOrder,
@@ -170,6 +184,36 @@ func (a *Panel) Pages(pageV ...page.IPage) *Panel {
 // NavStyle selects the panel's navigation layout (sidebar vs top nav).
 func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 	a.navStyle = style
+	return a
+}
+
+// HideTopBar removes the page header when the panel uses left-side navigation.
+func (a *Panel) HideTopBar() *Panel {
+	a.topBarVisibility = TopBarHidden
+	return a
+}
+
+// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page.
+func (a *Panel) RevealTopBar() *Panel {
+	a.topBarVisibility = TopBarRevealable
+	return a
+}
+
+// HideCollapser removes the sidebar collapse button from the page header.
+func (a *Panel) HideCollapser() *Panel {
+	a.hideCollapser = true
+	return a
+}
+
+// HideThemeSwitcher removes the built-in light and dark mode control.
+func (a *Panel) HideThemeSwitcher() *Panel {
+	a.hideThemeSwitcher = true
+	return a
+}
+
+// HideSidebarSwitcher removes the built-in sidebar position control.
+func (a *Panel) HideSidebarSwitcher() *Panel {
+	a.hideSidebarSwitcher = true
 	return a
 }
 

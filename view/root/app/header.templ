@@ -4,12 +4,19 @@ import "github.com/iridiumgo/iridium/bootstrap"
 import "github.com/iridiumgo/iridium/bootstrap/views"
 import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 
-templ SideBarHeader() {
-	<header class="ir-nav-header">
+templ SideBarHeader(hideCollapser bool) {
+	<header
+		class="ir-nav-header"
+		x-show="showSidebarHeader"
+		x-collapse
+		@mouseleave="hideRevealableTopBar"
+	>
 		<div class="ir-nav-header-actions">
 			<div class="ir-nav-header-left">
 				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
-				@bootstrap.MustResolveStaticView(views.SidebarCollapser)
+				if !hideCollapser {
+					@bootstrap.MustResolveStaticView(views.SidebarCollapser)
+				}
 				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
 			</div>
 			<div class="ir-nav-header-centre">
@@ -23,4 +30,3 @@ templ SideBarHeader() {
 		</div>
 	</header>
 }
-
