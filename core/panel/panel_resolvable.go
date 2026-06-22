@@ -2,6 +2,7 @@ package panel
 
 import (
 	"context"
+	"maps"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -65,6 +66,7 @@ type Panel struct {
 	SSEBroker             *sse.Broker
 	IsAuthenticated       bool
 	NavTopMenu            navigation.NavTopMenu
+	navTopAction          *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	navGroupOrder         map[string]int
 }
 
@@ -100,6 +102,18 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
+	navTopMenu := a.NavTopMenu
+	if a.navTopAction != nil {
+		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
+			Context: ircontext.NewContext(r, w),
+		})
+		actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
+		navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
+		maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)
+		maps.Copy(navTopMenu.Attributes, actionAttributes)
+		navTopMenu.IsAction = true
+	}
+
 	return &PanelConcrete{
 		id:                    a.id,
 		path:                  a.path,
@@ -115,7 +129,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		TopBarVisibility:      a.topBarVisibility,
 		HideCollapser:         a.hideCollapser,
 		UserMenuObj:           concreteMenu,
-		NavTopMenu:            a.NavTopMenu,
+		NavTopMenu:            navTopMenu,
 		navGroupOrder:         a.navGroupOrder,
 	}
 }
@@ -405,6 +419,14 @@ func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 
 func (a *Panel) NavTopLink(link string) *Panel {
 	a.NavTopMenu.LinkStr = link
+	return a
+}
+
+// NavTopCallback runs a standard panel action when the application icon is clicked.
+func (a *Panel) NavTopCallback(fn func(ctx *ctxAction.Action)) *Panel {
+	action := NewHeaderAction("nav-top").Callback(fn)
+	a.navTopAction = action
+	a.Actionable.SubActionable(action.Actionable)
 	return a
 }
 

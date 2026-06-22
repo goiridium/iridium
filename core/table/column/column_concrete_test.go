@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 type searchModel struct{ Id uint }
@@ -47,6 +48,32 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 	}
 }
 
+func TestColumnSizingConfiguration(t *testing.T) {
+	resolvable := components.NewTextColumnResolvable[searchModel, any, any]("description").
+		Resizeable().
+		MaxTextWidth(320).
+		MaxSpan()
+
+	if resolvable.MaxTextWidthPxInt != 320 {
+		t.Fatalf("expected max text width 320, got %d", resolvable.MaxTextWidthPxInt)
+	}
+	if !resolvable.MaxSpanBool {
+		t.Fatal("expected max span to be enabled")
+	}
+
+	instance := column.ColumnInstance[searchModel]{
+		ColumConcrete: column.ColumConcrete[searchModel]{
+			Key:               "description",
+			MaxTextWidthPxInt: 320,
+			MaxSpanBool:       true,
+		},
+	}
+	attributes := instance.GetCellAttributes()
+	if attributes["data-max-text-width"] != "320" || attributes["data-max-span"] != true {
+		t.Fatalf("expected sizing attributes on the cell, got %#v", attributes)
+	}
+}
+
 func TestColumnIsSearchable(t *testing.T) {
 	t.Run("not searchable by default", func(t *testing.T) {
 		c := column.NewColumn[searchModel]("name")
@@ -73,4 +100,16 @@ func TestColumnIsSearchable(t *testing.T) {
 			t.Error("a column with a custom search query must report as searchable")
 		}
 	})
+}
+
+func TestClickToCopyAttributes(t *testing.T) {
+	cell := column.ColumnCellConcrete[searchModel]{ClickToCopyBool: true}
+	attributes := cell.CopyAttributes("ASI-42")
+
+	if attributes["data-copy-value"] != "ASI-42" {
+		t.Fatalf("expected the displayed value to be copied, got %v", attributes["data-copy-value"])
+	}
+	if attributes["@click.capture.stop.prevent"] != "copyColumnValue" {
+		t.Fatal("expected click-to-copy to take control of the cell click")
+	}
 }

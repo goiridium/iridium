@@ -14,8 +14,9 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 }
 
 templ (tc *TextColumn[T]) Component() {
-	<td { tc.ColumnAttributesMap... }>
+	<td { tc.GetCellAttributes()... } { tc.CopyAttributes(tc.ValueStr)... }>
 		<span
+			class="ir-table-cell-content"
 			{ tc.ComponentAttributeMap... }
 		>
 			{ tc.ValueStr }

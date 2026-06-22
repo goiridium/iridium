@@ -22,6 +22,8 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 				ToggleableBool:             rc.ToggleableBool,
 				HiddenByDefaultBool:        rc.HiddenByDefaultBool,
 				ResizeableBool:             rc.ResizeableBool,
+				MaxTextWidthPxInt:          rc.MaxTextWidthPxInt,
+				MaxSpanBool:                rc.MaxSpanBool,
 				SearchQueryFn:              rc.SearchQueryFn,
 				SortQueryFn:                rc.SortQueryFn,
 				UsingCustomSearchQueryBool: rc.UsingCustomSearchQueryBool,

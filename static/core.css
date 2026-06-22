@@ -2582,6 +2582,10 @@
     touch-action: none;
   }
 
+  [data-click-to-copy] {
+    @apply cursor-copy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+  }
+
   .ir-table {
     @apply w-full caption-bottom text-sm;
     thead {
@@ -2622,6 +2626,44 @@
   /* Allow table to grow beyond container on mobile */
   .ir-table-scroll-wrapper .ir-table {
     @apply min-w-max;
+  }
+
+  .ir-table-scroll-wrapper .ir-table:has(th[data-max-span]) {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .ir-table:has(th[data-max-span]) :is(th, td)[data-col-key]:not([data-max-span]):not([data-column-resized]) {
+    width: 1%;
+  }
+
+  .ir-table:has(th[data-max-span]) :is(th, td)[data-max-span]:not([data-column-resized]) {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .ir-table [data-column-cropped] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ir-table [data-column-cropped] > *,
+  .ir-table [data-max-span] > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ir-table [data-max-text-width] > * {
+    max-width: var(--ir-column-max-width);
+  }
+
+  .ir-table [data-column-resized] > * {
+    max-width: var(--ir-column-width);
+  }
+
+  .ir-table-cell-content {
+    @apply block max-w-full truncate;
   }
 
   /* Remove table-fixed on mobile, allow natural width */
@@ -2747,7 +2789,12 @@
     @apply relative;
   }
   .ir-table-header-cell-inner {
-    @apply flex items-center gap-1;
+    @apply flex min-w-0 items-center gap-1 overflow-hidden;
+  }
+
+  [data-column-cropped] .ir-table-header-sort-icon,
+  [data-max-span] .ir-table-header-sort-icon {
+    @apply min-w-0 overflow-hidden text-ellipsis;
   }
   .ir-table-col-drag-handle {
     @apply cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground opacity-0 transition-opacity;

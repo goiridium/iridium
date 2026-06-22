@@ -15,6 +15,10 @@ export default () => ({
 
     show() {
         this.clearTimer();
+        if (this.$el.dataset.tooltipMiniOnly === 'true') {
+            const sidebar = this.$el.closest('[data-sidebar]');
+            if (!sidebar || sidebar.dataset.sidebarState !== 'mini') return;
+        }
         if (this.delay === 0) {
             this.open = true;
             return;

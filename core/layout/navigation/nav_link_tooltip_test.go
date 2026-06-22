@@ -7,11 +7,29 @@ import (
 )
 
 func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
-	element := IPanel.NewPanelNavElement("Reports", "reports")
-	element.SetNavigationTooltip("Review scheduled reports")
+	t.Run("defaults to navigation label", func(t *testing.T) {
+		element := IPanel.NewPanelNavElement("Reports", "reports")
+		link := NewNavLink("/admin/", element)
+		if link.Tooltip != "Reports" {
+			t.Fatalf("expected label as tooltip, got %q", link.Tooltip)
+		}
+	})
 
-	link := NewNavLink("/admin/", element)
-	if link.Tooltip != "Review scheduled reports" {
-		t.Fatalf("expected navigation tooltip to be copied, got %q", link.Tooltip)
-	}
+	t.Run("uses explicit tooltip", func(t *testing.T) {
+		element := IPanel.NewPanelNavElement("Reports", "reports")
+		element.SetNavigationTooltip("Review scheduled reports")
+		link := NewNavLink("/admin/", element)
+		if link.Tooltip != "Review scheduled reports" {
+			t.Fatalf("expected explicit tooltip, got %q", link.Tooltip)
+		}
+	})
+
+	t.Run("explicit empty tooltip disables it", func(t *testing.T) {
+		element := IPanel.NewPanelNavElement("Reports", "reports")
+		element.SetNavigationTooltip("")
+		link := NewNavLink("/admin/", element)
+		if link.Tooltip != "" {
+			t.Fatalf("expected tooltip to be disabled, got %q", link.Tooltip)
+		}
+	})
 }

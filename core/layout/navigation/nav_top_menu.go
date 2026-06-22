@@ -14,6 +14,7 @@ type NavTopMenu struct {
 	DescriptionStr string
 	LinkStr        string
 	Attributes     templ.Attributes
+	IsAction       bool
 	HiddenBool     bool
 }
 

@@ -28,13 +28,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
             // The row is split: the label is a real link (navigates to the
             // parent page); the chevron is a separate toggle (expands/collapses
             // the sub-pages without navigating).
-            if menu.Link.Tooltip != "" {
-                @blocks.FloatingTooltipTarget(menu.Link.Tooltip, "ir-navigation-tooltip-wrapper") {
-                    @NavLinkGroupTrigger(menu, url)
-                }
-            } else {
-                @NavLinkGroupTrigger(menu, url)
-            }
+            @NavLinkGroupTrigger(menu, url)
             // Full mode: nested accordion, shown when expanded. Each sub-group
             // renders recursively, so depth is unbounded.
             <ul data-sidebar-sublist x-show="expanded" x-cloak>
@@ -105,7 +99,7 @@ templ NavLink(config *coreNav.NavLink) {
 
     <li data-sidebar-item x-data="global_nav_link" data-nav-url={url}>
         if config.Tooltip != "" {
-            @blocks.FloatingTooltipTarget(config.Tooltip, "ir-navigation-tooltip-wrapper") {
+            @blocks.NavigationTooltipTarget(config.Tooltip, "ir-navigation-tooltip-wrapper") {
                 @NavLinkAnchor(config, url)
             }
         } else {

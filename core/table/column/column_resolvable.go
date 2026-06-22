@@ -25,6 +25,8 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
 	ResizeableBool      bool
+	MaxTextWidthPxInt  int
+	MaxSpanBool         bool
 
 	// Driver-specific query functions
 	SearchQueryFn              SearchQuery

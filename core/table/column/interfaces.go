@@ -36,6 +36,8 @@ type IColumn[T core.Model] interface {
 	IsToggleable() bool
 	IsHiddenByDefault() bool
 	IsResizeable() bool
+	GetMaxTextWidth() int
+	IsMaxSpan() bool
 	GetWidth() string
 	GetAttributes() templ.Attributes
 }

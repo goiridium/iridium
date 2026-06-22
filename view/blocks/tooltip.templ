@@ -38,11 +38,12 @@ templ TooltipTarget(text string, wrapperClass string) {
 	</span>
 }
 
-templ FloatingTooltipTarget(text string, wrapperClass string) {
+templ NavigationTooltipTarget(text string, wrapperClass string) {
 	<span
 		class={ wrapperClass }
 		x-data="global_tooltip"
 		data-tooltip-delay={ tooltipDelayMilliseconds() }
+		data-tooltip-mini-only="true"
 		x-ref="tooltipTrigger"
 	>
 		{ children... }

@@ -18,6 +18,8 @@ type ColumConcrete[T core.Model] struct {
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
 	ResizeableBool      bool
+	MaxTextWidthPxInt  int
+	MaxSpanBool         bool
 	WidthStr            string
 	ColumnAttributesMap templ.Attributes
 
@@ -124,6 +126,14 @@ func (bc *ColumConcrete[T]) IsSortable() bool {
 
 func (bc *ColumConcrete[T]) IsResizeable() bool {
 	return bc.ResizeableBool
+}
+
+func (bc *ColumConcrete[T]) GetMaxTextWidth() int {
+	return bc.MaxTextWidthPxInt
+}
+
+func (bc *ColumConcrete[T]) IsMaxSpan() bool {
+	return bc.MaxSpanBool
 }
 
 // GORM query getters

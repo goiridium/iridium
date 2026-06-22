@@ -25,6 +25,7 @@ type IPanelNavElement interface {
 	GetNavIcon() *icon.Icon
 	GetNavGroup() string
 	GetNavTooltip() string
+	HasNavTooltip() bool
 	IsVisible() bool
 	// IsTabVisible reports whether this page should appear in the sub-page tab
 	// strip. Independent of IsVisible (sidebar), so a page can be shown in the
@@ -37,15 +38,16 @@ type IPanelNavElement interface {
 }
 
 type PanelNavElement struct {
-	NavVisible  bool
-	TabVisible  bool
-	NavGroupStr string
-	NavOrderInt int
-	NavSlug     string
-	NavName     string
-	NavIcon     *icon.Icon
-	NavTooltip  string
-	SubPages    []IPanelPage
+	NavVisible    bool
+	TabVisible    bool
+	NavGroupStr   string
+	NavOrderInt   int
+	NavSlug       string
+	NavName       string
+	NavIcon       *icon.Icon
+	NavTooltip    string
+	NavTooltipSet bool
+	SubPages      []IPanelPage
 	// PageTabs is the shared list of nav elements rendered as tabs at the top
 	// of a parent page and any of its sub-pages. The list typically contains
 	// the parent followed by each sub-page so visitors can switch between
@@ -88,8 +90,13 @@ func (n *PanelNavElement) GetNavTooltip() string {
 	return n.NavTooltip
 }
 
+func (n *PanelNavElement) HasNavTooltip() bool {
+	return n.NavTooltipSet
+}
+
 func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
 	n.NavTooltip = tooltip
+	n.NavTooltipSet = true
 }
 
 func (n *PanelNavElement) IsVisible() bool {

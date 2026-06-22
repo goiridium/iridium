@@ -14,7 +14,7 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 }
 
 templ (ic *ImageColumn[T]) Component() {
-	<td { ic.ColumnAttributesMap... }>
+	<td { ic.GetCellAttributes()... } { ic.CopyAttributes(ic.ValueStr)... }>
 		<img
 			class="ir-image-column"
 			data-image-circle?={ ic.RoundedBool }
