@@ -3,6 +3,8 @@ package panel
 import (
 	"net/http"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
 )
 
 func TestPanelHeaderDefaults(t *testing.T) {
@@ -36,5 +38,12 @@ func TestPanelHeaderConfiguration(t *testing.T) {
 	p.HideTopBar()
 	if p.topBarVisibility != TopBarHidden {
 		t.Fatalf("expected hidden top bar, got %q", p.topBarVisibility)
+	}
+}
+
+func TestPanelNavTopCallbackUsesStandardAction(t *testing.T) {
+	p := NewPanel(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) {})
+	if p.navTopAction == nil {
+		t.Fatal("expected the navigation top callback to register an action")
 	}
 }

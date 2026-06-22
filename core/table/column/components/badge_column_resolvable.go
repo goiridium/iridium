@@ -118,6 +118,16 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn
 	return tcr
 }
 
+// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) ClickToCopy(enabled ...bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tcr.ClickToCopyBool = on
+	return tcr
+}
+
 // Label allows you to provide a label for this column.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
@@ -147,6 +157,25 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *
 // Widths are applied client-side and persisted in the URL so they survive a reload.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.ResizeableBool = true
+	return tcr
+}
+
+// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) MaxTextWidth(width int) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	if width < 0 {
+		width = 0
+	}
+	tcr.MaxTextWidthPxInt = width
+	return tcr
+}
+
+// MaxSpan makes this column absorb remaining table width while other columns fit their content snugly.
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) MaxSpan(enabled ...bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tcr.MaxSpanBool = on
 	return tcr
 }
 

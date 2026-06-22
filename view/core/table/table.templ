@@ -411,6 +411,10 @@ templ (c *Table[T]) TableHeader() {
 					<th
 						class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
 						data-col-key={ column.GetKey() }
+						if column.GetMaxTextWidth() > 0 {
+							data-max-text-width={ strconv.Itoa(column.GetMaxTextWidth()) }
+						}
+						data-max-span?={ column.IsMaxSpan() }
 						x-sort:item
 					>
 						<div class="ir-table-header-cell-inner">

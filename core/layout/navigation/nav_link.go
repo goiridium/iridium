@@ -19,12 +19,17 @@ type NavLink struct {
 }
 
 func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
+	name := navEle.GetName()
+	tooltip := name
+	if navEle.HasNavTooltip() {
+		tooltip = navEle.GetNavTooltip()
+	}
 	return &NavLink{
 		Order:   navEle.GetNavOrder(),
-		Name:    navEle.GetName(),
+		Name:    name,
 		URL:     prefix + navEle.GetSlug(),
 		Icon:    navEle.GetNavIcon(),
-		Tooltip: navEle.GetNavTooltip(),
+		Tooltip: tooltip,
 		Visible: navEle.IsVisible(),
 	}
 }

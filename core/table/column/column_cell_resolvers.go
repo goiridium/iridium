@@ -13,6 +13,7 @@ func RegisterColumnCellResolvers[T core.Model]() {
 		func(ctx *ctxDriver.TableCell[T], v *ColumnCellResolvable[T]) (*ColumnCellConcrete[T], error) {
 			return &ColumnCellConcrete[T]{
 				StateFn:               v.StateCallbackFn,
+				ClickToCopyBool:       v.ClickToCopyBool,
 				CellAttributesMap:     v.CellAttributesMap.Get(ctx),
 				ComponentAttributeMap: v.ComponentAttributeMap.Get(ctx),
 			}, nil

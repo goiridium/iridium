@@ -12,6 +12,7 @@ import (
 
 type ColumnCellResolvable[T core.Model] struct {
 	StateCallbackFn func(val string, ctx *ctxDriver.TableCell[T]) string
+	ClickToCopyBool bool
 	// CellAttributesMap is a map of attributes that are applied to the cell's <tr> tag
 	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 	// ComponentAttributeMap is a map of attributes that are applied to the component itself. This is similar to
@@ -32,6 +33,23 @@ func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctx
 
 type ColumnCellConcrete[T core.Model] struct {
 	StateFn               func(val string, ctx *ctxDriver.TableCell[T]) string
+	ClickToCopyBool       bool
 	CellAttributesMap     templ.Attributes
 	ComponentAttributeMap templ.Attributes
+}
+
+func (c *ColumnCellConcrete[T]) CopyAttributes(value string) templ.Attributes {
+	if !c.ClickToCopyBool {
+		return nil
+	}
+	return templ.Attributes{
+		"data-click-to-copy":          true,
+		"data-copy-value":             value,
+		"role":                        "button",
+		"tabindex":                    "0",
+		"aria-label":                  "Copy value to clipboard",
+		"@click.capture.stop.prevent": "copyColumnValue",
+		"@keydown.enter.prevent":      "copyColumnValue",
+		"@keydown.space.prevent":      "copyColumnValue",
+	}
 }

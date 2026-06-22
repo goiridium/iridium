@@ -508,6 +508,29 @@ export default () => ({
         this.page = 1;
     },
 
+    async copyColumnValue(event) {
+        const value = event.currentTarget?.dataset?.copyValue ?? '';
+        try {
+            if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+            await navigator.clipboard.writeText(value);
+            window.dispatchEvent(new CustomEvent('notify', {
+                detail: {
+                    type: 'success',
+                    message: 'Copied',
+                    description: 'Value copied to clipboard.',
+                }
+            }));
+        } catch {
+            window.dispatchEvent(new CustomEvent('notify', {
+                detail: {
+                    type: 'error',
+                    message: 'Copy failed',
+                    description: 'The value could not be copied to the clipboard.',
+                }
+            }));
+        }
+    },
+
     clearFilter(col) {
         // Non-dismissable filters never clear away to an unfiltered state — they
         // revert to their configured default instead.
@@ -771,8 +794,8 @@ export default () => ({
 
         const onMove = (e) => {
             const newWidth = Math.max(48, Math.round(startWidth + (e.clientX - startX)));
-            th.style.width = newWidth + 'px';
             this.columnWidths[key] = newWidth;
+            this.applyColumnWidth(key, newWidth);
         };
         const onUp = () => {
             document.removeEventListener('mousemove', onMove);
@@ -790,8 +813,36 @@ export default () => ({
         const root = document.getElementById('table-content-' + this.feId);
         if (!root) return;
         root.querySelectorAll('thead th[data-col-key]').forEach(th => {
-            const w = this.columnWidths[th.dataset.colKey];
-            if (w) th.style.width = w + 'px';
+            const key = th.dataset.colKey;
+            const maxWidth = parseInt(th.dataset.maxTextWidth || '0');
+            if (maxWidth > 0) {
+                this.columnElements(root, key).forEach(cell => {
+                    cell.style.maxWidth = maxWidth + 'px';
+                    cell.style.setProperty('--ir-column-max-width', maxWidth + 'px');
+                    cell.dataset.columnCropped = 'true';
+                });
+            }
+
+            const width = this.columnWidths[key];
+            if (width) this.applyColumnWidth(key, width, root);
+        });
+    },
+
+    columnElements(root, key) {
+        return Array.from(root.querySelectorAll('[data-col-key]'))
+            .filter(cell => cell.dataset.colKey === key);
+    },
+
+    applyColumnWidth(key, width, existingRoot = null) {
+        const root = existingRoot || document.getElementById('table-content-' + this.feId);
+        if (!root) return;
+        this.columnElements(root, key).forEach(cell => {
+            cell.style.width = width + 'px';
+            cell.style.minWidth = width + 'px';
+            cell.style.maxWidth = width + 'px';
+            cell.style.setProperty('--ir-column-width', width + 'px');
+            cell.dataset.columnResized = 'true';
+            cell.dataset.columnCropped = 'true';
         });
     },
 
@@ -881,6 +932,7 @@ export default () => ({
                             // (if any) so that subsequent pages also load correctly.
                             this.$nextTick(() => {
                                 this.syncRows();
+                                this.applyColumnWidths();
                                 this.updateInfiniteTableHeight();
                             });
                         })

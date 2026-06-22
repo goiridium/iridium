@@ -46,6 +46,17 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn f
 	return tcr
 }
 
+{{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) ClickToCopy(enabled ...bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tcr.ClickToCopyBool = on
+	return tcr
+}
+{{end}}
+
 // Label allows you to provide a label for this column.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Label(label string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
@@ -77,6 +88,26 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Resizeable() *{{.Name
 	tcr.ResizeableBool = true
 	return tcr
 }
+
+{{if ne .Name "CustomColumn"}}// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) MaxTextWidth(width int) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	if width < 0 {
+		width = 0
+	}
+	tcr.MaxTextWidthPxInt = width
+	return tcr
+}
+
+// MaxSpan makes this column absorb remaining table width while other columns fit their content snugly.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) MaxSpan(enabled ...bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tcr.MaxSpanBool = on
+	return tcr
+}
+{{end}}
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Exclude() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {

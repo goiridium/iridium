@@ -41,7 +41,7 @@ func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
 	return r.SubPages
 }
 
-func (r *BaseResource[T]) GetName() string                           { return r.name }
+func (r *BaseResource[T]) GetName() string                           { return r.PanelNavElement.NavName }
 func (r *BaseResource[T]) GetSlug() string                           { return r.slug }
 func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.icon }
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }

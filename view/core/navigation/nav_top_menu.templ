@@ -11,20 +11,26 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     }
     }}
     <header class="ir-nav-top-header" data-sidebar-header>
-       <a href={ templ.URL(linkPath) }
-          class="ir-nav-top-link"
-          aria-current="page"
-          { topMenu.Attributes... }
-        >
-           if topMenu.IconObj != nil {
-                <div class="ir-nav-top-icon-box">
-                    @topMenu.IconObj.Component()
-                </div>
-           }
-          <div class="ir-nav-top-content">
-             <span class="ir-nav-top-title">{ topMenu.TitleStr }</span>
-             <span class="ir-nav-top-desc">{ topMenu.DescriptionStr }</span>
-          </div>
-       </a>
+       if topMenu.IsAction {
+            <button type="button" class="ir-nav-top-link" { topMenu.Attributes... }>
+                @NavTopMenuContent(topMenu)
+            </button>
+       } else {
+            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" aria-current="page" { topMenu.Attributes... }>
+                @NavTopMenuContent(topMenu)
+            </a>
+       }
     </header>
+}
+
+templ NavTopMenuContent(topMenu *navigation.NavTopMenu) {
+    if topMenu.IconObj != nil {
+        <div class="ir-nav-top-icon-box">
+            @topMenu.IconObj.Component()
+        </div>
+    }
+    <div class="ir-nav-top-content">
+        <span class="ir-nav-top-title">{ topMenu.TitleStr }</span>
+        <span class="ir-nav-top-desc">{ topMenu.DescriptionStr }</span>
+    </div>
 }
