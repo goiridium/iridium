@@ -141,3 +141,9 @@ func (r *BaseResource[T]) NavigationLabel(label string) *BaseResource[T] {
 	r.PanelNavElement.NavName = label
 	return r
 }
+
+// NavigationTooltip shows supporting text when the navigation item is hovered.
+func (r *BaseResource[T]) NavigationTooltip(tooltip string) *BaseResource[T] {
+	r.PanelNavElement.SetNavigationTooltip(tooltip)
+	return r
+}

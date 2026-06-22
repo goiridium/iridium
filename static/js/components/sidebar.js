@@ -6,7 +6,6 @@ export default () => ({
     loaded: false,
     topBarVisibility: 'visible',
     topBarRevealed: false,
-    topBarPointerHandler: null,
 
     init() {
         const raw = this.$el.dataset.navStyle;
@@ -15,16 +14,6 @@ export default () => ({
         }
 
         this.topBarVisibility = this.$el.dataset.topBarVisibility || 'visible';
-        this.topBarPointerHandler = (event) => {
-            if (this.topBarVisibility === 'revealable' &&
-                this.sidebarSide === 'left' &&
-                !Alpine.store('pageDim').isMobile() &&
-                event.clientY <= 12) {
-                this.topBarRevealed = true;
-            }
-        };
-        window.addEventListener('mousemove', this.topBarPointerHandler, { passive: true });
-
         this.loadPersisted();
         this.recomputeLayout();
         this.loaded = true;
@@ -59,10 +48,14 @@ export default () => ({
         if (this.topBarVisibility === 'revealable') this.topBarRevealed = false;
     },
 
-    destroy() {
-        if (this.topBarPointerHandler) {
-            window.removeEventListener('mousemove', this.topBarPointerHandler);
-        }
+    get showTopBarRevealZone() {
+        return this.topBarVisibility === 'revealable' &&
+            this.sidebarSide === 'left' &&
+            !Alpine.store('pageDim').isMobile();
+    },
+
+    revealTopBar() {
+        if (this.showTopBarRevealZone) this.topBarRevealed = true;
     },
 
     get showLeftContent() {

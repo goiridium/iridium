@@ -206,6 +206,12 @@ func (cpp *PanelFormRecordPage[T]) NavigationLabel(value string) *PanelFormRecor
 	return cpp
 }
 
+// NavigationTooltip shows supporting text when the navigation item is hovered.
+func (cpp *PanelFormRecordPage[T]) NavigationTooltip(value string) *PanelFormRecordPage[T] {
+	cpp.PanelNavElement.SetNavigationTooltip(value)
+	return cpp
+}
+
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationGroup(value string) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.NavGroupStr = value

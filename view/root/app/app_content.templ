@@ -28,6 +28,11 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			:class="pageClass"
 			x-cloak
 		>
+			<div
+				class="ir-top-bar-reveal-zone"
+				x-show="showTopBarRevealZone"
+				@mouseenter="revealTopBar"
+			></div>
 			@p.CreateNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
 				@bootstrap.MustResolveStaticView(hooks.MainTop)

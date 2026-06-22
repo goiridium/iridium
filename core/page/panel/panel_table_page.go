@@ -180,6 +180,12 @@ func (cpp *PanelTablePage[T]) NavigationLabel(value string) *PanelTablePage[T] {
 	return cpp
 }
 
+// NavigationTooltip shows supporting text when the navigation item is hovered.
+func (cpp *PanelTablePage[T]) NavigationTooltip(value string) *PanelTablePage[T] {
+	cpp.PanelNavElement.SetNavigationTooltip(value)
+	return cpp
+}
+
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelTablePage[T]) NavigationGroup(value string) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.NavGroupStr = value
