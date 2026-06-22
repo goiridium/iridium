@@ -17,7 +17,7 @@ templ Modal() {
 		<div
             class="ir-modal-dialog"
             :class="sizeClass"
-            x-on:click.outside="close"
+            x-on:click.outside="handleClickOutside"
             x-transition.opacity.duration.200ms
         >
 			<button class="ir-modal-close-btn" x-on:click="close" aria-label="Close modal" type="button">

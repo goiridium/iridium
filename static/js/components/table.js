@@ -62,6 +62,7 @@ export default () => ({
     // Persist() uses browser storage unless server-side load/save hooks are configured.
     persistLocal: false,
     filterKeys: [],
+    modalFilterKeys: [],
 
     // Config (read from data-table-config in init)
     pollInterval: 0,
@@ -103,6 +104,7 @@ export default () => ({
                 this.showSortLabels = config.showSortLabels ?? false;
                 this.columnLabels = config.columnLabels ?? {};
                 this.filterKeys = config.filterKeys ?? [];
+                this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
@@ -548,6 +550,21 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col) || this.isFilterHiddenFromActive(col)) return;
+            window.dispatchEvent(new CustomEvent('table-filter:clear', {
+                detail: { name: col }
+            }));
+        });
+    },
+    clearFilters(keys) {
+        const updated = { ...this.filters };
+        keys.forEach(col => {
+            if (this.isFilterRequired(col)) updated[col] = this.requiredFilters[col];
+            else delete updated[col];
+        });
+        this.filters = updated;
+        this.page = 1;
+        keys.forEach(col => {
+            if (this.isFilterRequired(col)) return;
             window.dispatchEvent(new CustomEvent('table-filter:clear', {
                 detail: { name: col }
             }));

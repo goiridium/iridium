@@ -52,6 +52,7 @@ templ (c *Table[T]) Component() {
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
 			FilterKeys           []string                     `json:"filterKeys"`
+			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
 			InitialState         initialTableState            `json:"initialState"`
@@ -81,6 +82,15 @@ templ (c *Table[T]) Component() {
 				keys := make([]string, 0, len(c.Filters))
 				for _, tableFilter := range c.Filters {
 					keys = append(keys, tableFilter.GetKey())
+				}
+				return keys
+			}(),
+			ModalFilterKeys: func() []string {
+				keys := make([]string, 0, len(c.Filters))
+				for _, tableFilter := range c.Filters {
+					if tableFilter.IsInFilterModal() {
+						keys = append(keys, tableFilter.GetKey())
+					}
 				}
 				return keys
 			}(),
@@ -312,16 +322,39 @@ templ (c *Table[T]) TableContent() {
 				</table>
 			</div>
 			if c.IsInfinitelyScrolling {
-				<button
-					type="button"
-					class="ir-table-infinite-resize-handle"
-					@pointerdown.prevent="startInfiniteTableResize($event)"
-					aria-label="Resize table"
-				>
-					@icons.GripVertical.Size("sm").Component()
-				</button>
+				if c.HasInfiniteScrollingBottomBar {
+					@c.InfiniteScrollingBottomBar()
+				} else {
+					<button
+						type="button"
+						class="ir-table-infinite-resize-handle"
+						@pointerdown.prevent="startInfiniteTableResize($event)"
+						aria-label="Resize table"
+					>
+						@icons.GripVertical.Size("sm").Component()
+					</button>
+				}
 			}
 			@c.BelowContent()
+		</div>
+	</div>
+}
+
+templ (c *Table[T]) InfiniteScrollingBottomBar() {
+	<div class="ir-table-footer">
+		<div class="ir-table-footer-info">
+			Total: { c.TableFooter.LeftText } records
+		</div>
+		<div class="ir-table-footer-center"></div>
+		<div class="ir-table-footer-right">
+			<button
+				type="button"
+				class="ir-table-infinite-footer-resize-handle"
+				@pointerdown.prevent="startInfiniteTableResize($event)"
+				aria-label="Resize table"
+			>
+				@icons.GripVertical.Size("sm").Component()
+			</button>
 		</div>
 	</div>
 }
@@ -438,8 +471,8 @@ templ (c *Table[T]) FilterPopover() {
 			>
 				@icons.Funnel.Component()
 				<span
-					x-show="activeFilterCount() > 0"
-					x-text="activeFilterCount()"
+					x-show="popoverActiveFilterCount() > 0"
+					x-text="popoverActiveFilterCount()"
 					class="ir-filter-popover-badge"
 					x-cloak
 				></span>
@@ -462,6 +495,7 @@ templ (c *Table[T]) FilterPopover() {
 					<div class="ir-filter-popover-header">
 						<h3 class="ir-filter-popover-title">Filters</h3>
 						<button
+							type="button"
 							:data-disabled="noActiveFilters"
 							@click="resetFilters"
 						>

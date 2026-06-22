@@ -70,4 +70,11 @@ export default () => ({
     close() {
         this.handleClose();
     },
+
+    handleClickOutside(event) {
+        // Flatpickr appends its calendar to the document body, outside the modal.
+        // Selecting a date is still part of the modal interaction.
+        if (event.target.closest?.('.flatpickr-calendar')) return;
+        this.close();
+    },
 });
