@@ -17,26 +17,27 @@ import (
 
 type TableInstance[T core.Model] struct {
 	*id.FEIdable
-	Title                    string
-	TitleIcon                *icon.Icon
-	TitleDescription         string
-	PaginationPerPage        []uint
-	BaseSlug                 string
-	Columns                  []column.IColumnConcrete[T]
-	HeaderActions            []actions.IActionConcrete
-	BulkActions              []actions.IActionConcrete
-	Filters                  []filter.ITableFilter[T]
-	IsInfinitelyScrolling    bool
-	IsRowsOnlyRefresh        bool
-	TableRowInstances        []TableRowInstance[T]
-	TableFooter              TableFooterConcrete
-	Searchable               bool
-	SearchDebounceMs         int
-	BulkActionPositionStr    config.BulkActionsPosition
-	ActiveFilterPositionStr  config.ActiveFilterPosition
-	GroupedActionPositionStr config.GroupedActionsPosition
-	Density                  config.TableDensity
-	DragSelectRows           bool
+	Title                         string
+	TitleIcon                     *icon.Icon
+	TitleDescription              string
+	PaginationPerPage             []uint
+	BaseSlug                      string
+	Columns                       []column.IColumnConcrete[T]
+	HeaderActions                 []actions.IActionConcrete
+	BulkActions                   []actions.IActionConcrete
+	Filters                       []filter.ITableFilter[T]
+	IsInfinitelyScrolling         bool
+	HasInfiniteScrollingBottomBar bool
+	IsRowsOnlyRefresh             bool
+	TableRowInstances             []TableRowInstance[T]
+	TableFooter                   TableFooterConcrete
+	Searchable                    bool
+	SearchDebounceMs              int
+	BulkActionPositionStr         config.BulkActionsPosition
+	ActiveFilterPositionStr       config.ActiveFilterPosition
+	GroupedActionPositionStr      config.GroupedActionsPosition
+	Density                       config.TableDensity
+	DragSelectRows                bool
 	// ShowSortLabels surfaces active column sort(s) as chips in the
 	// active-filters bar (see TableDefinition.ActiveSortingLabels).
 	ShowSortLabels  bool

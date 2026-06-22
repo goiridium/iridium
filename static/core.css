@@ -2564,6 +2564,12 @@
     touch-action: none;
   }
 
+  .ir-table-infinite-footer-resize-handle {
+    @apply size-6 cursor-ns-resize rounded-md border border-border bg-background text-muted-foreground flex items-center justify-center;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    touch-action: none;
+  }
+
   .ir-table {
     @apply w-full caption-bottom text-sm;
     thead {

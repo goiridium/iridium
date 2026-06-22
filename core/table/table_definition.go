@@ -27,21 +27,22 @@ import (
 type TableDefinition[T core.Model] struct {
 	*action2.Actionable
 	*id.FEIdable
-	TitleStr             tools.Resolvable[*ctxDriver.Column, string]
-	TitleIconObj         tools.Resolvable[*ctxDriver.Column, *icon.Icon]
-	TitleDescriptionStr  tools.Resolvable[*ctxDriver.Column, string]
-	ColumnsMap           *collections.OrderedMap[string, IColumnResolvable[T]]
-	HeaderActionsArr     []actions.IActionResolvable[T]
-	BulkActionsArr       []actions.IActionResolvable[T]
-	ActionsArr           []actions.IActionResolvable[T]
-	GroupedAction        *action.RowGroupedActionsResolvable[T]
-	Sort                 []Sort
-	FiltersMap           *collections.OrderedMap[string, filter.ITableFilterResolvable[T]]
-	PaginationPerPageArr tools.Resolvable[*ctxDriver.Column, []uint]
-	PaginateBool         bool
-	PaginationStyleStr   tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
-	InfiniteScrollBool   tools.Resolvable[*ctxDriver.Column, bool]
-	ClickUrlStr          tools.Resolvable[*ctxDriver.TableRow[T], string]
+	TitleStr                       tools.Resolvable[*ctxDriver.Column, string]
+	TitleIconObj                   tools.Resolvable[*ctxDriver.Column, *icon.Icon]
+	TitleDescriptionStr            tools.Resolvable[*ctxDriver.Column, string]
+	ColumnsMap                     *collections.OrderedMap[string, IColumnResolvable[T]]
+	HeaderActionsArr               []actions.IActionResolvable[T]
+	BulkActionsArr                 []actions.IActionResolvable[T]
+	ActionsArr                     []actions.IActionResolvable[T]
+	GroupedAction                  *action.RowGroupedActionsResolvable[T]
+	Sort                           []Sort
+	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilterResolvable[T]]
+	PaginationPerPageArr           tools.Resolvable[*ctxDriver.Column, []uint]
+	PaginateBool                   bool
+	PaginationStyleStr             tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
+	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Column, bool]
+	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Column, bool]
+	ClickUrlStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
@@ -416,6 +417,22 @@ func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
 // InfiniteScrollFn is a callback alias for InfiniteScroll
 func (rt *TableDefinition[T]) InfiniteScrollFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, fn)
+	return rt
+}
+
+// InfiniteScrollingBottomBar shows the total record count below an infinite-scrolling table.
+func (rt *TableDefinition[T]) InfiniteScrollingBottomBar(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.InfiniteScrollingBottomBarBool, on)
+	return rt
+}
+
+// InfiniteScrollingBottomBarFn resolves the infinite-scroll footer per request.
+func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteScrollingBottomBarBool, fn)
 	return rt
 }
 

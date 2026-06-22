@@ -3,12 +3,15 @@ export default () => ({
     isModalFilterOpen: false,
 
     get noActiveFilters() {
-        return this.activeFilterCount() === 0;
+        return this.popoverActiveFilterCount() === 0;
+    },
+
+    popoverActiveFilterCount() {
+        return this.modalFilterKeys.filter(key => !!this.filters[key]).length;
     },
 
     resetFilters() {
-        this.clearAllFilters();
-        this.popoverOpen = false;
+        this.clearFilters(this.modalFilterKeys);
     },
 
     handleClickAway(event) {
