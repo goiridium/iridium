@@ -24,14 +24,14 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			data-app
 			x-data="global_sidebar"
 			data-nav-style={ string(navStyle) }
+			data-top-bar-visibility={ string(p.TopBarVisibility) }
 			:class="pageClass"
 			x-cloak
 		>
 			@p.CreateNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
 				@bootstrap.MustResolveStaticView(hooks.MainTop)
-				<template x-if="showSidebarHeader">
-					@SideBarHeader() {
+				@SideBarHeader(p.HideCollapser) {
 						for _, c := range p.HeaderActionsArr {
 							@c.Component()
 						}
@@ -39,7 +39,6 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 							@c
 						}
 					}
-				</template>
 				@bootstrap.MustResolveStaticView(hooks.ContentWideTop)
 				<div id="content" data-content>
 					@bootstrap.MustResolveStaticView(hooks.ContentTop)

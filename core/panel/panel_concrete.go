@@ -28,6 +28,8 @@ type PanelConcrete struct {
 	UserMenuObj           *menu.MenuConcrete
 	HeaderTemplComponents []templ.Component
 	NavTopMenu            navigation.NavTopMenu
+	TopBarVisibility      TopBarVisibility
+	HideCollapser         bool
 	navGroupOrder         map[string]int
 }
 

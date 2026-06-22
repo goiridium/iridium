@@ -6,10 +6,13 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 )
 
-func GetDefaultHeaderTemplComponents() []templ.Component {
-	return []templ.Component{
-		bootstrap.MustResolveStaticView(views.ThemeSwitcher),
-		//bootstrap.MustResolveStaticView(views.DatabaseNotificationTrigger),
-		bootstrap.MustResolveStaticView(views.SidebarSwitcher),
+func GetDefaultHeaderTemplComponents(hideThemeSwitcher, hideSidebarSwitcher bool) []templ.Component {
+	components := make([]templ.Component, 0, 2)
+	if !hideThemeSwitcher {
+		components = append(components, bootstrap.MustResolveStaticView(views.ThemeSwitcher))
 	}
+	if !hideSidebarSwitcher {
+		components = append(components, bootstrap.MustResolveStaticView(views.SidebarSwitcher))
+	}
+	return components
 }

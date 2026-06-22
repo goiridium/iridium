@@ -4,12 +4,26 @@ export default () => ({
     sidebarState: 'full',        // 'full' | 'mini' | 'hidden'
     lastDesktopState: 'full',    // remembered for LEFT on desktop
     loaded: false,
+    topBarVisibility: 'visible',
+    topBarRevealed: false,
+    topBarPointerHandler: null,
 
     init() {
         const raw = this.$el.dataset.navStyle;
         if (raw) {
             try { this.sideBarInitSide = JSON.parse(raw); } catch { this.sideBarInitSide = raw; }
         }
+
+        this.topBarVisibility = this.$el.dataset.topBarVisibility || 'visible';
+        this.topBarPointerHandler = (event) => {
+            if (this.topBarVisibility === 'revealable' &&
+                this.sidebarSide === 'left' &&
+                !Alpine.store('pageDim').isMobile() &&
+                event.clientY <= 12) {
+                this.topBarRevealed = true;
+            }
+        };
+        window.addEventListener('mousemove', this.topBarPointerHandler, { passive: true });
 
         this.loadPersisted();
         this.recomputeLayout();
@@ -31,8 +45,24 @@ export default () => ({
     },
 
     get showSidebarHeader() {
-        return this.sidebarSide === 'left' || this.sidebarSide === 'right' ||
-            (this.sidebarSide === 'top' && Alpine.store('pageDim').isMobile());
+        const mobile = Alpine.store('pageDim').isMobile();
+        const available = this.sidebarSide === 'left' || this.sidebarSide === 'right' ||
+            (this.sidebarSide === 'top' && mobile);
+
+        if (!available || mobile || this.sidebarSide !== 'left') return available;
+        if (this.topBarVisibility === 'hidden') return false;
+        if (this.topBarVisibility === 'revealable') return this.topBarRevealed;
+        return true;
+    },
+
+    hideRevealableTopBar() {
+        if (this.topBarVisibility === 'revealable') this.topBarRevealed = false;
+    },
+
+    destroy() {
+        if (this.topBarPointerHandler) {
+            window.removeEventListener('mousemove', this.topBarPointerHandler);
+        }
     },
 
     get showLeftContent() {
