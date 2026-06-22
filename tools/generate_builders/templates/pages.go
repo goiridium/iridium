@@ -97,6 +97,12 @@ func (cpp *{{.Name}}) NavigationLabel(value string) *{{.Name}} {
 	return cpp
 }
 
+// NavigationTooltip shows supporting text when the navigation item is hovered.
+func (cpp *{{.Name}}) NavigationTooltip(value string) *{{.Name}} {
+	cpp.PanelNavElement.SetNavigationTooltip(value)
+	return cpp
+}
+
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *{{.Name}}) NavigationGroup(value string) *{{.Name}} {
 	cpp.PanelPageResolvable.NavGroupStr = value

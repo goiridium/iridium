@@ -38,6 +38,20 @@ templ TooltipTarget(text string, wrapperClass string) {
 	</span>
 }
 
+templ FloatingTooltipTarget(text string, wrapperClass string) {
+	<span
+		class={ wrapperClass }
+		x-data="global_tooltip"
+		data-tooltip-delay={ tooltipDelayMilliseconds() }
+		x-ref="tooltipTrigger"
+	>
+		{ children... }
+		<template x-teleport="body">
+			@tooltipContent(text)
+		</template>
+	</span>
+}
+
 templ tooltipContent(text string) {
 	<div
 		x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"

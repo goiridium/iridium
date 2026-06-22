@@ -14,6 +14,7 @@ type NavLink struct {
 	Name    string
 	URL     string
 	Icon    *icon.Icon
+	Tooltip string
 	Visible bool
 }
 
@@ -23,6 +24,7 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
 		Name:    navEle.GetName(),
 		URL:     prefix + navEle.GetSlug(),
 		Icon:    navEle.GetNavIcon(),
+		Tooltip: navEle.GetNavTooltip(),
 		Visible: navEle.IsVisible(),
 	}
 }
