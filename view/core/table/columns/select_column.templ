@@ -14,7 +14,7 @@ func NewSelectColumn[T core.Model](column components.SelectColumnInstance[T]) *S
 }
 
 templ (sc *SelectColumn[T]) Component() {
-	<td { sc.GetCellAttributes()... } { sc.CopyAttributes(sc.ValueStr)... }>
+	<td { sc.GetCellAttributes()... } >
 		if sc.Select != nil {
 			@sc.Select.Component()
 		}

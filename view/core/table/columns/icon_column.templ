@@ -19,7 +19,7 @@ templ (ic *IconColumn[T]) Component() {
 			ic.IconObj.Copy().Attributes(ic.ComponentAttributeMap)
 		}
 	}}
-	<td { ic.GetCellAttributes()... } { ic.CopyAttributes(ic.ValueStr)... }>
+	<td { ic.GetCellAttributes()... } >
 		@ic.IconObj.Component()
 	</td>
 }
