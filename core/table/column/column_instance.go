@@ -15,9 +15,14 @@ type ColumnInstance[T core.Model] struct {
 }
 
 func (c *ColumnInstance[T]) GetCellAttributes() templ.Attributes {
-	attributes := make(templ.Attributes, len(c.ColumnAttributesMap)+len(c.CellAttributesMap)+3)
-	maps.Copy(attributes, c.ColumnAttributesMap)
-	maps.Copy(attributes, c.CellAttributesMap)
+	var attributes templ.Attributes
+	copyCellAttributes := c.ColumnCellConcrete.CopyAttributes(c.ValueStr)
+	if c.ClickToCopyBool {
+		attributes = make(templ.Attributes, len(copyCellAttributes)+len(c.CellAttributesMap)+3)
+	} else {
+		attributes = make(templ.Attributes, len(c.CellAttributesMap)+3)
+	}
+	maps.Copy(attributes, copyCellAttributes)
 	attributes["data-col-key"] = c.Key
 	if c.MaxTextWidthPxInt > 0 {
 		attributes["data-max-text-width"] = strconv.Itoa(c.MaxTextWidthPxInt)
@@ -25,5 +30,6 @@ func (c *ColumnInstance[T]) GetCellAttributes() templ.Attributes {
 	if c.MaxSpanBool {
 		attributes["data-max-span"] = true
 	}
+	maps.Copy(attributes, c.CellAttributesMap)
 	return attributes
 }
