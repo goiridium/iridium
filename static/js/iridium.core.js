@@ -43,7 +43,7 @@ import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
-import { validationMessage, validationPopover } from './components/validation_message.js';
+import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 
 
 export function init(Alpine, htmx) {
@@ -78,6 +78,7 @@ export function init(Alpine, htmx) {
     registerDarkMode(Alpine);
     registerNavStore(Alpine);
     registerSecurity(Alpine);
+    registerNativeValidationReveal();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
