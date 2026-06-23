@@ -30,6 +30,23 @@ func runRule(t *testing.T, rule *FileRule, files []FileRuleData) error {
 	return rule.ValidationCallback(ctx, files)
 }
 
+func assertRulePass(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("expected rule to pass, got %v", err)
+	}
+}
+
+func assertRuleMessage(t *testing.T, err error, want string) {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("expected rule to fail")
+	}
+	if got := err.Error(); got != want {
+		t.Fatalf("expected message %q, got %q", want, got)
+	}
+}
+
 func TestMaxFileSize(t *testing.T) {
 	t.Run("ok_when_all_files_at_or_below_limit", func(t *testing.T) {
 		rule := MaxFileSize(10)
@@ -38,13 +55,7 @@ func TestMaxFileSize(t *testing.T) {
 			testFile{size: 10},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_when_any_file_exceeds_limit", func(t *testing.T) {
@@ -54,14 +65,7 @@ func TestMaxFileSize(t *testing.T) {
 			testFile{size: 11},
 		})
 
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		msgs := err.Error()
-		want := []string{fmt.Sprintf("File size exceeds maximum allowed (%d bytes)", int64(10))}
-		if len(msgs) != len(want) {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("File size exceeds maximum allowed (%d bytes)", int64(10)))
 	})
 }
 
@@ -72,13 +76,7 @@ func TestMaxFileCount(t *testing.T) {
 			testFile{}, testFile{},
 		})
 
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", err.Error())
-		}
-		msgs := err.Error()
-		if len(msgs) != 0 {
-			t.Fatalf("expected empty msgs slice, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_when_over_limit", func(t *testing.T) {
@@ -87,14 +85,7 @@ func TestMaxFileCount(t *testing.T) {
 			testFile{}, testFile{}, testFile{},
 		})
 
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("Maximum file count exceeded (%d)", 2)
-		msgs := err.Error()
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("Maximum file count exceeded (%d)", 2))
 	})
 }
 
@@ -106,14 +97,7 @@ func TestMaxDirSizeBytes(t *testing.T) {
 			testFile{size: 7},
 		})
 
-		msgs := err.Error()
-
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if len(msgs) != 0 {
-			t.Fatalf("expected empty msgs slice, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_when_sum_exceeds_limit", func(t *testing.T) {
@@ -123,14 +107,7 @@ func TestMaxDirSizeBytes(t *testing.T) {
 			testFile{size: 1},
 		})
 
-		msgs := err.Error()
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("Maximum directory size exceeded (%d bytes)", int64(10))
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("Maximum directory size exceeded (%d bytes)", int64(10)))
 	})
 }
 
@@ -142,13 +119,7 @@ func TestAllowedExtensions(t *testing.T) {
 			testFile{ext: ".png"},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("extension names normalized", func(t *testing.T) {
@@ -160,13 +131,7 @@ func TestAllowedExtensions(t *testing.T) {
 			testFile{ext: "JPG"},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_on_first_disallowed_extension", func(t *testing.T) {
@@ -177,14 +142,7 @@ func TestAllowedExtensions(t *testing.T) {
 			testFile{ext: ".jpg"},
 		})
 
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("File extension of %s not allowed", ".exe")
-		msgs := err.Error()
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("File extension of %s not allowed", ".exe"))
 	})
 }
 
@@ -196,13 +154,7 @@ func TestBlockedExtensions(t *testing.T) {
 			testFile{ext: ".png"},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails on common extension aliases", func(t *testing.T) {
@@ -213,11 +165,10 @@ func TestBlockedExtensions(t *testing.T) {
 			testFile{ext: ".htm"},
 		})
 
-		msgs := err.Error()
 		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true with msgs=%v", msgs)
+			t.Fatalf("expected ok=false, got ok=true")
 		}
-		if msgs == "" {
+		if err.Error() == "" {
 			t.Fatalf("expected validation message, got nil")
 		}
 	})
@@ -229,14 +180,7 @@ func TestBlockedExtensions(t *testing.T) {
 			testFile{ext: ".exe"},
 		})
 
-		msgs := err.Error()
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("File extension of %s not allowed", ".exe")
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("File extension of %s not allowed", ".exe"))
 	})
 }
 
@@ -248,13 +192,7 @@ func TestAllowedMimeTypes(t *testing.T) {
 			testFile{mime: "image/png"},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_on_first_disallowed_mime_type", func(t *testing.T) {
@@ -264,14 +202,7 @@ func TestAllowedMimeTypes(t *testing.T) {
 			testFile{mime: "application/octet-stream"},
 		})
 
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("File mime type of %s not allowed", "application/octet-stream")
-		msgs := err.Error()
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("File mime type of %s not allowed", "application/octet-stream"))
 	})
 }
 
@@ -283,13 +214,7 @@ func TestMaxFileNameLength(t *testing.T) {
 			testFile{name: "hello"},
 		})
 
-		msgs := err.Error()
-		if err != nil {
-			t.Fatalf("expected ok=true, got ok=false with msgs=%v", msgs)
-		}
-		if msgs != "" {
-			t.Fatalf("expected msgs=nil, got %v", msgs)
-		}
+		assertRulePass(t, err)
 	})
 
 	t.Run("fails_when_any_file_name_exceeds_limit", func(t *testing.T) {
@@ -298,13 +223,6 @@ func TestMaxFileNameLength(t *testing.T) {
 			testFile{name: "toolongname.txt"},
 		})
 
-		if err == nil {
-			t.Fatalf("expected ok=false, got ok=true")
-		}
-		want := fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", 5)
-		msgs := err.Error()
-		if len(msgs) != len(want) || msgs != want {
-			t.Fatalf("expected msgs=%v, got %v", want, msgs)
-		}
+		assertRuleMessage(t, err, fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", 5))
 	})
 }
