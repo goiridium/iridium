@@ -296,19 +296,19 @@ func TestLengthBetween(t *testing.T) {
 func TestBail(t *testing.T) {
 	var out string
 	ruleOne := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) *ValidationError {
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
 			out += value[0]
 			return nil
 		},
 	}
 	ruleTwo := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) *ValidationError {
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
 			out += value[0]
 			return nil
 		},
 	}
 	ruleThree := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) *ValidationError {
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
 			return NewValidationError("aa")
 		},
 	}

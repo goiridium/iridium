@@ -16,7 +16,7 @@ import (
 // Alpha fails if any non-empty value contains a character that is not a letter (a-z, A-Z).
 func Alpha() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -38,7 +38,7 @@ func AlphaFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn,
 // AlphaNumeric fails if any non-empty value contains a character that is not a letter or digit.
 func AlphaNumeric() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -62,7 +62,7 @@ func AlphaNumericFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
 // AlphaDash fails if any non-empty value contains a character other than letters, digits, hyphens, or underscores.
 func AlphaDash() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -84,7 +84,7 @@ func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional
 // Ascii fails if any byte in any value exceeds the ASCII range (> 127).
 func Ascii() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				for i := 0; i < len(s); i++ {
 					if s[i] > unicode.MaxASCII {
@@ -103,7 +103,7 @@ func AsciiFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn,
 // Lowercase fails if any value is not entirely lowercase.
 func Lowercase() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToLower(s) {
 					return NewValidationError(i18n.T("validation.lowercase"))
@@ -120,7 +120,7 @@ func LowercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional
 // Uppercase fails if any value is not entirely uppercase.
 func Uppercase() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToUpper(s) {
 					return NewValidationError(i18n.T("validation.uppercase"))
@@ -137,7 +137,7 @@ func UppercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional
 // StartsWith fails if any non-empty value does not begin with at least one of the given prefixes.
 func StartsWith(prefixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -161,7 +161,7 @@ func StartsWith(prefixes ...string) *Rule {
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
 func StartsWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			prefixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -174,7 +174,7 @@ func StartsWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) 
 // DoesntStartWith fails if any non-empty value begins with one of the given prefixes.
 func DoesntStartWith(prefixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -193,7 +193,7 @@ func DoesntStartWith(prefixes ...string) *Rule {
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
 func DoesntStartWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			prefixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -206,7 +206,7 @@ func DoesntStartWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bo
 // EndsWith fails if any non-empty value does not end with at least one of the given suffixes.
 func EndsWith(suffixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -230,7 +230,7 @@ func EndsWith(suffixes ...string) *Rule {
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
 func EndsWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			suffixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -243,7 +243,7 @@ func EndsWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *R
 // DoesntEndWith fails if any non-empty value ends with one of the given suffixes.
 func DoesntEndWith(suffixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -262,7 +262,7 @@ func DoesntEndWith(suffixes ...string) *Rule {
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
 func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			suffixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -275,7 +275,7 @@ func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool
 // Email fails if any non-empty value is not a valid RFC 5322 email address.
 func Email() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -296,7 +296,7 @@ func EmailFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn,
 func In(allowed []string) *Rule {
 	set := collections.SetOf[string](allowed...)
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -315,7 +315,7 @@ func In(allowed []string) *Rule {
 // field context (model, request, sibling field values).
 func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			allowed, run := fn(ctx)
 			if !run {
 				return nil
@@ -338,7 +338,7 @@ func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
 func NotIn(disallowed []string) *Rule {
 	set := collections.SetOf[string](disallowed...)
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -356,7 +356,7 @@ func NotIn(disallowed []string) *Rule {
 // set and whether the rule should run.
 func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			disallowed, run := fn(ctx)
 			if !run {
 				return nil
@@ -378,7 +378,7 @@ func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Ru
 // Same fails if this field's values do not exactly match the values of the named other field.
 func Same(other string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
 				logger.Error("Same rule error: failed to get other field value", "field", other, "error", err)
@@ -400,7 +400,7 @@ func Same(other string) *Rule {
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
 func SameFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			other, run := fn(ctx)
 			if !run {
 				return nil
@@ -413,7 +413,7 @@ func SameFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
 // IPAddress fails if any non-empty value is not a valid IPv4 or IPv6 address.
 func IPAddress() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -433,7 +433,7 @@ func IPAddressFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional
 // Json fails if any non-empty value is not valid JSON.
 func Json() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue

@@ -23,7 +23,6 @@ import (
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -552,11 +551,10 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 
 		f, err := flm.ResolveTarget(node.FullPath)
 		if err != nil {
-			// Its a validation error, not a true error, so render the form back with the validation errors visible.
-			// Its important to do this, because we promised users that AfterStateUpdated hooks etc WILL NOT
-			// run if a value to a targeted live field doesn't pass its validation. That way end users dont
-			// have to reimplement their rules in their AfterStateUpdated hooks which is annoying.
-			if _, ok := errors.AsType[*rules.ValidationError](err); ok {
+			// This is a field validation failure, not a hard server error. Render
+			// the form back with messages visible and skip AfterStateUpdated.
+			var validationErr *FieldValidationError
+			if errors.As(err, &validationErr) {
 				results := flm.resolveForm()
 				results.TouchedFields = flm.touchedFields
 				return results, nil
@@ -645,7 +643,10 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
 	if failedValidation {
-		return nil, rules.NewValidationError(fmt.Sprintf("The targeted field %s failed its validation checks. Messages: %v", name, resolved.GetValidationMessages()))
+		return nil, &FieldValidationError{
+			Field:    name,
+			Messages: resolved.GetValidationMessages(),
+		}
 	}
 	return resolved, nil
 }

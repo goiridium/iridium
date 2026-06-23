@@ -12,3 +12,15 @@ type HaltError struct {
 }
 
 func (e *HaltError) Error() string { return e.Msg }
+
+// FieldValidationError means a field failed normal validation while the form
+// lifecycle was resolving a targeted field. It is not a hard server failure;
+// live requests use it to re-render the form with the field messages visible.
+type FieldValidationError struct {
+	Field    string
+	Messages []string
+}
+
+func (e *FieldValidationError) Error() string {
+	return "The targeted field " + e.Field + " failed its validation checks"
+}

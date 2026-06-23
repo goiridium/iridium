@@ -1,31 +1,20 @@
 package rules
 
 import (
+	"errors"
+
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
-type ValidationError struct {
-	Messages []string
-}
-
-func (e *ValidationError) Error() string {
-	if e.Messages != nil && len(e.Messages) > 0 {
-		return e.Messages[0]
-	}
-	return "validation error"
-}
-
-func NewValidationError(message string) *ValidationError {
-	return &ValidationError{
-		Messages: []string{message},
-	}
+func NewValidationError(message string) error {
+	return errors.New(message)
 }
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) *ValidationError
-type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M]) *ValidationError
+type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) error
+type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M]) error
 
 type Rule struct {
 	ValidationCallback ValidationCallback
@@ -43,7 +32,7 @@ type Rule struct {
 	RequiredFn func(ctx ctxRules.ICtxRule) bool
 }
 
-func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) error {
 	return r.ValidationCallback(ctx, value)
 }
 
@@ -56,13 +45,13 @@ func (r *Rule) Required(ctx ctxRules.ICtxRule) bool {
 
 type CustomRule[M core.Model] struct {
 	ValidationCallback      CustomValidationCallback[M]
-	ValueValidationCallback func(ctx *ctxForm.Field[M], value []string) *ValidationError
+	ValueValidationCallback func(ctx *ctxForm.Field[M], value []string) error
 	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
 	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
 	CurrentlyRequired bool
 }
 
-func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
 	fieldCtx := ctx.(*ctxForm.Field[M])
 	if cr.ValueValidationCallback != nil {
 		if err := cr.ValueValidationCallback(fieldCtx, value); err != nil {
@@ -84,6 +73,6 @@ func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {
 }
 
 type IRule interface {
-	Validate(ctx ctxRules.ICtxRule, value []string) *ValidationError
+	Validate(ctx ctxRules.ICtxRule, value []string) error
 	Required(ctx ctxRules.ICtxRule) bool
 }
