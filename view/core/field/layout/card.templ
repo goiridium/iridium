@@ -31,12 +31,13 @@ templ (s *Card) Component() {
         data-inline={ s.InlineBool }
         data-aside={ s.AsideBool }
         data-header-position={ s.HeaderPositionStr }
-        x-data={fmt.Sprintf("{expanded: %s}", string(collapsableByte))}
-        @iridium:validation-error-visible="expanded = true">
+        data-expanded={ string(collapsableByte) }
+        x-data="global_form_card"
+        @iridium:validation-error-visible="openFromValidationError">
         if !s.NoHeaderBool {
             <header data-form-card-header
                 if canCollapse {
-                    @click.shift="expanded = !expanded"
+                    @click.shift="toggle"
                 }
 
             >
@@ -48,7 +49,7 @@ templ (s *Card) Component() {
                         <button
                             type="button"
                             data-form-card-toggle
-                            x-on:click="expanded = !expanded"
+                            x-on:click="toggle"
                             aria-expanded="false"
                         >
                             <span data-form-card-toggle-icon>

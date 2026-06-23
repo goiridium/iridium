@@ -96,7 +96,7 @@ templ ValidationMessages(errors []string) {
 	if len(errors) > 0 {
 		<div
 			class="ir-validation-message"
-			x-init="$nextTick(() => $dispatch('iridium:validation-error-visible'))"
+			x-data="global_validation_message"
 		>
 			<p class="ir-validation-message-primary">
 				{ errors[0] }
@@ -104,13 +104,13 @@ templ ValidationMessages(errors []string) {
 			if len(errors) > 1 {
 				<div
 					class="ir-validation-popover-wrapper"
-					x-data="{ open: false }"
+					x-data="global_validation_popover"
 				>
 					<button
 						type="button"
 						class="ir-validation-badge"
-						@mouseenter="open = true"
-						@mouseleave="open = false"
+						@mouseenter="show"
+						@mouseleave="hide"
 						x-ref="trigger"
 					>
 						+{ fmt.Sprint(len(errors) - 1) }

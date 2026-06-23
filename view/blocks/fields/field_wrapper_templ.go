@@ -313,7 +313,7 @@ func ValidationMessages(errors []string) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if len(errors) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"ir-validation-message\" x-init=\"$nextTick(() => $dispatch('iridium:validation-error-visible'))\"><p class=\"ir-validation-message-primary\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div class=\"ir-validation-message\" x-data=\"global_validation_message\"><p class=\"ir-validation-message-primary\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -331,7 +331,7 @@ func ValidationMessages(errors []string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(errors) > 1 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"ir-validation-popover-wrapper\" x-data=\"{ open: false }\"><button type=\"button\" class=\"ir-validation-badge\" @mouseenter=\"open = true\" @mouseleave=\"open = false\" x-ref=\"trigger\">+")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"ir-validation-popover-wrapper\" x-data=\"global_validation_popover\"><button type=\"button\" class=\"ir-validation-badge\" @mouseenter=\"show\" @mouseleave=\"hide\" x-ref=\"trigger\">+")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
