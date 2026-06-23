@@ -30,6 +30,10 @@ type Field[M core.Model] struct {
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
 
+	// FormatState indicates whether presentation formatters should run while this
+	// field resolves. The form lifecycle enables it for final rendering only.
+	FormatStateBool bool
+
 	// FailFn is injected by the lifecycle manager and records a validation
 	// message against THIS field (keyed by its path on the manager, so it
 	// survives the per-callback context rebuilds). Callbacks reach it via
@@ -91,6 +95,9 @@ func (ctx *Field[M]) SetArr(target string, value []string) error {
 }
 func (ctx *Field[M]) WillValidate() bool {
 	return ctx.WillValidateBool
+}
+func (ctx *Field[M]) ShouldFormatState() bool {
+	return ctx.FormatStateBool
 }
 func (ctx *Field[M]) HasModel() bool {
 	return ctx.Model != nil

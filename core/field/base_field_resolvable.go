@@ -40,6 +40,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	ReadOnlyBool                tools.Resolvable[*ctxForm.Field[T], bool]
 	BroadcastBool               tools.Resolvable[*ctxForm.Field[T], bool]
 	AttributesMap               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]
+	FormatStateUsingFn          func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	MutateStateBeforeValidateFn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	MutateStateBeforeFillFn     func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	AfterStateUpdatedFn         func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
@@ -58,6 +59,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		BroadcastBool:               tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		UserDefinedRules:            NewUserDefinedRules[T](),
 		AttributesMap:               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
+		FormatStateUsingFn:          func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 		MutateStateBeforeValidateFn: func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 		MutateStateBeforeFillFn:     func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
 		AfterStateUpdatedFn:         func(state []string, ctx *ctxForm.Field[T]) ([]string, error) { return state, nil },
@@ -103,6 +105,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		UserDefinedRules:            bf.UserDefinedRules,
 		RelationshipObj:             bf.RelationshipObj,
 		AttributesMap:               bf.AttributesMap,
+		FormatStateUsingFn:          bf.FormatStateUsingFn,
 		MutateStateBeforeValidateFn: bf.MutateStateBeforeValidateFn,
 		MutateStateBeforeFillFn:     bf.MutateStateBeforeFillFn,
 		AfterStateUpdatedFn:         bf.AfterStateUpdatedFn,
@@ -165,6 +168,11 @@ func (r *BaseFieldResolvable[T]) IDisable() {
 // GetAfterStateUpdated returns your AfterStateUpdated callback method.
 func (r *BaseFieldResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return r.AfterStateUpdatedFn
+}
+
+// GetFormatStateUsing returns the presentation formatter that runs whenever the field resolves.
+func (ir *BaseFieldResolvable[T]) GetFormatStateUsing() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
+	return ir.FormatStateUsingFn
 }
 
 // GetMutateStateBeforeValidate returns your MutateStateBeforeValidate callback method.

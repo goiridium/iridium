@@ -45,6 +45,13 @@ func (ir *CustomResolvable[T]) GetAfterStateFilled() func(state []string, ctx *c
 	return ir.MutateStateBeforeFillFn
 }
 
+// FormatStateUsing formats this field's rendered state each time it resolves.
+// It is presentation-only and does not mutate the form's submitted data.
+func (ir *CustomResolvable[T]) FormatStateUsing(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
+	ir.FormatStateUsingFn = fn
+	return ir
+}
+
 func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
 	ir.AfterStateUpdatedFn = fn
 	return ir

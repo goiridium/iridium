@@ -47,7 +47,6 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 				ok = true
 			}
-
 			// Derive disabled based on operation
 			disabled := ctx.Operation == enum.FormOperationView.String()
 			if !disabled {
