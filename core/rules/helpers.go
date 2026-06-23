@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"errors"
 	"strconv"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -11,17 +10,17 @@ import (
 func cmpFloatAll(cmp func(float64) bool, msg string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			for _, s := range value {
 				if s == "" {
 					continue
 				}
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
-					return errors.New(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T("validation.numeric"))
 				}
 				if !cmp(n) {
-					return errors.New(msg)
+					return NewValidationError(msg)
 				}
 			}
 			return nil

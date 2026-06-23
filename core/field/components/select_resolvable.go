@@ -1,7 +1,6 @@
 package components
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -222,13 +221,13 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 
 func (s *SelectResolvable[T, Val]) ValidateKey(fn func(ctx *ctxForm.Field[T], value string) bool) *SelectResolvable[T, Val] {
 	s.CustomValidationRulesArr = append(s.CustomValidationRulesArr, &rules.CustomRule[T]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) error {
+		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) *rules.ValidationError {
 			for _, x := range value {
 				if x == "" {
 					continue
 				}
 				if !fn(ctx, x) {
-					return errors.New(i18n.T("validation.general"))
+					return rules.NewValidationError(i18n.T("validation.general"))
 				}
 			}
 			return nil

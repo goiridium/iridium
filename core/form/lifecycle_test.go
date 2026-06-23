@@ -1006,6 +1006,32 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 	})
 
+	t.Run("live validation failure returns form result", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("A").
+					Live().
+					In("aa").
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						return state, nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"A": {"bb"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("A"))
+		result, err := manager.RunLiveLifecycle("A")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result == nil {
+			t.Fatal("expected form result")
+		}
+		messages := result.FieldsMap["A"].GetValidationMessages()
+		if len(messages) == 0 {
+			t.Fatal("expected A field validation messages")
+		}
+	})
+
 	// Return values
 	t.Run("AfterStateUpdated returns null we expect an empty array for its value", func(t *testing.T) {
 		f := GetNewTestForm(driver).
