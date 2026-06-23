@@ -299,7 +299,6 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 			Driver:    modelDriver,
 			Data:      data,
 		},
-		Data:             data,
 		WillValidateBool: validate,
 	}
 	ctx.GetFn = func(path string, _ bool) (string, error) {

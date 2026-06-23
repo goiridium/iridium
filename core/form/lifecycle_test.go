@@ -596,6 +596,32 @@ func TestRunLiveLifecycle(t *testing.T) {
 			"Age": {Name: "Age", Value: []string{"2"}, Length: 1},
 		})
 	})
+	t.Run("after state updated can mutate submitted data directly", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name"),
+				components.NewInputResolvable[TestForm, string]("Age").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						ctx.Data.Set("Name", "Reset")
+						if ctx.FormSubmit.Data.Get("Name") != "Reset" {
+							t.Fatal("expected field and form submit data to share one source")
+						}
+						return state, nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Name": {"Original"}, "Age": {"1"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Name": {Name: "Name", Value: []string{"Reset"}, Length: 1},
+			"Age":  {Name: "Age", Value: []string{"1"}, Length: 1},
+		})
+	})
 	t.Run("returning an error exits the request", func(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
