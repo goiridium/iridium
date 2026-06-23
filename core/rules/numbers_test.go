@@ -7,19 +7,19 @@ import (
 func TestNumericBasics(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := NumberBetween(1.5, 3.5).ValidationCallback(ctx, []string{"2"}); !ok {
+	if err := NumberBetween(1.5, 3.5).ValidationCallback(ctx, []string{"2"}); err != nil {
 		t.Fatal("NumberBetween failed")
 	}
 
-	if ok, _ := Decimals(2).ValidationCallback(ctx, []string{"1.23"}); !ok {
+	if err := Decimals(2).ValidationCallback(ctx, []string{"1.23"}); err != nil {
 		t.Fatal("Decimals pass failed")
 	}
 
-	if ok, _ := Decimals(2).ValidationCallback(ctx, []string{"1.234"}); ok {
+	if err := Decimals(2).ValidationCallback(ctx, []string{"1.234"}); err == nil {
 		t.Fatal("Decimals should have failed")
 	}
 
-	if ok, _ := Integer().ValidationCallback(ctx, []string{"-10"}); !ok {
+	if err := Integer().ValidationCallback(ctx, []string{"-10"}); err != nil {
 		t.Fatal("Integer failed")
 	}
 }
@@ -27,11 +27,11 @@ func TestNumericBasics(t *testing.T) {
 func TestDigits(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := Digits(3).ValidationCallback(ctx, []string{"123"}); !ok {
+	if err := Digits(3).ValidationCallback(ctx, []string{"123"}); err != nil {
 		t.Fatal("Digits(3) failed")
 	}
 
-	if ok, _ := Digits(3).ValidationCallback(ctx, []string{"12"}); ok {
+	if err := Digits(3).ValidationCallback(ctx, []string{"12"}); err == nil {
 		t.Fatal("Digits(3) should have failed for 2 digits")
 	}
 }
@@ -39,19 +39,19 @@ func TestDigits(t *testing.T) {
 func TestComparators(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := GreaterThan(5).ValidationCallback(ctx, []string{"6"}); !ok {
+	if err := GreaterThan(5).ValidationCallback(ctx, []string{"6"}); err != nil {
 		t.Fatal("gt failed")
 	}
 
-	if ok, _ := GreaterThanOrEqual(5).ValidationCallback(ctx, []string{"5"}); !ok {
+	if err := GreaterThanOrEqual(5).ValidationCallback(ctx, []string{"5"}); err != nil {
 		t.Fatal("gte failed")
 	}
 
-	if ok, _ := LessThan(5).ValidationCallback(ctx, []string{"4"}); !ok {
+	if err := LessThan(5).ValidationCallback(ctx, []string{"4"}); err != nil {
 		t.Fatal("lt failed")
 	}
 
-	if ok, _ := LessThanOrEqual(5).ValidationCallback(ctx, []string{"5"}); !ok {
+	if err := LessThanOrEqual(5).ValidationCallback(ctx, []string{"5"}); err != nil {
 		t.Fatal("lte failed")
 	}
 }
@@ -59,19 +59,19 @@ func TestComparators(t *testing.T) {
 func TestEqualityAndSteps(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := EqualsInteger(42).ValidationCallback(ctx, []string{"42"}); !ok {
+	if err := EqualsInteger(42).ValidationCallback(ctx, []string{"42"}); err != nil {
 		t.Fatal("EqualsInteger failed")
 	}
 
-	if ok, _ := Equals(3.14).ValidationCallback(ctx, []string{"3.14"}); !ok {
+	if err := Equals(3.14).ValidationCallback(ctx, []string{"3.14"}); err != nil {
 		t.Fatal("Equals float failed")
 	}
 
-	if ok, _ := Step(0.5).ValidationCallback(ctx, []string{"1.5"}); !ok {
+	if err := Step(0.5).ValidationCallback(ctx, []string{"1.5"}); err != nil {
 		t.Fatal("Step(0.5) failed for 1.5")
 	}
 
-	if ok, _ := Step(0.5).ValidationCallback(ctx, []string{"1.2"}); ok {
+	if err := Step(0.5).ValidationCallback(ctx, []string{"1.2"}); err == nil {
 		t.Fatal("Step(0.5) should have failed for 1.2")
 	}
 }
@@ -80,19 +80,19 @@ func TestNumericEdgeCases(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Numeric()
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"123456"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"123456"}); err != nil {
 		t.Fatal("Numeric failed simple digits")
 	}
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"12.34"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"12.34"}); err != nil {
 		t.Fatal("Numeric failed decimal string")
 	}
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"abc"}); ok {
+	if err := rule.ValidationCallback(ctx, []string{"abc"}); err == nil {
 		t.Fatal("Numeric passed alphabet")
 	}
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{""}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
 		t.Fatal("Numeric failed empty skip")
 	}
 }
@@ -101,15 +101,15 @@ func TestInteger(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Integer()
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"123"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"123"}); err != nil {
 		t.Error("Integer failed positive")
 	}
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"-123"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"-123"}); err != nil {
 		t.Error("Integer failed negative")
 	}
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"12.34"}); ok {
+	if err := rule.ValidationCallback(ctx, []string{"12.34"}); err == nil {
 		t.Error("Integer passed decimal")
 	}
 }
@@ -123,8 +123,8 @@ func TestStep_ValidFloatingPointCases(t *testing.T) {
 	}
 
 	for step, vals := range tests {
-		ok, _ := Step(step).ValidationCallback(nil, vals)
-		if !ok {
+		err := Step(step).ValidationCallback(nil, vals)
+		if err != nil {
 			t.Fatalf("expected %s to be valid for step %f", vals, step)
 		}
 	}
@@ -137,8 +137,8 @@ func TestStep_InValidFloatingPointCases(t *testing.T) {
 	}
 
 	for step, vals := range tests {
-		ok, _ := Step(step).ValidationCallback(nil, vals)
-		if ok {
+		err := Step(step).ValidationCallback(nil, vals)
+		if err == nil {
 			t.Fatalf("expected %s to be invalid for step %f", vals, step)
 		}
 	}

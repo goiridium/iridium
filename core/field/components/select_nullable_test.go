@@ -30,8 +30,8 @@ func TestNullableMultipleSelectAllowsZeroOrManyOptions(t *testing.T) {
 
 	for _, values := range [][]string{{""}, {"east"}, {"east", "west"}} {
 		for _, rule := range concrete.GenerateImplicitRules() {
-			if valid, messages := rule.Validate(nil, values); !valid {
-				t.Fatalf("expected values %#v to be valid, got %v", values, messages)
+			if err := rule.Validate(nil, values); err != nil {
+				t.Fatalf("expected values %#v to be valid, got %v", values, err.Error())
 			}
 		}
 	}
@@ -48,7 +48,7 @@ func TestNonNullableMultipleSelectStillRequiresOneOption(t *testing.T) {
 	concrete.OptionsMap = selectField.OptionsArr.Get(nil)
 
 	for _, rule := range concrete.GenerateImplicitRules() {
-		if valid, _ := rule.Validate(nil, []string{""}); !valid {
+		if err := rule.Validate(nil, []string{""}); err != nil {
 			return
 		}
 	}

@@ -22,11 +22,11 @@ func TestValidateFnStacksAndReturnsErrors(t *testing.T) {
 		t.Fatalf("expected 2 custom validation rules, got %d", len(field.CustomValidationRulesArr))
 	}
 
-	ok, messages := field.CustomValidationRulesArr[1].Validate(&ctxForm.Field[validateFnModel]{WillValidateBool: true}, []string{"bad"})
-	if ok {
+	err := field.CustomValidationRulesArr[1].Validate(&ctxForm.Field[validateFnModel]{WillValidateBool: true}, []string{"bad"})
+	if err != nil {
 		t.Fatal("expected custom validation error to fail")
 	}
-	if len(messages) != 1 || messages[0] != "name is not valid" {
-		t.Fatalf("expected validation message, got %#v", messages)
+	if len(err.Error()) != 1 || err.Error() != "name is not valid" {
+		t.Fatalf("expected validation message, got %#v", err.Error())
 	}
 }

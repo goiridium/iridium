@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -18,7 +19,7 @@ type FileRuleData interface {
 type RuleValidationCallback func(
 	ctx ctxRules.ICtxRule,
 	files []FileRuleData,
-) (bool, []string)
+) error
 
 type FileRule struct {
 	ValidationCallback RuleValidationCallback
@@ -26,13 +27,13 @@ type FileRule struct {
 
 func MaxFileSize(sizeBytes int64) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if f.GetSize() > sizeBytes {
-					return false, []string{fmt.Sprintf("File size exceeds maximum allowed (%d bytes)", sizeBytes)}
+					return errors.New(fmt.Sprintf("File size exceeds maximum allowed (%d bytes)", sizeBytes))
 				}
 			}
-			return true, nil
+			return nil
 		},
 	}
 
@@ -40,26 +41,26 @@ func MaxFileSize(sizeBytes int64) *FileRule {
 
 func MaxFileCount(count int) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			if len(files) > count {
-				return false, []string{fmt.Sprintf("Maximum file count exceeded (%d)", count)}
+				return errors.New(fmt.Sprintf("Maximum file count exceeded (%d)", count))
 			}
-			return true, []string{}
+			return nil
 		},
 	}
 }
 
 func MaxDirSizeBytes(bytes int64) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			var size int64
 			for _, f := range files {
 				size += f.GetSize()
 			}
 			if size > bytes {
-				return false, []string{fmt.Sprintf("Maximum directory size exceeded (%d bytes)", bytes)}
+				return errors.New(fmt.Sprintf("Maximum directory size exceeded (%d bytes)", bytes))
 			}
-			return true, []string{}
+			return nil
 		},
 	}
 }
@@ -67,14 +68,14 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 func AllowedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
 				if !slices.Contains(extensions, ext) {
-					return false, []string{fmt.Sprintf("File extension of %s not allowed", f.GetExtension())}
+					return errors.New(fmt.Sprintf("File extension of %s not allowed", f.GetExtension()))
 				}
 			}
-			return true, nil
+			return nil
 		},
 	}
 }
@@ -82,40 +83,40 @@ func AllowedExtensions(extensions []string) *FileRule {
 func BlockedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
 				if slices.Contains(extensions, ext) {
-					return false, []string{fmt.Sprintf("File extension of %s not allowed", f.GetExtension())}
+					return errors.New(fmt.Sprintf("File extension of %s not allowed", f.GetExtension()))
 				}
 			}
-			return true, nil
+			return nil
 		},
 	}
 }
 
 func AllowedMimeTypes(mimeTypes []string) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if !slices.Contains(mimeTypes, f.GetMimeType()) {
-					return false, []string{fmt.Sprintf("File mime type of %s not allowed", f.GetMimeType())}
+					return errors.New(fmt.Sprintf("File mime type of %s not allowed", f.GetMimeType()))
 				}
 			}
-			return true, nil
+			return nil
 		},
 	}
 }
 
 func MaxFileNameLength(length int) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if len(f.GetName()) > length {
-					return false, []string{fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", length)}
+					return errors.New(fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", length))
 				}
 			}
-			return true, nil
+			return nil
 		},
 	}
 }

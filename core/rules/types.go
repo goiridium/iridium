@@ -1,13 +1,15 @@
 package rules
 
 import (
+	"errors"
+
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
-import "github.com/iridiumgo/iridium/core"
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) (bool, []string)
+type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) error
 type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M]) error
 
 type Rule struct {
@@ -26,7 +28,7 @@ type Rule struct {
 	RequiredFn func(ctx ctxRules.ICtxRule) bool
 }
 
-func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) error {
 	return r.ValidationCallback(ctx, value)
 }
 
@@ -45,21 +47,21 @@ type CustomRule[M core.Model] struct {
 	CurrentlyRequired bool
 }
 
-func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
 	fieldCtx := ctx.(*ctxForm.Field[M])
 	if cr.ValueValidationCallback != nil {
 		if err := cr.ValueValidationCallback(fieldCtx, value); err != nil {
-			return false, []string{err.Error()}
+			return err
 		}
-		return true, nil
+		return nil
 	}
 	if cr.ValidationCallback == nil {
-		return true, nil
+		return errors.New("no validation callback provided for custom rule")
 	}
 	if err := cr.ValidationCallback(fieldCtx); err != nil {
-		return false, []string{err.Error()}
+		return err
 	}
-	return true, nil
+	return nil
 }
 
 func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {
@@ -67,6 +69,6 @@ func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {
 }
 
 type IRule interface {
-	Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string)
+	Validate(ctx ctxRules.ICtxRule, value []string) error
 	Required(ctx ctxRules.ICtxRule) bool
 }
