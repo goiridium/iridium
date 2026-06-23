@@ -44,6 +44,7 @@ import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
 import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
+import { registerFieldBroadcasts } from './components/field_broadcast.js';
 
 
 export function init(Alpine, htmx) {
@@ -79,6 +80,7 @@ export function init(Alpine, htmx) {
     registerNavStore(Alpine);
     registerSecurity(Alpine);
     registerNativeValidationReveal();
+    registerFieldBroadcasts();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
