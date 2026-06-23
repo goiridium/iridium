@@ -50,9 +50,10 @@ export const date_picker = () => ({
                 this.updateHiddenInputs(selectedDates);
             },
             onClose: (selectedDates) => {
-                this.updateHiddenInputs(selectedDates);
-                if (!this.isRange || selectedDates.length === 2) {
-                    this.dispatchChange(selectedDates);
+                const finalizedDates = this.finalizeSelectedDates(selectedDates);
+                this.updateHiddenInputs(finalizedDates);
+                if (!this.isRange || finalizedDates.length === 2) {
+                    this.dispatchChange(finalizedDates);
                     this.triggerHtmx();
                 }
                 this.triggerTouched();
@@ -76,6 +77,61 @@ export const date_picker = () => ({
                 this.updateHiddenInputs([]);
             }
         });
+    },
+
+    finalizeSelectedDates(selectedDates) {
+        if (!this.isTimeOnlyPicker()) return selectedDates || [];
+
+        const date = this.dateFromTimeControls(selectedDates?.[0]);
+        if (!date) return selectedDates || [];
+
+        // Flatpickr shows default time controls before it has a selected date.
+        // Commit that visible time on close without emitting Flatpickr's change event.
+        this.fp?.setDate(date, false);
+        return [date];
+    },
+
+    isTimeOnlyPicker() {
+        return this._config.noCalendar === true && this._config.enableTime === true;
+    },
+
+    dateFromTimeControls(baseDate = null) {
+        const source = baseDate instanceof Date && !isNaN(baseDate.getTime()) ? baseDate : new Date();
+        const date = new Date(
+            source.getFullYear(),
+            source.getMonth(),
+            source.getDate(),
+            0,
+            0,
+            0,
+            0,
+        );
+
+        const hourElement = this.fp?.hourElement;
+        const minuteElement = this.fp?.minuteElement;
+        const secondElement = this.fp?.secondElement;
+        const amPmElement = this.fp?.amPM;
+
+        let hour = this.parseTimePart(hourElement?.value, this._config.defaultHour ?? 12);
+        const minute = this.parseTimePart(minuteElement?.value, this._config.defaultMinute ?? 0);
+        const second = this._config.enableSeconds
+            ? this.parseTimePart(secondElement?.value, this._config.defaultSeconds ?? 0)
+            : 0;
+
+        if (!this._config.time_24hr && amPmElement) {
+            const meridiem = String(amPmElement.textContent || amPmElement.value || '').toUpperCase();
+            if (meridiem === 'PM' && hour < 12) hour += 12;
+            if (meridiem === 'AM' && hour === 12) hour = 0;
+        }
+
+        date.setHours(hour, minute, second, 0);
+        return isNaN(date.getTime()) ? null : date;
+    },
+
+    parseTimePart(value, fallback) {
+        const parsed = parseInt(value, 10);
+        if (!Number.isNaN(parsed)) return parsed;
+        return parseInt(fallback, 10) || 0;
     },
 
     dispatchChange(selectedDates) {
