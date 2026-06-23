@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/config"
@@ -21,9 +22,10 @@ import (
 )
 
 type TestForm struct {
-	Id   uint
-	Name string
-	Age  int
+	Id        uint
+	Name      string
+	Age       int
+	StartTime time.Time
 }
 
 var driver *slicedriver.SliceDriver[TestForm]
@@ -696,6 +698,45 @@ func TestRunLiveLifecycle(t *testing.T) {
 		}
 		if ran != 0 {
 			t.Errorf("Expected AfterStateUpdated to not be called, but it was")
+		}
+	})
+	t.Run("validating Get on the same date time field does not recurse", func(t *testing.T) {
+		ran := 0
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					HasTime().
+					HideCalendar().
+					Live().
+					ValidateFn(func(ctx *ctxForm.Field[TestForm]) error {
+						value, err := ctx.Get("StartTime")
+						if err != nil {
+							return err
+						}
+						if value == "0001-01-01T10:00:00.000" {
+							return errors.New("self get should still allow custom validation errors")
+						}
+						return nil
+					}).
+					AfterStateUpdated(func(state time.Time, ctx *ctxForm.Field[TestForm]) (time.Time, error) {
+						ran++
+						return state, nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"StartTime": {"0001-01-01T10:00:00.000"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("StartTime"))
+
+		result, err := manager.RunLiveLifecycle("StartTime")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ran != 0 {
+			t.Errorf("Expected AfterStateUpdated to not run, got %d", ran)
+		}
+		messages := result.FieldsMap["StartTime"].GetValidationMessages()
+		if len(messages) != 1 || messages[0] != "self get should still allow custom validation errors" {
+			t.Fatalf("Expected custom validation error, got %v", messages)
 		}
 	})
 

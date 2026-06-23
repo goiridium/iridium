@@ -167,6 +167,10 @@ type FormLifecycleManager[T core.Model] struct {
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
 	// This is to prevent stack overflows from circular dependencies.
 	activeSets collections.Set[string]
+	// activeValidations tracks fields currently being resolved with validation.
+	// Validating ctx.Get calls can point back to the same field, and should not
+	// recursively validate that field forever.
+	activeValidations collections.Set[string]
 	// touchedFields tracks the list of fields that have been touched in an AfterStateUpdated chain.
 	// This is different to activeSets. activeSets tracks the fields in the current chain and is consistently popped.
 	// touchedFields tracks ALL fields across all chains. This is used in the form's _touched hidden field.
@@ -201,6 +205,7 @@ func NewFormLifecycleManager[T core.Model](
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
 		activeSets:        collections.SetOf[string](),
+		activeValidations: collections.SetOf[string](),
 		touchedFields:     collections.SetOf[string](),
 		fieldFailures:     map[string][]string{},
 	}
@@ -640,6 +645,13 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
 	}
+	if flm.activeValidations.Contains(targetedFieldNode.FullPath) {
+		return flm.ResolveTargetNoValidation(name)
+	}
+
+	flm.activeValidations.Add(targetedFieldNode.FullPath)
+	defer flm.activeValidations.Remove(targetedFieldNode.FullPath)
+
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
 	if failedValidation {
@@ -669,6 +681,12 @@ func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (fiel
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
 	}
+	validationOptions := flm.ValidationOptions
+	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
+	defer func() {
+		flm.ValidationOptions = validationOptions
+	}()
+
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, _ := targetedFieldNode.Resolve(fctx)
 	return resolved, nil
@@ -684,11 +702,15 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			// typo, or a reference to a field that isn't on this form), not a
 			// runtime condition. Assert so it panics in development and is
 			// loudly logged (then degrades to the returned error) in production.
-			// Note: an EXISTING field that is merely empty does not reach here —
-			// that surfaces as a normal value error below.
 			logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
 			return []string{}, err
 		}
+		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
+		// one of its callbacks).
+		if validate && flm.activeValidations.Contains(targetNode.FullPath) {
+			return flm.Data[targetNode.FullPath], nil
+		}
+
 		var f field.IField
 		if validate {
 			f, err = flm.ResolveTarget(targetNode.FullPath)
@@ -804,7 +826,13 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 
 	for _, node := range nodes {
 		fctx := flm.createFieldLevelContext(node)
+		if fctx.WillValidate() {
+			flm.activeValidations.Add(node.FullPath)
+		}
 		resolvedNode, failedValidation := node.Resolve(fctx)
+		if fctx.WillValidate() {
+			flm.activeValidations.Remove(node.FullPath)
+		}
 
 		if failedValidation {
 			*allPassed = false
