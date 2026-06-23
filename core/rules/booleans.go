@@ -25,7 +25,7 @@ var bools = map[string]any{
 func Accepted() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
@@ -47,7 +47,7 @@ func AcceptedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(
 func Boolean() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) error {
 			for _, s := range values {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
@@ -70,7 +70,7 @@ func BooleanFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(f
 func Declined() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {

@@ -19,7 +19,7 @@ func (f testFile) GetName() string      { return f.name }
 func (f testFile) GetSize() int64       { return f.size }
 func (f testFile) GetMimeType() string  { return f.mime }
 
-func runRule(t *testing.T, rule *FileRule, files []FileRuleData) *ValidationError {
+func runRule(t *testing.T, rule *FileRule, files []FileRuleData) error {
 	t.Helper()
 
 	if rule == nil || rule.ValidationCallback == nil {
@@ -30,7 +30,7 @@ func runRule(t *testing.T, rule *FileRule, files []FileRuleData) *ValidationErro
 	return rule.ValidationCallback(ctx, files)
 }
 
-func assertRulePass(t *testing.T, err *ValidationError) {
+func assertRulePass(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatalf("expected rule to pass, got %v", err)

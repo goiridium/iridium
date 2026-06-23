@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	driver2 "github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -28,6 +29,16 @@ type TestForm struct {
 var driver *slicedriver.SliceDriver[TestForm]
 
 func (t TestForm) GetId() uint { return t.Id }
+
+func withoutInternalAsserts(t *testing.T) {
+	t.Helper()
+
+	enableInternalAsserts := config.Config.EnableInternalAsserts
+	config.Config.EnableInternalAsserts = false
+	t.Cleanup(func() {
+		config.Config.EnableInternalAsserts = enableInternalAsserts
+	})
+}
 
 func TestRunLoad(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
@@ -674,11 +685,14 @@ func TestRunLiveLifecycle(t *testing.T) {
 		data := map[string][]string{"Age": {"NOT an numeric!!"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age"))
 		result, err := manager.RunLiveLifecycle("Age")
-		if err == nil {
-			t.Errorf("Expected error, since field does not pass validation!")
+		if err != nil {
+			t.Fatal(err)
 		}
-		if result != nil {
-			t.Errorf("Expected nil result, got %v", result)
+		if result == nil {
+			t.Fatal("Expected rendered form result")
+		}
+		if len(result.FieldsMap["Age"].GetValidationMessages()) == 0 {
+			t.Errorf("Expected Age field to show validation messages")
 		}
 		if ran != 0 {
 			t.Errorf("Expected AfterStateUpdated to not be called, but it was")
@@ -711,6 +725,8 @@ func TestRunLiveLifecycle(t *testing.T) {
 			})
 		})
 		t.Run("wrong set target results in error at user's discretion", func(t *testing.T) {
+			withoutInternalAsserts(t)
+
 			var internalError error
 			f := GetNewTestForm(driver).
 				Schema(
@@ -878,6 +894,8 @@ func TestRunLiveLifecycle(t *testing.T) {
 			})
 		})
 		t.Run("Wrong path results in error", func(t *testing.T) {
+			withoutInternalAsserts(t)
+
 			var propogatedError error
 			f := GetNewTestForm(driver).
 				Schema(
