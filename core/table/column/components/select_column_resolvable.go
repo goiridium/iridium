@@ -482,26 +482,6 @@ func (tcr *SelectColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(f
 	return tcr
 }
 
-// CustomArrRules adds typed callbacks that receive the full value slice during validation.
-func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.SelectField.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// CustomRules adds typed callbacks that run as validation rules against this field.
-func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.SelectField.CustomValidationRulesArr = customRules
-	return ir
-}
-
 // ExactLength fails if any non-empty value is not exactly length runes.
 func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) ExactLength(length int) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
 	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.ExactLength(length))
@@ -665,6 +645,12 @@ func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) Single() *SelectCol
 // SingleFn runs Single only when the callback returns true.
 func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
 	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+	return ir
+}
+
+// ValidateFn adds a custom validator to this field.
+func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) ValidateFn(fn rules.CustomValidationCallback[T]) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
+	ir.SelectField.CustomValidationRulesArr = append(ir.SelectField.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 

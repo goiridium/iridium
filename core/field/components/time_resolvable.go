@@ -476,26 +476,6 @@ func (ir *TimeResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// CustomArrRules adds typed callbacks that receive the full value slice during validation.
-func (ir *TimeResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// CustomRules adds typed callbacks that run as validation rules against this field.
-func (ir *TimeResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
 // ExactLength fails if any non-empty value is not exactly length runes.
 func (ir *TimeResolvable[T, Val]) ExactLength(length int) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
@@ -647,6 +627,12 @@ func (ir *TimeResolvable[T, Val]) Same(other string) *TimeResolvable[T, Val] {
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
 func (ir *TimeResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *TimeResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
+// ValidateFn adds a custom validator to this field.
+func (ir *TimeResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *TimeResolvable[T, Val] {
+	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 

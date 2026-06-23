@@ -3,8 +3,7 @@ package rules
 var GeneralRules = map[string]string{
 	"Rules":           Rules,
 	"RulesFn":         RulesFn,
-	"CustomRules":     CustomRules,
-	"CustomArrRules":  CustomArrRules,
+	"ValidateFn":      ValidateFn,
 	"Required":        Required,
 	"RequiredFn":      RequiredFn,
 	"Prohibited":      Prohibited,
@@ -29,26 +28,10 @@ func (r *{{.Name}}Resolvable[T,Val]) Rules(fns ...*rules.Rule) *{{.Name}}Resolva
 }
 `
 
-var CustomRules = `
-// CustomRules adds typed callbacks that run as validation rules against this field.
-func (ir *{{.Name}}Resolvable[T,Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *{{.Name}}Resolvable[T,Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-`
-
-var CustomArrRules = `
-// CustomArrRules adds typed callbacks that receive the full value slice during validation.
-func (ir *{{.Name}}Resolvable[T,Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *{{.Name}}Resolvable[T,Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
+var ValidateFn = `
+// ValidateFn adds a custom validator to this field.
+func (ir *{{.Name}}Resolvable[T,Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *{{.Name}}Resolvable[T,Val] {
+	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 `

@@ -1,6 +1,7 @@
 package components
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -221,16 +222,16 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 
 func (s *SelectResolvable[T, Val]) ValidateKey(fn func(ctx *ctxForm.Field[T], value string) bool) *SelectResolvable[T, Val] {
 	s.CustomValidationRulesArr = append(s.CustomValidationRulesArr, &rules.CustomRule[T]{
-		ValidationCallback: func(ctx *ctxForm.Field[T], value []string) (bool, []string) {
+		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) error {
 			for _, x := range value {
 				if x == "" {
 					continue
 				}
 				if !fn(ctx, x) {
-					return false, []string{i18n.T("validation.general")}
+					return errors.New(i18n.T("validation.general"))
 				}
 			}
-			return true, []string{}
+			return nil
 		},
 	})
 	return s
@@ -547,26 +548,6 @@ func (ir *SelectResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-// CustomArrRules adds typed callbacks that receive the full value slice during validation.
-func (ir *SelectResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// CustomRules adds typed callbacks that run as validation rules against this field.
-func (ir *SelectResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
 // ExactLength fails if any non-empty value is not exactly length runes.
 func (ir *SelectResolvable[T, Val]) ExactLength(length int) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
@@ -730,6 +711,12 @@ func (ir *SelectResolvable[T, Val]) Single() *SelectResolvable[T, Val] {
 // SingleFn runs Single only when the callback returns true.
 func (ir *SelectResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+	return ir
+}
+
+// ValidateFn adds a custom validator to this field.
+func (ir *SelectResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
+	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 
