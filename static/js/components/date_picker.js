@@ -45,17 +45,15 @@ export const date_picker = () => ({
             clickOpens: !inputEl.disabled,
             onChange: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
-                if (!this.isRange || selectedDates.length === 2) {
-                    this.dispatchChange(selectedDates);
-                }
             },
             onReady: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
             },
             onClose: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
-                if (this.isMultiple || (this.isRange && selectedDates.length === 2)) {
+                if (!this.isRange || selectedDates.length === 2) {
                     this.dispatchChange(selectedDates);
+                    this.triggerHtmx();
                 }
                 this.triggerTouched();
             }
@@ -141,10 +139,8 @@ export const date_picker = () => ({
     },
 
     triggerHtmx() {
-        // Dispatch a change event with a special detail flag
-        // that our listener above will allow to pass through.
         this.$nextTick(() => {
-            const event = new CustomEvent('change', {
+            const event = new CustomEvent('iridium:date-picker-finalized', {
                 bubbles: true,
                 cancelable: true,
                 detail: { finalized: true }

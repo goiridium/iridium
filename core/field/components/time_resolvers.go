@@ -54,6 +54,7 @@ func reg[T core.Model, val types.Value]() {
 				if err != nil {
 					return nil, err
 				}
+				dateTimeConcrete.AttributesMap["hx-trigger"] = "iridium:date-picker-finalized"
 			}
 			return dateTimeConcrete, nil
 		},
