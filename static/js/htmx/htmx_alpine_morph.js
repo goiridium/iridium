@@ -1,5 +1,35 @@
 // LICENSE for morph extension: https://github.com/bigskysoftware/htmx-extensions/blob/main/src/alpine-morph/LICENSE
 // Adapted for IridiumGo
+function syncServerControlledFormValue(el, toEl) {
+    if (el === document.activeElement) return;
+    if (!(el instanceof HTMLElement) || !(toEl instanceof HTMLElement)) return;
+
+    const tag = el.tagName;
+    const type = (el.getAttribute('type') || '').toLowerCase();
+
+    if (tag === 'TEXTAREA') {
+        el.value = toEl.value;
+        return;
+    }
+
+    if (tag === 'SELECT') {
+        Array.from(el.options).forEach((option) => {
+            const match = Array.from(toEl.options).find((toOption) => toOption.value === option.value);
+            option.selected = Boolean(match && match.selected);
+        });
+        return;
+    }
+
+    if (tag === 'INPUT' && (type === 'checkbox' || type === 'radio')) {
+        el.checked = toEl.checked;
+        return;
+    }
+
+    if (tag === 'INPUT') {
+        el.value = toEl.value;
+    }
+}
+
 export function RegisterHtmxAlpineMorph() {
     htmx.defineExtension('alpine-morph', {
         isInlineSwap: function(swapStyle) {
@@ -19,12 +49,19 @@ export function RegisterHtmxAlpineMorph() {
                                 el.replaceWith(toEl.cloneNode(true));
                                 return false;
                             }
+                        },
+                        updated: (el, toEl) => {
+                            syncServerControlledFormValue(el, toEl);
                         }
                     });
                     return [target];
                 } else {
                     // Standard swap
-                    Alpine.morph(target, fragment.outerHTML);
+                    Alpine.morph(target, fragment.outerHTML, {
+                        updated: (el, toEl) => {
+                            syncServerControlledFormValue(el, toEl);
+                        }
+                    });
                     return [target];
                 }
             }
