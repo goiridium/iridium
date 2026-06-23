@@ -635,6 +635,83 @@ func TestRunLiveLifecycle(t *testing.T) {
 			"Age":  {Name: "Age", Value: []string{"1"}, Length: 1},
 		})
 	})
+	t.Run("after state updated can replace submitted data", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name"),
+				components.NewInputResolvable[TestForm, string]("Age").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						ctx.ReplaceData(url.Values{
+							"Name": {"Kept"},
+						})
+						return state, nil
+					}),
+				components.NewInputResolvable[TestForm, string]("DrinkingAge"),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Name": {"Original"}, "Age": {"1"}, "DrinkingAge": {"18"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Name":        {Name: "Name", Value: []string{"Kept"}, Length: 1},
+			"Age":         {Name: "Age", Value: []string{"1"}, Length: 1},
+			"DrinkingAge": {Name: "DrinkingAge", Value: []string{}, Length: 0},
+		})
+	})
+	t.Run("after state updated can replace submitted data and clear text areas", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Age").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						ctx.ReplaceData(url.Values{
+							"Age": {state},
+						})
+						return state, nil
+					}),
+				components.NewTextAreaResolvable[TestForm, string]("Name"),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Name": {"Original text"}, "Age": {"1"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Age")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Name": {Name: "Name", Value: []string{}, Length: 0},
+			"Age":  {Name: "Age", Value: []string{"1"}, Length: 1},
+		})
+	})
+	t.Run("after state updated sees canonical switch values", func(t *testing.T) {
+		var captured []string
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewSwitchResolvable[TestForm, bool]("Active").
+					Live().
+					AfterStateUpdated(func(state bool, ctx *ctxForm.Field[TestForm]) (bool, error) {
+						captured = append([]string{}, ctx.Data["Active"]...)
+						return state, nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Active": {"true", "false"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Active")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !arrcmp(captured, []string{"true"}) {
+			t.Fatalf("expected canonical switch data in callback, got %#v", captured)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Active": {Name: "Active", Value: []string{"true"}, Length: 1},
+		})
+	})
 	t.Run("returning an error exits the request", func(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(

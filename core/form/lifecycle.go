@@ -216,6 +216,7 @@ func NewFormLifecycleManager[T core.Model](
 	// createFieldLevelContext, so Halt works from field callbacks too — the
 	// closure always targets this same manager.
 	formSubmitContext.HaltFn = flm.halt
+	formSubmitContext.ReplaceDataFn = flm.setData
 
 	return flm
 }
@@ -567,6 +568,7 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 
 			return nil, err
 		}
+		flm.Data[changedFieldPath] = f.GetValue()
 
 		newState, err := hook(f.GetValue(), fieldCtx)
 		if err != nil {
@@ -772,6 +774,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 
 	formSubmit := *flm.FormCtx
 	formSubmit.Data = flm.Data
+	formSubmit.ReplaceDataFn = flm.setData
 
 	// 3. Return the Context using the closures above
 	return &ctxForm.Field[T]{

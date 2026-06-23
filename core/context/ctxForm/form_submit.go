@@ -21,12 +21,26 @@ type FormSubmit[M core.Model] struct {
 	Driver    driver.IDriver[M]
 	Data      url.Values
 
+	// ReplaceDataFn is injected by the form lifecycle manager so callbacks can
+	// replace the canonical request data, not just mutate the current map.
+	ReplaceDataFn func(data url.Values)
+
 	// HaltFn is injected by the form lifecycle manager. It records a fatal
 	// "stop this lifecycle stage now" signal carrying msg and returns the
 	// resulting error. Callbacks call it via Halt(msg). It is nil for contexts
 	// created outside the lifecycle (e.g. in tests); Halt falls back to a plain
 	// error in that case.
 	HaltFn func(msg string) error
+}
+
+// ReplaceData swaps the form request data being used by the current lifecycle.
+// Use this when a callback needs to keep a small set of fields and clear the
+// rest. For single-field changes, mutating Data directly is still fine.
+func (fs *FormSubmit[M]) ReplaceData(data url.Values) {
+	if fs.ReplaceDataFn != nil {
+		fs.ReplaceDataFn(data)
+	}
+	fs.Data = data
 }
 
 // Halt aborts the current form lifecycle stage (fill / validation+action /
