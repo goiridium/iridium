@@ -23,10 +23,10 @@ func TestValidateFnStacksAndReturnsErrors(t *testing.T) {
 	}
 
 	err := field.CustomValidationRulesArr[1].Validate(&ctxForm.Field[validateFnModel]{WillValidateBool: true}, []string{"bad"})
-	if err != nil {
+	if err == nil {
 		t.Fatal("expected custom validation error to fail")
 	}
-	if len(err.Error()) != 1 || err.Error() != "name is not valid" {
+	if err.Error() != "name is not valid" {
 		t.Fatalf("expected validation message, got %#v", err.Error())
 	}
 }

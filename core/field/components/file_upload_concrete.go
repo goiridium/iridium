@@ -1,8 +1,6 @@
 package components
 
 import (
-	"fmt"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
@@ -109,15 +107,13 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 
 	for _, storageRule := range storageRules {
-		passed, msg := storageRule.ValidationCallback(ctx, allStorageFiles)
-		if !passed {
-			return false, fmt.Errorf("%s", msg)
+		if err := storageRule.ValidationCallback(ctx, allStorageFiles); err != nil {
+			return false, err
 		}
 	}
 	for _, tempRule := range tempRules {
-		passed, msg := tempRule.ValidationCallback(ctx, allTempFiles)
-		if !passed {
-			return false, fmt.Errorf("%s", msg)
+		if err := tempRule.ValidationCallback(ctx, allTempFiles); err != nil {
+			return false, err
 		}
 	}
 	return true, nil
