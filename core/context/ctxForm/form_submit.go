@@ -57,19 +57,19 @@ func (fs *FormSubmit[M]) Halt(msg string) error {
 	return errors.New(msg)
 }
 
-func NewFormSubmitContext[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation string, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, dr driver.IDriver[M]) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
-		Operation: operation,
+		Operation: string(operation),
 		Driver:    dr,
 	}
 }
-func NewFormSubmitContextWithTargetId[M core.Model](request *http.Request, writer http.ResponseWriter, model *M, operation string, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContextWithTargetId[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
-		Operation: operation,
+		Operation: string(operation),
 		TargetId:  targetId,
 		Driver:    dr,
 	}

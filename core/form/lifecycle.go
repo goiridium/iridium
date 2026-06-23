@@ -23,6 +23,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -544,6 +545,16 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 
 		f, err := flm.ResolveTarget(node.FullPath)
 		if err != nil {
+			// Its a validation error, not a true error, so render the form back with the validation errors visible.
+			// Its important to do this, because we promised users that AfterStateUpdated hooks etc WILL NOT
+			// run if a value to a targeted live field doesn't pass its validation. That way end users dont
+			// have to reimplement their rules in their AfterStateUpdated hooks which is annoying.
+			if _, ok := errors.AsType[*rules.ValidationError](err); ok {
+				results := flm.resolveForm()
+				results.TouchedFields = flm.touchedFields
+				return results, nil
+			}
+
 			return nil, err
 		}
 

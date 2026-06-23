@@ -1,8 +1,6 @@
 package rules
 
 import (
-	"errors"
-
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
@@ -31,7 +29,7 @@ func Conditional(predicate func(ctx ctxRules.ICtxRule) bool, rule *Rule) *Rule {
 		RequiredFn: func(ctx ctxRules.ICtxRule) bool {
 			return predicate(ctx) && rule.Required(ctx)
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			if !predicate(ctx) {
 				return nil
 			}
@@ -55,17 +53,20 @@ func Dynamic(fn func(ctx ctxRules.ICtxRule) []*Rule) *Rule {
 			}
 			return false
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			var errs []error
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
+			out := &ValidationError{}
 			for _, r := range fn(ctx) {
 				if r == nil {
 					continue
 				}
 				if err := r.Validate(ctx, value); err != nil {
-					errs = append(errs, err)
+					out.Messages = append(out.Messages, err.Error())
 				}
 			}
-			return errors.Join(errs...)
+			if out.Messages == nil || len(out.Messages) == 0 {
+				return nil
+			}
+			return out
 		},
 	}
 }

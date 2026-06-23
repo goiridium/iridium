@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 
@@ -13,13 +12,13 @@ import (
 func ArrayContains(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			for _, s := range value {
 				if s == needle {
 					return nil
 				}
 			}
-			return errors.New(i18n.T("validation.array_contains", needle))
+			return NewValidationError(i18n.T("validation.array_contains", needle))
 		},
 	}
 }
@@ -27,7 +26,7 @@ func ArrayContains(needle string) *Rule {
 // ArrayContainsFn is the dynamic variant of ArrayContains; resolves the needle per request.
 func ArrayContainsFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			needle, run := fn(ctx)
 			if !run {
 				return nil
@@ -41,10 +40,10 @@ func ArrayContainsFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *
 func ArrayDoesntContain(needle string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			for _, s := range value {
 				if s == needle {
-					return errors.New(i18n.T("validation.array_doesnt_contain", needle))
+					return NewValidationError(i18n.T("validation.array_doesnt_contain", needle))
 				}
 			}
 			return nil
@@ -55,7 +54,7 @@ func ArrayDoesntContain(needle string) *Rule {
 // ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain; resolves the needle per request.
 func ArrayDoesntContainFn(fn func(ctx ctxRules.ICtxRule) (needle string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			needle, run := fn(ctx)
 			if !run {
 				return nil
@@ -69,7 +68,7 @@ func ArrayDoesntContainFn(fn func(ctx ctxRules.ICtxRule) (needle string, run boo
 func ArrayDistinct() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			seen := make(map[string]struct{}, len(value))
 			for _, v := range value {
 				k := strings.TrimSpace(v)
@@ -77,7 +76,7 @@ func ArrayDistinct() *Rule {
 					continue
 				}
 				if _, exists := seen[k]; exists {
-					return errors.New(i18n.T("validation.distinct"))
+					return NewValidationError(i18n.T("validation.distinct"))
 				}
 				seen[k] = struct{}{}
 			}
@@ -95,9 +94,9 @@ func ArrayDistinctFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
 func ArrayCount(count int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			if len(value) != count {
-				return errors.New(i18n.T("validation.count", strconv.Itoa(count)))
+				return NewValidationError(i18n.T("validation.count", strconv.Itoa(count)))
 			}
 			return nil
 		},
@@ -107,7 +106,7 @@ func ArrayCount(count int) *Rule {
 // ArrayCountFn is the dynamic variant of ArrayCount; resolves the required count per request.
 func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			count, run := fn(ctx)
 			if !run {
 				return nil
@@ -121,7 +120,7 @@ func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
 func ArrayMinCount(min int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -129,7 +128,7 @@ func ArrayMinCount(min int) *Rule {
 				}
 			}
 			if count < min {
-				return errors.New(i18n.T("validation.min_count", strconv.Itoa(min)))
+				return NewValidationError(i18n.T("validation.min_count", strconv.Itoa(min)))
 			}
 			return nil
 		},
@@ -139,7 +138,7 @@ func ArrayMinCount(min int) *Rule {
 // ArrayMinCountFn is the dynamic variant of ArrayMinCount; resolves the minimum per request.
 func ArrayMinCountFn(fn func(ctx ctxRules.ICtxRule) (min int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			min, run := fn(ctx)
 			if !run {
 				return nil
@@ -153,7 +152,7 @@ func ArrayMinCountFn(fn func(ctx ctxRules.ICtxRule) (min int, run bool)) *Rule {
 func ArrayMaxCount(max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			count := 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -161,7 +160,7 @@ func ArrayMaxCount(max int) *Rule {
 				}
 			}
 			if count > max {
-				return errors.New(i18n.T("validation.max_count", strconv.Itoa(max)))
+				return NewValidationError(i18n.T("validation.max_count", strconv.Itoa(max)))
 			}
 			return nil
 		},
@@ -171,7 +170,7 @@ func ArrayMaxCount(max int) *Rule {
 // ArrayMaxCountFn is the dynamic variant of ArrayMaxCount; resolves the maximum per request.
 func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			max, run := fn(ctx)
 			if !run {
 				return nil
@@ -185,7 +184,7 @@ func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
 func ArrayCountBetween(min int, max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			var count int = 0
 			for _, v := range value {
 				if strings.TrimSpace(v) != "" {
@@ -193,7 +192,7 @@ func ArrayCountBetween(min int, max int) *Rule {
 				}
 			}
 			if count < min || count > max {
-				return errors.New(i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
+				return NewValidationError(i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
 			}
 			return nil
 		},
@@ -203,7 +202,7 @@ func ArrayCountBetween(min int, max int) *Rule {
 // ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min and max per request.
 func ArrayCountBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			min, max, run := fn(ctx)
 			if !run {
 				return nil

@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -26,14 +25,14 @@ var bools = map[string]any{
 func Accepted() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			for _, s := range value {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
 				if _, ok := trueBools[s]; !ok {
-					return errors.New(i18n.T("validation.accepted"))
+					return NewValidationError(i18n.T("validation.accepted"))
 				}
 			}
 			return nil
@@ -48,14 +47,14 @@ func AcceptedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(
 func Boolean() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) *ValidationError {
 			for _, s := range values {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
 				if _, ok := bools[s]; !ok {
-					return errors.New(i18n.T("validation.boolean"))
+					return NewValidationError(i18n.T("validation.boolean"))
 				}
 			}
 			return nil
@@ -71,14 +70,14 @@ func BooleanFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(f
 func Declined() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) *ValidationError {
 			for _, s := range value {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
 					continue
 				}
 				if _, ok := falseBools[s]; !ok {
-					return errors.New(i18n.T("validation.declined"))
+					return NewValidationError(i18n.T("validation.declined"))
 				}
 			}
 			return nil
