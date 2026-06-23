@@ -7,13 +7,13 @@ import (
 func TestAlphaFamily(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := Alpha().ValidationCallback(ctx, []string{"abc"}); !ok {
+	if err := Alpha().ValidationCallback(ctx, []string{"abc"}); err != nil {
 		t.Fatal("alpha pass")
 	}
-	if ok, _ := AlphaDash().ValidationCallback(ctx, []string{"a-b_c"}); !ok {
+	if err := AlphaDash().ValidationCallback(ctx, []string{"a-b_c"}); err != nil {
 		t.Fatal("alpha-dash pass")
 	}
-	if ok, _ := AlphaNumeric().ValidationCallback(ctx, []string{"ab12"}); !ok {
+	if err := AlphaNumeric().ValidationCallback(ctx, []string{"ab12"}); err != nil {
 		t.Fatal("alnum pass")
 	}
 }
@@ -22,10 +22,10 @@ func TestAscii(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Ascii()
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"Hello!"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"Hello!"}); err != nil {
 		t.Fatal("expected pass")
 	}
-	if ok, _ := rule.ValidationCallback(ctx, []string{"héllo"}); ok {
+	if err := rule.ValidationCallback(ctx, []string{"héllo"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }
@@ -34,10 +34,10 @@ func TestSame(t *testing.T) {
 	ctxWithData := NewFieldContextWithData(map[string][]string{"password_confirmation": {"secret"}})
 	rule := Same("password_confirmation")
 
-	if ok, _ := rule.ValidationCallback(ctxWithData, []string{"secret"}); !ok {
+	if err := rule.ValidationCallback(ctxWithData, []string{"secret"}); err != nil {
 		t.Fatal("expected pass")
 	}
-	if ok, _ := rule.ValidationCallback(ctxWithData, []string{"wrong"}); ok {
+	if err := rule.ValidationCallback(ctxWithData, []string{"wrong"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }
@@ -45,16 +45,16 @@ func TestSame(t *testing.T) {
 func TestStartsEnds(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := StartsWith("pre", "start").ValidationCallback(ctx, []string{"prefix"}); !ok {
+	if err := StartsWith("pre", "start").ValidationCallback(ctx, []string{"prefix"}); err != nil {
 		t.Fatal("startswith pass")
 	}
-	if ok, _ := DoesntStartWith("x").ValidationCallback(ctx, []string{"abc"}); !ok {
+	if err := DoesntStartWith("x").ValidationCallback(ctx, []string{"abc"}); err != nil {
 		t.Fatal("doesntstart pass")
 	}
-	if ok, _ := EndsWith(".com").ValidationCallback(ctx, []string{"test.com"}); !ok {
+	if err := EndsWith(".com").ValidationCallback(ctx, []string{"test.com"}); err != nil {
 		t.Fatal("endswith pass")
 	}
-	if ok, _ := DoesntEndWith(".exe").ValidationCallback(ctx, []string{"test.com"}); !ok {
+	if err := DoesntEndWith(".exe").ValidationCallback(ctx, []string{"test.com"}); err != nil {
 		t.Fatal("doesntend pass")
 	}
 }
@@ -62,13 +62,13 @@ func TestStartsEnds(t *testing.T) {
 func TestEmailIPJson(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := Email().ValidationCallback(ctx, []string{"a@b.com"}); !ok {
+	if err := Email().ValidationCallback(ctx, []string{"a@b.com"}); err != nil {
 		t.Fatal("email pass")
 	}
-	if ok, _ := IPAddress().ValidationCallback(ctx, []string{"192.168.1.1", "2001:db8::1"}); !ok {
+	if err := IPAddress().ValidationCallback(ctx, []string{"192.168.1.1", "2001:db8::1"}); err != nil {
 		t.Fatal("ip pass")
 	}
-	if ok, _ := Json().ValidationCallback(ctx, []string{`{"valid":true}`}); !ok {
+	if err := Json().ValidationCallback(ctx, []string{`{"valid":true}`}); err != nil {
 		t.Fatal("json pass")
 	}
 }
@@ -76,10 +76,10 @@ func TestEmailIPJson(t *testing.T) {
 func TestCasing(t *testing.T) {
 	ctx := NewFieldContext()
 
-	if ok, _ := Lowercase().ValidationCallback(ctx, []string{"lower"}); !ok {
+	if err := Lowercase().ValidationCallback(ctx, []string{"lower"}); err != nil {
 		t.Fatal("lower pass")
 	}
-	if ok, _ := Uppercase().ValidationCallback(ctx, []string{"UPPER"}); !ok {
+	if err := Uppercase().ValidationCallback(ctx, []string{"UPPER"}); err != nil {
 		t.Fatal("upper pass")
 	}
 }
@@ -88,10 +88,10 @@ func TestIn(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := In([]string{"red", "blue"})
 
-	if ok, _ := rule.ValidationCallback(ctx, []string{"red"}); !ok {
+	if err := rule.ValidationCallback(ctx, []string{"red"}); err != nil {
 		t.Fatal("in pass")
 	}
-	if ok, _ := rule.ValidationCallback(ctx, []string{"green"}); ok {
+	if err := rule.ValidationCallback(ctx, []string{"green"}); err == nil {
 		t.Fatal("in fail")
 	}
 }
@@ -99,10 +99,10 @@ func TestIn(t *testing.T) {
 func TestEmptyValues(t *testing.T) {
 	ctx := NewFieldContext()
 	// Most rules skip empty values via 'if s == "" { continue }'
-	if ok, _ := Email().ValidationCallback(ctx, []string{""}); !ok {
+	if err := Email().ValidationCallback(ctx, []string{""}); err != nil {
 		t.Fatal("should skip empty email")
 	}
-	if ok, _ := IPAddress().ValidationCallback(ctx, []string{""}); !ok {
+	if err := IPAddress().ValidationCallback(ctx, []string{""}); err != nil {
 		t.Fatal("should skip empty IP")
 	}
 }

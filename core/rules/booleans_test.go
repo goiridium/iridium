@@ -42,14 +42,14 @@ func TestAccepted(t *testing.T) {
 	cb := Accepted()
 
 	// Should pass - "yes" is accepted
-	ok, _ := cb.Validate(NewFieldContext(), []string{"yes"})
-	if !ok {
+	err := cb.Validate(NewFieldContext(), []string{"yes"})
+	if err != nil {
 		t.Fatal("expected accepted")
 	}
 
 	// Should fail - "no" is not accepted
-	ok, _ = cb.Validate(NewFieldContext(), []string{"no"})
-	if ok {
+	err = cb.Validate(NewFieldContext(), []string{"no"})
+	if err == nil {
 		t.Fatal("expected not accepted")
 	}
 }
@@ -57,11 +57,11 @@ func TestAccepted(t *testing.T) {
 func TestBooleanRule(t *testing.T) {
 	cb := Boolean()
 
-	if ok, _ := cb.Validate(NewFieldContext(), []string{"true", "0", "OFF"}); !ok {
+	if err := cb.Validate(NewFieldContext(), []string{"true", "0", "OFF"}); err != nil {
 		t.Fatal("expected pass")
 	}
 
-	if ok, _ := cb.Validate(NewFieldContext(), []string{"yep"}); ok {
+	if err := cb.Validate(NewFieldContext(), []string{"yep"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }
@@ -69,11 +69,11 @@ func TestBooleanRule(t *testing.T) {
 func TestDeclined(t *testing.T) {
 	cb := Declined()
 
-	if ok, _ := cb.Validate(NewFieldContext(), []string{"no"}); !ok {
+	if err := cb.Validate(NewFieldContext(), []string{"no"}); err != nil {
 		t.Fatal("expected pass")
 	}
 
-	if ok, _ := cb.Validate(NewFieldContext(), []string{"yes"}); ok {
+	if err := cb.Validate(NewFieldContext(), []string{"yes"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }

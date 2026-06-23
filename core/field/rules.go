@@ -19,10 +19,10 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 	r := append(baseFieldRules, implicit...)
 	out := &ValidationResult{Failed: false, ValidationMsgs: []string{}}
 	for _, rule := range r {
-		ok, msg := rule.Validate(ctx, value)
-		if !ok {
+		err := rule.Validate(ctx, value)
+		if err != nil {
 			out.Failed = true
-			out.ValidationMsgs = append(out.ValidationMsgs, msg...)
+			out.ValidationMsgs = append(out.ValidationMsgs, err.Error())
 		}
 		if out.NowRequired == false {
 			out.NowRequired = rule.Required(ctx)

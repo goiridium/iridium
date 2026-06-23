@@ -29,9 +29,9 @@ func Conditional(predicate func(ctx ctxRules.ICtxRule) bool, rule *Rule) *Rule {
 		RequiredFn: func(ctx ctxRules.ICtxRule) bool {
 			return predicate(ctx) && rule.Required(ctx)
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if !predicate(ctx) {
-				return true, []string{}
+				return nil
 			}
 			return rule.ValidationCallback(ctx, value)
 		},
@@ -53,19 +53,18 @@ func Dynamic(fn func(ctx ctxRules.ICtxRule) []*Rule) *Rule {
 			}
 			return false
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-			ok := true
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			var err error
 			var msgs []string
 			for _, r := range fn(ctx) {
 				if r == nil {
 					continue
 				}
-				if pass, m := r.Validate(ctx, value); !pass {
-					ok = false
-					msgs = append(msgs, m...)
+				if err = r.Validate(ctx, value); err != nil {
+					msgs = append(msgs, err.Error())
 				}
 			}
-			return ok, msgs
+			return err
 		},
 	}
 }
