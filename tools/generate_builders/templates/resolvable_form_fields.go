@@ -23,6 +23,18 @@ func (r *{{.Name}}Resolvable[T,Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bo
 	return r
 }
 
+// Broadcast emits client-side field-change events for this field.
+func (r *{{.Name}}Resolvable[T,Val]) Broadcast() *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.BroadcastBool, true)
+	return r
+}
+
+// BroadcastFn is a callback wrapper for Broadcast.
+func (r *{{.Name}}Resolvable[T,Val]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	tools.SetFieldValue(&r.BroadcastBool, value)
+	return r
+}
+
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *{{.Name}}Resolvable[T,Val]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T,Val] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)

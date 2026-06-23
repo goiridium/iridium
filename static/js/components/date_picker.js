@@ -83,14 +83,31 @@ export const date_picker = () => ({
     dispatchChange(selectedDates) {
         const inputEl = this.$refs.input;
         const value = selectedDates.length > 0 ? inputEl.value : '';
+        const detail = {
+            name: inputEl.dataset.name,
+            value,
+            dates: selectedDates,
+        };
 
-        window.dispatchEvent(new CustomEvent('table-filter:change', {
-            detail: {
-                name: inputEl.dataset.name,
-                value,
-                dates: selectedDates,
-            }
-        }));
+        if (inputEl.dataset.tableFilterBroadcast === 'true') {
+            inputEl.dispatchEvent(new CustomEvent('iridium:field-broadcast', {
+                bubbles: true,
+                composed: true,
+                detail: {
+                    ...detail,
+                    tableScoped: true,
+                }
+            }));
+        }
+
+        if (inputEl.dataset.broadcast === 'true') {
+            window.dispatchEvent(new CustomEvent('iridium:field-broadcast', {
+                detail: {
+                    ...detail,
+                    global: true,
+                }
+            }));
+        }
     },
 
     transformDefaultDate(defaultDate) {

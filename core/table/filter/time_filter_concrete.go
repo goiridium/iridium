@@ -134,6 +134,10 @@ func (dfc *TimeFilterConcrete[T, Query]) Component() templ.Component {
 	if dfc.HiddenBool {
 		return templ.NopComponent
 	}
+	if dfc.AttributesMap == nil {
+		dfc.AttributesMap = map[string]any{}
+	}
+	dfc.AttributesMap["data-table-filter-broadcast"] = "true"
 
 	return dfc.TimeBlock.BlockComponent(dfc)
 }

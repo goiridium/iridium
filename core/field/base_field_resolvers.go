@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -52,6 +53,13 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			if !disabled {
 				disabled = bf.DisabledBool.Get(ctx)
 			}
+			attributes := bf.AttributesMap.Get(ctx)
+			if attributes == nil {
+				attributes = templ.Attributes{}
+			}
+			if bf.BroadcastBool.Get(ctx) {
+				attributes["data-broadcast"] = "true"
+			}
 
 			// Note: Validation checking is done a level below this in the specific components resolver.
 			// This is in order to have access to implicit rules which aren't avaliable at the base layer.
@@ -71,7 +79,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
 				DisabledBool:         disabled,
 				ReadOnlyBool:         bf.ReadOnlyBool.Get(ctx),
-				AttributesMap:        bf.AttributesMap.Get(ctx),
+				AttributesMap:        attributes,
 				InlineBool:           bf.InlineBool.Get(ctx),
 				TooltipStr:           bf.TooltipStr.Get(ctx),
 				DescriptionStr:       bf.DescriptionStr.Get(ctx),

@@ -132,6 +132,18 @@ func (r *TextAreaResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bo
 	return r
 }
 
+// Broadcast emits client-side field-change events for this field.
+func (r *TextAreaResolvable[T, Val]) Broadcast() *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&r.BroadcastBool, true)
+	return r
+}
+
+// BroadcastFn is a callback wrapper for Broadcast.
+func (r *TextAreaResolvable[T, Val]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&r.BroadcastBool, value)
+	return r
+}
+
 // DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
 func (r *TextAreaResolvable[T, Val]) DebounceMs(debounce uint) *TextAreaResolvable[T, Val] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)

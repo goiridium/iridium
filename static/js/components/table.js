@@ -173,8 +173,16 @@ export default () => ({
             window.addEventListener(`refresh-table`, () => this.updateAndRefresh());
         });
 
-        window.addEventListener('table-filter:change', (e) => {
+        this.$el.addEventListener('iridium:field-broadcast', (e) => {
             const { name, value } = e.detail;
+            if (!e.detail.tableScoped) return;
+            if (!this.filterKeys.includes(name)) return;
+            this.setFilter(name, value);
+        });
+        window.addEventListener('iridium:field-broadcast', (e) => {
+            const { name, value } = e.detail;
+            if (!e.detail.global) return;
+            if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
         });
 
