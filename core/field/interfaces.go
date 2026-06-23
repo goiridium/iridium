@@ -41,6 +41,7 @@ type IFormFieldResolvable[T core.Model] interface {
 }
 
 type IFormFieldHooksResolvable[T core.Model] interface {
+	GetFormatStateUsing() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	GetMutateStateBeforeValidate() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	GetMutateStateBeforeFill() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error)

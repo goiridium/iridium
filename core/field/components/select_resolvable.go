@@ -490,6 +490,19 @@ func (r *SelectResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fie
 	return r
 }
 
+// FormatStateUsing formats this field's rendered state each time it resolves.
+// It is presentation-only and does not mutate the form's submitted data.
+func (r *SelectResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	return r
+}
+
+// FormatStateUsingArr works like FormatStateUsing without type casting.
+func (r *SelectResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *SelectResolvable[T, Val] {
+	r.FormatStateUsingFn = fn
+	return r
+}
+
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *SelectResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)

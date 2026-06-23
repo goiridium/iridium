@@ -829,12 +829,21 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 
 	for _, node := range nodes {
 		fctx := flm.createFieldLevelContext(node)
+		fctx.FormatStateBool = true
 		if fctx.WillValidate() {
 			flm.activeValidations.Add(node.FullPath)
 		}
 		resolvedNode, failedValidation := node.Resolve(fctx)
 		if fctx.WillValidate() {
 			flm.activeValidations.Remove(node.FullPath)
+		}
+		if fctx.ShouldFormatState() {
+			formattedValue, err := node.ResolvableField.GetFormatStateUsing()(resolvedNode.GetValue(), fctx)
+			if err != nil {
+				logger.Error("format state failed for field %s: %v", node.FullPath, err)
+			} else {
+				resolvedNode.SetValue(formattedValue)
+			}
 		}
 
 		if failedValidation {

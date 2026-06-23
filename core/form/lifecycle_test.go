@@ -712,6 +712,64 @@ func TestRunLiveLifecycle(t *testing.T) {
 			"Active": {Name: "Active", Value: []string{"true"}, Length: 1},
 		})
 	})
+	t.Run("format state using only changes rendered values", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Trigger").Live(),
+				components.NewInputResolvable[TestForm, string]("Name").
+					FormatStateUsing(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						return "Rendered", nil
+					}),
+				components.NewInputResolvable[TestForm, string]("DrinkingAge").
+					FormatStateUsing(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						name, err := ctx.Get("Name")
+						if err != nil {
+							return "", err
+						}
+						return name, nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Trigger": {"1"}, "Name": {"Original"}, "DrinkingAge": {"18"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("Trigger")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ValidateResult(t, result, map[string]FormFieldResult{
+			"Trigger":     {Name: "Trigger", Value: []string{"1"}, Length: 1},
+			"Name":        {Name: "Name", Value: []string{"Rendered"}, Length: 1},
+			"DrinkingAge": {Name: "DrinkingAge", Value: []string{"Original"}, Length: 1},
+		})
+		if got := manager.Data.Get("Name"); got != "Original" {
+			t.Fatalf("expected format state to leave canonical data alone, got %q", got)
+		}
+	})
+	t.Run("format state using runs after validation", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Trigger").Live(),
+				components.NewInputResolvable[TestForm, string]("Name").
+					Required().
+					FormatStateUsing(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						return "Rendered", nil
+					}),
+			).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		ctx := basicEmptyCtx()
+		data := map[string][]string{"Trigger": {"1"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Name"))
+		result, err := manager.RunLiveLifecycle("Trigger")
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := result.FieldsMap["Name"]
+		if !name.HasFailedValidation() {
+			t.Fatal("expected validation to run against the unformatted state")
+		}
+		if !arrcmp(name.GetValue(), []string{"Rendered"}) {
+			t.Fatalf("expected rendered formatted value, got %#v", name.GetValue())
+		}
+	})
 	t.Run("returning an error exits the request", func(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
