@@ -10,6 +10,9 @@ export default () => ({
             try { this.tabId = JSON.parse(raw); } catch { this.tabId = raw; }
         }
         this.$el.addEventListener('click', () => this.activate());
+        if (this.$el.getAttribute('role') === 'tabpanel') {
+            this.$el.addEventListener('iridium:validation-error-visible', () => this.activate());
+        }
     },
 
     get isSelected() {
