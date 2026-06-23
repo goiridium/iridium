@@ -31,7 +31,8 @@ templ (s *Card) Component() {
         data-inline={ s.InlineBool }
         data-aside={ s.AsideBool }
         data-header-position={ s.HeaderPositionStr }
-        x-data={fmt.Sprintf("{expanded: %s}", string(collapsableByte))}>
+        x-data={fmt.Sprintf("{expanded: %s}", string(collapsableByte))}
+        @iridium:validation-error-visible="expanded = true">
         if !s.NoHeaderBool {
             <header data-form-card-header
                 if canCollapse {

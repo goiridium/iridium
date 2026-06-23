@@ -94,7 +94,10 @@ templ LabelDescription(text string) {
 
 templ ValidationMessages(errors []string) {
 	if len(errors) > 0 {
-		<div class="ir-validation-message">
+		<div
+			class="ir-validation-message"
+			x-init="$nextTick(() => $dispatch('iridium:validation-error-visible'))"
+		>
 			<p class="ir-validation-message-primary">
 				{ errors[0] }
 			</p>
