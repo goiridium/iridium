@@ -8,8 +8,7 @@ import "github.com/iridiumgo/iridium/core"
 
 // ValidationCallback represents the function signature for field validation
 type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) (bool, []string)
-type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M], value string) (bool, []string)
-type CustomArrValidationCallback[M core.Model] func(ctx *ctxForm.Field[M], value []string) (bool, []string)
+type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M]) error
 
 type Rule struct {
 	ValidationCallback ValidationCallback
@@ -39,14 +38,28 @@ func (r *Rule) Required(ctx ctxRules.ICtxRule) bool {
 }
 
 type CustomRule[M core.Model] struct {
-	ValidationCallback CustomArrValidationCallback[M]
+	ValidationCallback      CustomValidationCallback[M]
+	ValueValidationCallback func(ctx *ctxForm.Field[M], value []string) error
 	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
 	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
 	CurrentlyRequired bool
 }
 
 func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) (bool, []string) {
-	return cr.ValidationCallback(ctx.(*ctxForm.Field[M]), value)
+	fieldCtx := ctx.(*ctxForm.Field[M])
+	if cr.ValueValidationCallback != nil {
+		if err := cr.ValueValidationCallback(fieldCtx, value); err != nil {
+			return false, []string{err.Error()}
+		}
+		return true, nil
+	}
+	if cr.ValidationCallback == nil {
+		return true, nil
+	}
+	if err := cr.ValidationCallback(fieldCtx); err != nil {
+		return false, []string{err.Error()}
+	}
+	return true, nil
 }
 
 func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {

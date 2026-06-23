@@ -496,26 +496,6 @@ func (ir *InputResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-// CustomArrRules adds typed callbacks that receive the full value slice during validation.
-func (ir *InputResolvable[T, Val]) CustomArrRules(rs ...rules.CustomArrValidationCallback[T]) *InputResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.CustomArr[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
-// CustomRules adds typed callbacks that run as validation rules against this field.
-func (ir *InputResolvable[T, Val]) CustomRules(rs ...rules.CustomValidationCallback[T]) *InputResolvable[T, Val] {
-	var customRules []*rules.CustomRule[T]
-	for _, r := range rs {
-		customRules = append(customRules, rules.Custom[T](r))
-	}
-	ir.CustomValidationRulesArr = customRules
-	return ir
-}
-
 // ExactLength fails if any non-empty value is not exactly length runes.
 func (ir *InputResolvable[T, Val]) ExactLength(length int) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLength(length))
@@ -655,6 +635,12 @@ func (ir *InputResolvable[T, Val]) Single() *InputResolvable[T, Val] {
 // SingleFn runs Single only when the callback returns true.
 func (ir *InputResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+	return ir
+}
+
+// ValidateFn adds a custom validator to this field.
+func (ir *InputResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *InputResolvable[T, Val] {
+	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 

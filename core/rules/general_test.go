@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -296,20 +297,20 @@ func TestLengthBetween(t *testing.T) {
 func TestBail(t *testing.T) {
 	var out string
 	ruleOne := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
 			out += value[0]
-			return true, nil
+			return nil
 		},
 	}
 	ruleTwo := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
 			out += value[0]
-			return true, nil
+			return nil
 		},
 	}
 	ruleThree := &CustomRule[string]{
-		ValidationCallback: func(ctx *ctxForm.Field[string], value []string) (bool, []string) {
-			return false, []string{"aa"}
+		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
+			return errors.New("aa")
 		},
 	}
 	t.Run("Test that all rules run", func(t *testing.T) {
