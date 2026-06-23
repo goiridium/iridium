@@ -638,7 +638,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
 	if failedValidation {
-		return nil, errors.New(fmt.Sprintf("The targeted field %s failed its validation checks. Messages: %v", name, resolved.GetValidationMessages()))
+		return nil, rules.NewValidationError(fmt.Sprintf("The targeted field %s failed its validation checks. Messages: %v", name, resolved.GetValidationMessages()))
 	}
 	return resolved, nil
 }
