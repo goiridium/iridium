@@ -1,10 +1,8 @@
 ### Code of Conduct
-*Treat your engagement with this project the same as you would your professional life.*
+Please treat your engagement with this project with the same professionalism and respect you would bring to your workplace.
 
-Please treat all contributors, maintainers, and others with respect.
-We are all adults. We all make mistakes. Discrimination and/or hate will not be tolerated.
+Treat all contributors, maintainers, and community members with respect and assume good intentions. Everyone makes mistakes, and constructive feedback is encouraged. Discrimination, harassment, or hateful conduct will not be tolerated.
 
+Fully AI-generated pull requests will not be reviewed or accepted. AI-assisted contributions are okay. Please see our documentation for more information about our stance on AI usage.
 
-100% A.I. generated pull requests will be ignored. A.I. assisted pull requests are fine. See our docs for more info on our stance on this.
-
-100% of your contributions will be credited to you.
+All accepted contributions will be credited to their respective authors.
