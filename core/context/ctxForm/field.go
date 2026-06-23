@@ -2,7 +2,6 @@ package ctxForm
 
 import (
 	"errors"
-	"net/url"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -27,9 +26,6 @@ type Field[M core.Model] struct {
 
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
-
-	// Data holds form field values as key-value pairs, of the field's name `string`, to its value `[]string`
-	Data url.Values
 
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool

@@ -199,13 +199,13 @@ func NewFormLifecycleManager[T core.Model](
 		Form:              f,
 		FlatForm:          f.FlattenNodes(),
 		FormHooks:         definition.FormHooksArr,
-		Data:              data,
 		FormCtx:           formSubmitContext,
 		ValidationOptions: validationOptions,
 		activeSets:        collections.SetOf[string](),
 		touchedFields:     collections.SetOf[string](),
 		fieldFailures:     map[string][]string{},
 	}
+	flm.setData(data)
 
 	// Wire Halt onto the form context so form-level hooks can abort the
 	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
@@ -214,6 +214,13 @@ func NewFormLifecycleManager[T core.Model](
 	formSubmitContext.HaltFn = flm.halt
 
 	return flm
+}
+
+func (flm *FormLifecycleManager[T]) setData(data url.Values) {
+	flm.Data = data
+	if flm.FormCtx != nil {
+		flm.FormCtx.Data = data
+	}
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -407,7 +414,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 
 	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays
 	// in their underlying struct. Our parser doesnt understand this however
-	flm.Data = AutoBindArrays(allowedFields, flm.Data)
+	flm.setData(AutoBindArrays(allowedFields, flm.Data))
 
 	// Form data arrives already gorilla-shaped because the HTML form name
 	// is the field's data path by construction. So off to the decoder right away.
@@ -740,9 +747,12 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		return nil
 	}
 
+	formSubmit := *flm.FormCtx
+	formSubmit.Data = flm.Data
+
 	// 3. Return the Context using the closures above
 	return &ctxForm.Field[T]{
-		FormSubmit: *flm.FormCtx,
+		FormSubmit: formSubmit,
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},
@@ -758,7 +768,6 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
 		GetArrFn:         getArrFn,
-		Data:             flm.Data,
 		WillValidateBool: requiresValidation,
 		// Fail records a validation message against THIS node's path on the
 		// manager, so it survives the per-callback context rebuilds and is
