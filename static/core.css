@@ -2133,6 +2133,7 @@
   [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
     @apply h-full p-1 flex-1;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: flex-start;
     gap: 0.25rem;
