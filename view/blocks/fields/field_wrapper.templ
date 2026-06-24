@@ -118,7 +118,7 @@ templ ValidationMessages(errors []string) {
 						@mouseleave="hide"
 						x-ref="trigger"
 					>
-						+{ fmt.Sprint(len(errors) - 1) }
+						{ fmt.Sprint(len(errors)) }
 					</button>
 					<div
 						x-anchor.bottom-center.offset.8="$refs.trigger"
