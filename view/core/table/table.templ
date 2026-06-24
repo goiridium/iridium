@@ -243,7 +243,7 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="ir-active-filters-container">
-			<span class="ir-badge-destructive ir-active-filters-label">Active Filters</span>
+			<span class="ir-badge-destructive ir-active-filters-label" @click="clearAllFilters">Active Filters</span>
 			<div class="ir-active-filters-list">
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
