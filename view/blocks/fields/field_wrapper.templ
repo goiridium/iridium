@@ -98,10 +98,15 @@ templ ValidationMessages(errors []string) {
 			class="ir-validation-message"
 			x-data="global_validation_message"
 		>
-			<p class="ir-validation-message-primary">
-				{ errors[0] }
-			</p>
+		    if len(errors) == 1 {
+		         <p class="ir-validation-message-primary">
+                    { errors[0] }
+                </p>
+		    }
 			if len(errors) > 1 {
+                <p class="ir-validation-message-primary">
+                    { i18n.T("validation.multiple_errors") }
+                </p>
 				<div
 					class="ir-validation-popover-wrapper"
 					x-data="global_validation_popover"

@@ -1,6 +1,8 @@
 package translations
 
 var En = map[string]string{
+	"validation.many_errors": "Multiple field errors",
+
 	/* Validation */
 	"validation.min":             "Too short",
 	"validation.max":             "Too long",
