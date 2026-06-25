@@ -167,31 +167,104 @@ export const date_picker = () => ({
     transformDefaultDate(defaultDate) {
         if (!defaultDate) return null;
 
-        // Handle array or comma-separated string
         const dates = Array.isArray(defaultDate)
             ? defaultDate
             : [defaultDate];
 
-        const transformed = dates.map(d => {
-            if (typeof d !== 'string') return d;
+        const transformed = dates
+            .map(d => this.parsePickerDate(d))
+            .filter(d => d !== null);
 
-            // Check if this is a time-only value (year 0001)
-            if (d.startsWith('0001-01-01T')) {
-                // Extract time portion
-                const timeMatch = d.match(/T(\d{2}):(\d{2}):(\d{2})/);
-                if (timeMatch) {
-                    // Create a date with today's date but the specified time
-                    const now = new Date();
-                    return new Date(now.getFullYear(), now.getMonth(), now.getDate(),
-                        parseInt(timeMatch[1]), parseInt(timeMatch[2]), parseInt(timeMatch[3]));
-                }
-            }
-
-            return d;
-        });
-
-        // Return single date or array based on input
         return this.isMultipleOrRange ? transformed : transformed[0];
+    },
+
+    parsePickerDate(value) {
+        if (value instanceof Date) {
+            return this.normalizeDateForPicker(value);
+        }
+        if (typeof value !== 'string') {
+            return value;
+        }
+
+        const trimmed = value.trim();
+        if (trimmed === '') return null;
+
+        const iridiumMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/);
+        if (iridiumMatch) {
+            const date = new Date(
+                parseInt(iridiumMatch[1], 10),
+                parseInt(iridiumMatch[2], 10) - 1,
+                parseInt(iridiumMatch[3], 10),
+                parseInt(iridiumMatch[4], 10),
+                parseInt(iridiumMatch[5], 10),
+                parseInt(iridiumMatch[6], 10),
+                0,
+            );
+            return this.normalizeDateForPicker(date);
+        }
+
+        const dateOnlyMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (dateOnlyMatch) {
+            const date = new Date(
+                parseInt(dateOnlyMatch[1], 10),
+                parseInt(dateOnlyMatch[2], 10) - 1,
+                parseInt(dateOnlyMatch[3], 10),
+                0,
+                0,
+                0,
+                0,
+            );
+            return this.normalizeDateForPicker(date);
+        }
+
+        const timeOnlyMatch = trimmed.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+        if (timeOnlyMatch) {
+            const now = new Date();
+            const date = new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate(),
+                parseInt(timeOnlyMatch[1], 10),
+                parseInt(timeOnlyMatch[2], 10),
+                parseInt(timeOnlyMatch[3] || '0', 10),
+                0,
+            );
+            return this.normalizeDateForPicker(date);
+        }
+
+        const date = new Date(trimmed);
+        return isNaN(date.getTime()) ? null : this.normalizeDateForPicker(date);
+    },
+
+    normalizeDateForPicker(date) {
+        if (!(date instanceof Date) || isNaN(date.getTime())) return null;
+
+        if (this.isTimeOnlyPicker()) {
+            const now = new Date();
+            return new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate(),
+                date.getHours(),
+                date.getMinutes(),
+                date.getSeconds(),
+                0,
+            );
+        }
+
+        if (!this._config.enableTime) {
+            return new Date(
+                date.getFullYear(),
+                date.getMonth(),
+                date.getDate(),
+                0,
+                0,
+                0,
+                0,
+            );
+        }
+
+        return date;
     },
 
     triggerHtmx() {
@@ -218,30 +291,13 @@ export const date_picker = () => ({
     handleInitialValue(defaultDate) {
         if (!defaultDate) return;
 
-        // If it's a multiple/range, it might be an array or a comma-separated string
         const dates = Array.isArray(defaultDate)
             ? defaultDate
             : defaultDate.split(',').filter(d => d.trim() !== '');
 
-        // Parse dates more carefully, especially for time-only values
-        const parsedDates = dates.map(d => {
-            // Check if this is a time-only value (year 0001)
-            if (d.startsWith('0001-01-01T')) {
-                // Extract time portion
-                const timeMatch = d.match(/T(\d{2}):(\d{2}):(\d{2})/);
-                if (timeMatch) {
-                    // Create a date with today's date but the specified time
-                    const now = new Date();
-                    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(),
-                        parseInt(timeMatch[1]), parseInt(timeMatch[2]), parseInt(timeMatch[3]));
-                    return isNaN(date.getTime()) ? null : date;
-                }
-            }
-
-            // For regular dates, parse normally
-            const date = new Date(d);
-            return isNaN(date.getTime()) ? null : date;
-        }).filter(d => d !== null);
+        const parsedDates = dates
+            .map(d => this.parsePickerDate(d))
+            .filter(d => d !== null);
 
         this.updateHiddenInputs(parsedDates);
     },
