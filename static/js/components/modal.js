@@ -26,6 +26,7 @@ export default () => ({
 
         document.body.addEventListener('htmx:afterSwap', (event) => {
             if (!this.open || event.target?.id !== 'modal-content') return;
+            this.scrollToTop();
             this.focusFirstFormControl();
         });
 
@@ -65,6 +66,7 @@ export default () => ({
                 swap: 'innerHTML',
             });
             this.open = true;
+            this.$nextTick(() => this.scrollToTop());
         }
     },
 
@@ -94,7 +96,17 @@ export default () => ({
         window.requestAnimationFrame(() => {
             const firstControl = Array.from(content.querySelectorAll(selector))
                 .find(el => el.offsetParent !== null && !el.closest('[aria-hidden="true"]'));
-            firstControl?.focus();
+            firstControl?.focus({ preventScroll: true });
+        });
+    },
+
+    scrollToTop() {
+        window.requestAnimationFrame(() => {
+            const content = document.getElementById('modal-content');
+            const dialog = content?.closest('.ir-modal-dialog');
+
+            dialog?.scrollTo({ top: 0, left: 0 });
+            content?.scrollTo?.({ top: 0, left: 0 });
         });
     },
 
