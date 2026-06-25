@@ -34,8 +34,6 @@ type BaseFieldConcrete struct {
 	DisabledBool         bool
 	ReadOnlyBool         bool
 	DehydratedBool       bool
-	SubmittedValueArr    []string
-	SubmittedBool        bool
 	ImplicitRulesBool    bool
 	AttributesMap        templ.Attributes
 }
@@ -223,17 +221,11 @@ func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 // Validate will execute the field level validationf or this field. It runs all rules, and applies the required mutations if rules affect any.
 // Implicit rules can't be grabbed from the base field since they are dependent on the actual field, not this embedded struct.
 func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
-	if bf.DisabledBool {
-		if bf.SubmittedBool {
-			err := rules.Prohibited().Validate(ctx, bf.SubmittedValueArr)
-			if err != nil {
-				bf.FailedValidationBool = true
-				bf.ValidationMessageArr = []string{err.Error()}
-			}
-		}
-		return
+	validateLocked := false
+	if validator, ok := ctx.(interface{ ShouldValidateLockedFields() bool }); ok {
+		validateLocked = validator.ShouldValidateLockedFields()
 	}
-	if bf.ReadOnlyBool {
+	if (bf.DisabledBool || bf.ReadOnlyBool) && !validateLocked {
 		return
 	}
 	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)

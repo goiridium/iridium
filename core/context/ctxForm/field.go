@@ -30,6 +30,10 @@ type Field[M core.Model] struct {
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
 
+	// ValidateLockedFields lets targeted validation, such as Get(), validate
+	// disabled and readonly fields before their state is consumed.
+	ValidateLockedFieldsBool bool
+
 	// FormatState indicates whether presentation formatters should run while this
 	// field resolves. The form lifecycle enables it for final rendering only.
 	FormatStateBool bool
@@ -95,6 +99,9 @@ func (ctx *Field[M]) SetArr(target string, value []string) error {
 }
 func (ctx *Field[M]) WillValidate() bool {
 	return ctx.WillValidateBool
+}
+func (ctx *Field[M]) ShouldValidateLockedFields() bool {
+	return ctx.ValidateLockedFieldsBool
 }
 func (ctx *Field[M]) ShouldFormatState() bool {
 	return ctx.FormatStateBool

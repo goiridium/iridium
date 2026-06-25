@@ -12,7 +12,7 @@ import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
-import form from "./components/form"
+import form, { registerDisabledFormSubmission } from "./components/form"
 import { RegisterHtmxAlpineMorph } from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
@@ -81,6 +81,7 @@ export function init(Alpine, htmx) {
     registerSecurity(Alpine);
     registerNativeValidationReveal();
     registerFieldBroadcasts();
+    registerDisabledFormSubmission();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);

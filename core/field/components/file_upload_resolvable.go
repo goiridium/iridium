@@ -375,8 +375,9 @@ func (r *FileUploadResolvable[T, Val]) DefaultValueFn(fn func(ctx *ctxForm.Field
 	return r
 }
 
-// Disabled allows you to disable your field. When a field is disabled, users can not interact with it and it will not be submitted with the form.
-// If you want to disable users from interacting with a field but still include it as part of the form submission, use the ReadOnly method instead.
+// Disabled allows you to disable your field. Disabled fields still travel with
+// the form state during HTMX requests, but they skip validation and are not
+// dehydrated into the model.
 func (r *FileUploadResolvable[T, Val]) Disabled() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&r.DisabledBool, true)
 	return r
@@ -388,9 +389,9 @@ func (r *FileUploadResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[
 	return r
 }
 
-// ReadOnly locks the field to its server-side value. Posted client values are
-// ignored, normal validation is skipped, and the field will not update the model
-// unless Dehydrated is also enabled.
+// ReadOnly keeps the field in the form state while preventing normal browser
+// edits. Readonly fields skip validation and only update the model when
+// Dehydrated is also enabled.
 func (r *FileUploadResolvable[T, Val]) ReadOnly() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
@@ -402,8 +403,8 @@ func (r *FileUploadResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[
 	return r
 }
 
-// Dehydrated allows a readonly field to write its server-side value back into
-// the model. Client posted values are still ignored.
+// Dehydrated allows a readonly field to write its current form-state value
+// back into the model.
 func (r *FileUploadResolvable[T, Val]) Dehydrated() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&r.DehydratedBool, true)
 	return r
