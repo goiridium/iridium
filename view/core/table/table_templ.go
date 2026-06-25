@@ -509,7 +509,7 @@ func (c *Table[T]) ActiveFilters() templ.Component {
 			templ_7745c5c3_Var12 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<div x-collapse x-show=\"hasActiveFilters()\"><div class=\"ir-active-filters-container\"><span class=\"ir-badge-destructive ir-active-filters-label\">Active Filters</span><div class=\"ir-active-filters-list\"><template x-for=\"entry in activeFilterEntries()\" :key=\"entry.key\"><button @click=\"clearFilterFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-filter-key=\"entry.key\" :data-required=\"entry.required\"><span><span x-text=\"entry.key\"></span>: <span x-text=\"entry.label\"></span></span> <span x-show=\"entry.dismissable\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<div x-collapse x-show=\"hasActiveFilters()\"><div class=\"ir-active-filters-container\"><span class=\"ir-badge-destructive ir-active-filters-label\" @click=\"clearAllFilters\">Active Filters</span><div class=\"ir-active-filters-list\"><template x-for=\"entry in activeFilterEntries()\" :key=\"entry.key\"><button @click=\"clearFilterFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-filter-key=\"entry.key\" :data-required=\"entry.required\"><span><span x-text=\"entry.key\"></span>: <span x-text=\"entry.label\"></span></span> <span x-show=\"entry.dismissable\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1109,7 +1109,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<span x-show=\"popoverActiveFilterCount() > 0\" x-text=\"popoverActiveFilterCount()\" class=\"ir-filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen\" @click.away=\"handleClickAway\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Filters</h3><button type=\"button\" :data-disabled=\"noActiveFilters\" @click=\"resetFilters\">Reset</button></div><div class=\"ir-filter-popover-list\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<span x-show=\"popoverActiveFilterCount() > 0\" x-text=\"popoverActiveFilterCount()\" class=\"ir-filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @click.away=\"handleClickAway\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Filters</h3><button type=\"button\" :data-disabled=\"noActiveFilters\" @click=\"resetFilters\">Reset</button></div><div class=\"ir-filter-popover-list\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1160,7 +1160,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "</button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen\" @click.away=\"handleClickAway\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content ir-col-visibility-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Columns</h3></div><div class=\"ir-col-visibility-list\" role=\"listbox\" aria-multiselectable=\"true\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "</button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @click.away=\"handleClickAway\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content ir-col-visibility-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Columns</h3></div><div class=\"ir-col-visibility-list\" role=\"listbox\" aria-multiselectable=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1173,7 +1173,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var34 string
 					templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.ResolveAttributeValue("!isColumnHidden('" + col.GetKey() + "')")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 556, Col: 67}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 558, Col: 67}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var34)
 					if templ_7745c5c3_Err != nil {
@@ -1186,7 +1186,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var35 string
 					templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.ResolveAttributeValue("toggleColumnVisibility('" + col.GetKey() + "')")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 557, Col: 66}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 559, Col: 66}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
 					if templ_7745c5c3_Err != nil {
@@ -1199,7 +1199,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var36 string
 					templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.ResolveAttributeValue("toggleColumnVisibility('" + col.GetKey() + "')")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 558, Col: 74}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 560, Col: 74}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 					if templ_7745c5c3_Err != nil {
@@ -1212,7 +1212,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var37 string
 					templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.ResolveAttributeValue("toggleColumnVisibility('" + col.GetKey() + "')")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 559, Col: 82}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 561, Col: 82}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var37)
 					if templ_7745c5c3_Err != nil {
@@ -1225,7 +1225,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var38 string
 					templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(col.GetLabel())
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 561, Col: 31}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 563, Col: 31}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 					if templ_7745c5c3_Err != nil {
@@ -1238,7 +1238,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 					var templ_7745c5c3_Var39 string
 					templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.ResolveAttributeValue("!isColumnHidden('" + col.GetKey() + "')")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 562, Col: 67}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 564, Col: 67}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var39)
 					if templ_7745c5c3_Err != nil {
@@ -1395,7 +1395,7 @@ func (c *Table[T]) TableRows() templ.Component {
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.ResolveAttributeValue(strconv.Itoa(c.ColSpan()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 636, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 638, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var42)
 			if templ_7745c5c3_Err != nil {
@@ -1408,7 +1408,7 @@ func (c *Table[T]) TableRows() templ.Component {
 			var templ_7745c5c3_Var43 string
 			templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(c.EmptyMessage)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 637, Col: 56}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table.templ`, Line: 639, Col: 56}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 			if templ_7745c5c3_Err != nil {

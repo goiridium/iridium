@@ -33,6 +33,7 @@ templ (row *TableRow[T]) Component() {
            if row.HasRightClickContextMenu() {
                x-data="tableRowContextMenu"
                @contextmenu.prevent.stop="openRowContextMenu($event)"
+               :data-context-menu-open="contextMenuOpen"
            }
            if !hasClickAction && row.ClickUrl != "" {
                x-on:click="clickTableRow"
@@ -64,6 +65,7 @@ templ (row *TableRow[T]) Component() {
                 if row.HasRightClickContextMenu() {
                     x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
+                    :data-context-menu-open="contextMenuOpen"
                 }
                 class={ row.RowClass() }
                 data-row-id={ rowId }
@@ -81,6 +83,7 @@ templ (row *TableRow[T]) Component() {
                 if row.HasRightClickContextMenu() {
                     x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
+                    :data-context-menu-open="contextMenuOpen"
                 }
                 class={ row.RowClass() }
                 data-row-id={ rowId }
@@ -100,6 +103,7 @@ templ (row *TableRow[T]) Component() {
                 if row.HasRightClickContextMenu() {
                     x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
+                    :data-context-menu-open="contextMenuOpen"
                 }
                 hx-get={ row.ClickUrl }
                 hx-push-url="true"

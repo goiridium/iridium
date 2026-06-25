@@ -89,6 +89,8 @@ templ (s *Select) Component() {
                              role="dialog"
                              :aria-hidden="!open"
                              class="ir-select-popover border-sidebar-border"
+                             @mousedown.stop
+                             @click.stop
                          >
                             if s.IsSearchable() {
                                 <header>

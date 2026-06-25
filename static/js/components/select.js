@@ -58,7 +58,7 @@ export const select = () => ({
         } else {
             this.keys = [key];
             this.values = [value];
-            this.open = false;
+            this.closeDropdown();
         }
     },
     optionSelected(key) {
@@ -113,9 +113,24 @@ export const select = () => ({
         this.open = !this.open;
         if (this.open) {
             this.$dispatch('iridium:select-opened', { id: this.id });
+            window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
+        } else {
+            this.notifySelectClosed();
         }
     },
-    closeDropdown() { this.open = false; },
+    closeDropdown() {
+        if (!this.open) return;
+        this.open = false;
+        this.notifySelectClosed();
+    },
+
+    notifySelectClosed() {
+        window.dispatchEvent(new CustomEvent('modalfilter-close', { detail: { id: this.id } }));
+    },
+
+    destroy() {
+        if (this.open) this.notifySelectClosed();
+    },
 
     closeWhenAnotherSelectOpens(event) {
         if (!event.detail || event.detail.id !== this.id) {
