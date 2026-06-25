@@ -1101,7 +1101,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if c.HasOneModalFilter() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<div x-data=\"global_filter_popover\" class=\"ir-filter-popover\"><button x-ref=\"popoverButton\" @click=\"popoverOpen = !popoverOpen\" class=\"ir-filter-popover-trigger\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<div x-data=\"global_filter_popover\" class=\"ir-filter-popover\"><button x-ref=\"popoverButton\" @click=\"togglePopover('table-filter')\" class=\"ir-filter-popover-trigger\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1109,7 +1109,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<span x-show=\"popoverActiveFilterCount() > 0\" x-text=\"popoverActiveFilterCount()\" class=\"ir-filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @click.away=\"handleClickAway\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Filters</h3><button type=\"button\" :data-disabled=\"noActiveFilters\" @click=\"resetFilters\">Reset</button></div><div class=\"ir-filter-popover-list\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<span x-show=\"popoverActiveFilterCount() > 0\" x-text=\"popoverActiveFilterCount()\" class=\"ir-filter-popover-badge\" x-cloak></span></button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @click.away=\"handleClickAway\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @iridium:popover-close-all.window=\"closeFromGlobalEvent($event)\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Filters</h3><button type=\"button\" :data-disabled=\"noActiveFilters\" @click=\"resetFilters\">Reset</button></div><div class=\"ir-filter-popover-list\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1152,7 +1152,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if c.HasToggleableColumns() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "<div x-data=\"global_filter_popover\" class=\"ir-filter-popover\"><button x-ref=\"popoverButton\" @click=\"popoverOpen = !popoverOpen\" class=\"ir-filter-popover-trigger\" aria-label=\"Toggle columns\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "<div x-data=\"global_filter_popover\" class=\"ir-filter-popover\"><button x-ref=\"popoverButton\" @click=\"togglePopover('column-visibility')\" class=\"ir-filter-popover-trigger\" aria-label=\"Toggle columns\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1160,7 +1160,7 @@ func (c *Table[T]) ColumnVisibilityPopover() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "</button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @click.away=\"handleClickAway\" @keydown.escape.window=\"popoverOpen = false\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content ir-col-visibility-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Columns</h3></div><div class=\"ir-col-visibility-list\" role=\"listbox\" aria-multiselectable=\"true\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 83, "</button><div x-ref=\"popover\" x-show=\"popoverOpen\" x-trap.inert=\"popoverOpen && !isModalFilterOpen\" @modalfilter.window=\"isModalFilterOpen = true\" @modalfilter-close.window=\"isModalFilterOpen = false\" @click.away=\"handleClickAway\" @iridium:popover-close-all.window=\"closeFromGlobalEvent($event)\" x-anchor.bottom.flip.shift.offset.8=\"$refs.popoverButton\" class=\"ir-filter-popover-content ir-col-visibility-popover-content\" x-cloak x-transition:enter.duration.300ms x-transition:leave.duration.200ms><div class=\"ir-filter-popover-inner\"><div class=\"ir-filter-popover-header\"><h3 class=\"ir-filter-popover-title\">Columns</h3></div><div class=\"ir-col-visibility-list\" role=\"listbox\" aria-multiselectable=\"true\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

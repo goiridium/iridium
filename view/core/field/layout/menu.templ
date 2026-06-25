@@ -36,7 +36,8 @@ func NewMenu(u IViewMenu) *Menu {
 templ (m *Menu) Menu() {
 	<div
 		x-data="global_menu"
-		@iridium:menu-opened.window="closeWhenAnotherMenuOpens($event)"
+		@iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
+		@iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
 		@htmx:before-swap.window="closeMenu"
 		class="ir-menu"
 	>

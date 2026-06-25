@@ -77,7 +77,8 @@ templ (dt *Time) Component() {
                     data-icon-right?={dt.GetPostfixIcon() != nil}
                     class="ir-input"
                     autocomplete="off"
-                    @click.prevent
+                    @keydown="handleInputKeydown"
+                    @click.prevent="openPicker"
                     {dt.GetAttributes()...}
                 />
                 if dt.GetPostfixIcon() != nil {

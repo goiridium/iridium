@@ -51,9 +51,10 @@ templ (s *Select) Component() {
             data-no-morph
             x-data="global_select"
             data-select-config={ string(config) }
-            @keydown.escape.window="closeDropdown"
+            @keydown.tab.window="closeDropdown"
             @click.outside="closeDropdown"
-			@iridium:select-opened.window="closeWhenAnotherSelectOpens"
+			@iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
+			@iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
         >
                     @s.HiddenInput()
                     @s.SelectButton()
@@ -91,6 +92,7 @@ templ (s *Select) Component() {
                              class="ir-select-popover border-sidebar-border"
                              @mousedown.stop
                              @click.stop
+                             @keydown="handlePopoverKeydown"
                          >
                             if s.IsSearchable() {
                                 <header>
@@ -125,6 +127,7 @@ templ (s *Select) SelectButton() {
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
             @click.stop="toggleOpen"
+            @keydown="handleTriggerKeydown"
             x-ref="trigger"
         >
             if s.GetPrefixIcon() != nil {
@@ -188,6 +191,7 @@ templ (s *Select) SelectButton() {
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
             @click.stop="toggleOpen"
+            @keydown="handleTriggerKeydown"
             x-ref="trigger"
         >
             if s.GetPrefixIcon() != nil {
@@ -280,10 +284,9 @@ templ (s *Select) SearchBox() {
         } else {
             x-model="search"
         }
+        x-ref="searchInput"
         @click.stop=""
-        @keydown.enter.prevent="closeDropdown"
-        @keydown.down.prevent="$focus.wrap().next()"
-        @keydown.up.prevent="$focus.wrap().previous()"
+        @keydown="handleSearchKeydown"
     />
 }
 
@@ -296,8 +299,9 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
             data-option-value={ item.Value }
             x-show="visible"
             :aria-selected="selected"
-            @click.stop="select"
-            @keydown.enter.stop="select"
+            @click.stop="select($event)"
+            @keydown.enter.prevent.stop="select($event)"
+            @keydown.space.prevent.stop="select($event)"
             tabindex="0"
             class="cursor-pointer"
         >

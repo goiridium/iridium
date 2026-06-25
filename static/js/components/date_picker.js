@@ -1,9 +1,13 @@
+import { announcePopoverOpen, isDifferentPopover } from '../utils/popovers.js';
+
 export const date_picker = () => ({
     fp: null,
     isMultiple: false,
     isMultipleOrRange: false,
     isRange: false,
     inputElement: null,
+    popoverId: '',
+    _popoverCloseAllHandler: null,
     _config: {},
     _defaultDate: null,
 
@@ -19,6 +23,7 @@ export const date_picker = () => ({
         }
 
         this.setup();
+        this.setupPopoverListeners();
         this.listenForExternalClear()
     },
 
@@ -42,7 +47,7 @@ export const date_picker = () => ({
             ...config,
             defaultDate: this.transformDefaultDate(defaultDate),
             closeOnSelect: !this.isMultipleOrRange,
-            clickOpens: !inputEl.disabled,
+            clickOpens: false,
             onChange: (selectedDates) => {
                 this.updateHiddenInputs(selectedDates);
             },
@@ -67,6 +72,51 @@ export const date_picker = () => ({
                 this.updateHiddenInputs([]);
             }
         });
+    },
+
+    openPicker() {
+        if (this.inputElement?.disabled || !this.fp) return;
+        announcePopoverOpen({ id: this.popoverId, type: 'date-picker', origin: this.$el });
+        this.fp.open();
+    },
+
+    closePicker() {
+        if (!this.fp?.isOpen) return;
+        this.fp.close();
+    },
+
+    handleInputKeydown(event) {
+        if (event.key === 'Tab') {
+            this.closePicker();
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.closePicker();
+            return;
+        }
+        if (event.key === 'Enter' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            this.openPicker();
+        }
+    },
+
+    setupPopoverListeners() {
+        this.popoverId = `date-picker:${Math.random().toString(36).slice(2)}`;
+        this._popoverCloseAllHandler = (event) => {
+            if (isDifferentPopover(event, this.popoverId)) {
+                this.closePicker();
+            }
+        };
+
+        window.addEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
+    },
+
+    destroy() {
+        if (this._popoverCloseAllHandler) {
+            window.removeEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
+        }
+        this.fp?.destroy();
     },
 
 

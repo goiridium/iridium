@@ -1,3 +1,5 @@
+import { announcePopoverOpen, closeAllPopovers, isDifferentPopover } from '../utils/popovers.js';
+
 export default () => ({
     dropdownOpen: false,
     menuId: '',
@@ -7,10 +9,11 @@ export default () => ({
     },
 
     toggleMenu() {
-        this.dropdownOpen = !this.dropdownOpen;
-
         if (this.dropdownOpen) {
-            this.$dispatch('iridium:menu-opened', { id: this.menuId });
+            this.closeMenu();
+        } else {
+            announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
+            this.dropdownOpen = true;
             this.$nextTick(() => this.processMenuContent());
         }
     },
@@ -21,7 +24,7 @@ export default () => ({
 
     closeAfterAction() {
         setTimeout(() => {
-            window.dispatchEvent(new CustomEvent('iridium:menu-opened'));
+            closeAllPopovers('menu-action');
         }, 0);
     },
 
@@ -31,8 +34,9 @@ export default () => ({
         }
     },
 
-    closeWhenAnotherMenuOpens(event) {
-        if (!event.detail || event.detail.id !== this.menuId) {
+    closeWhenAnotherPopoverOpens(event) {
+        if (!this.dropdownOpen) return;
+        if (isDifferentPopover(event, this.menuId)) {
             this.closeMenu();
         }
     },

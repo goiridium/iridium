@@ -1,3 +1,5 @@
+import { announcePopoverOpen, isDifferentPopover } from '../utils/popovers.js';
+
 export const select = () => ({
     id: '',
     keys: [],
@@ -11,6 +13,8 @@ export const select = () => ({
     search: '',
     open: false,
     _remoteTimer: null,
+    typeahead: '',
+    _typeaheadTimer: null,
 
     init() {
         const raw = this.$el.dataset.selectConfig;
@@ -44,7 +48,11 @@ export const select = () => ({
         });
         this.listenForExternalClear()
     },
-    selectOption(key, value) {
+    popoverId() {
+        return `select:${this.id}`;
+    },
+
+    selectOption(key, value, options = {}) {
         if (this.optionSelected(key)) {
             this.removeOption(key)
             return
@@ -59,6 +67,9 @@ export const select = () => ({
             this.keys = [key];
             this.values = [value];
             this.closeDropdown();
+            if (options.restoreFocus) {
+                this.$nextTick(() => this.$refs.trigger?.focus());
+            }
         }
     },
     optionSelected(key) {
@@ -110,17 +121,18 @@ export const select = () => ({
     },
 
     toggleOpen() {
-        this.open = !this.open;
-        if (this.open) {
-            this.$dispatch('iridium:select-opened', { id: this.id });
-            window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
-        } else {
-            this.notifySelectClosed();
-        }
+        this.open ? this.closeDropdown() : this.openDropdown();
+    },
+    openDropdown() {
+        if (this.open) return;
+        announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
+        this.open = true;
+        window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
     },
     closeDropdown() {
         if (!this.open) return;
         this.open = false;
+        this.typeahead = '';
         this.notifySelectClosed();
     },
 
@@ -129,20 +141,172 @@ export const select = () => ({
     },
 
     destroy() {
+        window.clearTimeout(this._typeaheadTimer);
+        clearTimeout(this._remoteTimer);
         if (this.open) this.notifySelectClosed();
     },
 
-    closeWhenAnotherSelectOpens(event) {
-        if (!event.detail || event.detail.id !== this.id) {
+    closeWhenAnotherPopoverOpens(event) {
+        if (!this.open) return;
+        if (isDifferentPopover(event, this.popoverId())) {
             this.closeDropdown();
         }
     },
 
-    selectOptionFromEvent(event) {
-        const el = event.currentTarget;
+    handleTriggerKeydown(event) {
+        if (event.key === 'Tab') {
+            this.closeDropdown();
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.closeDropdown();
+            return;
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            this.openDropdown();
+            this.focusOption(event.key === 'ArrowDown' ? 1 : -1);
+            return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.openDropdown();
+            this.focusSelectedOrFirstOption();
+            return;
+        }
+        if (this.isPrintableKey(event)) {
+            event.preventDefault();
+            this.openDropdown();
+            if (this.hasSearchInput()) {
+                this.search = `${this.search}${event.key}`;
+                this.$nextTick(() => {
+                    if (this.$refs.searchInput) {
+                        this.$refs.searchInput.value = this.search;
+                        this.$refs.searchInput.focus();
+                    }
+                    if (this.searchingRemote) this.scheduleRemoteSearch();
+                });
+            } else {
+                this.matchOptionByTypeahead(event.key);
+            }
+        }
+    },
+
+    handlePopoverKeydown(event) {
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            this.closeDropdown();
+            this.focusFromTrigger(event.shiftKey ? -1 : 1);
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            this.closeDropdown();
+            this.$refs.trigger?.focus();
+            return;
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            this.focusOption(event.key === 'ArrowDown' ? 1 : -1);
+            return;
+        }
+        if ((event.key === 'Enter' || event.key === ' ') && event.target?.getAttribute?.('role') === 'option') {
+            event.preventDefault();
+            this.selectOptionFromEvent(event, { restoreFocus: true });
+        }
+    },
+
+    handleSearchKeydown(event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            this.focusSelectedOrFirstOption();
+            return;
+        }
+        this.handlePopoverKeydown(event);
+    },
+
+    isPrintableKey(event) {
+        return event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+    },
+
+    hasSearchInput() {
+        return !!this.$refs.searchInput;
+    },
+
+    focusFromTrigger(direction) {
+        const trigger = this.$refs.trigger;
+        if (!trigger) return;
+
+        const selector = [
+            'a[href]',
+            'button:not([disabled])',
+            'input:not([disabled]):not([type="hidden"])',
+            'select:not([disabled])',
+            'textarea:not([disabled])',
+            '[tabindex]:not([tabindex="-1"])',
+        ].join(',');
+        const popover = document.getElementById(`${this.id}-popover`);
+        const focusable = Array.from(document.querySelectorAll(selector))
+            .filter(el => el.offsetParent !== null && !el.closest('[aria-hidden="true"]'))
+            .filter(el => !popover?.contains(el));
+        const index = focusable.indexOf(trigger);
+        if (index === -1) return;
+
+        const next = focusable[index + direction];
+        if (next) next.focus();
+    },
+
+    visibleOptionElements() {
+        const listbox = document.getElementById(`${this.id}-listbox`);
+        if (!listbox) return [];
+        return Array.from(listbox.querySelectorAll('[role="option"]'))
+            .filter(el => el.offsetParent !== null && el.getAttribute('aria-hidden') !== 'true');
+    },
+
+    focusSelectedOrFirstOption() {
+        const options = this.visibleOptionElements();
+        if (options.length === 0) return;
+        const selected = options.find(el => this.optionSelected(el.dataset.optionKey));
+        (selected || options[0]).focus();
+    },
+
+    focusOption(direction) {
+        this.$nextTick(() => {
+            const options = this.visibleOptionElements();
+            if (options.length === 0) return;
+            const current = document.activeElement?.getAttribute?.('role') === 'option'
+                ? options.indexOf(document.activeElement)
+                : -1;
+            const fallback = direction > 0 ? 0 : options.length - 1;
+            const next = current === -1
+                ? fallback
+                : (current + direction + options.length) % options.length;
+            options[next].focus();
+        });
+    },
+
+    matchOptionByTypeahead(key) {
+        window.clearTimeout(this._typeaheadTimer);
+        this.typeahead = `${this.typeahead}${key}`.toLowerCase();
+        this._typeaheadTimer = window.setTimeout(() => { this.typeahead = ''; }, 700);
+        this.$nextTick(() => {
+            const match = this.visibleOptionElements().find(el =>
+                (el.dataset.optionValue || '').toLowerCase().startsWith(this.typeahead)
+            );
+            match?.focus();
+        });
+    },
+
+    selectOptionFromEvent(event, options = {}) {
+        const el = event.currentTarget?.getAttribute?.('role') === 'option'
+            ? event.currentTarget
+            : event.target?.closest?.('[role="option"]');
+        if (!el) return;
+
         const key = el.dataset.optionKey;
         const value = el.dataset.optionValue;
-        if (key !== undefined) this.selectOption(key, value);
+        if (key !== undefined) this.selectOption(key, value, options);
     },
 
     isOptionHidden(el) {

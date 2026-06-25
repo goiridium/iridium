@@ -18,7 +18,9 @@ export default () => ({
         return !this.optionHidden(this.key, this.value);
     },
 
-    select() {
-        this.selectOption(this.key, this.value);
+    select(event = null) {
+        this.selectOption(this.key, this.value, {
+            restoreFocus: event?.type === 'keydown',
+        });
     }
 })

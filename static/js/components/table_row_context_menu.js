@@ -1,3 +1,5 @@
+import { announcePopoverOpen, closeAllPopovers, isDifferentPopover } from '../utils/popovers.js';
+
 export default () => ({
     contextMenuId: Math.random().toString(36).slice(2),
     contextMenuOpen: false,
@@ -10,8 +12,8 @@ export default () => ({
         const padding = 8;
         this.contextMenuX = Math.max(padding, event.clientX + 2);
         this.contextMenuY = Math.max(padding, event.clientY + 2);
+        announcePopoverOpen({ id: this.contextMenuId, type: 'context-menu', origin: this.$el });
         this.contextMenuOpen = true;
-        this.$dispatch('iridium:menu-opened', { id: this.contextMenuId });
         this.watchPointerForContextMenuClose();
 
         this.$nextTick(() => {
@@ -34,7 +36,7 @@ export default () => ({
 
     closeAfterAction() {
         setTimeout(() => {
-            window.dispatchEvent(new CustomEvent('iridium:menu-opened'));
+            closeAllPopovers('menu-action');
         }, 0);
     },
 
@@ -44,8 +46,9 @@ export default () => ({
         }
     },
 
-    closeWhenAnotherMenuOpens(event) {
-        if (!event.detail || event.detail.id !== this.contextMenuId) {
+    closeWhenAnotherPopoverOpens(event) {
+        if (!this.contextMenuOpen) return;
+        if (isDifferentPopover(event, this.contextMenuId)) {
             this.closeRowContextMenu();
         }
     },
