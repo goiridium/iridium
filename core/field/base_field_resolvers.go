@@ -1,6 +1,7 @@
 package field
 
 import (
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -23,35 +24,23 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			// which is also the HTML <input name=…> attribute and the key
 			// that ParseTypeToValues emits when encoding the model.
 			dataPath := bf.GetDataPathStr()
-			currentValue, ok := ctx.Data[dataPath]
-
-			// If the direct lookup missed, check whether the data path is an
-			// indexed array field (e.g. "appointment[1]"). During the fill lifecycle
-			// the model encoder emits the base key with multiple values
-			// ("appointment" = ["a","b"]) rather than per-index keys, so we need to
-			// extract the value at the declared index from that slice.
-			if (!ok || currentValue == nil) && strings.HasSuffix(dataPath, "]") {
-				if start := strings.LastIndex(dataPath, "["); start != -1 {
-					baseName := dataPath[:start]
-					idxStr := dataPath[start+1 : len(dataPath)-1]
-					if idx, err := strconv.Atoi(idxStr); err == nil && idx >= 0 {
-						if baseVals, baseOk := ctx.Data[baseName]; baseOk && idx < len(baseVals) {
-							currentValue = []string{baseVals[idx]}
-							ok = true
-						}
-					}
-				}
-			}
-
-			if !ok || currentValue == nil {
-				currentValue = bf.DefaultValueArr.Get(ctx)
-				ok = true
-			}
-			// Derive disabled based on operation
 			disabled := ctx.Operation == enum.FormOperationView.String()
 			if !disabled {
 				disabled = bf.DisabledBool.Get(ctx)
 			}
+			readOnly := bf.ReadOnlyBool.Get(ctx)
+			dehydrated := bf.DehydratedBool.Get(ctx)
+
+			data := ctx.Data
+			if (disabled || readOnly) && ctx.TrustedData != nil {
+				data = ctx.TrustedData
+			}
+			currentValue, ok := lookupFieldValue(data, dataPath)
+			if !ok || currentValue == nil {
+				currentValue = bf.DefaultValueArr.Get(ctx)
+			}
+			submittedValue, submitted := lookupFieldValue(ctx.SubmittedData, dataPath)
+
 			attributes := bf.AttributesMap.Get(ctx)
 			if attributes == nil {
 				attributes = templ.Attributes{}
@@ -77,7 +66,10 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				ColumnSpanMap:        bf.ColumnSpanMap.Get(ctx),
 				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
 				DisabledBool:         disabled,
-				ReadOnlyBool:         bf.ReadOnlyBool.Get(ctx),
+				ReadOnlyBool:         readOnly,
+				DehydratedBool:       dehydrated,
+				SubmittedValueArr:    submittedValue,
+				SubmittedBool:        submitted,
 				AttributesMap:        attributes,
 				InlineBool:           bf.InlineBool.Get(ctx),
 				TooltipStr:           bf.TooltipStr.Get(ctx),
@@ -85,4 +77,32 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			}, nil
 		},
 	)
+}
+
+func lookupFieldValue(data url.Values, dataPath string) ([]string, bool) {
+	if data == nil {
+		return nil, false
+	}
+	currentValue, ok := data[dataPath]
+	if ok && currentValue != nil {
+		return currentValue, true
+	}
+	if !strings.HasSuffix(dataPath, "]") {
+		return nil, false
+	}
+	start := strings.LastIndex(dataPath, "[")
+	if start == -1 {
+		return nil, false
+	}
+	baseName := dataPath[:start]
+	idxStr := dataPath[start+1 : len(dataPath)-1]
+	idx, err := strconv.Atoi(idxStr)
+	if err != nil || idx < 0 {
+		return nil, false
+	}
+	baseVals, baseOk := data[baseName]
+	if !baseOk || idx >= len(baseVals) {
+		return nil, false
+	}
+	return []string{baseVals[idx]}, true
 }

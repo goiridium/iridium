@@ -89,6 +89,7 @@ func RegisterFormResolver[T core.Model]() {
 				data = url.Values{}
 			}
 			ctx.Data = data
+			ctx.TrustedData = cloneValues(data)
 
 			// Resolve form instance
 			formDefinition := v.FormDefinition.Resolve(ctx)
@@ -152,6 +153,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data.Values
+			ctx.SubmittedData = cloneValues(data.Values)
 
 			// Set the model id if the type is a struct or interface
 			t := reflect.TypeFor[T]()
@@ -240,6 +242,7 @@ func RegisterFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data.Values
+			ctx.SubmittedData = cloneValues(data.Values)
 			// Set the model id if the type is not ANY
 			t := reflect.TypeFor[T]()
 			if t.Kind() == reflect.Ptr {

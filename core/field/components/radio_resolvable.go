@@ -203,8 +203,9 @@ func (r *RadioResolvable[T, Val]) DisabledFn(value func(ctx *ctxForm.Field[T]) b
 	return r
 }
 
-// ReadOnly allows you to make your field read only. When a field is read only, users can not interact with it but it will be submitted with the form.
-// If you want to disable a field and not include it apart of the form submission, use the Disabled method instead.
+// ReadOnly locks the field to its server-side value. Posted client values are
+// ignored, normal validation is skipped, and the field will not update the model
+// unless Dehydrated is also enabled.
 func (r *RadioResolvable[T, Val]) ReadOnly() *RadioResolvable[T, Val] {
 	tools.SetFieldValue(&r.ReadOnlyBool, true)
 	return r
@@ -213,6 +214,19 @@ func (r *RadioResolvable[T, Val]) ReadOnly() *RadioResolvable[T, Val] {
 // ReadOnlyFn is a callback wrapper for ReadOnly
 func (r *RadioResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
+	return r
+}
+
+// Dehydrated allows a readonly field to write its server-side value back into
+// the model. Client posted values are still ignored.
+func (r *RadioResolvable[T, Val]) Dehydrated() *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.DehydratedBool, true)
+	return r
+}
+
+// DehydratedFn is a callback wrapper for Dehydrated.
+func (r *RadioResolvable[T, Val]) DehydratedFn(value func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
 

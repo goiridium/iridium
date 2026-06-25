@@ -33,6 +33,9 @@ type BaseFieldConcrete struct {
 	DefaultValueArr      []string
 	DisabledBool         bool
 	ReadOnlyBool         bool
+	DehydratedBool       bool
+	SubmittedValueArr    []string
+	SubmittedBool        bool
 	ImplicitRulesBool    bool
 	AttributesMap        templ.Attributes
 }
@@ -82,6 +85,10 @@ func (bf *BaseFieldConcrete) GetSingleDefaultValue() string {
 
 func (bf *BaseFieldConcrete) IsDisabled() bool {
 	return bf.DisabledBool
+}
+
+func (bf *BaseFieldConcrete) IsDehydrated() bool {
+	return bf.DehydratedBool
 }
 
 func (bf *BaseFieldConcrete) GetLabel() string {
@@ -207,12 +214,6 @@ func (bf *BaseFieldConcrete) IsHidden() bool {
 
 func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 	var outRules []rules.IRule
-	if bf.DisabledBool {
-		outRules = append(outRules, rules.Prohibited())
-	}
-	if bf.ReadOnlyBool {
-		outRules = append(outRules, rules.Is(bf.DefaultValueArr)) // TODO - this is not a true read only. It should the original server value not just the default value
-	}
 	if bf.RequiredBool {
 		outRules = append(outRules, rules.Required())
 	}
@@ -222,6 +223,19 @@ func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 // Validate will execute the field level validationf or this field. It runs all rules, and applies the required mutations if rules affect any.
 // Implicit rules can't be grabbed from the base field since they are dependent on the actual field, not this embedded struct.
 func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
+	if bf.DisabledBool {
+		if bf.SubmittedBool {
+			err := rules.Prohibited().Validate(ctx, bf.SubmittedValueArr)
+			if err != nil {
+				bf.FailedValidationBool = true
+				bf.ValidationMessageArr = []string{err.Error()}
+			}
+		}
+		return
+	}
+	if bf.ReadOnlyBool {
+		return
+	}
 	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)
 	// Only update RequiredBool from validation results when we actually ran validation.
 	// When WillValidate() is false, RunFieldValidation returns NowRequired=false which

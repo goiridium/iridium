@@ -1433,6 +1433,154 @@ func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 	})
 }
 
+func TestLockedFieldActionLifecycle(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	newEditCtx := func(model *TestForm) *ctxForm.FormSubmit[TestForm] {
+		return ctxForm.NewFormSubmitContextWithTargetId[TestForm](
+			httptest.NewRequest("POST", "/edit/42/form/action", nil),
+			httptest.NewRecorder(),
+			model,
+			enum.FormOperationEdit,
+			"42",
+			driver,
+		)
+	}
+
+	t.Run("disabled field is skipped when omitted from submit", func(t *testing.T) {
+		actionRan := false
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name"),
+				components.NewInputResolvable[TestForm, int]("Age").Disabled().Required(),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+				actionRan = true
+				return nil
+			})
+
+		ctx := newEditCtx(&TestForm{Id: 42, Name: "Original", Age: 44})
+		manager := form.NewFormLifecycleManager[TestForm](
+			f.Resolve(ctx),
+			url.Values{"Name": {"Updated"}},
+			ctx,
+			options.NewIncludeAllFieldValidation(),
+		)
+		results, err := manager.RunActionLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !results.AllValidationPassed {
+			t.Fatal("expected disabled omitted field to skip validation")
+		}
+		if !actionRan {
+			t.Fatal("expected action to run")
+		}
+	})
+
+	t.Run("disabled field rejects crafted submitted value", func(t *testing.T) {
+		actionRan := false
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name"),
+				components.NewInputResolvable[TestForm, int]("Age").Disabled(),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+				actionRan = true
+				return nil
+			})
+
+		ctx := newEditCtx(&TestForm{Id: 42, Name: "Original", Age: 44})
+		manager := form.NewFormLifecycleManager[TestForm](
+			f.Resolve(ctx),
+			url.Values{"Name": {"Updated"}, "Age": {"999"}},
+			ctx,
+			options.NewIncludeAllFieldValidation(),
+		)
+		results, err := manager.RunActionLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if results.AllValidationPassed {
+			t.Fatal("expected crafted disabled field value to fail validation")
+		}
+		if actionRan {
+			t.Fatal("expected action not to run")
+		}
+	})
+
+	t.Run("readonly Get uses the trusted server value", func(t *testing.T) {
+		var observed string
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name").
+					MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						var err error
+						observed, err = ctx.Get("Age")
+						if err != nil {
+							return state, err
+						}
+						return state, nil
+					}),
+				components.NewInputResolvable[TestForm, int]("Age").ReadOnly(),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := newEditCtx(&TestForm{Id: 42, Name: "Original", Age: 44})
+		manager := form.NewFormLifecycleManager[TestForm](
+			f.Resolve(ctx),
+			url.Values{"Name": {"Updated"}, "Age": {"999"}},
+			ctx,
+			options.NewIncludeAllFieldValidation(),
+		)
+		results, err := manager.RunActionLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !results.AllValidationPassed {
+			t.Fatal("expected readonly field to skip normal validation")
+		}
+		if observed != "44" {
+			t.Fatalf("expected Get on readonly field to return trusted value 44, got %q", observed)
+		}
+	})
+
+	t.Run("readonly dehydrated field writes trusted value, not posted value", func(t *testing.T) {
+		var captured *TestForm
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("Name"),
+				components.NewInputResolvable[TestForm, int]("Age").ReadOnly().Dehydrated(),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+				cp := *model
+				captured = &cp
+				return nil
+			})
+
+		ctx := newEditCtx(&TestForm{Id: 42, Name: "Original", Age: 44})
+		manager := form.NewFormLifecycleManager[TestForm](
+			f.Resolve(ctx),
+			url.Values{"Name": {"Updated"}, "Age": {"999"}},
+			ctx,
+			options.NewIncludeAllFieldValidation(),
+		)
+		results, err := manager.RunActionLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !results.AllValidationPassed {
+			t.Fatal("expected readonly dehydrated field to skip normal validation")
+		}
+		if captured == nil {
+			t.Fatal("Action callback never fired")
+		}
+		if captured.Age != 44 {
+			t.Fatalf("expected dehydrated readonly field to use trusted value 44, got %d", captured.Age)
+		}
+	})
+}
+
 type FormFieldResult struct {
 	Value  []string
 	Length int

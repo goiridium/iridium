@@ -15,7 +15,7 @@ type FormResolutionResult struct {
 func (frr *FormResolutionResult) GetValidFields() collections.Set[string] {
 	set := collections.SetOf[string]()
 	for key, field := range frr.FieldsMap {
-		if !field.IsDisabled() && !field.IsHidden() && !field.HasFailedValidation() && !field.IsReadOnly() {
+		if !field.IsDisabled() && !field.IsHidden() && !field.HasFailedValidation() && (!field.IsReadOnly() || field.IsDehydrated()) {
 			set.Add(key)
 		}
 	}
