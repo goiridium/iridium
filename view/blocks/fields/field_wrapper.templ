@@ -34,7 +34,7 @@ templ Label(field ViewFormField) {
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
-                        @blocks.Tooltip(field.GetTooltip())
+                        @blocks.FieldTooltip(field.GetTooltip())
                     }
                     if field.IsRequired() {
                         @RequiredIcon()
@@ -54,7 +54,7 @@ templ Label(field ViewFormField) {
                         <span class="ir-field-label-inner">
                             { field.GetLabel() }
                             if field.GetTooltip() != "" {
-                                @blocks.Tooltip(field.GetTooltip())
+                                @blocks.FieldTooltip(field.GetTooltip())
                             }
                             if field.IsRequired() {
                                 @RequiredIcon()

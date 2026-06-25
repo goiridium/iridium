@@ -13,10 +13,18 @@ func tooltipDelayMilliseconds() string {
 }
 
 templ Tooltip(text string) {
+	@tooltip(text, tooltipDelayMilliseconds())
+}
+
+templ FieldTooltip(text string) {
+	@tooltip(text, "0")
+}
+
+templ tooltip(text string, delay string) {
 	<span
 		class="ir-tooltip-wrapper"
 		x-data="global_tooltip"
-		data-tooltip-delay={ tooltipDelayMilliseconds() }
+		data-tooltip-delay={ delay }
 		x-ref="tooltipTrigger"
 	>
 		<span class="ir-tooltip-icon">
