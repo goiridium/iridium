@@ -3,6 +3,8 @@ export default () => ({
     contextMenuOpen: false,
     contextMenuX: 0,
     contextMenuY: 0,
+    closeDistance: 96,
+    pointerMoveHandler: null,
 
     openRowContextMenu(event) {
         const padding = 8;
@@ -10,6 +12,7 @@ export default () => ({
         this.contextMenuY = Math.max(padding, event.clientY + 2);
         this.contextMenuOpen = true;
         this.$dispatch('iridium:menu-opened', { id: this.contextMenuId });
+        this.watchPointerForContextMenuClose();
 
         this.$nextTick(() => {
             const menu = this.$refs.contextMenu;
@@ -26,6 +29,7 @@ export default () => ({
 
     closeRowContextMenu() {
         this.contextMenuOpen = false;
+        this.stopWatchingPointerForContextMenuClose();
     },
 
     closeAfterAction() {
@@ -44,5 +48,45 @@ export default () => ({
         if (!event.detail || event.detail.id !== this.contextMenuId) {
             this.closeRowContextMenu();
         }
+    },
+
+    watchPointerForContextMenuClose() {
+        this.stopWatchingPointerForContextMenuClose();
+        this.pointerMoveHandler = (event) => this.closeWhenPointerLeavesContext(event);
+        window.addEventListener('pointermove', this.pointerMoveHandler, { passive: true });
+    },
+
+    stopWatchingPointerForContextMenuClose() {
+        if (!this.pointerMoveHandler) return;
+        window.removeEventListener('pointermove', this.pointerMoveHandler);
+        this.pointerMoveHandler = null;
+    },
+
+    closeWhenPointerLeavesContext(event) {
+        if (!this.contextMenuOpen) return;
+
+        const menu = this.$refs.contextMenu;
+        if (menu?.contains(event.target)) return;
+
+        const targetRow = event.target.closest?.('tr[data-row-id]');
+        if (targetRow && targetRow !== this.$el) {
+            this.closeRowContextMenu();
+            return;
+        }
+
+        if (!menu || this.isPointerNearMenu(event, menu)) return;
+        this.closeRowContextMenu();
+    },
+
+    isPointerNearMenu(event, menu) {
+        const rect = menu.getBoundingClientRect();
+        return event.clientX >= rect.left - this.closeDistance
+            && event.clientX <= rect.right + this.closeDistance
+            && event.clientY >= rect.top - this.closeDistance
+            && event.clientY <= rect.bottom + this.closeDistance;
+    },
+
+    destroy() {
+        this.stopWatchingPointerForContextMenuClose();
     },
 });

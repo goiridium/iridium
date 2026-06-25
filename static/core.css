@@ -2487,6 +2487,10 @@
     @apply fixed z-99999;
   }
 
+  .ir-table tbody tr[data-context-menu-open="true"] {
+    @apply bg-muted;
+  }
+
   .ir-menu-panel {
     @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
   }
