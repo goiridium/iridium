@@ -59,7 +59,7 @@ templ (dt *Time) Component() {
         data-picker-default={ defaultDateJSON }
     >
         @FieldWrapper(dt) {
-            <div class="relative" >
+            <div class="ir-input-wrapper">
                 if dt.GetPrefixIcon() != nil {
                     <div class="ir-input-icon" data-icon-left data-clickable?={len(dt.GetPrefixIcon().AttributesMap) != 0}>
                         @dt.GetPrefixIcon().Component()
