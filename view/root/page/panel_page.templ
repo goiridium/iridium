@@ -16,6 +16,7 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 
 templ (p *PanelPage) Component() {
 	<div class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }>
+		{{ hasHeading := p.TitleStr != "" || p.DescriptionStr != "" }}
 		if len(p.PageTabsArr) > 0 {
 			<div class="ir-tabs ir-panel-page-tabs">
 				<nav role="tablist" aria-orientation="horizontal">
@@ -39,15 +40,21 @@ templ (p *PanelPage) Component() {
 				</nav>
 			</div>
 		}
-		<header class="ir-panel-page-header">
-			<div class="ir-panel-page-header-content">
-				<h1 class="ir-panel-page-title">
-					{ p.TitleStr }
-				</h1>
-				<p class="ir-panel-page-description">
-					{ p.DescriptionStr }
-				</p>
-			</div>
+		<header class="ir-panel-page-header" data-has-heading?={ hasHeading }>
+			if hasHeading {
+				<div class="ir-panel-page-header-content">
+					if p.TitleStr != "" {
+						<h1 class="ir-panel-page-title">
+							{ p.TitleStr }
+						</h1>
+					}
+					if p.DescriptionStr != "" {
+						<p class="ir-panel-page-description">
+							{ p.DescriptionStr }
+						</p>
+					}
+				</div>
+			}
 			<div class="ir-panel-page-actions">
 				for _, action := range p.HeaderActionsArr {
 					@action.Component()

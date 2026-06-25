@@ -229,11 +229,11 @@
 /* Form */
 @layer components {
   .ir-form {
-    @apply grid gap-4 pt-5;
+    @apply grid gap-4;
   }
 
   [data-form-footer] {
-    @apply mt-6 pt-4 border-t border-border/50;
+    @apply mt-6 border-t border-border/50;
   }
 
   [data-form-footer-actions] {
@@ -3322,6 +3322,10 @@
 
   .ir-panel-page-header {
     @apply flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between;
+  }
+
+  .ir-panel-page-header[data-has-heading="true"] {
+    @apply pb-5;
   }
 
   .ir-panel-page-header-content {
