@@ -307,7 +307,6 @@ export const date_picker = () => ({
         if (!container || !this.$refs.input) return;
 
         container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`).forEach(el => el.remove());
-        if (this.$refs.input.disabled) return;
 
         if (!selectedDates || selectedDates.length === 0) {
             this.addHiddenInput('');

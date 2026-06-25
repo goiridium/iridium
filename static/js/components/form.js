@@ -1,3 +1,49 @@
+function disabledFieldValues(el) {
+    if (!el.name) return null;
+
+    const tag = el.tagName.toLowerCase();
+    const type = (el.type || '').toLowerCase();
+
+    if (['button', 'submit', 'reset', 'image', 'file'].includes(type)) return null;
+    if (type === 'radio') return el.checked ? [el.value] : [];
+    if (type === 'checkbox') return [el.checked ? (el.value || 'true') : 'false'];
+    if (tag === 'select' && el.multiple) {
+        return Array.from(el.selectedOptions).map(option => option.value);
+    }
+
+    return [el.value ?? ''];
+}
+
+function collectDisabledFieldValues(form) {
+    const values = new Map();
+    const controls = form.querySelectorAll('input[name]:disabled, select[name]:disabled, textarea[name]:disabled');
+
+    controls.forEach(el => {
+        const fieldValues = disabledFieldValues(el);
+        if (fieldValues === null) return;
+        if (!values.has(el.name)) values.set(el.name, []);
+        values.get(el.name).push(...fieldValues);
+    });
+
+    return values;
+}
+
+export function registerDisabledFormSubmission() {
+    if (window.__iridiumDisabledFormSubmissionRegistered) return;
+    window.__iridiumDisabledFormSubmissionRegistered = true;
+
+    document.body.addEventListener('htmx:configRequest', event => {
+        const form = event.detail?.elt?.closest?.('form');
+        const formData = event.detail?.formData;
+        if (!form || !formData) return;
+
+        collectDisabledFieldValues(form).forEach((values, name) => {
+            formData.delete(name);
+            values.forEach(value => formData.append(name, value));
+        });
+    });
+}
+
 // The form data will keep track of the fields the user has touched.
 // We can't rely on just afterStateUpdated chains to know what validation errors to display.
 // If a user fails another field, then goes elsewhere to update another field, that validation error

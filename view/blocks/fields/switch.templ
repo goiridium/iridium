@@ -31,12 +31,10 @@ templ (s *Switch) Component() {
                 }
                 { s.GetAttributes()... }
             />
-        if !s.IsDisabled() {
-            // Hidden fallback: browsers omit unchecked checkboxes entirely.
-            // Placing this after the checkbox ensures the submission order is
-            // ["true","false"] when checked vs ["false"] when unchecked, so the
-            // decoder (which uses the first value) always sees the correct state.
-            <input type="hidden" name={s.GetName()} value="false"/>
-        }
+        // Hidden fallback: browsers omit unchecked checkboxes entirely.
+        // Placing this after the checkbox ensures the submission order is
+        // ["true","false"] when checked vs ["false"] when unchecked, so the
+        // decoder (which uses the first value) always sees the correct state.
+        <input type="hidden" name={s.GetName()} value="false"/>
     }
 }

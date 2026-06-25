@@ -31,15 +31,10 @@ func RegisterBaseFieldResolver[T core.Model]() {
 			readOnly := bf.ReadOnlyBool.Get(ctx)
 			dehydrated := bf.DehydratedBool.Get(ctx)
 
-			data := ctx.Data
-			if (disabled || readOnly) && ctx.TrustedData != nil {
-				data = ctx.TrustedData
-			}
-			currentValue, ok := lookupFieldValue(data, dataPath)
+			currentValue, ok := lookupFieldValue(ctx.Data, dataPath)
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
 			}
-			submittedValue, submitted := lookupFieldValue(ctx.SubmittedData, dataPath)
 
 			attributes := bf.AttributesMap.Get(ctx)
 			if attributes == nil {
@@ -68,8 +63,6 @@ func RegisterBaseFieldResolver[T core.Model]() {
 				DisabledBool:         disabled,
 				ReadOnlyBool:         readOnly,
 				DehydratedBool:       dehydrated,
-				SubmittedValueArr:    submittedValue,
-				SubmittedBool:        submitted,
 				AttributesMap:        attributes,
 				InlineBool:           bf.InlineBool.Get(ctx),
 				TooltipStr:           bf.TooltipStr.Get(ctx),

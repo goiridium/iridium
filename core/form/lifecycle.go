@@ -181,6 +181,10 @@ type FormLifecycleManager[T core.Model] struct {
 	// reaches that field's validation result. Drained by RunFieldValidation via
 	// the field context's PendingFailures.
 	fieldFailures map[string][]string
+	// validateLockedFields is enabled while resolving a targeted field for
+	// consumption through Get/ResolveTarget. Full-form renders keep locked
+	// fields quiet so users are not shown errors on fields they cannot edit.
+	validateLockedFields bool
 	// halted / haltErr capture a ctx.Halt(msg) call. Every lifecycle stage
 	// checks checkHalt() after running user callbacks and short-circuits.
 	halted  bool
@@ -210,16 +214,6 @@ func NewFormLifecycleManager[T core.Model](
 		fieldFailures:     map[string][]string{},
 	}
 	flm.setData(data)
-	if formSubmitContext.SubmittedData == nil && validationOptions.State != options.IgnoreAll {
-		formSubmitContext.SubmittedData = cloneValues(data)
-	}
-	if formSubmitContext.TrustedData == nil {
-		if validationOptions.State == options.IgnoreAll && formSubmitContext.SubmittedData == nil {
-			formSubmitContext.TrustedData = cloneValues(data)
-		} else {
-			formSubmitContext.TrustedData = flm.resolveTrustedData(data)
-		}
-	}
 
 	// Wire Halt onto the form context so form-level hooks can abort the
 	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
@@ -236,31 +230,6 @@ func (flm *FormLifecycleManager[T]) setData(data url.Values) {
 	if flm.FormCtx != nil {
 		flm.FormCtx.Data = data
 	}
-}
-
-func (flm *FormLifecycleManager[T]) resolveTrustedData(fallback url.Values) url.Values {
-	if flm.FormHooks != nil && flm.FormHooks.Fill != nil {
-		trustedCtx := *flm.FormCtx
-		trustedCtx.Data = nil
-		trustedCtx.SubmittedData = nil
-		trustedCtx.TrustedData = nil
-		trusted, err := flm.FormHooks.Fill(&trustedCtx)
-		if err == nil && trusted != nil {
-			return cloneValues(trusted)
-		}
-	}
-	return cloneValues(fallback)
-}
-
-func cloneValues(values url.Values) url.Values {
-	if values == nil {
-		return nil
-	}
-	out := make(url.Values, len(values))
-	for key, vals := range values {
-		out[key] = append([]string(nil), vals...)
-	}
-	return out
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -391,16 +360,6 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	// If any field didn't pass validation, early exit.
 	if !results.AllValidationPassed {
 		return results, nil
-	}
-
-	for key, resolvedField := range results.FieldsMap {
-		if resolvedField.IsReadOnly() && resolvedField.IsDehydrated() {
-			if value := resolvedField.GetValue(); len(value) > 0 {
-				flm.Data[key] = value
-			} else {
-				delete(flm.Data, key)
-			}
-		}
 	}
 
 	// Clear the data of any field values that are not allowed based on resolution
@@ -696,6 +655,15 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 		return flm.ResolveTargetNoValidation(name)
 	}
 
+	validationOptions := flm.ValidationOptions
+	validateLockedFields := flm.validateLockedFields
+	flm.ValidationOptions = options.NewCustomFieldValidation(targetedFieldNode.FullPath)
+	flm.validateLockedFields = true
+	defer func() {
+		flm.ValidationOptions = validationOptions
+		flm.validateLockedFields = validateLockedFields
+	}()
+
 	flm.activeValidations.Add(targetedFieldNode.FullPath)
 	defer flm.activeValidations.Remove(targetedFieldNode.FullPath)
 
@@ -838,8 +806,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArrFn:         getArrFn,
-		WillValidateBool: requiresValidation,
+		GetArrFn:                 getArrFn,
+		WillValidateBool:         requiresValidation,
+		ValidateLockedFieldsBool: flm.validateLockedFields,
 		// Fail records a validation message against THIS node's path on the
 		// manager, so it survives the per-callback context rebuilds and is
 		// merged into the field's validation result by RunFieldValidation.
