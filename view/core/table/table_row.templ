@@ -174,8 +174,8 @@ templ (row *TableRow[T]) TableRowContent() {
             <div
                 x-show="contextMenuOpen"
                 @click.away="closeRowContextMenu"
-                @keydown.escape.window="closeRowContextMenu"
-                @iridium:menu-opened.window="closeWhenAnotherMenuOpens($event)"
+                @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
+                @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
                 @htmx:before-swap.window="closeRowContextMenu"
                 x-ref="contextMenu"
                 class="ir-table-context-menu"

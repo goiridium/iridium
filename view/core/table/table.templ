@@ -471,7 +471,7 @@ templ (c *Table[T]) FilterPopover() {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
-				@click="popoverOpen = !popoverOpen"
+				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
 			>
 				@icons.Funnel.Component()
@@ -489,7 +489,7 @@ templ (c *Table[T]) FilterPopover() {
 				@click.away="handleClickAway"
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
-				@keydown.escape.window="popoverOpen = false"
+				@iridium:popover-close-all.window="closeFromGlobalEvent($event)"
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
 				class="ir-filter-popover-content"
 				x-cloak
@@ -525,7 +525,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
-				@click="popoverOpen = !popoverOpen"
+				@click="togglePopover('column-visibility')"
 				class="ir-filter-popover-trigger"
 				aria-label="Toggle columns"
 			>
@@ -538,7 +538,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				@modalfilter.window="isModalFilterOpen = true"
 				@modalfilter-close.window="isModalFilterOpen = false"
 				@click.away="handleClickAway"
-				@keydown.escape.window="popoverOpen = false"
+				@iridium:popover-close-all.window="closeFromGlobalEvent($event)"
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
 				class="ir-filter-popover-content ir-col-visibility-popover-content"
 				x-cloak

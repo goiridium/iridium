@@ -10,6 +10,7 @@ import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
+import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
 import form, { registerDisabledFormSubmission } from "./components/form"
@@ -82,6 +83,7 @@ export function init(Alpine, htmx) {
     registerNativeValidationReveal();
     registerFieldBroadcasts();
     registerDisabledFormSubmission();
+    registerGlobalPopoverCloseEvents();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);

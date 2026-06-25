@@ -1,3 +1,5 @@
+import { closeAllPopovers } from '../utils/popovers.js';
+
 // Global modal Alpine component.
 // Listens for `open-modal` / `close-modal` on the window, manages the
 // shared #modal-content target that HTMX swaps form HTML into.
@@ -20,6 +22,11 @@ export default () => ({
         document.body.addEventListener('iridium:modal-close', () => {
             if (!this.open) return;
             this.close();
+        });
+
+        document.body.addEventListener('htmx:afterSwap', (event) => {
+            if (!this.open || event.target?.id !== 'modal-content') return;
+            this.focusFirstFormControl();
         });
 
     //     document.addEventListener('click', (e) => {
@@ -62,6 +69,7 @@ export default () => ({
     },
 
     handleClose() {
+        closeAllPopovers('modal-close');
         this.open = false;
         // Reset size so the next open doesn't inherit the previous one.
         this.sizeClass = '';
@@ -71,10 +79,28 @@ export default () => ({
         this.handleClose();
     },
 
+    focusFirstFormControl() {
+        const content = document.getElementById('modal-content');
+        if (!content) return;
+
+        const selector = [
+            'input:not([type="hidden"]):not([disabled])',
+            'select:not([disabled])',
+            'textarea:not([disabled])',
+            '.ir-select-trigger:not([disabled])',
+            '[tabindex]:not([tabindex="-1"])',
+        ].join(',');
+
+        window.requestAnimationFrame(() => {
+            const firstControl = Array.from(content.querySelectorAll(selector))
+                .find(el => el.offsetParent !== null && !el.closest('[aria-hidden="true"]'));
+            firstControl?.focus();
+        });
+    },
+
     handleClickOutside(event) {
-        // Flatpickr appends its calendar to the document body, outside the modal.
-        // Selecting a date is still part of the modal interaction.
-        if (event.target.closest?.('.flatpickr-calendar')) return;
+        // Some field popovers are teleported to the document body.
+        if (event.target.closest?.('.flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu')) return;
         this.close();
     },
 });
