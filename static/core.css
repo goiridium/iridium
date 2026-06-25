@@ -296,7 +296,14 @@
 @layer components {
   /* Field wrappers */
   .ir-field-wrapper {
-    @apply flex flex-col gap-2;
+    @apply flex flex-col gap-1.5;
+
+    &[data-disabled] {
+      .ir-field-label,
+      .ir-field-description {
+        @apply opacity-50;
+      }
+    }
   }
 
   .ir-field-wrapper-inline {
@@ -1121,28 +1128,23 @@
   }
 
   .ir-input-icon {
-    @apply absolute inset-y-0 flex items-center justify-center w-9;
+    @apply absolute inset-y-0 flex shrink-0 items-center justify-center w-9 bg-muted/50 text-muted-foreground transition-colors;
 
     &[data-icon-left] {
-      @apply left-0;
-      & > * {
-        @apply border-r border-border bg-muted/50 rounded-l-md h-full w-full flex items-center justify-center px-2.5;
-      }
+      @apply left-0 border-r border-input rounded-l-md;
     }
 
     &[data-icon-right] {
-      @apply right-0;
-      & > * {
-        @apply border-l border-border bg-muted/50 rounded-r-md h-full w-full flex items-center justify-center px-2.5;
-      }
+      @apply right-0 border-l border-input rounded-r-md;
+    }
+
+    svg {
+      @apply size-4;
     }
 
     &[data-clickable] {
       @apply cursor-pointer hover:text-primary transition-colors;
-      &[data-icon-left] > *:hover,
-      &[data-icon-right] > *:hover {
-        @apply bg-muted text-primary text-muted-foreground;
-      }
+      @apply hover:bg-muted;
     }
 
     &:not([data-clickable]) {
@@ -1152,9 +1154,13 @@
 
   .ir-input-password-visibility {
     @apply absolute inset-y-0 right-0 flex items-center justify-center w-9
-        text-muted-foreground hover:text-foreground focus:outline-none
-        border-l border-border bg-muted/50 rounded-r-md
+        text-muted-foreground hover:text-primary focus:outline-none
+        border-l border-input bg-muted/50 rounded-r-md
         transition-colors cursor-pointer;
+
+    svg {
+      @apply size-4;
+    }
   }
 }
 /* Label + Legend */

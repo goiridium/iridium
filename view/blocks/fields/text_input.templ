@@ -27,7 +27,7 @@ templ inputField(i *Input) {
         typeJSON, _ := json.Marshal(i.GetType())
     }}
 
-	<div class="relative" x-data="{ show: false }">
+	<div class="ir-input-wrapper" x-data="{ show: false }">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
             <div class="ir-input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().AttributesMap) != 0}>

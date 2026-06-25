@@ -93,7 +93,7 @@ func inputField(i *Input) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		value, _ := json.Marshal(i.GetSingleValue())
 		typeJSON, _ := json.Marshal(i.GetType())
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"relative\" x-data=\"{ show: false }\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"ir-input-wrapper\" x-data=\"{ show: false }\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
