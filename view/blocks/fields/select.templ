@@ -234,25 +234,27 @@ templ (s *Select) HiddenInput() {
     {{
         id := s.GetId()
     }}
-    <input
-        hidden
-        id={id}
-        name={ s.GetName() }
-        :value="keys[0] || ''"
-        x-ref="hiddenInput"
-        {s.GetAttributes()...}
-    />
-    if s.IsMultiple() {
-        <template x-for="(key,index) in keys">
-            <template x-if="index > 0">
-                <input
-                    hidden
-                    :id={"'" + id + "' + index"}
-                    name={ s.GetName() }
-                    :value="key"
-                />
+    if !s.IsDisabled() {
+        <input
+            hidden
+            id={id}
+            name={ s.GetName() }
+            :value="keys[0] || ''"
+            x-ref="hiddenInput"
+            {s.GetAttributes()...}
+        />
+        if s.IsMultiple() {
+            <template x-for="(key,index) in keys">
+                <template x-if="index > 0">
+                    <input
+                        hidden
+                        :id={"'" + id + "' + index"}
+                        name={ s.GetName() }
+                        :value="key"
+                    />
+                </template>
             </template>
-        </template>
+        }
     }
 }
 
