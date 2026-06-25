@@ -18,11 +18,12 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 	// Run registered rules (if any)
 	r := append(baseFieldRules, implicit...)
 	out := &ValidationResult{Failed: false, ValidationMsgs: []string{}}
+	seenMessages := map[string]struct{}{}
 	for _, rule := range r {
 		err := rule.Validate(ctx, value)
 		if err != nil {
 			out.Failed = true
-			out.ValidationMsgs = append(out.ValidationMsgs, err.Error())
+			appendValidationMessage(out, seenMessages, err.Error())
 		}
 		if out.NowRequired == false {
 			out.NowRequired = rule.Required(ctx)
@@ -37,8 +38,18 @@ func RunFieldValidation(ctx ctxRules.ICtxRule, value []string, baseFieldRules []
 	if failer, ok := ctx.(interface{ PendingFailures() []string }); ok {
 		if msgs := failer.PendingFailures(); len(msgs) > 0 {
 			out.Failed = true
-			out.ValidationMsgs = append(out.ValidationMsgs, msgs...)
+			for _, msg := range msgs {
+				appendValidationMessage(out, seenMessages, msg)
+			}
 		}
 	}
 	return out
+}
+
+func appendValidationMessage(out *ValidationResult, seen map[string]struct{}, msg string) {
+	if _, ok := seen[msg]; ok {
+		return
+	}
+	seen[msg] = struct{}{}
+	out.ValidationMsgs = append(out.ValidationMsgs, msg)
 }
