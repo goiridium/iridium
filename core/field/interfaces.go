@@ -68,6 +68,7 @@ type IField interface {
 	SetDisabled(disabled bool) *BaseFieldConcrete
 	IsDisabled() bool
 	IsReadOnly() bool
+	IsDehydrated() bool
 	GetLabel() string
 	GetName() string
 	GetId() string

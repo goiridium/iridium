@@ -20,6 +20,14 @@ type FormSubmit[M core.Model] struct {
 	TargetId  string
 	Driver    driver.IDriver[M]
 	Data      url.Values
+	// SubmittedData is the raw form payload for the current request. Data can be
+	// replaced or normalised during the lifecycle, so security checks that need
+	// to know what the browser actually sent should use this instead.
+	SubmittedData url.Values
+	// TrustedData is the server-side value source used for locked fields. It is
+	// usually the form fill data/model snapshot, and lets readonly callbacks
+	// avoid consuming forged client values.
+	TrustedData url.Values
 
 	// ReplaceDataFn is injected by the form lifecycle manager so callbacks can
 	// replace the canonical request data, not just mutate the current map.

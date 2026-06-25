@@ -210,6 +210,16 @@ func NewFormLifecycleManager[T core.Model](
 		fieldFailures:     map[string][]string{},
 	}
 	flm.setData(data)
+	if formSubmitContext.SubmittedData == nil && validationOptions.State != options.IgnoreAll {
+		formSubmitContext.SubmittedData = cloneValues(data)
+	}
+	if formSubmitContext.TrustedData == nil {
+		if validationOptions.State == options.IgnoreAll && formSubmitContext.SubmittedData == nil {
+			formSubmitContext.TrustedData = cloneValues(data)
+		} else {
+			formSubmitContext.TrustedData = flm.resolveTrustedData(data)
+		}
+	}
 
 	// Wire Halt onto the form context so form-level hooks can abort the
 	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
@@ -226,6 +236,31 @@ func (flm *FormLifecycleManager[T]) setData(data url.Values) {
 	if flm.FormCtx != nil {
 		flm.FormCtx.Data = data
 	}
+}
+
+func (flm *FormLifecycleManager[T]) resolveTrustedData(fallback url.Values) url.Values {
+	if flm.FormHooks != nil && flm.FormHooks.Fill != nil {
+		trustedCtx := *flm.FormCtx
+		trustedCtx.Data = nil
+		trustedCtx.SubmittedData = nil
+		trustedCtx.TrustedData = nil
+		trusted, err := flm.FormHooks.Fill(&trustedCtx)
+		if err == nil && trusted != nil {
+			return cloneValues(trusted)
+		}
+	}
+	return cloneValues(fallback)
+}
+
+func cloneValues(values url.Values) url.Values {
+	if values == nil {
+		return nil
+	}
+	out := make(url.Values, len(values))
+	for key, vals := range values {
+		out[key] = append([]string(nil), vals...)
+	}
+	return out
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -356,6 +391,16 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	// If any field didn't pass validation, early exit.
 	if !results.AllValidationPassed {
 		return results, nil
+	}
+
+	for key, resolvedField := range results.FieldsMap {
+		if resolvedField.IsReadOnly() && resolvedField.IsDehydrated() {
+			if value := resolvedField.GetValue(); len(value) > 0 {
+				flm.Data[key] = value
+			} else {
+				delete(flm.Data, key)
+			}
+		}
 	}
 
 	// Clear the data of any field values that are not allowed based on resolution

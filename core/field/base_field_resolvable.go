@@ -38,6 +38,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	DefaultValueArr             tools.Resolvable[*ctxForm.Field[T], []string]
 	DisabledBool                tools.Resolvable[*ctxForm.Field[T], bool]
 	ReadOnlyBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	DehydratedBool              tools.Resolvable[*ctxForm.Field[T], bool]
 	BroadcastBool               tools.Resolvable[*ctxForm.Field[T], bool]
 	AttributesMap               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]
 	FormatStateUsingFn          func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
@@ -56,6 +57,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		LabelStr:                    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: nil, IsStatic: true},
 		DefaultValueArr:             tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		DehydratedBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		BroadcastBool:               tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		UserDefinedRules:            NewUserDefinedRules[T](),
 		AttributesMap:               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]{StaticValue: templ.Attributes{}, IsStatic: true},
@@ -101,6 +103,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		DefaultValueArr:             bf.DefaultValueArr,
 		DisabledBool:                bf.DisabledBool,
 		ReadOnlyBool:                bf.ReadOnlyBool,
+		DehydratedBool:              bf.DehydratedBool,
 		BroadcastBool:               bf.BroadcastBool,
 		UserDefinedRules:            bf.UserDefinedRules,
 		RelationshipObj:             bf.RelationshipObj,
