@@ -18,6 +18,7 @@ type BadgeColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct 
 }
 
 func NewBadgeColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterBadgeColumnResolvers[T, SearchQuery, SortQuery]()
 	return &BadgeColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}

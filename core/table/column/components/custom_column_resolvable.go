@@ -16,6 +16,7 @@ type CustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct
 }
 
 func NewCustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterCustomColumnResolvers[T, SearchQuery, SortQuery]()
 	return &CustomColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}

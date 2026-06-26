@@ -16,6 +16,7 @@ type ImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct 
 }
 
 func NewImageColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *ImageColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterImageColumnResolvers[T, SearchQuery, SortQuery]()
 	return &ImageColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}

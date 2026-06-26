@@ -9,6 +9,12 @@ import (
 )
 
 func RegisterFieldSetResolvers[T core.Model]() {
+	registerLayoutResolverOnce[*FieldSetResolvable[T]](func() {
+		registerFieldSetResolvers[T]()
+	})
+}
+
+func registerFieldSetResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FieldSetResolvable[T], *FieldSetConcrete, *ctxForm.Field[T]](
 		resolvers.FieldSetResolver, func(ctx *ctxForm.Field[T], v *FieldSetResolvable[T]) (*FieldSetConcrete, error) {
 			return &FieldSetConcrete{

@@ -49,6 +49,7 @@ type BaseFieldResolvable[T core.Model] struct {
 }
 
 func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
+	RegisterBaseFieldResolver[T]()
 	return &BaseFieldResolvable[T]{
 		IDStr:                       fieldUtil.SanitizeNameToId(name),
 		Name:                        name,

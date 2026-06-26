@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*IconColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerIconColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *ctxDriver.Column](
 		resolvers.IconColumnResolver,

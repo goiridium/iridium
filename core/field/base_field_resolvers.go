@@ -15,6 +15,12 @@ import (
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
 func RegisterBaseFieldResolver[T core.Model]() {
+	registerFieldResolverOnce[*BaseFieldResolvable[T]](func() {
+		registerBaseFieldResolver[T]()
+	})
+}
+
+func registerBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
 	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFieldResolver,

@@ -16,6 +16,7 @@ type TextColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 }
 
 func NewTextColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterTextColumnResolvers[T, SearchQuery, SortQuery]()
 	return &TextColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}

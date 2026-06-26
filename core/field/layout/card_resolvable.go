@@ -25,6 +25,7 @@ type CardResolvable[T core.Model] struct {
 }
 
 func NewCardResolvable[T core.Model](name string) *CardResolvable[T] {
+	RegisterCardResolvers[T]()
 	return &CardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 		CollapseDurationMsInt:         tools.Resolvable[*ctxForm.Field[T], int]{IsStatic: true, StaticValue: 500},

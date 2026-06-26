@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*ImageColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerImageColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *ctxDriver.Column](

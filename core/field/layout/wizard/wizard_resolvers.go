@@ -8,11 +8,15 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-// RegisterWizardResolvers wires up the resolvable→concrete pipeline for
-// both the wizard container and individual steps.  Called once per
-// model type via the framework's batch registration (see
-// bootstrap/batch/register_once.go).
+// RegisterWizardResolvers wires up the resolvable-to-concrete pipeline for
+// both the wizard container and individual steps.
 func RegisterWizardResolvers[T core.Model]() {
+	registerWizardResolverOnce[*WizardResolvable[T]](func() {
+		registerWizardResolvers[T]()
+	})
+}
+
+func registerWizardResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
 		resolvers.WizardResolver,
 		func(ctx *ctxForm.Field[T], v *WizardResolvable[T]) (*WizardConcrete, error) {
@@ -27,7 +31,16 @@ func RegisterWizardResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+	RegisterWizardStepResolvers[T]()
+}
 
+func RegisterWizardStepResolvers[T core.Model]() {
+	registerWizardResolverOnce[*WizardStepResolvable[T]](func() {
+		registerWizardStepResolvers[T]()
+	})
+}
+
+func registerWizardStepResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
 		resolvers.WizardStepResolver,
 		func(ctx *ctxForm.Field[T], v *WizardStepResolvable[T]) (*WizardStepConcrete, error) {

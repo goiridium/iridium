@@ -37,6 +37,7 @@ func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.Re
 }
 
 func NewResolvableTableWidget[M core.Model](slug string, definition *table.TableDefinition[M]) *TableWidgetResolvable[M] {
+	RegisterTableWidgetResolvers[M]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}

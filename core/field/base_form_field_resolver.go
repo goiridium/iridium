@@ -8,7 +8,12 @@ import (
 )
 
 func RegisterBaseFormField[T core.Model]() {
+	registerFieldResolverOnce[*BaseFormFieldResolvable[T]](func() {
+		registerBaseFormField[T]()
+	})
+}
 
+func registerBaseFormField[T core.Model]() {
 	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFormFieldResolver,
 		func(ctx *ctxForm.Field[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {

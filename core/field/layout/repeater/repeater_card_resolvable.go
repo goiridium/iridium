@@ -42,6 +42,7 @@ func (rcr *RepeaterCardResolvable[T]) SetCardPosition(repeaterName string, index
 }
 
 func NewRepeaterCardResolvable[T any](name string) *RepeaterCardResolvable[T] {
+	RegisterRepeaterCardResolvers[T]()
 	return &RepeaterCardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

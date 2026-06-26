@@ -7,9 +7,17 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxWidget"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 func RegisterFormWidgetResolvers[T core.Model]() {
+	widget.RegisterWidgetResolversWithContext[*iridiumContext.Widget]()
+	registerFormWidgetResolverOnce[*FormWidgetResolvable[T]](func() {
+		registerFormWidgetResolver[T]()
+	})
+}
+
+func registerFormWidgetResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormWidgetResolvable[T], *iridiumContext.Widget](
 		resolvers.FormWidgetResolver,
 		func(w http.ResponseWriter, r *http.Request, _ *FormWidgetResolvable[T]) (*iridiumContext.Widget, error) {

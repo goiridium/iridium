@@ -17,6 +17,7 @@ type WidgetResolvable[Context context.CustomContext] struct {
 }
 
 func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
+	RegisterWidgetResolversWithContext[Context]()
 	return &WidgetResolvable[Context]{
 		Slug: slug,
 	}

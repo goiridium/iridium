@@ -24,6 +24,7 @@ type ChartWidgetResolvable[Context context.CustomContext] struct {
 }
 
 func NewResolvableChartWidget[Context context.CustomContext](slug string) *ChartWidgetResolvable[Context] {
+	RegisterChartResolversWithContext[Context]()
 	return &ChartWidgetResolvable[Context]{
 		WidgetResolvable: *widget.NewResolvableWidget[Context](slug),
 		Data:             tools.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},

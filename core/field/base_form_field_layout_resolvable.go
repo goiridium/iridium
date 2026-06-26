@@ -24,6 +24,7 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 }
 
 func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
+	RegisterBaseFormFieldLayoutResolvers[T]()
 	bffr := &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](name),
 		SchemaArr:                    tools.Resolvable[*ctxForm.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},

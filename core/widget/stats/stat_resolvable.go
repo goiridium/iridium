@@ -17,6 +17,7 @@ type StatResolvable struct {
 }
 
 func NewStatResolvable(name string) *StatResolvable {
+	RegisterStatResolvers()
 	return &StatResolvable{
 		Name: name,
 	}

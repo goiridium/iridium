@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterColumnCellResolvers[T core.Model]() {
+	registerColumnResolverOnce[*ColumnCellResolvable[T]](func() {
+		registerColumnCellResolvers[T]()
+	})
+}
+
+func registerColumnCellResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
 		resolvers.TableCellResolver,
 		func(ctx *ctxDriver.TableCell[T], v *ColumnCellResolvable[T]) (*ColumnCellConcrete[T], error) {

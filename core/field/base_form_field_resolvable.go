@@ -24,6 +24,7 @@ type BaseFormFieldResolvable[T core.Model] struct {
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
+	RegisterBaseFormField[T]()
 	return &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
 		SlugResolver:        routes.DefaultSlugResolver(name),

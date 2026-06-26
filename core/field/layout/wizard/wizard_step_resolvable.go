@@ -28,6 +28,7 @@ type WizardStepResolvable[T core.Model] struct {
 }
 
 func NewWizardStepResolvable[T core.Model](name string) *WizardStepResolvable[T] {
+	RegisterWizardStepResolvers[T]()
 	return &WizardStepResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

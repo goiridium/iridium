@@ -17,6 +17,7 @@ type IconColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 }
 
 func NewIconColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterIconColumnResolvers[T, SearchQuery, SortQuery]()
 	return &IconColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 	}
