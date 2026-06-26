@@ -12,10 +12,15 @@ import (
 
 func RegisterRangeResolvers[T core.Model]() {
 	registerRangeResolvers[T, float64]()
-	registerRangeResolvers[T, int]()
 }
 
 func registerRangeResolvers[T core.Model, Val types.Value]() {
+	registerComponentResolverOnce[*RangeResolvable[T, Val]](func() {
+		registerRangeResolver[T, Val]()
+	})
+}
+
+func registerRangeResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver[*RangeResolvable[T, Val], *RangeConcrete, *ctxForm.Field[T]](
 		resolvers.RangeResolver,
 		func(ctx *ctxForm.Field[T], i *RangeResolvable[T, Val]) (*RangeConcrete, error) {

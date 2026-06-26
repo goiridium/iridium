@@ -15,6 +15,12 @@ func RegisterTextArea[T core.Model]() {
 }
 
 func registerTextArea[T core.Model, Val types.Value]() {
+	registerComponentResolverOnce[*TextAreaResolvable[T, Val]](func() {
+		registerTextAreaResolver[T, Val]()
+	})
+}
+
+func registerTextAreaResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
 		resolvers.TextAreaResolver,
 		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T, Val]) (*TextAreaConcrete, error) {

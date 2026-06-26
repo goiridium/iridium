@@ -20,6 +20,7 @@ type ColorResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewColorResolvable[T core.Model, Val types.Value](name string) *ColorResolvable[T, string] {
+	registerColorResolvers[T, string]()
 	return &ColorResolvable[T, string]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		ColorBlockResolvable:    bfield.NewColorBlockResolvable[*ctxForm.Field[T]](),

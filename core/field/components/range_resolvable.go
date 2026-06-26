@@ -20,6 +20,7 @@ type RangeResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
+	registerRangeResolvers[T, float64]()
 	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		RangeBlockResolvable:    bfield.NewRangeBlockResolvable[*ctxForm.Field[T]](),

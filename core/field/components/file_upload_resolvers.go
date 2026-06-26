@@ -10,7 +10,17 @@ import (
 )
 
 func RegisterFileUploadResolvers[T core.Model]() {
-	nested.RegisterFileUploadConfigResolvers[T]()
+	registerFileUploadResolvers[T]()
+}
+
+func registerFileUploadResolvers[T core.Model]() {
+	registerComponentResolverOnce[*FileUploadResolvable[T, string]](func() {
+		nested.RegisterFileUploadConfigResolvers[T]()
+		registerFileUploadResolver[T]()
+	})
+}
+
+func registerFileUploadResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FileUploadResolvable[T, string], *FileUploadConcrete, *ctxForm.Field[T]](
 		resolvers.FileUploadResolver,
 		func(ctx *ctxForm.Field[T], v *FileUploadResolvable[T, string]) (*FileUploadConcrete, error) {

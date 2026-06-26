@@ -20,6 +20,7 @@ type TextAreaResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
+	registerTextArea[T, Val]()
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		TextAreaBlockResolvable: bfield.NewTextAreaBlockResolvable[*ctxForm.Field[T]](),

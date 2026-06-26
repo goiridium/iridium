@@ -19,11 +19,16 @@ import (
 )
 
 func RegisterSelectResolvers[T core.Model]() {
-	registerSelectResolvers[T, []string]()
 	registerSelectResolvers[T, string]()
 }
 
 func registerSelectResolvers[T core.Model, Val types.Value]() {
+	registerComponentResolverOnce[*SelectResolvable[T, Val]](func() {
+		registerSelectResolver[T, Val]()
+	})
+}
+
+func registerSelectResolver[T core.Model, Val types.Value]() {
 	// iridium select
 	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectConcrete, *ctxForm.Field[T]](
 		resolvers.SelectResolver,

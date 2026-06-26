@@ -26,6 +26,7 @@ type TimeResolvable[T core.Model, val types.Value] struct {
 }
 
 func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
+	reg[T, Val]()
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		TimeBlockResolvable:     bfield.NewTimeBlockResolvable[*ctxForm.Field[T]](),
@@ -53,6 +54,7 @@ func (i *TimeResolvable[T, Val]) Multiple() *TimeResolvable[T, []time.Time] {
 	} else {
 		panic("Cannot set mode more than once")
 	}
+	reg[T, []time.Time]()
 	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
@@ -64,6 +66,7 @@ func (i *TimeResolvable[T, Val]) Range() *TimeResolvable[T, []time.Time] {
 	} else {
 		panic("Cannot set mode more than once")
 	}
+	reg[T, []time.Time]()
 	return cloneTimeResolvable[T, Val, []time.Time](i)
 }
 
