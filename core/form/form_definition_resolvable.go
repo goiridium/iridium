@@ -32,6 +32,9 @@ type FormDefinitionResolvable[T core.Model] struct {
 	ModelDriver                 tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	RequiresConfirmationBool    tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	ConfirmationTitleStr        tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	ConfirmationMessageStr      tools.Resolvable[*ctxForm.FormSubmit[T], string]
 }
 
 func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
@@ -305,6 +308,31 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 	return fd
 }
 
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmation() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RequiresConfirmationBool, true)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RequiresConfirmationBool, fn)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) ConfirmationMessage(msg string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ConfirmationMessageStr, msg)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) ConfirmationMessageFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ConfirmationMessageStr, fn)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) ConfirmationTitle(title string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ConfirmationTitleStr, title)
+	return fd
+}
+func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ConfirmationTitleStr, fn)
+	return fd
+}
+
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
@@ -319,6 +347,9 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		FormHooksArr:                fd.FormHooksArr,
 		GridColumnsMap:              fd.GridColumnsMap,
 		ModelDriver:                 fd.ModelDriver,
+		RequiresConfirmationBool:    fd.RequiresConfirmationBool,
+		ConfirmationMessageStr:      fd.ConfirmationMessageStr,
+		ConfirmationTitleStr:        fd.ConfirmationTitleStr,
 	}
 }
 
