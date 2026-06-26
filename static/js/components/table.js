@@ -84,6 +84,7 @@ export default () => ({
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableMaxInitialRows: 10,
+    _eventCleanups: [],
 
     init() {
         const raw = this.$el.dataset.tableConfig;
@@ -169,8 +170,8 @@ export default () => ({
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
-            window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
-            window.addEventListener(`refresh-table`, () => this.updateAndRefresh());
+            this.listen(window, `sync-${this.feId}`, () => this.updateAndRefresh());
+            this.listen(window, `refresh-table`, () => this.updateAndRefresh());
         });
 
         this.$el.addEventListener('iridium:field-broadcast', (e) => {
@@ -179,20 +180,20 @@ export default () => ({
             if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
         });
-        window.addEventListener('iridium:field-broadcast', (e) => {
+        this.listen(window, 'iridium:field-broadcast', (e) => {
             const { name, value } = e.detail;
             if (!e.detail.global) return;
             if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
         });
 
-        window.addEventListener(`table-columns:change:${this.feId}`, (e) => {
+        this.listen(window, `table-columns:change:${this.feId}`, (e) => {
             const { visibleKeys } = e.detail;
             this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
         // Create event listener for table pagination change
-        window.addEventListener('table-pagination:change', (e) => {
+        this.listen(window, 'table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
             if (page !== undefined) this.page = page;
             if (perPage !== undefined) this.perPage = perPage;
@@ -438,14 +439,9 @@ export default () => ({
 
     triggerTableUpdate() {
         this.$nextTick(() => {
-            // For infinite scroll tables use innerHTML so any rows that were appended
-            // by previous infinite scroll triggers are cleanly removed when
-            // sort/filter/search changes.  Morph can leave orphaned page-N rows in the
-            // tbody which then appear out-of-order after the new sort is applied.
-            const swap = this.isInfinite ? 'outerHTML' : 'morph';
             htmx.ajax('get', this.basePath + 'table/data', {
                 target: '#table-content-' + this.feId,
-                swap,
+                swap: 'outerHTML',
                 values: this.getServerParams()
             });
         });
@@ -499,6 +495,19 @@ export default () => ({
     togglePolling(v) {
         if (this.pollingDisabled()) return;
         v ? this.startPolling() : this.stopPolling();
+    },
+
+    listen(target, event, handler, options) {
+        target.addEventListener(event, handler, options);
+        this._eventCleanups.push(() => target.removeEventListener(event, handler, options));
+    },
+
+    destroy() {
+        this.stopPolling();
+        this._infiniteObservers.forEach(obs => obs.disconnect());
+        this._infiniteObservers = [];
+        this._eventCleanups.forEach(cleanup => cleanup());
+        this._eventCleanups = [];
     },
 
     setSearch(v) { this.search = v; this.page = 1; },
