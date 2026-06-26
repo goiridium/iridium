@@ -12,17 +12,20 @@ import (
 
 type FormConcrete struct {
 	*id.FEIdable
-	FieldsArr         []field.IField
-	FooterActions     []actions.IActionConcrete
-	GridColumnsMap    map[string]int
-	ActionRouteStr    string
-	LiveRouteStr      string
-	DataRouteStr      string
-	SubmitVisibleBool bool
-	DisabledBool      bool
-	TouchedFields     []string
-	HideFooterBool    bool
-	SubmitLabelStr    string
+	FieldsArr                []field.IField
+	FooterActions            []actions.IActionConcrete
+	GridColumnsMap           map[string]int
+	ActionRouteStr           string
+	LiveRouteStr             string
+	DataRouteStr             string
+	SubmitVisibleBool        bool
+	DisabledBool             bool
+	TouchedFields            []string
+	HideFooterBool           bool
+	SubmitLabelStr           string
+	RequiresConfirmationBool bool
+	ConfirmationTitleStr     string
+	ConfirmationMessageStr   string
 	// ModalHeaderObj when non-nil signals that this form is being
 	// rendered inside a modal dialog. The form view itself ignores it
 	// but it s a signal to swap out the view used to render itself.

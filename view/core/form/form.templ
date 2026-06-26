@@ -95,7 +95,14 @@ templ (cf *Form) Component() {
                   <!-- Right-aligned actions (primary submit, save, etc.) -->
                   <div data-form-footer-action-group>
                       if !cf.DisabledBool {
-                          <button type="submit" class="ir-btn-primary">
+                          <button
+                              type="submit"
+                              class="ir-btn-primary"
+                              if cf.RequiresConfirmationBool {
+                                  hx-confirm={ cf.ConfirmationMessageStr }
+                                  hx-confirm-title={ cf.ConfirmationTitleStr }
+                              }
+                          >
                               { submitLabel }
                               @icons.LoaderCircle.
                                 Attributes(map[string]any{
