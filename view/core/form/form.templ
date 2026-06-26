@@ -99,8 +99,8 @@ templ (cf *Form) Component() {
                               type="submit"
                               class="ir-btn-primary"
                               if cf.RequiresConfirmationBool {
-                                  hx-confirm={ cf.ConfirmationMessageStr }
-                                  hx-confirm-title={ cf.ConfirmationTitleStr }
+                                  data-iridium-confirm={ cf.ConfirmationMessageStr }
+                                  data-iridium-confirm-title={ cf.ConfirmationTitleStr }
                               }
                           >
                               { submitLabel }

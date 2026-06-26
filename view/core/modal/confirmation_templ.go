@@ -29,7 +29,7 @@ func ConfirmDialog() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"global_confirm_dialog\"><dialog x-ref=\"dialog\" class=\"ir-dialog\" aria-modal=\"true\" aria-labelledby=\"confirm-title\" aria-describedby=\"confirm-message\"><article><header><h2 id=\"confirm-title\" x-text=\"title\" class=\"text-lg font-semibold\"></h2><p id=\"confirm-message\" x-text=\"message\" class=\"text-sm text-gray-600 mt-2\"></p></header><footer class=\"flex justify-end space-x-2\"><button type=\"button\" class=\"ir-btn-outline\" @click=\"cancel\">Cancel</button> <button type=\"button\" class=\"ir-btn-primary\" @click=\"proceed\">Continue</button></footer></article></dialog></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"global_confirm_dialog\"><dialog x-ref=\"dialog\" class=\"ir-dialog\" data-iridium-dialog aria-modal=\"true\" aria-labelledby=\"confirm-title\" aria-describedby=\"confirm-message\"><article><header><h2 id=\"confirm-title\" x-text=\"title\" class=\"text-lg font-semibold\"></h2><p id=\"confirm-message\" x-text=\"message\" class=\"text-sm text-gray-600 mt-2\"></p></header><footer class=\"flex justify-end space-x-2\"><button type=\"button\" class=\"ir-btn-outline\" @click.stop=\"cancel\">Cancel</button> <button type=\"button\" class=\"ir-btn-primary\" @click.stop=\"proceed\">Continue</button></footer></article></dialog></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
