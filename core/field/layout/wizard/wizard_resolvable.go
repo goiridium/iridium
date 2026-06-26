@@ -55,6 +55,7 @@ type WizardResolvable[T core.Model] struct {
 }
 
 func NewWizardResolvable[T core.Model](name string) *WizardResolvable[T] {
+	RegisterWizardResolvers[T]()
 	return &WizardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

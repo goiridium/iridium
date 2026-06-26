@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*TextColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerTextColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *ctxDriver.Column](
 		resolvers.TextColumnResolver,

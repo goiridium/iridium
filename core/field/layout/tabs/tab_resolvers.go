@@ -9,6 +9,12 @@ import (
 )
 
 func RegisterTabResolvers[T core.Model]() {
+	registerTabResolverOnce[*TabResolvable[T]](func() {
+		registerTabResolvers[T]()
+	})
+}
+
+func registerTabResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
 		resolvers.TabResolver, func(ctx *ctxForm.Field[T], v *TabResolvable[T]) (*TabConcrete, error) {
 			return &TabConcrete{

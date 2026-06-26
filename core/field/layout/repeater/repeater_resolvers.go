@@ -11,6 +11,12 @@ import (
 )
 
 func RegisterRepeaterResolvers[T core.Model]() {
+	registerRepeaterResolverOnce[*RepeaterResolvable[T]](func() {
+		registerRepeaterResolvers[T]()
+	})
+}
+
+func registerRepeaterResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
 		resolvers.RepeaterResolver, func(ctx *ctxForm.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			rc := &RepeaterConcrete{

@@ -25,7 +25,7 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
 	ResizeableBool      bool
-	MaxTextWidthPxInt  int
+	MaxTextWidthPxInt   int
 	MaxSpanBool         bool
 
 	// Driver-specific query functions
@@ -36,6 +36,8 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 }
 
 func NewResolvableColumn[T core.Model, SearchQuery any, SortQuery any](key string) *ColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterColumnResolvers[T, SearchQuery, SortQuery]()
+	RegisterColumnCellResolvers[T]()
 	col := &ColumnResolvable[T, SearchQuery, SortQuery]{
 		Key:      key,
 		LabelStr: tools.Resolvable[*ctxDriver.Column, string]{StaticValue: key, IsStatic: true},

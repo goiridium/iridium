@@ -22,6 +22,7 @@ type StatsWidgetResolvable struct {
 }
 
 func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
+	RegisterStatsWidgetResolvable()
 	return &StatsWidgetResolvable{
 		WidgetResolvable: *widget.NewResolvableWidget[*ctxWidget.Widget](slug),
 	}

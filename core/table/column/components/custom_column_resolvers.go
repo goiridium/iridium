@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*CustomColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerCustomColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *ctxDriver.Column](
 		resolvers.CustomColumnResolver,

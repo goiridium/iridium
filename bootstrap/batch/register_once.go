@@ -8,21 +8,10 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	table3 "github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/core/widget/chart"
-	form2 "github.com/iridiumgo/iridium/core/widget/form"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	"github.com/iridiumgo/iridium/core/widget/table"
 )
 
 var (
@@ -42,6 +31,7 @@ func doOnceForType[T core.Model](fn func()) {
 	o.Do(fn)
 }
 
+// TODO - continue to move these into dynamic registration
 // RegisterUserType
 // We need to register all resolvers for our components
 // based on what the user provides as the underlying struct for a resource.
@@ -52,15 +42,12 @@ func RegisterUserType[T core.Model]() {
 			// per-request reference-cycle check for acyclic models (the common case).
 			PrecomputeModelCycleSafety[T]()
 			// Fields
-			tabs.RegisterTabsResolvers[T]()
-			tabs.RegisterTabResolvers[T]()
 
 			// Blocks
 			blocks.RegisterButtonResolvers[T]()
 
 			// Table
 			table3.RegisterTableResolvers[T]()
-			column.RegisterColumnCellResolvers[T]()
 
 			// Columns
 
@@ -70,31 +57,15 @@ func RegisterUserType[T core.Model]() {
 			actions.RegisterMenuResolvers[T]()
 
 			// Other
-			field.RegisterBaseFormFieldLayoutResolvers[T]()
-			field.RegisterBaseFormField[T]()
-			field.RegisterBaseFieldResolver[T]()
 			form.RegisterFormResolver[T]()
 
 			// action.RegisterActionResolvers[T]()
 
 			// Layouts
-			layout.RegisterCardResolvers[T]()
-			layout.RegisterGridResolvers[T]()
-			layout.RegisterFieldSetResolvers[T]()
-			repeater.RegisterRepeaterResolvers[T]()
-			wizard.RegisterWizardResolvers[T]()
 
 			// Forms
 			panel.RegisterPageResolvers[T]()
 			// table2.RegisterTablePageResolver[T]()
-
-			// Widgets
-			chart.RegisterChartResolvers[T]()
-			widget.RegisterWidgetResolvers[T]()
-			table.RegisterTableWidgetResolvers[T]()
-			form2.RegisterFormWidgetResolvers[T]()
-			stats.RegisterStatResolvers()
-			stats.RegisterStatsWidgetResolvable()
 
 			// Views
 			typed.ColumnViews[T]()

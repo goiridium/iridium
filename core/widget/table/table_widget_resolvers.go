@@ -9,9 +9,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxWidget"
 	coreTable "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 func RegisterTableWidgetResolvers[T core.Model]() {
+	widget.RegisterWidgetResolversWithContext[*iridiumContext.Widget]()
+	registerTableWidgetResolverOnce[*TableWidgetResolvable[T]](func() {
+		registerTableWidgetResolver[T]()
+	})
+}
+
+func registerTableWidgetResolver[T core.Model]() {
 	// TODO register the table widget. This is also going to require changes to the table itself to be able
 	// to handle multiple tables on the same page. I believe the aplinejs code uses urls params and hence
 	// does not support multiple tables on the same page.

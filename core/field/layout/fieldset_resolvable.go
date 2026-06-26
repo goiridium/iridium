@@ -17,6 +17,7 @@ type FieldSetResolvable[T core.Model] struct {
 }
 
 func NewFieldSetResolvable[T core.Model](name string) *FieldSetResolvable[T] {
+	RegisterFieldSetResolvers[T]()
 	return &FieldSetResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}

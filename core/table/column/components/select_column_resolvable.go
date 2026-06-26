@@ -38,6 +38,7 @@ type SelectColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct
 }
 
 func NewSelectColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
+	RegisterSelectColumnResolvers[T, SearchQuery, SortQuery]()
 	return &SelectColumnResolvable[T, SearchQuery, SortQuery]{
 		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
 		SelectField:      fieldComponents.NewSelectResolvable[T, string](name),

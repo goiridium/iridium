@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
+	registerFieldResolverOnce[*BaseFormFieldLayoutResolvable[T]](func() {
+		registerBaseFormFieldLayoutResolvers[T]()
+	})
+}
+
+func registerBaseFormFieldLayoutResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *ctxForm.Field[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {

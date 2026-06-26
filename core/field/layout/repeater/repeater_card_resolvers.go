@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterRepeaterCardResolvers[T core.Model]() {
+	registerRepeaterResolverOnce[*RepeaterCardResolvable[T]](func() {
+		registerRepeaterCardResolvers[T]()
+	})
+}
+
+func registerRepeaterCardResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxForm.Field[T]](
 		resolvers.RepeaterCardResolver, func(ctx *ctxForm.Field[T], v *RepeaterCardResolvable[T]) (*RepeaterCardConcrete, error) {
 			return &RepeaterCardConcrete{

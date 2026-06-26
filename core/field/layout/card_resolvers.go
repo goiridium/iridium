@@ -9,6 +9,12 @@ import (
 )
 
 func RegisterCardResolvers[T core.Model]() {
+	registerLayoutResolverOnce[*CardResolvable[T]](func() {
+		registerCardResolvers[T]()
+	})
+}
+
+func registerCardResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*CardResolvable[T], *CardConcrete, *ctxForm.Field[T]](
 		resolvers.CardResolver,
 		func(ctx *ctxForm.Field[T], v *CardResolvable[T]) (*CardConcrete, error) {

@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*BadgeColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerBadgeColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.Column](
 		resolvers.BadgeColumnResolver,

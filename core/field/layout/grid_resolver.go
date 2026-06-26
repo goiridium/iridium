@@ -9,6 +9,12 @@ import (
 )
 
 func RegisterGridResolvers[T core.Model]() {
+	registerLayoutResolverOnce[*GridResolvable[T]](func() {
+		registerGridResolvers[T]()
+	})
+}
+
+func registerGridResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*GridResolvable[T], *GridConcrete, *ctxForm.Field[T]](
 		resolvers.GridResolver, func(ctx *ctxForm.Field[T], v *GridResolvable[T]) (*GridConcrete, error) {
 			return &GridConcrete{

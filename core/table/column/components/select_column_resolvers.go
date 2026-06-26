@@ -9,6 +9,12 @@ import (
 )
 
 func RegisterSelectColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+	registerTableColumnResolverOnce[*SelectColumnResolvable[T, SearchQuery, SortQuery]](func() {
+		registerSelectColumnResolvers[T, SearchQuery, SortQuery]()
+	})
+}
+
+func registerSelectColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	bootstrap.RegisterContextResolver[*SelectColumnResolvable[T, SearchQuery, SortQuery], *SelectColumnConcrete[T, SearchQuery, SortQuery], *ctxDriver.Column](
 		resolvers.SelectColumnResolver,
 		func(ctx *ctxDriver.Column, value *SelectColumnResolvable[T, SearchQuery, SortQuery]) (*SelectColumnConcrete[T, SearchQuery, SortQuery], error) {

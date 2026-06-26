@@ -19,6 +19,7 @@ type TabContainerResolvable[T core.Model] struct {
 }
 
 func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
+	RegisterTabsResolvers[T]()
 	tcr := &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
