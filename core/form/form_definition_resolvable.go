@@ -37,6 +37,11 @@ type FormDefinitionResolvable[T core.Model] struct {
 	ConfirmationMessageStr      tools.Resolvable[*ctxForm.FormSubmit[T], string]
 }
 
+const (
+	defaultConfirmationTitle   = "Please confirm"
+	defaultConfirmationMessage = "Are you sure you want to continue?"
+)
+
 func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
 	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
@@ -347,6 +352,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		FormHooksArr:                fd.FormHooksArr,
 		GridColumnsMap:              fd.GridColumnsMap,
 		ModelDriver:                 fd.ModelDriver,
+		HideFooterBool:              fd.HideFooterBool,
 		RequiresConfirmationBool:    fd.RequiresConfirmationBool,
 		ConfirmationMessageStr:      fd.ConfirmationMessageStr,
 		ConfirmationTitleStr:        fd.ConfirmationTitleStr,

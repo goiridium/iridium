@@ -153,9 +153,6 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			// Resolve form instance
-			formDefinition := v.FormDefinition.Resolve(ctx)
-
 			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				return nil, err
@@ -171,6 +168,10 @@ func registerFormResolver[T core.Model]() {
 			case reflect.Struct:
 				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			}
+
+			// Resolve form instance after request data is available so
+			// per-render callbacks can inspect the current field state.
+			formDefinition := v.FormDefinition.Resolve(ctx)
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")
@@ -244,9 +245,6 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			// Resolve form instance
-			formDefinition := v.FormDefinition.Resolve(ctx)
-
 			data, err := helpers.GetFormData(ctx.Request)
 			if err != nil {
 				return nil, err
@@ -261,6 +259,10 @@ func registerFormResolver[T core.Model]() {
 			case reflect.Struct:
 				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
 			}
+
+			// Resolve form instance after request data is available so
+			// per-render callbacks can inspect the current field state.
+			formDefinition := v.FormDefinition.Resolve(ctx)
 
 			if formDefinition.DisabledBool {
 				return nil, errors.New("Form is disabled")
@@ -368,6 +370,18 @@ func registerFormResolver[T core.Model]() {
 
 	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
+			requiresConfirmation := v.RequiresConfirmationBool.Get(ctx)
+			confirmationTitle := v.ConfirmationTitleStr.Get(ctx)
+			confirmationMessage := v.ConfirmationMessageStr.Get(ctx)
+			if requiresConfirmation {
+				if confirmationTitle == "" {
+					confirmationTitle = defaultConfirmationTitle
+				}
+				if confirmationMessage == "" {
+					confirmationMessage = defaultConfirmationMessage
+				}
+			}
+
 			r := &FormDefinitonConcrete[T]{
 				Actionable:     v.Actionable,
 				OperationStr:   v.OperationStr.Get(&ctx.Context),
@@ -380,9 +394,9 @@ func registerFormResolver[T core.Model]() {
 				}),
 				DisabledBool:             v.DisabledBool.Get(ctx),
 				HideFooterBool:           v.HideFooterBool.Get(ctx),
-				RequiresConfirmationBool: v.RequiresConfirmationBool.Get(ctx),
-				ConfirmationTitleStr:     v.ConfirmationTitleStr.Get(ctx),
-				ConfirmationMessageStr:   v.ConfirmationMessageStr.Get(ctx),
+				RequiresConfirmationBool: requiresConfirmation,
+				ConfirmationTitleStr:     confirmationTitle,
+				ConfirmationMessageStr:   confirmationMessage,
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
