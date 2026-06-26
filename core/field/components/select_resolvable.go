@@ -29,6 +29,7 @@ type SelectResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
+	registerSelectResolvers[T, Val]()
 	sr := &SelectResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxForm.Field[T]](),
@@ -114,6 +115,7 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
 	}
 	tools.SetFieldValue(&s.MultipleBool, true)
 
+	registerSelectResolvers[T, []string]()
 	return cloneSelectResolvable[T, Val, []string](s)
 }
 

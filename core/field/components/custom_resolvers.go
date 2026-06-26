@@ -8,6 +8,12 @@ import (
 )
 
 func RegisterCustomResolvers[T core.Model]() {
+	registerComponentResolverOnce[*CustomResolvable[T]](func() {
+		registerCustomResolver[T]()
+	})
+}
+
+func registerCustomResolver[T core.Model]() {
 	// Resolvable -> Concrete
 	bootstrap.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
 		resolvers.CustomResolver, func(ctx *ctxForm.Field[T], v *CustomResolvable[T]) (*CustomConcrete, error) {

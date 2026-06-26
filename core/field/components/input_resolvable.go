@@ -23,6 +23,7 @@ type InputResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
+	registerInput[T, Val]()
 	return &InputResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		InputBlockResolvable:    bfield.NewInputBlockResolvable[*ctxForm.Field[T]](),
@@ -80,6 +81,7 @@ func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
+	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
 
@@ -88,6 +90,7 @@ func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
+	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
 
@@ -96,6 +99,7 @@ func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
+	registerInput[T, float32]()
 	return cloneInputResolvable[T, Val, float32](ir)
 }
 

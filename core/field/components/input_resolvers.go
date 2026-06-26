@@ -12,14 +12,15 @@ import (
 
 func RegisterInput[T core.Model]() {
 	registerInput[T, string]()
-	registerInput[T, int]()
-	registerInput[T, float64]()
-	registerInput[T, float32]()
-	registerInput[T, bool]()
-	registerInput[T, []string]()
 }
 
 func registerInput[T core.Model, Val types.Value]() {
+	registerComponentResolverOnce[*InputResolvable[T, Val]](func() {
+		registerInputResolver[T, Val]()
+	})
+}
+
+func registerInputResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver(
 		resolvers.InputResolver,
 		func(ctx *ctxForm.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {

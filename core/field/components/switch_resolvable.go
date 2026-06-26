@@ -28,6 +28,7 @@ type SwitchResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
+	registerSwitch[T, Val]()
 	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		SwitchBlockResolvable:   bfield.NewSwitchBlockResolvable[*ctxForm.Field[T]](),

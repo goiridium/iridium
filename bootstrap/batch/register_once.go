@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks"
 	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
@@ -53,18 +52,8 @@ func RegisterUserType[T core.Model]() {
 			// per-request reference-cycle check for acyclic models (the common case).
 			PrecomputeModelCycleSafety[T]()
 			// Fields
-			components.RegisterSelectResolvers[T]()
-			components.RegisterInput[T]()
-			components.RegisterRadio[T]()
-			components.RegisterTextArea[T]()
-			components.RegisterSwitch[T]()
-			components.RegisterDateTime[T]()
-			components.RegisterRangeResolvers[T]()
-			components.RegisterColorResolvers[T]()
-			components.RegisterFileUploadResolvers[T]()
 			tabs.RegisterTabsResolvers[T]()
 			tabs.RegisterTabResolvers[T]()
-			components.RegisterCustomResolvers[T]()
 
 			// Blocks
 			blocks.RegisterButtonResolvers[T]()

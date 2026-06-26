@@ -22,6 +22,7 @@ type RadioResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewRadioResolvable[T core.Model, Val types.Value](name string) *RadioResolvable[T, Val] {
+	registerRadio[T, Val]()
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 		RadioBlockResolvable:    bfield.NewRadioBlockResolvable[*ctxForm.Field[T]](),

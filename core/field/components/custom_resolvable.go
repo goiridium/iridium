@@ -16,6 +16,7 @@ type CustomResolvable[T core.Model] struct {
 }
 
 func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
+	RegisterCustomResolvers[T]()
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
 	}

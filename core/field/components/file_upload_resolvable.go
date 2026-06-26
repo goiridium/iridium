@@ -36,6 +36,7 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 }
 
 func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T, string] {
+	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
 	driver = files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 	if len(drivers) > 0 {
