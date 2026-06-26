@@ -442,7 +442,7 @@ export default () => ({
             // by previous infinite scroll triggers are cleanly removed when
             // sort/filter/search changes.  Morph can leave orphaned page-N rows in the
             // tbody which then appear out-of-order after the new sort is applied.
-            const swap = this.isInfinite ? 'innerHTML' : 'morph';
+            const swap = this.isInfinite ? 'outerHTML' : 'morph';
             htmx.ajax('get', this.basePath + 'table/data', {
                 target: '#table-content-' + this.feId,
                 swap,
