@@ -43,6 +43,12 @@ func resolveAndStashFEId[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolv
 }
 
 func RegisterFormResolver[T core.Model]() {
+	registerFormResolverOnce[*FormResolvable[T]](func() {
+		registerFormResolver[T]()
+	})
+}
+
+func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {

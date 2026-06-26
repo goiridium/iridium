@@ -26,20 +26,26 @@ type AttributeStrategy[RoutingContext context.CustomContext, ButtonContext conte
 
 func RegisterActionResolvers[T core.Model]() {
 	// General
-	registerGeneralAction()
+	RegisterGeneralAction()
 
 	// Menu
-	registerPanelMenuAction[T]()
+	RegisterPanelMenuAction[T]()
 
 	// Pages
-	registerPageHeaderAction[T]()
-	registerPageHeaderRecordAction[T]()
+	RegisterPageHeaderAction[T]()
+	RegisterPageHeaderRecordAction[T]()
 
 	// Tables
-	registerTableRowAction[T]()
-	registerTableBulkAction[T]()
-	registerTableHeaderAction[T]()
-	registerTableMenuAction[T]()
+	RegisterTableRowAction[T]()
+	RegisterTableBulkAction[T]()
+	RegisterTableHeaderAction[T]()
+	RegisterTableMenuAction[T]()
+}
+
+func RegisterGeneralAction() {
+	registerActionResolverOnce[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]](func() {
+		registerGeneralAction()
+	})
 }
 
 func registerGeneralAction() {
@@ -53,6 +59,12 @@ func registerGeneralAction() {
 	registerConcreteResolver[*ctxAction.Action, *ctxAction.Action, any](nil)
 }
 
+func RegisterPanelMenuAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]](func() {
+		registerPanelMenuAction[T]()
+	})
+}
+
 func registerPanelMenuAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
@@ -64,6 +76,12 @@ func registerPanelMenuAction[T core.Model]() {
 	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any](nil)
 }
 
+func RegisterPageHeaderAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]](func() {
+		registerPageHeaderAction[T]()
+	})
+}
+
 func registerPageHeaderAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]) (*ctxPanel.PanelPage, error) {
@@ -73,6 +91,12 @@ func registerPageHeaderAction[T core.Model]() {
 		},
 	)
 	registerConcreteResolver[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T](nil)
+}
+
+func RegisterPageHeaderRecordAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]](func() {
+		registerPageHeaderRecordAction[T]()
+	})
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
@@ -98,6 +122,12 @@ func registerPageHeaderRecordAction[T core.Model]() {
 	registerConcreteResolver[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](nil)
 }
 
+func RegisterTableHeaderAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]](func() {
+		registerTableHeaderAction[T]()
+	})
+}
+
 func registerTableHeaderAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
@@ -109,6 +139,12 @@ func registerTableHeaderAction[T core.Model]() {
 		},
 	)
 	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](nil)
+}
+
+func RegisterTableRowAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]](func() {
+		registerTableRowAction[T]()
+	})
 }
 
 func registerTableRowAction[T core.Model]() {
@@ -137,6 +173,12 @@ func registerTableRowAction[T core.Model]() {
 	})
 }
 
+func RegisterTableMenuAction[T core.Model]() {
+	registerActionResolverOnce[*MenuActionResolvable[*ctxTable.TableRowAction[T], T]](func() {
+		registerTableMenuAction[T]()
+	})
+}
+
 func registerTableMenuAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
@@ -160,6 +202,12 @@ func registerTableMenuAction[T core.Model]() {
 	)
 	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
 		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel)
+	})
+}
+
+func RegisterTableBulkAction[T core.Model]() {
+	registerActionResolverOnce[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]](func() {
+		registerTableBulkAction[T]()
 	})
 }
 

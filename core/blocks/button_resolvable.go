@@ -34,6 +34,7 @@ type ButtonResolvable[Context context.CustomContext] struct {
 }
 
 func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
+	RegisterButtonResolversWithContext[Context]()
 	return &ButtonResolvable[Context]{
 		NameStr:       name,
 		LabelStr:      tools.Resolvable[Context, string]{StaticValue: name},

@@ -23,6 +23,8 @@ type RowGroupedActionsResolvable[T core.Model] struct {
 }
 
 func NewRowGroupedActionsResolvable[T core.Model]() *RowGroupedActionsResolvable[T] {
+	RegisterGroupedRowActions[T]()
+	actions.RegisterTableMenuAction[T]()
 	trigger := *blocks.NewButtonResolvable[*ctxTable.TableRowAction[T]]("Actions")
 	trigger.Icon(icons.EllipsisVertical).
 		Label("").

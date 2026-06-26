@@ -49,6 +49,7 @@ type FormResolvable[T core.Model] struct {
 }
 
 func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
+	RegisterFormResolver[T]()
 	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
 		formName = "/" + formName
