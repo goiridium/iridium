@@ -131,17 +131,20 @@ func registerFormResolver[T core.Model]() {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 			return &FormConcrete{
-				FEIdable:          feIdable,
-				FieldsArr:         result.Fields,
-				ActionRouteStr:    actionRoute,
-				LiveRouteStr:      liveRoute,
-				DataRouteStr:      dataRoute,
-				SubmitVisibleBool: submitVisible,
-				GridColumnsMap:    formDefinition.GridColumnsMap,
-				DisabledBool:      formDefinition.DisabledBool,
-				HideFooterBool:    formDefinition.HideFooterBool,
-				ModalHeaderObj:    v.ModalHeaderObj,
-				SubmitLabelStr:    v.SubmitLabelStr,
+				FEIdable:                 feIdable,
+				FieldsArr:                result.Fields,
+				ActionRouteStr:           actionRoute,
+				LiveRouteStr:             liveRoute,
+				DataRouteStr:             dataRoute,
+				SubmitVisibleBool:        submitVisible,
+				GridColumnsMap:           formDefinition.GridColumnsMap,
+				DisabledBool:             formDefinition.DisabledBool,
+				HideFooterBool:           formDefinition.HideFooterBool,
+				ModalHeaderObj:           v.ModalHeaderObj,
+				SubmitLabelStr:           v.SubmitLabelStr,
+				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
 			}, nil
 		},
 	)
@@ -218,18 +221,21 @@ func registerFormResolver[T core.Model]() {
 			touched := results.TouchedFields.Union(data.TouchedFields)
 
 			return &FormConcrete{
-				FEIdable:          feIdable,
-				FieldsArr:         results.Fields,
-				ActionRouteStr:    actionRoute,
-				LiveRouteStr:      liveRoute,
-				DataRouteStr:      dataRoute,
-				SubmitVisibleBool: submitVisible,
-				GridColumnsMap:    formDefinition.GridColumnsMap,
-				DisabledBool:      formDefinition.DisabledBool,
-				TouchedFields:     touched.ToSlice(),
-				HideFooterBool:    formDefinition.HideFooterBool,
-				ModalHeaderObj:    v.ModalHeaderObj,
-				SubmitLabelStr:    v.SubmitLabelStr,
+				FEIdable:                 feIdable,
+				FieldsArr:                results.Fields,
+				ActionRouteStr:           actionRoute,
+				LiveRouteStr:             liveRoute,
+				DataRouteStr:             dataRoute,
+				SubmitVisibleBool:        submitVisible,
+				GridColumnsMap:           formDefinition.GridColumnsMap,
+				DisabledBool:             formDefinition.DisabledBool,
+				TouchedFields:            touched.ToSlice(),
+				HideFooterBool:           formDefinition.HideFooterBool,
+				ModalHeaderObj:           v.ModalHeaderObj,
+				SubmitLabelStr:           v.SubmitLabelStr,
+				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
 			}, nil
 		},
 	)
@@ -291,18 +297,21 @@ func registerFormResolver[T core.Model]() {
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{
-					FEIdable:          feIdable,
-					FieldsArr:         results.Fields,
-					ActionRouteStr:    actionRoute,
-					LiveRouteStr:      liveRoute,
-					DataRouteStr:      dataRoute,
-					SubmitVisibleBool: submitVisible,
-					GridColumnsMap:    formDefinition.GridColumnsMap,
-					DisabledBool:      formDefinition.DisabledBool,
-					TouchedFields:     data.TouchedFields.ToSlice(),
-					HideFooterBool:    formDefinition.HideFooterBool,
-					ModalHeaderObj:    v.ModalHeaderObj,
-					SubmitLabelStr:    v.SubmitLabelStr,
+					FEIdable:                 feIdable,
+					FieldsArr:                results.Fields,
+					ActionRouteStr:           actionRoute,
+					LiveRouteStr:             liveRoute,
+					DataRouteStr:             dataRoute,
+					SubmitVisibleBool:        submitVisible,
+					GridColumnsMap:           formDefinition.GridColumnsMap,
+					DisabledBool:             formDefinition.DisabledBool,
+					TouchedFields:            data.TouchedFields.ToSlice(),
+					HideFooterBool:           formDefinition.HideFooterBool,
+					ModalHeaderObj:           v.ModalHeaderObj,
+					SubmitLabelStr:           v.SubmitLabelStr,
+					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
 				}
 				return concrete, nil
 			}
@@ -369,8 +378,11 @@ func registerFormResolver[T core.Model]() {
 				ModelDriver: v.ModelDriver.Get(&ctxDriver.Resolve{
 					Context: ctx.Context,
 				}),
-				DisabledBool:   v.DisabledBool.Get(ctx),
-				HideFooterBool: v.HideFooterBool.Get(ctx),
+				DisabledBool:             v.DisabledBool.Get(ctx),
+				HideFooterBool:           v.HideFooterBool.Get(ctx),
+				RequiresConfirmationBool: v.RequiresConfirmationBool.Get(ctx),
+				ConfirmationTitleStr:     v.ConfirmationTitleStr.Get(ctx),
+				ConfirmationMessageStr:   v.ConfirmationMessageStr.Get(ctx),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
