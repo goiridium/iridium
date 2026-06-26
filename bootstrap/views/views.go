@@ -33,7 +33,7 @@ const (
 	// Table
 	TableViewBase   = "table::view:base"
 	TableViewData   = "table::view:data"
-	TableViewRow    = "table::view:row"
+	TableViewRow    = "table::view:rows"
 	TableRow        = "table::view:row"
 	TablePagination = "table::view:pagination"
 	TableFooter     = "table::view:footer"

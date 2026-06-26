@@ -62,7 +62,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
-			w, r, resolvers.TableResolverList, views.TableRow, t,
+			w, r, resolvers.TableResolverList, views.TableViewRow, t,
 		)
 		if err != nil {
 			logger.Error("table rows resolve failed: " + err.Error())
