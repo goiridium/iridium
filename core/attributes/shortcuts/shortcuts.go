@@ -63,7 +63,7 @@ func (s *Shortcut) ToDisplayString() string {
 
 	parts = append(parts, s.Key)
 
-	return strings.Join(parts, "+")
+	return strings.Join(parts, "")
 }
 
 // ToJavaScript generates the JavaScript event listener code
