@@ -20,6 +20,12 @@ import (
 )
 
 func RegisterPageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelPageResolvable[*ctxPanel.PanelPage, T]](func() {
+		registerPageResolvers[T]()
+	})
+}
+
+func registerPageResolvers[T core.Model]() {
 	// Panel Form Record page
 	{
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *ctxPanel.PanelPageRecord[T]](

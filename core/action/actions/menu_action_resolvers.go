@@ -10,6 +10,12 @@ import (
 )
 
 func RegisterMenuResolvers[T core.Model]() {
+	registerActionResolverOnce[*MenuActionResolvable[*ctxPanel.PanelMenu, T]](func() {
+		registerMenuResolvers[T]()
+	})
+}
+
+func registerMenuResolvers[T core.Model]() {
 	// Register default context creation method for panel menu
 	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {

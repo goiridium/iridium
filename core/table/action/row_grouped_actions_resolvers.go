@@ -14,6 +14,12 @@ import (
 )
 
 func RegisterGroupedRowActions[T core.Model]() {
+	registerGroupedActionResolverOnce[*RowGroupedActionsResolvable[T]](func() {
+		registerGroupedRowActions[T]()
+	})
+}
+
+func registerGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
 	// actions.RegisterActionResolver[*context.TableRowAction[T]]()
 

@@ -80,6 +80,7 @@ type TableDefinition[T core.Model] struct {
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
+	RegisterTableResolvers[T]()
 	drFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &TableDefinition[T]{
 		FEIdable:                 id.NewFEIdable(),

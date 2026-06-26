@@ -54,6 +54,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 	resolver string,
 	routeprefix string,
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	RegisterGeneralAction()
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		ActionRouting: *NewActionRouting[RoutingContext](name),
 		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),

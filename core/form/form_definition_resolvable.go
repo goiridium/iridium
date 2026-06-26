@@ -35,6 +35,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 }
 
 func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
+	RegisterFormResolver[T]()
 	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &FormDefinitionResolvable[T]{
 		FEIdable:                    id.NewFEIdable(),

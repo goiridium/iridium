@@ -42,23 +42,24 @@ func assertModelHasID[M core.Model]() {
 }
 
 type TableResolvable[M core.Model] struct {
-	TableDefinition *TableDefinition[M]
-	RootSlug        string
-	TableSlug       string
-	DataSlug        string
-	RowSlug         string
+	TableDefinition  *TableDefinition[M]
+	RootSlug         string
+	TableSlug        string
+	DataSlug         string
+	RowSlug          string
 	InlineUpdateSlug string
-	SlugResolverFn  routes.SlugResolver
+	SlugResolverFn   routes.SlugResolver
 }
 
 func NewResolvableTable[M core.Model](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
+	RegisterTableResolvers[M]()
 	assertModelHasID[M]()
 	return &TableResolvable[M]{
-		TableDefinition: tableDefinition,
-		RootSlug:        prefixSlug,
-		TableSlug:       prefixSlug + "/table",
-		DataSlug:        prefixSlug + "/table/data",
-		RowSlug:         prefixSlug + "/table/row",
+		TableDefinition:  tableDefinition,
+		RootSlug:         prefixSlug,
+		TableSlug:        prefixSlug + "/table",
+		DataSlug:         prefixSlug + "/table/data",
+		RowSlug:          prefixSlug + "/table/row",
 		InlineUpdateSlug: prefixSlug + "/table/inline/{column}/{id}",
 	}
 }

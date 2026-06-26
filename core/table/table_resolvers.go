@@ -23,6 +23,12 @@ import (
 )
 
 func RegisterTableResolvers[T core.Model]() {
+	registerTableResolverOnce[*TableResolvable[T]](func() {
+		registerTableResolvers[T]()
+	})
+}
+
+func registerTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
 		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{

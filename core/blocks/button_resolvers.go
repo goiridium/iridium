@@ -9,6 +9,26 @@ import (
 )
 
 func RegisterButtonResolvers[T core.Model]() {
+	RegisterButtonResolversWithContext[*ctxAction.RecordActionContext[T]]()
+	RegisterButtonResolversWithContext[*ctxAction.Action]()
+}
+
+func RegisterButtonResolversWithContext[Ctx irctx.CustomContext]() {
+	registerButtonResolverOnce[*ButtonResolvable[Ctx]](func() {
+		registerButtonResolversWithContext[Ctx]()
+	})
+}
+
+func registerButtonResolversWithContext[Ctx irctx.CustomContext]() {
+	bootstrap.RegisterContextResolver[*ButtonResolvable[Ctx], *ButtonConcrete, Ctx](
+		resolvers.ButtonResolver,
+		func(ctx Ctx, v *ButtonResolvable[Ctx]) (*ButtonConcrete, error) {
+			return resolveButton(ctx, v), nil
+		},
+	)
+}
+
+func registerLegacyButtonResolvers[T core.Model]() {
 	// Record-scoped action context: ButtonResolvable[*RecordActionContext[T]] -> *ButtonConcrete
 	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.RecordActionContext[T]], *ButtonConcrete, *ctxAction.RecordActionContext[T]](
 		resolvers.ButtonResolver,
@@ -21,15 +41,6 @@ func RegisterButtonResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.Action], *ButtonConcrete, *ctxAction.Action](
 		resolvers.ButtonResolver,
 		func(ctx *ctxAction.Action, v *ButtonResolvable[*ctxAction.Action]) (*ButtonConcrete, error) {
-			return resolveButton(ctx, v), nil
-		},
-	)
-}
-
-func RegisterButtonResolversWithContext[Ctx irctx.CustomContext]() {
-	bootstrap.RegisterContextResolver[*ButtonResolvable[Ctx], *ButtonConcrete, Ctx](
-		resolvers.ButtonResolver,
-		func(ctx Ctx, v *ButtonResolvable[Ctx]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
 		},
 	)
