@@ -84,7 +84,6 @@ export default () => ({
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableMaxInitialRows: 10,
-    _eventCleanups: [],
 
     init() {
         const raw = this.$el.dataset.tableConfig;
@@ -170,8 +169,8 @@ export default () => ({
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
-            this.listen(window, `sync-${this.feId}`, () => this.updateAndRefresh());
-            this.listen(window, `refresh-table`, () => this.updateAndRefresh());
+            window.addEventListener(`sync-${this.feId}`, () => this.updateAndRefresh());
+            window.addEventListener(`refresh-table`, () => this.updateAndRefresh());
         });
 
         this.$el.addEventListener('iridium:field-broadcast', (e) => {
@@ -180,20 +179,20 @@ export default () => ({
             if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
         });
-        this.listen(window, 'iridium:field-broadcast', (e) => {
+        window.addEventListener('iridium:field-broadcast', (e) => {
             const { name, value } = e.detail;
             if (!e.detail.global) return;
             if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
         });
 
-        this.listen(window, `table-columns:change:${this.feId}`, (e) => {
+        window.addEventListener(`table-columns:change:${this.feId}`, (e) => {
             const { visibleKeys } = e.detail;
             this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
         // Create event listener for table pagination change
-        this.listen(window, 'table-pagination:change', (e) => {
+        window.addEventListener('table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
             if (page !== undefined) this.page = page;
             if (perPage !== undefined) this.perPage = perPage;
@@ -439,9 +438,12 @@ export default () => ({
 
     triggerTableUpdate() {
         this.$nextTick(() => {
+            // Infinite tables need a full content replacement so appended pages
+            // are cleared when sort/filter/search changes.
+            const swap = this.isInfinite ? 'outerHTML' : 'morph';
             htmx.ajax('get', this.basePath + 'table/data', {
                 target: '#table-content-' + this.feId,
-                swap: 'outerHTML',
+                swap,
                 values: this.getServerParams()
             });
         });
@@ -495,19 +497,6 @@ export default () => ({
     togglePolling(v) {
         if (this.pollingDisabled()) return;
         v ? this.startPolling() : this.stopPolling();
-    },
-
-    listen(target, event, handler, options) {
-        target.addEventListener(event, handler, options);
-        this._eventCleanups.push(() => target.removeEventListener(event, handler, options));
-    },
-
-    destroy() {
-        this.stopPolling();
-        this._infiniteObservers.forEach(obs => obs.disconnect());
-        this._infiniteObservers = [];
-        this._eventCleanups.forEach(cleanup => cleanup());
-        this._eventCleanups = [];
     },
 
     setSearch(v) { this.search = v; this.page = 1; },
