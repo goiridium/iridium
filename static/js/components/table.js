@@ -84,6 +84,7 @@ export default () => ({
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableMaxInitialRows: 10,
+    _suppressTableRefresh: false,
 
     init() {
         const raw = this.$el.dataset.tableConfig;
@@ -155,8 +156,11 @@ export default () => ({
 
         // Add all watchers.
         const watchList = ['search', 'page', 'filters', 'sorts'];
-        watchList.forEach(key => this.$watch(key, () => this.updateAndRefresh()));
+        watchList.forEach(key => this.$watch(key, () => {
+            if (!this._suppressTableRefresh) this.updateAndRefresh();
+        }));
         this.$watch('perPage', () => {
+            if (this._suppressTableRefresh) return;
             this.page = 1;
             this.updateAndRefresh();
         });
@@ -352,6 +356,15 @@ export default () => ({
         this.triggerTableUpdate();
     },
 
+    mutateAndRefresh(fn) {
+        this._suppressTableRefresh = true;
+        fn();
+        this.$nextTick(() => {
+            this._suppressTableRefresh = false;
+            this.updateAndRefresh();
+        });
+    },
+
     updateBrowserURL() {
         this.persistStateToLocalStorage();
         const urlParams = new URLSearchParams(window.location.search);
@@ -445,6 +458,12 @@ export default () => ({
                 target: '#table-content-' + this.feId,
                 swap,
                 values: this.getServerParams()
+            }).then(() => {
+                this.$nextTick(() => {
+                    this.syncRows();
+                    this.applyColumnWidths();
+                    this.updateInfiniteTableHeight();
+                });
             });
         });
     },
@@ -504,14 +523,20 @@ export default () => ({
     setPerPage(v) { this.perPage = v; this.page = 1; },
 
     setFilter(col, value) {
-        if (!value) {
-            const updated = { ...this.filters };
-            delete updated[col];
-            this.filters = updated;  // reassign to trigger reactivity
-        } else {
-            this.filters = { ...this.filters, [col]: value };
-        }
-        this.page = 1;
+        const current = this.filters[col] ?? '';
+        const next = value || '';
+        if (current === next && this.page === 1) return;
+
+        this.mutateAndRefresh(() => {
+            if (!value) {
+                const updated = { ...this.filters };
+                delete updated[col];
+                this.filters = updated;  // reassign to trigger reactivity
+            } else {
+                this.filters = { ...this.filters, [col]: value };
+            }
+            this.page = 1;
+        });
     },
 
     async copyColumnValue(event) {
@@ -544,10 +569,13 @@ export default () => ({
             this.setFilter(col, this.requiredFilters[col]);
             return;
         }
-        const updated = { ...this.filters };
-        delete updated[col];
-        this.filters = updated;
-        this.page = 1;
+        if (this.filters[col] === undefined && this.page === 1) return;
+        this.mutateAndRefresh(() => {
+            const updated = { ...this.filters };
+            delete updated[col];
+            this.filters = updated;
+            this.page = 1;
+        });
         // Tell any listeners to clear their state - useful for alpine components like time or select
         window.dispatchEvent(new CustomEvent('table-filter:clear', {
             detail: { name: col }
