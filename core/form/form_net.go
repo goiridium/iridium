@@ -39,10 +39,10 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverFill, viewName, cf,
 		)
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// Treat any error as a failure even when a partial component is returned -
 		// rendering a partially-constructed form is worse than a 500.
 		if err != nil {
@@ -70,10 +70,10 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverLive, viewName, cf,
 		)
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {
 			logger.Error("form live resolve failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -99,10 +99,10 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 		viewName = view[0]
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 			w, r, resolvers.FormResolverAction, viewName, cf,
 		)
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {
 			logger.Error("form action resolve failed: " + err.Error())
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

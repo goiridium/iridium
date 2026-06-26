@@ -237,7 +237,7 @@
   }
 
   [data-form-footer-actions] {
-    @apply flex items-center justify-between;
+    @apply flex items-center justify-between pt-1 pb-1;
   }
 
   [data-form-footer-action-group] {

@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -96,6 +97,69 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	}
 	if captured != "confirm" {
 		t.Fatalf("expected action confirmation callback to see submitted value, got %q", captured)
+	}
+}
+
+func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("name").Live().Required())
+	resolvable := form.NewResolvableForm[TestForm]("validation-live", definition)
+
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/validation-live/live", strings.NewReader("name="))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Hx-Trigger-Name", "name")
+
+	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		req,
+		resolvers.FormResolverLive,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recorder.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected validation status %d, got %d", http.StatusUnprocessableEntity, recorder.Code)
+	}
+	if recorder.Header().Get("X-Iridium-Validation") != "true" {
+		t.Fatal("expected validation response header")
+	}
+}
+
+func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
+		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+			return nil
+		})
+	resolvable := form.NewResolvableForm[TestForm]("validation-action", definition)
+
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/validation-action/action", strings.NewReader("name="))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		req,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recorder.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected validation status %d, got %d", http.StatusUnprocessableEntity, recorder.Code)
+	}
+	if recorder.Header().Get("X-Iridium-Validation") != "true" {
+		t.Fatal("expected validation response header")
+	}
+	if strings.Contains(recorder.Header().Get("HX-Trigger"), "iridium:modal-close") {
+		t.Fatal("validation response should not close the modal")
 	}
 }
 

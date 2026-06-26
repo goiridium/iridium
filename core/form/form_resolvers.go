@@ -42,6 +42,15 @@ func resolveAndStashFEId[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolv
 	return id.StaticFEIdable(feid)
 }
 
+func markValidationResponse[T core.Model](ctx *ctxForm.FormSubmit[T]) {
+	if ctx.Writer == nil {
+		return
+	}
+
+	ctx.Writer.Header().Set("X-Iridium-Validation", "true")
+	ctx.Writer.WriteHeader(http.StatusUnprocessableEntity)
+}
+
 func RegisterFormResolver[T core.Model]() {
 	registerFormResolverOnce[*FormResolvable[T]](func() {
 		registerFormResolver[T]()
@@ -221,6 +230,10 @@ func registerFormResolver[T core.Model]() {
 			// Combine the user's touched fields and any touched fields from the resolution set
 			touched := results.TouchedFields.Union(data.TouchedFields)
 
+			if !results.AllValidationPassed {
+				markValidationResponse(ctx)
+			}
+
 			return &FormConcrete{
 				FEIdable:                 feIdable,
 				FieldsArr:                results.Fields,
@@ -296,6 +309,8 @@ func registerFormResolver[T core.Model]() {
 
 			if halted || !results.AllValidationPassed {
 				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+
+				markValidationResponse(ctx)
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{

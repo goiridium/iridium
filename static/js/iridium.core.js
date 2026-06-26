@@ -127,8 +127,18 @@ export function init(Alpine, htmx) {
         window.location.reload();
     });
 
+    document.body.addEventListener('htmx:beforeSwap', function(evt) {
+        if (evt.detail.xhr.status !== 422) return;
+        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') !== 'true') return;
+
+        evt.detail.shouldSwap = true;
+        evt.detail.isError = false;
+    });
+
     // HTMX Errors
     document.body.addEventListener('htmx:responseError', function(evt) {
+        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') === 'true') return;
+
         let errorMessage = "An error occurred while processing your request.";
 
         if (evt.detail.xhr.responseText) {
