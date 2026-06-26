@@ -19,6 +19,7 @@ type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
 
 func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
+	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()
 	return &MenuActionResolvable[Context, T]{
 		ActionResolvable: *NewActionResolvable[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),

@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -133,6 +134,15 @@ func TestActionModalSetters(t *testing.T) {
 			t.Errorf("expected Title='v2' after overwrite, got %+v", f.ModalHeaderObj)
 		}
 	})
+}
+
+func TestPanelMenuActionRegistersConcreteResolver(t *testing.T) {
+	action := actions.NewResolvableMenuAction[*ctxPanel.PanelMenu, any]("Profile")
+	concrete := action.Resolve(&ctxPanel.PanelMenu{Context: actionCtx()})
+
+	if concrete == nil || concrete.GetButtonBlock() == nil {
+		t.Fatal("expected panel menu action to resolve its button")
+	}
 }
 
 // ---------- end-to-end: chrome flows through the form's lifecycle ----------
