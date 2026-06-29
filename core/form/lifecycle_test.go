@@ -395,6 +395,50 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}
 	})
 
+	t.Run("time-only typed Get keeps its wall clock and resolved location", func(t *testing.T) {
+		losAngeles, err := time.LoadLocation("America/Los_Angeles")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var observed time.Time
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					HasTime().
+					HideCalendar().
+					LocationFn(func(ctx *ctxForm.Field[TestForm]) *time.Location {
+						return losAngeles
+					}),
+				components.NewInputResolvable[TestForm, string]("Name").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						var err error
+						observed, err = ctxForm.GetTyped[time.Time](ctx, "StartTime")
+						return state, err
+					}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"0001-01-01T10:45:30.000"},
+			"Name":      {"changed"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.RunLiveLifecycle("Name"); err != nil {
+			t.Fatal(err)
+		}
+
+		if observed.Location() != losAngeles {
+			t.Fatalf("expected supplied location pointer, got %v", observed.Location())
+		}
+		if observed.Year() != 1 || observed.Month() != time.January || observed.Day() != 1 {
+			t.Fatalf("expected time-only sentinel date to remain unchanged, got %v", observed)
+		}
+		if observed.Hour() != 10 || observed.Minute() != 45 || observed.Second() != 30 {
+			t.Fatalf("expected wall clock 10:45:30, got %02d:%02d:%02d", observed.Hour(), observed.Minute(), observed.Second())
+		}
+	})
+
 	t.Run("load converts model state for display and action preserves the instant", func(t *testing.T) {
 		originalLocation := config.Config.TimeZone
 		config.Config.TimeZone = time.UTC
