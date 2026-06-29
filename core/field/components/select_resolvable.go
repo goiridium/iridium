@@ -2,7 +2,6 @@ package components
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -108,11 +107,7 @@ func (s *SelectResolvable[T, Val]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) b
 
 // Multiple turns the select into a multi-select.
 func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
-	if !strings.HasSuffix(s.Name, "[]") {
-		newName := s.Name + "[]"
-		s.Name = newName
-		s.DataSegmentStr = newName
-	}
+	// Removed the [] from the end of this name...
 	tools.SetFieldValue(&s.MultipleBool, true)
 
 	registerSelectResolvers[T, []string]()
