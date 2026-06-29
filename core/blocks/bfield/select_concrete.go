@@ -28,6 +28,8 @@ type ISelectBlock interface {
 	IsSingleNullable() bool
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
+	ShouldMorph() bool
+	IsTableFilter() bool
 	BlockComponent(block ISelectBlock) templ.Component
 }
 
@@ -50,6 +52,8 @@ type SelectBlock struct {
 	MinCountInt            int
 	PrefixIconObj          *icon.Icon
 	PostfixIconObj         *icon.Icon
+	MorphBool              bool
+	TableFilterBool        bool
 }
 
 func NewSelectBlock() *SelectBlock {
@@ -131,6 +135,14 @@ func (sb *SelectBlock) GetPostfixIcon() *icon.Icon {
 
 func (sb *SelectBlock) IsSingleNullable() bool {
 	return sb.MultipleBool == false && sb.NullableSingleBool
+}
+
+func (sb *SelectBlock) ShouldMorph() bool {
+	return sb.MorphBool
+}
+
+func (sb *SelectBlock) IsTableFilter() bool {
+	return sb.TableFilterBool
 }
 
 func (sb *SelectBlock) BlockComponent(block ISelectBlock) templ.Component {

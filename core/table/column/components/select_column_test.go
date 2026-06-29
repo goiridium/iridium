@@ -167,6 +167,38 @@ func TestSelectColumnCellRendersTargetedUpdateAttributes(t *testing.T) {
 	}
 }
 
+func TestSelectColumnCellDisablesUnauthorizedUpdates(t *testing.T) {
+	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+	selectColumn, modelDriver := newInlineSelectColumn(t, &data)
+	selectColumn.AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return false })
+	req := httptest.NewRequest(http.MethodGet, "/events", nil)
+	recorder := httptest.NewRecorder()
+	columnCtx := ctxDriver.NewColumnContext(req, recorder, request.TableRequest{})
+	columnCtx.TableFeId = "events"
+	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
+	instance := selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+		Column: columnCtx,
+		Model:  &data[0],
+		Value:  data[0].Status,
+		Driver: modelDriver,
+	})
+
+	var rendered bytes.Buffer
+	if err := instance.Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render unauthorized select column: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, " disabled") {
+		t.Fatalf("expected unauthorized select column to be disabled, got %s", html)
+	}
+	if strings.Contains(html, "hx-post=") {
+		t.Fatalf("expected unauthorized select column to omit update attributes, got %s", html)
+	}
+	if strings.Contains(html, "data-no-morph") {
+		t.Fatalf("expected inline select authorization state to refresh during table morphs, got %s", html)
+	}
+}
+
 func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 	shared := fieldComponents.NewSelectResolvable[inlineSelectModel, string]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).

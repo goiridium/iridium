@@ -10,6 +10,7 @@ export const select = () => ({
     name: '',
     searchingRemote: false,
     nullableSingle: true,
+    tableFilter: false,
     search: '',
     open: false,
     _remoteTimer: null,
@@ -30,6 +31,7 @@ export const select = () => ({
                 this.name = config.name || '';
                 this.searchingRemote = config.searchingRemote || false;
                 this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
+                this.tableFilter = config.tableFilter || false;
             } catch { /* ignore parse errors */ }
         }
 
@@ -39,6 +41,9 @@ export const select = () => ({
         if (this.values && this.values[0] === "") {
             this.values = [];
         }
+        if (this.tableFilter) {
+            this.hydrateTableFilterSelection(this.filters?.[this.name]);
+        }
 
 
         this.$watch('keys', (value) => {
@@ -47,6 +52,18 @@ export const select = () => ({
             });
         });
         this.listenForExternalClear()
+    },
+    hydrateTableFilterSelection(value) {
+        const keys = Array.isArray(value)
+            ? value.map(String).filter(Boolean)
+            : value === null || value === undefined || value === ''
+                ? []
+                : [String(value)];
+        this.keys = [...new Set(keys)];
+        this.values = this.keys.map(key => {
+            const index = this.optionKeys.indexOf(key);
+            return index === -1 ? key : this.optionValues[index];
+        });
     },
     popoverId() {
         return `select:${this.id}`;

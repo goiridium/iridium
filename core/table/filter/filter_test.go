@@ -365,6 +365,16 @@ func TestTextFilter(t *testing.T) {
 // ---------- SelectFilter ----------
 
 func TestSelectFilter(t *testing.T) {
+	t.Run("identifies its client hydration behaviour", func(t *testing.T) {
+		sf := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status")
+		if !sf.IsTableFilter() {
+			t.Fatal("expected select filter state to hydrate from its parent table")
+		}
+		if !sf.ShouldMorph() {
+			t.Fatal("expected select filter state to survive table morphs")
+		}
+	})
+
 	t.Run("Options + OptionsUnordered both populate OptionsMap", func(t *testing.T) {
 		ordered := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status").
 			Options([]collections.Pair[string, string]{

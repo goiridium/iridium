@@ -257,6 +257,9 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ct
 	}
 	ctx.Data[s.GetKey()] = state
 	concrete := copyField.Resolve(ctx).(*fieldComponents.SelectConcrete)
+	// Inline selects accept fresh server attributes during table morphs so
+	// per-row authorization changes are reflected by the trigger immediately.
+	concrete.MorphBool = true
 	// The table header already labels the field. Keep the required rule active,
 	// but do not render a second label and asterisk inside every cell.
 	concrete.RequiredBool = false
