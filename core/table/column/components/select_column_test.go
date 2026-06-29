@@ -199,6 +199,32 @@ func TestSelectColumnCellDisablesUnauthorizedUpdates(t *testing.T) {
 	}
 }
 
+func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T) {
+	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+	selectColumn, modelDriver := newInlineSelectColumn(t, &data)
+	var authorizedWith request.TableRequest
+	selectColumn.AuthorizeUsing(func(ctx *ctxTable.InlineEdit[inlineSelectModel]) bool {
+		authorizedWith = ctx.TableRequest
+		return true
+	})
+	req := httptest.NewRequest(http.MethodGet, "/events?events_filter%5BRegion%5D=west", nil)
+	recorder := httptest.NewRecorder()
+	tableRequest := request.NewTableRequestForTable(req, "events")
+	columnCtx := ctxDriver.NewColumnContext(req, recorder, tableRequest)
+	columnCtx.TableFeId = "events"
+	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
+	selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+		Column: columnCtx,
+		Model:  &data[0],
+		Value:  data[0].Status,
+		Driver: modelDriver,
+	})
+
+	if len(authorizedWith.Filters) != 1 || authorizedWith.Filters[0].Name != "Region" || authorizedWith.Filters[0].Value != "west" {
+		t.Fatalf("expected resolved list filters in authorization context, got %#v", authorizedWith)
+	}
+}
+
 func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 	shared := fieldComponents.NewSelectResolvable[inlineSelectModel, string]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).

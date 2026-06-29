@@ -33,7 +33,10 @@ func registerSelectColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 			fieldCtx := newInlineSelectFieldContext(ctx.Request, ctx.Writer, ctx.Model, modelDriver, value.GetKey(), []string{ctx.Value}, false)
 			return &SelectColumnInstance[T]{
 				ColumnInstance: *base,
-				Select:         value.Resolvable.resolveField(fieldCtx, ctx.Model, []string{ctx.Value}, core.GetID(ctx.Model), ctx.TableFeId, ctx.TableInlineUpdateRoute, true),
+				Select: value.Resolvable.resolveField(
+					fieldCtx, ctx.Model, []string{ctx.Value}, core.GetID(ctx.Model),
+					ctx.TableFeId, ctx.TableInlineUpdateRoute, true, ctx.TableRequest,
+				),
 			}, nil
 		},
 	)
