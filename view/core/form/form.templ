@@ -59,6 +59,7 @@ templ (cf *Form) Component() {
       hx-indicator="#htmx-indicator"
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s)", touchedJSON) }
+      data-syncable
     >
         <!-- SSE Sync handler -->
         <div

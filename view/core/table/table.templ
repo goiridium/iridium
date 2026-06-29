@@ -112,6 +112,7 @@ templ (c *Table[T]) Component() {
 		x-data="global_table"
 		data-table-root
 		data-table-config={ string(config) }
+		data-syncable
 	>
 		@c.PinnedFilters()
 		<div
