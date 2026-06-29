@@ -1,6 +1,8 @@
 package field
 
 import (
+	"reflect"
+
 	"github.com/a-h/templ"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -10,7 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
-	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
 )

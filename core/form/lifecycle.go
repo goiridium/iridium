@@ -429,15 +429,19 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 			delete(flm.Data, key)
 		}
 	}
+	modelData := make(url.Values, len(flm.Data))
+	for key, values := range flm.Data {
+		modelData[key] = append([]string(nil), values...)
+	}
 
-	// Convert field-owned wall-clock state into values the model decoder can
-	// consume without falling back to the application's global timezone.
+	// Model hydration uses a private copy so canonical RFC3339 values never leak
+	// into callback-visible form state.
 	for path, node := range flm.FlatForm {
 		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
 		if !ok {
 			continue
 		}
-		state, exists := flm.Data[path]
+		state, exists := modelData[path]
 		if !exists {
 			continue
 		}
@@ -445,16 +449,16 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		if err != nil {
 			return nil, err
 		}
-		flm.Data[path] = modelState
+		modelData[path] = modelState
 	}
 
 	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays
 	// in their underlying struct. Our parser doesnt understand this however
-	flm.setData(AutoBindArrays(allowedFields, flm.Data))
+	modelData = AutoBindArrays(allowedFields, modelData)
 
 	// Form data arrives already gorilla-shaped because the HTML form name
 	// is the field's data path by construction. So off to the decoder right away.
-	model, err := FormValuesToType[T](flm.Data)
+	model, err := FormValuesToType[T](modelData)
 	if err != nil {
 		return nil, err
 	}

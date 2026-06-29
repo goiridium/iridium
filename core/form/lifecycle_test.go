@@ -445,10 +445,12 @@ func TestTimeFieldTimezone(t *testing.T) {
 		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
 
 		var captured time.Time
+		var capturedFormValue string
 		f := GetNewTestForm(driver).
 			Schema(components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("America/Toronto")).
 			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
 				captured = model.StartTime
+				capturedFormValue = ctx.Data.Get("StartTime")
 				return nil
 			})
 
@@ -474,8 +476,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		if !captured.Equal(expected) {
 			t.Fatalf("expected action instant %v, got %v", expected, captured)
 		}
-		if captured.Location().String() != "America/Toronto" {
-			t.Fatalf("expected action model to retain America/Toronto, got %v", captured.Location())
+		if capturedFormValue != "2026-07-01T10:30:00.000" {
+			t.Fatalf("expected callback form state to remain a wall clock, got %q", capturedFormValue)
 		}
 	})
 

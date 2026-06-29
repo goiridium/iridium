@@ -3,7 +3,6 @@ package form
 import (
 	"fmt"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/go-playground/form"
@@ -24,17 +23,6 @@ func init() {
 			return time.Time{}, nil
 		}
 		value := vals[0]
-		if bracket := strings.LastIndex(value, "["); bracket > 0 && strings.HasSuffix(value, "]") {
-			location, err := time.LoadLocation(value[bracket+1 : len(value)-1])
-			if err != nil {
-				return time.Time{}, err
-			}
-			parsed, err := time.Parse(time.RFC3339Nano, value[:bracket])
-			if err != nil {
-				return time.Time{}, err
-			}
-			return parsed.In(location), nil
-		}
 		if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
 			return parsed, nil
 		}

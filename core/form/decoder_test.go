@@ -79,17 +79,6 @@ func TestFormValuesToType(t *testing.T) {
 		}
 	})
 
-	t.Run("retains an encoded IANA location", func(t *testing.T) {
-		result, err := form.FormValuesToType[TestStruct](url.Values{
-			"BirthDate": {"2026-07-01T10:30:00-04:00[America/Toronto]"},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if result.BirthDate.Location().String() != "America/Toronto" {
-			t.Fatalf("expected America/Toronto, got %v", result.BirthDate.Location())
-		}
-	})
 }
 
 func TestParseTypeToValues(t *testing.T) {
