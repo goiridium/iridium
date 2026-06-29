@@ -1,0 +1,193 @@
+package middleware
+
+import (
+	"compress/gzip"
+	"net/http"
+	"strings"
+)
+
+const compressionMinSize = 512
+
+// Compression gzip-compresses larger panel responses when the client supports
+// it. Place it before Spa so it wraps the final response body.
+func Compression(next http.Handler) http.Handler {
+	return CompressionMiddleware(next)
+}
+
+func CompressionMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !clientAcceptsGzip(r) || shouldSkipCompressionRequest(r) || isSpaCaptureWriter(w) {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		cw := &compressionResponseWriter{
+			ResponseWriter: w,
+			status:         http.StatusOK,
+		}
+		defer cw.Close()
+
+		next.ServeHTTP(cw, r)
+	})
+}
+
+type compressionResponseWriter struct {
+	http.ResponseWriter
+	status      int
+	wroteHeader bool
+	buffer      []byte
+	gzipWriter  *gzip.Writer
+	passthrough bool
+	compressing bool
+}
+
+func (w *compressionResponseWriter) WriteHeader(statusCode int) {
+	if w.wroteHeader {
+		return
+	}
+	w.status = statusCode
+}
+
+func (w *compressionResponseWriter) Write(p []byte) (int, error) {
+	if w.passthrough {
+		w.writeHeaderIfNeeded()
+		return w.ResponseWriter.Write(p)
+	}
+	if w.compressing {
+		return w.gzipWriter.Write(p)
+	}
+
+	w.buffer = append(w.buffer, p...)
+	if len(w.buffer) < compressionMinSize {
+		return len(p), nil
+	}
+
+	if !w.canCompress() {
+		w.passthrough = true
+		w.writeHeaderIfNeeded()
+		if _, err := w.ResponseWriter.Write(w.buffer); err != nil {
+			return 0, err
+		}
+		w.buffer = nil
+		return len(p), nil
+	}
+
+	w.startCompression()
+	if _, err := w.gzipWriter.Write(w.buffer); err != nil {
+		return 0, err
+	}
+	w.buffer = nil
+	return len(p), nil
+}
+
+func (w *compressionResponseWriter) Flush() {
+	if len(w.buffer) > 0 {
+		if w.canCompress() {
+			w.startCompression()
+			_, _ = w.gzipWriter.Write(w.buffer)
+		} else {
+			w.passthrough = true
+			w.writeHeaderIfNeeded()
+			_, _ = w.ResponseWriter.Write(w.buffer)
+		}
+		w.buffer = nil
+	}
+	if w.gzipWriter != nil {
+		_ = w.gzipWriter.Flush()
+	}
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (w *compressionResponseWriter) Close() {
+	if w.compressing {
+		_ = w.gzipWriter.Close()
+		return
+	}
+	if len(w.buffer) > 0 {
+		w.passthrough = true
+		w.writeHeaderIfNeeded()
+		_, _ = w.ResponseWriter.Write(w.buffer)
+		return
+	}
+	if w.wroteHeader {
+		return
+	}
+	if w.status != http.StatusOK {
+		w.writeHeaderIfNeeded()
+	}
+}
+
+func (w *compressionResponseWriter) startCompression() {
+	if w.compressing {
+		return
+	}
+	headers := w.Header()
+	headers.Del("Content-Length")
+	headers.Set("Content-Encoding", "gzip")
+	headers.Add("Vary", "Accept-Encoding")
+	w.writeHeaderIfNeeded()
+	w.gzipWriter = gzip.NewWriter(w.ResponseWriter)
+	w.compressing = true
+}
+
+func (w *compressionResponseWriter) writeHeaderIfNeeded() {
+	if w.wroteHeader {
+		return
+	}
+	w.ResponseWriter.WriteHeader(w.status)
+	w.wroteHeader = true
+}
+
+func (w *compressionResponseWriter) canCompress() bool {
+	if w.status < http.StatusOK || w.status == http.StatusNoContent || w.status == http.StatusNotModified {
+		return false
+	}
+	headers := w.Header()
+	if headers.Get("Content-Encoding") != "" {
+		return false
+	}
+	contentType := headers.Get("Content-Type")
+	if contentType == "" && len(w.buffer) > 0 {
+		contentType = http.DetectContentType(w.buffer)
+		headers.Set("Content-Type", contentType)
+	}
+	return isCompressibleContentType(contentType)
+}
+
+func clientAcceptsGzip(r *http.Request) bool {
+	for _, encoding := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		if strings.TrimSpace(strings.Split(encoding, ";")[0]) == "gzip" {
+			return true
+		}
+	}
+	return false
+}
+
+func shouldSkipCompressionRequest(r *http.Request) bool {
+	if r.Method == http.MethodHead || r.Header.Get("Range") != "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(r.Header.Get("Accept")), "text/event-stream") {
+		return true
+	}
+	if strings.EqualFold(r.Header.Get("Connection"), "upgrade") {
+		return true
+	}
+	return false
+}
+
+func isSpaCaptureWriter(w http.ResponseWriter) bool {
+	_, ok := w.(*responseWriter)
+	return ok
+}
+
+func isCompressibleContentType(contentType string) bool {
+	contentType = strings.ToLower(contentType)
+	return strings.HasPrefix(contentType, "text/") ||
+		strings.Contains(contentType, "json") ||
+		strings.Contains(contentType, "xml") ||
+		strings.Contains(contentType, "javascript") ||
+		strings.Contains(contentType, "wasm")
+}

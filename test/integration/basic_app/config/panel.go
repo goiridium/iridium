@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/test/integration/basic_app/config/company"
 )
 
-
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("test").
@@ -17,6 +16,7 @@ func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 		Resources(city.NewCityResource(), company.NewCompanyResource()).
 		PanelPages().
 		PanelMiddleware(
+			middleware.Compression,
 			middleware.Spa,
 			middleware.ErrorPages,
 		)

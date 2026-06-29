@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"io"
 	"net/http"
@@ -29,6 +31,20 @@ func body(t *testing.T, rec *httptest.ResponseRecorder) string {
 	b, err := io.ReadAll(rec.Body)
 	if err != nil {
 		t.Fatalf("reading response body: %v", err)
+	}
+	return string(b)
+}
+
+func gzipBody(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	reader, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("opening gzip response: %v", err)
+	}
+	defer reader.Close()
+	b, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatalf("reading gzip response: %v", err)
 	}
 	return string(b)
 }
@@ -74,16 +90,119 @@ func TestRecoveryMiddleware_NoPanicPassesThrough(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// Compression
+// ---------------------------------------------------------------------------
+
+func TestCompression_GzipsLargeHTMLWhenAccepted(t *testing.T) {
+	expected := "<div>" + strings.Repeat("<span>duplicated table cell</span>", 80) + "</div>"
+	handler := Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(expected))
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/admin/table/data", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
+		t.Fatalf("expected gzip content encoding, got %q", got)
+	}
+	if got := gzipBody(t, rec); got != expected {
+		t.Fatalf("unexpected decompressed body")
+	}
+	if got := rec.Header().Values("Vary"); !containsHeaderValue(got, "Accept-Encoding") {
+		t.Fatalf("expected Vary to include Accept-Encoding, got %v", got)
+	}
+}
+
+func TestCompression_LeavesResponsePlainWhenGzipNotAccepted(t *testing.T) {
+	expected := "<div>" + strings.Repeat("plain html", 80) + "</div>"
+	handler := Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(expected))
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/admin/table/data", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if got := rec.Header().Get("Content-Encoding"); got != "" {
+		t.Fatalf("expected no content encoding, got %q", got)
+	}
+	if got := body(t, rec); got != expected {
+		t.Fatalf("expected plain body")
+	}
+}
+
+func TestCompression_SkipsEventStreamRequests(t *testing.T) {
+	expected := strings.Repeat("data: message\n\n", 80)
+	handler := Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = w.Write([]byte(expected))
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/admin/sse", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	req.Header.Set("Accept", "text/event-stream")
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if got := rec.Header().Get("Content-Encoding"); got != "" {
+		t.Fatalf("expected event-stream response to stay uncompressed, got %q", got)
+	}
+	if got := body(t, rec); got != expected {
+		t.Fatalf("expected event-stream body to pass through")
+	}
+}
+
+func TestCompression_SkipsSpaCaptureWriter(t *testing.T) {
+	expected := "<main>" + strings.Repeat("full page content", 80) + "</main>"
+	handler := Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(expected))
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	captured := &responseWriter{
+		ResponseWriter: rec,
+		body:           &bytes.Buffer{},
+		status:         http.StatusOK,
+	}
+
+	handler.ServeHTTP(captured, req)
+
+	if got := rec.Header().Get("Content-Encoding"); got != "" {
+		t.Fatalf("expected Spa capture to stay uncompressed, got %q", got)
+	}
+	if got := captured.body.String(); got != expected {
+		t.Fatalf("expected captured body to stay plain")
+	}
+}
+
+func containsHeaderValue(values []string, expected string) bool {
+	for _, value := range values {
+		for _, part := range strings.Split(value, ",") {
+			if strings.EqualFold(strings.TrimSpace(part), expected) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ---------------------------------------------------------------------------
 // RemoveTrailingSlash
 // ---------------------------------------------------------------------------
 
 func TestRemoveTrailingSlash(t *testing.T) {
 	cases := []struct {
-		name           string
-		pattern        string
-		url            string
-		wantStatus     int
-		wantLocation   string
+		name            string
+		pattern         string
+		url             string
+		wantStatus      int
+		wantLocation    string
 		wantPassThrough bool
 	}{
 		{
