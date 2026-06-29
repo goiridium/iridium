@@ -1015,7 +1015,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 			}
 		})
 
-		t.Run("Mutation will validate all fields in AfterStateUpdated chain", func(t *testing.T) {
+		t.Run("Mutation does not validate an untouched target", func(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					components.NewInputResolvable[TestForm, string]("Name").
@@ -1036,11 +1036,45 @@ func TestRunLiveLifecycle(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if len(result.FieldsMap["Name"].GetValidationMessages()) == 0 {
-				t.Errorf("Expected Name field to be validated, got %v", result.FieldsMap["Name"].GetValidationMessages())
+			if len(result.FieldsMap["Name"].GetValidationMessages()) != 0 {
+				t.Errorf("Expected untouched Name field to skip validation, got %v", result.FieldsMap["Name"].GetValidationMessages())
 			}
 			if len(result.FieldsMap["Age"].GetValidationMessages()) == 0 {
 				t.Errorf("Expected Age field to be validated, got %v", result.FieldsMap["Age"].GetValidationMessages())
+			}
+			if result.TouchedFields.Contains("Name") {
+				t.Error("Expected programmatically updated Name field to remain untouched")
+			}
+			if !result.TouchedFields.Contains("Age") {
+				t.Error("Expected user-updated Age field to remain touched")
+			}
+		})
+
+		t.Run("Mutation validates a target already touched by the user", func(t *testing.T) {
+			f := GetNewTestForm(driver).
+				Schema(
+					components.NewInputResolvable[TestForm, string]("Name").
+						Required(),
+					components.NewInputResolvable[TestForm, string]("Age").
+						Live().
+						AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+							ctx.SetFn("Name", "")
+							return state, nil
+						}),
+				).Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+			ctx := basicEmptyCtx()
+			data := map[string][]string{"Name": {""}, "Age": {"1"}}
+			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Age", "Name"))
+			result, err := manager.RunLiveLifecycle("Age")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(result.FieldsMap["Name"].GetValidationMessages()) == 0 {
+				t.Error("Expected previously touched Name field to be validated")
+			}
+			if result.TouchedFields.Contains("Name") {
+				t.Error("Expected Set not to reclassify Name as touched during this resolution")
 			}
 		})
 	})
