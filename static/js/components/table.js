@@ -668,22 +668,28 @@ export default () => ({
     // Selection Logic
     clearRowIds() { this.rowIds = []; },
     addRowId(id) { if (!this.rowIds.includes(id)) this.rowIds.push(id); },
+    normaliseRowIds(ids) {
+        return [...new Set((ids || []).filter(id => id !== null && id !== undefined && id !== '').map(String))];
+    },
+    replaceSelectedRows(ids) {
+        this.selectedRows = this.normaliseRowIds(ids);
+    },
     toggleSelectAllVisibleRows() {
         if (this.isAllVisibleRowsSelected()) this.clearAllVisibleRowSelections();
-        else this.selectedRows = [...this.selectedRows, ...this.rowIds];
+        else this.replaceSelectedRows([...this.selectedRows, ...this.rowIds]);
     },
     isAllVisibleRowsSelected() {
         const visible = this.rowIds.filter(id => this.selectedRows.includes(id));
         return this.rowIds.length > 0 && visible.length === this.rowIds.length;
     },
-    isRowSelected(id) { return this.selectedRows.includes(id); },
-    selectRow(id) { if (!this.selectedRows.includes(id)) this.selectedRows.push(id); },
-    deselectRow(id) { this.selectedRows = this.selectedRows.filter(x => x !== id); },
+    isRowSelected(id) { return this.selectedRows.includes(String(id)); },
+    selectRow(id) { this.replaceSelectedRows([...this.selectedRows, id]); },
+    deselectRow(id) { this.selectedRows = this.selectedRows.filter(x => x !== String(id)); },
     toggleRowSelection(id) { this.isRowSelected(id) ? this.deselectRow(id) : this.selectRow(id); },
     setRowSelection(id, selected) { selected ? this.selectRow(id) : this.deselectRow(id); },
     clearAllVisibleRowSelections() {
-        const visible = this.rowIds.filter(id => this.selectedRows.includes(id));
-        this.selectedRows = this.selectedRows.filter(id => !visible.includes(id));
+        const visible = new Set(this.rowIds);
+        this.replaceSelectedRows(this.selectedRows.filter(id => !visible.has(id)));
     },
     clearAllSelections() { this.selectedRows = []; },
     clearAllSelectionsFromTable() {
@@ -1069,6 +1075,20 @@ export default () => ({
         this.$el.querySelectorAll('[data-row-id]').forEach(el => {
             this.addRowId(el.dataset.rowId);
         });
+
+        // Selection only applies to rows in the current table DOM. This keeps
+        // polling, filtering, pagination, and other HTMX swaps from retaining
+        // records the user can no longer see.
+        const previousSelection = this.selectedRows;
+        const visibleRows = new Set(this.rowIds);
+        const nextSelection = this.normaliseRowIds(previousSelection).filter(id => visibleRows.has(id));
+        const selectionChanged = nextSelection.length !== previousSelection.length
+            || nextSelection.some((id, index) => id !== previousSelection[index]);
+        if (selectionChanged) {
+            this.selectedRows = nextSelection;
+            this.updateBrowserURL();
+        }
+
         // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching
         this.$el.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
             const rowId = el.dataset.rowId;

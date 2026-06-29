@@ -224,9 +224,8 @@ func registerTableBulkAction[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			ids := r.Form["ids"]
-			// model, err := driver.GetModelFromRequest[T](r, v.Driver)
-			var models = make([]T, 0)
+			ids := uniqueSelectionIDs(r.Form["ids"])
+			models := make([]T, 0, len(ids))
 			for _, id := range ids {
 				logger.Debug("ID: " + id)
 				model, err := d.FindByID(id)
@@ -255,6 +254,19 @@ func registerTableBulkAction[T core.Model]() {
 			)
 		},
 	)
+}
+
+func uniqueSelectionIDs(ids []string) []string {
+	unique := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
+	return unique
 }
 
 func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonContext context.CustomSlugContext, T core.Model](
