@@ -15,10 +15,13 @@ type SelectFilterConcrete[T core.Model, Query any] struct {
 }
 
 func NewSelectFilterConcrete[T core.Model, Query any](name string) *SelectFilterConcrete[T, Query] {
+	selectBlock := bfield.NewSelectBlock()
+	selectBlock.TableFilterBool = true
+	selectBlock.MorphBool = true
 	return &SelectFilterConcrete[T, Query]{
 		UniversalFilter: NewUniversalFilter[T, Query](name),
 		FilterField:     NewFilterField(name),
-		SelectBlock:     bfield.NewSelectBlock(),
+		SelectBlock:     selectBlock,
 	}
 }
 

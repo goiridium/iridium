@@ -31,6 +31,7 @@ templ (s *Select) Component() {
                 Name           string   `json:"name"`
                 SearchingRemote bool    `json:"searchingRemote"`
                 NullableSingle  bool    `json:"nullableSingle"`
+                TableFilter     bool    `json:"tableFilter"`
             }
             config, _ := json.Marshal(selectConfig{
                 ID: id,
@@ -42,13 +43,16 @@ templ (s *Select) Component() {
                 Name:            s.GetName(),
                 SearchingRemote: s.IsSearchingRemote(),
                 NullableSingle:  s.IsSingleNullable(),
+                TableFilter:     s.IsTableFilter(),
             })
     }}
     @FieldWrapper(s) {
         <div
             id={ id + "-container" }
             class="ir-select"
-            data-no-morph
+            if !s.ShouldMorph() {
+                data-no-morph
+            }
             x-data="global_select"
             data-select-config={ string(config) }
             @keydown.tab.window="closeDropdown"
