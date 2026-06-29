@@ -8,6 +8,21 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+func parseDateTime(ctx ctxRules.ICtxRule, value string) (time.Time, error) {
+	if parser, ok := ctx.(ctxRules.IDateTimeStateParser); ok {
+		return parser.ParseDateTimeState(value)
+	}
+	return time.Parse(globals.DateTimeLocalMilli, value)
+}
+
+func dateTimeMatches(ctx ctxRules.ICtxRule, value string, valid func(time.Time) bool) bool {
+	parsed, err := parseDateTime(ctx, value)
+	if err != nil {
+		return false
+	}
+	return valid(parsed)
+}
+
 // DateTime fails if any non-empty value cannot be parsed as a datetime string (RFC3339 milli, no timezone).
 func DateTime() *Rule {
 	return &Rule{
@@ -16,7 +31,7 @@ func DateTime() *Rule {
 				if s == "" {
 					continue
 				}
-				if _, err := time.Parse(globals.RFC3339MilliNoZ, s); err != nil {
+				if _, err := parseDateTime(ctx, s); err != nil {
 					return NewValidationError(i18n.T("validation.datetime"))
 				}
 			}
@@ -76,8 +91,7 @@ func TimeAfter(min time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
-				if err != nil || !t.After(min) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(min) }) {
 					return NewValidationError(i18n.T("validation.after", min))
 				}
 			}
@@ -108,8 +122,7 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
-				if err != nil || t.Before(min) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(min) }) {
 					return NewValidationError(i18n.T("validation.after_or_equal", min))
 				}
 			}
@@ -139,8 +152,7 @@ func TimeBefore(max time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
-				if err != nil || !t.Before(max) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(max) }) {
 					return NewValidationError(i18n.T("validation.before", max))
 				}
 			}
@@ -171,8 +183,7 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
-				if err != nil || t.After(max) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(max) }) {
 					return NewValidationError(i18n.T("validation.before_or_equal", max))
 				}
 			}
@@ -203,8 +214,7 @@ func TimeEquals(exact time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
-				if err != nil || !t.Equal(exact) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(exact) }) {
 					return NewValidationError(i18n.T("validation.date_equals", exact))
 				}
 			}
@@ -237,7 +247,7 @@ func HourIncrement(increment uint) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
+				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Hour())%increment != 0 {
 					return NewValidationError(i18n.T("validation.hour_increment", increment))
 				}
@@ -271,7 +281,7 @@ func MinuteIncrement(increment uint) *Rule {
 				if s == "" {
 					continue
 				}
-				t, err := time.Parse(globals.RFC3339MilliNoZ, s)
+				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Minute())%increment != 0 {
 					return NewValidationError(i18n.T("validation.minute_increment", increment))
 				}

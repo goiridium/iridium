@@ -65,6 +65,31 @@ func TestFormValuesToType(t *testing.T) {
 			t.Error("Expected zero time for empty date string")
 		}
 	})
+
+	t.Run("decodes timezone-aware RFC3339 values", func(t *testing.T) {
+		result, err := form.FormValuesToType[TestStruct](url.Values{
+			"BirthDate": {"2026-07-01T10:30:00-04:00"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		expected := time.Date(2026, time.July, 1, 14, 30, 0, 0, time.UTC)
+		if !result.BirthDate.Equal(expected) {
+			t.Fatalf("expected %v, got %v", expected, result.BirthDate)
+		}
+	})
+
+	t.Run("retains an encoded IANA location", func(t *testing.T) {
+		result, err := form.FormValuesToType[TestStruct](url.Values{
+			"BirthDate": {"2026-07-01T10:30:00-04:00[America/Toronto]"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.BirthDate.Location().String() != "America/Toronto" {
+			t.Fatalf("expected America/Toronto, got %v", result.BirthDate.Location())
+		}
+	})
 }
 
 func TestParseTypeToValues(t *testing.T) {

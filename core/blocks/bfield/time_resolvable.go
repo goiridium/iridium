@@ -29,6 +29,7 @@ type TimeBlockResolvable[Ctx context.CustomContext] struct {
 	DisableMobileBool  tools.Resolvable[Ctx, bool]
 	HourIncrementInt   tools.Resolvable[Ctx, uint]
 	MinuteIncrementInt tools.Resolvable[Ctx, uint]
+	LocationPtr        tools.Resolvable[Ctx, *time.Location]
 	SetMode            bool
 }
 
@@ -58,6 +59,7 @@ func (i *TimeBlockResolvable[Ctx]) Clone() *TimeBlockResolvable[Ctx] {
 		MinDateT:           i.MinDateT,
 		HourIncrementInt:   i.HourIncrementInt,
 		MinuteIncrementInt: i.MinuteIncrementInt,
+		LocationPtr:        i.LocationPtr,
 		DisableMobileBool:  i.DisableMobileBool,
 		HideCalendarBool:   i.HideCalendarBool,
 		SetMode:            i.SetMode,

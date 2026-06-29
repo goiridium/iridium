@@ -166,16 +166,7 @@ func Set[T types.Value](ctx *ctxForm.Field[User], path string, values T) error {
 // An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
 // To avoid this, see GetRaw
 func Get[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
+	return ctxForm.GetTyped[T](ctx, path)
 }
 
 // GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.

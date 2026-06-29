@@ -144,7 +144,7 @@ func TestToStringArr_Time(t *testing.T) {
 		result := ToStringArr(testTime)
 		assert.Len(t, result, 1)
 		assert.NotEmpty(t, result[0])
-		assert.Equal(t, testTime.Format(globals.RFC3339MilliNoZ), result[0])
+		assert.Equal(t, testTime.Format(globals.DateTimeLocalMilli), result[0])
 	})
 
 	t.Run("time.Time slice", func(t *testing.T) {
@@ -155,8 +155,8 @@ func TestToStringArr_Time(t *testing.T) {
 		assert.Len(t, result, 2)
 		assert.NotEmpty(t, result[0])
 		assert.NotEmpty(t, result[1])
-		assert.Equal(t, timeOne.Format(globals.RFC3339MilliNoZ), result[0])
-		assert.Equal(t, timeTwo.Format(globals.RFC3339MilliNoZ), result[1])
+		assert.Equal(t, timeOne.Format(globals.DateTimeLocalMilli), result[0])
+		assert.Equal(t, timeTwo.Format(globals.DateTimeLocalMilli), result[1])
 	})
 }
 
@@ -477,7 +477,7 @@ func TestParse_Time(t *testing.T) {
 		require.Error(t, err1)
 		_, err2 := Parse[time.Time]([]string{""})
 		require.Error(t, err2)
-		_, err3 := Parse[[]time.Time]([]string{time.Now().Format(globals.RFC3339MilliNoZ), ""})
+		_, err3 := Parse[[]time.Time]([]string{time.Now().Format(globals.DateTimeLocalMilli), ""})
 		require.Error(t, err3)
 	})
 }

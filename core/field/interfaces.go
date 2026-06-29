@@ -10,9 +10,20 @@ import (
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
 )
+
+// IFieldStateCodec lets a field control how its browser state is converted to
+// typed values without changing the raw value kept in form data.
+type IFieldStateCodec[T core.Model] interface {
+	SupportsStateType(target reflect.Type) bool
+	ParseState(state []string, ctx *ctxForm.Field[T], target reflect.Type) (any, error)
+	SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error)
+	StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+}
 
 // IFieldResolvable is the minimal contract every form field implements
 // for naming and addressing.

@@ -269,8 +269,18 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	// Run any mutators prior to filling in the field
 	for path, node := range flm.FlatForm {
 		if node != nil {
+			fieldCtx := flm.createFieldLevelContext(node)
+			if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+				currentState, exists := flm.Data[path]
+				if exists {
+					state, err := codec.StateForDisplay(currentState, fieldCtx)
+					if err != nil {
+						return nil, err
+					}
+					flm.Data[path] = state
+				}
+			}
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
-				fieldCtx := flm.createFieldLevelContext(node)
 				currentState := flm.Data[path]
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
@@ -418,6 +428,24 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 		if len(vals) == 0 {
 			delete(flm.Data, key)
 		}
+	}
+
+	// Convert field-owned wall-clock state into values the model decoder can
+	// consume without falling back to the application's global timezone.
+	for path, node := range flm.FlatForm {
+		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok {
+			continue
+		}
+		state, exists := flm.Data[path]
+		if !exists {
+			continue
+		}
+		modelState, err := codec.StateForModel(state, flm.createFieldLevelContext(node))
+		if err != nil {
+			return nil, err
+		}
+		flm.Data[path] = modelState
 	}
 
 	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays
@@ -782,7 +810,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	formSubmit.ReplaceDataFn = flm.setData
 
 	// 3. Return the Context using the closures above
-	return &ctxForm.Field[T]{
+	fieldCtx := &ctxForm.Field[T]{
 		FormSubmit: formSubmit,
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
@@ -811,6 +839,39 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return flm.fieldFailures[node.FullPath]
 		},
 	}
+
+	if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+		fieldCtx.ParseStateFn = func(state []string, target reflect.Type) (any, bool, error) {
+			if !codec.SupportsStateType(target) {
+				return nil, false, nil
+			}
+			value, err := codec.ParseState(state, fieldCtx, target)
+			return value, true, err
+		}
+		fieldCtx.SerializeStateFn = func(value any) ([]string, bool, error) {
+			target := reflect.TypeOf(value)
+			if !codec.SupportsStateType(target) {
+				return nil, false, nil
+			}
+			state, err := codec.SerializeState(value, fieldCtx)
+			return state, true, err
+		}
+	}
+
+	fieldCtx.ParseTargetFn = func(path string, state []string, target reflect.Type) (any, bool, error) {
+		targetNode, err := node.GetNode(path)
+		if err != nil {
+			return nil, false, err
+		}
+		codec, ok := targetNode.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok || !codec.SupportsStateType(target) {
+			return nil, false, nil
+		}
+		value, err := codec.ParseState(state, flm.createFieldLevelContext(targetNode), target)
+		return value, true, err
+	}
+
+	return fieldCtx
 }
 
 // resolveForm resolves a form. It will return all resolved fields and a status result struct

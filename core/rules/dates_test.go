@@ -74,7 +74,7 @@ func TestTime(t *testing.T) {
 
 func TestDateAfter(t *testing.T) {
 	ctx := NewFieldContext()
-	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeAfter(date)
 
 	// Should pass - date is after
@@ -90,7 +90,7 @@ func TestDateAfter(t *testing.T) {
 
 func TestDateAfterOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
-	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeAfterOrEqual(date)
 
 	// Should pass - date is after
@@ -113,7 +113,7 @@ func TestDateAfterOrEqual(t *testing.T) {
 
 func TestDateBefore(t *testing.T) {
 	ctx := NewFieldContext()
-	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeBeforeOrEqual(date)
 
 	// Should fail - equal
@@ -138,7 +138,7 @@ func TestDateBefore(t *testing.T) {
 
 func TestDateBeforeOrEqual(t *testing.T) {
 	ctx := NewFieldContext()
-	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeBeforeOrEqual(date)
 
 	// Should pass - equal
@@ -154,7 +154,7 @@ func TestDateBeforeOrEqual(t *testing.T) {
 
 func TestDateEquals(t *testing.T) {
 	ctx := NewFieldContext()
-	date := p(globals.RFC3339MilliNoZ, "2024-05-01T00:00:00.000")
+	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeBeforeOrEqual(date)
 
 	if err := rule.Validate(ctx, []string{"2024-05-01T00:00:00.000"}); err != nil {

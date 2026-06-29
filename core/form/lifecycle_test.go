@@ -279,6 +279,228 @@ func TestRunLoad(t *testing.T) {
 	})
 }
 
+func TestTimeFieldTimezone(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("typed callback receives the configured IANA location", func(t *testing.T) {
+		var observed time.Time
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Toronto").
+					Live().
+					AfterStateUpdated(func(state time.Time, ctx *ctxForm.Field[TestForm]) (time.Time, error) {
+						observed = state
+						return state, nil
+					}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		data := url.Values{"StartTime": {"2026-07-01T10:30:00.000"}}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLiveLifecycle("StartTime")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if observed.Location().String() != toronto.String() {
+			t.Fatalf("expected America/Toronto location, got %v", observed.Location())
+		}
+		_, offset := observed.Zone()
+		if offset != -4*60*60 {
+			t.Fatalf("expected daylight offset -04:00, got %d", offset)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "2026-07-01T10:30:00.000" {
+			t.Fatalf("expected browser wall-clock state to remain unchanged, got %q", got)
+		}
+	})
+
+	t.Run("validated typed Get uses the target field location while raw state stays raw", func(t *testing.T) {
+		var observed time.Time
+		var raw string
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("America/Toronto"),
+				components.NewInputResolvable[TestForm, string]("Name").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						var err error
+						observed, err = ctxForm.GetTyped[time.Time](ctx, "StartTime")
+						if err != nil {
+							return state, err
+						}
+						raw, err = ctx.GetRaw("StartTime")
+						return state, err
+					}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		data := url.Values{
+			"StartTime": {"2026-01-15T10:30:00.000"},
+			"Name":      {"changed"},
+		}
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.RunLiveLifecycle("Name"); err != nil {
+			t.Fatal(err)
+		}
+
+		if observed.Location().String() != toronto.String() {
+			t.Fatalf("expected America/Toronto location, got %v", observed.Location())
+		}
+		_, offset := observed.Zone()
+		if offset != -5*60*60 {
+			t.Fatalf("expected standard offset -05:00, got %d", offset)
+		}
+		if raw != "2026-01-15T10:30:00.000" {
+			t.Fatalf("expected untouched raw state, got %q", raw)
+		}
+	})
+
+	t.Run("custom time package locations are supported", func(t *testing.T) {
+		location := time.FixedZone("Broadcast", 9*60*60+30*60)
+		var observed time.Time
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Location(location),
+				components.NewInputResolvable[TestForm, string]("Name").
+					Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						var err error
+						observed, err = ctxForm.GetTyped[time.Time](ctx, "StartTime")
+						return state, err
+					}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"2026-01-15T10:30:00.000"},
+			"Name":      {"changed"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.RunLiveLifecycle("Name"); err != nil {
+			t.Fatal(err)
+		}
+		if observed.Location() != location {
+			t.Fatalf("expected custom location pointer, got %v", observed.Location())
+		}
+		_, offset := observed.Zone()
+		if offset != 9*60*60+30*60 {
+			t.Fatalf("expected custom offset +09:30, got %d", offset)
+		}
+	})
+
+	t.Run("load converts model state for display and action preserves the instant", func(t *testing.T) {
+		originalLocation := config.Config.TimeZone
+		config.Config.TimeZone = time.UTC
+		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+
+		var captured time.Time
+		f := GetNewTestForm(driver).
+			Schema(components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("America/Toronto")).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+				captured = model.StartTime
+				return nil
+			})
+
+		ctx := basicEmptyCtx()
+		loadManager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"2026-07-01T14:30:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := loadManager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "2026-07-01T10:30:00.000" {
+			t.Fatalf("expected Toronto display state, got %q", got)
+		}
+
+		actionManager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"2026-07-01T10:30:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := actionManager.RunActionLifecycle(); err != nil {
+			t.Fatal(err)
+		}
+		expected := time.Date(2026, time.July, 1, 14, 30, 0, 0, time.UTC)
+		if !captured.Equal(expected) {
+			t.Fatalf("expected action instant %v, got %v", expected, captured)
+		}
+		if captured.Location().String() != "America/Toronto" {
+			t.Fatalf("expected action model to retain America/Toronto, got %v", captured.Location())
+		}
+	})
+
+	t.Run("date rules compare instants across field and threshold timezones", func(t *testing.T) {
+		mountain, err := time.LoadLocation("America/Denver")
+		if err != nil {
+			t.Fatal(err)
+		}
+		minimum := time.Date(2026, time.July, 1, 10, 0, 0, 0, mountain)
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Los_Angeles").
+					DateAfter(minimum),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			// 09:30 PDT is 16:30 UTC, which is after 10:00 MDT at 16:00 UTC.
+			"StartTime": {"2026-07-01T09:30:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.ResolveTarget("StartTime"); err != nil {
+			t.Fatalf("expected cross-zone value to pass DateAfter: %v", err)
+		}
+
+		manager = form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			// 08:30 PDT is 15:30 UTC, which is before the same threshold.
+			"StartTime": {"2026-07-01T08:30:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.ResolveTarget("StartTime"); err == nil {
+			t.Fatal("expected cross-zone value before the threshold to fail DateAfter")
+		}
+	})
+
+	t.Run("date equality compares the same instant across timezones", func(t *testing.T) {
+		mountain, err := time.LoadLocation("America/Denver")
+		if err != nil {
+			t.Fatal(err)
+		}
+		exact := time.Date(2026, time.January, 15, 10, 0, 0, 0, mountain)
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Los_Angeles").
+					DateEquals(exact),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			// 09:00 PST and 10:00 MST are both 17:00 UTC.
+			"StartTime": {"2026-01-15T09:00:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.ResolveTarget("StartTime"); err != nil {
+			t.Fatalf("expected equal cross-zone instants to pass DateEquals: %v", err)
+		}
+	})
+
+	t.Run("invalid static IANA timezone fails during configuration", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("expected invalid timezone to panic")
+			}
+		}()
+		components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("Not/A_Real_Zone")
+	})
+}
+
 func TestRunValidationLifecycle(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 

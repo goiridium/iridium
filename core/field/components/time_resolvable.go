@@ -1,22 +1,28 @@
 package components
 
 import (
+	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/globals"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
 )
+
+var timeType = reflect.TypeFor[time.Time]()
 
 // TimeResolvable is the date / date-time / range picker, backed by
 // flatpickr on the front-end.
@@ -32,6 +38,134 @@ func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvab
 		TimeBlockResolvable:     bfield.NewTimeBlockResolvable[*ctxForm.Field[T]](),
 	}
 	return dtr
+}
+
+// Timezone configures this field with an IANA timezone name. Invalid names are
+// developer configuration errors and fail immediately during form setup.
+func (i *TimeResolvable[T, Val]) Timezone(name string) *TimeResolvable[T, Val] {
+	location, err := time.LoadLocation(name)
+	if err != nil {
+		panic(fmt.Sprintf("invalid timezone %q: %v", name, err))
+	}
+	return i.Location(location)
+}
+
+// Location configures this field with any time.Location, including locations
+// created with time.FixedZone.
+func (i *TimeResolvable[T, Val]) Location(location *time.Location) *TimeResolvable[T, Val] {
+	if location == nil {
+		panic("time field location cannot be nil")
+	}
+	tools.SetFieldValue(&i.LocationPtr, location)
+	return i
+}
+
+func (i *TimeResolvable[T, Val]) LocationFn(fn func(*ctxForm.Field[T]) *time.Location) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&i.LocationPtr, fn)
+	return i
+}
+
+func (i *TimeResolvable[T, Val]) resolvedLocation(ctx *ctxForm.Field[T]) *time.Location {
+	if location := i.LocationPtr.Get(ctx); location != nil {
+		return location
+	}
+	return appconfig.Config.GetLocation()
+}
+
+func parseTimeState(value string, location *time.Location) (time.Time, error) {
+	if value == "" {
+		return time.Time{}, nil
+	}
+	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
+		return parsed.In(location), nil
+	}
+	return time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
+}
+
+func isTimeTarget(target reflect.Type) bool {
+	return target != nil && (target == timeType || (target.Kind() == reflect.Slice && target.Elem() == timeType))
+}
+
+func (i *TimeResolvable[T, Val]) SupportsStateType(target reflect.Type) bool {
+	return isTimeTarget(target)
+}
+
+func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T], target reflect.Type) (any, error) {
+	location := i.resolvedLocation(ctx)
+	if target == timeType {
+		if len(state) == 0 {
+			return time.Time{}, nil
+		}
+		return parseTimeState(state[0], location)
+	}
+
+	result := make([]time.Time, 0, len(state))
+	for _, value := range state {
+		parsed, err := parseTimeState(value, location)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, parsed)
+	}
+	return result, nil
+}
+
+func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error) {
+	location := i.resolvedLocation(ctx)
+	switch typed := value.(type) {
+	case time.Time:
+		if typed.IsZero() {
+			return []string{""}, nil
+		}
+		return []string{typed.In(location).Format(globals.DateTimeLocalMilli)}, nil
+	case []time.Time:
+		result := make([]string, len(typed))
+		for index, item := range typed {
+			if !item.IsZero() {
+				result[index] = item.In(location).Format(globals.DateTimeLocalMilli)
+			}
+		}
+		return result, nil
+	default:
+		return nil, fmt.Errorf("time field cannot serialize %T", value)
+	}
+}
+
+func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
+	location := i.resolvedLocation(ctx)
+	result := make([]string, len(state))
+	for index, value := range state {
+		if value == "" {
+			continue
+		}
+		parsed, err := time.Parse(time.RFC3339Nano, value)
+		if err != nil {
+			parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, appconfig.Config.GetLocation())
+		}
+		if err != nil {
+			return nil, err
+		}
+		result[index] = parsed.In(location).Format(globals.DateTimeLocalMilli)
+	}
+	return result, nil
+}
+
+func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
+	location := i.resolvedLocation(ctx)
+	result := make([]string, len(state))
+	for index, value := range state {
+		parsed, err := parseTimeState(value, location)
+		if err != nil {
+			return nil, err
+		}
+		if !parsed.IsZero() {
+			result[index] = parsed.Format(time.RFC3339Nano)
+			if _, err := time.LoadLocation(location.String()); err == nil {
+				result[index] += "[" + location.String() + "]"
+			}
+		}
+	}
+	return result, nil
 }
 
 // Single (default) indicates this field will be handling a single date/time field.
