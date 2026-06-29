@@ -124,16 +124,6 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) MaxTextWidth(width i
 	return tcr
 }
 
-// MaxSpan makes this column absorb remaining table width while other columns fit their content snugly.
-func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) MaxSpan(enabled ...bool) *TextColumnResolvable[T, SearchQuery, SortQuery] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.MaxSpanBool = on
-	return tcr
-}
-
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)

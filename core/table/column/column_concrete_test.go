@@ -51,25 +51,19 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 func TestColumnSizingConfiguration(t *testing.T) {
 	resolvable := components.NewTextColumnResolvable[searchModel, any, any]("description").
 		Resizeable().
-		MaxTextWidth(320).
-		MaxSpan()
+		MaxTextWidth(320)
 
 	if resolvable.MaxTextWidthPxInt != 320 {
 		t.Fatalf("expected max text width 320, got %d", resolvable.MaxTextWidthPxInt)
 	}
-	if !resolvable.MaxSpanBool {
-		t.Fatal("expected max span to be enabled")
-	}
-
 	instance := column.ColumnInstance[searchModel]{
 		ColumConcrete: column.ColumConcrete[searchModel]{
 			Key:               "description",
 			MaxTextWidthPxInt: 320,
-			MaxSpanBool:       true,
 		},
 	}
 	attributes := instance.GetCellAttributes()
-	if attributes["data-max-text-width"] != "320" || attributes["data-max-span"] != true {
+	if attributes["data-max-text-width"] != "320" {
 		t.Fatalf("expected sizing attributes on the cell, got %#v", attributes)
 	}
 }

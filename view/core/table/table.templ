@@ -308,7 +308,23 @@ templ (c *Table[T]) TableContent() {
 					:style="infiniteScrollStyle()"
 				}
 			>
-				<table class="ir-table w-full">
+				<table class="ir-table">
+					<colgroup>
+						if c.HasBulkActions() {
+							<col class="ir-table-utility-column"/>
+						}
+						if c.HasLeftGroupedActions() {
+							<col class="ir-table-utility-column"/>
+						}
+						for _, column := range c.Columns {
+							if c.IsColumnVisible(column.GetKey()) {
+								<col data-col-key={ column.GetKey() }/>
+							}
+						}
+						if c.HasRightRowActions() {
+							<col/>
+						}
+					</colgroup>
 					@c.TableHeader()
 					// Render BOTH the skeleton and the real body
 					if c.IsInfinitelyScrolling {
@@ -416,7 +432,6 @@ templ (c *Table[T]) TableHeader() {
 						if column.GetMaxTextWidth() > 0 {
 							data-max-text-width={ strconv.Itoa(column.GetMaxTextWidth()) }
 						}
-						data-max-span?={ column.IsMaxSpan() }
 						x-sort:item
 					>
 						<div class="ir-table-header-cell-inner">
@@ -453,7 +468,7 @@ templ (c *Table[T]) TableHeader() {
 							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
 							if column.IsResizeable() {
 								data-col-key={ column.GetKey() }
-								@mousedown="startColumnResize"
+								@pointerdown.stop.prevent="startColumnResize"
 								@click.stop
 							}
 						></span>
