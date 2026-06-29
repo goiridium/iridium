@@ -23,6 +23,7 @@ export default () => ({
     // State
     selectedRows: [],
     rowIds: [],
+    tableRoot: null,
     filters: {},
     sorts: {},
     bulkActions: [],
@@ -87,6 +88,7 @@ export default () => ({
     _suppressTableRefresh: false,
 
     init() {
+        this.tableRoot = this.$el;
         const raw = this.$el.dataset.tableConfig;
         if (raw) {
             try {
@@ -182,6 +184,16 @@ export default () => ({
             if (!e.detail.tableScoped) return;
             if (!this.filterKeys.includes(name)) return;
             this.setFilter(name, value);
+        });
+
+        // The table root survives content morphs, so this catches completed
+        // swaps even when Alpine renders the real tbody after htmx:afterSwap.
+        this.$el.addEventListener('htmx:afterSettle', () => {
+            this.$nextTick(() => {
+                this.syncRows();
+                this.applyColumnWidths();
+                this.updateInfiniteTableHeight();
+            });
         });
         window.addEventListener('iridium:field-broadcast', (e) => {
             const { name, value } = e.detail;
@@ -671,24 +683,37 @@ export default () => ({
     normaliseRowIds(ids) {
         return [...new Set((ids || []).filter(id => id !== null && id !== undefined && id !== '').map(String))];
     },
+    renderedRowIds() {
+        if (!this.tableRoot?.querySelectorAll) return this.normaliseRowIds(this.rowIds);
+        return this.normaliseRowIds(
+            Array.from(this.tableRoot.querySelectorAll('tr[data-row-id]')).map(row => row.dataset.rowId),
+        );
+    },
+    refreshRowIds() {
+        this.rowIds = this.renderedRowIds();
+        return this.rowIds;
+    },
     replaceSelectedRows(ids) {
         this.selectedRows = this.normaliseRowIds(ids);
     },
     toggleSelectAllVisibleRows() {
-        if (this.isAllVisibleRowsSelected()) this.clearAllVisibleRowSelections();
-        else this.replaceSelectedRows([...this.selectedRows, ...this.rowIds]);
+        const visibleRows = this.refreshRowIds();
+        if (this.areAllRowsSelected(visibleRows)) this.clearAllVisibleRowSelections(visibleRows);
+        else this.replaceSelectedRows([...this.selectedRows, ...visibleRows]);
     },
     isAllVisibleRowsSelected() {
-        const visible = this.rowIds.filter(id => this.selectedRows.includes(id));
-        return this.rowIds.length > 0 && visible.length === this.rowIds.length;
+        return this.areAllRowsSelected(this.renderedRowIds());
+    },
+    areAllRowsSelected(rowIds) {
+        return rowIds.length > 0 && rowIds.every(id => this.selectedRows.includes(id));
     },
     isRowSelected(id) { return this.selectedRows.includes(String(id)); },
     selectRow(id) { this.replaceSelectedRows([...this.selectedRows, id]); },
     deselectRow(id) { this.selectedRows = this.selectedRows.filter(x => x !== String(id)); },
     toggleRowSelection(id) { this.isRowSelected(id) ? this.deselectRow(id) : this.selectRow(id); },
     setRowSelection(id, selected) { selected ? this.selectRow(id) : this.deselectRow(id); },
-    clearAllVisibleRowSelections() {
-        const visible = new Set(this.rowIds);
+    clearAllVisibleRowSelections(rowIds = this.renderedRowIds()) {
+        const visible = new Set(rowIds);
         this.replaceSelectedRows(this.selectedRows.filter(id => !visible.has(id)));
     },
     clearAllSelections() { this.selectedRows = []; },
@@ -724,11 +749,6 @@ export default () => ({
         if (this.loadingTimer) clearTimeout(this.loadingTimer);
         this.loading = false;
         this.shouldShowSkeleton = false;
-        // After skeleton hides, x-if renders real rows - sync their IDs
-        this.$nextTick(() => {
-            this.syncRows();
-            this.updateInfiniteTableHeight();
-        });
     },
 
 
@@ -1071,10 +1091,7 @@ export default () => ({
         // Disconnect all stale infinite scroll observers before re-registering
         this._infiniteObservers.forEach(obs => obs.disconnect());
         this._infiniteObservers = [];
-        this.clearRowIds();
-        this.$el.querySelectorAll('[data-row-id]').forEach(el => {
-            this.addRowId(el.dataset.rowId);
-        });
+        this.refreshRowIds();
 
         // Selection only applies to rows in the current table DOM. This keeps
         // polling, filtering, pagination, and other HTMX swaps from retaining
@@ -1090,7 +1107,7 @@ export default () => ({
         }
 
         // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching
-        this.$el.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
+        this.tableRoot.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
             const rowId = el.dataset.rowId;
             const nextPage = parseInt(el.dataset.nextPage) || 1;
             const infiniteUrl = el.dataset.infiniteUrl || '';
