@@ -27,9 +27,6 @@ func (c *ColumnInstance[T]) GetCellAttributes() templ.Attributes {
 	if c.MaxTextWidthPxInt > 0 {
 		attributes["data-max-text-width"] = strconv.Itoa(c.MaxTextWidthPxInt)
 	}
-	if c.MaxSpanBool {
-		attributes["data-max-span"] = true
-	}
 	maps.Copy(attributes, c.CellAttributesMap)
 	return attributes
 }

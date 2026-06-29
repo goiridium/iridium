@@ -2598,7 +2598,9 @@
   }
 
   .ir-table {
-    @apply w-full caption-bottom text-sm;
+    @apply caption-bottom text-sm;
+    width: max-content;
+    table-layout: auto;
     thead {
       @apply [&_tr]:border-b bg-secondary;
     }
@@ -2636,21 +2638,12 @@
 
   /* Allow table to grow beyond container on mobile */
   .ir-table-scroll-wrapper .ir-table {
-    @apply min-w-max;
+    width: max-content;
+    table-layout: auto;
   }
 
-  .ir-table-scroll-wrapper .ir-table:has(th[data-max-span]) {
-    width: 100%;
-    min-width: 100%;
-  }
-
-  .ir-table:has(th[data-max-span]) :is(th, td)[data-col-key]:not([data-max-span]):not([data-column-resized]) {
-    width: 1%;
-  }
-
-  .ir-table:has(th[data-max-span]) :is(th, td)[data-max-span]:not([data-column-resized]) {
-    width: 100%;
-    overflow: hidden;
+  .ir-table-utility-column {
+    width: 3rem;
   }
 
   .ir-table [data-column-cropped] {
@@ -2658,8 +2651,7 @@
     text-overflow: ellipsis;
   }
 
-  .ir-table [data-column-cropped] > *,
-  .ir-table [data-max-span] > * {
+  .ir-table [data-column-cropped] > * {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2675,13 +2667,6 @@
 
   .ir-table-cell-content {
     @apply block max-w-full truncate;
-  }
-
-  /* Remove table-fixed on mobile, allow natural width */
-  @media (max-width: 640px) {
-    .ir-table-scroll-wrapper .ir-table {
-      @apply table-auto min-w-full;
-    }
   }
 
   /* Pinned Filters */
@@ -2803,8 +2788,7 @@
     @apply flex min-w-0 items-center gap-1 overflow-hidden;
   }
 
-  [data-column-cropped] .ir-table-header-sort-icon,
-  [data-max-span] .ir-table-header-sort-icon {
+  [data-column-cropped] .ir-table-header-sort-icon {
     @apply min-w-0 overflow-hidden text-ellipsis;
   }
   .ir-table-col-drag-handle {
@@ -2815,7 +2799,7 @@
   }
   /* Divider bar between every pair of column headers. */
   .ir-table-col-divider {
-    @apply absolute top-1/2 right-0 -translate-y-1/2 flex items-center justify-center h-3/5 w-2 select-none;
+    @apply absolute top-1/2 -right-1 -translate-y-1/2 z-10 flex items-center justify-center h-3/5 w-2 select-none;
   }
   .ir-table-col-divider::after {
     content: "";

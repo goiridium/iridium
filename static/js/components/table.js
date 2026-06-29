@@ -849,24 +849,49 @@ export default () => ({
         const key = handle.dataset.colKey;
         const th = handle.closest('th');
         if (!th || !key) return;
+        if (event.button !== undefined && event.button !== 0) return;
         event.preventDefault();
+        event.stopPropagation();
+
+        const root = document.getElementById('table-content-' + this.feId);
+        const frozen = this.freezeColumnWidths(root);
+        if (!frozen) return;
 
         const startX = event.clientX;
-        const startWidth = th.getBoundingClientRect().width;
+        const startWidth = frozen.widths.get(key) || th.getBoundingClientRect().width;
+        const pointerId = event.pointerId;
+        const previousCursor = document.body.style.cursor;
+        const previousUserSelect = document.body.style.userSelect;
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
 
         const onMove = (e) => {
+            if (pointerId !== undefined && e.pointerId !== pointerId) return;
             const newWidth = Math.max(48, Math.round(startWidth + (e.clientX - startX)));
             this.columnWidths[key] = newWidth;
-            this.applyColumnWidth(key, newWidth);
+            this.applyColumnWidth(key, newWidth, root);
         };
-        const onUp = () => {
-            document.removeEventListener('mousemove', onMove);
-            document.removeEventListener('mouseup', onUp);
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+            window.removeEventListener('blur', finish);
+            document.body.style.cursor = previousCursor;
+            document.body.style.userSelect = previousUserSelect;
             // Persist resized widths to the URL (no server round-trip needed).
             this.updateBrowserURL();
         };
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
+        const onUp = (e) => {
+            if (pointerId !== undefined && e.pointerId !== pointerId) return;
+            finish();
+        };
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
+        window.addEventListener('blur', finish);
     },
 
     // Re-applies stored column widths to the header cells. Called on init and
@@ -874,34 +899,72 @@ export default () => ({
     applyColumnWidths() {
         const root = document.getElementById('table-content-' + this.feId);
         if (!root) return;
-        root.querySelectorAll('thead th[data-col-key]').forEach(th => {
+        const headers = Array.from(root.querySelectorAll('thead th[data-col-key]'));
+        headers.forEach(th => {
             const key = th.dataset.colKey;
             const maxWidth = parseInt(th.dataset.maxTextWidth || '0');
             if (maxWidth > 0) {
-                this.columnElements(root, key).forEach(cell => {
+                this.columnCells(root, key).forEach(cell => {
                     cell.style.maxWidth = maxWidth + 'px';
                     cell.style.setProperty('--ir-column-max-width', maxWidth + 'px');
                     cell.dataset.columnCropped = 'true';
                 });
             }
+        });
 
+        const hasStoredWidths = headers.some(th => this.columnWidths[th.dataset.colKey]);
+        if (hasStoredWidths) this.freezeColumnWidths(root);
+        headers.forEach(th => {
+            const key = th.dataset.colKey;
             const width = this.columnWidths[key];
             if (width) this.applyColumnWidth(key, width, root);
         });
     },
 
-    columnElements(root, key) {
-        return Array.from(root.querySelectorAll('[data-col-key]'))
+    columnCells(root, key) {
+        return Array.from(root.querySelectorAll(':is(th, td)[data-col-key]'))
             .filter(cell => cell.dataset.colKey === key);
+    },
+
+    columnDefinition(root, key) {
+        return Array.from(root.querySelectorAll('colgroup col[data-col-key]'))
+            .find(col => col.dataset.colKey === key) || null;
+    },
+
+    freezeColumnWidths(root) {
+        if (!root) return null;
+        const table = root.querySelector('table.ir-table');
+        if (!table) return null;
+        const headers = Array.from(table.querySelectorAll('thead tr > th'));
+        const columns = Array.from(table.querySelectorAll('colgroup > col'));
+        if (headers.length === 0 || headers.length !== columns.length) return null;
+
+        const widths = new Map();
+        const measured = headers.map(header => header.getBoundingClientRect().width);
+        columns.forEach((column, index) => {
+            const width = measured[index];
+            column.style.width = width + 'px';
+            if (column.dataset.colKey) widths.set(column.dataset.colKey, width);
+        });
+        const tableWidth = table.getBoundingClientRect().width;
+        table.style.width = tableWidth + 'px';
+        return { table, widths };
     },
 
     applyColumnWidth(key, width, existingRoot = null) {
         const root = existingRoot || document.getElementById('table-content-' + this.feId);
         if (!root) return;
-        this.columnElements(root, key).forEach(cell => {
-            cell.style.width = width + 'px';
-            cell.style.minWidth = width + 'px';
-            cell.style.maxWidth = width + 'px';
+        const table = root.querySelector('table.ir-table');
+        const column = this.columnDefinition(root, key);
+        if (!table || !column) return;
+
+        if (!column.style.width) this.freezeColumnWidths(root);
+        const previousWidth = parseFloat(column.style.width) || width;
+        const tableWidth = table.getBoundingClientRect().width;
+        column.style.width = width + 'px';
+        table.style.width = Math.max(48, tableWidth + width - previousWidth) + 'px';
+
+        this.columnCells(root, key).forEach(cell => {
             cell.style.setProperty('--ir-column-width', width + 'px');
             cell.dataset.columnResized = 'true';
             cell.dataset.columnCropped = 'true';

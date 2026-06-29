@@ -170,16 +170,6 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) MaxTextWidth(width 
 	return tcr
 }
 
-// MaxSpan makes this column absorb remaining table width while other columns fit their content snugly.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) MaxSpan(enabled ...bool) *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.MaxSpanBool = on
-	return tcr
-}
-
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)
