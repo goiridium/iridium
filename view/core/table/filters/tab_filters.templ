@@ -27,6 +27,9 @@ templ (f *TabFilter) Component() {
 		name := f.GetName()
 		defaultTabKey := f.GetDefaultTabKey()
 	}}
+	if f.GetTabsArr().Len() == 0 {
+	    {{return}}
+	}
 	<div class="ir-tabs">
 		<nav role="tablist" aria-orientation="horizontal">
 			for _, tab := range f.GetTabsArr().Items() {
