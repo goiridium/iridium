@@ -123,11 +123,13 @@ export default () => ({
                 if (!prefix) break;
                 const escaped = (window.CSS && CSS.escape) ? CSS.escape(prefix) : prefix.replace(/"/g, '\\"');
                 document.querySelectorAll(`[id^="${escaped}"]`).forEach((el) => {
-                    document.body.dispatchEvent(new CustomEvent('sync-' + el.id, {
-                        bubbles: true,
-                        composed: true,
-                        detail: { sse: true, prefix }
-                    }));
+                    if (el.hasAttribute('data-syncable')) {
+                        document.body.dispatchEvent(new CustomEvent('sync-' + el.id, {
+                            bubbles: true,
+                            composed: true,
+                            detail: { sse: true, prefix }
+                        }));
+                    }
                 });
                 break;
             }
