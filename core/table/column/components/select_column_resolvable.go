@@ -173,7 +173,8 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) HandleInlineUpdate(w
 		state = []string{""}
 	}
 
-	inlineCtx := newInlineEditContext(r, w, model, modelDriver, s.GetKey(), state)
+	tableRequest := inlineEditTableRequest(r)
+	inlineCtx := newInlineEditContext(r, w, model, modelDriver, s.GetKey(), state, tableRequest)
 	if s.AuthorizeFn == nil || !s.AuthorizeFn(inlineCtx) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
@@ -196,7 +197,7 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) HandleInlineUpdate(w
 	}
 	fieldCtx.Data.Set(s.GetKey(), "")
 	fieldCtx.Data[s.GetKey()] = mutated
-	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true)
+	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if concrete.HasFailedValidation() {
 		_ = concrete.Component().Render(r.Context(), w)
 		return
@@ -211,7 +212,7 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) HandleInlineUpdate(w
 		updated = []string{""}
 	}
 	fieldCtx.Data[s.GetKey()] = updated
-	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true)
+	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if concrete.HasFailedValidation() {
 		_ = concrete.Component().Render(r.Context(), w)
 		return
@@ -224,10 +225,10 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) HandleInlineUpdate(w
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	finalCtx := newInlineSelectFieldContext(r, w, model, modelDriver, s.GetKey(), updated, false)
-	_ = s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true).Component().Render(r.Context(), w)
+	_ = s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component().Render(r.Context(), w)
 }
 
-func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFeId string, updateRoute string, editable bool) *fieldComponents.SelectConcrete {
+func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFeId string, updateRoute string, editable bool, tableRequest request.TableRequest) *fieldComponents.SelectConcrete {
 	copyField := s.SelectField.Copy().(*fieldComponents.SelectResolvable[T, string])
 	copyField.HiddenBool = s.SelectField.HiddenBool
 	copyField.IDStr = fieldUtil.SanitizeNameToId(strings.Join([]string{tableFeId, s.GetKey(), rowID}, "-"))
@@ -235,7 +236,7 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ct
 	tools.SetFieldValue(&copyField.DescriptionStr, "")
 	tools.SetFieldValue(&copyField.TooltipStr, "")
 
-	inlineCtx := newInlineEditContext(ctx.Request, ctx.Writer, model, ctx.Driver, s.GetKey(), state)
+	inlineCtx := newInlineEditContext(ctx.Request, ctx.Writer, model, ctx.Driver, s.GetKey(), state, tableRequest)
 	canEdit := editable && updateRoute != "" && s.UpdateFn != nil && s.AuthorizeFn != nil && s.AuthorizeFn(inlineCtx)
 	if !canEdit {
 		copyField.Disabled()
@@ -266,17 +267,19 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ct
 	return concrete
 }
 
-func newInlineEditContext[T core.Model](r *http.Request, w http.ResponseWriter, model *T, modelDriver driver.IDriver[T], key string, state []string) *ctxTable.InlineEdit[T] {
+func newInlineEditContext[T core.Model](r *http.Request, w http.ResponseWriter, model *T, modelDriver driver.IDriver[T], key string, state []string, tableRequest request.TableRequest) *ctxTable.InlineEdit[T] {
 	return &ctxTable.InlineEdit[T]{
 		Context:      context.NewContext(r, w),
 		Model:        model,
 		Driver:       modelDriver,
 		ColumnKey:    key,
 		State:        state,
-		TableRequest: inlineEditTableRequest(r),
+		TableRequest: tableRequest,
 	}
 }
 
+// inlineEditTableRequest resolves state for standalone inline POSTs, which do
+// not carry the table's already-resolved column context.
 func inlineEditTableRequest(r *http.Request) request.TableRequest {
 	feId := r.URL.Query().Get("feid")
 	currentURL := r.Header.Get("HX-Current-URL")
