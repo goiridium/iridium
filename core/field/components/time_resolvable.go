@@ -160,9 +160,6 @@ func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Fiel
 		}
 		if !parsed.IsZero() {
 			result[index] = parsed.Format(time.RFC3339Nano)
-			if _, err := time.LoadLocation(location.String()); err == nil {
-				result[index] += "[" + location.String() + "]"
-			}
 		}
 	}
 	return result, nil
