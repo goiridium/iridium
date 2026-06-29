@@ -171,9 +171,8 @@ type FormLifecycleManager[T core.Model] struct {
 	// Validating ctx.Get calls can point back to the same field, and should not
 	// recursively validate that field forever.
 	activeValidations collections.Set[string]
-	// touchedFields tracks the list of fields that have been touched in an AfterStateUpdated chain.
-	// This is different to activeSets. activeSets tracks the fields in the current chain and is consistently popped.
-	// touchedFields tracks ALL fields across all chains. This is used in the form's _touched hidden field.
+	// touchedFields tracks fields the user changed during the live request. Programmatic Set calls do not
+	// mark their targets as touched because they should retain the user's existing validation state.
 	touchedFields collections.Set[string]
 	// fieldFailures accumulates messages recorded via ctx.Fail(msg), keyed by
 	// field path. Stored here (not on the per-callback Field context, which is
@@ -592,9 +591,7 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 		return results, err
 	}
 
-	// Make the touched fields = to the activeSets list of fields, so we can keep track of which fields where touched
-	// in the afterStateUpdated chain and thus needed to be validated, and thus need to be apart of the form's
-	// _touched fields list.
+	// Keep the user-updated field in the form's _touched list for later requests.
 	results.TouchedFields = flm.touchedFields
 
 	return results, nil
@@ -748,9 +745,6 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return err
 		}
 
-		// Add target node to list of touched fields
-		flm.touchedFields.Add(targetNode.FullPath)
-
 		// Check for recursion/cycles
 		if flm.activeSets.Contains(targetNode.FullPath) {
 			return fmt.Errorf("circular dependency detected! Field %s is already being updated in this chain. Aborting the loop...", targetNode.FullPath)
@@ -771,8 +765,6 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if targetNode.ResolvableField != nil {
 			afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
 			if afterStateUpdatedFn != nil {
-				flm.ValidationOptions.Fields = append(flm.ValidationOptions.Fields, targetNode.FullPath)
-
 				// Create a recursive context (allows relative pathing as a user jumps between nodes)
 				targetCtx := flm.createFieldLevelContext(targetNode)
 				updatedState, err := afterStateUpdatedFn(value, targetCtx)
