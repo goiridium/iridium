@@ -528,6 +528,7 @@ export default () => ({
         if (current === next && this.page === 1) return;
 
         this.mutateAndRefresh(() => {
+            this.clearAllSelections();
             if (!value) {
                 const updated = { ...this.filters };
                 delete updated[col];
@@ -571,6 +572,7 @@ export default () => ({
         }
         if (this.filters[col] === undefined && this.page === 1) return;
         this.mutateAndRefresh(() => {
+            this.clearAllSelections();
             const updated = { ...this.filters };
             delete updated[col];
             this.filters = updated;

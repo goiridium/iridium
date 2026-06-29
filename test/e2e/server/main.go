@@ -137,6 +137,7 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		Resources(resources.NewCityResource()).
 		PanelPages().
 		PanelMiddleware(
+			middleware.Compression,
 			middleware.Spa,
 			middleware.ErrorPages,
 		)
