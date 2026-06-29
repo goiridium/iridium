@@ -47,6 +47,7 @@ func registerTimeResolver[T core.Model, val types.Value]() {
 					DisableMobileBool:  i.DisableMobileBool.Get(ctx),
 					HourIncrementInt:   i.HourIncrementInt.Get(ctx),
 					MinuteIncrementInt: i.MinuteIncrementInt.Get(ctx),
+					LocationPtr:        i.LocationPtr.Get(ctx),
 				},
 			}
 			dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())

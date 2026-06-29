@@ -49,7 +49,7 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 
 		// Convert internal []string -> User's Typed Val
 		if !isEmpty {
-			typedInput, err = types.Parse[Val](state)
+			typedInput, err = ctxForm.ParseState[Val](ctx, state)
 			if err != nil {
 				return nil, fmt.Errorf("failed to parse state: %w", err)
 			}
@@ -63,7 +63,7 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 
 		// Convert User's Typed Val -> internal []string
 		// We use the ToStringArr method to serialize it back.
-		return types.ToStringArr(typedOutput), nil
+		return ctxForm.SerializeState(ctx, typedOutput)
 	}
 }
 

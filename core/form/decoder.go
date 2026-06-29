@@ -3,6 +3,7 @@ package form
 import (
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/go-playground/form"
@@ -22,7 +23,22 @@ func init() {
 		if len(vals) == 0 || vals[0] == "" {
 			return time.Time{}, nil
 		}
-		return time.ParseInLocation(globals.RFC3339MilliNoZ, vals[0], config.Config.GetLocation())
+		value := vals[0]
+		if bracket := strings.LastIndex(value, "["); bracket > 0 && strings.HasSuffix(value, "]") {
+			location, err := time.LoadLocation(value[bracket+1 : len(value)-1])
+			if err != nil {
+				return time.Time{}, err
+			}
+			parsed, err := time.Parse(time.RFC3339Nano, value[:bracket])
+			if err != nil {
+				return time.Time{}, err
+			}
+			return parsed.In(location), nil
+		}
+		if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
+			return parsed, nil
+		}
+		return time.ParseInLocation(globals.DateTimeLocalMilli, value, config.Config.GetLocation())
 	}
 
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
@@ -43,7 +59,7 @@ func init() {
 		}
 		results := make([]time.Time, 0)
 		for _, v := range vals {
-			t, err := time.ParseInLocation(globals.RFC3339MilliNoZ, v, config.Config.GetLocation())
+			t, err := parseFunc([]string{v})
 			if err != nil {
 				return nil, err
 			}
@@ -58,7 +74,7 @@ func init() {
 		}
 		results := make([]*time.Time, 0)
 		for _, v := range vals {
-			t, err := time.ParseInLocation(globals.RFC3339MilliNoZ, v, config.Config.GetLocation())
+			t, err := parseFunc([]string{v})
 			if err != nil {
 				return nil, err
 			}
@@ -76,7 +92,7 @@ func init() {
 			return ""
 		}
 		// Use the server's location to get the wall clock numbers
-		return t.In(config.Config.GetLocation()).Format(globals.RFC3339MilliNoZ)
+		return t.In(config.Config.GetLocation()).Format(globals.DateTimeLocalMilli)
 	}
 
 	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {

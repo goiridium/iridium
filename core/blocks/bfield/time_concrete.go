@@ -39,6 +39,7 @@ type TimeBlock struct {
 	DisableMobileBool  bool
 	HourIncrementInt   uint
 	MinuteIncrementInt uint
+	LocationPtr        *time.Location
 }
 
 func NewTimeBlock() *TimeBlock {

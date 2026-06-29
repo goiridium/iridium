@@ -150,7 +150,7 @@ func Parse[V Value](input []string) (V, error) {
 		if len(input) == 0 {
 			return zero, nil
 		}
-		val, err := time.Parse(globals.RFC3339MilliNoZ, input[0])
+		val, err := time.Parse(globals.DateTimeLocalMilli, input[0])
 		return any(val).(V), err
 
 	default:
@@ -193,7 +193,7 @@ func parseReflection[V Value](input []string) (V, error) {
 func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error) {
 	// Handle Time specifically
 	if targetType == reflect.TypeOf(time.Time{}) {
-		t, err := time.Parse(globals.RFC3339MilliNoZ, s)
+		t, err := time.Parse(globals.DateTimeLocalMilli, s)
 		if err != nil {
 			// Fallback: try standard RFC3339 if custom format fails
 			t, err = time.Parse(time.RFC3339, s)
@@ -244,7 +244,7 @@ func toRawString(v any) string {
 	case bool:
 		return strconv.FormatBool(t)
 	case time.Time:
-		return t.Format(globals.RFC3339MilliNoZ)
+		return t.Format(globals.DateTimeLocalMilli)
 	case float64:
 		return strconv.FormatFloat(t, 'f', -1, 64)
 	case float32:

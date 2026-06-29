@@ -2,8 +2,11 @@ package ctxForm
 
 import (
 	"errors"
+	"reflect"
+	"time"
 
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
 // Field contains the underlying context of your form as it progresses through its lifecycle.
@@ -27,6 +30,12 @@ type Field[M core.Model] struct {
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
 
+	// ParseStateFn and SerializeStateFn allow the current field to apply its
+	// own typed state semantics. Time fields use these to retain their location.
+	ParseStateFn     func(state []string, target reflect.Type) (any, bool, error)
+	SerializeStateFn func(value any) ([]string, bool, error)
+	ParseTargetFn    func(path string, state []string, target reflect.Type) (any, bool, error)
+
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
 
@@ -47,6 +56,58 @@ type Field[M core.Model] struct {
 	// PendingFailuresFn returns the messages recorded via Fail for this field so
 	// far. The validation runner merges these into the field's result.
 	PendingFailuresFn func() []string
+}
+
+func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {
+	var zero V
+	if ctx.ParseStateFn != nil {
+		value, handled, err := ctx.ParseStateFn(state, reflect.TypeFor[V]())
+		if err != nil {
+			return zero, err
+		}
+		if handled {
+			return value.(V), nil
+		}
+	}
+	return types.Parse[V](state)
+}
+
+func SerializeState[V types.Value, M core.Model](ctx *Field[M], value V) ([]string, error) {
+	if ctx.SerializeStateFn != nil {
+		state, handled, err := ctx.SerializeStateFn(value)
+		if err != nil {
+			return nil, err
+		}
+		if handled {
+			return state, nil
+		}
+	}
+	return types.ToStringArr(value), nil
+}
+
+// ParseDateTimeState applies the current field's state codec before returning
+// a time. Date rules use this to interpret browser wall clocks correctly.
+func (ctx *Field[M]) ParseDateTimeState(value string) (time.Time, error) {
+	return ParseState[time.Time](ctx, []string{value})
+}
+
+// GetTyped validates a field and converts its state using that field's codec.
+func GetTyped[V types.Value, M core.Model](ctx *Field[M], path string) (V, error) {
+	var zero V
+	state, err := ctx.GetArr(path)
+	if err != nil {
+		return zero, err
+	}
+	if ctx.ParseTargetFn != nil {
+		value, handled, err := ctx.ParseTargetFn(path, state, reflect.TypeFor[V]())
+		if err != nil {
+			return zero, err
+		}
+		if handled {
+			return value.(V), nil
+		}
+	}
+	return types.Parse[V](state)
 }
 
 // Fail marks the current field's validation as failed and attaches msg as a
