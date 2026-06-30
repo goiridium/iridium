@@ -116,6 +116,9 @@ templ (c *Table[T]) Component() {
 		data-table-config={ string(config) }
 		data-syncable
 	>
+		for _, component := range c.ViewHooks[table.HookBeforeTable] {
+			@component
+		}
 		@c.PinnedFilters()
 		<div
 			x-on:mouseenter="stopPolling()"
@@ -129,23 +132,44 @@ templ (c *Table[T]) Component() {
 			@c.TopBar()
 			@c.TableContent()
 		</div>
+		for _, component := range c.ViewHooks[table.HookAfterTable] {
+			@component
+		}
 	</div>
 }
 
 templ (c *Table[T]) TitleHeader() {
-	if c.Title != "" {
+	if c.Title != "" ||
+		c.HasViewHook(table.HookTitleLeft) ||
+		c.HasViewHook(table.HookTitleCentre) ||
+		c.HasViewHook(table.HookTitleRight) {
 		<div class="ir-table-title-header">
-			<h3 class="ir-table-title-text">
-				if c.TitleIcon != nil {
-					@c.TitleIcon.Component()
+			<div class="ir-table-title-left">
+				<h3 class="ir-table-title-text">
+					if c.TitleIcon != nil {
+						@c.TitleIcon.Component()
+					}
+					{ c.Title }
+				</h3>
+				for _, component := range c.ViewHooks[table.HookTitleLeft] {
+					@component
 				}
-				{ c.Title }
-			</h3>
-			if c.TitleDescription != "" {
-				<div class="ir-table-title-description">
-					{ c.TitleDescription }
-				</div>
-			}
+			</div>
+			<div class="ir-table-title-centre">
+				for _, component := range c.ViewHooks[table.HookTitleCentre] {
+					@component
+				}
+			</div>
+			<div class="ir-table-title-right">
+				if c.TitleDescription != "" {
+					<div class="ir-table-title-description">
+						{ c.TitleDescription }
+					</div>
+				}
+				for _, component := range c.ViewHooks[table.HookTitleRight] {
+					@component
+				}
+			</div>
 		</div>
 	}
 }
@@ -177,6 +201,9 @@ templ (c *Table[T]) TopBar() {
 		<!-- FiltersMap and Search Row -->
 		<div class="ir-table-topbar">
 			<div class="ir-table-topbar-filters">
+				for _, component := range c.ViewHooks[table.HookToolbarStart] {
+					@component
+				}
 				@c.FilterPopover()
 				@c.ColumnVisibilityPopover()
 				if c.IsLive {
@@ -215,11 +242,20 @@ templ (c *Table[T]) TopBar() {
 						}
 					}
 				}
+				for _, component := range c.ViewHooks[table.HookToolbarEnd] {
+					@component
+				}
 			</div>
 			<div class="ir-table-topbar-actions">
 				<div class="ir-table-header-actions-slot">
+					for _, component := range c.ViewHooks[table.HookHeaderActionsBefore] {
+						@component
+					}
 					for _, a := range c.HeaderActions {
 						@a.Component()
+					}
+					for _, component := range c.ViewHooks[table.HookHeaderActionsAfter] {
+						@component
 					}
 				</div>
 				if c.Searchable {
@@ -332,6 +368,9 @@ templ (c *Table[T]) TableContent() {
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
 		}
 	>
+		for _, component := range c.ViewHooks[table.HookBeforeContent] {
+			@component
+		}
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
 		}
@@ -391,6 +430,9 @@ templ (c *Table[T]) TableContent() {
 			}
 			@c.BelowContent()
 		</div>
+		for _, component := range c.ViewHooks[table.HookAfterContent] {
+			@component
+		}
 	</div>
 }
 
@@ -403,10 +445,20 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 		}
 	>
 		<div class="ir-table-footer-info">
+			for _, component := range c.ViewHooks[table.HookFooterStart] {
+				@component
+			}
 			Total: { c.TableFooter.LeftText } records
 		</div>
-		<div class="ir-table-footer-center"></div>
+		<div class="ir-table-footer-center">
+			for _, component := range c.ViewHooks[table.HookFooterCentre] {
+				@component
+			}
+		</div>
 		<div class="ir-table-footer-right">
+			for _, component := range c.ViewHooks[table.HookFooterEnd] {
+				@component
+			}
 			<button
 				type="button"
 				class="ir-table-infinite-footer-resize-handle"

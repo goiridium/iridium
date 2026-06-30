@@ -16,6 +16,7 @@ import (
 type TableFooterConcrete struct {
 	LeftText  string // Generally just the count of records
 	Paginator PaginationConcrete
+	ViewHooks map[TableViewHook][]templ.Component
 }
 
 func NewTableFooterConcrete[T core.Model](request *request.TableRequest, data *driver.ListQueryResult[T], perPageOptions []uint, paginationStyle config.PaginationStyle) *TableFooterConcrete {

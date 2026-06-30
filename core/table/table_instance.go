@@ -61,6 +61,11 @@ type TableInstance[T core.Model] struct {
 	TableRequest request.TableRequest
 	// PersistClientState tells Alpine to save this table's state in localStorage.
 	PersistClientState bool
+	ViewHooks          map[TableViewHook][]templ.Component
+}
+
+func (tc *TableInstance[T]) HasViewHook(position TableViewHook) bool {
+	return len(tc.ViewHooks[position]) > 0
 }
 
 // IsColumnVisible reports whether the given column key should be rendered. The

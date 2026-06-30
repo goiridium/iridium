@@ -267,6 +267,10 @@ func registerTableResolvers[T core.Model]() {
 				rowInstances = append(rowInstances, tr)
 			}
 
+			viewHooks := v.TableDefinition.resolveViewHooks(ctx)
+			tableFooter := NewTableFooterConcrete[T](&ctx.TableRequest, data, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
+			tableFooter.ViewHooks = viewHooks
+
 			return &TableInstance[T]{
 				Title:            v.TableDefinition.TitleStr.Get(ctx),
 				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
@@ -288,7 +292,7 @@ func registerTableResolvers[T core.Model]() {
 				IsRowsOnlyRefresh:             strings.HasSuffix(ctx.Request.URL.Path, "/table/row"),
 				IsLiveRefresh:                 strings.HasSuffix(ctx.Request.URL.Path, "/table/row") && ctx.Request.URL.Query().Get("live_refresh") == "true",
 				TableRowInstances:             rowInstances,
-				TableFooter:                   *NewTableFooterConcrete[T](&ctx.TableRequest, data, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr),
+				TableFooter:                   *tableFooter,
 				Searchable:                    concreteTable.HasOneSearchableField(),
 				BulkActionPositionStr:         concreteTable.BulkActionPositionStr,
 				ActiveFilterPositionStr:       concreteTable.ActiveFilterPositionStr,
@@ -305,6 +309,7 @@ func registerTableResolvers[T core.Model]() {
 				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
 				TableRequest:                  ctx.TableRequest,
 				PersistClientState:            usesClientTablePersistence(v.TableDefinition, ctx),
+				ViewHooks:                     viewHooks,
 			}, nil
 		},
 	)

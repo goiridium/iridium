@@ -2690,7 +2690,19 @@
 
   /* Table Title */
   .ir-table-title-header {
-    @apply px-4 py-3 border-b flex items-center justify-between gap-4; /* gap-4 handles spacing on small screens if text gets long */
+    @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4 py-3 border-b gap-4;
+  }
+
+  .ir-table-title-left {
+    @apply min-w-0 justify-self-start flex items-center gap-2;
+  }
+
+  .ir-table-title-centre {
+    @apply min-w-0 justify-self-center flex items-center justify-center gap-2;
+  }
+
+  .ir-table-title-right {
+    @apply min-w-0 justify-self-end flex items-center justify-end gap-2 text-right;
   }
 
   .ir-table-title-text {
