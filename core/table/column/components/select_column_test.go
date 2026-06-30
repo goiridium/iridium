@@ -78,6 +78,31 @@ func TestSelectColumnInlineUpdateValidatesAndPersists(t *testing.T) {
 	}
 }
 
+func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
+	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+	batch.RegisterUserType[inlineSelectModel]()
+	driver := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
+		Nullable().
+		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
+		UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
+			ctx.Model.Status = state
+			_, err := ctx.Driver.Update(ctx.Model)
+			return err
+		})
+	recorder := httptest.NewRecorder()
+
+	column.HandleInlineUpdate(recorder, inlineSelectRequest(""), driver)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if data[0].Status != "" {
+		t.Fatalf("expected model status to be cleared, got %q", data[0].Status)
+	}
+}
+
 func TestSelectColumnInlineUpdateRejectsInvalidOption(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	column, driver := newInlineSelectColumn(t, &data)

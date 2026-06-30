@@ -1545,7 +1545,7 @@
     /* Clear buttons */
     [data-select-clear-item],
     [data-select-clear-all] {
-      @apply inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0 p-0 leading-none;
+      @apply inline-flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 rounded-sm transition-colors shrink-0 p-0 leading-none opacity-50;
     }
   }
 
