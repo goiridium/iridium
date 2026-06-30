@@ -106,3 +106,91 @@ test('applying a column width changes the colgroup and table by the same delta',
     assert.equal(cell.dataset.columnResized, 'true');
     assert.equal(cell.dataset.columnCropped, 'true');
 });
+
+test('the spacer absorbs column growth before the table overflows', () => {
+    const column = { dataset: { colKey: 'name' }, style: { width: '160px' } };
+    const spacer = { style: { width: '200px' } };
+    const cell = {
+        dataset: { colKey: 'name' },
+        style: { setProperty() {} },
+    };
+    const table = {
+        parentElement: { clientWidth: 600 },
+        style: { width: '600px' },
+        getBoundingClientRect: () => ({ width: parseFloat(table.style.width) }),
+    };
+    const root = {
+        querySelector(selector) {
+            if (selector === 'table.ir-table') return table;
+            if (selector === 'colgroup col.ir-table-spacer-column') return spacer;
+            return null;
+        },
+        querySelectorAll(selector) {
+            if (selector === 'colgroup col[data-col-key]') return [column];
+            if (selector === ':is(th, td)[data-col-key]') return [cell];
+            return [];
+        },
+    };
+
+    const component = createTable();
+    component.applyColumnWidth('name', 210, root);
+
+    assert.equal(column.style.width, '210px');
+    assert.equal(spacer.style.width, '150px');
+    assert.equal(table.style.width, '600px');
+
+    component.applyColumnWidth('name', 110, root);
+    assert.equal(spacer.style.width, '250px');
+    assert.equal(table.style.width, '600px');
+});
+
+test('column width resets clear rendered sizing and preserve unrelated widths', () => {
+    const previousDocument = globalThis.document;
+    const columns = [
+        { style: { width: '160px' } },
+        { style: { width: '220px' } },
+    ];
+    const cell = {
+        dataset: { colKey: 'name', columnResized: 'true', columnCropped: 'true' },
+        style: {
+            removeProperty(name) {
+                assert.equal(name, '--ir-column-width');
+            },
+        },
+    };
+    const tableElement = { style: { width: '600px' } };
+    const root = {
+        querySelector: selector => selector === 'table.ir-table' ? tableElement : null,
+        querySelectorAll(selector) {
+            if (selector === 'colgroup > col') return columns;
+            if (selector === ':is(th, td)[data-col-key]') return [cell];
+            return [];
+        },
+    };
+    globalThis.document = { getElementById: () => root };
+
+    try {
+        let persisted = 0;
+        let reapplied = 0;
+        const component = createTable();
+        component.feId = 'events';
+        component.columnWidths = { name: 160, status: 220 };
+        component.updateBrowserURL = () => { persisted++; };
+        component.applyColumnWidths = () => { reapplied++; };
+        component.$nextTick = callback => callback();
+
+        component.resetColumnWidth('name');
+        assert.deepEqual(component.columnWidths, { status: 220 });
+        assert.equal(tableElement.style.width, '');
+        assert.equal(columns[0].style.width, '');
+        assert.equal(cell.dataset.columnResized, undefined);
+        assert.equal(cell.dataset.columnCropped, undefined);
+
+        component.resetAllColumnWidths();
+        assert.deepEqual(component.columnWidths, {});
+        assert.equal(persisted, 2);
+        assert.equal(reapplied, 2);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});

@@ -2599,7 +2599,7 @@
 
   .ir-table {
     @apply caption-bottom text-sm;
-    width: max-content;
+    width: 100%;
     table-layout: auto;
     thead {
       @apply [&_tr]:border-b bg-secondary;
@@ -2638,12 +2638,26 @@
 
   /* Allow table to grow beyond container on mobile */
   .ir-table-scroll-wrapper .ir-table {
-    width: max-content;
+    width: 100%;
     table-layout: auto;
   }
 
   .ir-table-utility-column {
     width: 3rem;
+  }
+
+  .ir-table col[data-col-key] {
+    width: 1px;
+  }
+
+  .ir-table-spacer-column {
+    width: auto;
+  }
+
+  .ir-table-spacer-cell {
+    width: auto;
+    min-width: 0;
+    padding: 0;
   }
 
   .ir-table [data-column-cropped] {

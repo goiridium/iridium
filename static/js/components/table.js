@@ -931,6 +931,10 @@ export default () => ({
             .find(col => col.dataset.colKey === key) || null;
     },
 
+    spacerDefinition(root) {
+        return root.querySelector('colgroup col.ir-table-spacer-column');
+    },
+
     freezeColumnWidths(root) {
         if (!root) return null;
         const table = root.querySelector('table.ir-table');
@@ -961,14 +965,67 @@ export default () => ({
         if (!column.style.width) this.freezeColumnWidths(root);
         const previousWidth = parseFloat(column.style.width) || width;
         const tableWidth = table.getBoundingClientRect().width;
+        const wrapperWidth = table.parentElement?.clientWidth || 0;
+        const spacer = this.spacerDefinition(root);
+        const spacerWidth = parseFloat(spacer?.style.width) || 0;
+        const delta = width - previousWidth;
+
+        let nextTableWidth = tableWidth;
+        let nextSpacerWidth = spacerWidth;
+        if (delta > 0) {
+            const consumedSpace = Math.min(delta, spacerWidth);
+            nextSpacerWidth -= consumedSpace;
+            nextTableWidth += delta - consumedSpace;
+        } else if (delta < 0) {
+            const releasedSpace = -delta;
+            const overflowWidth = Math.max(0, tableWidth - wrapperWidth);
+            const tableReduction = Math.min(releasedSpace, overflowWidth);
+            nextTableWidth -= tableReduction;
+            nextSpacerWidth += releasedSpace - tableReduction;
+        }
+
         column.style.width = width + 'px';
-        table.style.width = Math.max(48, tableWidth + width - previousWidth) + 'px';
+        if (spacer) spacer.style.width = Math.max(0, nextSpacerWidth) + 'px';
+        table.style.width = Math.max(wrapperWidth, nextTableWidth) + 'px';
 
         this.columnCells(root, key).forEach(cell => {
             cell.style.setProperty('--ir-column-width', width + 'px');
             cell.dataset.columnResized = 'true';
             cell.dataset.columnCropped = 'true';
         });
+    },
+
+    clearRenderedColumnWidths(root) {
+        if (!root) return;
+        const table = root.querySelector('table.ir-table');
+        if (table) table.style.width = '';
+        root.querySelectorAll('colgroup > col').forEach(column => {
+            column.style.width = '';
+        });
+        root.querySelectorAll(':is(th, td)[data-col-key]').forEach(cell => {
+            cell.style.removeProperty('--ir-column-width');
+            delete cell.dataset.columnResized;
+            if (!cell.dataset.maxTextWidth) delete cell.dataset.columnCropped;
+        });
+    },
+
+    resetColumnWidth(key) {
+        if (!Object.prototype.hasOwnProperty.call(this.columnWidths, key)) return;
+        const { [key]: _, ...remainingWidths } = this.columnWidths;
+        this.columnWidths = remainingWidths;
+        const root = document.getElementById('table-content-' + this.feId);
+        this.clearRenderedColumnWidths(root);
+        this.updateBrowserURL();
+        this.$nextTick(() => this.applyColumnWidths());
+    },
+
+    resetAllColumnWidths() {
+        if (Object.keys(this.columnWidths).length === 0) return;
+        this.columnWidths = {};
+        const root = document.getElementById('table-content-' + this.feId);
+        this.clearRenderedColumnWidths(root);
+        this.updateBrowserURL();
+        this.$nextTick(() => this.applyColumnWidths());
     },
 
     infiniteScrollStyle() {

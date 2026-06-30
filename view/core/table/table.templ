@@ -321,6 +321,7 @@ templ (c *Table[T]) TableContent() {
 								<col data-col-key={ column.GetKey() }/>
 							}
 						}
+						<col class="ir-table-spacer-column"/>
 						if c.HasRightRowActions() {
 							<col/>
 						}
@@ -382,7 +383,7 @@ templ (c *Table[T]) TableBody() {
 		@c.TableRows()
 		if c.IsInfinitelyScrolling {
 			{{
-				columnCount := len(c.Columns)
+				columnCount := len(c.Columns) + 1
 				if c.HasBulkActions() {
 					columnCount += 1
 				}
@@ -468,13 +469,17 @@ templ (c *Table[T]) TableHeader() {
 							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
 							if column.IsResizeable() {
 								data-col-key={ column.GetKey() }
+								title="Drag to resize. Double-click to reset."
+								aria-label={ "Resize " + column.GetLabel() + " column" }
 								@pointerdown.stop.prevent="startColumnResize"
+								@dblclick.stop.prevent={ "resetColumnWidth('" + column.GetKey() + "')" }
 								@click.stop
 							}
 						></span>
 					</th>
 				}
 			}
+			<th class="ir-table-spacer-cell"></th>
 			if c.HasRightRowActions() {
 				<th></th>
 			}
@@ -537,7 +542,7 @@ templ (c *Table[T]) FilterPopover() {
 }
 
 templ (c *Table[T]) ColumnVisibilityPopover() {
-	if c.HasToggleableColumns() {
+	if c.HasToggleableColumns() || c.HasResizeableColumns() {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
@@ -564,6 +569,13 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
 						<h3 class="ir-filter-popover-title">Columns</h3>
+						if c.HasResizeableColumns() {
+							<button
+								type="button"
+								@click.stop="resetAllColumnWidths"
+								:data-disabled="Object.keys(columnWidths).length === 0"
+							>Reset widths</button>
+						}
 					</div>
 					<div class="ir-col-visibility-list" role="listbox" aria-multiselectable="true">
 						for _, col := range c.Columns {
@@ -592,7 +604,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 
 templ (c *Table[T]) TableSkeleton() {
 	{{
-		columnCount := len(c.Columns)
+		columnCount := len(c.Columns) + 1
 		if c.HasBulkActions() {
 			columnCount += 1
 		}
@@ -630,6 +642,7 @@ templ (c *Table[T]) TableSkeleton() {
 						</td>
 					}
 				}
+				<td class="ir-table-spacer-cell"></td>
 				// Actions Column Skeleton
 				if c.HasRightRowActions() {
 					<td class="ir-table-row-actions-cell">
