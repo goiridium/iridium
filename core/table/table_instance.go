@@ -79,7 +79,7 @@ func (tc *TableInstance[T]) HasRows() bool {
 // bulk-select checkbox column and the row-actions column when present. Used to
 // span the full table width for the empty-state row.
 func (tc *TableInstance[T]) ColSpan() int {
-	span := len(tc.Columns)
+	span := len(tc.Columns) + 1
 	if tc.HasBulkActions() {
 		span++
 	}
@@ -93,6 +93,16 @@ func (tc *TableInstance[T]) ColSpan() int {
 		span = 1
 	}
 	return span
+}
+
+// HasResizeableColumns reports whether the table exposes any manual column handles.
+func (tc *TableInstance[T]) HasResizeableColumns() bool {
+	for _, column := range tc.Columns {
+		if column.IsResizeable() {
+			return true
+		}
+	}
+	return false
 }
 
 func (tc *TableInstance[T]) HasBulkActions() bool {

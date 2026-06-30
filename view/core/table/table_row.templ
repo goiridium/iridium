@@ -156,6 +156,7 @@ templ (row *TableRow[T]) TableRowContent() {
     for _, column := range row.Columns {
         @column.Component()
     }
+	<td class="ir-table-spacer-cell"></td>
 
     if row.HasRightRowActions() {
        <td @click.stop class="ir-table-row-actions-cell">
