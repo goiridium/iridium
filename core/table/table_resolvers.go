@@ -55,6 +55,7 @@ func registerTableResolvers[T core.Model]() {
 				DensityStr:                     rt.TableDefinition.DensityStr.Get(ctx),
 				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(ctx),
 				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(ctx),
+				LiveBool:                       rt.TableDefinition.LiveBool.Get(ctx),
 				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(ctx),
 				SearchDebounceMsInt:            rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
 			}, nil
@@ -295,6 +296,7 @@ func registerTableResolvers[T core.Model]() {
 				Density:                       concreteTable.DensityStr,
 				DragSelectRows:                concreteTable.DragSelectRowsBool,
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
+				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
 				TableContentUrl:               panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,

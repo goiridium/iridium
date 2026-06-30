@@ -78,6 +78,7 @@ export default () => ({
     basePath: '',
     feId: '',
     isInfinite: false,
+    isLive: false,
     dragSelectRows: false,
     dragSelectionTarget: true,
     dragSelectionVisitedRows: [],
@@ -110,6 +111,7 @@ export default () => ({
                 this.basePath = config.basePath ?? '';
                 this.feId = config.feid ?? '';
                 this.isInfinite = config.infinite ?? false;
+                this.isLive = config.live ?? false;
                 this.dragSelectRows = config.dragSelectRows ?? false;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.hiddenColumns = config.defaultHiddenColKeys ?? [];
@@ -197,8 +199,8 @@ export default () => ({
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
-            this.addWindowListener(`sync-${this.feId}`, () => this.refreshInBackground());
-            this.addWindowListener('refresh-table', () => this.refreshInBackground());
+            this.addWindowListener(`sync-${this.feId}`, () => this.handleLiveSync());
+            this.addWindowListener('refresh-table', (event) => this.handleRefreshTable(event));
         });
 
         this.$el.addEventListener('iridium:field-broadcast', (e) => {
@@ -436,6 +438,7 @@ export default () => ({
         }
 
         const nextInfinite = config.infinite ?? false;
+        this.isLive = config.live ?? false;
         if (nextInfinite === this.isInfinite) return;
 
         this.isInfinite = nextInfinite;
@@ -623,6 +626,15 @@ export default () => ({
         this.backgroundRefreshInFlight = true;
         this.lastLiveRefreshAt = Date.now();
         this.triggerTableUpdate({ preserveViewport: true });
+    },
+
+    handleLiveSync() {
+        if (this.isLive) this.refreshInBackground();
+    },
+
+    handleRefreshTable(event) {
+        if (event?.detail?.sse && !this.isLive) return;
+        this.refreshInBackground();
     },
 
     toggleLiveUpdates() {

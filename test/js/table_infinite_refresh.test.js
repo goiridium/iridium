@@ -128,6 +128,26 @@ test('paused live updates queue one refresh until resumed', () => {
     assert.equal(refreshes, 1);
 });
 
+test('SSE table syncs are accepted only by live tables', () => {
+    const table = createTable();
+    let refreshes = 0;
+    table.refreshInBackground = () => { refreshes++; };
+
+    table.handleLiveSync();
+    assert.equal(refreshes, 0);
+
+    table.isLive = true;
+    table.handleLiveSync();
+    assert.equal(refreshes, 1);
+
+    table.isLive = false;
+    table.handleRefreshTable({ detail: { sse: true } });
+    assert.equal(refreshes, 1);
+
+    table.handleRefreshTable({ detail: {} });
+    assert.equal(refreshes, 2);
+});
+
 test('destroy removes stale window listeners before a table is mounted again', () => {
     const previousWindow = globalThis.window;
     const listeners = new Map();
