@@ -34,10 +34,26 @@ export default () => ({
         this.stopWatchingPointerForContextMenuClose();
     },
 
-    closeAfterAction() {
+    actionUsesHtmx(action) {
+        return Boolean(action?.closest?.('[hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]'));
+    },
+
+    handleActionClick(event) {
+        const action = event.target?.closest?.('a, button, [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]');
+        if (this.actionUsesHtmx(action)) {
+            this.stopWatchingPointerForContextMenuClose();
+            return;
+        }
+
         setTimeout(() => {
             closeAllPopovers('menu-action');
         }, 0);
+    },
+
+    handleActionRequestFinished(event) {
+        const action = event.detail?.elt;
+        if (!action || !this.$refs.contextMenu?.contains(action)) return;
+        this.closeRowContextMenu();
     },
 
     processContextMenuContent() {
