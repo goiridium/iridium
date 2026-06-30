@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/types"
 )
 
@@ -71,6 +72,12 @@ func DefaultValueFnTypeConverter[T core.Model, Val types.Value](
 	fn func(ctx *ctxForm.Field[T]) Val,
 ) func(ctx *ctxForm.Field[T]) []string {
 	return func(ctx *ctxForm.Field[T]) []string {
-		return []string{types.ToString(fn(ctx))}
+		value := fn(ctx)
+		state, err := ctxForm.SerializeState(ctx, value)
+		if err != nil {
+			logger.Assert("DefaultValue: failed to serialize typed state: %v", err)
+			return types.ToStringArr(value)
+		}
+		return state
 	}
 }

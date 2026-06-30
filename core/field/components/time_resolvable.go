@@ -112,18 +112,23 @@ func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T
 
 func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
+	timeOnly := i.HasTimeBool.Get(ctx) && i.HideCalendarBool.Get(ctx)
+	format := func(value time.Time) string {
+		if value.IsZero() {
+			return ""
+		}
+		if !timeOnly {
+			value = value.In(location)
+		}
+		return value.Format(globals.DateTimeLocalMilli)
+	}
 	switch typed := value.(type) {
 	case time.Time:
-		if typed.IsZero() {
-			return []string{""}, nil
-		}
-		return []string{typed.In(location).Format(globals.DateTimeLocalMilli)}, nil
+		return []string{format(typed)}, nil
 	case []time.Time:
 		result := make([]string, len(typed))
 		for index, item := range typed {
-			if !item.IsZero() {
-				result[index] = item.In(location).Format(globals.DateTimeLocalMilli)
-			}
+			result[index] = format(item)
 		}
 		return result, nil
 	default:
@@ -472,7 +477,9 @@ func (r *TimeResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) st
 
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) Val {
+		return value
+	}))
 	return r
 }
 
