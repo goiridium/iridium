@@ -110,6 +110,18 @@ func TestTableViewHooksRenderInTitleRegions(t *testing.T) {
 	}
 }
 
+func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	markup := renderTableComponent(t, NewTable(instance).ActiveFilters())
+
+	if !strings.Contains(markup, `type="button"`) || !strings.Contains(markup, `@click="clearAllFilters"`) {
+		t.Fatalf("expected active filters clear button, got %s", markup)
+	}
+	if !strings.Contains(markup, "Remove all active filters") {
+		t.Fatalf("expected active filters tooltip, got %s", markup)
+	}
+}
+
 func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{ID: "event-42"}
 	markup := renderTableComponent(t, NewTableRow(row).Component())
