@@ -44,6 +44,7 @@ templ (row *TableRow[T]) Component() {
                hx-swap="innerHTML"
            }
            class={ row.RowClass() }
+           key={ rowId }
            data-row-id={ rowId }
            { row.RowAttributesMerged()... }
            data-infinite-trigger
@@ -68,6 +69,7 @@ templ (row *TableRow[T]) Component() {
                     :data-context-menu-open="contextMenuOpen"
                 }
                 class={ row.RowClass() }
+                key={ rowId }
                 data-row-id={ rowId }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
@@ -86,6 +88,7 @@ templ (row *TableRow[T]) Component() {
                     :data-context-menu-open="contextMenuOpen"
                 }
                 class={ row.RowClass() }
+                key={ rowId }
                 data-row-id={ rowId }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
@@ -110,6 +113,7 @@ templ (row *TableRow[T]) Component() {
                 hx-target="#content"
                 hx-swap="innerHTML"
                 class={ row.RowClass() }
+                key={ rowId }
                 data-row-id={ rowId }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
@@ -146,11 +150,13 @@ templ (row *TableRow[T]) TableRowContent() {
           </div>
        </td>
     }
-    if row.HasLeftGroupedActions() {
+    if row.ShouldRenderLeftActionColumn() {
        <td @click.stop class="ir-table-row-grouped-actions-cell">
-          <div class="ir-table-row-grouped-actions">
-             @row.GroupedActions.Component()
-          </div>
+          if row.HasLeftGroupedActions() {
+              <div class="ir-table-row-grouped-actions">
+                 @row.GroupedActions.Component()
+              </div>
+          }
        </td>
     }
     for _, column := range row.Columns {
@@ -158,49 +164,51 @@ templ (row *TableRow[T]) TableRowContent() {
     }
 	<td class="ir-table-spacer-cell"></td>
 
-    if row.HasRightRowActions() {
+    if row.ShouldRenderRightActionColumn() {
        <td @click.stop class="ir-table-row-actions-cell">
-          <div class="ir-table-row-actions">
-             for _, action := range row.Actions {
-                 @action.Component()
-             }
-             if row.GroupedActions != nil && !row.HasLeftGroupedActions() {
-                 @row.GroupedActions.Component()
-             }
-          </div>
+          if row.HasRightRowActions() {
+              <div class="ir-table-row-actions">
+                 for _, action := range row.Actions {
+                     @action.Component()
+                 }
+                 if row.GroupedActions != nil && !row.HasLeftGroupedActions() {
+                     @row.GroupedActions.Component()
+                 }
+              </div>
+          }
        </td>
     }
     if row.HasRightClickContextMenu() {
-        <template x-teleport="body">
-            <div
-                x-show="contextMenuOpen"
-                @click.away="closeRowContextMenu"
-                @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
-                @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
-                @htmx:before-swap.window="closeRowContextMenu"
-                x-ref="contextMenu"
-                class="ir-table-context-menu"
-                :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
-                x-cloak
-            >
-                <div class="ir-menu-panel">
-                    if row.GroupedActions.Menu.GetTitle() != "" {
-                        <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
-                        <div class="ir-menu-separator"></div>
-                    }
-                    for _, item := range row.GroupedActions.Menu.GetMenuActions() {
-                        if item.HasTopSeperator() {
+        <template x-if="contextMenuOpen">
+            <template x-teleport="body">
+                <div
+                    @click.away="closeRowContextMenu"
+                    @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
+                    @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
+                    @htmx:before-swap.window="closeRowContextMenu"
+                    x-ref="contextMenu"
+                    class="ir-table-context-menu"
+                    :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
+                >
+                    <div class="ir-menu-panel">
+                        if row.GroupedActions.Menu.GetTitle() != "" {
+                            <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
                             <div class="ir-menu-separator"></div>
                         }
-                        <div class="ir-menu-submenu" @click="closeAfterAction">
-                            @item.Component()
-                        </div>
-                        if item.HasBottomSeperator() {
-                            <div class="ir-menu-separator"></div>
+                        for _, item := range row.GroupedActions.Menu.GetMenuActions() {
+                            if item.HasTopSeperator() {
+                                <div class="ir-menu-separator"></div>
+                            }
+                            <div class="ir-menu-submenu" @click="closeAfterAction">
+                                @item.Component()
+                            </div>
+                            if item.HasBottomSeperator() {
+                                <div class="ir-menu-separator"></div>
+                            }
                         }
-                    }
+                    </div>
                 </div>
-            </div>
+            </template>
         </template>
     }
 }

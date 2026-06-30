@@ -76,44 +76,41 @@ templ (s *Select) Component() {
                             hx-push-url="false"
                         ></span>
                     }
-                    // Teleport to the body to escape any clipping due to a surronding container
-                    <template x-teleport="body">
-                         <div
-                             id={ id + "-popover" }
-                             data-popover
-                             data-scrollable
-                             x-cloak
-                             x-show="open"
-                             x-transition:enter="transition ease-out duration-150"
-                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave="transition ease-in duration-100"
-                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                             x-anchor.bottom-start="$refs.trigger"
-                             role="dialog"
-                             :aria-hidden="!open"
-                             class="ir-select-popover border-sidebar-border"
-                             @mousedown.stop
-                             @click.stop
-                             @keydown="handlePopoverKeydown"
-                         >
-                            if s.IsSearchable() {
-                                <header>
-                                    @icons.Search.Component()
-                                    <label for={ id + "-search" } class="sr-only">Search</label>
-                                    @s.SearchBox()
-                                </header>
-                            }
-                            <div
-                                role="listbox"
-                                id={ id + "-listbox" }
-                                aria-orientation="vertical"
-                                data-no-results={s.GetNoResultsText()}
-                            >
-                                @SelectOptions(s.GetOptions())
+                    // Build the teleported dropdown only while it is open. A table can
+                    // contain hundreds of selects without retaining hundreds of hidden popovers.
+                    <template x-if="open">
+                        <template x-teleport="body">
+                             <div
+                                 id={ id + "-popover" }
+                                 data-popover
+                                 data-scrollable
+                                 x-transition:enter="transition ease-out duration-150"
+                                 x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                                 x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                                 x-anchor.bottom-start="$refs.trigger"
+                                 role="dialog"
+                                 class="ir-select-popover border-sidebar-border"
+                                 @mousedown.stop
+                                 @click.stop
+                                 @keydown="handlePopoverKeydown"
+                             >
+                                if s.IsSearchable() {
+                                    <header>
+                                        @icons.Search.Component()
+                                        <label for={ id + "-search" } class="sr-only">Search</label>
+                                        @s.SearchBox()
+                                    </header>
+                                }
+                                <div
+                                    role="listbox"
+                                    id={ id + "-listbox" }
+                                    aria-orientation="vertical"
+                                    data-no-results={s.GetNoResultsText()}
+                                >
+                                    @SelectOptions(s.GetOptions())
+                                </div>
                             </div>
-                        </div>
+                        </template>
                     </template>
         </div>
     }
