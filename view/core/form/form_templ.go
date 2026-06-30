@@ -53,7 +53,7 @@ func (cf *Form) Component() templ.Component {
 		}
 
 		touchedJSON := "[]"
-		if len(cf.TouchedFields) != 0 {
+		if cf.TouchedFields != nil && len(cf.TouchedFields) != 0 {
 			b, _ := json.Marshal(cf.TouchedFields)
 			touchedJSON = string(b)
 		}

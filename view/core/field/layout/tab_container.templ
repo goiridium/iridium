@@ -17,6 +17,9 @@ func NewTabContainer(u *tabs.TabContainerConcrete) *TabContainer {
 templ (tc *TabContainer) Component() {
     {{
             defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
+            if len(tc.Fields) == 0 {
+                return
+            }
     }}
 
         <div class={ "ir-tabs", templ.KV("ir-tabs-disabled", tc.IsDisabled()) }

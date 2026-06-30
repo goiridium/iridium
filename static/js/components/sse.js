@@ -2,6 +2,11 @@ export default () => ({
     endpoint: '/events',
     source: null,
     reconnectTimeout: null,
+    startupTimeout: null,
+    startupIdleCallback: null,
+    pageLoadHandler: null,
+    beforeUnloadHandler: null,
+    destroyed: false,
     connected: false,
     networkFailureToastId: null,
 
@@ -18,8 +23,35 @@ export default () => ({
             try { this.endpoint = JSON.parse(raw); } catch { this.endpoint = raw; }
         }
         if (!this.endpoint) return;
-        this.connect();
-        window.addEventListener('beforeunload', () => this.disconnect());
+        this.beforeUnloadHandler = () => this.disconnect();
+        window.addEventListener('beforeunload', this.beforeUnloadHandler);
+        this.scheduleInitialConnection();
+    },
+
+    scheduleInitialConnection() {
+        if (document.readyState === 'complete') {
+            this.connectWhenIdle();
+            return;
+        }
+
+        this.pageLoadHandler = () => {
+            this.pageLoadHandler = null;
+            if (!this.destroyed) this.connectWhenIdle();
+        };
+        window.addEventListener('load', this.pageLoadHandler, { once: true });
+    },
+
+    connectWhenIdle() {
+        const connect = () => {
+            this.startupTimeout = null;
+            this.startupIdleCallback = null;
+            if (!this.destroyed) this.connect();
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            this.startupIdleCallback = window.requestIdleCallback(connect, { timeout: 1000 });
+            return;
+        }
+        this.startupTimeout = window.setTimeout(connect, 0);
     },
 
     connect() {
@@ -164,5 +196,20 @@ export default () => ({
             this.source = null;
         }
         this.connected = false;
+    },
+
+    destroy() {
+        this.destroyed = true;
+        if (this.pageLoadHandler) window.removeEventListener('load', this.pageLoadHandler);
+        if (this.beforeUnloadHandler) window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+        if (this.startupTimeout) window.clearTimeout(this.startupTimeout);
+        if (this.startupIdleCallback !== null && typeof window.cancelIdleCallback === 'function') {
+            window.cancelIdleCallback(this.startupIdleCallback);
+        }
+        this.pageLoadHandler = null;
+        this.beforeUnloadHandler = null;
+        this.startupTimeout = null;
+        this.startupIdleCallback = null;
+        this.disconnect();
     }
 });

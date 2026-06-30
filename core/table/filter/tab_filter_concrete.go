@@ -102,6 +102,22 @@ func (tfc *TabFilterConcrete[T, Query]) GetTabsShortcutMap() map[string]*shortcu
 	return tfc.TabsShortcutMap
 }
 
+func (tfc *TabFilterConcrete[T, Query]) HasRenderableTabs() bool {
+	if tfc.TabsMap == nil {
+		return false
+	}
+	for _, tab := range tfc.TabsMap.Items() {
+		if tab.Key != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func (tfc *TabFilterConcrete[T, Query]) IsHidden() bool {
+	return tfc.HiddenBool || !tfc.HasRenderableTabs()
+}
+
 // Required marks this tab filter as non-dismissable — the user must always have
 // a tab selected. Combine with DefaultTab to set the initial selection. See the
 // IRequiredFilter interface for the behaviour this enables.
@@ -171,10 +187,7 @@ func (tfc *TabFilterConcrete[T, Query]) GetDefaultTabKey() string {
 }
 
 func (tfc *TabFilterConcrete[T, Query]) Component() templ.Component {
-	if tfc.HiddenBool {
-		return templ.NopComponent
-	}
-	if tfc.TabsMap == nil || tfc.TabsMap.Len() == 0 {
+	if tfc.IsHidden() {
 		return templ.NopComponent
 	}
 	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
