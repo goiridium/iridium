@@ -186,6 +186,7 @@ templ (row *TableRow[T]) TableRowContent() {
                     @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
                     @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
                     @htmx:before-swap.window="closeRowContextMenu"
+                    @htmx:after-request="handleActionRequestFinished($event)"
                     x-ref="contextMenu"
                     class="ir-table-context-menu"
                     :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
@@ -199,7 +200,7 @@ templ (row *TableRow[T]) TableRowContent() {
                             if item.HasTopSeperator() {
                                 <div class="ir-menu-separator"></div>
                             }
-                            <div class="ir-menu-submenu" @click="closeAfterAction">
+                            <div class="ir-menu-submenu" @click="handleActionClick($event)">
                                 @item.Component()
                             </div>
                             if item.HasBottomSeperator() {
