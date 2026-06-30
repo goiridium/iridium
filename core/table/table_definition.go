@@ -76,6 +76,7 @@ type TableDefinition[T core.Model] struct {
 	// else (style, data-*, ...) is merged over the row-click attributes. Use it
 	// to style a whole row from its model (e.g. highlight a row).
 	RowAttributesObj tools.Resolvable[*ctxTable.TableRowAction[T], templ.Attributes]
+	ViewHooksMap     map[TableViewHook][]tableViewHookResolvable
 	hasClickAction   bool
 	setClick         bool
 }
@@ -101,6 +102,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr:          tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
+		ViewHooksMap:             make(map[TableViewHook][]tableViewHookResolvable),
 	}
 }
 

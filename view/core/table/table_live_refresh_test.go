@@ -69,6 +69,47 @@ func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
 	}
 }
 
+func TestTableViewHooksRenderAroundHeaderActions(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{
+		FEIdable: id.StaticFEIdable("events"),
+		ViewHooks: map[coretable.TableViewHook][]templ.Component{
+			coretable.HookHeaderActionsBefore: {templ.Raw(`<span data-hook="before"></span>`)},
+			coretable.HookHeaderActionsAfter:  {templ.Raw(`<span data-hook="after"></span>`)},
+		},
+	}
+	markup := renderTableComponent(t, NewTable(instance).TopBar())
+
+	before := strings.Index(markup, `data-hook="before"`)
+	after := strings.Index(markup, `data-hook="after"`)
+	if before < 0 || after < 0 || before >= after {
+		t.Fatalf("expected ordered header action hooks, got %s", markup)
+	}
+}
+
+func TestTableViewHooksRenderInTitleRegions(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{
+		FEIdable:         id.StaticFEIdable("events"),
+		TitleDescription: "Schedule description",
+		ViewHooks: map[coretable.TableViewHook][]templ.Component{
+			coretable.HookTitleLeft:   {templ.Raw(`<span data-hook="title-left"></span>`)},
+			coretable.HookTitleCentre: {templ.Raw(`<span data-hook="title-centre"></span>`)},
+			coretable.HookTitleRight:  {templ.Raw(`<span data-hook="title-right"></span>`)},
+		},
+	}
+	markup := renderTableComponent(t, NewTable(instance).TitleHeader())
+
+	if !strings.Contains(markup, `class="ir-table-title-left"`) ||
+		!strings.Contains(markup, `class="ir-table-title-centre"`) ||
+		!strings.Contains(markup, `class="ir-table-title-right"`) {
+		t.Fatalf("expected distinct title regions, got %s", markup)
+	}
+	for _, hook := range []string{"title-left", "title-centre", "title-right"} {
+		if !strings.Contains(markup, `data-hook="`+hook+`"`) {
+			t.Fatalf("expected %s hook, got %s", hook, markup)
+		}
+	}
+}
+
 func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{ID: "event-42"}
 	markup := renderTableComponent(t, NewTableRow(row).Component())
