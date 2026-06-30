@@ -2803,7 +2803,11 @@
   }
 
   .ir-active-filters-label {
-    @apply text-sm shrink-0;
+    @apply text-sm shrink-0 cursor-pointer;
+  }
+
+  .ir-active-filters-label-tooltip {
+    @apply inline-flex shrink-0;
   }
 
   /* The chip list takes the remaining width and scrolls horizontally when there
