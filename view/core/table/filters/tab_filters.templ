@@ -26,13 +26,23 @@ templ (f *TabFilter) Component() {
 	{{
 		name := f.GetName()
 		defaultTabKey := f.GetDefaultTabKey()
+		tabs := f.GetTabsArr()
+		hasRenderableTab := false
+		if tabs != nil {
+			for _, tab := range tabs.Items() {
+				if tab.Key != "" {
+					hasRenderableTab = true
+					break
+				}
+			}
+		}
 	}}
-	if f.GetTabsArr().Len() == 0 {
+	if !hasRenderableTab {
 	    {{return}}
 	}
 	<div class="ir-tabs">
 		<nav role="tablist" aria-orientation="horizontal">
-			for _, tab := range f.GetTabsArr().Items() {
+			for _, tab := range tabs.Items() {
 				if tab.Key == "" {
 					{{ continue }}
 				}

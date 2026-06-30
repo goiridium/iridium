@@ -152,6 +152,16 @@ func TestTabFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("blank-only tabs are hidden", func(t *testing.T) {
+		tabs := collections.NewOrderedMap[string, string]()
+		tabs.Set("", "Placeholder")
+		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").TabsOrderedMap(tabs)
+
+		if !tf.IsHidden() {
+			t.Fatal("expected a tab filter without renderable keys to be hidden")
+		}
+	})
+
 	t.Run("TabsFromPairs preserves order", func(t *testing.T) {
 		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
 			TabsFromPairs([]collections.Pair[string, string]{
