@@ -58,6 +58,7 @@ type TableConcrete[T core.Model] struct {
 	DensityStr                config.TableDensity
 	RightClickContextMenuBool bool
 	DragSelectRowsBool        bool
+	LiveBool                  bool
 	PollMsInt                 int
 	SearchDebounceMsInt       int
 }

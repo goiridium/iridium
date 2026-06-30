@@ -40,6 +40,7 @@ templ (c *Table[T]) Component() {
 		}
 		type tableConfig struct {
 			PollMs               int                          `json:"pollms"`
+			Live                 bool                         `json:"live"`
 			BasePath             string                       `json:"basePath"`
 			FeId                 string                       `json:"feid"`
 			Infinite             bool                         `json:"infinite"`
@@ -67,6 +68,7 @@ templ (c *Table[T]) Component() {
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
+			Live:                 c.IsLive,
 			BasePath:             baseSlug,
 			FeId:                 c.GetFEId(),
 			Infinite:             c.IsInfinitelyScrolling,
@@ -177,6 +179,7 @@ templ (c *Table[T]) TopBar() {
 			<div class="ir-table-topbar-filters">
 				@c.FilterPopover()
 				@c.ColumnVisibilityPopover()
+				if c.IsLive {
 				<span
 					class="ir-table-live-update-tooltip"
 					x-data="global_tooltip"
@@ -204,6 +207,7 @@ templ (c *Table[T]) TopBar() {
 						<span x-text="liveUpdatesEnabled ? 'Live updates enabled. Click to pause.' : (liveUpdatePending ? 'Live updates paused; an update is waiting. Click to resume.' : 'Live updates paused. Click to resume.')"></span>
 					</div>
 				</span>
+				}
 				for _, filter := range c.Filters {
 					if !filter.IsHidden() {
 						if filter.IsPinned() {

@@ -59,6 +59,7 @@ type TableDefinition[T core.Model] struct {
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted.
 	ShowSortLabelsBool        tools.Resolvable[*ctxDriver.Column, bool]
+	LiveBool                  tools.Resolvable[*ctxDriver.Column, bool]
 	PollMsInt                 tools.Resolvable[*ctxDriver.Column, int]
 	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool               tools.Resolvable[*ctxDriver.Column, bool]
@@ -228,6 +229,22 @@ func (rt *TableDefinition[T]) ActiveSortingLabels(enabled ...bool) *TableDefinit
 // whether sort chips are shown per request.
 func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ShowSortLabelsBool, fn)
+	return rt
+}
+
+// Live enables event-driven background refreshes and the live-update control.
+func (rt *TableDefinition[T]) Live(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.LiveBool, on)
+	return rt
+}
+
+// LiveFn resolves whether event-driven background refreshes are enabled per request.
+func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.LiveBool, fn)
 	return rt
 }
 

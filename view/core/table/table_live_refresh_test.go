@@ -49,7 +49,7 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 }
 
 func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events"), IsLive: true}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
 
 	if !strings.Contains(markup, `class="ir-table-live-update-toggle"`) {
@@ -57,6 +57,15 @@ func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
 	}
 	if !strings.Contains(markup, `@click="toggleLiveUpdates"`) {
 		t.Fatalf("expected toggle click handler, got %s", markup)
+	}
+}
+
+func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	markup := renderTableComponent(t, NewTable(instance).TopBar())
+
+	if strings.Contains(markup, `class="ir-table-live-update-toggle"`) {
+		t.Fatalf("expected live update toggle to be opt-in, got %s", markup)
 	}
 }
 
