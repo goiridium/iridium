@@ -57,6 +57,7 @@ const (
 	BadgeColumn  = "table::view:column:badge"
 	ImageColumn  = "table::view:column:image"
 	SelectColumn = "table::view:column:select"
+	CustomColumn = "table::view:column:custom"
 
 	// Widgets
 	StatWidget  = "widget::view:stat"
