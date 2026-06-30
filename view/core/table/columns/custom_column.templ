@@ -1,0 +1,25 @@
+package columns
+
+import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/core/table/column/components"
+
+type CustomColumn[T core.Model] struct {
+	components.CustomColumnInstance[T]
+}
+
+func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *CustomColumn[T] {
+	return &CustomColumn[T]{CustomColumnInstance: column}
+}
+
+templ (column *CustomColumn[T]) Component() {
+	<td { column.GetCellAttributes()... }>
+		<div
+			class="ir-table-cell-content"
+			{ column.ComponentAttributeMap... }
+		>
+			if column.TemplComponent != nil {
+				@column.TemplComponent
+			}
+		</div>
+	</td>
+}

@@ -40,4 +40,10 @@ func ColumnViews[T core.Model]() {
 			return columns.NewSelectColumn(*u).Component(), nil
 		},
 	)
+
+	bootstrap.RegisterNamedView[*components.CustomColumnInstance[T]](
+		views.CustomColumn, func(u *components.CustomColumnInstance[T]) (templ.Component, error) {
+			return columns.NewCustomColumn(*u).Component(), nil
+		},
+	)
 }

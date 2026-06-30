@@ -62,6 +62,7 @@ export const date_picker = () => ({
                     this.triggerHtmx();
                 }
                 this.triggerTouched();
+                this.notifyNestedPopoverClosed();
             }
         });
 
@@ -77,12 +78,19 @@ export const date_picker = () => ({
     openPicker() {
         if (this.inputElement?.disabled || !this.fp) return;
         announcePopoverOpen({ id: this.popoverId, type: 'date-picker', origin: this.$el });
-        this.fp.open();
+        window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.popoverId } }));
+        this.$nextTick(() => {
+            if (!this.fp?.isOpen) this.fp?.open();
+        });
     },
 
     closePicker() {
         if (!this.fp?.isOpen) return;
         this.fp.close();
+    },
+
+    notifyNestedPopoverClosed() {
+        window.dispatchEvent(new CustomEvent('modalfilter-close', { detail: { id: this.popoverId } }));
     },
 
     handleInputKeydown(event) {
