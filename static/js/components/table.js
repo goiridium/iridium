@@ -96,6 +96,7 @@ export default () => ({
     liveUpdatePending: false,
     liveUpdatePulse: false,
     liveUpdatePulseTimer: null,
+    _configObserver: null,
     _windowListeners: [],
     _suppressTableRefresh: false,
 
@@ -133,6 +134,14 @@ export default () => ({
         }
 
         if (!this.basePath.endsWith('/')) this.basePath += '/';
+
+        if (typeof MutationObserver !== 'undefined') {
+            this._configObserver = new MutationObserver(() => this.syncRuntimeConfigFromDOM());
+            this._configObserver.observe(this.$el, {
+                attributes: true,
+                attributeFilter: ['data-table-config'],
+            });
+        }
 
         // An explicit URL is authoritative so shared links never get replaced
         // by an older browser-local state.
@@ -175,8 +184,9 @@ export default () => ({
         }));
         this.$watch('perPage', () => {
             if (this._suppressTableRefresh) return;
-            this.page = 1;
-            this.updateAndRefresh();
+            this.mutateAndRefresh(() => {
+                this.page = 1;
+            });
         });
 
         if (this.persistLocal) this.persistStateToLocalStorage();
@@ -201,6 +211,7 @@ export default () => ({
         // The table root survives content morphs, so this catches completed
         // swaps even when Alpine renders the real tbody after htmx:afterSwap.
         this.$el.addEventListener('htmx:afterSettle', () => {
+            this.syncRuntimeConfigFromDOM();
             this.$nextTick(() => {
                 this.syncRows();
                 this.applyColumnWidths();
@@ -223,8 +234,14 @@ export default () => ({
         // Create event listener for table pagination change
         this.addWindowListener('table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
+            if (perPage !== undefined) {
+                this.mutateAndRefresh(() => {
+                    this.perPage = perPage;
+                    this.page = 1;
+                });
+                return;
+            }
             if (page !== undefined) this.page = page;
-            if (perPage !== undefined) this.perPage = perPage;
         });
 
         this.$nextTick(() => {
@@ -300,6 +317,8 @@ export default () => ({
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
+        this._configObserver?.disconnect();
+        this._configObserver = null;
         this._infiniteObservers.forEach(observer => observer.disconnect());
         this._infiniteObservers = [];
     },
@@ -405,6 +424,34 @@ export default () => ({
         this.triggerTableUpdate();
     },
 
+    syncRuntimeConfigFromDOM() {
+        const raw = this.$el?.dataset?.tableConfig;
+        if (!raw) return;
+
+        let config;
+        try {
+            config = JSON.parse(raw);
+        } catch {
+            return;
+        }
+
+        const nextInfinite = config.infinite ?? false;
+        if (nextInfinite === this.isInfinite) return;
+
+        this.isInfinite = nextInfinite;
+        this.pendingViewportRestore = null;
+        this.backgroundRefreshInFlight = false;
+        this.backgroundRefreshQueued = false;
+        if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
+        this.backgroundRefreshTimer = null;
+        this._infiniteObservers.forEach(observer => observer.disconnect());
+        this._infiniteObservers = [];
+        this.loadedThroughPage = 1;
+        this.infiniteTableHeight = null;
+        this.infiniteTableUserHeight = false;
+        this.stopLoading();
+    },
+
     mutateAndRefresh(fn) {
         this._suppressTableRefresh = true;
         fn();
@@ -504,7 +551,7 @@ export default () => ({
             // refresh the complete data region so headers and table chrome can
             // respond to filters, sorting and authorization changes.
             const liveRefresh = preserveViewport;
-            const swap = liveRefresh ? 'morph' : (this.isInfinite ? 'outerHTML' : 'morph');
+            const swap = liveRefresh ? 'morph' : 'outerHTML';
             const target = liveRefresh
                 ? '#table-body-' + this.feId
                 : '#table-content-' + this.feId;
@@ -532,6 +579,7 @@ export default () => ({
                 swap,
                 values,
             }).then(() => {
+                this.stopLoading();
                 this.$nextTick(() => {
                     this.syncRows();
                     this.applyColumnWidths();
@@ -540,6 +588,7 @@ export default () => ({
                 if (liveRefresh) this.flashLiveUpdateIndicator();
                 if (liveRefresh && !hasViewportSnapshot) this.finishBackgroundRefresh();
             }).catch(() => {
+                this.stopLoading();
                 this.pendingViewportRestore = null;
                 this.finishBackgroundRefresh();
             });

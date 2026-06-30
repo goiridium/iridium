@@ -45,6 +45,70 @@ test('background refresh sends loaded depth and captures the viewport', async ()
     }
 });
 
+test('ordinary table updates replace the complete data region', async () => {
+    const previousHtmx = globalThis.htmx;
+    let request;
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return Promise.resolve();
+        },
+    };
+
+    try {
+        const table = createTable();
+        table.isInfinite = false;
+        table.loading = true;
+        table.shouldShowSkeleton = true;
+        table.feId = 'events';
+        table.basePath = '/events/';
+        table.$nextTick = callback => callback();
+        table.getServerParams = () => ({ per_page: 25 });
+        table.syncRows = () => {};
+        table.applyColumnWidths = () => {};
+        table.updateInfiniteTableHeight = () => {};
+
+        table.triggerTableUpdate();
+        await Promise.resolve();
+
+        assert.equal(request.url, '/events/table/data');
+        assert.equal(request.options.target, '#table-content-events');
+        assert.equal(request.options.source, '#table-content-events');
+        assert.equal(request.options.swap, 'outerHTML');
+        assert.equal(request.options.values.live_refresh, undefined);
+        assert.equal(table.loading, false);
+        assert.equal(table.shouldShowSkeleton, false);
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
+test('switching from infinite to paginated clears stale runtime state', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.shouldShowSkeleton = true;
+    table.loading = true;
+    table.backgroundRefreshInFlight = true;
+    table.backgroundRefreshQueued = true;
+    table.loadedThroughPage = 5;
+    table.infiniteTableHeight = 600;
+    table.$el = {
+        dataset: {
+            tableConfig: JSON.stringify({ infinite: false }),
+        },
+    };
+
+    table.syncRuntimeConfigFromDOM();
+
+    assert.equal(table.isInfinite, false);
+    assert.equal(table.shouldShowSkeleton, false);
+    assert.equal(table.loading, false);
+    assert.equal(table.backgroundRefreshInFlight, false);
+    assert.equal(table.backgroundRefreshQueued, false);
+    assert.equal(table.loadedThroughPage, 1);
+    assert.equal(table.infiniteTableHeight, null);
+});
+
 test('paused live updates queue one refresh until resumed', () => {
     const table = createTable();
     table.liveUpdatesEnabled = false;
