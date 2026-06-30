@@ -260,26 +260,35 @@ func (flm *FormLifecycleManager[T]) checkHalt() error {
 }
 
 func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionResult, error) {
+	// Convert model-backed values into each field's display state before user
+	// fill hooks run. Values written by those hooks are already form state and
+	// must not be interpreted as storage-timezone values a second time.
+	for path, node := range flm.FlatForm {
+		if node == nil {
+			continue
+		}
+		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+			currentState, exists := flm.Data[path]
+			if exists {
+				state, err := codec.StateForDisplay(currentState, flm.createFieldLevelContext(node))
+				if err != nil {
+					return nil, err
+				}
+				flm.Data[path] = state
+			}
+		}
+	}
+
 	if flm.FormHooks.MutateFormDataBeforeFill != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
 
-	// Run any mutators prior to filling in the field
+	// Run field mutators after the form-level hook has finalized the fill data.
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
-			if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
-				currentState, exists := flm.Data[path]
-				if exists {
-					state, err := codec.StateForDisplay(currentState, fieldCtx)
-					if err != nil {
-						return nil, err
-					}
-					flm.Data[path] = state
-				}
-			}
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
 				currentState := flm.Data[path]
 				newState, err := fn(currentState, fieldCtx)

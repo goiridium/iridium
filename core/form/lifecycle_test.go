@@ -481,6 +481,44 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}
 	})
 
+	t.Run("form fill hooks do not double-convert picker-local values", func(t *testing.T) {
+		edmonton, err := time.LoadLocation("America/Edmonton")
+		if err != nil {
+			t.Fatal(err)
+		}
+		originalLocation := config.Config.TimeZone
+		config.Config.TimeZone = time.UTC
+		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+
+		instant := time.Date(2026, time.June, 29, 16, 0, 0, 0, time.UTC)
+		var stateSeenByHook string
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Location(edmonton),
+			).
+			MutateFormDataBeforeFill(func(data url.Values, ctx *ctxForm.FormSubmit[TestForm]) error {
+				stateSeenByHook = data.Get("StartTime")
+				data.Set("StartTime", instant.In(edmonton).Format("2006-01-02T15:04:05.000"))
+				return nil
+			}).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"2026-06-29T16:00:00.000"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stateSeenByHook != "2026-06-29T10:00:00.000" {
+			t.Fatalf("expected hook to receive Edmonton display state, got %q", stateSeenByHook)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "2026-06-29T10:00:00.000" {
+			t.Fatalf("expected hook value to avoid a second timezone conversion, got %q", got)
+		}
+	})
+
 	t.Run("date rules compare instants across field and threshold timezones", func(t *testing.T) {
 		mountain, err := time.LoadLocation("America/Denver")
 		if err != nil {
@@ -534,6 +572,95 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}, ctx, options.NewIgnoreAllFieldValidation())
 		if _, err := manager.ResolveTarget("StartTime"); err != nil {
 			t.Fatalf("expected equal cross-zone instants to pass DateEquals: %v", err)
+		}
+	})
+
+	t.Run("datetime defaults render in the resolved picker location", func(t *testing.T) {
+		defaultTime := time.Date(2026, time.July, 1, 14, 30, 0, 0, time.UTC)
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					LocationFn(func(ctx *ctxForm.Field[TestForm]) *time.Location {
+						return toronto
+					}).
+					DefaultValue(defaultTime),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "2026-07-01T10:30:00.000" {
+			t.Fatalf("expected Toronto default wall clock, got %q", got)
+		}
+	})
+
+	t.Run("callback defaults use the resolved picker location", func(t *testing.T) {
+		defaultTime := time.Date(2026, time.January, 15, 15, 30, 0, 0, time.UTC)
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Toronto").
+					DefaultValueFn(func(ctx *ctxForm.Field[TestForm]) time.Time {
+						return defaultTime
+					}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "2026-01-15T10:30:00.000" {
+			t.Fatalf("expected Toronto callback default wall clock, got %q", got)
+		}
+	})
+
+	t.Run("time-only defaults preserve clock components", func(t *testing.T) {
+		defaultClock := time.Date(1, time.January, 1, 10, 45, 30, 0, time.UTC)
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Toronto").
+					HasTime().
+					HideCalendar().
+					DefaultValue(defaultClock),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "0001-01-01T10:45:30.000" {
+			t.Fatalf("expected time-only clock to remain 10:45:30, got %q", got)
+		}
+	})
+
+	t.Run("zero time defaults remain empty", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					Timezone("America/Toronto").
+					DefaultValue(time.Time{}),
+			).
+			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "" {
+			t.Fatalf("expected zero default to remain empty, got %q", got)
 		}
 	})
 
