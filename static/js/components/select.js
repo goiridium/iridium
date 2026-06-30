@@ -72,6 +72,7 @@ export const select = () => ({
 
     selectOption(key, value, options = {}) {
         if (this.optionSelected(key)) {
+            if (!this.multiple && !this.nullableSingle) return;
             this.removeOption(key)
             return
         }
