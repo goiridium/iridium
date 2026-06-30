@@ -13,3 +13,34 @@ test('table select filter hydrates its displayed value from restored state', () 
     assert.deepEqual(component.keys, ['published']);
     assert.deepEqual(component.values, ['Published']);
 });
+
+test('select removes its external clear listener when destroyed', () => {
+    const previousWindow = globalThis.window;
+    let clearHandler;
+    let removedHandler;
+    globalThis.window = {
+        addEventListener(name, handler) {
+            assert.equal(name, 'table-filter:clear');
+            clearHandler = handler;
+        },
+        removeEventListener(name, handler) {
+            assert.equal(name, 'table-filter:clear');
+            removedHandler = handler;
+        },
+        clearTimeout() {},
+    };
+
+    try {
+        const component = select();
+        component.name = 'status';
+        component.keys = ['active'];
+        component.values = ['Active'];
+        component.listenForExternalClear();
+        component.destroy();
+
+        assert.equal(removedHandler, clearHandler);
+        assert.equal(component._externalClearHandler, null);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

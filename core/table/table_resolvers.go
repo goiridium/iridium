@@ -2,6 +2,7 @@ package table
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -18,6 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/network/request"
 )
@@ -128,6 +130,10 @@ func registerTableResolvers[T core.Model]() {
 			// (now possibly defaulted) request so all filter/action callbacks
 			// observe the defaulted state.
 			concreteTable := *v.Resolve(ctx)
+			hasLeftGroupedActionsColumn := concreteTable.GroupedActions != nil &&
+				concreteTable.GroupedActionPositionStr == config.GroupedActionsLeft
+			hasRightRowActionsColumn := len(concreteTable.ActionsArr) > 0 ||
+				(concreteTable.GroupedActions != nil && concreteTable.GroupedActionPositionStr != config.GroupedActionsLeft)
 
 			var driverFilters = make([]driver.IDriverFilter[T], 0)
 			for _, filter := range concreteTable.FiltersMap.Values() {
@@ -152,9 +158,24 @@ func registerTableResolvers[T core.Model]() {
 				visibleDriverColumns[i] = c
 			}
 
-			data, err := d.ListQuery(visibleDriverColumns, driverFilters, ctx)
+			loadedThroughPage := infiniteRefreshThroughPage(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
+			queryCtx := ctx
+			if loadedThroughPage > 1 {
+				queryCtxCopy := *ctx
+				queryCtxCopy.TableRequest.Page = 1
+				queryCtxCopy.TableRequest.PerPage = ctx.TableRequest.PerPage * loadedThroughPage
+				queryCtx = &queryCtxCopy
+			}
+
+			data, err := d.ListQuery(visibleDriverColumns, driverFilters, queryCtx)
 			if err != nil {
 				return &TableInstance[T]{}, err
+			}
+			if loadedThroughPage > 1 {
+				// The larger query still represents the original sequence of pages.
+				// Keep that page depth so the next infinite request starts after it.
+				data.Page = int64(loadedThroughPage)
+				data.Limit = ctx.TableRequest.PerPage
 			}
 
 			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
@@ -232,6 +253,8 @@ func registerTableResolvers[T core.Model]() {
 					GroupedActions:            concreteGroupedActions,
 					GroupedActionPositionStr:  concreteTable.GroupedActionPositionStr,
 					RightClickContextMenuBool: concreteTable.RightClickContextMenuBool,
+					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
+					RenderRightActionColumn:   hasRightRowActionsColumn,
 					IsSelectable:              concreteTable.HasABulkAction(),
 					ClickUrl:                  concreteTable.ClickUrlStr.Get(rowContext),
 					RowClickAttributes:        rowClickAttrs,
@@ -258,7 +281,11 @@ func registerTableResolvers[T core.Model]() {
 				Filters:                       concreteTable.FiltersMap.Values(),
 				IsInfinitelyScrolling:         concreteTable.InfiniteScrollBool,
 				HasInfiniteScrollingBottomBar: concreteTable.InfiniteScrollingBottomBarBool,
+				HasLeftGroupedActionsColumn:   hasLeftGroupedActionsColumn,
+				HasRightRowActionsColumn:      hasRightRowActionsColumn,
+				LoadedThroughPage:             loadedThroughPage,
 				IsRowsOnlyRefresh:             strings.HasSuffix(ctx.Request.URL.Path, "/table/row"),
+				IsLiveRefresh:                 strings.HasSuffix(ctx.Request.URL.Path, "/table/row") && ctx.Request.URL.Query().Get("live_refresh") == "true",
 				TableRowInstances:             rowInstances,
 				TableFooter:                   *NewTableFooterConcrete[T](&ctx.TableRequest, data, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr),
 				Searchable:                    concreteTable.HasOneSearchableField(),
@@ -279,6 +306,24 @@ func registerTableResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+}
+
+// infiniteRefreshThroughPage returns the bounded page depth requested by a
+// background refresh. The resulting query never exceeds MaxPerPage rows.
+func infiniteRefreshThroughPage(r *http.Request, perPage int, infinite bool) int {
+	path := r.URL.Path
+	isRefreshRoute := strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
+	if !infinite || !isRefreshRoute || perPage < 1 {
+		return 1
+	}
+
+	throughPage, err := strconv.Atoi(r.URL.Query().Get("loaded_through_page"))
+	if err != nil || throughPage < 1 {
+		return 1
+	}
+
+	maxPages := max(1, request.MaxPerPage/perPage)
+	return min(throughPage, maxPages)
 }
 
 // isTableRefreshRequest reports whether the request targets one of the

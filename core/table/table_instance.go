@@ -28,7 +28,11 @@ type TableInstance[T core.Model] struct {
 	Filters                       []filter.ITableFilter[T]
 	IsInfinitelyScrolling         bool
 	HasInfiniteScrollingBottomBar bool
+	HasLeftGroupedActionsColumn   bool
+	HasRightRowActionsColumn      bool
+	LoadedThroughPage             int
 	IsRowsOnlyRefresh             bool
+	IsLiveRefresh                 bool
 	TableRowInstances             []TableRowInstance[T]
 	TableFooter                   TableFooterConcrete
 	Searchable                    bool
@@ -237,10 +241,14 @@ func (tc *TableInstance[T]) HasGroupedActions() bool {
 }
 
 func (tc *TableInstance[T]) HasLeftGroupedActions() bool {
-	return tc.GroupedActionPositionStr == config.GroupedActionsLeft && tc.HasGroupedActions()
+	return tc.HasLeftGroupedActionsColumn ||
+		(tc.GroupedActionPositionStr == config.GroupedActionsLeft && tc.HasGroupedActions())
 }
 
 func (tc *TableInstance[T]) HasRightRowActions() bool {
+	if tc.HasRightRowActionsColumn {
+		return true
+	}
 	for _, row := range tc.TableRowInstances {
 		if len(row.Actions) > 0 {
 			return true

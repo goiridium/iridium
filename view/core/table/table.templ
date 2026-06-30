@@ -177,6 +177,33 @@ templ (c *Table[T]) TopBar() {
 			<div class="ir-table-topbar-filters">
 				@c.FilterPopover()
 				@c.ColumnVisibilityPopover()
+				<span
+					class="ir-table-live-update-tooltip"
+					x-data="global_tooltip"
+					data-tooltip-delay="0"
+					x-ref="tooltipTrigger"
+				>
+					<button
+						type="button"
+						class="ir-table-live-update-toggle"
+						@click="toggleLiveUpdates"
+						:data-live-enabled="liveUpdatesEnabled"
+						:data-live-pulse="liveUpdatePulse"
+						:data-live-pending="liveUpdatePending"
+						:aria-pressed="liveUpdatesEnabled"
+						:aria-label="liveUpdatesEnabled ? 'Pause live table updates' : 'Resume live table updates'"
+					>
+						<span class="ir-table-live-update-dot" aria-hidden="true"></span>
+					</button>
+					<div
+						x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"
+						x-show="open"
+						x-cloak
+						class="ir-tooltip"
+					>
+						<span x-text="liveUpdatesEnabled ? 'Live updates enabled. Click to pause.' : (liveUpdatePending ? 'Live updates paused; an update is waiting. Click to resume.' : 'Live updates paused. Click to resume.')"></span>
+					</div>
+				</span>
 				for _, filter := range c.Filters {
 					if !filter.IsHidden() {
 						if filter.IsPinned() {
@@ -293,9 +320,13 @@ templ (c *Table[T]) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEId() }
 		class={ c.getTableStyles() }
+		hx-ext="alpine-morph"
 		x-on:htmx:before-request="startLoading()"
 		x-on:htmx:after-swap="stopLoading()"
 		x-on:htmx:response-error="stopLoading()"
+		if c.IsInfinitelyScrolling {
+			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
+		}
 	>
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
@@ -342,7 +373,7 @@ templ (c *Table[T]) TableContent() {
 			</div>
 			if c.IsInfinitelyScrolling {
 				if c.HasInfiniteScrollingBottomBar {
-					@c.InfiniteScrollingBottomBar()
+					@c.InfiniteScrollingBottomBar(false)
 				} else {
 					<button
 						type="button"
@@ -359,8 +390,14 @@ templ (c *Table[T]) TableContent() {
 	</div>
 }
 
-templ (c *Table[T]) InfiniteScrollingBottomBar() {
-	<div class="ir-table-footer">
+templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
+	<div
+		id={ "table-footer-" + c.GetFEId() }
+		class="ir-table-footer"
+		if oob {
+			hx-swap-oob="outerHTML"
+		}
+	>
 		<div class="ir-table-footer-info">
 			Total: { c.TableFooter.LeftText } records
 		</div>
@@ -379,7 +416,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar() {
 }
 
 templ (c *Table[T]) TableBody() {
-	<tbody>
+	<tbody id={ "table-body-" + c.GetFEId() }>
 		@c.TableRows()
 		if c.IsInfinitelyScrolling {
 			{{
@@ -662,13 +699,44 @@ templ (c *Table[T]) TableRows() {
 		for _, tableRow := range c.TableRowInstances {
 			@tableRow.Component()
 		}
-	} else if !c.IsRowsOnlyRefresh {
+	} else if !c.IsRowsOnlyRefresh || c.IsLiveRefresh {
 		<tr class="ir-table-empty-row">
 			<td colspan={ strconv.Itoa(c.ColSpan()) } class="ir-table-empty-cell">
 				<div class="ir-table-empty-message">{ c.EmptyMessage }</div>
 			</td>
 		</tr>
 	}
+}
+
+templ (c *Table[T]) RowsResponse() {
+	if c.IsLiveRefresh {
+		@c.TableBody()
+		@c.LiveRefreshMetadata()
+	} else {
+		@c.TableRows()
+	}
+}
+
+templ (c *Table[T]) LiveRefreshMetadata() {
+	if c.IsInfinitelyScrolling {
+		if c.HasInfiniteScrollingBottomBar {
+			@c.InfiniteScrollingBottomBar(true)
+		}
+	} else {
+		@c.TableFooterRegion(true)
+	}
+}
+
+templ (c *Table[T]) TableFooterRegion(oob bool) {
+	<div
+		id={ "table-footer-" + c.GetFEId() }
+		class="contents"
+		if oob {
+			hx-swap-oob="outerHTML"
+		}
+	>
+		@c.TableFooter.Component()
+	</div>
 }
 
 templ (c *Table[T]) BelowContent() {
@@ -679,7 +747,7 @@ templ (c *Table[T]) BelowContent() {
 		@c.BulkActionSection()
 	}
 	if c.IsInfinitelyScrolling == false {
-		@c.TableFooter.Component()
+		@c.TableFooterRegion(false)
 	}
 }
 

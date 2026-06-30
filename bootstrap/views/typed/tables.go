@@ -22,7 +22,7 @@ func TableViews[T core.Model]() {
 	)
 	bootstrap.RegisterNamedView(
 		views.TableViewRow, func(v *table.TableInstance[T]) (templ.Component, error) {
-			return tableView.NewTable(v).TableRows(), nil
+			return tableView.NewTable(v).RowsResponse(), nil
 		},
 	)
 	bootstrap.RegisterNamedView(

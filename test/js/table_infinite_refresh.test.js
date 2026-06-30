@@ -1,0 +1,222 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import createTable from '../../static/js/components/table.js';
+
+test('background refresh sends loaded depth and captures the viewport', async () => {
+    const previousHtmx = globalThis.htmx;
+    let request;
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return Promise.resolve();
+        },
+    };
+
+    try {
+        const table = createTable();
+        table.isInfinite = true;
+        table.feId = 'events';
+        table.basePath = '/events/';
+        table.loadedThroughPage = 4;
+        table.$nextTick = callback => callback();
+        table.getServerParams = () => ({ per_page: 10 });
+        table.captureInfiniteViewport = () => ({ rowId: '42' });
+        let layoutFrozen = false;
+        table.freezeLiveColumnLayout = () => { layoutFrozen = true; };
+        table.syncRows = () => {};
+        table.applyColumnWidths = () => {};
+        table.updateInfiniteTableHeight = () => {};
+        table.flashLiveUpdateIndicator = () => {};
+
+        table.refreshInBackground();
+        await Promise.resolve();
+
+        assert.equal(request.url, '/events/table/row');
+        assert.equal(request.options.target, '#table-body-events');
+        assert.equal(request.options.source, '#table-body-events');
+        assert.equal(request.options.swap, 'morph');
+        assert.equal(request.options.values.live_refresh, 'true');
+        assert.equal(request.options.values.loaded_through_page, 4);
+        assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
+        assert.equal(layoutFrozen, true);
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
+test('paused live updates queue one refresh until resumed', () => {
+    const table = createTable();
+    table.liveUpdatesEnabled = false;
+    let refreshes = 0;
+    table.triggerTableUpdate = () => { refreshes++; };
+
+    table.refreshInBackground();
+
+    assert.equal(refreshes, 0);
+    assert.equal(table.liveUpdatePending, true);
+
+    table.toggleLiveUpdates();
+
+    assert.equal(table.liveUpdatesEnabled, true);
+    assert.equal(table.liveUpdatePending, false);
+    assert.equal(table.backgroundRefreshInFlight, true);
+    assert.equal(refreshes, 1);
+});
+
+test('destroy removes stale window listeners before a table is mounted again', () => {
+    const previousWindow = globalThis.window;
+    const listeners = new Map();
+    globalThis.window = {
+        addEventListener(name, handler) {
+            if (!listeners.has(name)) listeners.set(name, new Set());
+            listeners.get(name).add(handler);
+        },
+        removeEventListener(name, handler) {
+            listeners.get(name)?.delete(handler);
+        },
+        clearInterval() {},
+        clearTimeout() {},
+    };
+
+    try {
+        let refreshes = 0;
+        const firstTable = createTable();
+        firstTable.addWindowListener('sync-events', () => { refreshes++; });
+        firstTable.destroy();
+
+        const secondTable = createTable();
+        secondTable.addWindowListener('sync-events', () => { refreshes++; });
+        listeners.get('sync-events').forEach(handler => handler());
+
+        assert.equal(refreshes, 1);
+        assert.equal(listeners.get('sync-events').size, 1);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('overlapping background events coalesce into one follow-up refresh', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.liveRefreshThrottleMs = 0;
+    table.$nextTick = callback => callback();
+    let refreshes = 0;
+    table.triggerTableUpdate = () => { refreshes++; };
+
+    table.refreshInBackground();
+    table.refreshInBackground();
+
+    assert.equal(refreshes, 1);
+    assert.equal(table.backgroundRefreshQueued, true);
+
+    table.finishBackgroundRefresh();
+
+    assert.equal(refreshes, 2);
+    assert.equal(table.backgroundRefreshInFlight, true);
+    assert.equal(table.backgroundRefreshQueued, false);
+});
+
+test('live refresh bursts are throttled into one trailing request', () => {
+    const previousWindow = globalThis.window;
+    const previousNow = Date.now;
+    let now = 1100;
+    let scheduled;
+    globalThis.window = {
+        setTimeout(callback, delay) {
+            scheduled = { callback, delay };
+            return 1;
+        },
+    };
+    Date.now = () => now;
+
+    try {
+        const table = createTable();
+        table.lastLiveRefreshAt = 1000;
+        table.liveRefreshThrottleMs = 400;
+        let refreshes = 0;
+        table.triggerTableUpdate = () => { refreshes++; };
+
+        table.refreshInBackground();
+        table.refreshInBackground();
+
+        assert.equal(refreshes, 0);
+        assert.equal(scheduled.delay, 300);
+
+        now = 1400;
+        scheduled.callback();
+
+        assert.equal(refreshes, 1);
+        assert.equal(table.backgroundRefreshInFlight, true);
+    } finally {
+        Date.now = previousNow;
+        globalThis.window = previousWindow;
+    }
+});
+
+test('viewport restoration keeps the same row at the same visual offset', () => {
+    const oldAnchor = {
+        dataset: { rowId: '42' },
+        getBoundingClientRect: () => ({ top: 150, bottom: 194 }),
+    };
+    const oldWrapper = {
+        scrollTop: 320,
+        scrollLeft: 18,
+        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelectorAll: () => [oldAnchor],
+    };
+
+    const table = createTable();
+    table.$refs = { tableScrollWrapper: oldWrapper };
+    const snapshot = table.captureInfiniteViewport();
+    assert.deepEqual(snapshot, {
+        rowId: '42',
+        rowOffset: 50,
+        scrollTop: 320,
+        scrollLeft: 18,
+    });
+
+    const newAnchor = {
+        dataset: { rowId: '42' },
+        getBoundingClientRect: () => ({ top: 270, bottom: 314 }),
+    };
+    const newWrapper = {
+        scrollTop: 0,
+        scrollLeft: 0,
+        scrollHeight: 1200,
+        clientHeight: 400,
+        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelectorAll: () => [newAnchor],
+    };
+    table.$refs = { tableScrollWrapper: newWrapper };
+    table.pendingViewportRestore = snapshot;
+
+    table.restoreInfiniteViewport();
+
+    assert.equal(newWrapper.scrollTop, 120);
+    assert.equal(newWrapper.scrollLeft, 18);
+    assert.equal(table.pendingViewportRestore, null);
+});
+
+test('viewport restoration safely clamps when the anchor row disappeared', () => {
+    const wrapper = {
+        scrollTop: 0,
+        scrollLeft: 0,
+        scrollHeight: 700,
+        clientHeight: 400,
+        querySelectorAll: () => [],
+    };
+    const table = createTable();
+    table.$refs = { tableScrollWrapper: wrapper };
+    table.pendingViewportRestore = {
+        rowId: 'removed',
+        rowOffset: 20,
+        scrollTop: 450,
+        scrollLeft: 12,
+    };
+
+    table.restoreInfiniteViewport();
+
+    assert.equal(wrapper.scrollTop, 300);
+    assert.equal(wrapper.scrollLeft, 12);
+});

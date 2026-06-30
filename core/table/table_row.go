@@ -20,6 +20,8 @@ type TableRowInstance[T core.Model] struct {
 	GroupedActions            *action.RowGroupedActionsConcrete
 	GroupedActionPositionStr  config.GroupedActionsPosition
 	RightClickContextMenuBool bool
+	RenderLeftActionColumn    bool
+	RenderRightActionColumn   bool
 	IsSelectable              bool
 	ClickUrl                  string
 	// RowClickAttributes are the attributes that drive a whole-row click action
@@ -43,6 +45,14 @@ func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {
 
 func (tr *TableRowInstance[T]) HasRightRowActions() bool {
 	return len(tr.Actions) > 0 || (tr.GroupedActionPositionStr != config.GroupedActionsLeft && tr.GroupedActions != nil)
+}
+
+func (tr *TableRowInstance[T]) ShouldRenderLeftActionColumn() bool {
+	return tr.RenderLeftActionColumn || tr.HasLeftGroupedActions()
+}
+
+func (tr *TableRowInstance[T]) ShouldRenderRightActionColumn() bool {
+	return tr.RenderRightActionColumn || tr.HasRightRowActions()
 }
 
 func (tr *TableRowInstance[T]) HasRightClickContextMenu() bool {

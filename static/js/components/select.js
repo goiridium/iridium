@@ -16,6 +16,7 @@ export const select = () => ({
     _remoteTimer: null,
     typeahead: '',
     _typeaheadTimer: null,
+    _externalClearHandler: null,
 
     init() {
         const raw = this.$el.dataset.selectConfig;
@@ -117,11 +118,12 @@ export const select = () => ({
         }
     },
     listenForExternalClear() {
-        window.addEventListener('table-filter:clear', (e) => {
+        this._externalClearHandler = (e) => {
             if (e.detail.name === this.name) {
                 this.removeAllOptions();
             }
-        });
+        };
+        window.addEventListener('table-filter:clear', this._externalClearHandler);
     },
     bindPagination() {
         this.$watch('keys', (value) => {
@@ -160,6 +162,10 @@ export const select = () => ({
     destroy() {
         window.clearTimeout(this._typeaheadTimer);
         clearTimeout(this._remoteTimer);
+        if (this._externalClearHandler) {
+            window.removeEventListener('table-filter:clear', this._externalClearHandler);
+            this._externalClearHandler = null;
+        }
         if (this.open) this.notifySelectClosed();
     },
 
