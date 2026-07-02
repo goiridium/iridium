@@ -727,6 +727,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 	}
 
 	searchTerm := ctx.TableRequest.Search
+	lowerSearchTerm := strings.ToLower(searchTerm)
 
 	type searchColInfo struct {
 		col      driver.IDriverColumn[T]
@@ -786,7 +787,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 
 			if fieldInfo, ok := fieldMap[info.col.GetKey()]; ok && fieldInfo.valid {
 				valStr := strings.ToLower(tools.FastToString(itemValue.FieldByIndex(fieldInfo.index)))
-				if strings.Contains(valStr, searchTerm) {
+				if strings.Contains(valStr, lowerSearchTerm) {
 					matches = true
 					break
 				}
