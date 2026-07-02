@@ -517,8 +517,9 @@ templ (c *Table[T]) TableHeader() {
 							Label("").
 							CheckBox().
 							Attributes(map[string]any{
-								"@change":  "toggleSelectAllVisibleRows()",
-								":checked": "isAllVisibleRowsSelected()",
+								"@change":              "toggleSelectAllVisibleRows()",
+								":checked":             "isAllVisibleRowsSelected()",
+								"data-table-select-all": true,
 							}).
 							Component()
 					</div>

@@ -108,6 +108,60 @@ test('pagination arrow keys ignore editable controls and disabled boundaries', (
 		preventDefault() { throw new Error('disabled pagination must keep arrow keys'); },
 	});
 
-	assert.equal(table.page, 1);
-	delete globalThis.document;
+    assert.equal(table.page, 1);
+    delete globalThis.document;
+});
+
+test('successful bulk actions clear selected rows and reset select all', () => {
+    globalThis.window = {
+        location: { search: '', pathname: '/records' },
+        history: { replaceState() {} },
+    };
+    const selectAll = { checked: true, indeterminate: true };
+    const table = createTable();
+    table.selectedRows = ['1', '2'];
+    table.tableRoot = { querySelector: () => selectAll };
+    const bulkActions = { closest: () => table.tableRoot };
+
+    table.handleBulkActionRequestFinished({
+        detail: {
+            successful: true,
+            elt: { closest: selector => selector === '.ir-table-bulk-actions' ? bulkActions : null },
+        },
+    });
+
+    assert.deepEqual(table.selectedRows, []);
+    assert.equal(selectAll.checked, false);
+    assert.equal(selectAll.indeterminate, false);
+    delete globalThis.window;
+});
+
+test('row sync clears a stale select all checkbox after table content refreshes', () => {
+    const selectAll = { checked: true, indeterminate: true };
+    const table = createTable();
+    table.selectedRows = [];
+    table._infiniteObservers = [];
+    table.tableRoot = {
+        querySelector: () => selectAll,
+        querySelectorAll: () => [{ dataset: { rowId: '11' } }],
+    };
+
+    table.syncRows();
+
+    assert.equal(selectAll.checked, false);
+    assert.equal(selectAll.indeterminate, false);
+});
+
+test('failed bulk actions keep selected rows selected', () => {
+    const table = createTable();
+    table.selectedRows = ['1', '2'];
+
+    table.handleBulkActionRequestFinished({
+        detail: {
+            successful: false,
+            elt: { closest: () => ({}) },
+        },
+    });
+
+    assert.deepEqual(table.selectedRows, ['1', '2']);
 });
