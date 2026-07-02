@@ -179,7 +179,7 @@ templ (row *TableRow[T]) TableRowContent() {
        </td>
     }
     if row.HasRightClickContextMenu() {
-        <template x-if="contextMenuOpen">
+        <template x-if="contextMenuOpen" data-no-morph>
             <template x-teleport="body">
                 <div
                     @click.away="closeRowContextMenu"
