@@ -39,3 +39,25 @@ test('an unrelated HTMX request does not close the context menu', () => {
 
     assert.equal(menu.contextMenuOpen, true);
 });
+
+test('cancelling a confirmation closes its originating context menu', () => {
+    const menu = createTableRowContextMenu();
+    const action = {};
+    menu.contextMenuOpen = true;
+    menu.$refs = { contextMenu: { contains: element => element === action } };
+    menu.stopWatchingPointerForContextMenuClose = () => {};
+
+    menu.handleConfirmationCancelled({ detail: { elt: action } });
+
+    assert.equal(menu.contextMenuOpen, false);
+});
+
+test('cancelling another confirmation leaves the context menu open', () => {
+    const menu = createTableRowContextMenu();
+    menu.contextMenuOpen = true;
+    menu.$refs = { contextMenu: { contains: () => false } };
+
+    menu.handleConfirmationCancelled({ detail: { elt: {} } });
+
+    assert.equal(menu.contextMenuOpen, true);
+});

@@ -56,6 +56,12 @@ export default () => ({
         this.closeRowContextMenu();
     },
 
+    handleConfirmationCancelled(event) {
+        const action = event.detail?.elt;
+        if (!action || !this.$refs.contextMenu?.contains(action)) return;
+        this.closeRowContextMenu();
+    },
+
     processContextMenuContent() {
         if (window.htmx && this.$refs.contextMenu) {
             window.htmx.process(this.$refs.contextMenu);

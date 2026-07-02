@@ -21,6 +21,22 @@ test('select all visible rows does not duplicate existing selections', () => {
     assert.equal(table.selectedRowCount, 3);
 });
 
+test('deselecting one visible row clears the select all checkbox', () => {
+    const selectAll = { checked: true, indeterminate: false };
+    const rows = ['1', '2', '3'];
+    const table = createTable();
+    table.selectedRows = [...rows];
+    table.tableRoot = {
+        querySelector: () => selectAll,
+        querySelectorAll: () => rows.map(rowId => ({ dataset: { rowId } })),
+    };
+
+    table.deselectRow('2');
+
+    assert.deepEqual(table.selectedRows, ['1', '3']);
+    assert.equal(selectAll.checked, false);
+});
+
 test('syncing rows preserves selections that are no longer rendered', () => {
     const table = createTable();
     table.selectedRows = ['1', '2', '4'];

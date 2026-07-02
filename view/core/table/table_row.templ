@@ -187,6 +187,7 @@ templ (row *TableRow[T]) TableRowContent() {
                     @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
                     @htmx:before-swap.window="closeRowContextMenu"
                     @htmx:after-request="handleActionRequestFinished($event)"
+                    @iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
                     x-ref="contextMenu"
                     class="ir-table-context-menu"
                     :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
