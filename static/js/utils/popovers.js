@@ -1,5 +1,6 @@
 export const POPOVER_OPENED_EVENT = 'iridium:popover-opened';
 export const POPOVER_CLOSE_ALL_EVENT = 'iridium:popover-close-all';
+export const CONFIRMATION_CANCELLED_EVENT = 'iridium:confirmation-cancelled';
 
 let globalCloseEventsRegistered = false;
 

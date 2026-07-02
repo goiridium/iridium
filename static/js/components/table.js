@@ -936,6 +936,7 @@ export default () => ({
     },
     replaceSelectedRows(ids) {
         this.selectedRows = this.normaliseRowIds(ids);
+        this.syncSelectAllControl();
     },
     toggleSelectAllVisibleRows() {
         const visibleRows = this.refreshRowIds();
@@ -950,7 +951,7 @@ export default () => ({
     },
     isRowSelected(id) { return this.selectedRows.includes(String(id)); },
     selectRow(id) { this.replaceSelectedRows([...this.selectedRows, id]); },
-    deselectRow(id) { this.selectedRows = this.selectedRows.filter(x => x !== String(id)); },
+    deselectRow(id) { this.replaceSelectedRows(this.selectedRows.filter(x => x !== String(id))); },
     toggleRowSelection(id) { this.isRowSelected(id) ? this.deselectRow(id) : this.selectRow(id); },
     setRowSelection(id, selected) { selected ? this.selectRow(id) : this.deselectRow(id); },
     clearAllVisibleRowSelections(rowIds = this.renderedRowIds()) {
@@ -958,8 +959,7 @@ export default () => ({
         this.replaceSelectedRows(this.selectedRows.filter(id => !visible.has(id)));
     },
     clearAllSelections() {
-        this.selectedRows = [];
-        this.syncSelectAllControl();
+        this.replaceSelectedRows([]);
     },
     syncSelectAllControl() {
         const selectAll = this.tableRoot?.querySelector?.('[data-table-select-all]');

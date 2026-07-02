@@ -1,8 +1,11 @@
+import { CONFIRMATION_CANCELLED_EVENT } from '../utils/popovers.js';
+
 export default () => ({
     title: 'Please confirm',
     message: 'Are you sure you want to continue?',
     issueRequest: null,
     customCallback: null,
+    confirmationElement: null,
     dialog: null,
 
     init() {
@@ -33,6 +36,7 @@ export default () => ({
             this.message = confirmation.message
             this.issueRequest = e.detail.issueRequest
             this.customCallback = null
+            this.confirmationElement = e.detail.elt
             this.dialog.showModal()
         })
     },
@@ -71,18 +75,35 @@ export default () => ({
     },
 
     proceed() {
+        const issueRequest = this.issueRequest
+        const customCallback = this.customCallback
         this.dialog.close()
-        if (this.issueRequest) {
-            this.issueRequest(true)
-        } else if (this.customCallback) {
-            this.customCallback(true)
+        this.clearPendingConfirmation()
+        if (issueRequest) {
+            issueRequest(true)
+        } else if (customCallback) {
+            customCallback(true)
         }
     },
 
     cancel() {
+        const customCallback = this.customCallback
+        const confirmationElement = this.confirmationElement
         this.dialog.close()
-        if (this.customCallback) {
-            this.customCallback(false)
+        this.clearPendingConfirmation()
+        if (customCallback) {
+            customCallback(false)
         }
+        if (confirmationElement) {
+            window.dispatchEvent(new CustomEvent(CONFIRMATION_CANCELLED_EVENT, {
+                detail: { elt: confirmationElement },
+            }))
+        }
+    },
+
+    clearPendingConfirmation() {
+        this.issueRequest = null
+        this.customCallback = null
+        this.confirmationElement = null
     }
 })
