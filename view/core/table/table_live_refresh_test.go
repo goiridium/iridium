@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	coretable "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components"
 )
@@ -146,6 +147,19 @@ func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 
 	if !strings.Contains(markup, `key="event-42"`) {
 		t.Fatalf("expected stable row morph key, got %s", markup)
+	}
+}
+
+func TestTableRowContextMenuRefreshesDuringMorph(t *testing.T) {
+	row := &coretable.TableRowInstance[struct{}]{
+		ID:                        "event-42",
+		RightClickContextMenuBool: true,
+		GroupedActions:            &action.RowGroupedActionsConcrete{},
+	}
+	markup := renderTableComponent(t, NewTableRow(row).Component())
+
+	if !strings.Contains(markup, `x-if="contextMenuOpen" data-no-morph`) {
+		t.Fatalf("expected context menu template to be replaced during morph, got %s", markup)
 	}
 }
 

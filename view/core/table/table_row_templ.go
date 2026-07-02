@@ -571,7 +571,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 			}
 		}
 		if row.HasRightClickContextMenu() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<template x-if=\"contextMenuOpen\"><template x-teleport=\"body\"><div @click.away=\"closeRowContextMenu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before-swap.window=\"closeRowContextMenu\" @htmx:after-request=\"handleActionRequestFinished($event)\" x-ref=\"contextMenu\" class=\"ir-table-context-menu\" :style=\"`left: ${contextMenuX}px; top: ${contextMenuY}px;`\"><div class=\"ir-menu-panel\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<template x-if=\"contextMenuOpen\" data-no-morph><template x-teleport=\"body\"><div @click.away=\"closeRowContextMenu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before-swap.window=\"closeRowContextMenu\" @htmx:after-request=\"handleActionRequestFinished($event)\" x-ref=\"contextMenu\" class=\"ir-table-context-menu\" :style=\"`left: ${contextMenuX}px; top: ${contextMenuY}px;`\"><div class=\"ir-menu-panel\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
