@@ -52,13 +52,13 @@ func (s *Shortcut) ToDisplayString() string {
 		parts = append(parts, "⌘") // Cmd symbol (Mac) / Win symbol
 	}
 	if s.Ctrl {
-		parts = append(parts, "Ctrl")
+		parts = append(parts, "^")
 	}
 	if s.Alt {
-		parts = append(parts, "Alt")
+		parts = append(parts, "⌥")
 	}
 	if s.Shift {
-		parts = append(parts, "Shift")
+		parts = append(parts, "⇧")
 	}
 
 	parts = append(parts, s.Key)
