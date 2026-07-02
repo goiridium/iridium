@@ -7,8 +7,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	coretable "github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 func renderTableComponent(t *testing.T, component templ.Component) string {
@@ -119,6 +122,21 @@ func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
 	}
 	if !strings.Contains(markup, "Remove all active filters") {
 		t.Fatalf("expected active filters tooltip, got %s", markup)
+	}
+}
+
+func TestColumnHeaderRendersTeleportedTooltip(t *testing.T) {
+	status := components.NewTextColumnResolvable[struct{}, any, any]("Status").
+		Tooltip("Current scheduling status").
+		Resolve(&ctxDriver.Column{})
+	instance := &coretable.TableInstance[struct{}]{
+		FEIdable: id.StaticFEIdable("events"),
+		Columns:  []column.IColumnConcrete[struct{}]{status},
+	}
+	markup := renderTableComponent(t, NewTable(instance).TableHeader())
+
+	if !strings.Contains(markup, "Current scheduling status") || !strings.Contains(markup, `x-teleport="body"`) {
+		t.Fatalf("expected teleported column tooltip, got %s", markup)
 	}
 }
 

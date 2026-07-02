@@ -19,6 +19,7 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	Key                 string
 	RelationshipNameStr string
 	LabelStr            tools.Resolvable[*ctxDriver.Column, string]
+	TooltipStr          tools.Resolvable[*ctxDriver.Column, string]
 	HiddenBool          tools.Resolvable[*ctxDriver.Column, bool]
 	SortableBool        tools.Resolvable[*ctxDriver.Column, bool]
 	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
@@ -65,6 +66,16 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IsHidden() bool {
 
 func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) ShouldHide(ctx *ctxDriver.Column) bool {
 	return tcr.HiddenBool.Get(ctx)
+}
+
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Tooltip(tooltip string) *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, tooltip)
+	return tcr
+}
+
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, fn)
+	return tcr
 }
 
 // Toggleable makes this column user-togglable in the column visibility UI.

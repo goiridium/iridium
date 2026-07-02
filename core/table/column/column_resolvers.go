@@ -23,6 +23,7 @@ func registerColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 				Key:                        rc.Key,
 				RelationshipNameStr:        rc.RelationshipNameStr,
 				LabelStr:                   rc.LabelStr.Get(ctx),
+				TooltipStr:                 rc.TooltipStr.Get(ctx),
 				SortableBool:               rc.SortableBool.Get(ctx),
 				SearchableBool:             rc.SearchableBool.Get(ctx),
 				ToggleableBool:             rc.ToggleableBool,
