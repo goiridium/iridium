@@ -8,16 +8,11 @@ import (
 
 type MenuActionConcrete struct {
 	IActionConcrete
-	TopSeparatorBool    bool
-	BottomSeparatorBool bool
+	GroupNameStr string
 }
 
-func (mac *MenuActionConcrete) HasTopSeperator() bool {
-	return mac.TopSeparatorBool
-}
-
-func (mac *MenuActionConcrete) HasBottomSeperator() bool {
-	return mac.BottomSeparatorBool
+func (mac *MenuActionConcrete) GetGroupName() string {
+	return mac.GroupNameStr
 }
 
 func (mac *MenuActionConcrete) Component() templ.Component {

@@ -15,10 +15,11 @@ import (
 
 type MenuResolvable[Context context.CustomContext, T core.Model] struct {
 	*traits.Actionable
-	TitleStr    tools.Resolvable[Context, string]
-	MenuActions []*actions.MenuActionResolvable[Context, T]
-	PositionStr tools.Resolvable[Context, MenuOffSet]
-	OffsetPxStr tools.Resolvable[Context, int]
+	TitleStr           tools.Resolvable[Context, string]
+	MenuActions        []*actions.MenuActionResolvable[Context, T]
+	PositionStr        tools.Resolvable[Context, MenuOffSet]
+	OffsetPxStr        tools.Resolvable[Context, int]
+	ShowGroupNamesBool tools.Resolvable[Context, bool]
 	// User-menu display fields. These drive the avatar/label/description shown on
 	// the user menu button in the nav bar; each can be set statically or resolved
 	// per request from the menu context (which carries the request, so callbacks
@@ -54,6 +55,22 @@ func (rm *MenuResolvable[Context, T]) Actions(actions ...*actions.MenuActionReso
 	for _, action := range actions {
 		rm.Actionable.PrefixedSubActionable("menu", action.Actionable)
 	}
+	return rm
+}
+
+// ShowGroupNames controls whether named menu groups display their names.
+func (rm *MenuResolvable[Context, T]) ShowGroupNames(show ...bool) *MenuResolvable[Context, T] {
+	visible := true
+	if len(show) > 0 {
+		visible = show[0]
+	}
+	tools.SetFieldValue(&rm.ShowGroupNamesBool, visible)
+	return rm
+}
+
+// ShowGroupNamesFn resolves whether named menu groups display their names.
+func (rm *MenuResolvable[Context, T]) ShowGroupNamesFn(fn func(ctx Context) bool) *MenuResolvable[Context, T] {
+	tools.SetFieldValue(&rm.ShowGroupNamesBool, fn)
 	return rm
 }
 
@@ -133,13 +150,14 @@ func (rm *MenuResolvable[Context, T]) ResolveToConcrete(ctx Context) *MenuConcre
 	}
 
 	return &MenuConcrete{
-		Title:       rm.TitleStr.Get(ctx),
-		MenuActions: concreteMenuActions,
-		Position:    rm.PositionStr.Get(ctx),
-		OffsetPx:    rm.OffsetPxStr.Get(ctx),
-		Avatar:      rm.AvatarStr.Get(ctx),
-		NoAvatar:    rm.NoAvatarBool,
-		Label:       rm.LabelStr.Get(ctx),
-		Description: rm.DescriptionStr.Get(ctx),
+		Title:          rm.TitleStr.Get(ctx),
+		MenuActions:    concreteMenuActions,
+		Position:       rm.PositionStr.Get(ctx),
+		OffsetPx:       rm.OffsetPxStr.Get(ctx),
+		ShowGroupNames: rm.ShowGroupNamesBool.Get(ctx),
+		Avatar:         rm.AvatarStr.Get(ctx),
+		NoAvatar:       rm.NoAvatarBool,
+		Label:          rm.LabelStr.Get(ctx),
+		Description:    rm.DescriptionStr.Get(ctx),
 	}
 }

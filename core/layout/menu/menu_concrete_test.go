@@ -1,61 +1,65 @@
 package menu
 
 import (
+	"net/http/httptest"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
 )
 
-func TestGetMenuActionsNormalisesSeparatorsAroundVisibleActions(t *testing.T) {
-	menuAction := func(hidden, top, bottom bool) *actions.MenuActionConcrete {
+func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {
+	menuAction := func(group string, hidden bool) *actions.MenuActionConcrete {
 		return &actions.MenuActionConcrete{
 			IActionConcrete: &actions.ActionConcrete{
 				ButtonObj: &blocks.ButtonConcrete{HiddenBool: hidden},
 			},
-			TopSeparatorBool:    top,
-			BottomSeparatorBool: bottom,
+			GroupNameStr: group,
 		}
 	}
 
 	menu := &MenuConcrete{MenuActions: []*actions.MenuActionConcrete{
-		menuAction(true, false, false),
-		menuAction(true, true, false),
-		menuAction(false, true, true),
-		menuAction(true, false, false),
-		menuAction(false, true, true),
+		menuAction("Hidden", true),
+		menuAction("Manage", false),
+		menuAction("Danger", false),
+		menuAction("Manage", false),
 	}}
 
-	resolved := menu.GetMenuActions()
-	if len(resolved) != 2 {
-		t.Fatalf("expected 2 visible actions, got %d", len(resolved))
+	groups := menu.GetMenuGroups()
+	if len(groups) != 2 {
+		t.Fatalf("expected 2 non-empty groups, got %d", len(groups))
 	}
-	if resolved[0].HasTopSeperator() {
-		t.Fatal("leading separator should not render when the section above is empty")
+	if groups[0].GetName() != "Manage" || len(groups[0].GetActions()) != 2 {
+		t.Fatalf("expected Manage group with 2 actions, got %q with %d", groups[0].GetName(), len(groups[0].GetActions()))
 	}
-	if !resolved[0].HasBottomSeperator() {
-		t.Fatal("expected separator between visible sections")
-	}
-	if resolved[1].HasTopSeperator() {
-		t.Fatal("adjacent separators should collapse to one boundary")
-	}
-	if resolved[1].HasBottomSeperator() {
-		t.Fatal("trailing separator should not render")
+	if groups[1].GetName() != "Danger" || len(groups[1].GetActions()) != 1 {
+		t.Fatalf("expected Danger group with 1 action, got %q with %d", groups[1].GetName(), len(groups[1].GetActions()))
 	}
 }
 
-func TestGetMenuActionsDoesNotMutateResolvedActions(t *testing.T) {
-	action := &actions.MenuActionConcrete{
-		IActionConcrete:  &actions.ActionConcrete{ButtonObj: &blocks.ButtonConcrete{}},
-		TopSeparatorBool: true,
-	}
-	menu := &MenuConcrete{MenuActions: []*actions.MenuActionConcrete{action}}
+func TestShowGroupNamesSupportsStaticAndCallbackValues(t *testing.T) {
+	ctx := ctxAction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	menu := NewMenuResolvable[*ctxAction.Action, struct{}]().ShowGroupNames()
 
-	resolved := menu.GetMenuActions()
-	if resolved[0].HasTopSeperator() {
-		t.Fatal("single visible action should not render a leading separator")
+	if !menu.ShowGroupNamesBool.Get(ctx) {
+		t.Fatal("expected group names to be visible")
 	}
-	if !action.TopSeparatorBool {
-		t.Fatal("normalisation should not mutate the resolved action")
+
+	menu.ShowGroupNamesFn(func(_ *ctxAction.Action) bool { return false })
+	if menu.ShowGroupNamesBool.Get(ctx) {
+		t.Fatal("expected callback to hide group names")
+	}
+}
+
+func TestGetMenuGroupsKeepsUngroupedActionsTogether(t *testing.T) {
+	menu := &MenuConcrete{MenuActions: []*actions.MenuActionConcrete{
+		{IActionConcrete: &actions.ActionConcrete{ButtonObj: &blocks.ButtonConcrete{}}},
+		{IActionConcrete: &actions.ActionConcrete{ButtonObj: &blocks.ButtonConcrete{}}},
+	}}
+
+	groups := menu.GetMenuGroups()
+	if len(groups) != 1 || groups[0].GetName() != "" || len(groups[0].GetActions()) != 2 {
+		t.Fatalf("expected one unnamed group containing both actions")
 	}
 }

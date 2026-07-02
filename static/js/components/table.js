@@ -246,6 +246,8 @@ export default () => ({
             if (page !== undefined) this.page = page;
         });
 
+		this.addWindowListener('keydown', event => this.handlePaginationKeydown(event));
+
         this.$nextTick(() => {
             // Listen to HTMX events to detect trigger source
             const tableEl = document.getElementById(`table-content-${this.feId}`);
@@ -757,6 +759,28 @@ export default () => ({
     setSearch(v) { this.search = v; this.page = 1; },
     setPage(v) { this.page = Math.max(1, v); },
     setPerPage(v) { this.perPage = v; this.page = 1; },
+
+	handlePaginationKeydown(event) {
+		if (this.isInfinite || event.defaultPrevented || event.repeat) return;
+		if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+		const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+		if (direction === 0) return;
+
+		const target = event.target;
+		if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+		const targetTable = target?.closest?.('[data-table-root]');
+		if (targetTable && targetTable !== this.tableRoot) return;
+		if (!targetTable && document.querySelectorAll('[data-table-root]').length !== 1) return;
+
+		const selector = direction < 0 ? '.paginator-btn-prev' : '.paginator-btn-next';
+		const button = this.tableRoot?.querySelector?.(selector);
+		if (!button || button.disabled) return;
+
+		event.preventDefault();
+		this.setPage(this.page + direction);
+	},
 
     setFilter(col, value) {
         const current = this.filters[col] ?? '';

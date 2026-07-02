@@ -8,7 +8,8 @@ import "fmt"
 
 type IViewMenu interface {
     GetTitle() string
-    GetMenuActions() []IViewMenuAction
+    GetMenuGroups() []IViewMenuGroup
+    ShouldShowGroupNames() bool
     GetPosition() string
     GetOffsetPx() int
     GetAvatar() string
@@ -18,9 +19,12 @@ type IViewMenu interface {
 }
 
 type IViewMenuAction interface {
-    HasTopSeperator() bool
-    HasBottomSeperator() bool
     Component() templ.Component
+}
+
+type IViewMenuGroup interface {
+    GetName() string
+    GetActions() []IViewMenuAction
 }
 
 type Menu struct {
@@ -59,18 +63,17 @@ templ (m *Menu) Menu() {
 						<div class="ir-menu-separator"></div>
 					}
 
-					for _, item := range m.GetMenuActions() {
-
-						if item.HasTopSeperator() {
+					for groupIndex, group := range m.GetMenuGroups() {
+						if groupIndex > 0 {
 							<div class="ir-menu-separator"></div>
 						}
-
-						<div class="ir-menu-submenu" @click="closeAfterAction">
-							@item.Component()
-						</div>
-
-						if item.HasBottomSeperator() {
-							<div class="ir-menu-separator"></div>
+						if m.ShouldShowGroupNames() && group.GetName() != "" {
+							<div class="ir-menu-group-title">{ group.GetName() }</div>
+						}
+						for _, item := range group.GetActions() {
+							<div class="ir-menu-submenu" @click="closeAfterAction">
+								@item.Component()
+							</div>
 						}
 					}
 				</div>
