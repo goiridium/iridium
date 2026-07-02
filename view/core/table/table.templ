@@ -684,13 +684,34 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
 						<h3 class="ir-filter-popover-title">Columns</h3>
-						if c.HasResizeableColumns() {
-							<button
-								type="button"
-								@click.stop="resetAllColumnWidths"
-								:data-disabled="Object.keys(columnWidths).length === 0"
-							>Reset widths</button>
-						}
+						<div class="ir-col-visibility-actions">
+							if c.HasResizeableColumns() {
+								@blocks.TeleportedTooltipTarget("Reset column widths", "ir-action-tooltip-wrapper") {
+									<button
+										type="button"
+										class="ir-col-visibility-action"
+										aria-label="Reset column widths"
+										@click.stop="resetAllColumnWidths"
+										:data-disabled="Object.keys(columnWidths).length === 0"
+									>
+										@icons.StretchHorizontal.Size("sm").Component()
+									</button>
+								}
+							}
+							if c.HasToggleableColumns() {
+								@blocks.TeleportedTooltipTarget("Restore default columns", "ir-action-tooltip-wrapper") {
+									<button
+										type="button"
+										class="ir-col-visibility-action"
+										aria-label="Restore default columns"
+										@click.stop="resetColumnVisibility"
+										:data-disabled="isColumnVisibilityDefault()"
+									>
+										@icons.ListRestart.Size("sm").Component()
+									</button>
+								}
+							}
+						</div>
 					</div>
 					<div class="ir-col-visibility-list" role="listbox" aria-multiselectable="true">
 						for _, col := range c.Columns {

@@ -194,3 +194,21 @@ test('column width resets clear rendered sizing and preserve unrelated widths', 
         globalThis.document = previousDocument;
     }
 });
+
+test('column visibility reset restores the server-defined defaults', () => {
+    const component = createTable();
+    component.defaultHiddenColumns = ['internal', 'notes'];
+    component.hiddenColumns = ['status'];
+    let refreshed = 0;
+    component.updateAndRefresh = () => { refreshed++; };
+
+    assert.equal(component.isColumnVisibilityDefault(), false);
+    component.resetColumnVisibility();
+
+    assert.deepEqual(component.hiddenColumns, ['internal', 'notes']);
+    assert.equal(component.isColumnVisibilityDefault(), true);
+    assert.equal(refreshed, 1);
+
+    component.resetColumnVisibility();
+    assert.equal(refreshed, 1);
+});

@@ -31,6 +31,7 @@ export default () => ({
     page: 1,
     perPage: 10,
     hiddenColumns: [],
+    defaultHiddenColumns: [],
     allToggleableColumnKeys: [],
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
@@ -114,7 +115,8 @@ export default () => ({
                 this.isLive = config.live ?? false;
                 this.dragSelectRows = config.dragSelectRows ?? false;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
-                this.hiddenColumns = config.defaultHiddenColKeys ?? [];
+                this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
+                this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
@@ -436,6 +438,7 @@ export default () => ({
 
         const nextInfinite = config.infinite ?? false;
         this.isLive = config.live ?? false;
+        this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? this.defaultHiddenColumns)];
         if (nextInfinite === this.isInfinite) return;
 
         this.isInfinite = nextInfinite;
@@ -1082,6 +1085,16 @@ export default () => ({
         }
         // Column visibility is resolved server-side: re-fetch so hidden columns
         // are genuinely removed from the rendered table (not just CSS-hidden).
+        this.updateAndRefresh();
+    },
+    isColumnVisibilityDefault() {
+        const current = [...this.hiddenColumns].sort();
+        const defaults = [...this.defaultHiddenColumns].sort();
+        return current.length === defaults.length && current.every((key, index) => key === defaults[index]);
+    },
+    resetColumnVisibility() {
+        if (this.isColumnVisibilityDefault()) return;
+        this.hiddenColumns = [...this.defaultHiddenColumns];
         this.updateAndRefresh();
     },
 
