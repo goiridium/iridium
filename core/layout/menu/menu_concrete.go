@@ -24,11 +24,33 @@ func (mc *MenuConcrete) GetTitle() string {
 }
 
 func (mc *MenuConcrete) GetMenuActions() []layout.IViewMenuAction {
-	var actions []layout.IViewMenuAction
+	visible := make([]*actions.MenuActionConcrete, 0, len(mc.MenuActions))
 	for _, action := range mc.MenuActions {
-		actions = append(actions, action)
+		if action == nil || action.GetButtonBlock() == nil || action.GetButtonBlock().IsHidden() {
+			continue
+		}
+
+		// Separators are presentation state, so normalise a copy without
+		// changing the resolved action shared by other menu presentations.
+		copied := *action
+		visible = append(visible, &copied)
 	}
-	return actions
+
+	for index, action := range visible {
+		action.TopSeparatorBool = action.TopSeparatorBool && index > 0
+		action.BottomSeparatorBool = action.BottomSeparatorBool && index < len(visible)-1
+
+		// Adjacent bottom and top separators represent the same boundary.
+		if index > 0 && visible[index-1].BottomSeparatorBool {
+			action.TopSeparatorBool = false
+		}
+	}
+
+	menuActions := make([]layout.IViewMenuAction, 0, len(visible))
+	for _, action := range visible {
+		menuActions = append(menuActions, action)
+	}
+	return menuActions
 }
 
 func (mc *MenuConcrete) GetPosition() string {
