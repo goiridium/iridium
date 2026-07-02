@@ -122,6 +122,32 @@ func TestPersistWithoutHooksUsesClientPersistence(t *testing.T) {
 	}
 }
 
+func TestPersistFnControlsClientPersistence(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(
+		httptest.NewRequest("GET", "/operators", nil),
+		httptest.NewRecorder(),
+		request.TableRequest{},
+	)
+
+	for _, tt := range []struct {
+		name    string
+		persist bool
+	}{
+		{name: "enabled", persist: true},
+		{name: "disabled", persist: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			definition := NewTable[struct{}](nil).
+				FEId("events").
+				PersistFn(func(_ *ctxDriver.Column) bool { return tt.persist })
+
+			if got := usesClientTablePersistence(definition, ctx); got != tt.persist {
+				t.Fatalf("expected client persistence to be %t, got %t", tt.persist, got)
+			}
+		})
+	}
+}
+
 func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 	ctx := ctxDriver.NewColumnContext(
 		httptest.NewRequest("GET", "/operators", nil),

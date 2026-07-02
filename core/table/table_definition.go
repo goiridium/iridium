@@ -696,6 +696,12 @@ func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
 	return rt
 }
 
+// PersistFn determines per request whether table state should be persisted.
+func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.PersistBool, fn)
+	return rt
+}
+
 // LoadTableStateUsing opts into server-backed persistence and loads table state.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
