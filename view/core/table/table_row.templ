@@ -196,15 +196,17 @@ templ (row *TableRow[T]) TableRowContent() {
                             <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
                             <div class="ir-menu-separator"></div>
                         }
-                        for _, item := range row.GroupedActions.Menu.GetMenuActions() {
-                            if item.HasTopSeperator() {
+                        for groupIndex, group := range row.GroupedActions.Menu.GetMenuGroups() {
+                            if groupIndex > 0 {
                                 <div class="ir-menu-separator"></div>
                             }
-                            <div class="ir-menu-submenu" @click="handleActionClick($event)">
-                                @item.Component()
-                            </div>
-                            if item.HasBottomSeperator() {
-                                <div class="ir-menu-separator"></div>
+                            if row.GroupedActions.Menu.ShouldShowGroupNames() && group.GetName() != "" {
+                                <div class="ir-menu-group-title">{ group.GetName() }</div>
+                            }
+                            for _, item := range group.GetActions() {
+                                <div class="ir-menu-submenu" @click="handleActionClick($event)">
+                                    @item.Component()
+                                </div>
                             }
                         }
                     </div>

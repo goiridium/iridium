@@ -63,3 +63,51 @@ test('changing pages, search, or filters preserves selected rows', () => {
     assert.deepEqual(table.selectedRows, ['1', '4']);
     delete globalThis.window;
 });
+
+test('left and right arrow keys move between paginated table pages', () => {
+	globalThis.document = { querySelectorAll: () => [{}] };
+	const table = createTable();
+	table.page = 2;
+	table.tableRoot = {
+		querySelector: selector => ({ disabled: selector === '.paginator-btn-prev' ? false : false }),
+	};
+	const event = key => ({
+		key,
+		target: {},
+		preventDefault() { this.prevented = true; },
+	});
+
+	const right = event('ArrowRight');
+	table.handlePaginationKeydown(right);
+	assert.equal(table.page, 3);
+	assert.equal(right.prevented, true);
+
+	const left = event('ArrowLeft');
+	table.handlePaginationKeydown(left);
+	assert.equal(table.page, 2);
+	assert.equal(left.prevented, true);
+	delete globalThis.document;
+});
+
+test('pagination arrow keys ignore editable controls and disabled boundaries', () => {
+	globalThis.document = { querySelectorAll: () => [{}] };
+	const table = createTable();
+	table.page = 1;
+	table.tableRoot = {
+		querySelector: () => ({ disabled: true }),
+	};
+
+	table.handlePaginationKeydown({
+		key: 'ArrowRight',
+		target: { closest: selector => selector.startsWith('input') ? {} : null },
+		preventDefault() { throw new Error('editable controls must keep arrow keys'); },
+	});
+	table.handlePaginationKeydown({
+		key: 'ArrowLeft',
+		target: {},
+		preventDefault() { throw new Error('disabled pagination must keep arrow keys'); },
+	});
+
+	assert.equal(table.page, 1);
+	delete globalThis.document;
+});

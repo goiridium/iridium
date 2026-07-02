@@ -54,6 +54,16 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*actions.MenuAct
 	return rgar
 }
 
+func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNames(show ...bool) *RowGroupedActionsResolvable[T] {
+	rgar.Menu.ShowGroupNames(show...)
+	return rgar
+}
+
+func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNamesFn(fn func(ctx *ctxTable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
+	rgar.Menu.ShowGroupNamesFn(fn)
+	return rgar
+}
+
 func (rgar *RowGroupedActionsResolvable[T]) TriggerLabel(text string) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.LabelStr, text)
 	return rgar

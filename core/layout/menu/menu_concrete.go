@@ -9,48 +9,66 @@ import (
 )
 
 type MenuConcrete struct {
-	Title       string
-	MenuActions []*actions.MenuActionConcrete
-	Position    MenuOffSet
-	OffsetPx    int
-	Avatar      string
-	Label       string
-	Description string
-	NoAvatar    bool
+	Title          string
+	MenuActions    []*actions.MenuActionConcrete
+	Position       MenuOffSet
+	OffsetPx       int
+	ShowGroupNames bool
+	Avatar         string
+	Label          string
+	Description    string
+	NoAvatar       bool
 }
 
 func (mc *MenuConcrete) GetTitle() string {
 	return mc.Title
 }
 
-func (mc *MenuConcrete) GetMenuActions() []layout.IViewMenuAction {
-	visible := make([]*actions.MenuActionConcrete, 0, len(mc.MenuActions))
+type MenuGroupConcrete struct {
+	Name    string
+	Actions []*actions.MenuActionConcrete
+}
+
+func (mg *MenuGroupConcrete) GetName() string {
+	return mg.Name
+}
+
+func (mg *MenuGroupConcrete) GetActions() []layout.IViewMenuAction {
+	menuActions := make([]layout.IViewMenuAction, 0, len(mg.Actions))
+	for _, action := range mg.Actions {
+		menuActions = append(menuActions, action)
+	}
+	return menuActions
+}
+
+func (mc *MenuConcrete) GetMenuGroups() []layout.IViewMenuGroup {
+	groups := make([]*MenuGroupConcrete, 0)
+	groupIndexes := make(map[string]int)
+
 	for _, action := range mc.MenuActions {
 		if action == nil || action.GetButtonBlock() == nil || action.GetButtonBlock().IsHidden() {
 			continue
 		}
 
-		// Separators are presentation state, so normalise a copy without
-		// changing the resolved action shared by other menu presentations.
-		copied := *action
-		visible = append(visible, &copied)
-	}
-
-	for index, action := range visible {
-		action.TopSeparatorBool = action.TopSeparatorBool && index > 0
-		action.BottomSeparatorBool = action.BottomSeparatorBool && index < len(visible)-1
-
-		// Adjacent bottom and top separators represent the same boundary.
-		if index > 0 && visible[index-1].BottomSeparatorBool {
-			action.TopSeparatorBool = false
+		name := action.GetGroupName()
+		index, exists := groupIndexes[name]
+		if !exists {
+			index = len(groups)
+			groupIndexes[name] = index
+			groups = append(groups, &MenuGroupConcrete{Name: name})
 		}
+		groups[index].Actions = append(groups[index].Actions, action)
 	}
 
-	menuActions := make([]layout.IViewMenuAction, 0, len(visible))
-	for _, action := range visible {
-		menuActions = append(menuActions, action)
+	menuGroups := make([]layout.IViewMenuGroup, 0, len(groups))
+	for _, group := range groups {
+		menuGroups = append(menuGroups, group)
 	}
-	return menuActions
+	return menuGroups
+}
+
+func (mc *MenuConcrete) ShouldShowGroupNames() bool {
+	return mc.ShowGroupNames
 }
 
 func (mc *MenuConcrete) GetPosition() string {

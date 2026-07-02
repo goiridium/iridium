@@ -376,9 +376,9 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 // trigger. Build the menu with the GroupedActions() alias + MenuActions(...):
 //
 //	Table(...).GroupedActions(
-//	    GroupedActions().MenuActions(
-//	        MenuAction("edit").Callback(func(ctx *ctxTable.TableRowAction[T]) { ... }),
-//	        MenuAction("delete").Callback(...),
+//	    GroupedActions().ShowGroupNames().MenuActions(
+//	        MenuAction("edit").GroupName("Manage").Callback(func(ctx *ctxTable.TableRowAction[T]) { ... }),
+//	        MenuAction("delete").GroupName("Danger").Callback(...),
 //	    ),
 //	)
 //

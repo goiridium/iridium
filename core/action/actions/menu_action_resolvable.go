@@ -13,8 +13,7 @@ import (
 
 type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
 	ActionResolvable[Context, Context, T]
-	TopSeparatorBool    tools.Resolvable[Context, bool]
-	BottomSeparatorBool tools.Resolvable[Context, bool]
+	GroupNameStr tools.Resolvable[Context, string]
 }
 
 func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
@@ -120,23 +119,15 @@ func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Co
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) TopSeparator() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.TopSeparatorBool, true)
+// GroupName assigns this action to a named menu group.
+func (mar *MenuActionResolvable[Context, T]) GroupName(name string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.GroupNameStr, name)
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) TopSeparatorFn(topSeparator func(ctx Context) bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.TopSeparatorBool, topSeparator)
-	return mar
-}
-
-func (mar *MenuActionResolvable[Context, T]) BottomSeparator() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.BottomSeparatorBool, true)
-	return mar
-}
-
-func (mar *MenuActionResolvable[Context, T]) BottomSeparatorFn(bottomSeparator func(ctx Context) bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.BottomSeparatorBool, bottomSeparator)
+// GroupNameFn resolves the menu group name for this action.
+func (mar *MenuActionResolvable[Context, T]) GroupNameFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.GroupNameStr, fn)
 	return mar
 }
 
@@ -257,8 +248,7 @@ func (mar *MenuActionResolvable[Context, T]) applyModalChromeIfRegistered() {
 
 func (rma *MenuActionResolvable[Context, T]) Resolve(ctx Context) *MenuActionConcrete {
 	return &MenuActionConcrete{
-		IActionConcrete:     rma.ActionResolvable.Resolve(ctx),
-		TopSeparatorBool:    rma.TopSeparatorBool.Get(ctx),
-		BottomSeparatorBool: rma.BottomSeparatorBool.Get(ctx),
+		IActionConcrete: rma.ActionResolvable.Resolve(ctx),
+		GroupNameStr:    rma.GroupNameStr.Get(ctx),
 	}
 }
