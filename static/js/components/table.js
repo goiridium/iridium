@@ -246,7 +246,8 @@ export default () => ({
             if (page !== undefined) this.page = page;
         });
 
-		this.addWindowListener('keydown', event => this.handlePaginationKeydown(event));
+        this.addWindowListener('keydown', event => this.handlePaginationKeydown(event));
+        this.addWindowListener('htmx:afterRequest', event => this.handleBulkActionRequestFinished(event));
 
         this.$nextTick(() => {
             // Listen to HTMX events to detect trigger source
@@ -280,12 +281,6 @@ export default () => ({
                     // stored resize widths to them.
                     this.applyColumnWidths();
                     this.updateInfiniteTableHeight();
-                });
-
-                tableEl.addEventListener('htmx:afterRequest', (e) => {
-                    if (!this.isSuccessfulHtmxRequest(e)) return;
-                    if (!e.detail.elt?.closest('.ir-table-bulk-actions')) return;
-                    this.resetBulkActionSelections();
                 });
 
                 tableEl.addEventListener('htmx:responseError', () => {
@@ -962,13 +957,28 @@ export default () => ({
         const visible = new Set(rowIds);
         this.replaceSelectedRows(this.selectedRows.filter(id => !visible.has(id)));
     },
-    clearAllSelections() { this.selectedRows = []; },
+    clearAllSelections() {
+        this.selectedRows = [];
+        this.syncSelectAllControl();
+    },
+    syncSelectAllControl() {
+        const selectAll = this.tableRoot?.querySelector?.('[data-table-select-all]');
+        if (!selectAll) return;
+        selectAll.checked = this.isAllVisibleRowsSelected();
+        selectAll.indeterminate = false;
+    },
     clearAllSelectionsFromTable() {
         this.clearAllSelections();
         this.updateBrowserURL();
     },
     resetBulkActionSelections() {
         this.clearAllSelectionsFromTable();
+    },
+    handleBulkActionRequestFinished(event) {
+        if (!this.isSuccessfulHtmxRequest(event)) return;
+        const bulkActions = event.detail?.elt?.closest?.('.ir-table-bulk-actions');
+        if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
+        this.resetBulkActionSelections();
     },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
@@ -1466,6 +1476,7 @@ export default () => ({
         this._infiniteObservers.forEach(obs => obs.disconnect());
         this._infiniteObservers = [];
         this.refreshRowIds();
+        this.syncSelectAllControl();
 
         if (this.isInfinite) {
             const content = document.getElementById('table-content-' + this.feId);
