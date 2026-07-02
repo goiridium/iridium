@@ -31,6 +31,7 @@ type IColumn[T core.Model] interface {
 
 	GetKey() string
 	GetLabel() string
+	GetTooltip() string
 	IsSortable() bool
 	IsSearchable() bool
 	IsToggleable() bool

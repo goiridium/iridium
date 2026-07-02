@@ -13,6 +13,7 @@ type ColumConcrete[T core.Model] struct {
 	Key                 string
 	RelationshipNameStr string
 	LabelStr            string
+	TooltipStr          string
 	SortableBool        bool
 	SearchableBool      bool
 	ToggleableBool      bool
@@ -97,6 +98,10 @@ func (bc *ColumConcrete[T]) GetRelationshipName() string {
 
 func (bc *ColumConcrete[T]) GetLabel() string {
 	return bc.LabelStr
+}
+
+func (bc *ColumConcrete[T]) GetTooltip() string {
+	return bc.TooltipStr
 }
 
 func (bc *ColumConcrete[T]) GetWidth() string {

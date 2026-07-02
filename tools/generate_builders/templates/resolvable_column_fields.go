@@ -69,6 +69,18 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *
 	return tcr
 }
 
+// Tooltip sets explanatory text shown when the column header is hovered or focused.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Tooltip(tooltip string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, tooltip)
+	return tcr
+}
+
+// TooltipFn resolves the column header tooltip per request.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, fn)
+	return tcr
+}
+
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Toggleable() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	tcr.ToggleableBool = true
@@ -98,15 +110,6 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) MaxTextWidth(width in
 	return tcr
 }
 
-// MaxSpan makes this column absorb remaining table width while other columns fit their content snugly.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) MaxSpan(enabled ...bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.MaxSpanBool = on
-	return tcr
-}
 {{end}}
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.

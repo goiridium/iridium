@@ -95,6 +95,18 @@ func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx 
 	return tcr
 }
 
+// Tooltip sets explanatory text shown when the column header is hovered or focused.
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Tooltip(tooltip string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, tooltip)
+	return tcr
+}
+
+// TooltipFn resolves the column header tooltip per request.
+func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TextColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.TooltipStr, fn)
+	return tcr
+}
+
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
 func (tcr *TextColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *TextColumnResolvable[T, SearchQuery, SortQuery] {
 	tcr.ToggleableBool = true

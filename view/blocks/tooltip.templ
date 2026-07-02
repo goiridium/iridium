@@ -46,6 +46,20 @@ templ TooltipTarget(text string, wrapperClass string) {
 	</span>
 }
 
+templ TeleportedTooltipTarget(text string, wrapperClass string) {
+	<span
+		class={ wrapperClass }
+		x-data="global_tooltip"
+		data-tooltip-delay={ tooltipDelayMilliseconds() }
+		x-ref="tooltipTrigger"
+	>
+		{ children... }
+		<template x-teleport="body">
+			@tooltipContent(text)
+		</template>
+	</span>
+}
+
 templ NavigationTooltipTarget(text string, wrapperClass string) {
 	<span
 		class={ wrapperClass }

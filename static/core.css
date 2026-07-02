@@ -2862,6 +2862,10 @@
     @apply flex min-w-0 items-center gap-1 overflow-hidden;
   }
 
+  .ir-table-header-tooltip {
+    @apply inline-flex min-w-0 cursor-help;
+  }
+
   [data-column-cropped] .ir-table-header-sort-icon {
     @apply min-w-0 overflow-hidden text-ellipsis;
   }

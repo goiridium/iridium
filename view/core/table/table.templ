@@ -545,7 +545,13 @@ templ (c *Table[T]) TableHeader() {
 									data-sort-col={ column.GetKey() }
 									@click="toggle"
 								>
-									{ column.GetLabel() }
+									if column.GetTooltip() != "" {
+										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
+											<span>{ column.GetLabel() }</span>
+										}
+									} else {
+										{ column.GetLabel() }
+									}
 									<span>
 										<span x-show="isAsc">
 											@icons.ChevronUp.Component()
@@ -559,7 +565,13 @@ templ (c *Table[T]) TableHeader() {
 									</span>
 								</div>
 							} else {
-								<span>{ column.GetLabel() }</span>
+								if column.GetTooltip() != "" {
+									@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
+										<span>{ column.GetLabel() }</span>
+									}
+								} else {
+									<span>{ column.GetLabel() }</span>
+								}
 							}
 							if c.Reorderable {
 								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label="Reorder column">
