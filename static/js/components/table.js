@@ -764,7 +764,6 @@ export default () => ({
         if (current === next && this.page === 1) return;
 
         this.mutateAndRefresh(() => {
-            this.clearAllSelections();
             if (!value) {
                 const updated = { ...this.filters };
                 delete updated[col];
@@ -808,7 +807,6 @@ export default () => ({
         }
         if (this.filters[col] === undefined && this.page === 1) return;
         this.mutateAndRefresh(() => {
-            this.clearAllSelections();
             const updated = { ...this.filters };
             delete updated[col];
             this.filters = updated;
@@ -1448,19 +1446,6 @@ export default () => ({
         if (this.isInfinite) {
             const content = document.getElementById('table-content-' + this.feId);
             this.loadedThroughPage = Math.max(1, Number.parseInt(content?.dataset.loadedThroughPage, 10) || 1);
-        }
-
-        // Selection only applies to rows in the current table DOM. This keeps
-        // polling, filtering, pagination, and other HTMX swaps from retaining
-        // records the user can no longer see.
-        const previousSelection = this.selectedRows;
-        const visibleRows = new Set(this.rowIds);
-        const nextSelection = this.normaliseRowIds(previousSelection).filter(id => visibleRows.has(id));
-        const selectionChanged = nextSelection.length !== previousSelection.length
-            || nextSelection.some((id, index) => id !== previousSelection[index]);
-        if (selectionChanged) {
-            this.selectedRows = nextSelection;
-            this.updateBrowserURL();
         }
 
         // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching

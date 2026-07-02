@@ -21,11 +21,10 @@ test('select all visible rows does not duplicate existing selections', () => {
     assert.equal(table.selectedRowCount, 3);
 });
 
-test('syncing rows removes selections that are no longer rendered', () => {
+test('syncing rows preserves selections that are no longer rendered', () => {
     const table = createTable();
-    table.selectedRows = ['1', '2', '2', '4'];
+    table.selectedRows = ['1', '2', '4'];
     table._infiniteObservers = [];
-    table.updateBrowserURL = () => {};
     table.tableRoot = {
         querySelectorAll(selector) {
             if (selector === 'tr[data-row-id]') {
@@ -41,5 +40,26 @@ test('syncing rows removes selections that are no longer rendered', () => {
     table.syncRows();
 
     assert.deepEqual(table.rowIds, ['2', '3']);
-    assert.deepEqual(table.selectedRows, ['2']);
+    assert.deepEqual(table.selectedRows, ['1', '2', '4']);
+});
+
+test('changing pages, search, or filters preserves selected rows', () => {
+    globalThis.window = { dispatchEvent() {} };
+    const table = createTable();
+    table.selectedRows = ['1', '4'];
+    table.filters = { status: 'active' };
+    table.page = 3;
+    table.$nextTick = callback => callback();
+    table.updateAndRefresh = () => {};
+
+    table.setPage(2);
+    table.setSearch('archived');
+    assert.deepEqual(table.selectedRows, ['1', '4']);
+
+    table.setFilter('status', 'archived');
+    assert.deepEqual(table.selectedRows, ['1', '4']);
+
+    table.clearFilter('status');
+    assert.deepEqual(table.selectedRows, ['1', '4']);
+    delete globalThis.window;
 });
