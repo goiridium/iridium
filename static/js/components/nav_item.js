@@ -21,9 +21,23 @@ export default () => ({
         return this.subUrls.map(u => nav.normalize(u)).includes(cur);
     },
 
-    // toggle expands/collapses the sub-pages without navigating (chevron click).
+    // The sidebar uses an inline accordion; top navigation uses a flyout.
     toggle() {
+        if (this.isTopNavigation()) {
+            const nav = Alpine.store('nav');
+            if (nav.isFlyoutOpen(this.parentUrl)) {
+                nav.closeFlyout();
+            } else {
+                nav.openFlyoutFor(this.parentUrl);
+                this.$nextTick(() => this.positionFlyout());
+            }
+            return;
+        }
         this.expanded = !this.expanded;
+    },
+
+    isTopNavigation() {
+        return document.querySelector('[data-sidebar]')?.dataset.side === 'top';
     },
 
     // Computed: is the parent link the current page?
@@ -61,12 +75,17 @@ export default () => ({
         if (!flyout) return;
 
         const side = document.querySelector('[data-sidebar]')?.dataset.side;
-        // Top-mode flyouts are CSS-positioned (absolute, below the item); don't
-        // override them with fixed coordinates.
-        if (side === 'top') return;
-
         const trigger = this.$el.getBoundingClientRect();
         const gap = 4;
+
+        if (side === 'top') {
+            const margin = 8;
+            const width = flyout.offsetWidth || 192;
+            flyout.style.right = 'auto';
+            flyout.style.left = Math.max(margin, Math.min(trigger.left, window.innerWidth - width - margin)) + 'px';
+            flyout.style.top = Math.min(window.innerHeight - margin, trigger.bottom + gap) + 'px';
+            return;
+        }
 
         if (side === 'right') {
             flyout.style.left = 'auto';
