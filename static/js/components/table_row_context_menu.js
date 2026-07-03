@@ -1,12 +1,11 @@
-import { announcePopoverOpen, closeAllPopovers, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 
 export default () => ({
     contextMenuId: Math.random().toString(36).slice(2),
     contextMenuOpen: false,
     contextMenuX: 0,
     contextMenuY: 0,
-    closeDistance: 96,
-    pointerMoveHandler: null,
+    pointerDistanceCloser: null,
 
     openRowContextMenu(event) {
         const padding = 8;
@@ -76,39 +75,23 @@ export default () => ({
     },
 
     watchPointerForContextMenuClose() {
-        this.stopWatchingPointerForContextMenuClose();
-        this.pointerMoveHandler = (event) => this.closeWhenPointerLeavesContext(event);
-        window.addEventListener('pointermove', this.pointerMoveHandler, { passive: true });
+        if (!this.pointerDistanceCloser) {
+            this.pointerDistanceCloser = createPopoverPointerDistanceCloser({
+                getAnchor: () => this.$el,
+                getPopover: () => this.$refs.contextMenu,
+                isOpen: () => this.contextMenuOpen,
+                close: () => this.closeRowContextMenu(),
+                closeImmediately: event => {
+                    const targetRow = event.target?.closest?.('tr[data-row-id]');
+                    return Boolean(targetRow && targetRow !== this.$el);
+                },
+            });
+        }
+        this.pointerDistanceCloser.start();
     },
 
     stopWatchingPointerForContextMenuClose() {
-        if (!this.pointerMoveHandler) return;
-        window.removeEventListener('pointermove', this.pointerMoveHandler);
-        this.pointerMoveHandler = null;
-    },
-
-    closeWhenPointerLeavesContext(event) {
-        if (!this.contextMenuOpen) return;
-
-        const menu = this.$refs.contextMenu;
-        if (menu?.contains(event.target)) return;
-
-        const targetRow = event.target.closest?.('tr[data-row-id]');
-        if (targetRow && targetRow !== this.$el) {
-            this.closeRowContextMenu();
-            return;
-        }
-
-        if (!menu || this.isPointerNearMenu(event, menu)) return;
-        this.closeRowContextMenu();
-    },
-
-    isPointerNearMenu(event, menu) {
-        const rect = menu.getBoundingClientRect();
-        return event.clientX >= rect.left - this.closeDistance
-            && event.clientX <= rect.right + this.closeDistance
-            && event.clientY >= rect.top - this.closeDistance
-            && event.clientY <= rect.bottom + this.closeDistance;
+        this.pointerDistanceCloser?.stop();
     },
 
     destroy() {
