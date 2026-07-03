@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -31,6 +32,8 @@ type IPanelNavElement interface {
 	// strip. Independent of IsVisible (sidebar), so a page can be shown in the
 	// sidebar but hidden from tabs, or vice versa.
 	IsTabVisible() bool
+	GetNavigationTabShortcut() *shortcuts.Shortcut
+	IsNavigationTabShortcutHidden() bool
 	GetSubPages() []IPanelPage
 	GetSubPageNavs() []IPanelNavElement
 	GetPageTabs() []IPanelNavElement
@@ -38,16 +41,18 @@ type IPanelNavElement interface {
 }
 
 type PanelNavElement struct {
-	NavVisible    bool
-	TabVisible    bool
-	NavGroupStr   string
-	NavOrderInt   int
-	NavSlug       string
-	NavName       string
-	NavIcon       *icon.Icon
-	NavTooltip    string
-	NavTooltipSet bool
-	SubPages      []IPanelPage
+	NavVisible      bool
+	TabVisible      bool
+	NavGroupStr     string
+	NavOrderInt     int
+	NavSlug         string
+	NavName         string
+	NavIcon         *icon.Icon
+	NavTooltip      string
+	NavTooltipSet   bool
+	TabShortcut     *shortcuts.Shortcut
+	HideTabShortcut bool
+	SubPages        []IPanelPage
 	// PageTabs is the shared list of nav elements rendered as tabs at the top
 	// of a parent page and any of its sub-pages. The list typically contains
 	// the parent followed by each sub-page so visitors can switch between
@@ -105,6 +110,18 @@ func (n *PanelNavElement) IsVisible() bool {
 
 func (n *PanelNavElement) IsTabVisible() bool {
 	return n.TabVisible
+}
+
+func (n *PanelNavElement) GetNavigationTabShortcut() *shortcuts.Shortcut {
+	return n.TabShortcut
+}
+
+func (n *PanelNavElement) SetNavigationTabShortcut(shortcut string) {
+	n.TabShortcut = shortcuts.NewShortcut(shortcut)
+}
+
+func (n *PanelNavElement) IsNavigationTabShortcutHidden() bool {
+	return n.HideTabShortcut
 }
 
 func (n *PanelNavElement) GetSubPages() []IPanelPage {

@@ -2,6 +2,7 @@ package navigation
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -63,7 +64,10 @@ func (ml *NavLinkGroup) SubUrls() []string {
 // subtree is ordered.
 func (ml *NavLinkGroup) Sort() {
 	sort.Slice(ml.SubGroups, func(a, b int) bool {
-		return ml.SubGroups[a].Order < ml.SubGroups[b].Order
+		if ml.SubGroups[a].Order != ml.SubGroups[b].Order {
+			return ml.SubGroups[a].Order < ml.SubGroups[b].Order
+		}
+		return strings.ToLower(ml.SubGroups[a].Link.Name) < strings.ToLower(ml.SubGroups[b].Link.Name)
 	})
 	for _, sub := range ml.SubGroups {
 		sub.Sort()

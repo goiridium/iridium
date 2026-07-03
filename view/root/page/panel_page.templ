@@ -2,6 +2,7 @@ package page
 
 import "github.com/iridiumgo/iridium/core/page/panel"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+import "github.com/iridiumgo/iridium/view/blocks"
 import "fmt"
 
 type PanelPage struct {
@@ -22,6 +23,7 @@ templ (p *PanelPage) Component() {
 				<nav role="tablist" aria-orientation="horizontal">
 					for _, tab := range p.PageTabsArr {
 						<a
+							{ blocks.TabShortcutAttrs(tab.Shortcut)... }
 							role="tab"
 							hx-get={ tab.URL }
 							hx-boost="true"
@@ -35,6 +37,9 @@ templ (p *PanelPage) Component() {
 								@tab.IconObj.Component()
 							}
 							<span>{ tab.Name }</span>
+							if !tab.HideShortcut {
+								@blocks.TabShortcutHint(tab.Shortcut)
+							}
 						</a>
 					}
 				</nav>
