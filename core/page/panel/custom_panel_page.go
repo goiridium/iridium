@@ -239,6 +239,20 @@ func (cpp *CustomPanelPage) NavigationTabHidden() *CustomPanelPage {
 	return cpp
 }
 
+// NavigationTabShortcut sets the keyboard shortcut that opens this page from
+// its shared navigation tab strip.
+func (cpp *CustomPanelPage) NavigationTabShortcut(shortcut string) *CustomPanelPage {
+	cpp.PanelNavElement.SetNavigationTabShortcut(shortcut)
+	return cpp
+}
+
+// HideNavigationTabShortcut hides the shortcut badge from the tab label while
+// keeping the keyboard shortcut active.
+func (cpp *CustomPanelPage) HideNavigationTabShortcut() *CustomPanelPage {
+	cpp.PanelNavElement.HideTabShortcut = true
+	return cpp
+}
+
 // SubPages accepts a list of sub pages to be displayed in the page.
 func (cpp *CustomPanelPage) SubPages(pages ...IPanel.IPanelPage) *CustomPanelPage {
 	// Nest each sub-page (and its descendants) under this page's slug via slug

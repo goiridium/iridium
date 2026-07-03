@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -164,8 +165,10 @@ type PanelPageConcrete struct {
 // either the parent page or one of its sub-pages, with IsActive set when the
 // current request is for that tab's URL.
 type PageTabConcrete struct {
-	Name     string
-	URL      string
-	IconObj  *icon.Icon
-	IsActive bool
+	Name         string
+	URL          string
+	IconObj      *icon.Icon
+	Shortcut     *shortcuts.Shortcut
+	HideShortcut bool
+	IsActive     bool
 }

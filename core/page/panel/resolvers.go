@@ -2,6 +2,8 @@ package panel
 
 import (
 	"net/http"
+	"sort"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -223,8 +225,10 @@ func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []
 	if r := ctx.GetRequest(); r != nil && r.URL != nil {
 		currentPath = prefix + r.URL.Path
 	}
-	out := make([]PageTabConcrete, 0, len(navs))
-	for _, nav := range navs {
+	ordered := sortPageTabNavs(navs)
+
+	out := make([]PageTabConcrete, 0, len(ordered))
+	for _, nav := range ordered {
 		// Allow a page to opt out of the tab strip while still being reachable
 		// (e.g. shown only in the sidebar). See NavigationTabHidden.
 		if !nav.IsTabVisible() {
@@ -233,11 +237,24 @@ func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []
 		url := prefix + nav.GetSlug()
 		logger.Info("currentPath %s, url %s", currentPath, url)
 		out = append(out, PageTabConcrete{
-			Name:     nav.GetName(),
-			URL:      url,
-			IconObj:  nav.GetNavIcon(),
-			IsActive: currentPath == url,
+			Name:         nav.GetName(),
+			URL:          url,
+			IconObj:      nav.GetNavIcon(),
+			Shortcut:     nav.GetNavigationTabShortcut(),
+			HideShortcut: nav.IsNavigationTabShortcutHidden(),
+			IsActive:     currentPath == url,
 		})
 	}
 	return out
+}
+
+func sortPageTabNavs(navs []IPanel.IPanelNavElement) []IPanel.IPanelNavElement {
+	ordered := append([]IPanel.IPanelNavElement(nil), navs...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		if ordered[i].GetNavOrder() != ordered[j].GetNavOrder() {
+			return ordered[i].GetNavOrder() < ordered[j].GetNavOrder()
+		}
+		return strings.ToLower(ordered[i].GetName()) < strings.ToLower(ordered[j].GetName())
+	})
+	return ordered
 }
