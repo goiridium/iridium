@@ -1,11 +1,18 @@
-import { announcePopoverOpen, closeAllPopovers, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 
 export default () => ({
     dropdownOpen: false,
     menuId: '',
+    pointerDistanceCloser: null,
 
     init() {
         this.menuId = Math.random().toString(36).slice(2);
+        this.pointerDistanceCloser = createPopoverPointerDistanceCloser({
+            getAnchor: () => this.$refs.button,
+            getPopover: () => this.$refs.menuPopover,
+            isOpen: () => this.dropdownOpen,
+            close: () => this.closeMenu(),
+        });
     },
 
     toggleMenu() {
@@ -14,12 +21,16 @@ export default () => ({
         } else {
             announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
             this.dropdownOpen = true;
-            this.$nextTick(() => this.processMenuContent());
+            this.$nextTick(() => {
+                this.processMenuContent();
+                this.pointerDistanceCloser?.start();
+            });
         }
     },
 
     closeMenu() {
         this.dropdownOpen = false;
+        this.pointerDistanceCloser?.stop();
     },
 
     closeAfterAction() {
@@ -39,5 +50,9 @@ export default () => ({
         if (isDifferentPopover(event, this.menuId)) {
             this.closeMenu();
         }
+    },
+
+    destroy() {
+        this.pointerDistanceCloser?.stop();
     },
 });

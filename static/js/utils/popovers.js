@@ -4,6 +4,62 @@ export const CONFIRMATION_CANCELLED_EVENT = 'iridium:confirmation-cancelled';
 
 let globalCloseEventsRegistered = false;
 
+export function createPopoverPointerDistanceCloser({
+    getAnchor,
+    getPopover,
+    isOpen,
+    close,
+    shouldIgnore = () => false,
+    closeImmediately = () => false,
+    distance = 96,
+}) {
+    let pointerMoveHandler = null;
+
+    const containsTarget = (element, target) => Boolean(element && target && element.contains?.(target));
+    const isPointerNear = (event, element) => {
+        if (!element?.getBoundingClientRect) return false;
+        const rect = element.getBoundingClientRect();
+        return event.clientX >= rect.left - distance
+            && event.clientX <= rect.right + distance
+            && event.clientY >= rect.top - distance
+            && event.clientY <= rect.bottom + distance;
+    };
+
+    const stop = () => {
+        if (!pointerMoveHandler) return;
+        window.removeEventListener('pointermove', pointerMoveHandler);
+        pointerMoveHandler = null;
+    };
+
+    const start = () => {
+        stop();
+        pointerMoveHandler = (event) => {
+            if (event.pointerType && event.pointerType !== 'mouse') return;
+            if (!isOpen()) {
+                stop();
+                return;
+            }
+            if (shouldIgnore(event)) return;
+            if (closeImmediately(event)) {
+                close();
+                stop();
+                return;
+            }
+
+            const anchor = getAnchor();
+            const popover = getPopover();
+            if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) return;
+            if (isPointerNear(event, anchor) || isPointerNear(event, popover)) return;
+
+            close();
+            stop();
+        };
+        window.addEventListener('pointermove', pointerMoveHandler, { passive: true });
+    };
+
+    return { start, stop };
+}
+
 export function announcePopoverOpen(detail = {}) {
     closeAllPopovers('popover-opened', detail.id, detail);
     window.dispatchEvent(new CustomEvent(POPOVER_OPENED_EVENT, { detail }));

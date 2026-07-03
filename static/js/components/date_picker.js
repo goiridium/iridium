@@ -1,4 +1,4 @@
-import { announcePopoverOpen, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 
 export const date_picker = () => ({
     fp: null,
@@ -8,6 +8,7 @@ export const date_picker = () => ({
     inputElement: null,
     popoverId: '',
     _popoverCloseAllHandler: null,
+    _pointerDistanceCloser: null,
     _config: {},
     _defaultDate: null,
 
@@ -55,6 +56,7 @@ export const date_picker = () => ({
                 this.updateHiddenInputs(selectedDates);
             },
             onClose: (selectedDates) => {
+                this._pointerDistanceCloser?.stop();
                 const finalizedDates = this.finalizeSelectedDates(selectedDates);
                 this.updateHiddenInputs(finalizedDates);
                 if (!this.isRange || finalizedDates.length === 2) {
@@ -81,10 +83,12 @@ export const date_picker = () => ({
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.popoverId } }));
         this.$nextTick(() => {
             if (!this.fp?.isOpen) this.fp?.open();
+            this._pointerDistanceCloser?.start();
         });
     },
 
     closePicker() {
+        this._pointerDistanceCloser?.stop();
         if (!this.fp?.isOpen) return;
         this.fp.close();
     },
@@ -111,6 +115,12 @@ export const date_picker = () => ({
 
     setupPopoverListeners() {
         this.popoverId = `date-picker:${Math.random().toString(36).slice(2)}`;
+        this._pointerDistanceCloser = createPopoverPointerDistanceCloser({
+            getAnchor: () => this.inputElement,
+            getPopover: () => this.fp?.calendarContainer,
+            isOpen: () => Boolean(this.fp?.isOpen),
+            close: () => this.closePicker(),
+        });
         this._popoverCloseAllHandler = (event) => {
             if (isDifferentPopover(event, this.popoverId)) {
                 this.closePicker();
@@ -124,6 +134,7 @@ export const date_picker = () => ({
         if (this._popoverCloseAllHandler) {
             window.removeEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
         }
+        this._pointerDistanceCloser?.stop();
         this.fp?.destroy();
     },
 

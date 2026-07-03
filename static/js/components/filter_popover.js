@@ -1,12 +1,20 @@
-import { announcePopoverOpen } from '../utils/popovers.js';
+import { announcePopoverOpen, createPopoverPointerDistanceCloser } from '../utils/popovers.js';
 
 export default () => ({
     popoverOpen: false,
     isModalFilterOpen: false,
     popoverId: '',
+    pointerDistanceCloser: null,
 
     init() {
         this.popoverId = `filter-popover:${Math.random().toString(36).slice(2)}`;
+        this.pointerDistanceCloser = createPopoverPointerDistanceCloser({
+            getAnchor: () => this.$refs.popoverButton,
+            getPopover: () => this.$refs.popover,
+            isOpen: () => this.popoverOpen,
+            close: () => this.closePopover(),
+            shouldIgnore: () => this.isModalFilterOpen,
+        });
     },
 
     get noActiveFilters() {
@@ -28,11 +36,13 @@ export default () => ({
     openPopover(type = 'filter-popover') {
         announcePopoverOpen({ id: this.popoverId, type, origin: this.$el });
         this.popoverOpen = true;
+        this.$nextTick(() => this.pointerDistanceCloser?.start());
     },
 
     closePopover() {
         this.popoverOpen = false;
         this.isModalFilterOpen = false;
+        this.pointerDistanceCloser?.stop();
     },
 
     closeFromGlobalEvent(event) {
@@ -51,5 +61,9 @@ export default () => ({
         if (!this.isModalFilterOpen && !event.target.closest('.flatpickr-calendar')) {
             this.closePopover();
         }
+    },
+
+    destroy() {
+        this.pointerDistanceCloser?.stop();
     }
 });

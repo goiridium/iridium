@@ -1,4 +1,4 @@
-import { announcePopoverOpen, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 
 export const select = () => ({
     id: '',
@@ -17,6 +17,7 @@ export const select = () => ({
     typeahead: '',
     _typeaheadTimer: null,
     _externalClearHandler: null,
+    _pointerDistanceCloser: null,
 
     init() {
         const raw = this.$el.dataset.selectConfig;
@@ -45,6 +46,13 @@ export const select = () => ({
         if (this.tableFilter) {
             this.hydrateTableFilterSelection(this.filters?.[this.name]);
         }
+
+        this._pointerDistanceCloser = createPopoverPointerDistanceCloser({
+            getAnchor: () => this.$refs.trigger,
+            getPopover: () => this.$refs.popover,
+            isOpen: () => this.open,
+            close: () => this.closeDropdown(),
+        });
 
 
         this.$watch('keys', (value) => {
@@ -148,11 +156,13 @@ export const select = () => ({
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
         this.open = true;
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
+        this.$nextTick(() => this._pointerDistanceCloser?.start());
     },
     closeDropdown() {
         if (!this.open) return;
         this.open = false;
         this.typeahead = '';
+        this._pointerDistanceCloser?.stop();
         this.notifySelectClosed();
     },
 
@@ -168,6 +178,7 @@ export const select = () => ({
             this._externalClearHandler = null;
         }
         if (this.open) this.notifySelectClosed();
+        this._pointerDistanceCloser?.stop();
     },
 
     closeWhenAnotherPopoverOpens(event) {
