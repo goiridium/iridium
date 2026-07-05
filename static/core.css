@@ -249,6 +249,14 @@
   [data-content] {
     @apply p-5;
   }
+
+  [data-content]:has(.ir-panel-page[data-vertical-padding="compact"]) {
+    @apply py-3;
+  }
+
+  [data-content]:has(.ir-panel-page[data-vertical-padding="none"]) {
+    @apply py-0;
+  }
 }
 
 @layer components {
@@ -3430,6 +3438,32 @@
 
   .ir-panel-page-content {
     /* @apply mt-4; */
+  }
+
+  .ir-panel-page[data-vertical-padding="compact"] {
+    .ir-panel-page-header[data-has-heading="true"] {
+      @apply pb-3;
+    }
+
+    .ir-panel-page-widgets {
+      @apply pt-2;
+    }
+
+    .ir-panel-page-tabs {
+      @apply my-2;
+    }
+  }
+
+  .ir-panel-page[data-vertical-padding="none"] {
+    .ir-panel-page-header[data-has-heading="true"],
+    .ir-panel-page-header-content,
+    .ir-panel-page-widgets {
+      @apply py-0;
+    }
+
+    .ir-panel-page-tabs {
+      @apply my-0;
+    }
   }
 
   /* Outer spacing only. The tab strip itself reuses the shared .ir-tabs /

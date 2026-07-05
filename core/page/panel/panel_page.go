@@ -30,6 +30,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	HeaderColumnsMap   tools.Resolvable[PageContext, map[string]int]
 	FooterColumnsMap   tools.Resolvable[PageContext, map[string]int]
 	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
+	VerticalPaddingStr tools.Resolvable[PageContext, enum.PageVerticalPadding]
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetName() string {
@@ -46,9 +47,10 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext, T]{
-		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
-		Carrier:         a,
-		ContentSizeEnum: tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
+		PanelNavElement:    IPanel.NewPanelNavElement(name, slug),
+		Carrier:            a,
+		ContentSizeEnum:    tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
+		VerticalPaddingStr: tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
 	}
 }
 
@@ -158,6 +160,7 @@ type PanelPageConcrete struct {
 	HeaderColumnsMap   map[string]int
 	FooterColumnsMap   map[string]int
 	ContentSizeEnum    enum.PageSize
+	VerticalPaddingStr enum.PageVerticalPadding
 	PageTabsArr        []PageTabConcrete
 }
 

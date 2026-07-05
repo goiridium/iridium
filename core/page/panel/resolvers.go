@@ -212,6 +212,7 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		HeaderColumnsMap:   headerColumns,
 		FooterColumnsMap:   footerColumns,
 		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
+		VerticalPaddingStr: v.VerticalPaddingStr.Get(ctx),
 		PageTabsArr:        pageTabs,
 	}, nil
 }

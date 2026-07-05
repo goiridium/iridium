@@ -325,6 +325,28 @@ func (cpp *PanelFormPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPage) enum
 	return cpp
 }
 
+// VerticalPadding controls the vertical spacing around and within the page.
+func (cpp *PanelFormPage[T]) VerticalPadding(value enum.PageVerticalPadding) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.VerticalPaddingStr, value)
+	return cpp
+}
+
+// VerticalPaddingFn resolves the page's vertical spacing per request.
+func (cpp *PanelFormPage[T]) VerticalPaddingFn(fn func(ctx *ctxPanel.PanelPage) enum.PageVerticalPadding) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.VerticalPaddingStr, fn)
+	return cpp
+}
+
+// CompactVerticalPadding reduces the vertical spacing around and within the page.
+func (cpp *PanelFormPage[T]) CompactVerticalPadding() *PanelFormPage[T] {
+	return cpp.VerticalPadding(enum.PageVerticalPaddingCompact)
+}
+
+// NoVerticalPadding removes the vertical spacing around and within the page.
+func (cpp *PanelFormPage[T]) NoVerticalPadding() *PanelFormPage[T] {
+	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
+}
+
 func (cpp *PanelFormPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
