@@ -16,7 +16,10 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) Component() {
-	<div class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }>
+	<div
+		class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }
+		data-vertical-padding={ string(p.VerticalPaddingStr) }
+	>
 		{{ hasHeading := p.TitleStr != "" || p.DescriptionStr != "" }}
 		if len(p.PageTabsArr) > 0 {
 			<div class="ir-tabs ir-panel-page-tabs">
@@ -78,7 +81,7 @@ templ (p *PanelPage) Component() {
 					}
 				}
 			</div>
-			<div class="ir-panel-page-content">
+			<div class="ir-panel-page-content" data-vertical-padding={ string(p.VerticalPaddingStr) }>
 				@p.PanelPageInstance.ContentObj
 			</div>
 			<div class={ widgetsContainerClass(p.FooterColumnsMap) }>

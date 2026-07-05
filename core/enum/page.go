@@ -2,6 +2,8 @@ package enum
 
 type PageSize string
 
+type PageVerticalPadding string
+
 const (
 	PageSize3xs  PageSize = "3xs"
 	PageSize2xs  PageSize = "2xs"
@@ -22,6 +24,12 @@ const (
 	PageSize11Xl PageSize = "11xl"
 	PageSize12Xl PageSize = "12xl"
 	PageSizeFull PageSize = "full"
+)
+
+const (
+	PageVerticalPaddingDefault PageVerticalPadding = "default"
+	PageVerticalPaddingCompact PageVerticalPadding = "compact"
+	PageVerticalPaddingNone    PageVerticalPadding = "none"
 )
 
 // String returns the Tailwind max-width class for this page size.
