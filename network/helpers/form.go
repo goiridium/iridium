@@ -26,8 +26,13 @@ func GetFormData(r *http.Request) (*FormData, error) {
 			return nil, err
 		}
 
+		values := r.MultipartForm.Value
+		if values == nil {
+			values = make(url.Values)
+		}
+
 		return &FormData{
-			Values:        r.MultipartForm.Value,
+			Values:        values,
 			Files:         r.MultipartForm.File,
 			TouchedFields: extractTouchedFields(r.PostForm),
 		}, nil
@@ -40,8 +45,13 @@ func GetFormData(r *http.Request) (*FormData, error) {
 
 	// Extract our touched fields
 
+	values := r.PostForm
+	if values == nil {
+		values = make(url.Values)
+	}
+
 	return &FormData{
-		Values:        r.PostForm,
+		Values:        values,
 		Files:         make(map[string][]*multipart.FileHeader),
 		TouchedFields: extractTouchedFields(r.PostForm),
 	}, nil

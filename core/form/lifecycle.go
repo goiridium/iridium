@@ -225,6 +225,9 @@ func NewFormLifecycleManager[T core.Model](
 }
 
 func (flm *FormLifecycleManager[T]) setData(data url.Values) {
+	if data == nil {
+		data = make(url.Values)
+	}
 	flm.Data = data
 	if flm.FormCtx != nil {
 		flm.FormCtx.Data = data

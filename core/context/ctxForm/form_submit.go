@@ -37,6 +37,9 @@ type FormSubmit[M core.Model] struct {
 // Use this when a callback needs to keep a small set of fields and clear the
 // rest. For single-field changes, mutating Data directly is still fine.
 func (fs *FormSubmit[M]) ReplaceData(data url.Values) {
+	if data == nil {
+		data = make(url.Values)
+	}
 	if fs.ReplaceDataFn != nil {
 		fs.ReplaceDataFn(data)
 	}
@@ -77,6 +80,7 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 		Model:     model,
 		Operation: string(operation),
 		Driver:    dr,
+		Data:      make(url.Values),
 	}
 }
 func NewFormSubmitContextWithTargetId[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
@@ -86,6 +90,7 @@ func NewFormSubmitContextWithTargetId[M core.Model, Operation ~string](request *
 		Operation: string(operation),
 		TargetId:  targetId,
 		Driver:    dr,
+		Data:      make(url.Values),
 	}
 }
 

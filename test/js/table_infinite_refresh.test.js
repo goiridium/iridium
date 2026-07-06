@@ -109,6 +109,64 @@ test('switching from infinite to paginated clears stale runtime state', () => {
     assert.equal(table.infiniteTableHeight, null);
 });
 
+test('persisted infinite tables restore their user-selected height', () => {
+    const previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const storage = new Map();
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem(key) { return storage.get(key) ?? null; },
+            setItem(key, value) { storage.set(key, value); },
+            removeItem(key) { storage.delete(key); },
+        },
+    });
+
+    try {
+        const table = createTable();
+        table.persistLocal = true;
+        table.feId = 'events';
+        table.isInfinite = true;
+        table.infiniteTableHeight = 640;
+        table.infiniteTableUserHeight = true;
+        table.persistStateToLocalStorage();
+
+        const restored = createTable();
+        restored.feId = 'events';
+        restored.isInfinite = true;
+
+        assert.equal(restored.restoreInfiniteTableHeightFromLocalStorage(), true);
+        assert.equal(restored.infiniteTableHeight, 640);
+        assert.equal(restored.infiniteTableUserHeight, true);
+    } finally {
+        if (previousLocalStorage) Object.defineProperty(globalThis, 'localStorage', previousLocalStorage);
+        else delete globalThis.localStorage;
+    }
+});
+
+test('paginated tables ignore persisted infinite table heights', () => {
+    const previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem() {
+                return JSON.stringify({ version: 1, state: { infiniteTableHeight: 640 } });
+            },
+        },
+    });
+
+    try {
+        const table = createTable();
+        table.feId = 'events';
+
+        assert.equal(table.restoreInfiniteTableHeightFromLocalStorage(), false);
+        assert.equal(table.infiniteTableHeight, null);
+        assert.equal(table.infiniteTableUserHeight, false);
+    } finally {
+        if (previousLocalStorage) Object.defineProperty(globalThis, 'localStorage', previousLocalStorage);
+        else delete globalThis.localStorage;
+    }
+});
+
 test('paused live updates queue one refresh until resumed', () => {
     const table = createTable();
     table.liveUpdatesEnabled = false;
