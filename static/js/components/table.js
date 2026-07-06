@@ -149,6 +149,7 @@ export default () => ({
 
         // An explicit URL is authoritative so shared links never get replaced
         // by an older browser-local state.
+        if (this.persistLocal) this.restoreInfiniteTableHeightFromLocalStorage();
         const restoredLocalState = this.persistLocal
             && !this.hasExplicitTableStateInURL()
             && this.restoreStateFromLocalStorage();
@@ -360,6 +361,9 @@ export default () => ({
             hiddenColumns: this.hiddenColumns,
             columnOrder: this.columnOrder,
             columnWidths: this.columnWidths,
+            infiniteTableHeight: this.isInfinite && this.infiniteTableUserHeight
+                ? Math.min(4000, Math.max(96, Math.round(Number(this.infiniteTableHeight) || 96)))
+                : null,
         };
         try {
             localStorage.setItem(this.tableStateStorageKey(), JSON.stringify({ version: 1, state }));
@@ -398,6 +402,22 @@ export default () => ({
                 .filter(([key, width]) => allowedColumns.has(key) && Number.isFinite(Number(width)))
                 .slice(0, 100)
                 .map(([key, width]) => [key, Math.min(2000, Math.max(48, Number(width)))]));
+            return true;
+        } catch {
+            this.clearPersistedState();
+            return false;
+        }
+    },
+
+    restoreInfiniteTableHeightFromLocalStorage() {
+        if (!this.feId || !this.isInfinite) return false;
+        try {
+            const persisted = JSON.parse(localStorage.getItem(this.tableStateStorageKey()) || 'null');
+            const height = Number(persisted?.state?.infiniteTableHeight);
+            if (persisted?.version !== 1 || !Number.isFinite(height) || height < 96) return false;
+
+            this.infiniteTableHeight = Math.min(4000, Math.round(height));
+            this.infiniteTableUserHeight = true;
             return true;
         } catch {
             this.clearPersistedState();
@@ -1126,6 +1146,11 @@ export default () => ({
         this.columnOrder = ths.map(th => th.dataset.colKey).filter(Boolean);
         this.updateAndRefresh();
     },
+    resetColumnOrder() {
+        if (this.columnOrder.length === 0) return;
+        this.columnOrder = [];
+        this.updateAndRefresh();
+    },
 
     // Column Resizing (client-side width + URL persistence) //
 
@@ -1368,6 +1393,7 @@ export default () => ({
             document.removeEventListener('pointermove', onMove);
             document.removeEventListener('pointerup', onUp);
             document.removeEventListener('pointercancel', onUp);
+            this.persistStateToLocalStorage();
         };
 
         document.addEventListener('pointermove', onMove);

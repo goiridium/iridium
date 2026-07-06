@@ -312,7 +312,7 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="ir-active-filters-container">
-			@blocks.TooltipTarget("Remove all active filters", "ir-active-filters-label-tooltip") {
+			@blocks.TooltipTarget("Clears all table filters and searches", "ir-active-filters-label-tooltip") {
 				<button
 					type="button"
 					class="ir-badge-destructive ir-active-filters-label"
@@ -355,12 +355,14 @@ templ (c *Table[T]) ActiveFilters() {
 					</button>
 				</template>
 			</div>
-			<button
-				@click="clearAllFilters"
-				class="ir-btn-sm-link ir-active-filters-clear"
-			>
-				Clear all
-			</button>
+			@blocks.TooltipTarget("Clears all table filters and searches", "ir-active-filters-label-tooltip") {
+				<button
+					@click="clearAllFilters"
+					class="ir-btn-sm-link ir-active-filters-clear"
+				>
+					Clear all
+				</button>
+			}
 		</div>
 	</div>
 }
@@ -657,7 +659,7 @@ templ (c *Table[T]) FilterPopover() {
 }
 
 templ (c *Table[T]) ColumnVisibilityPopover() {
-	if c.HasToggleableColumns() || c.HasResizeableColumns() {
+	if c.HasToggleableColumns() || c.HasResizeableColumns() || c.Reorderable {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
@@ -685,6 +687,19 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 					<div class="ir-filter-popover-header">
 						<h3 class="ir-filter-popover-title">Columns</h3>
 						<div class="ir-col-visibility-actions">
+							if c.Reorderable {
+								@blocks.TeleportedTooltipTarget("Reset column order", "ir-action-tooltip-wrapper") {
+									<button
+										type="button"
+										class="ir-col-visibility-action"
+										aria-label="Reset column order"
+										@click.stop="resetColumnOrder"
+										:data-disabled="columnOrder.length === 0"
+									>
+										@icons.ArrowLeftRight.Size("sm").Component()
+									</button>
+								}
+							}
 							if c.HasResizeableColumns() {
 								@blocks.TeleportedTooltipTarget("Reset column widths", "ir-action-tooltip-wrapper") {
 									<button

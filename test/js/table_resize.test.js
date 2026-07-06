@@ -212,3 +212,18 @@ test('column visibility reset restores the server-defined defaults', () => {
     component.resetColumnVisibility();
     assert.equal(refreshed, 1);
 });
+
+test('column order reset restores the server-defined order', () => {
+    const component = createTable();
+    component.columnOrder = ['status', 'name'];
+    let refreshed = 0;
+    component.updateAndRefresh = () => { refreshed++; };
+
+    component.resetColumnOrder();
+
+    assert.deepEqual(component.columnOrder, []);
+    assert.equal(refreshed, 1);
+
+    component.resetColumnOrder();
+    assert.equal(refreshed, 1);
+});
