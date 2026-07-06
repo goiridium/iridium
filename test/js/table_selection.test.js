@@ -80,6 +80,39 @@ test('changing pages, search, or filters preserves selected rows', () => {
     delete globalThis.window;
 });
 
+test('live selection invalidation removes only the specified rows', () => {
+    globalThis.window = {
+        location: { search: '', pathname: '/records' },
+        history: { replaceState() {} },
+    };
+    const selectAll = { checked: true, indeterminate: false };
+    const table = createTable();
+    table.isLive = true;
+    table.feId = 'records';
+    table.selectedRows = ['1', '2', '3'];
+    table.tableRoot = {
+        querySelector: () => selectAll,
+        querySelectorAll: () => ['1', '2', '3'].map(rowId => ({ dataset: { rowId } })),
+    };
+
+    table.handleLiveSelectionInvalidation({ detail: { id: '2' } });
+
+    assert.deepEqual(table.selectedRows, ['1', '3']);
+    assert.equal(selectAll.checked, false);
+    assert.equal(selectAll.indeterminate, true);
+    assert.equal(table.selectedRowCount, 2);
+    delete globalThis.window;
+});
+
+test('selection invalidation is ignored by tables that are not live', () => {
+    const table = createTable();
+    table.selectedRows = ['1', '2'];
+
+    table.handleLiveSelectionInvalidation({ detail: { ids: ['1', '2'] } });
+
+    assert.deepEqual(table.selectedRows, ['1', '2']);
+});
+
 test('left and right arrow keys move between paginated table pages', () => {
 	globalThis.document = { querySelectorAll: () => [{}] };
 	const table = createTable();

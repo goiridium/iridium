@@ -67,3 +67,79 @@ test('SSE does not connect after its component is destroyed', () => {
         globalThis.document = previousDocument;
     }
 });
+
+test('SSE forwards custom event payloads to browser listeners', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    let dispatched;
+
+    globalThis.CustomEvent = class {
+        constructor(type, options) {
+            this.type = type;
+            Object.assign(this, options);
+        }
+    };
+    globalThis.document = {
+        body: {
+            dispatchEvent(event) { dispatched = event; },
+        },
+    };
+
+    try {
+        createSse().handleSseMessage({
+            type: 'invalidate-selection-records',
+            payload: { id: '42' },
+        });
+
+        assert.equal(dispatched.type, 'invalidate-selection-records');
+        assert.deepEqual(dispatched.detail, { id: '42', sse: true });
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('SSE expands prefix events for each matching syncable component', () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const dispatched = [];
+    const component = id => ({ id, hasAttribute: name => name === 'data-syncable' });
+
+    globalThis.window = { CSS: null };
+    globalThis.CustomEvent = class {
+        constructor(type, options) {
+            this.type = type;
+            Object.assign(this, options);
+        }
+    };
+    globalThis.document = {
+        querySelectorAll() {
+            return [component('events-upcoming'), component('events-past')];
+        },
+        body: {
+            dispatchEvent(event) { dispatched.push(event); },
+        },
+    };
+
+    try {
+        createSse().handleSseMessage({
+            type: 'fe-event-prefix',
+            payload: {
+                prefix: 'events-',
+                eventName: 'invalidate-selection',
+                detail: { id: '42' },
+            },
+        });
+
+        assert.deepEqual(dispatched.map(event => event.type), [
+            'invalidate-selection-events-upcoming',
+            'invalidate-selection-events-past',
+        ]);
+        assert.deepEqual(dispatched[0].detail, { id: '42', sse: true, prefix: 'events-' });
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});

@@ -228,6 +228,36 @@ func TestUpdateByFeID_BroadcastsSyncEvent(t *testing.T) {
 	}
 }
 
+func TestBroadcastEventByFeIDPrefix(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.BroadcastEventByFeIDPrefix("events-", "invalidate-selection", map[string]string{"id": "42"})
+	time.Sleep(20 * time.Millisecond)
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected prefix event broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if sm.Type != feEventPrefixEvent {
+		t.Fatalf("expected event type %q, got %q", feEventPrefixEvent, sm.Type)
+	}
+
+	payload, ok := sm.Payload.(map[string]any)
+	if !ok {
+		t.Fatalf("expected object payload, got %T", sm.Payload)
+	}
+	if payload["prefix"] != "events-" || payload["eventName"] != "invalidate-selection" {
+		t.Fatalf("unexpected prefix event payload: %#v", payload)
+	}
+}
+
 // -----------------------------------------------------------------------
 // StreamMessage JSON shape
 // -----------------------------------------------------------------------
