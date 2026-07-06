@@ -202,6 +202,9 @@ export default () => ({
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
             this.addWindowListener(`sync-${this.feId}`, () => this.handleLiveSync());
+            this.addWindowListener(`invalidate-selection-${this.feId}`, event => {
+                this.handleLiveSelectionInvalidation(event);
+            });
             this.addWindowListener('refresh-table', (event) => this.handleRefreshTable(event));
         });
 
@@ -632,6 +635,17 @@ export default () => ({
         if (this.isLive) this.refreshInBackground();
     },
 
+    handleLiveSelectionInvalidation(event) {
+        if (!this.isLive) return;
+
+        const ids = event?.detail?.ids ?? [event?.detail?.id];
+        const invalidated = new Set(this.normaliseRowIds(Array.isArray(ids) ? ids : [ids]));
+        if (invalidated.size === 0) return;
+
+        this.replaceSelectedRows(this.selectedRows.filter(id => !invalidated.has(id)));
+        this.updateBrowserURL();
+    },
+
     handleRefreshTable(event) {
         if (event?.detail?.sse && !this.isLive) return;
         this.refreshInBackground();
@@ -967,8 +981,10 @@ export default () => ({
     syncSelectAllControl() {
         const selectAll = this.tableRoot?.querySelector?.('[data-table-select-all]');
         if (!selectAll) return;
-        selectAll.checked = this.isAllVisibleRowsSelected();
-        selectAll.indeterminate = false;
+        const visibleRows = this.renderedRowIds();
+        const selectedVisibleRows = visibleRows.filter(id => this.selectedRows.includes(id));
+        selectAll.checked = visibleRows.length > 0 && selectedVisibleRows.length === visibleRows.length;
+        selectAll.indeterminate = selectedVisibleRows.length > 0 && selectedVisibleRows.length < visibleRows.length;
     },
     clearAllSelectionsFromTable() {
         this.clearAllSelections();

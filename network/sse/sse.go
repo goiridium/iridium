@@ -237,6 +237,7 @@ func (b *Broker) UpdateByFeID(feId string) {
 // whose id starts with Payload.prefix and fires that element's normal
 // "sync-<feid>" trigger, so existing per-component htmx wiring keeps working.
 const feSyncPrefixEvent = "fe-sync-prefix"
+const feEventPrefixEvent = "fe-event-prefix"
 
 // UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
@@ -263,6 +264,38 @@ func (b *Broker) SendToSessionByFeIDPrefix(sessionID string, prefix string) {
 		return
 	}
 	b.SendToSession(sessionID, feSyncPrefixEvent, map[string]string{"prefix": prefix})
+}
+
+func feEventPrefixPayload(prefix string, eventName string, payload any) map[string]any {
+	return map[string]any{
+		"prefix":    prefix,
+		"eventName": eventName,
+		"detail":    payload,
+	}
+}
+
+// BroadcastEventByFeIDPrefix sends a component-scoped event to every matching FeID.
+func (b *Broker) BroadcastEventByFeIDPrefix(prefix string, eventName string, payload any) {
+	if prefix == "" || eventName == "" {
+		return
+	}
+	b.Broadcast(feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
+}
+
+// SendEventToUserByFeIDPrefix is the user-scoped variant.
+func (b *Broker) SendEventToUserByFeIDPrefix(userID uint, prefix string, eventName string, payload any) {
+	if prefix == "" || eventName == "" {
+		return
+	}
+	b.SendToUser(userID, feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
+}
+
+// SendEventToSessionByFeIDPrefix is the anonymous-session-scoped variant.
+func (b *Broker) SendEventToSessionByFeIDPrefix(sessionID string, prefix string, eventName string, payload any) {
+	if prefix == "" || eventName == "" {
+		return
+	}
+	b.SendToSession(sessionID, feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.

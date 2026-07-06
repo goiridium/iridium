@@ -165,11 +165,33 @@ export default () => ({
                 });
                 break;
             }
+            case 'fe-event-prefix': {
+                const prefix = payload.prefix;
+                const eventName = payload.eventName;
+                if (!prefix || !eventName) break;
+                const escaped = (window.CSS && CSS.escape) ? CSS.escape(prefix) : prefix.replace(/"/g, '\\"');
+                const detail = typeof payload.detail === 'object' && payload.detail !== null
+                    ? payload.detail
+                    : {};
+                document.querySelectorAll(`[id^="${escaped}"]`).forEach((el) => {
+                    if (el.hasAttribute('data-syncable')) {
+                        document.body.dispatchEvent(new CustomEvent(`${eventName}-${el.id}`, {
+                            bubbles: true,
+                            composed: true,
+                            detail: { ...detail, sse: true, prefix },
+                        }));
+                    }
+                });
+                break;
+            }
             default:
                 document.body.dispatchEvent(new CustomEvent(data.type, {
                     bubbles: true,
                     composed: true,
-                    detail: { sse: true }
+                    detail: {
+                        ...(typeof payload === 'object' && payload !== null ? payload : {}),
+                        sse: true,
+                    }
                 }));
         }
     },
