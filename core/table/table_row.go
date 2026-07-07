@@ -80,19 +80,18 @@ func (tr *TableRowInstance[T]) RowClass() string {
 	return "ir-table-row"
 }
 
-// RowAttributesMerged returns a single attribute map to spread onto the <tr>:
-// the row-click attributes overlaid with the consumer's RowAttributes, so the
-// consumer wins on any clash. "class" is excluded from both (RowClass folds the
-// consumer's class into the base class attribute, and the click attributes
-// never carry a class). Merging into one map — rather than spreading two — means
-// there are never duplicate attributes in the rendered HTML, so the consumer's
-// override actually takes effect (a duplicate attribute would otherwise be
-// ignored by the browser, keeping the first/click value).
+// RowAttributesMerged returns the table's row behaviour and row-click attributes
+// overlaid with the consumer's RowAttributes, so the consumer wins on any clash.
+// "class" is excluded because RowClass handles it separately.
 func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
-	if len(tr.RowClickAttributes) == 0 && len(tr.RowAttributes) == 0 {
-		return nil
+	out := make(templ.Attributes, len(tr.RowClickAttributes)+len(tr.RowAttributes)+4)
+	out["tabindex"] = "-1"
+	out["@pointerdown"] = "activateTableRowFromEvent"
+	out[":data-keyboard-active"] = "isKeyboardActiveRow($el)"
+	out[":aria-current"] = "isKeyboardActiveRow($el) ? 'true' : null"
+	if tr.IsSelectable {
+		out["data-row-selectable"] = true
 	}
-	out := make(templ.Attributes, len(tr.RowClickAttributes)+len(tr.RowAttributes))
 	for k, v := range tr.RowClickAttributes {
 		if k != "class" {
 			out[k] = v

@@ -23,6 +23,8 @@ export default () => ({
     // State
     selectedRows: [],
     rowIds: [],
+    activeRowId: '',
+    rowKeyboardNavigationActive: false,
     tableRoot: null,
     filters: {},
     sorts: {},
@@ -252,7 +254,10 @@ export default () => ({
             if (page !== undefined) this.page = page;
         });
 
-        this.addWindowListener('keydown', event => this.handlePaginationKeydown(event));
+        this.addWindowListener('keydown', event => {
+            this.handleRowNavigationKeydown(event);
+            this.handlePaginationKeydown(event);
+        });
         this.addWindowListener('htmx:afterRequest', event => this.handleBulkActionRequestFinished(event));
 
         this.$nextTick(() => {
@@ -813,6 +818,110 @@ export default () => ({
 		event.preventDefault();
 		this.setPage(this.page + direction);
 	},
+
+    isTableKeyboardEvent(event) {
+        const target = event.target;
+        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"]')) {
+            return false;
+        }
+
+        const targetTable = target?.closest?.('[data-table-root]');
+        if (targetTable) return targetTable === this.tableRoot;
+        return document.querySelectorAll('[data-table-root]').length === 1;
+    },
+
+    renderedRowElements() {
+        if (!this.tableRoot?.querySelectorAll) return [];
+        return Array.from(this.tableRoot.querySelectorAll('tbody tr[data-row-id]'));
+    },
+
+    tableSearchInput() {
+        return this.tableRoot?.querySelector?.('[data-table-search]') ?? null;
+    },
+
+    setActiveRow(row, keyboard = false) {
+        if (!row?.dataset?.rowId) return;
+        this.activeRowId = String(row.dataset.rowId);
+        this.rowKeyboardNavigationActive = keyboard;
+        row.focus?.({ preventScroll: true });
+        row.scrollIntoView?.({ block: 'nearest' });
+    },
+
+    clearActiveRow() {
+        const activeRow = this.renderedRowElements().find(row => this.isKeyboardActiveRow(row));
+        this.activeRowId = '';
+        this.rowKeyboardNavigationActive = false;
+        activeRow?.blur?.();
+    },
+
+    activateTableRowFromEvent(event) {
+        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"]')) return;
+        this.setActiveRow(event.currentTarget);
+    },
+
+    isKeyboardActiveRow(row) {
+        return !!this.activeRowId && String(row?.dataset?.rowId) === this.activeRowId;
+    },
+
+    handleRowNavigationKeydown(event) {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+        if (event.key === 'Escape' && this.rowKeyboardNavigationActive && this.activeRowId) {
+            this.clearActiveRow();
+            return;
+        }
+
+        const searchInput = this.tableSearchInput();
+        const searchTarget = searchInput && event.target === searchInput;
+        const rows = this.renderedRowElements();
+        if (searchTarget && event.key === 'ArrowDown' && rows.length > 0) {
+            event.preventDefault();
+            const activeRow = rows.find(row => this.isKeyboardActiveRow(row));
+            this.setActiveRow(activeRow ?? rows[0], true);
+            return;
+        }
+
+        if (!this.isTableKeyboardEvent(event)) return;
+
+        if (event.key.length === 1 && event.key !== ' ' && searchInput) {
+            const value = String(searchInput.value ?? '');
+            const start = Number.isInteger(searchInput.selectionStart) ? searchInput.selectionStart : value.length;
+            const end = Number.isInteger(searchInput.selectionEnd) ? searchInput.selectionEnd : start;
+            event.preventDefault();
+            searchInput.focus?.();
+            if (searchInput.setRangeText) searchInput.setRangeText(event.key, start, end, 'end');
+            else searchInput.value = value.slice(0, start) + event.key + value.slice(end);
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+        }
+
+        if (rows.length === 0) return;
+        const currentIndex = rows.findIndex(row => this.isKeyboardActiveRow(row));
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            const direction = event.key === 'ArrowDown' ? 1 : -1;
+            const nextIndex = currentIndex < 0
+                ? (direction > 0 ? 0 : rows.length - 1)
+                : Math.min(rows.length - 1, Math.max(0, currentIndex + direction));
+            event.preventDefault();
+            this.setActiveRow(rows[nextIndex], true);
+            return;
+        }
+
+        if (currentIndex < 0 || event.repeat) return;
+        const row = rows[currentIndex];
+        if ((event.key === ' ' || event.key === 'Spacebar') && row.hasAttribute('data-row-selectable')) {
+            event.preventDefault();
+            this.toggleRowSelection(row.dataset.rowId);
+            return;
+        }
+
+        const triggers = row.getAttribute?.('hx-trigger')?.split(/\s+/) ?? [];
+        if (event.key === 'Enter' && triggers.includes('row-click')) {
+            event.preventDefault();
+            row.click();
+        }
+    },
 
     setFilter(col, value) {
         const current = this.filters[col] ?? '';
@@ -1531,6 +1640,10 @@ export default () => ({
         this._infiniteObservers.forEach(obs => obs.disconnect());
         this._infiniteObservers = [];
         this.refreshRowIds();
+        if (this.activeRowId && !this.rowIds.includes(this.activeRowId)) {
+            this.activeRowId = '';
+            this.rowKeyboardNavigationActive = false;
+        }
         this.syncSelectAllControl();
 
         if (this.isInfinite) {

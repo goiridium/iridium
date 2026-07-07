@@ -486,8 +486,9 @@ func (c *Table[T]) TopBar() templ.Component {
 				SetPrefixIcon(icons.Search).
 				SetInline(true).
 				SetAttributes(map[string]any{
-					alpineModel: "search",
-					alpineInput: "setSearch($event.target.value)",
+					alpineModel:         "search",
+					alpineInput:         "setSearch($event.target.value)",
+					"data-table-search": true,
 				}).
 				Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -609,7 +610,7 @@ func (c *Table[T]) ActiveFilters() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = blocks.TooltipTarget("Clears all table filters and searches", "ir-active-filters-label-tooltip").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.TooltipTarget("Remove all active filters", "ir-active-filters-label-tooltip").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -161,6 +161,148 @@ test('pagination arrow keys ignore editable controls and disabled boundaries', (
     delete globalThis.document;
 });
 
+test('up and down arrows navigate rendered table rows', () => {
+    const previousDocument = globalThis.document;
+    const table = createTable();
+    const focused = [];
+    const rows = ['1', '2', '3'].map(rowId => ({
+        dataset: { rowId },
+        focus() { focused.push(rowId); },
+        scrollIntoView() {},
+    }));
+    table.tableRoot = {
+        querySelectorAll: selector => selector === 'tbody tr[data-row-id]' ? rows : [],
+    };
+    globalThis.document = { querySelectorAll: () => [table.tableRoot] };
+    const event = key => ({
+        key,
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    });
+
+    try {
+        table.handleRowNavigationKeydown(event('ArrowDown'));
+        assert.equal(table.activeRowId, '1');
+
+        table.handleRowNavigationKeydown(event('ArrowDown'));
+        assert.equal(table.activeRowId, '2');
+
+        table.handleRowNavigationKeydown(event('ArrowUp'));
+        assert.equal(table.activeRowId, '1');
+        assert.deepEqual(focused, ['1', '2', '1']);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('space selects the active row and enter runs its click operation', () => {
+    const previousDocument = globalThis.document;
+    const table = createTable();
+    let clicks = 0;
+    const row = {
+        dataset: { rowId: '42' },
+        hasAttribute: name => name === 'data-row-selectable',
+        getAttribute: name => name === 'hx-trigger' ? 'row-click' : null,
+        click() { clicks++; },
+    };
+    table.tableRoot = {
+        querySelectorAll: selector => selector === 'tbody tr[data-row-id]' ? [row] : [],
+    };
+    table.activeRowId = '42';
+    globalThis.document = { querySelectorAll: () => [table.tableRoot] };
+    const event = key => ({
+        key,
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    });
+
+    try {
+        table.handleRowNavigationKeydown(event(' '));
+        assert.deepEqual(table.selectedRows, ['42']);
+
+        table.handleRowNavigationKeydown(event('Enter'));
+        assert.equal(clicks, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('typing while navigating rows moves input into the table search', () => {
+    const previousDocument = globalThis.document;
+    let focused = false;
+    let inputEvents = 0;
+    const searchInput = {
+        value: '',
+        selectionStart: 0,
+        selectionEnd: 0,
+        focus() { focused = true; },
+        setRangeText(value) {
+            this.value = value;
+            this.selectionStart = value.length;
+            this.selectionEnd = value.length;
+        },
+        dispatchEvent(event) {
+            if (event.type === 'input') inputEvents++;
+        },
+    };
+    const table = createTable();
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = { querySelectorAll: () => [table.tableRoot] };
+    const event = {
+        key: 'e',
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    };
+
+    try {
+        table.handleRowNavigationKeydown(event);
+
+        assert.equal(focused, true);
+        assert.equal(searchInput.value, 'e');
+        assert.equal(inputEvents, 1);
+        assert.equal(event.defaultPrevented, true);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('down from search returns to rows and escape clears keyboard highlighting', () => {
+    const table = createTable();
+    let focused = 0;
+    let blurred = 0;
+    const row = {
+        dataset: { rowId: '42' },
+        focus() { focused++; },
+        blur() { blurred++; },
+        scrollIntoView() {},
+    };
+    const searchInput = {};
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: selector => selector === 'tbody tr[data-row-id]' ? [row] : [],
+    };
+    const event = (key, target = {}) => ({
+        key,
+        target,
+        preventDefault() { this.defaultPrevented = true; },
+    });
+
+    const down = event('ArrowDown', searchInput);
+    table.handleRowNavigationKeydown(down);
+    assert.equal(table.activeRowId, '42');
+    assert.equal(table.rowKeyboardNavigationActive, true);
+    assert.equal(focused, 1);
+    assert.equal(down.defaultPrevented, true);
+
+    table.handleRowNavigationKeydown(event('Escape', row));
+    assert.equal(table.activeRowId, '');
+    assert.equal(table.rowKeyboardNavigationActive, false);
+    assert.equal(blurred, 1);
+});
+
 test('successful bulk actions clear selected rows and reset select all', () => {
     globalThis.window = {
         location: { search: '', pathname: '/records' },

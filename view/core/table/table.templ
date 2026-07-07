@@ -274,8 +274,9 @@ templ (c *Table[T]) TopBar() {
 						SetPrefixIcon(icons.Search).
 						SetInline(true).
 						SetAttributes(map[string]any{
-							alpineModel: "search",
-							alpineInput: "setSearch($event.target.value)",
+							alpineModel:        "search",
+							alpineInput:        "setSearch($event.target.value)",
+							"data-table-search": true,
 						}).
 						Component()
 				}
@@ -312,7 +313,7 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="ir-active-filters-container">
-			@blocks.TooltipTarget("Clears all table filters and searches", "ir-active-filters-label-tooltip") {
+			@blocks.TooltipTarget("Remove all active filters", "ir-active-filters-label-tooltip") {
 				<button
 					type="button"
 					class="ir-badge-destructive ir-active-filters-label"
