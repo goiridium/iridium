@@ -2618,6 +2618,9 @@
     tr {
       @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
     }
+    tbody tr[data-keyboard-active="true"] {
+      @apply bg-accent text-accent-foreground outline-2 -outline-offset-2 outline-ring;
+    }
     th {
       @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-left;
     }
