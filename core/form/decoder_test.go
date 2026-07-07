@@ -100,4 +100,21 @@ func TestParseTypeToValues(t *testing.T) {
 			t.Errorf("Expected age 40, got %s", values.Get("age"))
 		}
 	})
+
+	t.Run("preserves year-zero time-only clock values", func(t *testing.T) {
+		originalLocation := config.Config.TimeZone
+		config.Config.TimeZone, _ = time.LoadLocation("America/Toronto")
+		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+
+		input := &TestStruct{
+			BirthDate: time.Date(0, time.January, 1, 0, 1, 12, 0, time.UTC),
+		}
+		values, err := form.ParseTypeToValues(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := values.Get("BirthDate"); got != "0000-01-01T00:01:12.000" {
+			t.Fatalf("expected the time-only clock to remain unchanged, got %q", got)
+		}
+	})
 }

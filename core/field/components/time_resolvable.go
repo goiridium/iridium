@@ -138,6 +138,7 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 
 func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
+	timeOnly := i.HasTimeBool.Get(ctx) && i.HideCalendarBool.Get(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
@@ -149,6 +150,10 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 		}
 		if err != nil {
 			return nil, err
+		}
+		if timeOnly {
+			result[index] = parsed.Format(globals.DateTimeLocalMilli)
+			continue
 		}
 		result[index] = parsed.In(location).Format(globals.DateTimeLocalMilli)
 	}

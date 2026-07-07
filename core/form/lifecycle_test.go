@@ -474,6 +474,29 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}
 	})
 
+	t.Run("time-only display keeps a year-zero UTC clock", func(t *testing.T) {
+		f := GetNewTestForm(driver).
+			Schema(
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+					HasTime().
+					HasSeconds().
+					HideCalendar().
+					Timezone("America/Toronto"),
+			)
+
+		ctx := basicEmptyCtx()
+		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
+			"StartTime": {"0000-01-01T00:01:12Z"},
+		}, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "0000-01-01T00:01:12.000" {
+			t.Fatalf("expected the time-only clock to remain unchanged, got %q", got)
+		}
+	})
+
 	t.Run("load converts model state for display and action preserves the instant", func(t *testing.T) {
 		originalLocation := config.Config.TimeZone
 		config.Config.TimeZone = time.UTC
