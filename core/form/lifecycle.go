@@ -139,7 +139,10 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 		targetModel := ctx.Model
 		if targetModel == nil {
 			if xs.FillModel == nil {
-				return url.Values{}, errors.New("model is nil")
+				if ctx.TargetId != "" {
+					return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetId)
+				}
+				return url.Values{}, nil
 			}
 			targetModel, err = xs.FillModel(ctx)
 			if err != nil || targetModel == nil {

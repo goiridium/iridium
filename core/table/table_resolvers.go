@@ -305,6 +305,7 @@ func registerTableResolvers[T core.Model]() {
 				TableContentUrl:               panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
 				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
+				Attributes:                    v.TableDefinition.AttributesMap.Get(ctx),
 				Reorderable:                   v.TableDefinition.ReorderableBool.Get(ctx),
 				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
 				TableRequest:                  ctx.TableRequest,

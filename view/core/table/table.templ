@@ -116,6 +116,7 @@ templ (c *Table[T]) Component() {
 		data-table-root
 		data-table-config={ string(config) }
 		data-syncable
+		{ c.Attributes... }
 	>
 		for _, component := range c.ViewHooks[table.HookBeforeTable] {
 			@component

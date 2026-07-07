@@ -63,6 +63,44 @@ func TestRunLoad(t *testing.T) {
 		}
 	})
 
+	t.Run("driverless form fills without a backing model", func(t *testing.T) {
+		ctx := ctxForm.NewFormSubmitContext[TestForm](
+			httptest.NewRequest("GET", "/conversions", nil),
+			httptest.NewRecorder(),
+			nil,
+			enum.FormOperationCreate,
+			nil,
+		)
+		definition := form.NewForm[TestForm](nil).Resolve(ctx)
+
+		data, err := definition.FormHooksArr.Fill(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(data) != 0 {
+			t.Fatalf("expected an empty initial form state, got %v", data)
+		}
+		if ctx.Model != nil {
+			t.Fatalf("expected the backing model to remain nil, got %#v", ctx.Model)
+		}
+	})
+
+	t.Run("record form still requires its backing model", func(t *testing.T) {
+		ctx := ctxForm.NewFormSubmitContextWithTargetId[TestForm](
+			httptest.NewRequest("GET", "/records/42/edit", nil),
+			httptest.NewRecorder(),
+			nil,
+			enum.FormOperationEdit,
+			"42",
+			nil,
+		)
+		definition := form.NewForm[TestForm](nil).Resolve(ctx)
+
+		if _, err := definition.FormHooksArr.Fill(ctx); err == nil {
+			t.Fatal("expected a missing record model to fail")
+		}
+	})
+
 	t.Run("fill values set the backing model", func(t *testing.T) {
 		ctx := basicEmptyCtx()
 		ctx.Model = nil
