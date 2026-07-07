@@ -168,6 +168,21 @@ func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 	}
 }
 
+func TestInfiniteTriggerRowRendersIncludedFormSelector(t *testing.T) {
+	row := &coretable.TableRowInstance[struct{}]{
+		ID:                "event-42",
+		IsInfiniteTrigger: true,
+		InfiniteRowAttributes: templ.Attributes{
+			"hx-include": "#csv-import-form",
+		},
+	}
+	markup := renderTableComponent(t, NewTableRow(row).Component())
+
+	if !strings.Contains(markup, `hx-include="#csv-import-form"`) {
+		t.Fatalf("expected included form selector on infinite trigger row, got %s", markup)
+	}
+}
+
 func TestTableRowContextMenuRefreshesDuringMorph(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{
 		ID:                        "event-42",

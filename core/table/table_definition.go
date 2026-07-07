@@ -71,6 +71,7 @@ type TableDefinition[T core.Model] struct {
 	EmptyMessageStr           tools.Resolvable[*ctxDriver.Column, string]
 	ReorderableBool           tools.Resolvable[*ctxDriver.Column, bool]
 	AttributesMap             tools.Resolvable[*ctxDriver.Column, templ.Attributes]
+	InfiniteRowAttributesMap  tools.Resolvable[*ctxDriver.Column, templ.Attributes]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
 	// per row with the row's model in context. A "class" key fully overrides the
 	// default row class (include "ir-table-row" yourself to keep it); everything
@@ -348,6 +349,18 @@ func (rt *TableDefinition[T]) Attributes(attributes templ.Attributes) *TableDefi
 // AttributesFn resolves custom root attributes for the current table request.
 func (rt *TableDefinition[T]) AttributesFn(fn func(ctx *ctxDriver.Column) templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.AttributesMap, fn)
+	return rt
+}
+
+// InfiniteRowAttributes adds custom attributes to the row that requests the next infinite-scroll page.
+func (rt *TableDefinition[T]) InfiniteRowAttributes(attributes templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteRowAttributesMap, attributes)
+	return rt
+}
+
+// InfiniteRowAttributesFn resolves custom infinite-scroll row attributes for the current table request.
+func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxDriver.Column) templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteRowAttributesMap, fn)
 	return rt
 }
 

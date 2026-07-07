@@ -83,6 +83,60 @@ test('ordinary table updates replace the complete data region', async () => {
     }
 });
 
+test('infinite row requests include sentinel values without changing the HTMX source', async () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    const previousDocument = globalThis.document;
+    let request;
+    let observeCallback;
+    let sentinel;
+    globalThis.htmx = {
+        values(element, method) {
+            assert.equal(element, sentinel);
+            assert.equal(method, 'get');
+            return { csv_file: 'upload-uuid' };
+        },
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return Promise.resolve();
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    globalThis.document = { getElementById: () => null };
+
+    try {
+        sentinel = {
+            dataset: {},
+            setAttribute(name, value) { this.dataset[name] = value; },
+        };
+        const table = createTable();
+        table._infiniteObservers = [];
+        table.$refs = {};
+        table.getServerParams = () => ({ per_page: 25 });
+        table.$nextTick = callback => callback();
+        table.syncRows = () => {};
+        table.applyColumnWidths = () => {};
+        table.updateInfiniteTableHeight = () => {};
+
+        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        await Promise.resolve();
+
+        assert.equal(request.options.source, undefined);
+        assert.equal(request.options.target, sentinel);
+        assert.equal(request.options.swap, 'afterend');
+        assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+        globalThis.document = previousDocument;
+    }
+});
+
 test('switching from infinite to paginated clears stale runtime state', () => {
     const table = createTable();
     table.isInfinite = true;

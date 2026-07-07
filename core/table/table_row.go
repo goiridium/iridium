@@ -37,6 +37,7 @@ type TableRowInstance[T core.Model] struct {
 	IsInfiniteTrigger       bool
 	InfiniteTriggerUrl      string
 	InfiniteTriggerNextPage int
+	InfiniteRowAttributes   templ.Attributes
 }
 
 func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {

@@ -50,6 +50,7 @@ templ (row *TableRow[T]) Component() {
            data-infinite-trigger
            data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
            data-infinite-url={ infiniteUrl }
+		   { row.InfiniteRowAttributes... }
            if row.IsSelectable {
                @mousedown="handleSelectableRowMouseDown"
                @mouseenter="handleDragEnterEvent"
