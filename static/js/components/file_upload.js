@@ -305,6 +305,13 @@ export default () => ({
 
         options.credits = [];
 
+        // FilePond owns the input value, so notify HTMX only after the server ID
+        // has been accepted and written back to the field.
+        options.onprocessfiles = () => this.notifyLiveChangeAfterPaint();
+        options.onremovefile = (error) => {
+            if (!error) this.notifyLiveChangeAfterPaint();
+        };
+
         if (config.maxFileSize) {
             options.labelMaxFileSizeExceeded = 'File is too large';
             options.labelMaxFileSize = 'Maximum file size is ' + config.maxFileSize;
@@ -318,6 +325,26 @@ export default () => ({
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
         this.pond = FilePond.create(input, options);
+    },
+
+    notifyLiveChangeAfterPaint() {
+        const notifyWhenReady = () => {
+            if (!this.pond) return;
+            if (this.pond.status === FilePond.Status.BUSY) {
+                window.requestAnimationFrame(notifyWhenReady);
+                return;
+            }
+
+            // Give FilePond one complete paint after leaving its processing state.
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    this.$root.dispatchEvent(new CustomEvent('iridium:file-upload-complete', {
+                        bubbles: true,
+                    }));
+                });
+            });
+        };
+        notifyWhenReady();
     },
 
     parseJSON(str, fallback) {
