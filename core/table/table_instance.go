@@ -49,6 +49,7 @@ type TableInstance[T core.Model] struct {
 	PollMs          int
 	TableContentUrl string
 	EmptyMessage    string
+	Attributes      templ.Attributes
 	// Reorderable enables drag-to-reorder on the column headers.
 	Reorderable bool
 	// HiddenColumnKeys are the column keys resolved as hidden for this request

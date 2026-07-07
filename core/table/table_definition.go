@@ -70,6 +70,7 @@ type TableDefinition[T core.Model] struct {
 	DragSelectRowsBool        tools.Resolvable[*ctxDriver.Column, bool]
 	EmptyMessageStr           tools.Resolvable[*ctxDriver.Column, string]
 	ReorderableBool           tools.Resolvable[*ctxDriver.Column, bool]
+	AttributesMap             tools.Resolvable[*ctxDriver.Column, templ.Attributes]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
 	// per row with the row's model in context. A "class" key fully overrides the
 	// default row class (include "ir-table-row" yourself to keep it); everything
@@ -335,6 +336,18 @@ func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
 func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *TableDefinition[T] {
 	dFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
 	rt.ModelDriver = dFn
+	return rt
+}
+
+// Attributes adds custom attributes to the table's root element.
+func (rt *TableDefinition[T]) Attributes(attributes templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.AttributesMap, attributes)
+	return rt
+}
+
+// AttributesFn resolves custom root attributes for the current table request.
+func (rt *TableDefinition[T]) AttributesFn(fn func(ctx *ctxDriver.Column) templ.Attributes) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.AttributesMap, fn)
 	return rt
 }
 

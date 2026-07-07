@@ -73,6 +73,24 @@ func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
 	}
 }
 
+func TestTableRootRendersCustomAttributes(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{
+		FEIdable: id.StaticFEIdable("csv-preview"),
+		Attributes: templ.Attributes{
+			"hx-include":   "#csv-import-form",
+			"data-preview": "true",
+		},
+	}
+	markup := renderTableComponent(t, NewTable(instance).Component())
+
+	if !strings.Contains(markup, `hx-include="#csv-import-form"`) {
+		t.Fatalf("expected hx-include on the table root, got %s", markup)
+	}
+	if !strings.Contains(markup, `data-preview="true"`) {
+		t.Fatalf("expected custom data attribute on the table root, got %s", markup)
+	}
+}
+
 func TestTableViewHooksRenderAroundHeaderActions(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
 		FEIdable: id.StaticFEIdable("events"),
