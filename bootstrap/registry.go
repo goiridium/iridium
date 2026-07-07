@@ -379,6 +379,9 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 
 func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error) {
 	ensureInitialized()
+	if safeIsNil(payload) {
+		return nil, errors.New("can not resolve a typed view with a nil payload")
+	}
 
 	mType := reflect.TypeFor[M]()
 
