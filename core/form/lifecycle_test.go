@@ -45,6 +45,41 @@ func withoutInternalAsserts(t *testing.T) {
 func TestRunLoad(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
+	t.Run("fill model sets the backing model", func(t *testing.T) {
+		expected := &TestForm{Name: "Joe", Age: 22}
+		ctx := basicEmptyCtx()
+		ctx.Model = nil
+		definition := GetNewTestForm(driver).
+			FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+				return expected, nil
+			}).
+			Resolve(ctx)
+
+		if _, err := definition.FormHooksArr.Fill(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if ctx.Model != expected {
+			t.Fatalf("expected FillModel to set the backing model")
+		}
+	})
+
+	t.Run("fill values set the backing model", func(t *testing.T) {
+		ctx := basicEmptyCtx()
+		ctx.Model = nil
+		definition := GetNewTestForm(driver).
+			Fill(func(ctx *ctxForm.FormSubmit[TestForm]) (url.Values, error) {
+				return url.Values{"Name": {"Joe"}, "Age": {"22"}}, nil
+			}).
+			Resolve(ctx)
+
+		if _, err := definition.FormHooksArr.Fill(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if ctx.Model == nil || ctx.Model.Name != "Joe" || ctx.Model.Age != 22 {
+			t.Fatalf("expected Fill values to set the backing model, got %#v", ctx.Model)
+		}
+	})
+
 	t.Run("test happy path fill cycle", func(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(

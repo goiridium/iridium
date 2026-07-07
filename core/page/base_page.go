@@ -60,12 +60,14 @@ func (p *BasePage) RegisterRoutes(
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
 		if err != nil {
+			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		err = comp.Render(r.Context(), w)
 		if err != nil {
+			logger.Error("page %q component render failed: %v", p.SlugStr, err)
 			http.Error(w, "Could not view page", http.StatusInternalServerError)
 			return
 		}

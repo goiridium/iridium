@@ -146,6 +146,7 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 				return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
 			}
 		}
+		ctx.Model = targetModel
 		data, err := ParseTypeToValues[T](targetModel)
 		if err != nil {
 			return url.Values{}, err
