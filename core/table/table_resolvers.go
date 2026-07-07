@@ -172,6 +172,13 @@ func registerTableResolvers[T core.Model]() {
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
+			if duplicateIDs := duplicateTableRowIDs(data.Rows); len(duplicateIDs) > 0 {
+				logger.Warn(
+					"table %q rendered rows with duplicate IDs %q; row IDs must be unique for selection, actions, and DOM updates to behave correctly",
+					feId,
+					duplicateIDs,
+				)
+			}
 			if loadedThroughPage > 1 {
 				// The larger query still represents the original sequence of pages.
 				// Keep that page depth so the next infinite request starts after it.
@@ -314,6 +321,24 @@ func registerTableResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+}
+
+func duplicateTableRowIDs[T core.Model](rows []driver.ListQueryResultRow[T]) []string {
+	seen := make(map[string]struct{}, len(rows))
+	duplicates := make(map[string]struct{})
+	result := make([]string, 0)
+	for _, row := range rows {
+		if _, exists := seen[row.ID]; !exists {
+			seen[row.ID] = struct{}{}
+			continue
+		}
+		if _, alreadyReported := duplicates[row.ID]; alreadyReported {
+			continue
+		}
+		duplicates[row.ID] = struct{}{}
+		result = append(result, row.ID)
+	}
+	return result
 }
 
 // infiniteRefreshThroughPage returns the bounded page depth requested by a
