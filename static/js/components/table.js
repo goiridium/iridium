@@ -1531,6 +1531,7 @@ export default () => ({
                     const url = infiniteUrl + this.getInfiniteScrollParams(nextPage);
                     htmx.ajax('GET', url, {
                         target: el,
+                        values: htmx.values(el, 'get'),
                         swap: 'afterend'
                     })
                         .then(() => {

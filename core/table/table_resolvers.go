@@ -185,6 +185,8 @@ func registerTableResolvers[T core.Model]() {
 				data.Page = int64(loadedThroughPage)
 				data.Limit = ctx.TableRequest.PerPage
 			}
+			tableAttributes := v.TableDefinition.AttributesMap.Get(ctx)
+			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(ctx)
 
 			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
 
@@ -270,6 +272,7 @@ func registerTableResolvers[T core.Model]() {
 					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerUrl:        panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
+					InfiniteRowAttributes:     infiniteRowAttributes,
 				}
 				rowInstances = append(rowInstances, tr)
 			}
@@ -312,7 +315,7 @@ func registerTableResolvers[T core.Model]() {
 				TableContentUrl:               panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
 				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
-				Attributes:                    v.TableDefinition.AttributesMap.Get(ctx),
+				Attributes:                    tableAttributes,
 				Reorderable:                   v.TableDefinition.ReorderableBool.Get(ctx),
 				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
 				TableRequest:                  ctx.TableRequest,
