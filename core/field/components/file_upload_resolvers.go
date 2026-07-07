@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
@@ -35,6 +36,16 @@ func registerFileUploadResolver[T core.Model]() {
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
 				Driver:                   v.GetFilePondDriver(),
+			}
+			if !fup.DisabledBool && !fup.ReadOnlyBool {
+				var err error
+				fup.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(fup.BaseFormFieldConcrete, ctx)
+				if err != nil {
+					return nil, err
+				}
+				if fup.LiveBool {
+					fup.AttributesMap["hx-trigger"] = "iridium:file-upload-complete"
+				}
 			}
 
 			// get inital files data

@@ -60,6 +60,7 @@ templ fileUploadInner(fp *FileUpload) {
 }}
     <div
         id={ util.HashString( fp.DataPathStr + "-upload-container") }
+		name={ name }
         x-data="global_file_upload"
         data-name={ fp.DataPathStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
@@ -78,6 +79,7 @@ templ fileUploadInner(fp *FileUpload) {
         data-endpoint={fp.UploadEndpointStr}
         hx-preserve="true"
         data-no-morph
+		{ fp.AttributesMap... }
     >
         <input
             type="file"
