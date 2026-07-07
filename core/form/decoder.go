@@ -79,6 +79,12 @@ func init() {
 		if t.IsZero() {
 			return ""
 		}
+		// Database time-only values commonly use year zero as a placeholder.
+		// Preserve their clock components rather than shifting them across a
+		// calendar boundary with a historical timezone offset.
+		if t.Year() <= 0 {
+			return t.Format(globals.DateTimeLocalMilli)
+		}
 		// Use the server's location to get the wall clock numbers
 		return t.In(config.Config.GetLocation()).Format(globals.DateTimeLocalMilli)
 	}
