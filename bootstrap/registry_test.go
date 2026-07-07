@@ -264,12 +264,17 @@ func TestTypedViews(t *testing.T) {
 		}
 	})
 	t.Run("Error when view is provided a nil concrete type", func(t *testing.T) {
+		called := false
 		RegisterNamedView[*ConcreteType](cardView, func(u *ConcreteType) (templ.Component, error) {
-			return nil, errors.New("test error")
+			called = true
+			return MockTemplComponent{Text: u.Name}, nil
 		})
 		_, err := ResolveTypedView[*ConcreteType](cardView, nil)
 		if err == nil {
 			t.Error("expected error, got none. you can not provide a nil concrete to a view resolver")
+		}
+		if called {
+			t.Error("expected nil concrete to be rejected before calling the view")
 		}
 	})
 
