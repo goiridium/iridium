@@ -99,7 +99,10 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, _ := v.FormDefinition.FormHooksArr.Fill(ctx)
+			data, err := v.FormDefinition.FormHooksArr.Fill(ctx)
+			if err != nil {
+				return nil, err
+			}
 			if data == nil {
 				data = url.Values{}
 			}

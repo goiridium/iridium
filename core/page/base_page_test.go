@@ -1,12 +1,16 @@
 package page_test
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -94,6 +98,17 @@ func nopGetComponent(_ http.ResponseWriter, _ *http.Request) (templ.Component, e
 	return templ.NopComponent, nil
 }
 
+type recordingLogger struct {
+	errors []string
+}
+
+func (l *recordingLogger) Debug(string, ...any) {}
+func (l *recordingLogger) Info(string, ...any)  {}
+func (l *recordingLogger) Warn(string, ...any)  {}
+func (l *recordingLogger) Error(msg string, args ...any) {
+	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
+}
+
 // --- tests ---
 
 func TestRegisterRoutes_BasePathRegistered(t *testing.T) {
@@ -103,6 +118,29 @@ func TestRegisterRoutes_BasePathRegistered(t *testing.T) {
 
 	if findRoute(mux.routes, "/home") == nil {
 		t.Fatalf("expected route /home to be registered, got: %v", mux.routes)
+	}
+}
+
+func TestRegisterRoutes_LogsComponentResolutionErrors(t *testing.T) {
+	originalLogger := logger.Log
+	recorded := &recordingLogger{}
+	logger.SetLogger(recorded)
+	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+
+	bp := page.NewBasePage("Schedule", "schedule")
+	mux := newMux()
+	bp.RegisterRoutes(mux, func(http.ResponseWriter, *http.Request) (templ.Component, error) {
+		return nil, errors.New("parse start time: invalid time format")
+	})
+
+	route := findRoute(mux.routes, "/schedule")
+	if route == nil {
+		t.Fatal("expected /schedule route")
+	}
+	route.handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/schedule", nil))
+
+	if len(recorded.errors) != 1 || !strings.Contains(recorded.errors[0], "parse start time: invalid time format") {
+		t.Fatalf("expected the resolution error to be logged, got %v", recorded.errors)
 	}
 }
 

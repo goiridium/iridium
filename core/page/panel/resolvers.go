@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -49,7 +50,10 @@ func registerPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*PanelFormRecordPage[T], *PanelPageInstance, *ctxPanel.PanelPageRecord[T]](
 			resolvers.RecordFormPanelPageResolver, func(ctx *ctxPanel.PanelPageRecord[T], v *PanelFormRecordPage[T]) (*PanelPageInstance, error) {
-				formPageContent, _ := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
+				formPageContent, err := v.FormPage.Form.ResolveComponentRaw(ctx.GetWriter(), ctx.GetRequest())
+				if err != nil {
+					return nil, fmt.Errorf("resolve record panel form component: %w", err)
+				}
 
 				panelPageConcrete := v.PanelPageResolvable.Resolve(ctx)
 				return &PanelPageInstance{
@@ -76,10 +80,12 @@ func registerPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*PanelFormPage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 			resolvers.FormPanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelFormPage[T]) (*PanelPageInstance, error) {
-				formConcrete, _ := v.FormPage.Form.ResolveConcreteRaw(ctx.GetWriter(), ctx.GetRequest())
+				formConcrete, err := v.FormPage.Form.ResolveConcreteRaw(ctx.GetWriter(), ctx.GetRequest())
+				if err != nil {
+					return nil, fmt.Errorf("resolve panel form concrete: %w", err)
+				}
 
 				var comp templ.Component
-				var err error
 				if v.viewResolverFn != nil {
 					comp, err = v.viewResolverFn(ctx.Writer, ctx.Request, formConcrete)
 					if err != nil {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"runtime/debug"
 	"sync"
 
 	"github.com/a-h/templ"
@@ -379,11 +380,10 @@ func ResolveConcreteWithRequest[T any, M any, C context.CustomContext](w http.Re
 
 func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error) {
 	ensureInitialized()
-	if safeIsNil(payload) {
-		return nil, errors.New("can not resolve a typed view with a nil payload")
-	}
-
 	mType := reflect.TypeFor[M]()
+	if safeIsNil(payload) {
+		return nil, fmt.Errorf("can not resolve named view %q for type %s with a nil payload", viewName, mType)
+	}
 
 	views := namedReg.views.Load()
 	viewAny, ok := views[viewKey{typ: mType, name: viewName}]
@@ -474,7 +474,7 @@ func MustResolveViewFromConcrete[M any](viewName string, payload M) templ.Compon
 func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
 	comp, err := ResolveTypedView(viewName, payload)
 	if err != nil {
-		logger.Error("MustResolveTypedView failed: %v", err)
+		logger.Error("MustResolveTypedView failed: %v\nStack trace:\n%s", err, debug.Stack())
 		return utils.RenderingError()
 	}
 	return comp

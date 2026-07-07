@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -272,6 +273,9 @@ func TestTypedViews(t *testing.T) {
 		_, err := ResolveTypedView[*ConcreteType](cardView, nil)
 		if err == nil {
 			t.Error("expected error, got none. you can not provide a nil concrete to a view resolver")
+		}
+		if !strings.Contains(err.Error(), cardView) || !strings.Contains(err.Error(), "*bootstrap.ConcreteType") {
+			t.Errorf("expected error to identify the view and concrete type, got %q", err)
 		}
 		if called {
 			t.Error("expected nil concrete to be rejected before calling the view")

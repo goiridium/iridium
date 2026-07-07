@@ -222,7 +222,20 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(model *T, ctx *ctxForm.For
 // and how it's converted.
 // Consider passing your default Model via FillModel instead of Fill to let Iridium handle the model -> url.Values conversion.
 func (fd *FormDefinitionResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.Fill = fn
+	fd.FormHooksArr.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
+		data, err := fn(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		model, err := FormValuesToType[T](data)
+		if err != nil {
+			return nil, err
+		}
+		ctx.Model = model
+
+		return data, nil
+	}
 	return fd
 }
 
