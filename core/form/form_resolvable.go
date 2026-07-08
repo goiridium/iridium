@@ -31,10 +31,8 @@ type FormResolvable[T core.Model] struct {
 	ActionSlugResolverFn   routes.SlugResolver
 	LiveSlugResolverFn     routes.SlugResolver
 	FormDataSlugResolverFn routes.SlugResolver
-	// SubmitLabelStr is forwarded onto the resolved FormConcrete so the
-	// rendered submit button can show a non-default label. Generic -
-	// any form may set this, modal or not.
-	SubmitLabelStr string
+	SubmitLabelStr         string
+	SubmitTooltipStr       string
 	// ModalHeaderObj is set by the action-modal flow (see ActionResolvable
 	// .ModalForm) and read by the modal-form WRAPPER view rather than the
 	// form's own templ. Nil for ordinary forms.
@@ -160,6 +158,12 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 // action-modal flow piggy-backs on this for ModalSubmitLabel.
 func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
 	cf.SubmitLabelStr = label
+	return cf
+}
+
+// WithSubmitTooltip adds supporting text to the submit button on hover or focus.
+func (cf *FormResolvable[T]) WithSubmitTooltip(tooltip string) *FormResolvable[T] {
+	cf.SubmitTooltipStr = tooltip
 	return cf
 }
 

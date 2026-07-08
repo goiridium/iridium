@@ -23,6 +23,7 @@ type FormConcrete struct {
 	TouchedFields            []string
 	HideFooterBool           bool
 	SubmitLabelStr           string
+	SubmitTooltipStr         string
 	RequiresConfirmationBool bool
 	ConfirmationTitleStr     string
 	ConfirmationMessageStr   string
