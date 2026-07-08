@@ -22,6 +22,7 @@ type BaseFieldConcrete struct {
 	TreePathStr          string
 	InlineBool           bool
 	RequiredBool         bool
+	HideRequiredBool     bool
 	HiddenBool           bool
 	ValueArr             []string
 	LabelStr             string
@@ -177,6 +178,10 @@ func (bf *BaseFieldConcrete) HasFailedValidation() bool {
 
 func (bf *BaseFieldConcrete) GetValidationMessages() []string {
 	return bf.ValidationMessageArr
+}
+
+func (bf *BaseFieldConcrete) ShouldHideRequired() bool {
+	return bf.HideRequiredBool
 }
 
 func (bf *BaseFieldConcrete) GetSingleValue() string {

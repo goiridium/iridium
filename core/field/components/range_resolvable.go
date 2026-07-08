@@ -159,6 +159,18 @@ func (r *RangeResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) s
 	return r
 }
 
+// HideRequired hides the required indicator without changing validation.
+func (r *RangeResolvable[T, Val]) HideRequired() *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, true)
+	return r
+}
+
+// HideRequiredFn is a callback wrapper for HideRequired.
+func (r *RangeResolvable[T, Val]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *RangeResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *RangeResolvable[T, Val]) DefaultValue(value Val) *RangeResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))

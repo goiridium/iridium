@@ -17,6 +17,7 @@ import (
 
 type ElementCheck struct {
 	Selector          string
+	Missing           bool
 	Attributes        map[string]string // Exact match for attributes (e.g., hx-post)
 	MissingAttributes collections.Set[string]
 	Classes           []string // specific Tailwind classes that must exist (order agnostic)
@@ -69,6 +70,12 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 		selection := doc.Find(check.Selector)
 
 		// 1. Check Existence
+		if check.Missing {
+			if selection.Length() > 0 {
+				t.Errorf("FAIL: Selector %q should not exist in HTML", check.Selector)
+			}
+			continue
+		}
 		if selection.Length() == 0 {
 			t.Errorf("FAIL: Selector %q not found in HTML", check.Selector)
 			continue

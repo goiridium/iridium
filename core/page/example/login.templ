@@ -1,9 +1,11 @@
 package example
 
+import "encoding/json"
 import "github.com/iridiumgo/iridium/view/root"
 import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/network/routes"
 
 
 type Login struct {
@@ -18,7 +20,14 @@ func NewLogin(page *form.FormConcrete) *Login {
 
 templ (cf *Login) Component() {
     @root.Root() {
-        <div data-login-container hx-history="false">
+        {{
+            var panelPath string
+            if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
+                panelPath = v
+            }
+            sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
+        }}
+        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) } hx-history="false">
             <div data-login-brand>
                 @config.Config.AppIcon.Component()
                 <span>{config.Config.AppName}</span>

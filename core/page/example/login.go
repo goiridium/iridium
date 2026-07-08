@@ -37,9 +37,11 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
 			FormInput("Email").
+				HideRequired().
 				Live().
 				Email(),
 			FormInput("Password").
+				HideRequired().
 				Password(),
 		).
 		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {

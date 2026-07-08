@@ -30,7 +30,7 @@ templ (r *Radio) Component() {
 			name={ r.GetName() }
 			{ r.GetAttributes()... }
 		>
-			if r.IsRequired() {
+			if r.IsRequired() && !r.ShouldHideRequired() {
 				<span class="inline-flex items-center gap-1">
 					<legend class="radio-field-label">{ r.GetLabel() }</legend>
 					@RequiredIcon()

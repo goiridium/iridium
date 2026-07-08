@@ -179,6 +179,18 @@ func (r *RadioResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) s
 	return r
 }
 
+// HideRequired hides the required indicator without changing validation.
+func (r *RadioResolvable[T, Val]) HideRequired() *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, true)
+	return r
+}
+
+// HideRequiredFn is a callback wrapper for HideRequired.
+func (r *RadioResolvable[T, Val]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *RadioResolvable[T, Val]) DefaultValue(value Val) *RadioResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
