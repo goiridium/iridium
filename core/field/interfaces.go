@@ -102,6 +102,7 @@ type IField interface {
 	SetValue(value []string)
 	HasFailedValidation() bool
 	GetValidationMessages() []string
+	ShouldHideRequired() bool
 	GetAttributes() templ.Attributes
 	GenerateImplicitRules() []rules.IRule
 	IsHidden() bool

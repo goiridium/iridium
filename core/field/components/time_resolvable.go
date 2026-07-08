@@ -480,6 +480,18 @@ func (r *TimeResolvable[T, Val]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) st
 	return r
 }
 
+// HideRequired hides the required indicator without changing validation.
+func (r *TimeResolvable[T, Val]) HideRequired() *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, true)
+	return r
+}
+
+// HideRequiredFn is a callback wrapper for HideRequired.
+func (r *TimeResolvable[T, Val]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&r.HideRequiredBool, fn)
+	return r
+}
+
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))

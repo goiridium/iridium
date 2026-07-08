@@ -30,6 +30,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	TreePathStr                 string
 	HiddenBool                  tools.Resolvable[*ctxForm.Field[T], bool]
 	RequiredBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	HideRequiredBool            tools.Resolvable[*ctxForm.Field[T], bool]
 	LabelStr                    tools.Resolvable[*ctxForm.Field[T], string]
 	TooltipStr                  tools.Resolvable[*ctxForm.Field[T], string]
 	DescriptionStr              tools.Resolvable[*ctxForm.Field[T], string]
@@ -55,6 +56,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		Name:                        name,
 		DataSegmentStr:              name,
 		HiddenBool:                  tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		HideRequiredBool:            tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		LabelStr:                    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: nil, IsStatic: true},
 		DefaultValueArr:             tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
@@ -99,6 +101,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		DataSegmentStr:              bf.DataSegmentStr,
 		HiddenBool:                  bf.HiddenBool,
 		RequiredBool:                bf.RequiredBool,
+		HideRequiredBool:            bf.HideRequiredBool,
 		LabelStr:                    bf.LabelStr,
 		ColumnSpanMap:               bf.ColumnSpanMap,
 		DefaultValueArr:             bf.DefaultValueArr,

@@ -60,6 +60,7 @@ func registerBaseFieldResolver[T core.Model]() {
 				ImplicitRulesBool:    bf.ImplicitRulesBool,
 				HiddenBool:           bf.HiddenBool.Get(ctx),
 				RequiredBool:         bf.RequiredBool.Get(ctx),
+				HideRequiredBool:     bf.HideRequiredBool.Get(ctx),
 				ValidationMessageArr: []string{},
 				FailedValidationBool: false,
 				ValueArr:             currentValue,

@@ -12,6 +12,7 @@ type IFieldBlock interface {
 	GetLabel() string
 	GetValidationMessages() []string
 	IsRequired() bool
+	ShouldHideRequired() bool
 	IsReadOnly() bool
 	IsDisabled() bool
 	IsInline() bool

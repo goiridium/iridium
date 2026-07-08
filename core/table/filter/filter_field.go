@@ -65,6 +65,10 @@ func (ff *FilterField) IsRequired() bool {
 	return ff.RequiredBool
 }
 
+func (ff *FilterField) ShouldHideRequired() bool {
+	return false
+}
+
 func (ff *FilterField) GetSingleValue() string {
 	if len(ff.ValueArr) == 0 {
 		return ""

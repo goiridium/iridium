@@ -203,6 +203,25 @@ func TestRenderTextInput(t *testing.T) {
 				},
 			},
 		},
+		{
+			Name: "HideRequired keeps validation and hides indicator",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Required().HideRequired(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"id":       "Name",
+						"required": "",
+					},
+				},
+				{
+					Selector: ".ir-required-icon",
+					Missing:  true,
+				},
+			},
+		},
 
 		// Label
 		{
