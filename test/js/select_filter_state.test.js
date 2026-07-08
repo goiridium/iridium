@@ -38,6 +38,58 @@ test('table select filter hydrates its displayed value from restored state', () 
     assert.deepEqual(component.values, ['Published']);
 });
 
+test('table select filter follows filter state changed by a broadcast', () => {
+    const component = select();
+    let filterWatcher;
+    component.tableFilter = true;
+    component.name = 'Status';
+    component.optionKeys = ['draft', 'published'];
+    component.optionValues = ['Draft', 'Published'];
+    component.$watch = (property, callback) => {
+        if (property === 'filters') filterWatcher = callback;
+    };
+
+    component.watchTableFilterSelection();
+    filterWatcher({ Status: 'published' });
+
+    assert.deepEqual(component.keys, ['published']);
+    assert.deepEqual(component.values, ['Published']);
+});
+
+test('clearing a table filter does not clear a form select with the same name', () => {
+    const previousWindow = globalThis.window;
+    const clearHandlers = [];
+    globalThis.window = {
+        addEventListener(name, handler) {
+            if (name === 'table-filter:clear') clearHandlers.push(handler);
+        },
+    };
+
+    try {
+        const formSelect = select();
+        formSelect.name = 'Status';
+        formSelect.keys = ['published'];
+        formSelect.values = ['Published'];
+        formSelect.listenForExternalClear();
+
+        const tableSelect = select();
+        tableSelect.tableFilter = true;
+        tableSelect.name = 'Status';
+        tableSelect.keys = ['published'];
+        tableSelect.values = ['Published'];
+        tableSelect.listenForExternalClear();
+
+        clearHandlers.forEach(handler => handler({ detail: { name: 'Status' } }));
+
+        assert.deepEqual(formSelect.keys, ['published']);
+        assert.deepEqual(formSelect.values, ['Published']);
+        assert.deepEqual(tableSelect.keys, []);
+        assert.deepEqual(tableSelect.values, []);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
 test('select removes its external clear listener when destroyed', () => {
     const previousWindow = globalThis.window;
     let clearHandler;
@@ -56,6 +108,7 @@ test('select removes its external clear listener when destroyed', () => {
 
     try {
         const component = select();
+        component.tableFilter = true;
         component.name = 'status';
         component.keys = ['active'];
         component.values = ['Active'];
