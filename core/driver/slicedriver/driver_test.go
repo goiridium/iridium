@@ -325,7 +325,7 @@ func TestArrayDriver_DefaultFilter_CaseInsensitiveContains(t *testing.T) {
 			Page:    1,
 			PerPage: 10,
 			Filters: []request.TableFilter{
-				{Name: "Status", Value: "active"},
+				{Name: "Status", Values: []string{"active"}},
 			},
 		}),
 	)
@@ -358,7 +358,7 @@ func TestArrayDriver_DefaultFilter_NoMatchReturnsZero(t *testing.T) {
 			Page:    1,
 			PerPage: 10,
 			Filters: []request.TableFilter{
-				{Name: "Status", Value: "ZZZNOMATCH"},
+				{Name: "Status", Values: []string{"ZZZNOMATCH"}},
 			},
 		}),
 	)
@@ -394,7 +394,7 @@ func TestArrayDriver_DefaultFilter_EmptyValueSkipped(t *testing.T) {
 			Page:    1,
 			PerPage: 10,
 			Filters: []request.TableFilter{
-				{Name: "Status", Value: ""},
+				{Name: "Status"},
 			},
 		}),
 	)
@@ -444,7 +444,7 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Filters: []request.TableFilter{{Name: "ScoreAbove", Value: "yes"}},
+			Filters: []request.TableFilter{{Name: "ScoreAbove", Values: []string{"yes"}}},
 		}),
 	)
 	if err != nil {

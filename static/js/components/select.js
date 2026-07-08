@@ -1,4 +1,5 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { deserializeFieldValue, fieldValuesEqual } from '../utils/field_values.js';
 
 export const select = () => ({
     id: '',
@@ -64,14 +65,16 @@ export const select = () => ({
         this.listenForExternalClear()
     },
     hydrateTableFilterSelection(value) {
+        value = deserializeFieldValue(value, this.multiple);
         const keys = Array.isArray(value)
             ? value.map(String).filter(Boolean)
             : value === null || value === undefined || value === ''
                 ? []
-                : this.multiple
-                    ? String(value).split(',').filter(Boolean)
-                    : [String(value)];
-        this.keys = [...new Set(keys)];
+                : [String(value)];
+        const nextKeys = [...new Set(keys)];
+        if (fieldValuesEqual(this.keys, nextKeys)) return;
+
+        this.keys = nextKeys;
         this.values = this.keys.map(key => {
             const index = this.optionKeys.indexOf(key);
             return index === -1 ? key : this.optionValues[index];

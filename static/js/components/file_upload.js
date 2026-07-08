@@ -1,6 +1,7 @@
 import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
-FilePond.registerPlugin(FilePondPluginGetFile);
+import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
+FilePond.registerPlugin(FilePondPluginGetFile, FilePondPluginFileValidateType);
 
 // Helper: read the current CSRF token from the Alpine security store,
 // falling back to the <meta> tag if the store isn't available yet.

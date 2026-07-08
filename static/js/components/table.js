@@ -1,4 +1,4 @@
-import { readFieldValuePayload } from '../utils/field_values.js';
+import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -520,7 +520,7 @@ export default () => ({
         if (this.page > 1) urlParams.set(this.paramKey('page'), this.page);
         if (this.perPage !== 10) urlParams.set(this.paramKey('per_page'), this.perPage);
 
-        Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, v));
+        Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, serializeFieldValue(v)));
         Object.entries(this.sorts).forEach(([k, v]) => v && urlParams.set(`${prefix}sort[${k}]`, v));
 
         // Persist column visibility so a reload / shared link keeps the user's
@@ -558,7 +558,7 @@ export default () => ({
         if (this.page > 1) p.page = this.page;
         if (this.perPage !== 10) p.per_page = this.perPage;
 
-        Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = v));
+        Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = serializeFieldValue(v)));
         Object.entries(this.sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
         // Always send hidden_cols (even empty) so the server treats the client's
         // column-visibility selection as authoritative rather than re-applying
@@ -929,10 +929,11 @@ export default () => ({
     },
 
     setFilter(col, value) {
+        value = Array.isArray(value) ? [...value] : value;
         const current = this.filters[col] ?? '';
         const hasValue = Array.isArray(value) ? value.length > 0 : !!value;
         const next = hasValue ? value : '';
-        if (current === next && this.page === 1) return;
+        if (fieldValuesEqual(current, next) && this.page === 1) return;
 
         this.mutateAndRefresh(() => {
             if (!hasValue) {
@@ -1201,6 +1202,9 @@ export default () => ({
     // Maps a stored filter value to its display label (falls back to the raw
     // value when the filter has no registered labels).
     filterDisplayValue(key, value) {
+        if (typeof value === 'string' && value.startsWith('[')) {
+            value = deserializeFieldValue(value, true);
+        }
         const labels = this.filterLabels[key];
         if (Array.isArray(value)) {
             return value.map(item => labels?.[item] ?? item).join(', ');

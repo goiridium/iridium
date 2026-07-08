@@ -546,7 +546,7 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				if !fn(item, &ctxTable.FilterQuery{
 					Context: ctx.Context,
 					Name:    req.Name,
-					Value:   req.Value,
+					Values:  req.GetAll(),
 				}) {
 					matchesAll = false
 					break
@@ -554,7 +554,7 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				continue
 			}
 
-			if req.Value == "" {
+			if len(req.Values) == 0 {
 				continue
 			}
 
@@ -566,7 +566,7 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 			if info, ok := fieldMap[req.Name]; ok && info.valid {
 				field := itemValue.FieldByIndex(info.index)
 				valStr := tools.FastToString(field)
-				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Value)) {
+				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Get())) {
 					matchesAll = false
 					break
 				}

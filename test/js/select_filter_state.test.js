@@ -50,6 +50,18 @@ test('multiple table select filter hydrates every selected value', () => {
     assert.deepEqual(component.values, ['Draft', 'Published']);
 });
 
+test('table select hydration ignores an identical value update', () => {
+    const component = select();
+    component.multiple = true;
+    component.keys = ['draft', 'published'];
+    component.values = ['Draft', 'Published'];
+    const originalKeys = component.keys;
+
+    component.hydrateTableFilterSelection(['draft', 'published']);
+
+    assert.equal(component.keys, originalKeys);
+});
+
 test('table select filter follows filter state changed by a broadcast', () => {
     const component = select();
     let filterWatcher;

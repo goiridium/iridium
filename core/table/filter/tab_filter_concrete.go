@@ -248,7 +248,7 @@ func (swc *TabFilterConcrete[T, Query]) DefaultArrValue(value []string) *TabFilt
 // filter's selected tab key into rows. E.g. for the array driver:
 //
 //	Query(func(item *T, ctx *ctxTable.FilterQuery) bool {
-//	    return item.Status == ctx.Value
+//	    return item.Status == ctx.Get()
 //	})
 func (swc *TabFilterConcrete[T, Query]) Query(fn Query) *TabFilterConcrete[T, Query] {
 	swc.QueryCallback = fn

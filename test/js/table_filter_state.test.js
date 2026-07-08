@@ -9,15 +9,26 @@ test('table filters retain and clear multiple selected values', () => {
     table.$nextTick = callback => callback();
     table.updateAndRefresh = () => { refreshes++; };
 
-    table.setFilter('Status', ['draft', 'published']);
+    const selectKeys = ['draft'];
+    table.setFilter('Status', selectKeys);
+
+    assert.deepEqual(table.filters.Status, ['draft']);
+    assert.equal(refreshes, 1);
+
+    table.setFilter('Status', ['draft']);
+    assert.equal(refreshes, 1);
+
+    table.setFilter('Status', selectKeys);
+    selectKeys.push('published');
+    table.setFilter('Status', selectKeys);
 
     assert.deepEqual(table.filters.Status, ['draft', 'published']);
-    assert.equal(refreshes, 1);
+    assert.equal(refreshes, 2);
 
     table.setFilter('Status', []);
 
     assert.equal(Object.hasOwn(table.filters, 'Status'), false);
-    assert.equal(refreshes, 2);
+    assert.equal(refreshes, 3);
 });
 
 test('active filter labels include every selected option', () => {

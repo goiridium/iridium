@@ -27,7 +27,7 @@ type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
 
 // GormFilterQuery is the signature end users supply to a TextFilter /
 // SelectFilter / TabFilter etc. when the table is backed by a
-// GORM driver.  Push WHERE clauses onto the query using ctx.Value
+// GORM driver. Push WHERE clauses onto the query using ctx.Get() or ctx.GetAll().
 // (the user-supplied filter value).
 type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *ctxTable.FilterQuery)
 
@@ -361,7 +361,7 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 
 	// Apply filtering
 	for _, filterData := range requestData.Filters {
-		if filterData.Value == "" {
+		if len(filterData.Values) == 0 {
 			continue
 		}
 
@@ -375,8 +375,8 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		}
 
 		filterContext := &ctxTable.FilterQuery{
-			Name:  filterData.Name,
-			Value: filterData.Value,
+			Name:   filterData.Name,
+			Values: filterData.GetAll(),
 		}
 
 		// Apply directly to the single query instance
