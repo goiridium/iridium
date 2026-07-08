@@ -2,7 +2,8 @@ package form
 
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
-import	"github.com/iridiumgo/iridium/core/form"
+import "github.com/iridiumgo/iridium/core/form"
+import "github.com/iridiumgo/iridium/view/blocks"
 import "encoding/json"
 import "fmt"
 import "net/url"
@@ -96,18 +97,13 @@ templ (cf *Form) Component() {
                   <!-- Right-aligned actions (primary submit, save, etc.) -->
                   <div data-form-footer-action-group>
                       if !cf.DisabledBool {
-                          <button
-                              type="submit"
-                              class="ir-btn-primary"
-                          >
-                              { submitLabel }
-                              @icons.LoaderCircle.
-                                Attributes(map[string]any{
-                                    "class": "htmx-indicator",
-                                    "id":"htmx-indicator",
-                                }).
-                                Component()
-                          </button>
+                          if cf.SubmitTooltipStr != "" {
+                              @blocks.TeleportedTooltipTarget(cf.SubmitTooltipStr, "ir-form-submit-tooltip") {
+                                  @submitButton(submitLabel)
+                              }
+                          } else {
+                              @submitButton(submitLabel)
+                          }
                       }
                   </div>
               </div>
@@ -115,4 +111,16 @@ templ (cf *Form) Component() {
       }
 
     </form>
+}
+
+templ submitButton(label string) {
+    <button type="submit" class="ir-btn-primary">
+        { label }
+        @icons.LoaderCircle.
+            Attributes(map[string]any{
+                "class": "htmx-indicator",
+                "id":"htmx-indicator",
+            }).
+            Component()
+    </button>
 }
