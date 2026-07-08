@@ -1,4 +1,5 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { createFieldValuePayload } from '../utils/field_values.js';
 
 export const date_picker = () => ({
     fp: null,
@@ -206,9 +207,13 @@ export const date_picker = () => ({
     dispatchChange(selectedDates) {
         const inputEl = this.$refs.input;
         const value = selectedDates.length > 0 ? inputEl.value : '';
+        const broadcastValue = this.isMultiple
+            ? selectedDates.map(date => this.fp?.formatDate
+                ? this.fp.formatDate(date, this._config.dateFormat || 'Y-m-d')
+                : date.toISOString())
+            : value;
         const detail = {
-            name: inputEl.dataset.name,
-            value,
+            ...createFieldValuePayload(inputEl.dataset.name, broadcastValue, this.isMultiple),
             dates: selectedDates,
         };
 
