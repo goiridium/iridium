@@ -2251,28 +2251,29 @@
      anchored above the page rather than floating over a flat dim. */
   .ir-modal-overlay {
     @apply fixed inset-0 z-50 grid place-items-center;
-    @apply bg-black/60 backdrop-blur-sm;
     @apply px-4 sm:px-6;
+  }
+
+  .ir-modal-backdrop {
+    @apply absolute inset-0 bg-black/60 backdrop-blur-sm;
   }
 
   /* Dialog - default (medium) width.  Padded to give the form room without
      looking cramped at small sizes; max-height + overflow keep tall forms
      scrollable inside the dialog instead of busting through the viewport. */
   .ir-modal-dialog {
-    @apply relative w-full max-w-lg;
+    @apply relative z-10 w-full max-w-lg;
     @apply border bg-background text-foreground;
     @apply rounded-lg shadow-2xl;
     @apply p-6 pt-7;
-    @apply duration-200;
     @apply max-h-[90vh] overflow-y-auto;
     /* Smooth out the focus ring so the button doesn't flash when the
        modal first opens. */
     outline: none;
   }
 
-  /* Size variants - applied via x-bind:class from modal.js based on the
-     data-modal-size attribute of the action button that opened the modal.
-     "default" (no class) is medium; explicit modifiers override. */
+  /* Size variants come from the returned modal markup. Client-driven
+     modals can still provide a size with their open event. */
   .ir-modal-size-sm  { @apply max-w-sm; }
   .ir-modal-size-md  { @apply max-w-md; }
   .ir-modal-size-lg  { @apply max-w-2xl; }

@@ -21,4 +21,5 @@ func (m ModalSize) String() string {
 type ModalHeader struct {
 	Title       string
 	Description string
+	Size        string
 }

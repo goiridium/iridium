@@ -173,10 +173,24 @@ func (cf *FormResolvable[T]) SetSubmitLabel(label string) {
 // WithModalChrome marks this form for rendering inside a modal dialog
 // and stores the title + description for the modal's header.
 func (cf *FormResolvable[T]) WithModalChrome(title, description string) {
+	size := ""
+	if cf.ModalHeaderObj != nil {
+		size = cf.ModalHeaderObj.Size
+	}
 	cf.ModalHeaderObj = &ModalHeader{
 		Title:       title,
 		Description: description,
+		Size:        size,
 	}
+	cf.FillViewOverride = views.FormViewModal
+}
+
+// SetModalSize stores the dialog width with the modal response markup.
+func (cf *FormResolvable[T]) SetModalSize(size string) {
+	if cf.ModalHeaderObj == nil {
+		cf.ModalHeaderObj = &ModalHeader{}
+	}
+	cf.ModalHeaderObj.Size = size
 	cf.FillViewOverride = views.FormViewModal
 }
 

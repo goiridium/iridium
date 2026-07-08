@@ -9,8 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 // Modal renders the global modal shell that lives at the top of the
-// document.  The actual content is swapped into #modal-content by HTMX
-// when an action button with data-modal-url is clicked.
+// document. The actual content is swapped into #modal-content by HTMX.
 func Modal() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -32,7 +31,7 @@ func Modal() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak x-show=\"open\" class=\"ir-modal-overlay\" x-transition.opacity.duration.200ms @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" x-transition.opacity.duration.200ms><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -17,17 +17,26 @@ func NewModalForm(c *form.FormConcrete) *ModalForm {
     return &ModalForm{FormConcrete: c}
 }
 
-templ (m *ModalForm) Component() {
-    if m.ModalHeaderObj != nil {
-        <header class="ir-modal-header" data-form-modal-header>
-            if m.ModalHeaderObj.Title != "" {
-                <h2 class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
-            }
-            if m.ModalHeaderObj.Description != "" {
-                <p class="ir-modal-description">{ m.ModalHeaderObj.Description }</p>
-            }
-        </header>
+func (m *ModalForm) modalSize() string {
+    if m.ModalHeaderObj == nil {
+        return ""
     }
-    {{ inner := formView.NewForm(m.FormConcrete) }}
-    @inner.Component()
+    return m.ModalHeaderObj.Size
+}
+
+templ (m *ModalForm) Component() {
+    <div data-form-modal data-modal-size={ m.modalSize() }>
+        if m.ModalHeaderObj != nil {
+            <header class="ir-modal-header" data-form-modal-header>
+                if m.ModalHeaderObj.Title != "" {
+                    <h2 class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
+                }
+                if m.ModalHeaderObj.Description != "" {
+                    <p class="ir-modal-description">{ m.ModalHeaderObj.Description }</p>
+                }
+            </header>
+        }
+        {{ inner := formView.NewForm(m.FormConcrete) }}
+        @inner.Component()
+    </div>
 }

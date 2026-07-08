@@ -20,6 +20,12 @@ type ModalConfigurable interface {
 	WithModalChrome(title, description string)
 }
 
+// ModalSizeConfigurable lets modal-capable registerables carry their
+// presentation size in the response rather than on the request trigger.
+type ModalSizeConfigurable interface {
+	SetModalSize(size string)
+}
+
 // SubmitLabelConfigurable is implemented by NetRegisterable values that
 // can customize their submit-button text.  Pulled out as its own
 // interface because submit-label is a generic form concern - not modal-
