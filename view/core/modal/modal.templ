@@ -1,24 +1,27 @@
 package modal
 
 // Modal renders the global modal shell that lives at the top of the
-// document.  The actual content is swapped into #modal-content by HTMX
-// when an action button with data-modal-url is clicked.
+// document. The actual content is swapped into #modal-content by HTMX.
 templ Modal() {
 	<div
 		id="global-modal"
 		x-data="global_modal"
 		x-cloak
-		x-show="open"
 		class="ir-modal-overlay"
-		x-transition.opacity.duration.200ms
+		:class="open ? 'pointer-events-auto' : 'pointer-events-none'"
+		:aria-hidden="!open"
 		@open-modal.window="handleOpen($event)"
 		@close-modal.window="handleClose($event)"
 	>
 		<div
+			x-show="open"
+			class="ir-modal-backdrop"
+		></div>
+		<div
+			x-show="open"
             class="ir-modal-dialog"
             :class="sizeClass"
             x-on:click.outside="handleClickOutside"
-            x-transition.opacity.duration.200ms
         >
 			<button class="ir-modal-close-btn" x-on:click="close" aria-label="Close modal" type="button">
 				<span class="text-xl leading-none">&times;</span>

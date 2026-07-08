@@ -295,15 +295,9 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 				att = attributes.ActionLinkAttributes(slug, ctx.GetPanelPath())
 			} else if ar.Registerable != nil {
 				att = map[string]any{
-					"data-modal-url": ctx.GetPanelPath() + slug + "/modal/form",
-					"@click":         "$dispatch('open-modal', { url: $el.dataset.modalUrl, size: $el.dataset.modalSize })",
-				}
-				// Optional size hint - modal.js applies a corresponding
-				// CSS class on the dialog before the content swaps in,
-				// so the modal opens at the right width without a
-				// "first frame" reflow. Empty string means use default.
-				if ar.modalSize != "" {
-					att["data-modal-size"] = ar.modalSize
+					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
+					"hx-target": "#modal-content",
+					"hx-swap":   "innerHTML",
 				}
 			} else if ar.CallbackFn != nil {
 				if attrStrat == nil {

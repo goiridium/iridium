@@ -159,6 +159,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
+			ModalLg().
 			ModalSubmitLabel("Save").
 			ModalForm(f)
 
@@ -178,6 +179,9 @@ func TestModalFormRendersChrome(t *testing.T) {
 		if concrete.ModalHeaderObj.Description != "This is shown to admins." {
 			t.Errorf("Description: expected %q, got %q", "This is shown to admins.", concrete.ModalHeaderObj.Description)
 		}
+		if concrete.ModalHeaderObj.Size != "lg" {
+			t.Errorf("Size: expected %q, got %q", "lg", concrete.ModalHeaderObj.Size)
+		}
 		// Submit label lives on the form itself, not on ModalHeader -
 		// generic form concern, see core/form/form_concrete.go.
 		if concrete.SubmitLabelStr != "Save" {
@@ -185,45 +189,25 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 	})
 
-	// Note: ModalSize end-to-end is exercised by TestActionModalURL/
-	// data-modal-size_is_set_... rather than here. Size is a client-side
-	// concern (data-modal-size on the button → JS applies the CSS class
-	// before the htmx swap), not a form-side concern, so it doesn't
-	// appear on FormConcrete.
-
-	t.Run("ModalSize convenience methods all reach the action's button", func(t *testing.T) {
-		// All five wrappers must produce the corresponding data-modal-size
-		// attribute on the resolved button - easy to typo a string in any
-		// one of them and have the modal silently fall back to default.
+	t.Run("ModalSize convenience methods all reach the returned form", func(t *testing.T) {
 		cases := []struct {
 			name string
-			set  func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+			set  func(*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any])
 			want string
 		}{
-			{"Sm", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-				return newAction("a").ModalSm().ModalForm(newModalTestForm())
-			}, "sm"},
-			{"Md", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-				return newAction("a").ModalMd().ModalForm(newModalTestForm())
-			}, "md"},
-			{"Lg", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-				return newAction("a").ModalLg().ModalForm(newModalTestForm())
-			}, "lg"},
-			{"Xl", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-				return newAction("a").ModalXl().ModalForm(newModalTestForm())
-			}, "xl"},
-			{"Full", func() *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-				return newAction("a").ModalFull().ModalForm(newModalTestForm())
-			}, "full"},
+			{"Sm", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalSm() }, "sm"},
+			{"Md", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalMd() }, "md"},
+			{"Lg", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalLg() }, "lg"},
+			{"Xl", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalXl() }, "xl"},
+			{"Full", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalFull() }, "full"},
 		}
-		ctx := &ctxAction.Action{Context: actionCtx()}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
-				a := c.set()
-				concrete := a.Resolve(ctx)
-				got := concrete.GetButtonBlock().AttributesMap["data-modal-size"]
-				if got != c.want {
-					t.Errorf("expected data-modal-size=%q, got %v", c.want, got)
+				f := newModalTestForm()
+				a := newAction("a").ModalForm(f)
+				c.set(a)
+				if got := f.ModalHeaderObj.Size; got != c.want {
+					t.Errorf("expected modal response size %q, got %q", c.want, got)
 				}
 			})
 		}
@@ -291,18 +275,14 @@ func TestModalFormRendersChrome(t *testing.T) {
 	})
 }
 
-// ---------- data-modal-url generation ----------
-
-// The action's resolved button must carry a data-modal-url attribute
-// pointing at <panel>/<action-slug>/modal/form so the front-end click-handler
-// (modal.js) can fetch the form HTML and pop the modal. If this URL is
-// wrong the modal silently never opens - exactly the kind of soft failure
-// users have already hit on this feature.
+// The action's resolved button owns the HTMX request that loads its form.
+// This keeps request options such as hx-include composable on the trigger.
 func TestActionModalURL(t *testing.T) {
-	t.Run("action with ModalForm gets data-modal-url; ones without don't", func(t *testing.T) {
+	t.Run("action with ModalForm gets modal HTMX attributes", func(t *testing.T) {
 		f := newModalTestForm()
 		modalAction := newAction("notify").
 			ModalTitle("Hi").
+			Attributes(map[string]any{"hx-include": "#notification-context"}).
 			ModalForm(f)
 		plainAction := newAction("ping").
 			Callback(func(ctx *ctxAction.Action) {})
@@ -317,55 +297,44 @@ func TestActionModalURL(t *testing.T) {
 		}
 
 		modalConcrete := modalAction.Resolve(ctx)
-		modalURL, hasModalURL := modalConcrete.GetButtonBlock().AttributesMap["data-modal-url"]
+		attrs := modalConcrete.GetButtonBlock().AttributesMap
+		modalURL, hasModalURL := attrs["hx-get"]
 		if !hasModalURL {
-			t.Fatalf("expected modal action to have data-modal-url attribute; got %+v", modalConcrete.GetButtonBlock().AttributesMap)
+			t.Fatalf("expected modal action to have hx-get; got %+v", attrs)
 		}
-		// The URL should end with "/modal/form" - that's the convention
-		// modal.js relies on, and changing it requires updating the JS.
 		urlStr, _ := modalURL.(string)
 		if !endsWith(urlStr, "/modal/form") {
-			t.Errorf("data-modal-url should end with /modal/form, got %q", urlStr)
+			t.Errorf("hx-get should end with /modal/form, got %q", urlStr)
 		}
-
+		if got := attrs["hx-target"]; got != "#modal-content" {
+			t.Errorf("expected hx-target=#modal-content, got %v", got)
+		}
+		if got := attrs["hx-swap"]; got != "innerHTML" {
+			t.Errorf("expected hx-swap=innerHTML, got %v", got)
+		}
+		if got := attrs["hx-include"]; got != "#notification-context" {
+			t.Errorf("expected caller hx-include to be preserved, got %v", got)
+		}
 		plainConcrete := plainAction.Resolve(ctx)
-		if _, has := plainConcrete.GetButtonBlock().AttributesMap["data-modal-url"]; has {
-			t.Errorf("plain action should not have data-modal-url, but did: %+v", plainConcrete.GetButtonBlock().AttributesMap)
+		if _, has := plainConcrete.GetButtonBlock().AttributesMap["hx-target"]; has {
+			t.Errorf("plain action should not target the modal, but did: %+v", plainConcrete.GetButtonBlock().AttributesMap)
 		}
 	})
 
-	t.Run("data-modal-size is set when ModalSize is configured, omitted otherwise", func(t *testing.T) {
-		// modal.js applies the size class BEFORE the htmx swap fires
-		// so the dialog opens at the right width on first paint. If
-		// the attribute is missing or wrong, the modal opens at
-		// default size and visibly resizes when the form lands -
-		// classic "first frame jank" bug.
+	t.Run("modal size is not duplicated onto the request trigger", func(t *testing.T) {
 		ctx := &ctxAction.Action{Context: actionCtx()}
-
-		// Sized.
 		fSized := newModalTestForm()
 		sizedAction := newAction("notify-sized").ModalLg().ModalForm(fSized)
 		sizedConcrete := sizedAction.Resolve(ctx)
-		if got, want := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"], "lg"; got != want {
-			t.Errorf("data-modal-size: expected %q, got %v", want, got)
-		}
-
-		// Default size - attribute should be absent so CSS falls
-		// through to .modal-dialog defaults rather than .modal-size-md
-		// (which differs by margin/padding).
-		fDefault := newModalTestForm()
-		defaultAction := newAction("notify-default").ModalForm(fDefault)
-		defaultConcrete := defaultAction.Resolve(ctx)
-		if _, has := defaultConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
-			t.Errorf("expected data-modal-size to be absent for default-size modal, attrs=%+v",
-				defaultConcrete.GetButtonBlock().AttributesMap)
+		if _, has := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
+			t.Errorf("expected modal size to live in the response, attrs=%+v", sizedConcrete.GetButtonBlock().AttributesMap)
 		}
 	})
 
-	t.Run("ModalForm without Callback still produces a working data-modal-url", func(t *testing.T) {
+	t.Run("ModalForm without Callback still produces a working hx-get", func(t *testing.T) {
 		// Regression: previously the action's slug only got captured
 		// when Callback() was called, so an action with ModalForm but
-		// no Callback ended up with SlugStr="" and the data-modal-url
+		// no Callback ended up with SlugStr="" and the modal request URL
 		// pointed at <panel>//modal/form (broken). ModalForm now
 		// captures the slug itself.
 		f := newModalTestForm()
@@ -381,18 +350,17 @@ func TestActionModalURL(t *testing.T) {
 		ctx := &ctxAction.Action{Context: actionCtx()}
 		concrete := a.Resolve(ctx)
 
-		url, ok := concrete.GetButtonBlock().AttributesMap["data-modal-url"].(string)
+		url, ok := concrete.GetButtonBlock().AttributesMap["hx-get"].(string)
 		if !ok || url == "" {
-			t.Fatalf("expected non-empty data-modal-url, got %v", concrete.GetButtonBlock().AttributesMap["data-modal-url"])
+			t.Fatalf("expected non-empty hx-get, got %v", concrete.GetButtonBlock().AttributesMap["hx-get"])
 		}
 		// Slug must reflect the action's name (otherwise we'd be
 		// pointing at e.g. "/modal/form" with no action component).
 		if !contains(url, "standalone-modal") {
-			t.Errorf("data-modal-url %q missing the action's slug; ModalForm didn't register the slug-capture closure", url)
+			t.Errorf("hx-get %q missing the action's slug; ModalForm didn't register the slug-capture closure", url)
 		}
-		// And must end with /modal/form (the JS modal handler keys off this suffix).
 		if !endsWith(url, "/modal/form") {
-			t.Errorf("data-modal-url should end with /modal/form, got %q", url)
+			t.Errorf("hx-get should end with /modal/form, got %q", url)
 		}
 	})
 }

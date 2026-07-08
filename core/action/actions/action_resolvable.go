@@ -434,13 +434,12 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 
 // ModalForm registers a form to render inside a modal when this action's
 // button is clicked. The form is registered as a sub-actionable under the
-// action's slug; HTMX fetches the form HTML into #modal-content via the
-// data-modal-url attribute set on the action's button (see
-// action_resolvers.go).
+// action's slug. The action button owns the HTMX request attributes so
+// callers can compose the request with attributes such as hx-include.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.NetRegisterable) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	// Capture the action's slug so the resolver can build a correct
-	// data-modal-url even if the user didn't also call Callback(). Without
-	// this, ActionRouting.SlugStr stays empty and the modal-url ends up
+	// modal request URL even if the user didn't also call Callback(). Without
+	// this, ActionRouting.SlugStr stays empty and the request URL ends up
 	// pointing at the panel root + "/modal/form"
 	mar.Actionable.Register(
 		mar.routeprefix+mar.GetName(),
@@ -475,6 +474,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 	if cfg, ok := mar.Registerable.(net.ModalConfigurable); ok {
 		cfg.WithModalChrome(mar.modalTitle, mar.modalDescription)
 	}
+	if cfg, ok := mar.Registerable.(net.ModalSizeConfigurable); ok {
+		cfg.SetModalSize(mar.modalSize)
+	}
 	if cfg, ok := mar.Registerable.(net.SubmitLabelConfigurable); ok {
 		cfg.SetSubmitLabel(mar.modalSubmitLabel)
 	}
@@ -487,9 +489,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 // against the original at startup; rebinding them to a clone would
 // re-register the same routes on the mux. What the resolver needs at
 // render time is just "Registerable != nil" so the button picks up
-// data-modal-url - and a shared pointer gives us that. Without this
+// its modal HTMX attributes, and a shared pointer gives us that. Without this
 // field on the copy, RowClickAction's per-row Copy().Resolve(...) would
-// silently strip data-modal-url and the modal would never open.
+// silently strip those attributes and the modal would never open.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		Actionable:       mar.Actionable.DeepCopy(),
