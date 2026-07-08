@@ -73,6 +73,15 @@ func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
 	}
 }
 
+func TestTopBarOmitsEmptyToolbar(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	markup := renderTableComponent(t, NewTable(instance).TopBar())
+
+	if strings.Contains(markup, `class="ir-table-topbar"`) {
+		t.Fatalf("expected empty top bar to be omitted, got %s", markup)
+	}
+}
+
 func TestTableRootRendersCustomAttributes(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
 		FEIdable: id.StaticFEIdable("csv-preview"),
