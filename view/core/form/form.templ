@@ -99,10 +99,6 @@ templ (cf *Form) Component() {
                           <button
                               type="submit"
                               class="ir-btn-primary"
-                              if cf.RequiresConfirmationBool {
-                                  data-iridium-confirm={ cf.ConfirmationMessageStr }
-                                  data-iridium-confirm-title={ cf.ConfirmationTitleStr }
-                              }
                           >
                               { submitLabel }
                               @icons.LoaderCircle.

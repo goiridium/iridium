@@ -266,6 +266,7 @@ func registerFormResolver[T core.Model]() {
 				return nil, err
 			}
 			ctx.Data = data.Values
+			confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 			// Set the model id if the type is not ANY
 			t := reflect.TypeFor[T]()
 			if t.Kind() == reflect.Ptr {
@@ -292,7 +293,7 @@ func registerFormResolver[T core.Model]() {
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
 			)
 
-			results, err := lifecycleManager.RunActionLifecycle()
+			results, err := lifecycleManager.RunActionValidationLifecycle()
 
 			halted := false
 			if err != nil {
@@ -334,6 +335,30 @@ func registerFormResolver[T core.Model]() {
 					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
 				}
 				return concrete, nil
+			}
+
+			requiresConfirmation := v.FormDefinition.RequiresConfirmationBool.Get(ctx)
+			if requiresConfirmation && !confirmed {
+				title := v.FormDefinition.ConfirmationTitleStr.Get(ctx)
+				if title == "" {
+					title = defaultConfirmationTitle
+				}
+				message := v.FormDefinition.ConfirmationMessageStr.Get(ctx)
+				if message == "" {
+					message = defaultConfirmationMessage
+				}
+
+				ctx.AppendHXTrigger(confirmationEventName, map[string]string{
+					"title":   title,
+					"message": message,
+				})
+				ctx.Writer.Header().Set("HX-Reswap", "none")
+				return &FormConcrete{FEIdable: feIdable}, nil
+			}
+
+			results, err = lifecycleManager.RunPreparedActionLifecycle()
+			if err != nil {
+				return nil, err
 			}
 
 			// Handle file pond files
@@ -388,9 +413,9 @@ func registerFormResolver[T core.Model]() {
 
 	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
-			requiresConfirmation := v.RequiresConfirmationBool.Get(ctx)
-			confirmationTitle := v.ConfirmationTitleStr.Get(ctx)
-			confirmationMessage := v.ConfirmationMessageStr.Get(ctx)
+			requiresConfirmation := v.RequiresConfirmationBool.GetStatic()
+			confirmationTitle := v.ConfirmationTitleStr.GetStatic()
+			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
 			if requiresConfirmation {
 				if confirmationTitle == "" {
 					confirmationTitle = defaultConfirmationTitle

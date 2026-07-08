@@ -39,6 +39,22 @@ export default () => ({
             this.confirmationElement = e.detail.elt
             this.dialog.showModal()
         })
+
+        document.addEventListener('iridium:form-confirmation', (e) => {
+            const form = e.target?.closest?.('form')
+            if (!form || !e.detail?.message) return
+
+            this.title = e.detail.title || 'Please confirm'
+            this.message = e.detail.message
+            this.issueRequest = null
+            this.customCallback = (confirmed) => {
+                if (!confirmed || !form.isConnected) return
+                form.dataset.iridiumConfirmation = 'confirmed'
+                form.requestSubmit()
+            }
+            this.confirmationElement = form
+            this.dialog.showModal()
+        })
     },
 
     resolveConfirmation(e) {

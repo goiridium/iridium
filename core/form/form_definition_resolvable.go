@@ -40,6 +40,9 @@ type FormDefinitionResolvable[T core.Model] struct {
 const (
 	defaultConfirmationTitle   = "Please confirm"
 	defaultConfirmationMessage = "Are you sure you want to continue?"
+	confirmationFieldName      = "_iridium_confirmation"
+	confirmationFieldValue     = "confirmed"
+	confirmationEventName      = "iridium:form-confirmation"
 )
 
 func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
