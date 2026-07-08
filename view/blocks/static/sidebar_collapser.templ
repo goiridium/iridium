@@ -9,6 +9,6 @@ templ SidebarCollapser() {
    		@click="toggleDesktopLeftSize()"
    		class="mr-auto size-7 -ml-1.5"
    	>
-   		@blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).IconButton().SetStyle(config.ButtonStyleOutline).Component()
+		@blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).SetTooltip("Collapse or expand the sidebar").IconButton().SetStyle(config.ButtonStyleOutline).Component()
    	</div>
 }

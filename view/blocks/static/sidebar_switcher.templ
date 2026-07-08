@@ -7,6 +7,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 // The window.location.reload() is a kludge here. We can do this without a full reload
 templ SidebarSwitcher() {
 	@blocks.NewButton("sidebar_switcher").SetLabel("").SetIcon(icons.PanelsLeftBottom).IconButton().SetStyle(config.ButtonStylePrimary).
+			SetTooltip("Move navigation between the sidebar and top bar").
     		SetAttributes(map[string]any{
     			"@click": "toggleNavOrientation();",
     		}).

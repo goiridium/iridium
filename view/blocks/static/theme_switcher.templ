@@ -1,20 +1,23 @@
 package static
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 
 templ ThemeSwitcher() {
 	<div x-data="theme_switcher">
-		<button
-			@click="toggle"
-			class="ir-btn-ghost p-2"
-		>
-		    <span x-show="$store.darkMode.on">
-                @icons.Sun.Component()
-            </span>
-            <span x-show="!$store.darkMode.on">
-                @icons.Moon.Component()
-            </span>
-		</button>
+		@blocks.TeleportedTooltipTarget("Switch between light and dark mode", "ir-action-tooltip-wrapper") {
+			<button
+				@click="toggle"
+				class="ir-btn-ghost p-2"
+			>
+			    <span x-show="$store.darkMode.on">
+                    @icons.Sun.Component()
+                </span>
+                <span x-show="!$store.darkMode.on">
+                    @icons.Moon.Component()
+                </span>
+			</button>
+		}
 	</div>
 }

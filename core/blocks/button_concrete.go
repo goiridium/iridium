@@ -90,6 +90,11 @@ func (b *ButtonConcrete) SetIcon(i *icon.Icon) *ButtonConcrete {
 	return b
 }
 
+func (b *ButtonConcrete) SetTooltip(tooltip string) *ButtonConcrete {
+	b.TooltipStr = tooltip
+	return b
+}
+
 func (b *ButtonConcrete) SetStyle(s config.ButtonStyle) *ButtonConcrete {
 	b.StyleStr = s
 	return b
