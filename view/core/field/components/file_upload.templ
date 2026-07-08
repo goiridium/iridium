@@ -29,7 +29,7 @@ templ fileUploadInner(fp *FileUpload) {
    jsonString := string(jsonBytes)
    if jsonString == "" { jsonString = "[]" }
 
-   // Build accept attribute from allowed types
+   // The native picker accepts MIME types and extensions.
    acceptTypes := []string{}
    if len(fp.AllowedMimeTypesArr) > 0 {
        acceptTypes = append(acceptTypes, fp.AllowedMimeTypesArr...)
@@ -45,7 +45,13 @@ templ fileUploadInner(fp *FileUpload) {
    acceptAttr := strings.Join(acceptTypes, ",")
 
    // Ensure we always have valid JSON arrays, not null
-   acceptTypesJSON, _ := json.Marshal(acceptTypes)
+   // FilePond's type validator only accepts MIME types. Passing extensions here
+   // causes it to reject files that the native picker correctly accepted.
+   acceptedMimeTypes := fp.AllowedMimeTypesArr
+   if acceptedMimeTypes == nil {
+       acceptedMimeTypes = []string{}
+   }
+   acceptedMimeTypesJSON, _ := json.Marshal(acceptedMimeTypes)
    if fp.BlockedExtensionsArr == nil {
        fp.BlockedExtensionsArr = []string{}
    }
@@ -71,7 +77,7 @@ templ fileUploadInner(fp *FileUpload) {
         if fp.MaxFilenameLengthInt > 0 {
             data-max-filename-length={ fmt.Sprintf("%d", fp.MaxFilenameLengthInt) }
         }
-        data-accepted-types={ string(acceptTypesJSON) }
+        data-accepted-types={ string(acceptedMimeTypesJSON) }
         data-blocked-extensions={ string(blockedExtsJSON) }
         data-initial-files={ jsonString }
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }

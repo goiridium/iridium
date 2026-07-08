@@ -3,6 +3,21 @@ import FilePondPluginGetFile from 'filepond-plugin-get-file';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 FilePond.registerPlugin(FilePondPluginGetFile, FilePondPluginFileValidateType);
 
+export function createFilePond(input, options, filePond = FilePond) {
+    const nativeAccept = input.getAttribute('accept');
+
+    // FilePond treats the input's accept attribute as a MIME-only option. Keep
+    // extension filters on the native picker without passing them to that validator.
+    input.removeAttribute('accept');
+    const pond = filePond.create(input, options);
+
+    if (nativeAccept) {
+        pond.element.setAttribute('accept', nativeAccept);
+    }
+
+    return pond;
+}
+
 // Helper: read the current CSRF token from the Alpine security store,
 // falling back to the <meta> tag if the store isn't available yet.
 function csrfToken() {
@@ -325,7 +340,7 @@ export default () => ({
 
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
-        this.pond = FilePond.create(input, options);
+        this.pond = createFilePond(input, options);
     },
 
     notifyLiveChangeAfterPaint() {
