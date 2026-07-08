@@ -204,8 +204,8 @@ templ (c *Table[T]) PinnedFilters() {
 
 templ (c *Table[T]) TopBar() {
 	<div>
-		<!-- FiltersMap and Search Row -->
-		<div class="ir-table-topbar">
+		if c.HasTopBar() {
+			<div class="ir-table-topbar">
 			<div class="ir-table-topbar-filters">
 				for _, component := range c.ViewHooks[table.HookToolbarStart] {
 					@component
@@ -286,7 +286,8 @@ templ (c *Table[T]) TopBar() {
 						Component()
 				}
 			</div>
-		</div>
+			</div>
+		}
 		<!-- Active Filters Row -->
 		if c.ActiveFilterPositionStr.String() == "header" {
 			@c.ActiveFilters()

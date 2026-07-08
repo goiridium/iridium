@@ -69,6 +69,35 @@ func (tc *TableInstance[T]) HasViewHook(position TableViewHook) bool {
 	return len(tc.ViewHooks[position]) > 0
 }
 
+// HasTopBar reports whether the table has any controls or actions to render above its rows.
+func (tc *TableInstance[T]) HasTopBar() bool {
+	return tc.HasTopBarFilter() ||
+		tc.Searchable ||
+		tc.IsLive ||
+		tc.HasToggleableColumns() ||
+		tc.HasResizeableColumns() ||
+		tc.Reorderable ||
+		len(tc.HeaderActions) > 0 ||
+		tc.HasViewHook(HookToolbarStart) ||
+		tc.HasViewHook(HookToolbarEnd) ||
+		tc.HasViewHook(HookHeaderActionsBefore) ||
+		tc.HasViewHook(HookHeaderActionsAfter)
+}
+
+func (tc *TableInstance[T]) HasTopBarFilter() bool {
+	if tc.HasOneModalFilter() {
+		return true
+	}
+
+	for _, tableFilter := range tc.Filters {
+		if !tableFilter.IsHidden() && tableFilter.IsPinned() {
+			return true
+		}
+	}
+
+	return false
+}
+
 // IsColumnVisible reports whether the given column key should be rendered. The
 // column-visibility popover still lists every toggleable column (from Columns),
 // but the table header and skeleton only render the visible ones.
