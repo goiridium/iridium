@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -48,46 +49,30 @@ func TestFormConfirmationCopyKeepsFooterState(t *testing.T) {
 	}
 }
 
-func TestFormLiveConfirmationCanUseSubmittedFieldState(t *testing.T) {
-	batch.RegisterUserType[TestForm]()
-
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").Live()).
-		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[TestForm]) bool {
-			return ctx.Data.Get("name") == "confirm"
-		})
-	resolvable := form.NewResolvableForm[TestForm]("confirmation-live", definition)
-
-	concrete := resolveLiveForm(t, resolvable, "name=confirm")
-	if !concrete.RequiresConfirmationBool {
-		t.Fatal("expected submitted field state to enable confirmation")
-	}
-
-	concrete = resolveLiveForm(t, resolvable, "name=skip")
-	if concrete.RequiresConfirmationBool {
-		t.Fatal("expected submitted field state to disable confirmation")
-	}
-}
-
 func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	var captured string
+	actionCalls := 0
 	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
 		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[TestForm]) bool {
-			captured = ctx.Data.Get("name")
-			return false
+			return ctx.Data.Get("name") == "confirm"
+		}).
+		ConfirmationMessageFn(func(ctx *ctxForm.FormSubmit[TestForm]) string {
+			return "Submit " + ctx.Data.Get("name") + "?"
 		}).
 		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+			actionCalls++
 			return nil
 		})
 	resolvable := form.NewResolvableForm[TestForm]("confirmation-action", definition)
 
+	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/confirmation-action/action", strings.NewReader("name=confirm"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
-		httptest.NewRecorder(),
+		recorder,
 		req,
 		resolvers.FormResolverAction,
 		resolvable,
@@ -95,8 +80,88 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if captured != "confirm" {
-		t.Fatalf("expected action confirmation callback to see submitted value, got %q", captured)
+	if actionCalls != 0 {
+		t.Fatal("preflight must not execute the form action")
+	}
+	if recorder.Header().Get("HX-Reswap") != "none" {
+		t.Fatal("preflight should suppress the form swap")
+	}
+
+	var triggers map[string]struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal([]byte(recorder.Header().Get("HX-Trigger")), &triggers); err != nil {
+		t.Fatal(err)
+	}
+	if triggers["iridium:form-confirmation"].Message != "Submit confirm?" {
+		t.Fatalf("unexpected confirmation trigger: %q", recorder.Header().Get("HX-Trigger"))
+	}
+
+	confirmedReq := httptest.NewRequest("POST", "/confirmation-action/action", strings.NewReader("name=confirm&_iridium_confirmation=confirmed"))
+	confirmedReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	_, err = bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		httptest.NewRecorder(),
+		confirmedReq,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if actionCalls != 1 {
+		t.Fatalf("expected one action call after confirmation, got %d", actionCalls)
+	}
+}
+
+func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	actionCalls := 0
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
+		RequiresConfirmation().
+		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+			actionCalls++
+			return nil
+		})
+	resolvable := form.NewResolvableForm[TestForm]("confirmation-validation", definition)
+
+	recorder := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/confirmation-validation/action", strings.NewReader("name="))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		req,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(recorder.Header().Get("HX-Trigger"), "iridium:form-confirmation") {
+		t.Fatal("invalid forms must not open the confirmation dialog")
+	}
+	if recorder.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected validation status %d, got %d", http.StatusUnprocessableEntity, recorder.Code)
+	}
+
+	confirmedRecorder := httptest.NewRecorder()
+	confirmedReq := httptest.NewRequest("POST", "/confirmation-validation/action", strings.NewReader("name=&_iridium_confirmation=confirmed"))
+	confirmedReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	_, err = bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		confirmedRecorder,
+		confirmedReq,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if confirmedRecorder.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected confirmed validation status %d, got %d", http.StatusUnprocessableEntity, confirmedRecorder.Code)
+	}
+	if actionCalls != 0 {
+		t.Fatal("a forged confirmation marker must not bypass validation")
 	}
 }
 

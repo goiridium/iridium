@@ -30,3 +30,42 @@ test('cancelling confirmation reports its originating element', () => {
     delete globalThis.window;
     delete globalThis.CustomEvent;
 });
+
+test('a form confirmation resubmits the originating form once confirmed', () => {
+    const listeners = new Map();
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+    };
+
+    let submissions = 0;
+    const form = {
+        dataset: {},
+        isConnected: true,
+        requestSubmit() { submissions++; },
+    };
+    const confirm = createConfirmDialog();
+    confirm.$refs = { dialog };
+    confirm.init();
+
+    listeners.get('iridium:form-confirmation')({
+        target: { closest: selector => selector === 'form' ? form : null },
+        detail: { title: 'Confirm save', message: 'Save this record?' },
+    });
+
+    assert.equal(confirm.title, 'Confirm save');
+    assert.equal(confirm.message, 'Save this record?');
+    assert.equal(dialog.showModalCalls, 1);
+
+    confirm.proceed();
+
+    assert.equal(form.dataset.iridiumConfirmation, 'confirmed');
+    assert.equal(submissions, 1);
+
+    delete globalThis.document;
+});

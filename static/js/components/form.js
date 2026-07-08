@@ -37,11 +37,20 @@ export function registerDisabledFormSubmission() {
         const formData = event.detail?.formData;
         if (!form || !formData) return;
 
+        appendFormConfirmation(form, formData);
+
         collectDisabledFieldValues(form).forEach((values, name) => {
             formData.delete(name);
             values.forEach(value => formData.append(name, value));
         });
     });
+}
+
+export function appendFormConfirmation(form, formData) {
+    if (form.dataset.iridiumConfirmation !== 'confirmed') return;
+
+    formData.set('_iridium_confirmation', 'confirmed');
+    delete form.dataset.iridiumConfirmation;
 }
 
 // The form data will keep track of the fields the user has touched.

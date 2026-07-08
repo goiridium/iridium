@@ -39,7 +39,8 @@ var frameworkBookkeepingSuffixes = []string{
 // frameworkBookkeepingKeys lists exact key matches for top-level
 // framework bookkeeping that aren't suffix patterns.
 var frameworkBookkeepingKeys = map[string]struct{}{
-	"_touched": {}, // form-level "user has interacted with this field" set
+	"_touched":            {}, // form-level "user has interacted with this field" set
+	confirmationFieldName: {}, // one-shot client confirmation marker
 }
 
 // isFrameworkBookkeepingKey reports whether a form-data key is internal
@@ -192,6 +193,10 @@ type FormLifecycleManager[T core.Model] struct {
 	// checks checkHalt() after running user callbacks and short-circuits.
 	halted  bool
 	haltErr error
+
+	preparedModel   *T
+	preparedResults *field.FormResolutionResult
+	preparedTouched collections.Set[string]
 }
 
 func NewFormLifecycleManager[T core.Model](
@@ -340,7 +345,22 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	return results, nil
 }
 
+func (flm *FormLifecycleManager[T]) RunActionValidationLifecycle() (*field.FormResolutionResult, error) {
+	return flm.runActionLifecycle(false)
+}
+
+func (flm *FormLifecycleManager[T]) RunPreparedActionLifecycle() (*field.FormResolutionResult, error) {
+	if flm.preparedModel == nil || flm.preparedResults == nil {
+		return nil, errors.New("form action lifecycle has not been prepared")
+	}
+	return flm.runPreparedActionLifecycle()
+}
+
 func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionResult, error) {
+	return flm.runActionLifecycle(true)
+}
+
+func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
 	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
 		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.FormCtx); err != nil {
 			return nil, err
@@ -478,6 +498,19 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	if err != nil {
 		return nil, err
 	}
+	flm.preparedModel = model
+	flm.preparedResults = results
+	flm.preparedTouched = touched
+	if !runAction {
+		results.TouchedFields = touched
+		return results, nil
+	}
+	return flm.runPreparedActionLifecycle()
+}
+
+func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
+	model := flm.preparedModel
+	results := flm.preparedResults
 
 	if flm.FormHooks.BeforeAction != nil {
 		if err := flm.FormHooks.BeforeAction(model, flm.FormCtx); err != nil {
@@ -510,7 +543,7 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 	}
 
 	// Attach a list of all fields, so that all are marked touched, and hence all must be validated now.
-	results.TouchedFields = touched
+	results.TouchedFields = flm.preparedTouched
 
 	return results, nil
 }
