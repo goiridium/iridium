@@ -45,6 +45,7 @@ export const select = () => ({
         }
         if (this.tableFilter) {
             this.hydrateTableFilterSelection(this.filters?.[this.name]);
+            this.watchTableFilterSelection();
         }
 
         this._pointerDistanceCloser = createPopoverPointerDistanceCloser({
@@ -72,6 +73,13 @@ export const select = () => ({
         this.values = this.keys.map(key => {
             const index = this.optionKeys.indexOf(key);
             return index === -1 ? key : this.optionValues[index];
+        });
+    },
+    watchTableFilterSelection() {
+        // Table state can change outside this control, such as when a form
+        // field broadcasts a matching filter value.
+        this.$watch('filters', filters => {
+            this.hydrateTableFilterSelection(filters?.[this.name]);
         });
     },
     popoverId() {
@@ -128,7 +136,7 @@ export const select = () => ({
     },
     listenForExternalClear() {
         this._externalClearHandler = (e) => {
-            if (e.detail.name === this.name) {
+            if (this.tableFilter && e.detail.name === this.name) {
                 this.removeAllOptions();
             }
         };
