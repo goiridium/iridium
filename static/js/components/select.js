@@ -68,7 +68,9 @@ export const select = () => ({
             ? value.map(String).filter(Boolean)
             : value === null || value === undefined || value === ''
                 ? []
-                : [String(value)];
+                : this.multiple
+                    ? String(value).split(',').filter(Boolean)
+                    : [String(value)];
         this.keys = [...new Set(keys)];
         this.values = this.keys.map(key => {
             const index = this.optionKeys.indexOf(key);

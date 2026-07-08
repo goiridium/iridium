@@ -410,6 +410,13 @@ func TestSelectFilter(t *testing.T) {
 		if !sf.MultipleBool {
 			t.Errorf("expected Multiple() to set MultipleBool=true")
 		}
+		sf.Component()
+		if got := sf.AttributesMap["@change"]; got != "setFilter('status', keys)" {
+			t.Errorf("expected multiple filter to submit all keys, got %q", got)
+		}
+		if _, exists := sf.AttributesMap["x-model"]; exists {
+			t.Error("expected multiple filter state to be managed by the select component")
+		}
 	})
 
 	t.Run("Scrollable / NoScroll toggle ScrollableBool", func(t *testing.T) {

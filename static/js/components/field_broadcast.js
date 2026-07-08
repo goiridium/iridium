@@ -1,6 +1,20 @@
+import { createFieldValuePayload } from '../utils/field_values.js';
+
 function valueFor(el) {
     if (el.type === 'checkbox') return el.checked ? (el.value || 'true') : '';
     if (el.type === 'radio') return el.checked ? el.value : '';
+
+    const select = el.closest?.('[data-select-config]');
+    if (select) {
+        try {
+            const config = JSON.parse(select.dataset.selectConfig || '{}');
+            if (config.multiple) {
+                return [...select.querySelectorAll('input')]
+                    .filter(input => input.name === el.name && input.value)
+                    .map(input => input.value);
+            }
+        } catch { /* Fall back to the changed input's value. */ }
+    }
     return el.value ?? '';
 }
 
@@ -8,10 +22,11 @@ function dispatchGlobalFieldBroadcast(el, extra = {}) {
     const name = el.name || el.dataset.name;
     if (!name) return;
 
+    const value = valueFor(el);
+
     window.dispatchEvent(new CustomEvent('iridium:field-broadcast', {
         detail: {
-            name,
-            value: valueFor(el),
+            ...createFieldValuePayload(name, value, Array.isArray(value)),
             global: true,
             ...extra,
         }

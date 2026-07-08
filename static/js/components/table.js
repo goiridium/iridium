@@ -1,3 +1,5 @@
+import { readFieldValuePayload } from '../utils/field_values.js';
+
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
     It's stored in an Alpine.data call so it can be used globally.
@@ -212,10 +214,10 @@ export default () => ({
         });
 
         this.$el.addEventListener('iridium:field-broadcast', (e) => {
-            const { name, value } = e.detail;
+            const { name } = e.detail;
             if (!e.detail.tableScoped) return;
             if (!this.filterKeys.includes(name)) return;
-            this.setFilter(name, value);
+            this.setFilter(name, readFieldValuePayload(e.detail));
         });
 
         // The table root survives content morphs, so this catches completed
@@ -230,10 +232,10 @@ export default () => ({
             });
         });
         this.addWindowListener('iridium:field-broadcast', (e) => {
-            const { name, value } = e.detail;
+            const { name } = e.detail;
             if (!e.detail.global) return;
             if (!this.filterKeys.includes(name)) return;
-            this.setFilter(name, value);
+            this.setFilter(name, readFieldValuePayload(e.detail));
         });
 
         this.addWindowListener(`table-columns:change:${this.feId}`, (e) => {
@@ -389,7 +391,9 @@ export default () => ({
                 return Object.fromEntries(Object.entries(value)
                     .filter(([key, item]) => allowed.has(key) && validValue(item))
                     .slice(0, limit)
-                    .map(([key, item]) => [key, String(item).slice(0, 255)]));
+                    .map(([key, item]) => [key, Array.isArray(item)
+                        ? [...new Set(item.map(value => String(value).slice(0, 255)).filter(Boolean))].slice(0, 50)
+                        : String(item).slice(0, 255)]));
             };
             const cleanColumns = (value) => Array.isArray(value)
                 ? [...new Set(value.filter(key => typeof key === 'string' && allowedColumns.has(key)))].slice(0, 100)
@@ -398,7 +402,8 @@ export default () => ({
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
             this.perPage = Math.min(500, Math.max(1, Number.parseInt(state.perPage, 10) || 10));
-            this.filters = cleanMap(state.filters, allowedFilters, value => typeof value === 'string');
+            this.filters = cleanMap(state.filters, allowedFilters, value =>
+                typeof value === 'string' || (Array.isArray(value) && value.every(item => typeof item === 'string')));
             this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
             this.hiddenColumns = cleanColumns(state.hiddenColumns)
                 .filter(key => this.allToggleableColumnKeys.includes(key));
@@ -925,11 +930,12 @@ export default () => ({
 
     setFilter(col, value) {
         const current = this.filters[col] ?? '';
-        const next = value || '';
+        const hasValue = Array.isArray(value) ? value.length > 0 : !!value;
+        const next = hasValue ? value : '';
         if (current === next && this.page === 1) return;
 
         this.mutateAndRefresh(() => {
-            if (!value) {
+            if (!hasValue) {
                 const updated = { ...this.filters };
                 delete updated[col];
                 this.filters = updated;  // reassign to trigger reactivity
@@ -1196,6 +1202,9 @@ export default () => ({
     // value when the filter has no registered labels).
     filterDisplayValue(key, value) {
         const labels = this.filterLabels[key];
+        if (Array.isArray(value)) {
+            return value.map(item => labels?.[item] ?? item).join(', ');
+        }
         if (labels && labels[value] !== undefined) return labels[value];
         return value;
     },

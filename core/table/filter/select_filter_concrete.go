@@ -79,10 +79,15 @@ func (swc *SelectFilterConcrete[T, Query]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent
 	}
+	changeValue := "$event.target.value"
 	swc.AttributesMap = map[string]any{
-		"@change": "setFilter('" + swc.Key + "', $event.target.value)",
 		"x-model": "filters." + swc.Key,
 	}
+	if swc.MultipleBool {
+		changeValue = "keys"
+		delete(swc.AttributesMap, "x-model")
+	}
+	swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', " + changeValue + ")"
 	return swc.SelectBlock.BlockComponent(swc)
 }
 
