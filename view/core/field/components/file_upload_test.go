@@ -36,3 +36,26 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 		t.Fatalf("expected the uploader root to identify the live field, got %s", markup)
 	}
 }
+
+func TestFileUploadKeepsExtensionsOutOfFilePondMimeValidation(t *testing.T) {
+	base := field.NewBaseFormFieldConcrete("csv_file")
+	base.DataPathStr = "csv_file"
+	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+		BaseFormFieldConcrete: base,
+		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{
+			AllowedExtensionsArr: []string{".csv"},
+		},
+	}}
+
+	var output bytes.Buffer
+	if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render file uploader: %v", err)
+	}
+	markup := output.String()
+	if !strings.Contains(markup, `accept=".csv"`) {
+		t.Fatalf("expected the native picker to accept CSV files, got %s", markup)
+	}
+	if !strings.Contains(markup, `data-accepted-types="[]"`) {
+		t.Fatalf("expected FilePond MIME validation to exclude extensions, got %s", markup)
+	}
+}

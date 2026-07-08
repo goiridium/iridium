@@ -5,16 +5,21 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 func RegisterFileUploadConfigResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
 		resolvers.FileUploadConfigResolver, func(ctx *ctxForm.Field[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
+			multiple := v.MultipleBool.Get(ctx)
+			maxStorageFileCount := v.MaxStorageFileCountInt.Get(ctx)
+			warnIfMultipleUploadAllowsOneFile(multiple, maxStorageFileCount)
+
 			return &FileUploadConfigConcrete{
-				MultipleBool:              v.MultipleBool.Get(ctx),
+				MultipleBool:              multiple,
 				MaxFilenameLengthInt:      v.MaxFilenameLengthInt.Get(ctx),
 				MaxFileSizeBytesInt:       v.MaxFileSizeBytesInt.Get(ctx),
-				MaxStorageFileCountInt:    v.MaxStorageFileCountInt.Get(ctx),
+				MaxStorageFileCountInt:    maxStorageFileCount,
 				MaxTempFileCountInt:       v.MaxTempFileCountInt.Get(ctx),
 				MaxStorageDirSizeBytesInt: v.MaxStorageDirSizeBytesInt.Get(ctx),
 				MaxTempDirBytesInt:        v.MaxTempDirBytesInt.Get(ctx),
@@ -25,4 +30,13 @@ func RegisterFileUploadConfigResolvers[T core.Model]() {
 		},
 	)
 
+}
+
+func warnIfMultipleUploadAllowsOneFile(multiple bool, maxStorageFileCount int) {
+	if multiple && maxStorageFileCount <= 1 {
+		logger.Warn(
+			"file upload enables multiple selection but allows only %d stored file; configure StorageMaxFileCount with a value greater than one",
+			maxStorageFileCount,
+		)
+	}
 }
