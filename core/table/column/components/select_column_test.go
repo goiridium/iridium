@@ -245,7 +245,7 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 		Driver: modelDriver,
 	})
 
-	if len(authorizedWith.Filters) != 1 || authorizedWith.Filters[0].Name != "Region" || authorizedWith.Filters[0].Value != "west" {
+	if len(authorizedWith.Filters) != 1 || authorizedWith.Filters[0].Name != "Region" || authorizedWith.Filters[0].Get() != "west" {
 		t.Fatalf("expected resolved list filters in authorization context, got %#v", authorizedWith)
 	}
 }

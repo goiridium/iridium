@@ -210,7 +210,7 @@ func TestTabFilter(t *testing.T) {
 		called := false
 		fn := func(d *FilterModel, ctx *ctxTable.FilterQuery) bool {
 			called = true
-			return d.Status == ctx.Value
+			return d.Status == ctx.Get()
 		}
 		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").Query(fn)
 		if !tf.UsingCustomQueryCallback() {
@@ -221,7 +221,7 @@ func TestTabFilter(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected callback type %T, got %T", fn, tf.GetQueryCallback())
 		}
-		_ = got(&FilterModel{Status: "x"}, &ctxTable.FilterQuery{Value: "x"})
+		_ = got(&FilterModel{Status: "x"}, &ctxTable.FilterQuery{Values: []string{"x"}})
 		if !called {
 			t.Errorf("expected supplied callback to fire when invoked")
 		}

@@ -34,7 +34,7 @@ templ (c *Table[T]) Component() {
 			Search        string            `json:"search"`
 			Page          int               `json:"page"`
 			PerPage       int               `json:"perPage"`
-			Filters       map[string]string `json:"filters"`
+			Filters       map[string]any    `json:"filters"`
 			Sorts         map[string]string `json:"sorts"`
 			HiddenColumns []string          `json:"hiddenColumns"`
 			ColumnOrder   []string          `json:"columnOrder"`
@@ -59,9 +59,13 @@ templ (c *Table[T]) Component() {
 			PersistLocal         bool                         `json:"persistLocal"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
-		filters := make(map[string]string, len(c.TableRequest.Filters))
+		filters := make(map[string]any, len(c.TableRequest.Filters))
 		for _, tableFilter := range c.TableRequest.Filters {
-			filters[tableFilter.Name] = tableFilter.Value
+			if tableFilter.Multiple {
+				filters[tableFilter.Name] = tableFilter.Values
+			} else {
+				filters[tableFilter.Name] = tableFilter.Get()
+			}
 		}
 		sorts := make(map[string]string, len(c.TableRequest.Sort))
 		for _, tableSort := range c.TableRequest.Sort {

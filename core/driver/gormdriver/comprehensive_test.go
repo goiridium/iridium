@@ -318,7 +318,7 @@ func TestGormDriver_FilterCallback_AppliedCorrectly(t *testing.T) {
 			CustomCallback: true,
 			Callback: gormdriver.GormFilterQuery[drivertest.TestModel](
 				func(q *gorm.DB, ctx *ctxTable.FilterQuery) {
-					q.Where("status = ?", ctx.Value)
+					q.Where("status = ?", ctx.Get())
 				},
 			),
 		},
@@ -330,7 +330,7 @@ func TestGormDriver_FilterCallback_AppliedCorrectly(t *testing.T) {
 		colCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Filters: []request.TableFilter{{Name: "Status", Value: "open"}},
+			Filters: []request.TableFilter{{Name: "Status", Values: []string{"open"}}},
 		}),
 	)
 	if err != nil {
@@ -363,7 +363,7 @@ func TestGormDriver_FilterCallback_SkippedOnEmptyValue(t *testing.T) {
 		colCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Filters: []request.TableFilter{{Name: "Status", Value: ""}},
+			Filters: []request.TableFilter{{Name: "Status"}},
 		}),
 	)
 	if err != nil {
@@ -387,7 +387,7 @@ func TestGormDriver_FilterCallback_FilterWithNoMatchingDefinitionSkipped(t *test
 		colCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Filters: []request.TableFilter{{Name: "unknown_field", Value: "something"}},
+			Filters: []request.TableFilter{{Name: "unknown_field", Values: []string{"something"}}},
 		}),
 	)
 	if err != nil {

@@ -1,6 +1,7 @@
 package request
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -52,8 +53,20 @@ type TableSort struct {
 }
 
 type TableFilter struct {
-	Name  string
-	Value string
+	Name     string
+	Values   []string
+	Multiple bool
+}
+
+func (f TableFilter) Get() string {
+	if len(f.Values) == 0 {
+		return ""
+	}
+	return f.Values[0]
+}
+
+func (f TableFilter) GetAll() []string {
+	return append([]string(nil), f.Values...)
 }
 
 // NewTableRequest parses table state (filters, sort, search, pagination) from
@@ -156,7 +169,9 @@ func NormalizeTableRequest(tr TableRequest) TableRequest {
 	}
 	for i := range tr.Filters {
 		tr.Filters[i].Name = clamp(tr.Filters[i].Name)
-		tr.Filters[i].Value = clamp(tr.Filters[i].Value)
+		for valueIndex := range tr.Filters[i].Values {
+			tr.Filters[i].Values[valueIndex] = clamp(tr.Filters[i].Values[valueIndex])
+		}
 	}
 
 	if len(tr.Sort) > maxTableSorts {
@@ -213,10 +228,21 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name, ok := helpers.UnWrapFilterName(key)
 			if len(values) > 0 && ok {
+				value := clamp(values[0])
+				var multipleValues []string
+				multiple := strings.HasPrefix(value, "[") && json.Unmarshal([]byte(value), &multipleValues) == nil
+				if multiple {
+					for i := range multipleValues {
+						multipleValues[i] = clamp(multipleValues[i])
+					}
+				} else if value != "" {
+					multipleValues = []string{value}
+				}
 				tr.Filters = append(
 					tr.Filters, TableFilter{
-						Name:  name,
-						Value: clamp(values[0]),
+						Name:     name,
+						Values:   multipleValues,
+						Multiple: multiple,
 					},
 				)
 			}

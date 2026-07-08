@@ -3,6 +3,8 @@ package request_test
 import (
 	"fmt"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -147,8 +149,27 @@ func TestNewTableRequest_Filters(t *testing.T) {
 		if tr.Filters[0].Name != "status" {
 			t.Errorf("filter Name: got %q, want 'status'", tr.Filters[0].Name)
 		}
-		if tr.Filters[0].Value != "active" {
-			t.Errorf("filter Value: got %q, want 'active'", tr.Filters[0].Value)
+		if tr.Filters[0].Get() != "active" {
+			t.Errorf("filter value: got %q, want 'active'", tr.Filters[0].Get())
+		}
+	})
+
+	t.Run("multiple filter values preserve commas", func(t *testing.T) {
+		t.Parallel()
+		query := url.Values{
+			"filter[region]": {`["Toronto, Ontario","Montréal"]`},
+		}
+		r := httptest.NewRequest("GET", "/table?"+query.Encode(), nil)
+		tr := request.NewTableRequest(r)
+
+		if len(tr.Filters) != 1 {
+			t.Fatalf("expected 1 filter, got %d", len(tr.Filters))
+		}
+		if !tr.Filters[0].Multiple {
+			t.Fatal("expected filter to retain multiple-value cardinality")
+		}
+		if !reflect.DeepEqual(tr.Filters[0].Values, []string{"Toronto, Ontario", "Montréal"}) {
+			t.Errorf("filter Values: got %v", tr.Filters[0].Values)
 		}
 	})
 

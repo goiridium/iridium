@@ -5,6 +5,13 @@ export function normalizeFieldValues(value) {
         .map(String);
 }
 
+export function fieldValuesEqual(left, right) {
+    const leftValues = normalizeFieldValues(left);
+    const rightValues = normalizeFieldValues(right);
+    return leftValues.length === rightValues.length
+        && leftValues.every((value, index) => value === rightValues[index]);
+}
+
 export function createFieldValuePayload(name, value, multiple = Array.isArray(value)) {
     return {
         name,
@@ -16,4 +23,18 @@ export function createFieldValuePayload(name, value, multiple = Array.isArray(va
 export function readFieldValuePayload(payload = {}) {
     const values = normalizeFieldValues(payload.values);
     return payload.multiple ? values : (values[0] ?? '');
+}
+
+export function serializeFieldValue(value) {
+    return Array.isArray(value) ? JSON.stringify(normalizeFieldValues(value)) : String(value ?? '');
+}
+
+export function deserializeFieldValue(value, multiple = false) {
+    if (!multiple || Array.isArray(value)) return value;
+    try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? normalizeFieldValues(parsed) : [];
+    } catch {
+        return normalizeFieldValues(value);
+    }
 }

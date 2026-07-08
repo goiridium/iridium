@@ -424,8 +424,8 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.I
 			continue
 		}
 		ctx.TableRequest.Filters = append(ctx.TableRequest.Filters, request.TableFilter{
-			Name:  key,
-			Value: def,
+			Name:   key,
+			Values: []string{def},
 		})
 		present[key] = true
 	}
