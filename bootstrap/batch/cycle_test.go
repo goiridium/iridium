@@ -2,6 +2,7 @@ package batch
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -23,7 +24,7 @@ func (c ctChild) GetId() uint { return c.Id }
 type ctChildTagged struct {
 	Id     uint
 	Name   string
-	Parent *ctParent `form:"-"` // back-reference excluded from serialization
+	Parent *ctParent `form:"-"` // back-reference excluded from serialisation
 }
 
 func (c ctChildTagged) GetId() uint { return c.Id }
@@ -34,6 +35,22 @@ type ctFlat struct {
 }
 
 func (c ctFlat) GetId() uint { return c.Id }
+
+type ctAuditEntry struct {
+	Id     uint
+	Before any
+	After  any
+}
+
+func (c ctAuditEntry) GetId() uint { return c.Id }
+
+type ctAuditEntryTagged struct {
+	Id     uint
+	Before any `form:"-"`
+	After  any `form:"-"`
+}
+
+func (c ctAuditEntryTagged) GetId() uint { return c.Id }
 
 func mayCycle(v any) bool {
 	_, ok := typeMayCycle(reflect.TypeOf(v), map[reflect.Type]bool{}, "model")
@@ -58,6 +75,12 @@ func TestTypeMayCycle(t *testing.T) {
 			t.Fatal(`expected a form:"-"-tagged back-reference to be skipped`)
 		}
 	})
+
+	t.Run("does not flag an any field as recursive", func(t *testing.T) {
+		if mayCycle(ctAuditEntry{}) {
+			t.Fatal("did not expect an any field to be flagged as recursive")
+		}
+	})
 }
 
 func TestPrecomputeModelCycleSafety_PanicsOnCycle(t *testing.T) {
@@ -77,6 +100,7 @@ func TestPrecomputeModelCycleSafety_OkForAcyclic(t *testing.T) {
 	}()
 	PrecomputeModelCycleSafety[ctFlat]()
 	PrecomputeModelCycleSafety[ctChildTagged]()
+	PrecomputeModelCycleSafety[ctAuditEntryTagged]()
 }
 
 // ctIface is an interface model type (satisfies core.Model). A bare interface
@@ -92,4 +116,18 @@ func TestPrecomputeModelCycleSafety_SkipsInterfaceType(t *testing.T) {
 		}
 	}()
 	PrecomputeModelCycleSafety[ctIface]()
+}
+
+func TestPrecomputeModelCycleSafety_PanicsOnInterfaceField(t *testing.T) {
+	defer func() {
+		r := recover()
+		if r == nil {
+			t.Fatal("expected PrecomputeModelCycleSafety to panic for an interface field")
+		}
+		msg := r.(string)
+		if !strings.Contains(msg, "interface field at ctAuditEntry.Before") {
+			t.Fatalf("expected interface field path in panic, got %q", msg)
+		}
+	}()
+	PrecomputeModelCycleSafety[ctAuditEntry]()
 }
