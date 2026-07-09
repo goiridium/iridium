@@ -148,6 +148,12 @@ func (swc *SelectFilterConcrete[T, Query]) Query(fn Query) *SelectFilterConcrete
 	return swc
 }
 
+// HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
+func (swc *SelectFilterConcrete[T, Query]) HideFromActiveFilters() *SelectFilterConcrete[T, Query] {
+	swc.HideFromActiveFiltersBool = true
+	return swc
+}
+
 // Pinned places this filter to the right of the filter modal inline with your search bar.
 func (swc *SelectFilterConcrete[T, Query]) Pinned() *SelectFilterConcrete[T, Query] {
 	swc.PositionSet.Add(config.Pinned)

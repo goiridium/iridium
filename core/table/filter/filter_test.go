@@ -265,6 +265,23 @@ func TestTabFilter(t *testing.T) {
 	})
 }
 
+func TestSharedResolvableFilterHideFromActiveFilters(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(
+		httptest.NewRequest("GET", "/", nil),
+		httptest.NewRecorder(),
+		request.TableRequest{},
+	)
+
+	concrete := filter.NewSelectFilterResolvable[FilterModel, arrayQuery]("status").
+		HideFromActiveFilters().
+		Label("Status").
+		Resolve(ctx)
+
+	if !concrete.IsHiddenFromActiveFilters() {
+		t.Error("expected resolved select filter to hide from active filters")
+	}
+}
+
 // ---------- TextFilter ----------
 
 func TestTextFilter(t *testing.T) {
@@ -315,6 +332,18 @@ func TestTextFilter(t *testing.T) {
 		if !tf.IsPinned() || !tf.IsAboveTable() || !tf.IsInFilterModal() {
 			t.Errorf("expected all three positions set, got pinned=%v above=%v modal=%v",
 				tf.IsPinned(), tf.IsAboveTable(), tf.IsInFilterModal())
+		}
+	})
+
+	t.Run("HideFromActiveFilters stays fluent on shared concrete filters", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+			HideFromActiveFilters().
+			Label("Name")
+		if !tf.IsHiddenFromActiveFilters() {
+			t.Error("expected text filter to hide from active filters")
+		}
+		if tf.GetLabel() != "Name" {
+			t.Errorf("expected fluent label to survive, got %q", tf.GetLabel())
 		}
 	})
 

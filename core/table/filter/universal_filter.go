@@ -13,6 +13,7 @@ type UniversalFilter[T core.Model, Query any] struct {
 	UsingCustomQueryCallbackBool bool
 	PositionSet                  collections.Set[config.FilterPosition]
 	DriverName                   string
+	HideFromActiveFiltersBool    bool
 }
 
 func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
@@ -46,6 +47,10 @@ func (f *UniversalFilter[T, Query]) GetQueryCallback() any {
 
 func (f *UniversalFilter[T, Query]) UsingCustomQueryCallback() bool {
 	return f.UsingCustomQueryCallbackBool
+}
+
+func (f *UniversalFilter[T, Query]) IsHiddenFromActiveFilters() bool {
+	return f.HideFromActiveFiltersBool
 }
 
 func (f *UniversalFilter[T, Query]) IsPinned() bool {

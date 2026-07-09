@@ -220,6 +220,12 @@ func (swc *TimeFilterResolvable[T, Query]) Query(fn Query) *TimeFilterResolvable
 	return swc
 }
 
+// HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
+func (swc *TimeFilterResolvable[T, Query]) HideFromActiveFilters() *TimeFilterResolvable[T, Query] {
+	swc.HideFromActiveFiltersBool = true
+	return swc
+}
+
 // Pinned places this filter to the right of the filter modal inline with your search bar.
 func (swc *TimeFilterResolvable[T, Query]) Pinned() *TimeFilterResolvable[T, Query] {
 	swc.PositionSet.Add(config.Pinned)

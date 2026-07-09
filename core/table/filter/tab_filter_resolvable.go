@@ -19,11 +19,10 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 
 	TabsMap tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
 	// TabsAttributeMap allows users to apply attributes directly on an individual tab button
-	TabsAttributeMap          tools.Resolvable[*ctxDriver.Column, map[string]templ.Attributes]
-	TabsShortcutMap           tools.Resolvable[*ctxDriver.Column, map[string]*shortcuts.Shortcut]
-	DefaultTabKey             string
-	RequiredBool              bool
-	HideFromActiveFiltersBool bool
+	TabsAttributeMap tools.Resolvable[*ctxDriver.Column, map[string]templ.Attributes]
+	TabsShortcutMap  tools.Resolvable[*ctxDriver.Column, map[string]*shortcuts.Shortcut]
+	DefaultTabKey    string
+	RequiredBool     bool
 }
 
 func NewTabFilterResolvable[T core.Model, Query any](name string) *TabFilterResolvable[T, Query] {
@@ -134,7 +133,6 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 	}
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
-	concrete.HideFromActiveFiltersBool = tfc.HideFromActiveFiltersBool
 	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
 	concrete.TabsShortcutMap = tfc.TabsShortcutMap.Get(ctx)
 	return concrete
