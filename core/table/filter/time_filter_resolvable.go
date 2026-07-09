@@ -107,6 +107,10 @@ func (dtf *TimeFilterResolvable[T, Query]) MinDate(date time.Time) *TimeFilterRe
 	dtf.MinDateT = &date
 	return dtf
 }
+func (dtf *TimeFilterResolvable[T, Query]) WhitelistDates(dates ...time.Time) *TimeFilterResolvable[T, Query] {
+	dtf.WhitelistDatesT = dates
+	return dtf
+}
 func (dtf *TimeFilterResolvable[T, Query]) PrefixIcon(ic *icon.Icon) *TimeFilterResolvable[T, Query] {
 	dtf.PrefixIconObj = ic
 	return dtf

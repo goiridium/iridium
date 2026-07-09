@@ -43,6 +43,7 @@ func registerTimeResolver[T core.Model, val types.Value]() {
 					AllowInputBool:     i.AllowInputBool.Get(ctx),
 					MaxDateT:           i.MaxDateT.Get(ctx),
 					MinDateT:           i.MinDateT.Get(ctx),
+					WhitelistDatesT:    i.WhitelistDatesT.Get(ctx),
 					HideCalendarBool:   i.HideCalendarBool.Get(ctx),
 					DisableMobileBool:  i.DisableMobileBool.Get(ctx),
 					HourIncrementInt:   i.HourIncrementInt.Get(ctx),

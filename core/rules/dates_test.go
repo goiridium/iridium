@@ -175,6 +175,24 @@ func TestDateEquals(t *testing.T) {
 
 }
 
+func TestTimeInDates(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := TimeInDates([]time.Time{
+		p(globals.DateTimeLocalMilli, "2024-05-01T09:30:00.000"),
+		p(globals.DateTimeLocalMilli, "2024-05-03T00:00:00.000"),
+	})
+
+	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T21:00:00.000"}); err != nil {
+		t.Error("expected pass when value lands on an allowed date")
+	}
+	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err == nil {
+		t.Error("expected fail when value lands outside allowed dates")
+	}
+	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+		t.Error("expected pass with empty values")
+	}
+}
+
 func TestIncrements(t *testing.T) {
 	ctx := NewFieldContext()
 

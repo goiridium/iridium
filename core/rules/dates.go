@@ -236,6 +236,55 @@ func TimeEqualsFn(fn func(ctx ctxRules.ICtxRule) (exact time.Time, run bool)) *R
 	}
 }
 
+// TimeInDates fails if any non-empty datetime lands outside the allowed dates.
+func TimeInDates(allowed []time.Time) *Rule {
+	allowedDates := make(map[string]struct{}, len(allowed))
+	allowedLabels := make([]string, 0, len(allowed))
+	for _, date := range allowed {
+		if date.IsZero() {
+			continue
+		}
+		key := date.Format("2006-01-02")
+		if _, exists := allowedDates[key]; exists {
+			continue
+		}
+		allowedDates[key] = struct{}{}
+		allowedLabels = append(allowedLabels, key)
+	}
+
+	return &Rule{
+		CurrentlyRequired: false,
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				parsed, err := parseDateTime(ctx, s)
+				if err != nil {
+					return NewValidationError(i18n.T("validation.datetime"))
+				}
+				if _, ok := allowedDates[parsed.Format("2006-01-02")]; !ok {
+					return NewValidationError(i18n.T("validation.in", summarizeList(allowedLabels)))
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// TimeInDatesFn is the dynamic variant of TimeInDates.
+func TimeInDatesFn(fn func(ctx ctxRules.ICtxRule) (allowed []time.Time, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			allowed, run := fn(ctx)
+			if !run {
+				return nil
+			}
+			return TimeInDates(allowed).ValidationCallback(ctx, value)
+		},
+	}
+}
+
 // HourIncrement fails if the hour component of the datetime is not a multiple of increment.
 func HourIncrement(increment uint) *Rule {
 	return &Rule{

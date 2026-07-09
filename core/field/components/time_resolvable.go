@@ -361,6 +361,16 @@ func (i *TimeResolvable[T, Val]) MinDateFn(fn func(fieldContext *ctxForm.Field[T
 	return i
 }
 
+func (i *TimeResolvable[T, Val]) WhitelistDates(dates ...time.Time) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&i.WhitelistDatesT, dates)
+	return i
+}
+
+func (i *TimeResolvable[T, Val]) WhitelistDatesFn(fn func(fieldContext *ctxForm.Field[T]) []time.Time) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&i.WhitelistDatesT, fn)
+	return i
+}
+
 func (i *TimeResolvable[T, Val]) PrefixIcon(icon *icon.Icon) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&i.PrefixIconObj, icon)
 	return i

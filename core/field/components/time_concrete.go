@@ -51,6 +51,9 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.MinDateT != nil {
 		outRules = append(outRules, rules.TimeAfterOrEqual(*i.MinDateT))
 	}
+	if len(i.WhitelistDatesT) > 0 {
+		outRules = append(outRules, rules.TimeInDates(i.WhitelistDatesT))
+	}
 	if i.HourIncrementInt != 0 {
 		outRules = append(outRules, rules.HourIncrement(i.HourIncrementInt))
 	}

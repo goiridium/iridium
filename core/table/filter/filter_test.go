@@ -2,7 +2,9 @@ package filter_test
 
 import (
 	"net/http/httptest"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
@@ -557,6 +559,24 @@ func TestTimeFilter(t *testing.T) {
 		}
 		if !tf.HasTimeBool {
 			t.Errorf("expected HasTime() to set HasTimeBool")
+		}
+	})
+
+	t.Run("WhitelistDates passes through to flatpickr enable config", func(t *testing.T) {
+		tf := filter.NewTimeFilterConcrete[FilterModel, arrayQuery]("date").
+			WhitelistDates(
+				time.Date(2026, 7, 9, 10, 0, 0, 0, time.UTC),
+				time.Date(2026, 7, 11, 10, 0, 0, 0, time.UTC),
+			)
+
+		got, ok := tf.GetCustomConfig()["enable"].([]string)
+		if !ok {
+			t.Fatalf("expected enable config to be []string")
+		}
+
+		want := []string{"2026-07-09", "2026-07-11"}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("enable config: got %v want %v", got, want)
 		}
 	})
 }

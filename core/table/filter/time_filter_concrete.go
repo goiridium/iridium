@@ -120,6 +120,11 @@ func (dtf *TimeFilterConcrete[T, Query]) MinDate(date time.Time) *TimeFilterConc
 	return dtf
 }
 
+func (dtf *TimeFilterConcrete[T, Query]) WhitelistDates(dates ...time.Time) *TimeFilterConcrete[T, Query] {
+	dtf.WhitelistDatesT = dates
+	return dtf
+}
+
 func (dtf *TimeFilterConcrete[T, Query]) PrefixIcon(icon *icon.Icon) *TimeFilterConcrete[T, Query] {
 	dtf.PrefixIconObj = icon
 	return dtf
