@@ -261,7 +261,7 @@ func TestTabFilter(t *testing.T) {
 		if shortcut == nil {
 			t.Fatal("expected active tab shortcut to resolve")
 		}
-		if got := shortcut.ToDisplayString(); got != "⌘+1" {
+		if got := shortcut.ToDisplayString(); got != "⌘1" {
 			t.Fatalf("expected shortcut display string, got %q", got)
 		}
 	})
