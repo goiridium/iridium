@@ -35,6 +35,7 @@ type TimeBlock struct {
 	AllowInputBool     bool
 	MaxDateT           *time.Time
 	MinDateT           *time.Time
+	WhitelistDatesT    []time.Time
 	HideCalendarBool   bool
 	DisableMobileBool  bool
 	HourIncrementInt   uint
@@ -100,6 +101,18 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	}
 	if dtb.MinDateT != nil {
 		configMap["minDate"] = dtb.MinDateT.Format("2006-01-02")
+	}
+	if len(dtb.WhitelistDatesT) > 0 {
+		allowedDates := make([]string, 0, len(dtb.WhitelistDatesT))
+		for _, date := range dtb.WhitelistDatesT {
+			if date.IsZero() {
+				continue
+			}
+			allowedDates = append(allowedDates, date.Format("2006-01-02"))
+		}
+		if len(allowedDates) > 0 {
+			configMap["enable"] = allowedDates
+		}
 	}
 	if dtb.DefaultHourInt != 0 {
 		configMap["defaultHour"] = dtb.DefaultHourInt
