@@ -534,12 +534,16 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				}
 			}
 
-			if customDef != nil && customDef.GetQueryCallback() != nil {
-				fn, ok := customDef.GetQueryCallback().(ArrayFilterQuery[T])
+			if customDef != nil && customDef.UsingCustomQueryCallback() {
+				queryCallback := customDef.GetQueryCallback()
+				if queryCallback == nil {
+					continue
+				}
+				fn, ok := queryCallback.(ArrayFilterQuery[T])
 				if !ok {
 					logger.Assert(fmt.Sprintf(
 						"slicedriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] - skipping",
-						req.Name, customDef.GetQueryCallback(),
+						req.Name, queryCallback,
 					))
 					continue
 				}
