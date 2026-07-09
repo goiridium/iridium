@@ -458,6 +458,44 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 	}
 }
 
+func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
+	t.Parallel()
+	data := make([]drivertest.TestModel, 0)
+	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+
+	_, err := d.Create(
+		&drivertest.TestModel{Name: "A"},
+		&drivertest.TestModel{Name: "B"},
+	)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	filters := drivertest.Filters[drivertest.TestModel](
+		&drivertest.TestFilter[drivertest.TestModel]{
+			Key:            "Date",
+			CustomCallback: true,
+		},
+	)
+	res, err := d.ListQuery(
+		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
+		filters,
+		drivertest.NewCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Filters: []request.TableFilter{
+				{Name: "Date", Values: []string{"2026-07-09"}},
+			},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery with nil custom filter callback: %v", err)
+	}
+	if res.Count != 2 {
+		t.Errorf("expected nil custom filter callback to be skipped, got %d rows", res.Count)
+	}
+}
+
 // -----------------------------------------------------------------------
 // Sort preserves insertion order when direction is SORTNONE
 // -----------------------------------------------------------------------
