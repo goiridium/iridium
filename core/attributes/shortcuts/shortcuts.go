@@ -1,11 +1,12 @@
 package shortcuts
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
 
-// Shortcut represents a keyboard shortcut with modifiers and a key
+// Shortcut represents a keyboard shortcut with modifiers and a key.
 type Shortcut struct {
 	Ctrl  bool
 	Alt   bool
@@ -84,24 +85,32 @@ func (s *Shortcut) ToJavaScript(refName string) string {
 	}
 
 	// Only one key check
-	conditions = append(conditions, fmt.Sprintf("e.key.toLowerCase() === '%s'", strings.ToLower(s.Key)))
+	conditions = append(conditions, fmt.Sprintf("e.key.toLowerCase() === %s", jsString(strings.ToLower(s.Key))))
 	conditions = append(conditions, "!e.repeat")
 
 	return fmt.Sprintf(`
 		if (!window._iridiumShortcuts) window._iridiumShortcuts = {};
-		if (!window._iridiumShortcuts['%s']) {
-			window._iridiumShortcuts['%s'] = true;
+		if (!window._iridiumShortcuts[%s]) {
+			window._iridiumShortcuts[%s] = true;
 			window.addEventListener('keydown', (e) => {
 				if (%s) {
 					e.preventDefault();
-					$refs['%s']?.click();
+					$refs[%s]?.click();
 				}
 			});
 		}
-	`, refName, refName, strings.Join(conditions, " && "), refName)
+	`, jsString(refName), jsString(refName), strings.Join(conditions, " && "), jsString(refName))
 }
 
 func (s *Shortcut) ToAlpineDirective() string {
-	return fmt.Sprintf(`{ meta: %t, ctrl: %t, alt: %t, shift: %t, key: '%s' }`,
-		s.Meta, s.Ctrl, s.Alt, s.Shift, strings.ToLower(s.Key))
+	return fmt.Sprintf(`{ meta: %t, ctrl: %t, alt: %t, shift: %t, key: %s }`,
+		s.Meta, s.Ctrl, s.Alt, s.Shift, jsString(strings.ToLower(s.Key)))
+}
+
+func jsString(value string) string {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return `""`
+	}
+	return string(encoded)
 }

@@ -172,7 +172,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Meta: true,
 				Key:  "K",
 			},
-			want: "⌘+K",
+			want: "⌘K",
 		},
 		{
 			name: "Ctrl+S",
@@ -180,7 +180,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Ctrl: true,
 				Key:  "S",
 			},
-			want: "Ctrl+S",
+			want: "^S",
 		},
 		{
 			name: "Cmd+Shift+P",
@@ -189,7 +189,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Shift: true,
 				Key:   "P",
 			},
-			want: "⌘+Shift+P",
+			want: "⌘⇧P",
 		},
 		{
 			name: "Ctrl+Alt+Delete",
@@ -198,7 +198,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Alt:  true,
 				Key:  "DELETE",
 			},
-			want: "Ctrl+Alt+DELETE",
+			want: "^⌥DELETE",
 		},
 		{
 			name: "All modifiers",
@@ -209,7 +209,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Shift: true,
 				Key:   "X",
 			},
-			want: "⌘+Ctrl+Alt+Shift+X",
+			want: "⌘^⌥⇧X",
 		},
 		{
 			name: "Alt+Tab",
@@ -217,7 +217,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Alt: true,
 				Key: "TAB",
 			},
-			want: "Alt+TAB",
+			want: "⌥TAB",
 		},
 		{
 			name: "Just a key",
@@ -233,7 +233,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Shift: true,
 				Key:   "N",
 			},
-			want: "Ctrl+Shift+N",
+			want: "^⇧N",
 		},
 	}
 
@@ -263,10 +263,10 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 			refName: "myButton",
 			wantContains: []string{
 				"e.metaKey",
-				"e.key.toLowerCase() === 'k'",
+				`e.key.toLowerCase() === "k"`,
 				"!e.repeat",
 				"e.preventDefault()",
-				"$refs['myButton']?.click()",
+				`$refs["myButton"]?.click()`,
 				"window._iridiumShortcuts",
 			},
 		},
@@ -279,8 +279,8 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 			refName: "saveButton",
 			wantContains: []string{
 				"e.ctrlKey",
-				"e.key.toLowerCase() === 's'",
-				"$refs['saveButton']?.click()",
+				`e.key.toLowerCase() === "s"`,
+				`$refs["saveButton"]?.click()`,
 			},
 		},
 		{
@@ -294,7 +294,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 			wantContains: []string{
 				"e.ctrlKey",
 				"e.shiftKey",
-				"e.key.toLowerCase() === 'f'",
+				`e.key.toLowerCase() === "f"`,
 				"&&",
 			},
 		},
@@ -307,7 +307,7 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 			refName: "testButton",
 			wantContains: []string{
 				"e.altKey",
-				"e.key.toLowerCase() === 't'",
+				`e.key.toLowerCase() === "t"`,
 			},
 		},
 	}
@@ -355,7 +355,7 @@ func TestShortcut_ToJavaScript_ConditionOrder(t *testing.T) {
 		"e.ctrlKey",
 		"e.altKey",
 		"e.shiftKey",
-		"e.key.toLowerCase() === 'x'",
+		`e.key.toLowerCase() === "x"`,
 		"!e.repeat",
 	}
 
@@ -379,11 +379,29 @@ func TestShortcut_ToJavaScript_PreventsDuplicateListeners(t *testing.T) {
 	if !strings.Contains(js, "if (!window._iridiumShortcuts)") {
 		t.Error("ToJavaScript() should initialize global shortcuts registry")
 	}
-	if !strings.Contains(js, "if (!window._iridiumShortcuts['"+refName+"'])") {
+	if !strings.Contains(js, `if (!window._iridiumShortcuts["`+refName+`"])`) {
 		t.Error("ToJavaScript() should check if shortcut already registered")
 	}
-	if !strings.Contains(js, "window._iridiumShortcuts['"+refName+"'] = true") {
+	if !strings.Contains(js, `window._iridiumShortcuts["`+refName+`"] = true`) {
 		t.Error("ToJavaScript() should mark shortcut as registered")
+	}
+}
+
+func TestShortcut_ToJavaScript_EscapesStringLiterals(t *testing.T) {
+	shortcut := &Shortcut{
+		Key: `K'"];alert(1)//`,
+	}
+
+	js := shortcut.ToJavaScript(`button'"];alert(1)//`)
+
+	if strings.Contains(js, `$refs['button'`) {
+		t.Fatal("ToJavaScript() should not emit unescaped single-quoted refs")
+	}
+	if !strings.Contains(js, `$refs["button'\"];alert(1)//"]?.click()`) {
+		t.Fatalf("ToJavaScript() should JSON-quote the ref name, got:\n%s", js)
+	}
+	if !strings.Contains(js, `e.key.toLowerCase() === "k'\"];alert(1)//"`) {
+		t.Fatalf("ToJavaScript() should JSON-quote the key, got:\n%s", js)
 	}
 }
 
@@ -404,7 +422,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				"ctrl: false",
 				"alt: false",
 				"shift: false",
-				"key: 'k'",
+				`key: "k"`,
 			},
 		},
 		{
@@ -418,7 +436,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				"meta: false",
 				"ctrl: true",
 				"shift: true",
-				"key: 'p'",
+				`key: "p"`,
 			},
 		},
 		{
@@ -435,7 +453,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				"ctrl: true",
 				"alt: true",
 				"shift: true",
-				"key: 'x'",
+				`key: "x"`,
 			},
 		},
 		{
@@ -448,7 +466,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				"ctrl: false",
 				"alt: false",
 				"shift: false",
-				"key: 'escape'",
+				`key: "escape"`,
 			},
 		},
 	}
@@ -487,7 +505,7 @@ func TestShortcut_ToAlpineDirective_KeyLowercase(t *testing.T) {
 			s := NewShortcut(tt.input)
 			directive := s.ToAlpineDirective()
 
-			expectedKeyPart := "key: '" + tt.wantKey + "'"
+			expectedKeyPart := `key: "` + tt.wantKey + `"`
 			if !strings.Contains(directive, expectedKeyPart) {
 				t.Errorf("ToAlpineDirective() key should be lowercase, want %q in: %s", expectedKeyPart, directive)
 			}
