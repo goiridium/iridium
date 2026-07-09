@@ -58,6 +58,51 @@ type TableFilter struct {
 	Multiple bool
 }
 
+// Filter returns the first filter matching name.
+func (tr TableRequest) Filter(name string) (TableFilter, bool) {
+	for _, filter := range tr.Filters {
+		if filter.Name == name {
+			return filter, true
+		}
+	}
+	return TableFilter{}, false
+}
+
+// FilterValue returns the first submitted value for the named filter.
+func (tr TableRequest) FilterValue(name string) (string, bool) {
+	filter, ok := tr.Filter(name)
+	if !ok {
+		return "", false
+	}
+	return filter.Get(), true
+}
+
+// FilterValues returns a copy of all submitted values for the named filter.
+func (tr TableRequest) FilterValues(name string) ([]string, bool) {
+	filter, ok := tr.Filter(name)
+	if !ok {
+		return nil, false
+	}
+	return filter.GetAll(), true
+}
+
+// SortFor returns the first sort directive matching column.
+func (tr TableRequest) SortFor(column string) (TableSort, bool) {
+	for _, sort := range tr.Sort {
+		if sort.Column == column {
+			return sort, true
+		}
+	}
+	return TableSort{}, false
+}
+
+// IsSortedBy reports whether column has an active sort directive.
+func (tr TableRequest) IsSortedBy(column string) bool {
+	_, ok := tr.SortFor(column)
+	return ok
+}
+
+// Get returns the first value of a specific TableFilter
 func (f TableFilter) Get() string {
 	if len(f.Values) == 0 {
 		return ""
@@ -65,6 +110,7 @@ func (f TableFilter) Get() string {
 	return f.Values[0]
 }
 
+// GetAll returns all values of a specific TableFilter (useful for multivalue filters like SelectFilter().Multiple())
 func (f TableFilter) GetAll() []string {
 	return append([]string(nil), f.Values...)
 }

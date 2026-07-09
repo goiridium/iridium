@@ -49,6 +49,73 @@ func TestNewTableRequest_Defaults(t *testing.T) {
 	}
 }
 
+func TestTableRequestHelpers(t *testing.T) {
+	t.Parallel()
+	tr := request.TableRequest{
+		Filters: []request.TableFilter{
+			{Name: "Date", Values: []string{"today"}},
+			{Name: "Status", Values: []string{"open", "pending"}, Multiple: true},
+		},
+		Sort: []request.TableSort{
+			{Column: "CreatedAt", Direction: enum.SORTDESCENDING},
+			{Column: "Name", Direction: enum.SORTASCENDING},
+		},
+	}
+
+	t.Run("filter lookup", func(t *testing.T) {
+		t.Parallel()
+		filter, ok := tr.Filter("Date")
+		if !ok {
+			t.Fatal("expected Date filter to be found")
+		}
+		if filter.Get() != "today" {
+			t.Fatalf("expected Date filter value today, got %q", filter.Get())
+		}
+		if _, ok := tr.Filter("Missing"); ok {
+			t.Fatal("expected missing filter lookup to return false")
+		}
+	})
+
+	t.Run("filter value helpers", func(t *testing.T) {
+		t.Parallel()
+		value, ok := tr.FilterValue("Date")
+		if !ok || value != "today" {
+			t.Fatalf("expected Date filter value today, got value=%q ok=%t", value, ok)
+		}
+		values, ok := tr.FilterValues("Status")
+		if !ok || !reflect.DeepEqual(values, []string{"open", "pending"}) {
+			t.Fatalf("expected Status filter values, got values=%v ok=%t", values, ok)
+		}
+		values[0] = "closed"
+		if tr.Filters[1].Values[0] != "open" {
+			t.Fatal("FilterValues should return a copy")
+		}
+		if _, ok := tr.FilterValue("Missing"); ok {
+			t.Fatal("expected missing filter value lookup to return false")
+		}
+	})
+
+	t.Run("sort lookup", func(t *testing.T) {
+		t.Parallel()
+		sort, ok := tr.SortFor("Name")
+		if !ok {
+			t.Fatal("expected Name sort to be found")
+		}
+		if sort.Direction != enum.SORTASCENDING {
+			t.Fatalf("expected Name sort ascending, got %s", sort.Direction)
+		}
+		if !tr.IsSortedBy("CreatedAt") {
+			t.Fatal("expected CreatedAt to report sorted")
+		}
+		if _, ok := tr.SortFor("Missing"); ok {
+			t.Fatal("expected missing sort lookup to return false")
+		}
+		if tr.IsSortedBy("Missing") {
+			t.Fatal("expected missing sort to report unsorted")
+		}
+	})
+}
+
 // -----------------------------------------------------------------------
 // NewTableRequest - pagination
 // -----------------------------------------------------------------------
