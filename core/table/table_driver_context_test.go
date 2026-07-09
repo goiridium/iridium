@@ -2,8 +2,11 @@ package table
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/network/request"
@@ -39,6 +42,46 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 	}
 	if len(seen.Filters) != 1 || seen.Filters[0].Name != "status" || seen.Filters[0].Get() != "unvalidated" {
 		t.Fatalf("expected raw filter request value, got %#v", seen.Filters)
+	}
+}
+
+func TestTableRequiresDriverAtResolve(t *testing.T) {
+	definition := NewTable[tableDriverContextModel](nil).FEId("events")
+	tableResolvable := NewResolvableTable("/events", definition)
+	req := httptest.NewRequest("GET", "/events", nil)
+
+	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		req,
+		resolvers.TableResolverList,
+		tableResolvable,
+	)
+	if err == nil {
+		t.Fatal("expected missing table driver to fail resolution")
+	}
+	if !strings.Contains(err.Error(), "table requires a driver") {
+		t.Fatalf("expected missing driver error, got %v", err)
+	}
+}
+
+func TestTableAllowsDriverFnAtResolve(t *testing.T) {
+	modelDriver := tableDriverContextTestDriver{}
+	definition := NewTable[tableDriverContextModel](nil).
+		FEId("events").
+		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
+			return modelDriver
+		})
+	tableResolvable := NewResolvableTable("/events", definition)
+	req := httptest.NewRequest("GET", "/events", nil)
+
+	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		req,
+		resolvers.TableResolverList,
+		tableResolvable,
+	)
+	if err != nil {
+		t.Fatalf("expected DriverFn table driver to resolve, got %v", err)
 	}
 }
 

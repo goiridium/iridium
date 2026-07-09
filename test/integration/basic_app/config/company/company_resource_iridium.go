@@ -199,9 +199,16 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[Company], path string) (T, error) 
 type CompanyTable = table.TableDefinition[Company]
 type TableCellContext = *ctxDriver.TableCell[Company]
 
-// Table returns a new table definition instance. You can use this to customize your new table.
-func Table(driver driver.IDriver[Company]) *table.TableDefinition[Company] {
-	return table.NewTable[Company](driver)
+// Table returns a new table definition instance. Pass a driver here, or call
+// .DriverFn(...) before rendering if the driver is request-scoped.
+func Table(d ...driver.IDriver[Company]) *table.TableDefinition[Company] {
+	if len(d) == 0 {
+		return table.NewTable[Company](nil)
+	} else if len(d) == 1 {
+		return table.NewTable[Company](d[0])
+	} else {
+		panic("Table function accepts at most one driver argument")
+	}
 }
 
 // Columns

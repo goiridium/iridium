@@ -1,6 +1,7 @@
 package table
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -99,8 +100,7 @@ func registerTableResolvers[T core.Model]() {
 				TableRequest: ctx.TableRequest,
 			})
 			if d == nil {
-				logger.Assert("ModelDriver not set for table. Aborting render...")
-				return &TableInstance[T]{}, nil
+				return &TableInstance[T]{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
 
 			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
