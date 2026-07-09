@@ -31,10 +31,6 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	// always have one tab selected. Clearing it (via the active-filter chip or
 	// "Clear all") re-applies the default tab instead of removing the filter.
 	RequiredBool bool
-	// HideFromActiveFiltersBool removes this filter from the active-filters bar
-	// and exempts it from "Clear all" (its current value is left untouched).
-	// Useful when the filter has its own always-visible control (the tab strip).
-	HideFromActiveFiltersBool bool
 }
 
 func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcrete[T, Query] {
@@ -142,11 +138,6 @@ func (tfc *TabFilterConcrete[T, Query]) Sticky() *TabFilterConcrete[T, Query] {
 	tfc.RequiredBool = true
 	tfc.HideFromActiveFiltersBool = true
 	return tfc
-}
-
-// IsHiddenFromActiveFilters implements filter.IHiddenActiveFilter.
-func (tfc *TabFilterConcrete[T, Query]) IsHiddenFromActiveFilters() bool {
-	return tfc.HideFromActiveFiltersBool
 }
 
 // GetValueLabels implements filter.IFilterLabels: maps each tab key to its label

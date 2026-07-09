@@ -13,6 +13,7 @@ type ITableFilter[T core.Model] interface {
 	IsPinned() bool
 	IsAboveTable() bool
 	IsInFilterModal() bool
+	IsHiddenFromActiveFilters() bool
 	IsHidden() bool
 	Component() templ.Component
 }
@@ -38,17 +39,6 @@ type IRequiredFilter interface {
 	// GetRequiredDefault is the value the table falls back to when a required
 	// filter would otherwise be cleared.
 	GetRequiredDefault() string
-}
-
-// IHiddenActiveFilter is an optional capability for filters that should not be
-// surfaced in the "Active Filters" bar at all — typically because they're
-// managed through their own always-visible control (e.g. a tab strip above the
-// table). Such filters are also skipped by "Clear All": their current value is
-// left untouched rather than removed.
-type IHiddenActiveFilter interface {
-	// IsHiddenFromActiveFilters reports whether this filter is excluded from the
-	// active-filters bar and from Clear All.
-	IsHiddenFromActiveFilters() bool
 }
 
 // ITableFilterResolvable is implemented by every filter's resolvable form. A

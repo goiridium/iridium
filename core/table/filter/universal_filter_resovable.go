@@ -16,6 +16,7 @@ type UniversalFilterResolvable[T core.Model, Query any] struct {
 	UsingCustomQueryCallbackBool bool
 	PositionSet                  collections.Set[config.FilterPosition]
 	DriverName                   string
+	HideFromActiveFiltersBool    bool
 }
 
 func NewUniversalFilterResolvable[T core.Model, Query any](name string) *UniversalFilterResolvable[T, Query] {
@@ -39,5 +40,6 @@ func (f *UniversalFilterResolvable[T, Query]) Resolve() *UniversalFilter[T, Quer
 		UsingCustomQueryCallbackBool: f.UsingCustomQueryCallbackBool,
 		PositionSet:                  f.PositionSet,
 		DriverName:                   f.DriverName,
+		HideFromActiveFiltersBool:    f.HideFromActiveFiltersBool,
 	}
 }

@@ -246,7 +246,7 @@ func (tc *TableInstance[T]) DefaultFilters() map[string]string {
 func (tc *TableInstance[T]) HiddenActiveFilterKeys() []string {
 	keys := make([]string, 0)
 	for _, f := range tc.Filters {
-		if h, ok := f.(filter.IHiddenActiveFilter); ok && h.IsHiddenFromActiveFilters() {
+		if f.IsHiddenFromActiveFilters() {
 			keys = append(keys, f.GetKey())
 		}
 	}
