@@ -45,6 +45,7 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return PanelFormRecordPage("View",  f.Disabled()).
 		Title("{{.TypeName}}").
 		Operation(enum.FormOperationView.String()).
+		NavigationTabHidden().
 		Description("View {{.TypeName}} details.")
 }
 
@@ -73,6 +74,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit {{.TypeName}}").
+		NavigationTabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a {{.TypeName}}.")
 }
