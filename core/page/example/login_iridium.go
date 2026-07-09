@@ -192,9 +192,16 @@ type TableCellContext = *ctxDriver.TableCell[User]
 type TableGroupedActions = action.RowGroupedActionsResolvable[User]
 type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
 
-// Table returns a new table definition instance. You can use this to customize your new table.
-func Table(driver driver.IDriver[User]) *table.TableDefinition[User] {
-	return table.NewTable[User](driver)
+// Table returns a new table definition instance. Pass a driver here, or call
+// .DriverFn(...) before rendering if the driver is request-scoped.
+func Table(d ...driver.IDriver[User]) *table.TableDefinition[User] {
+	if len(d) == 0 {
+		return table.NewTable[User](nil)
+	} else if len(d) == 1 {
+		return table.NewTable[User](d[0])
+	} else {
+		panic("Table function accepts at most one driver argument")
+	}
 }
 
 // Columns

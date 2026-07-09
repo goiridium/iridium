@@ -199,9 +199,16 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 type CityTable = table.TableDefinition[City]
 type TableCellContext = *ctxDriver.TableCell[City]
 
-// Table returns a new table definition instance. You can use this to customize your new table.
-func Table(driver driver.IDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver)
+// Table returns a new table definition instance. Pass a driver here, or call
+// .DriverFn(...) before rendering if the driver is request-scoped.
+func Table(d ...driver.IDriver[City]) *table.TableDefinition[City] {
+	if len(d) == 0 {
+		return table.NewTable[City](nil)
+	} else if len(d) == 1 {
+		return table.NewTable[City](d[0])
+	} else {
+		panic("Table function accepts at most one driver argument")
+	}
 }
 
 // Columns
