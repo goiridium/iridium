@@ -2,11 +2,13 @@ package table
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/a-h/templ"
 	context2 "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/iridiumgo/iridium/network/request"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -43,8 +45,10 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 			return
 		}
 
-		d := t.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
-			Context: context2.NewContext(r, w),
+		tableRequest := tableRequestFromInlineUpdate(r)
+		d := t.TableDefinition.ModelDriver.Get(&ctxDriver.TableResolve{
+			Context:      context2.NewContext(r, w),
+			TableRequest: tableRequest,
 		})
 		if d == nil {
 			http.Error(w, "Table driver unavailable", http.StatusInternalServerError)
@@ -52,6 +56,21 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		}
 		editable.HandleInlineUpdate(w, r, d)
 	}
+}
+
+func tableRequestFromInlineUpdate(r *http.Request) request.TableRequest {
+	feId := r.URL.Query().Get("feid")
+	currentURL := r.Header.Get("HX-Current-URL")
+	if currentURL == "" {
+		return request.NewTableRequestForTable(r, feId)
+	}
+	parsed, err := url.Parse(currentURL)
+	if err != nil {
+		return request.NewTableRequestForTable(r, feId)
+	}
+	currentRequest := r.Clone(r.Context())
+	currentRequest.URL = parsed
+	return request.NewTableRequestForTable(currentRequest, feId)
 }
 
 // HandleTableRows returns the HTTP handler for the rows-only endpoint, used by

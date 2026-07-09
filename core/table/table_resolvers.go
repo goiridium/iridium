@@ -94,8 +94,9 @@ func registerTableResolvers[T core.Model]() {
 
 			// Resolve the driver only after the request lifecycle so dynamic driver
 			// callbacks observe the same effective state as the rest of the table.
-			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.Resolve{
-				Context: ctx.Context,
+			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.TableResolve{
+				Context:      ctx.Context,
+				TableRequest: ctx.TableRequest,
 			})
 			if d == nil {
 				logger.Assert("ModelDriver not set for table. Aborting render...")

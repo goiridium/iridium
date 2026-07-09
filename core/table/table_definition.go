@@ -51,7 +51,7 @@ type TableDefinition[T core.Model] struct {
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
 	rowClickAction           *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	ModelDriver              tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	ModelDriver              tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
 	GroupedActionPositionStr tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]
@@ -85,7 +85,7 @@ type TableDefinition[T core.Model] struct {
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
-	drFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	drFn := tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &TableDefinition[T]{
 		FEIdable:                 id.NewFEIdable(),
 		PaginationPerPageArr:     tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
@@ -323,21 +323,43 @@ func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[
 
 // Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
-	dFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	dFn := tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	rt.ModelDriver = dFn
 	return rt
 }
 
 // TODO - driver callbacks do NOT update sub action form drivers or sub action drivers...
-// DriverFn is a callback alias for Driver. CAUTION: Try to avoid swapping your drivers to a complelety different
-// driver type particuarlly when involved with a table. Your table's column level callbacks like the custom
-// sort query, search query, are injected based on the inital definition you provide during type generation
-// and then later run-time asserted. Its highly encouraged you avoid runtime swapping to entirely different driver
-// types (say from GORM -> Array) here, to avoid potentially panicing your application.
-func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *TableDefinition[T] {
-	dFn := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
-	rt.ModelDriver = dFn
+// DriverFn is the per-request variant of Driver. The table resolver passes a
+// TableResolve context with the current TableRequest; table action routes adapt
+// this back to the base Resolve context that action driver wiring expects.
+// CAUTION: Try to avoid swapping your drivers to a completely different driver
+// type, particularly when involved with a table. Your table's column level
+// callbacks like the custom sort query and search query are injected based on
+// the initial definition you provide during type generation and then later
+// runtime asserted. It's highly encouraged you avoid runtime swapping to
+// entirely different driver types (say from GORM -> Array) here, to avoid
+// potentially panicking your application.
+func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) driver.IDriver[T]) *TableDefinition[T] {
+	rt.ModelDriver = tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
 	return rt
+}
+
+// actionModelDriver adapts the table driver resolver to the base Resolve
+// context that actions still expect. Go's generic types are invariant, so the
+// table-specific resolver cannot be passed directly.
+func (rt *TableDefinition[T]) actionModelDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
+	if rt.ModelDriver.IsStatic {
+		return tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: rt.ModelDriver.StaticValue}
+	}
+	return tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{
+		IsStatic: false,
+		Resolver: func(ctx *ctxDriver.Resolve) driver.IDriver[T] {
+			return rt.ModelDriver.Get(&ctxDriver.TableResolve{
+				Context:      ctx.Context,
+				TableRequest: request.NewTableRequestForTable(ctx.GetRequest(), ""),
+			})
+		},
+	}
 }
 
 // Attributes adds custom attributes to the table's root element.
@@ -370,7 +392,7 @@ func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxDriver.Col
 // callback fires on the table-level driver, not on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.ModelDriver)
+		a.ISetDriver(rt.actionModelDriver())
 		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 	rt.HeaderActionsArr = actions
@@ -389,7 +411,7 @@ func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDef
 // BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
 func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.ModelDriver)
+		a.ISetDriver(rt.actionModelDriver())
 		rt.Actionable.PrefixedSubActionable("/bulk-actions/", a.GetActionable())
 	}
 	rt.BulkActionsArr = actions
@@ -413,7 +435,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
-		menuAction.ISetDriver(rt.ModelDriver)
+		menuAction.ISetDriver(rt.actionModelDriver())
 		menuAction.SetSlugResolver(coreRoutes.IdSlugResolver)
 		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
 	}
@@ -423,7 +445,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.ModelDriver)
+		a.ISetDriver(rt.actionModelDriver())
 		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
 	}
 	rt.ActionsArr = actions
@@ -529,7 +551,7 @@ func (rt *TableDefinition[T]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[T]) str
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
 		a := action.NewRowActionResolvable[T](routes2.TableRowClick, nil)
-		a.ISetDriver(rt.ModelDriver)
+		a.ISetDriver(rt.actionModelDriver())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
 		rt.hasClickAction = true
@@ -685,7 +707,7 @@ func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilterResolvable[T]
 	return rt.FiltersMap.Values()
 }
 
-func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
+func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]] {
 	return rt.ModelDriver
 }
 
