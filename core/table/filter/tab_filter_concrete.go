@@ -31,6 +31,9 @@ type TabFilterConcrete[T core.Model, Query any] struct {
 	// always have one tab selected. Clearing it (via the active-filter chip or
 	// "Clear all") re-applies the default tab instead of removing the filter.
 	RequiredBool bool
+	// MultipleBool allows tabs to be toggled independently. The filter value is
+	// submitted as an array and may be empty.
+	MultipleBool bool
 }
 
 func NewTabFilterConcrete[T core.Model, Query any](name string) *TabFilterConcrete[T, Query] {
@@ -122,6 +125,12 @@ func (tfc *TabFilterConcrete[T, Query]) Required() *TabFilterConcrete[T, Query] 
 	return tfc
 }
 
+// Multiple allows any number of tabs to be selected, including none.
+func (tfc *TabFilterConcrete[T, Query]) Multiple() *TabFilterConcrete[T, Query] {
+	tfc.MultipleBool = true
+	return tfc
+}
+
 // HideFromActiveFilters removes this filter from the active-filters bar and
 // exempts it from "Clear all". The filter still applies — it's just managed via
 // its own control (the tab strip) rather than the active-filters chips.
@@ -156,6 +165,10 @@ func (tfc *TabFilterConcrete[T, Query]) GetValueLabels() map[string]string {
 // IsFilterRequired implements filter.IRequiredFilter.
 func (tfc *TabFilterConcrete[T, Query]) IsFilterRequired() bool {
 	return tfc.RequiredBool
+}
+
+func (tfc *TabFilterConcrete[T, Query]) IsMultiple() bool {
+	return tfc.MultipleBool
 }
 
 // GetRequiredDefault implements filter.IRequiredFilter: the default tab is the

@@ -265,6 +265,21 @@ func TestTabFilter(t *testing.T) {
 			t.Fatalf("expected shortcut display string, got %q", got)
 		}
 	})
+
+	t.Run("Multiple resolves to the concrete filter", func(t *testing.T) {
+		ctx := ctxDriver.NewColumnContext(
+			httptest.NewRequest("GET", "/", nil),
+			httptest.NewRecorder(),
+			request.TableRequest{},
+		)
+		concrete := filter.NewTabFilterResolvable[FilterModel, arrayQuery]("status").
+			Multiple().
+			Resolve(ctx).(*filter.TabFilterConcrete[FilterModel, arrayQuery])
+
+		if !concrete.IsMultiple() {
+			t.Fatal("expected Multiple() to enable multiple tab selection")
+		}
+	})
 }
 
 func TestSharedResolvableFilterHideFromActiveFilters(t *testing.T) {

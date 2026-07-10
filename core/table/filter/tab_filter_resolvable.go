@@ -23,6 +23,7 @@ type TabFilterResolvable[T core.Model, Query any] struct {
 	TabsShortcutMap  tools.Resolvable[*ctxDriver.Column, map[string]*shortcuts.Shortcut]
 	DefaultTabKey    string
 	RequiredBool     bool
+	MultipleBool     tools.Resolvable[*ctxDriver.Column, bool]
 }
 
 func NewTabFilterResolvable[T core.Model, Query any](name string) *TabFilterResolvable[T, Query] {
@@ -106,6 +107,18 @@ func (tfc *TabFilterResolvable[T, Query]) Required() *TabFilterResolvable[T, Que
 	return tfc
 }
 
+// Multiple allows any number of tabs to be selected, including none.
+func (tfc *TabFilterResolvable[T, Query]) Multiple() *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.MultipleBool, true)
+	return tfc
+}
+
+// MultipleFn controls multiple selection for the current request.
+func (tfc *TabFilterResolvable[T, Query]) MultipleFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T, Query] {
+	tools.SetFieldValue(&tfc.MultipleBool, fn)
+	return tfc
+}
+
 // HideFromActiveFilters removes this filter from the active-filters bar and
 // exempts it from "Clear all" (its current value is left untouched).
 func (tfc *TabFilterResolvable[T, Query]) HideFromActiveFilters() *TabFilterResolvable[T, Query] {
@@ -133,6 +146,7 @@ func (tfc *TabFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableF
 	}
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
+	concrete.MultipleBool = tfc.MultipleBool.Get(ctx)
 	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
 	concrete.TabsShortcutMap = tfc.TabsShortcutMap.Get(ctx)
 	return concrete
