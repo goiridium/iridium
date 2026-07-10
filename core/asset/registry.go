@@ -151,7 +151,7 @@ func HeadTags(nonce string) string {
 	if reg.favicon != nil {
 		href := reg.favicon.url
 		if href == "" {
-			href = reg.favicon.servedURL()
+			href = faviconRoute
 		}
 		fmt.Fprintf(&b, `<link rel="icon" href="%s"/>`, html.EscapeString(href))
 	}
