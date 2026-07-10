@@ -19,8 +19,8 @@ func registerSelectColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 		resolvers.SelectColumnResolver,
 		func(ctx *ctxDriver.Column, value *SelectColumnResolvable[T, SearchQuery, SortQuery]) (*SelectColumnConcrete[T, SearchQuery, SortQuery], error) {
 			return &SelectColumnConcrete[T, SearchQuery, SortQuery]{
-				ColumConcrete: *value.ColumnResolvable.Resolve(ctx),
-				Resolvable:    value,
+				ColumnConcrete: *value.ColumnResolvable.Resolve(ctx),
+				Resolvable:     value,
 			}, nil
 		},
 	)
@@ -28,14 +28,14 @@ func registerSelectColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 	bootstrap.RegisterContextResolver[*SelectColumnConcrete[T, SearchQuery, SortQuery], *SelectColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.SelectColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], value *SelectColumnConcrete[T, SearchQuery, SortQuery]) (*SelectColumnInstance[T], error) {
-			base := value.ColumConcrete.Resolve(ctx)
+			base := value.ColumnConcrete.Resolve(ctx)
 			modelDriver, _ := ctx.Driver.(driver.IDriver[T])
 			fieldCtx := newInlineSelectFieldContext(ctx.Request, ctx.Writer, ctx.Model, modelDriver, value.GetKey(), []string{ctx.Value}, false)
 			return &SelectColumnInstance[T]{
 				ColumnInstance: *base,
 				Select: value.Resolvable.resolveField(
 					fieldCtx, ctx.Model, []string{ctx.Value}, core.GetID(ctx.Model),
-					ctx.TableFeId, ctx.TableInlineUpdateRoute, true, ctx.TableRequest,
+					ctx.TableFEID, ctx.TableInlineUpdateRoute, true, ctx.TableRequest,
 				),
 			}, nil
 		},

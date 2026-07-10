@@ -107,7 +107,7 @@ func AllowedMimeTypes(mimeTypes []string) *FileRule {
 	}
 }
 
-func MaxFileNameLength(length int) *FileRule {
+func MaxFilenameLength(length int) *FileRule {
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {

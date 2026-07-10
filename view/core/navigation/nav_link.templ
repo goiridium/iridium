@@ -128,7 +128,7 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 }
 
 func subUrlList(menu *coreNav.NavLinkGroup) string {
-    js, err := templ.JSONString(menu.SubUrls())
+    js, err := templ.JSONString(menu.SubURLs())
     if err != nil {
         return ""
     }

@@ -21,9 +21,9 @@ func registerRepeaterResolvers[T core.Model]() {
 		resolvers.RepeaterResolver, func(ctx *ctxForm.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			rc := &RepeaterConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
-				DuplicateableBool:           v.DuplicateableBool.Get(ctx),
-				DeleteableBool:              v.DeleteableBool.Get(ctx),
-				CollapsableBool:             v.CollapsableBool.Get(ctx),
+				DuplicableBool:              v.DuplicableBool.Get(ctx),
+				DeletableBool:               v.DeletableBool.Get(ctx),
+				CollapsibleBool:             v.CollapsibleBool.Get(ctx),
 				ReorderableBool:             v.ReorderableBool.Get(ctx),
 				MinCount:                    v.MinCardCount.Get(&ctx.FormSubmit),
 				MaxCount:                    v.MaxCardCount.Get(&ctx.FormSubmit),

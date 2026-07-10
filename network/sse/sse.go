@@ -135,7 +135,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx := context.NewContext(r, w)
 	var userID uint
 	if user := ctx.UserPtr(); user != nil {
-		userID = user.GetId()
+		userID = user.GetID()
 	}
 	sessionID := ctx.GetAnonSession()
 
@@ -228,8 +228,8 @@ func (b *Broker) Send(eventName string, payload any) {
 	b.Broadcast(eventName, payload)
 }
 
-func (b *Broker) UpdateByFeID(feId string) {
-	b.Broadcast("sync-"+feId, nil)
+func (b *Broker) UpdateByFeID(feID string) {
+	b.Broadcast("sync-"+feID, nil)
 }
 
 // feSyncPrefixEvent is the reserved event type used to trigger a prefix-matched
@@ -241,7 +241,7 @@ const feEventPrefixEvent = "fe-event-prefix"
 
 // UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
-// FeID. Assign structured IDs with .FEId("event-list"), .FEId("event-table"),
+// FeID. Assign structured IDs with .FEID("event-list"), .FEID("event-table"),
 // etc., then call UpdateByFeIDPrefix("event-") to refresh them all at once.
 func (b *Broker) UpdateByFeIDPrefix(prefix string) {
 	if prefix == "" {

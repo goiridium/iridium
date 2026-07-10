@@ -25,7 +25,7 @@ func registerCardResolvers[T core.Model]() {
 				DescriptionStr:        v.DescriptionStr.Get(ctx),
 				InlineBool:            v.InlineBool.Get(ctx),
 				AsideBool:             v.AsideBool.Get(ctx),
-				CollapsableBool:       v.CollapsableBool.Get(ctx),
+				CollapsibleBool:       v.CollapsibleBool.Get(ctx),
 				StartCollapsedBool:    v.StartCollapsedBool.Get(ctx),
 				CollapseDurationMsInt: v.CollapseDurationMsInt.Get(ctx),
 				CollapseMinPxInt:      v.CollapseMinPxInt.Get(ctx),

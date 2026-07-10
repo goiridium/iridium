@@ -23,7 +23,7 @@ type TableRowInstance[T core.Model] struct {
 	RenderLeftActionColumn    bool
 	RenderRightActionColumn   bool
 	IsSelectable              bool
-	ClickUrl                  string
+	ClickURL                  string
 	// RowClickAttributes are the attributes that drive a whole-row click action
 	// (hx-post / hx-confirm / @click / data-modal-url, ...). They're also the
 	// signal the row template uses to decide it has a click action.
@@ -35,7 +35,7 @@ type TableRowInstance[T core.Model] struct {
 	// RowAttributesMerged().
 	RowAttributes           templ.Attributes
 	IsInfiniteTrigger       bool
-	InfiniteTriggerUrl      string
+	InfiniteTriggerURL      string
 	InfiniteTriggerNextPage int
 	InfiniteRowAttributes   templ.Attributes
 }

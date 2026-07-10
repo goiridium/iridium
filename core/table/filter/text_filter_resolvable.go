@@ -97,8 +97,8 @@ func (tfc *TextFilterResolvable[T, Query]) NumericStep(step float64) *TextFilter
 	tfc.NumericStepFlt = step
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) AutoComplete() *TextFilterResolvable[T, Query] {
-	tfc.AutoCompleteBool = true
+func (tfc *TextFilterResolvable[T, Query]) Autocomplete() *TextFilterResolvable[T, Query] {
+	tfc.AutocompleteBool = true
 	return tfc
 }
 func (tfc *TextFilterResolvable[T, Query]) PrefixIcon(ic *icon.Icon) *TextFilterResolvable[T, Query] {

@@ -43,7 +43,7 @@ templ (c *Table[T]) Component() {
 			PollMs               int                          `json:"pollms"`
 			Live                 bool                         `json:"live"`
 			BasePath             string                       `json:"basePath"`
-			FeId                 string                       `json:"feid"`
+			FEID                 string                       `json:"feid"`
 			Infinite             bool                         `json:"infinite"`
 			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
@@ -75,7 +75,7 @@ templ (c *Table[T]) Component() {
 			PollMs:               c.PollMs,
 			Live:                 c.IsLive,
 			BasePath:             baseSlug,
-			FeId:                 c.GetFEId(),
+			FEID:                 c.GetFEID(),
 			Infinite:             c.IsInfinitelyScrolling,
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
@@ -115,7 +115,7 @@ templ (c *Table[T]) Component() {
 		})
 	}}
 	<div
-		id={ c.GetFEId() }
+		id={ c.GetFEID() }
 		x-data="global_table"
 		data-table-root
 		data-table-config={ string(config) }
@@ -376,7 +376,7 @@ templ (c *Table[T]) ActiveFilters() {
 
 templ (c *Table[T]) TableContent() {
 	<div
-		id={ "table-content-" + c.GetFEId() }
+		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
 		hx-ext="alpine-morph"
 		x-on:htmx:before-request="startLoading()"
@@ -456,7 +456,7 @@ templ (c *Table[T]) TableContent() {
 
 templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 	<div
-		id={ "table-footer-" + c.GetFEId() }
+		id={ "table-footer-" + c.GetFEID() }
 		class="ir-table-footer"
 		if oob {
 			hx-swap-oob="outerHTML"
@@ -490,7 +490,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 }
 
 templ (c *Table[T]) TableBody() {
-	<tbody id={ "table-body-" + c.GetFEId() }>
+	<tbody id={ "table-body-" + c.GetFEID() }>
 		@c.TableRows()
 		if c.IsInfinitelyScrolling {
 			{{
@@ -524,7 +524,7 @@ templ (c *Table[T]) TableHeader() {
 					<div class="ir-table-header-checkbox-wrapper">
 						@components.NewSwitchConcrete("id").
 							Label("").
-							CheckBox().
+							Checkbox().
 							Attributes(map[string]any{
 								"@change":              "toggleSelectAllVisibleRows()",
 								":checked":             "isAllVisibleRowsSelected()",
@@ -540,7 +540,7 @@ templ (c *Table[T]) TableHeader() {
 			for _, column := range c.Columns {
 				if c.IsColumnVisible(column.GetKey()) {
 					<th
-						class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizeable()) }
+						class={ "ir-table-header-cell", templ.KV("ir-table-header-cell-sortable", column.IsSortable()), templ.KV("table-header-cell-resizeable", column.IsResizable()) }
 						data-col-key={ column.GetKey() }
 						if column.GetMaxTextWidth() > 0 {
 							data-max-text-width={ strconv.Itoa(column.GetMaxTextWidth()) }
@@ -590,8 +590,8 @@ templ (c *Table[T]) TableHeader() {
 							}
 						</div>
 						<span
-							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizeable()) }
-							if column.IsResizeable() {
+							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizable()) }
+							if column.IsResizable() {
 								data-col-key={ column.GetKey() }
 								title="Drag to resize. Double-click to reset."
 								aria-label={ "Resize " + column.GetLabel() + " column" }
@@ -666,7 +666,7 @@ templ (c *Table[T]) FilterPopover() {
 }
 
 templ (c *Table[T]) ColumnVisibilityPopover() {
-	if c.HasToggleableColumns() || c.HasResizeableColumns() || c.Reorderable {
+	if c.HasToggleableColumns() || c.HasResizableColumns() || c.Reorderable {
 		<div x-data="global_filter_popover" class="ir-filter-popover">
 			<button
 				x-ref="popoverButton"
@@ -707,7 +707,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 									</button>
 								}
 							}
-							if c.HasResizeableColumns() {
+							if c.HasResizableColumns() {
 								@blocks.TeleportedTooltipTarget("Reset column widths", "ir-action-tooltip-wrapper") {
 									<button
 										type="button"
@@ -850,7 +850,7 @@ templ (c *Table[T]) LiveRefreshMetadata() {
 
 templ (c *Table[T]) TableFooterRegion(oob bool) {
 	<div
-		id={ "table-footer-" + c.GetFEId() }
+		id={ "table-footer-" + c.GetFEID() }
 		class="contents"
 		if oob {
 			hx-swap-oob="outerHTML"

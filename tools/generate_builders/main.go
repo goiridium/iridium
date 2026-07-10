@@ -114,7 +114,7 @@ func main() {
 		// Filters: shared resolvable methods generated onto the *Resolvable types.
 		// (Tab is hand-written because it has no bfield block.)
 		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_resolvable.go", TemplateType: TemplateTableFilters},
-		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_fitler_resovable.go", TemplateType: TemplateTableFilters},
+		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_resolvable.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
 		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
 

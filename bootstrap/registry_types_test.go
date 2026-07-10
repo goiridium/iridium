@@ -26,7 +26,7 @@ type User struct {
 	PasswordHash string
 }
 
-func (u User) GetId() uint {
+func (u User) GetID() uint {
 	return u.Id
 }
 
@@ -38,7 +38,7 @@ func (u User) GetPasswordHash() string {
 	return u.PasswordHash
 }
 
-func (u User) GetById(id uint) (user.IUser, error) {
+func (u User) GetByID(id uint) (user.IUser, error) {
 	return u, nil
 }
 

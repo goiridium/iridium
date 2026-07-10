@@ -17,5 +17,5 @@ type CustomContext interface {
 
 type CustomSlugContext interface {
 	CustomContext
-	GetSlugId() string
+	GetSlugID() string
 }

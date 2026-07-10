@@ -11,7 +11,7 @@ import (
 )
 
 type FormConcrete struct {
-	*id.FEIdable
+	*id.FEIDable
 	FieldsArr                []field.IField
 	FooterActions            []actions.IActionConcrete
 	GridColumnsMap           map[string]int

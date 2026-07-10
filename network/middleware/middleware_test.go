@@ -531,7 +531,7 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	// Produce a cookie as instance A would have written it.
 	recA := httptest.NewRecorder()
 	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	sessA, _ := instanceA.Get(reqA, ctxkeys.AuthSessionId)
+	sessA, _ := instanceA.Get(reqA, ctxkeys.AuthSessionID)
 	sessA.Values["user_id"] = uint(1)
 	if err := sessA.Save(reqA, recA); err != nil {
 		t.Fatalf("saving instance A session: %v", err)
@@ -556,7 +556,7 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	// The stale cookie must be expired (Set-Cookie with MaxAge<=0).
 	var cleared bool
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == ctxkeys.AuthSessionId && c.MaxAge < 0 {
+		if c.Name == ctxkeys.AuthSessionID && c.MaxAge < 0 {
 			cleared = true
 		}
 	}

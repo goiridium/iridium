@@ -26,7 +26,7 @@ templ (r *Radio) Component() {
 		<fieldset
 			class="ir-radio-fieldset"
 			disabled?={ r.IsDisabled() }
-			id={ r.GetId() }
+			id={ r.GetID() }
 			name={ r.GetName() }
 			{ r.GetAttributes()... }
 		>

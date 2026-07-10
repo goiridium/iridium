@@ -50,7 +50,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 	}
 	// Make pages with route parmas invisible on the nav.
 	pfrp.NavVisible = false
-	pfrp.FormPage.Form.SlugResolver(routes.IdSlugResolver)
+	pfrp.FormPage.Form.SlugResolver(routes.IDSlugResolver)
 	return pfrp
 }
 
@@ -139,15 +139,15 @@ func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage
 	return cpp
 }
 
-// HasBreadCrumbs enables breadcrumbs for the page.
-func (cpp *PanelFormRecordPage[T]) HasBreadCrumbs() *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
+// HasBreadcrumbs enables breadcrumbs for the page.
+func (cpp *PanelFormRecordPage[T]) HasBreadcrumbs() *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *PanelFormRecordPage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
+// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
+func (cpp *PanelFormRecordPage[T]) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 

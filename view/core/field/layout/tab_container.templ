@@ -33,7 +33,7 @@ templ (tc *TabContainer) Component() {
                     for _, tab := range tc.Fields {
                         {{
                             tab := tab.(*tabs.TabConcrete)
-                            x, _ := json.Marshal(tab.GetId())
+                            x, _ := json.Marshal(tab.GetID())
                             tabId := string(x)
                         }}
                         <button
@@ -69,7 +69,7 @@ templ (tc *TabContainer) Component() {
             <div class="ir-card">
                 for _, tab := range tc.Fields {
                     {{
-                        x, _ := json.Marshal(tab.GetId())
+                        x, _ := json.Marshal(tab.GetID())
                         tabId := string(x)
                     }}
 

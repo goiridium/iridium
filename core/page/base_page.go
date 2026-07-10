@@ -16,7 +16,7 @@ type IPage interface {
 	GetCustomMiddleware() []func(http.Handler) http.Handler
 	GetSkipPanel() bool
 	GetSkipAuth() bool
-	GetCustomRoutesFn() func(mux wrapper.IMux)
+	GetCustomRoutes() func(mux wrapper.IMux)
 }
 
 type BasePage struct {
@@ -82,11 +82,11 @@ func (p *BasePage) RegisterRoutes(
 	}
 }
 
-func (p *BasePage) SkipPanel() *BasePage                      { p.SkipPanelBool = true; return p }
-func (p *BasePage) SkipAuth() *BasePage                       { p.SkipAuthBool = true; return p }
-func (p *BasePage) GetSkipPanel() bool                        { return p.SkipPanelBool }
-func (p *BasePage) GetSkipAuth() bool                         { return p.SkipAuthBool }
-func (p *BasePage) GetCustomRoutesFn() func(mux wrapper.IMux) { return p.CustomRoutesFn }
+func (p *BasePage) SkipPanel() *BasePage                    { p.SkipPanelBool = true; return p }
+func (p *BasePage) SkipAuth() *BasePage                     { p.SkipAuthBool = true; return p }
+func (p *BasePage) GetSkipPanel() bool                      { return p.SkipPanelBool }
+func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthBool }
+func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
 // AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
 // Please use `CanAccess` for your page instead.

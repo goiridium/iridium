@@ -9,7 +9,7 @@ import (
 )
 
 type TextColumnConcrete[T core.Model] struct {
-	column.ColumConcrete[T]
+	column.ColumnConcrete[T]
 	TextColumnCellResolvable[T]
 }
 

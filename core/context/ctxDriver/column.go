@@ -11,7 +11,7 @@ import (
 type Column struct {
 	context.Context
 	TableRequest           request.TableRequest
-	TableFeId              string
+	TableFEID              string
 	TableInlineUpdateRoute string
 }
 

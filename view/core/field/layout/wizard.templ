@@ -40,7 +40,7 @@ templ (w *Wizard) Component() {
         if submitLabel == "" {
             submitLabel = "Submit"
         }
-        wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkipableBool)
+        wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
         nextShow := fmt.Sprintf("active < %d", stepCount-1)
         submitShow := fmt.Sprintf("active === %d", stepCount-1)
     }}
@@ -117,7 +117,7 @@ templ (w *Wizard) stepMarker(idx int, step *wizard.WizardStepConcrete) {
         clickHandler := fmt.Sprintf("go(%d)", idx)
         stateAttr := fmt.Sprintf("stepState(%d)", idx)
     }}
-    if w.SkipableBool {
+    if w.SkippableBool {
         <li
             class="ir-wizard-step-marker"
             data-step-index={ idxStr }

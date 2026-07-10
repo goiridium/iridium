@@ -12,7 +12,7 @@ type SwitchFilterResolvable[T core.Model, Query any] struct {
 	*UniversalFilterResolvable[T, Query]
 	*FilterFieldResolvable
 
-	CheckBoxBool tools.Resolvable[*ctxDriver.Column, bool]
+	CheckboxBool tools.Resolvable[*ctxDriver.Column, bool]
 }
 
 func NewSwitchFilterResolvable[T core.Model, Query any](name string) *SwitchFilterResolvable[T, Query] {
@@ -24,13 +24,13 @@ func NewSwitchFilterResolvable[T core.Model, Query any](name string) *SwitchFilt
 
 // Checkbox renders the switch as a checkbox instead of a toggle.
 func (swc *SwitchFilterResolvable[T, Query]) Checkbox() *SwitchFilterResolvable[T, Query] {
-	tools.SetFieldValue(&swc.CheckBoxBool, true)
+	tools.SetFieldValue(&swc.CheckboxBool, true)
 	return swc
 }
 
 // CheckboxFn is a callback alias for Checkbox.
 func (swc *SwitchFilterResolvable[T, Query]) CheckboxFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T, Query] {
-	tools.SetFieldValue(&swc.CheckBoxBool, fn)
+	tools.SetFieldValue(&swc.CheckboxBool, fn)
 	return swc
 }
 
@@ -39,7 +39,7 @@ func (swc *SwitchFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITab
 	concrete := NewSwitchFilterConcrete[T, Query](swc.GetKey())
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
-	concrete.CheckBoxBool = swc.CheckBoxBool.Get(ctx)
+	concrete.CheckboxBool = swc.CheckboxBool.Get(ctx)
 	return concrete
 }
 

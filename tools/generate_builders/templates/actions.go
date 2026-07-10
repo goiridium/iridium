@@ -27,13 +27,13 @@ func (mar *{{.Name}}Resolvable[T]) IconFn(icon func(ctx {{.Name}}ButtonContext[T
 	return mar
 }
 
-func (mar *{{.Name}}Resolvable[T]) ShortCut(shortcut string) *{{.Name}}Resolvable[T] {
+func (mar *{{.Name}}Resolvable[T]) Shortcut(shortcut string) *{{.Name}}Resolvable[T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
-func (mar *{{.Name}}Resolvable[T]) ShortCutFn(shortcut func(ctx {{.Name}}ButtonContext[T]) *shortcuts.Shortcut) *{{.Name}}Resolvable[T] {
+func (mar *{{.Name}}Resolvable[T]) ShortcutFn(shortcut func(ctx {{.Name}}ButtonContext[T]) *shortcuts.Shortcut) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
 }
@@ -59,12 +59,12 @@ func (mar *{{.Name}}Resolvable[T]) HiddenFn(disabled func(ctx {{.Name}}ButtonCon
 }
 
 func (mar *{{.Name}}Resolvable[T]) HideShortcut(hideShortcut bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 
 func (mar *{{.Name}}Resolvable[T]) HideShortcutFn(hideShortcut func(ctx {{.Name}}ButtonContext[T]) bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 

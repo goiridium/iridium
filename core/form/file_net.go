@@ -31,7 +31,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 
 		// create context
 		model, targetId, _ := driver.GetModelFromRequest(r, d)
-		ctx := ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, d)
+		ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, d)
 
 		// Resolve form
 		formDefinition := v.FormDefinition.Resolve(ctx)
@@ -61,7 +61,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		}
 		switch t.Kind() {
 		case reflect.Struct:
-			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+			data.Values.Set(core.GetIDFieldName[T](), ctx.TargetID)
 		}
 
 		lifecycleManager := NewFormLifecycleManager(
@@ -102,7 +102,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			// similar to the download button, include the form, and headers, etc.
 			fileUid := r.URL.Query().Get("id")
 
-			if !util.ValidateFileNameOnly(fileUid) {
+			if !util.ValidateFilenameOnly(fileUid) {
 				http.Error(w, "Invalid file path", http.StatusBadRequest)
 				return
 			}
@@ -119,7 +119,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 
 		case http.MethodDelete:
 			fileUid := r.URL.Query().Get("id")
-			if !util.ValidateFileNameOnly(fileUid) {
+			if !util.ValidateFilenameOnly(fileUid) {
 				http.Error(w, "Invalid file path", http.StatusBadRequest)
 				return
 			}

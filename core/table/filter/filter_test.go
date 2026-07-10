@@ -24,7 +24,7 @@ type FilterModel struct {
 	Status string
 }
 
-func (m FilterModel) GetId() uint { return m.Id }
+func (m FilterModel) GetID() uint { return m.Id }
 
 // arrayQuery matches what slicedriver.ArrayFilterQuery[T] aliases to. We
 // re-declare it locally so the test doesn't have to import the driver
@@ -524,10 +524,10 @@ func TestSwitchFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("Checkbox toggles CheckBoxBool", func(t *testing.T) {
+	t.Run("Checkbox toggles CheckboxBool", func(t *testing.T) {
 		sf := filter.NewSwitchFilterConcrete[FilterModel, arrayQuery]("active").Checkbox()
-		if !sf.CheckBoxBool {
-			t.Errorf("expected Checkbox() to set CheckBoxBool=true")
+		if !sf.CheckboxBool {
+			t.Errorf("expected Checkbox() to set CheckboxBool=true")
 		}
 	})
 

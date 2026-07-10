@@ -13,14 +13,14 @@ func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ct
 	return definition.PersistBool.Get(ctx) && definition.LoadTableStateFn == nil && definition.SaveTableStateFn == nil
 }
 
-func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], feId string) {
-	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feId)
-	state := request.NewTableRequestForTable(ctx.Request, feId)
+func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], feID string) {
+	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feID)
+	state := request.NewTableRequestForTable(ctx.Request, feID)
 	persist := definition.PersistBool.Get(ctx)
 	var persistedState *request.TableRequest
 
 	if persist && definition.LoadTableStateFn != nil {
-		if loaded, err := definition.LoadTableStateFn(ctx, feId); err != nil {
+		if loaded, err := definition.LoadTableStateFn(ctx, feID); err != nil {
 			// Persistence must never prevent a table from rendering.
 			logger.Error("Unable to load persisted table state: %v", err)
 		} else if loaded != nil {
@@ -43,7 +43,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 		if saver == nil {
 			return
 		}
-		if err := saver(ctx, feId, state); err != nil {
+		if err := saver(ctx, feID, state); err != nil {
 			logger.Error("Unable to save persisted table state: %v", err)
 		}
 	}

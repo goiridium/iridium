@@ -21,7 +21,7 @@ import (
 
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
-	*id.FEIdable
+	*id.FEIDable
 	OperationStr                tools.Resolvable[*context.Context, string]
 	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
@@ -49,7 +49,7 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
 	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &FormDefinitionResolvable[T]{
-		FEIdable:                    id.NewFEIdable(),
+		FEIDable:                    id.NewFEIDable(),
 		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
 		FieldsMap:                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
@@ -146,28 +146,28 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) FeId(feId string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.SetFEId(feId)
+func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvable[T] {
+	fd.FEIDable.SetFEID(feID)
 	return fd
 }
 
-// FeIdPrefix sets the form's front-end id to the given prefix plus a short
-// random suffix (e.g. FeIdPrefix("events") -> "events-1a2b3c4d"). Use this when
+// FEIDPrefix sets the form's front-end id to the given prefix plus a short
+// random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many forms should be refreshable as a group via SSE
 // UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
 // trip over each other — particularly when the same form is rendered multiple
 // times (e.g. under the layout manager).
-func (fd *FormDefinitionResolvable[T]) FeIdPrefix(prefix string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.SetFEIdPrefix(prefix)
+func (fd *FormDefinitionResolvable[T]) FEIDPrefix(prefix string) *FormDefinitionResolvable[T] {
+	fd.FEIDable.SetFEIDPrefix(prefix)
 	return fd
 }
 
-// FeIdFn sets a per-request hook that computes the form's front-end id. Use it
+// FEIDFn sets a per-request hook that computes the form's front-end id. Use it
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
-// override, then the static FeId. See id.FEIdable.ResolveFEId for precedence.
-func (fd *FormDefinitionResolvable[T]) FeIdFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
-	fd.FEIdable.SetFEIdFn(fn)
+// override, then the static FEID. See id.FEIDable.ResolveFEID for precedence.
+func (fd *FormDefinitionResolvable[T]) FEIDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+	fd.FEIDable.SetFEIDFn(fn)
 	return fd
 }
 
@@ -358,7 +358,7 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
 		OperationStr:                fd.OperationStr,
-		FEIdable:                    fd.FEIdable,
+		FEIDable:                    fd.FEIDable,
 		Actionable:                  fd.Actionable,
 		DisabledBool:                fd.DisabledBool,
 		FieldsArr:                   fd.FieldsArr,

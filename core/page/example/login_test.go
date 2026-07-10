@@ -16,7 +16,7 @@ func TestLoginComponentMountsPanelSSE(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
 	login := NewLogin(&form.FormConcrete{
-		FEIdable:       id.StaticFEIdable("login-form"),
+		FEIDable:       id.StaticFEIDable("login-form"),
 		ActionRouteStr: "/form/action",
 		HideFooterBool: true,
 	})

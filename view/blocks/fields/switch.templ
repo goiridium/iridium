@@ -19,14 +19,14 @@ templ (s *Switch) Component() {
     @FieldWrapper(s) {
         <input type="checkbox"
                 class="ir-input"
-                id={s.GetId()}
+                id={s.GetID()}
                 name={s.GetName()}
                 value="true"
                 checked?={checked}
                 readonly?={s.IsReadOnly()}
                 disabled?={ s.IsDisabled() }
                 required?={ s.IsRequired() }
-                if !s.IsCheckBox() {
+                if !s.IsCheckbox() {
                     role="switch"
                 }
                 { s.GetAttributes()... }

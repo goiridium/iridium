@@ -13,6 +13,6 @@ type City struct {
 	Population uint
 }
 
-func (c City) GetId() uint {
+func (c City) GetID() uint {
 	return c.ID
 }

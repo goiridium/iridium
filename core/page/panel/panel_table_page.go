@@ -113,15 +113,15 @@ func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) str
 	return cpp
 }
 
-// HasBreadCrumbs enables breadcrumbs for the page.
-func (cpp *PanelTablePage[T]) HasBreadCrumbs() *PanelTablePage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
+// HasBreadcrumbs enables breadcrumbs for the page.
+func (cpp *PanelTablePage[T]) HasBreadcrumbs() *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *PanelTablePage[T]) HasBreadCrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
+// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
+func (cpp *PanelTablePage[T]) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 

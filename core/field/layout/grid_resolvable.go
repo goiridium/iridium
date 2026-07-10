@@ -50,10 +50,11 @@ func (rg *GridResolvable[T]) SchemaColumnsFixed(columns int) *GridResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *GridResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *GridResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // SchemaColumns allows you to provide a map of column spans for different screen sizes for your layout's grid (which contains your fields).
@@ -77,10 +78,11 @@ func (rg *GridResolvable[T]) ColumnsFixed(columns int) *GridResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *GridResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *GridResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.

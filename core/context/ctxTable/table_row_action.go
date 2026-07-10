@@ -15,7 +15,7 @@ type TableRowAction[T core.Model] struct {
 	RowIndex int
 }
 
-func (a *TableRowAction[T]) GetSlugId() string {
+func (a *TableRowAction[T]) GetSlugID() string {
 	return core.GetID[T](a.Model)
 }
 

@@ -72,7 +72,7 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 	d driver.IDriver[T],
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
-	x.SlugResolver = routes.IdSlugResolver
+	x.SlugResolver = routes.IDSlugResolver
 	x.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return x
 }
@@ -198,7 +198,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Shortcut(shortcut
 	return mar
 }
 
-// ShortcutFn is a callback alias for ShortCut
+// ShortcutFn is a callback alias for Shortcut
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortcut func(ctx ButtonContext) *shortcuts.Shortcut) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
 	return mar
@@ -238,13 +238,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(
 
 // HideShortcut does not display the shortcut inside the button
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut(hideShortcut bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 
 // HideShortcutFn is a callback alias for HideShortcut
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcutFn(hideShortcut func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 

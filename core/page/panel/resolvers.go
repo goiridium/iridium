@@ -211,7 +211,7 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		PanelNavElement:    v.PanelNavElement,
 		TitleStr:           v.TitleStr.Get(ctx),
 		DescriptionStr:     v.DescriptionStr.Get(ctx),
-		HasBreadCrumbsBool: v.HasBreadCrumbsBool.Get(ctx),
+		HasBreadcrumbsBool: v.HasBreadcrumbsBool.Get(ctx),
 		HeaderActionsArr:   headerActions,
 		HeaderWidgetsArr:   headerWidgets,
 		FooterWidgetsArr:   footerWidgets,

@@ -9,7 +9,7 @@ import (
 )
 
 type SelectColumnConcrete[T core.Model, SearchQuery any, SortQuery any] struct {
-	column.ColumConcrete[T]
+	column.ColumnConcrete[T]
 	Resolvable *SelectColumnResolvable[T, SearchQuery, SortQuery]
 }
 

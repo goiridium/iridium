@@ -130,12 +130,12 @@ func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxTab
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) HideShortcut() *RowGroupedActionsResolvable[T] {
-	tools.SetFieldValue(&rgar.Trigger.HideShortCutBool, true)
+	tools.SetFieldValue(&rgar.Trigger.HideShortcutBool, true)
 	return rgar
 }
 
 func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *ctxTable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
-	tools.SetFieldValue(&rgar.Trigger.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&rgar.Trigger.HideShortcutBool, hideShortcut)
 	return rgar
 }
 

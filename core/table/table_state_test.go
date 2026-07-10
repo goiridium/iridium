@@ -16,11 +16,11 @@ func TestApplyTableRequestLifecycleLoadsThenMutatesPersistedState(t *testing.T) 
 	saveCalled := false
 
 	definition := NewTable[struct{}](nil).
-		FEId("events").
+		FEID("events").
 		Persist().
-		LoadTableStateUsing(func(_ *ctxDriver.Column, feId string) (*request.TableRequest, error) {
-			if feId != "events" {
-				t.Fatalf("unexpected FEId %q", feId)
+		LoadTableStateUsing(func(_ *ctxDriver.Column, feID string) (*request.TableRequest, error) {
+			if feID != "events" {
+				t.Fatalf("unexpected FEID %q", feID)
 			}
 			return &loaded, nil
 		}).
@@ -61,9 +61,9 @@ func TestApplyTableRequestLifecycleExplicitStateWinsAndSavesMutation(t *testing.
 			loadCalled = true
 			return &request.TableRequest{Page: 1, PerPage: 10, Search: "persisted"}, nil
 		}).
-		SaveTableStateUsing(func(_ *ctxDriver.Column, feId string, state request.TableRequest) error {
-			if feId != "events" {
-				t.Fatalf("unexpected FEId %q", feId)
+		SaveTableStateUsing(func(_ *ctxDriver.Column, feID string, state request.TableRequest) error {
+			if feID != "events" {
+				t.Fatalf("unexpected FEID %q", feID)
 			}
 			saved = state
 			return nil
@@ -115,7 +115,7 @@ func TestPersistWithoutHooksUsesClientPersistence(t *testing.T) {
 		httptest.NewRecorder(),
 		request.TableRequest{},
 	)
-	definition := NewTable[struct{}](nil).FEId("events").Persist()
+	definition := NewTable[struct{}](nil).FEID("events").Persist()
 
 	if !usesClientTablePersistence(definition, ctx) {
 		t.Fatal("Persist without server hooks should use localStorage")
@@ -138,7 +138,7 @@ func TestPersistFnControlsClientPersistence(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			definition := NewTable[struct{}](nil).
-				FEId("events").
+				FEID("events").
 				PersistFn(func(_ *ctxDriver.Column) bool { return tt.persist })
 
 			if got := usesClientTablePersistence(definition, ctx); got != tt.persist {
@@ -155,7 +155,7 @@ func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 		request.TableRequest{},
 	)
 	definition := NewTable[struct{}](nil).
-		FEId("events").
+		FEID("events").
 		Persist().
 		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error { return nil })
 

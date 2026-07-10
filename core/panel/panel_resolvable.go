@@ -33,7 +33,7 @@ type TopBarVisibility string
 const (
 	NavTop                  NavigationStyle  = "top"
 	NavLeft                 NavigationStyle  = "left"
-	NavSideFullyCollapsable NavigationStyle  = "side-full-collapsable"
+	NavSideFullyCollapsible NavigationStyle  = "side-full-collapsible"
 	TopBarVisible           TopBarVisibility = "visible"
 	TopBarHidden            TopBarVisibility = "hidden"
 	TopBarRevealable        TopBarVisibility = "revealable"

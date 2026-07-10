@@ -27,19 +27,19 @@ import (
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
-// resolveAndStashFEId resolves this render's effective front-end id once and
-// stashes it on the request context (ctxkeys.FEIdResolved) before the form
+// resolveAndStashFEID resolves this render's effective front-end id once and
+// stashes it on the request context (ctxkeys.FEIDResolved) before the form
 // lifecycle runs. The per-field live routes are generated mid-lifecycle and
-// read that stashed value (see attributes.liveFEId) so a live update echoes the
+// read that stashed value (see attributes.liveFEID) so a live update echoes the
 // SAME id the form was rendered with — preserving any grouping prefix instead
-// of collapsing to a bare host override. Returns the concrete FEIdable to embed
+// of collapsing to a bare host override. Returns the concrete FEIDable to embed
 // in the rendered instance.
-func resolveAndStashFEId[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) *id.FEIdable {
-	feid := v.FEIdable.ResolveFEId(&ctx.Context)
+func resolveAndStashFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) *id.FEIDable {
+	feid := v.FEIDable.ResolveFEID(&ctx.Context)
 	if ctx.Request != nil {
-		ctx.Request = ctx.Request.WithContext(stdctx.WithValue(ctx.Request.Context(), ctxkeys.FEIdResolved, feid))
+		ctx.Request = ctx.Request.WithContext(stdctx.WithValue(ctx.Request.Context(), ctxkeys.FEIDResolved, feid))
 	}
-	return id.StaticFEIdable(feid)
+	return id.StaticFEIDable(feid)
 }
 
 func markValidationResponse[T core.Model](ctx *ctxForm.FormSubmit[T]) {
@@ -65,7 +65,7 @@ func registerFormResolver[T core.Model]() {
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 			model, targetId, _ := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -78,7 +78,7 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -91,7 +91,7 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetId[T](r, w, model, op, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
 		},
 	)
 
@@ -112,8 +112,8 @@ func registerFormResolver[T core.Model]() {
 			formDefinition := v.FormDefinition.Resolve(ctx)
 
 			// Resolve the feid once and stash it before the lifecycle runs so the
-			// fields' live routes echo the same id (see resolveAndStashFEId).
-			feIdable := resolveAndStashFEId(ctx, v)
+			// fields' live routes echo the same id (see resolveAndStashFEID).
+			feIDable := resolveAndStashFEID(ctx, v)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
@@ -143,7 +143,7 @@ func registerFormResolver[T core.Model]() {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
 			return &FormConcrete{
-				FEIdable:                 feIdable,
+				FEIDable:                 feIDable,
 				FieldsArr:                result.Fields,
 				ActionRouteStr:           actionRoute,
 				LiveRouteStr:             liveRoute,
@@ -179,7 +179,7 @@ func registerFormResolver[T core.Model]() {
 			}
 			switch t.Kind() {
 			case reflect.Struct:
-				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetID)
 			}
 
 			// Resolve form instance after request data is available so
@@ -191,8 +191,8 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			// Resolve the feid once and stash it before the lifecycle runs so the
-			// fields' live routes echo the same id (see resolveAndStashFEId).
-			feIdable := resolveAndStashFEId(ctx, v)
+			// fields' live routes echo the same id (see resolveAndStashFEID).
+			feIDable := resolveAndStashFEID(ctx, v)
 
 			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
 			if changedFieldName == "" {
@@ -239,7 +239,7 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			return &FormConcrete{
-				FEIdable:                 feIdable,
+				FEIDable:                 feIDable,
 				FieldsArr:                results.Fields,
 				ActionRouteStr:           actionRoute,
 				LiveRouteStr:             liveRoute,
@@ -276,7 +276,7 @@ func registerFormResolver[T core.Model]() {
 			}
 			switch t.Kind() {
 			case reflect.Struct:
-				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetId)
+				data.Values.Set(core.GetIDFieldName[T](), ctx.TargetID)
 			}
 
 			// Resolve form instance after request data is available so
@@ -288,8 +288,8 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			// Resolve the feid once and stash it before the lifecycle runs so the
-			// fields' live routes echo the same id (see resolveAndStashFEId).
-			feIdable := resolveAndStashFEId(ctx, v)
+			// fields' live routes echo the same id (see resolveAndStashFEID).
+			feIDable := resolveAndStashFEID(ctx, v)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
@@ -320,7 +320,7 @@ func registerFormResolver[T core.Model]() {
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 				concrete := &FormConcrete{
-					FEIdable:                 feIdable,
+					FEIDable:                 feIDable,
 					FieldsArr:                results.Fields,
 					ActionRouteStr:           actionRoute,
 					LiveRouteStr:             liveRoute,
@@ -356,7 +356,7 @@ func registerFormResolver[T core.Model]() {
 					"message": message,
 				})
 				ctx.Writer.Header().Set("HX-Reswap", "none")
-				return &FormConcrete{FEIdable: feIdable}, nil
+				return &FormConcrete{FEIDable: feIDable}, nil
 			}
 
 			results, err = lifecycleManager.RunPreparedActionLifecycle()
@@ -394,7 +394,7 @@ func registerFormResolver[T core.Model]() {
 							continue
 						}
 						// validate the id here to prevent attacks...
-						if !util2.ValidateFileNameOnly(fileId) {
+						if !util2.ValidateFilenameOnly(fileId) {
 							return &FormConcrete{}, errors.New("Invalid file path")
 						}
 						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.PathStr)
@@ -409,7 +409,7 @@ func registerFormResolver[T core.Model]() {
 			// TODO - this needs to be placed into an action callback not a resolver.
 			ctx.AppendHXTrigger("iridium:modal-close", nil)
 			return &FormConcrete{
-				FEIdable: feIdable,
+				FEIDable: feIDable,
 			}, nil
 		},
 	)

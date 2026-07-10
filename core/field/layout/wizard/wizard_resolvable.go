@@ -37,12 +37,12 @@ import (
 // hidden / visible toggles for free.
 type WizardResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	// SkipableBool, when true, lets the user click any step's marker in
+	// SkippableBool, when true, lets the user click any step's marker in
 	// the header to jump directly to it without filling earlier steps.
 	// Default false — the user must walk through Back / Next.  Keeping
 	// this off enforces the "guided" experience that's usually the
 	// reason for using a wizard in the first place.
-	SkipableBool tools.Resolvable[*ctxForm.Field[T], bool]
+	SkippableBool tools.Resolvable[*ctxForm.Field[T], bool]
 	// SubmitLabelStr customizes the text on the wizard's submit button
 	// (which only appears on the final step).  Empty falls back to the
 	// form's own submit label.
@@ -70,18 +70,18 @@ func (w *WizardResolvable[T]) Schema(steps ...field.IFormFieldResolvable[T]) *Wi
 	return w
 }
 
-// Skipable allows the user to click any step in the header strip to
+// Skippable allows the user to click any step in the header strip to
 // jump directly to it (forward AND backward).  Off by default —
 // wizards usually exist to enforce a guided sequence, so keeping
 // non-linear navigation opt-in matches the typical use case.
-func (w *WizardResolvable[T]) Skipable() *WizardResolvable[T] {
-	tools.SetFieldValue(&w.SkipableBool, true)
+func (w *WizardResolvable[T]) Skippable() *WizardResolvable[T] {
+	tools.SetFieldValue(&w.SkippableBool, true)
 	return w
 }
 
-// SkipableFn is the per-request variant of Skipable.
-func (w *WizardResolvable[T]) SkipableFn(fn func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
-	tools.SetFieldValue(&w.SkipableBool, fn)
+// SkippableFn is the per-request variant of Skippable.
+func (w *WizardResolvable[T]) SkippableFn(fn func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&w.SkippableBool, fn)
 	return w
 }
 
@@ -119,7 +119,7 @@ func (w *WizardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 func (w *WizardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &WizardResolvable[T]{
 		BaseFormFieldLayoutResolvable: w.BaseFormFieldLayoutResolvable.Copy(),
-		SkipableBool:                  w.SkipableBool,
+		SkippableBool:                 w.SkippableBool,
 		SubmitLabelStr:                w.SubmitLabelStr,
 		NextLabelStr:                  w.NextLabelStr,
 		BackLabelStr:                  w.BackLabelStr,

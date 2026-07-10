@@ -9,7 +9,7 @@ import (
 type ITextAreaBlock interface {
 	IFieldBlock
 	GetPlaceholder() string
-	IsResizeable() bool
+	IsResizable() bool
 	GetMaxLength() int
 	GetMinLength() int
 	IsSpellChecked() bool
@@ -19,7 +19,7 @@ type ITextAreaBlock interface {
 
 type TextAreaBlock struct {
 	PlaceholderStr string
-	ResizeableBool bool
+	ResizableBool  bool
 	MaxLengthInt   int
 	MinLengthInt   int
 	SpellCheckBool bool
@@ -37,8 +37,8 @@ func (tib *TextAreaBlock) GetPlaceholder() string {
 	return tib.PlaceholderStr
 }
 
-func (tib *TextAreaBlock) IsResizeable() bool {
-	return tib.ResizeableBool
+func (tib *TextAreaBlock) IsResizable() bool {
+	return tib.ResizableBool
 }
 
 func (tib *TextAreaBlock) GetMaxLength() int {

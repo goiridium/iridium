@@ -20,7 +20,7 @@ func registerImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 		resolvers.ImageColumnResolver,
 		func(ctx *ctxDriver.Column, v *ImageColumnResolvable[T, SearchQuery, SortQuery]) (*ImageColumnConcrete[T], error) {
 			return &ImageColumnConcrete[T]{
-				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
+				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				ImageColumnCellResolvable: v.ImageColumnCellResolvable,
 			}, nil
 		},
@@ -31,7 +31,7 @@ func registerImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 		resolvers.ImageColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *ImageColumnConcrete[T]) (*ImageColumnInstance[T], error) {
 			return &ImageColumnInstance[T]{
-				ColumnInstance:          *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance:          *v.ColumnConcrete.Resolve(ctx),
 				ImageColumnCellConcrete: *v.ImageColumnCellResolvable.Resolve(ctx),
 			}, nil
 		},

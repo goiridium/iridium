@@ -26,7 +26,7 @@ import (
 // They require a dedicated Driver to source the data for the table prior to rendering.
 type TableDefinition[T core.Model] struct {
 	*action2.Actionable
-	*id.FEIdable
+	*id.FEIDable
 	TitleStr                       tools.Resolvable[*ctxDriver.Column, string]
 	TitleIconObj                   tools.Resolvable[*ctxDriver.Column, *icon.Icon]
 	TitleDescriptionStr            tools.Resolvable[*ctxDriver.Column, string]
@@ -42,7 +42,7 @@ type TableDefinition[T core.Model] struct {
 	PaginationStyleStr             tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
 	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Column, bool]
 	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Column, bool]
-	ClickUrlStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
+	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
@@ -63,8 +63,8 @@ type TableDefinition[T core.Model] struct {
 	PollMsInt                 tools.Resolvable[*ctxDriver.Column, int]
 	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
 	PersistBool               tools.Resolvable[*ctxDriver.Column, bool]
-	LoadTableStateFn          func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)
-	SaveTableStateFn          func(ctx *ctxDriver.Column, feId string, state request.TableRequest) error
+	LoadTableStateFn          func(ctx *ctxDriver.Column, feID string) (*request.TableRequest, error)
+	SaveTableStateFn          func(ctx *ctxDriver.Column, feID string, state request.TableRequest) error
 	OnTableRequestFn          func(ctx *ctxDriver.Column, state request.TableRequest) request.TableRequest
 	RightClickContextMenuBool tools.Resolvable[*ctxDriver.Column, bool]
 	DragSelectRowsBool        tools.Resolvable[*ctxDriver.Column, bool]
@@ -87,7 +87,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
 	drFn := tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
 	return &TableDefinition[T]{
-		FEIdable:                 id.NewFEIdable(),
+		FEIDable:                 id.NewFEIDable(),
 		PaginationPerPageArr:     tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:               action2.NewActionable(),
 		ColumnsMap:               collections.NewOrderedMap[string, IColumnResolvable[T]](),
@@ -436,7 +436,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.ISetDriver(rt.actionModelDriver())
-		menuAction.SetSlugResolver(coreRoutes.IdSlugResolver)
+		menuAction.SetSlugResolver(coreRoutes.IDSlugResolver)
 		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
 	}
 	return rt
@@ -524,22 +524,22 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 	return out
 }
 
-// ClickUrl specifies a URL to navigate to when a row is clicked.
-func (rt *TableDefinition[T]) ClickUrl(url string) *TableDefinition[T] {
+// ClickURL specifies a URL to navigate to when a row is clicked.
+func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
-	tools.SetFieldValue(&rt.ClickUrlStr, url)
+	tools.SetFieldValue(&rt.ClickURLStr, url)
 	rt.setClick = true
 	return rt
 }
 
-// ClickUrlFn is the per-row variant of ClickUrl.
-func (rt *TableDefinition[T]) ClickUrlFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
+// ClickURLFn is the per-row variant of ClickURL.
+func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
-	tools.SetFieldValue(&rt.ClickUrlStr, fn)
+	tools.SetFieldValue(&rt.ClickURLStr, fn)
 	rt.setClick = true
 	return rt
 }
@@ -565,7 +565,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // do whatever you want without wrapping it in an Action yourself.
 func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickUrl###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
 	rt.ensureClickAction().Callback(fn)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
@@ -711,33 +711,33 @@ func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.TableResol
 	return rt.ModelDriver
 }
 
-func (rt *TableDefinition[T]) FEId(feId string) *TableDefinition[T] {
-	rt.FEIdable.SetFEId(feId)
+func (rt *TableDefinition[T]) FEID(feID string) *TableDefinition[T] {
+	rt.FEIDable.SetFEID(feID)
 	return rt
 }
 
-// FEIdPrefix sets the table's front-end id to the given prefix plus a short
-// random suffix (e.g. FEIdPrefix("events") -> "events-1a2b3c4d"). Use this when
+// FEIDPrefix sets the table's front-end id to the given prefix plus a short
+// random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many tables should be refreshable as a group via SSE
 // UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
 // trip over each other — particularly when the same table is rendered multiple
 // times (e.g. under the layout manager).
-func (rt *TableDefinition[T]) FEIdPrefix(prefix string) *TableDefinition[T] {
-	rt.FEIdable.SetFEIdPrefix(prefix)
+func (rt *TableDefinition[T]) FEIDPrefix(prefix string) *TableDefinition[T] {
+	rt.FEIDable.SetFEIDPrefix(prefix)
 	return rt
 }
 
-// FEIdFn sets a per-request hook that computes the table's front-end id. Use it
+// FEIDFn sets a per-request hook that computes the table's front-end id. Use it
 // when one table definition is rendered as several independently-scoped
 // instances (e.g. derive the id from a request value). Returning "" falls back
-// to the echoed "feid" param, a host context override, then the static FeId.
-// See id.FEIdable.ResolveFEId for the full precedence.
-func (rt *TableDefinition[T]) FEIdFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
-	rt.FEIdable.SetFEIdFn(fn)
+// to the echoed "feid" param, a host context override, then the static FEID.
+// See id.FEIDable.ResolveFEID for the full precedence.
+func (rt *TableDefinition[T]) FEIDFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
+	rt.FEIDable.SetFEIDFn(fn)
 	return rt
 }
 
-// Persist saves table state in the browser's local storage. A stable FEId is
+// Persist saves table state in the browser's local storage. A stable FEID is
 // required so the same table can restore its state on a later visit.
 func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PersistBool, true)
@@ -751,13 +751,13 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Column) bool) *Ta
 }
 
 // LoadTableStateUsing opts into server-backed persistence and loads table state.
-func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feId string) (*request.TableRequest, error)) *TableDefinition[T] {
+func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
 // SaveTableStateUsing opts into server-backed persistence and saves table state.
-func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feId string, state request.TableRequest) error) *TableDefinition[T] {
+func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt
 }

@@ -30,7 +30,7 @@ type ModalFormUser struct {
 	Name string
 }
 
-func (u ModalFormUser) GetId() uint { return u.Id }
+func (u ModalFormUser) GetID() uint { return u.Id }
 
 var modalFormDriver *slicedriver.SliceDriver[ModalFormUser]
 

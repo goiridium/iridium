@@ -10,7 +10,7 @@ import (
 
 type searchModel struct{ Id uint }
 
-func (m searchModel) GetId() uint { return m.Id }
+func (m searchModel) GetID() uint { return m.Id }
 
 // TestStateCallbackNotReapplied is a regression test for the table double-resolution
 // bug: the column's StateFn is applied ONCE by the driver while building each row's
@@ -50,14 +50,14 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 
 func TestColumnSizingConfiguration(t *testing.T) {
 	resolvable := components.NewTextColumnResolvable[searchModel, any, any]("description").
-		Resizeable().
+		Resizable().
 		MaxTextWidth(320)
 
 	if resolvable.MaxTextWidthPxInt != 320 {
 		t.Fatalf("expected max text width 320, got %d", resolvable.MaxTextWidthPxInt)
 	}
 	instance := column.ColumnInstance[searchModel]{
-		ColumConcrete: column.ColumConcrete[searchModel]{
+		ColumnConcrete: column.ColumnConcrete[searchModel]{
 			Key:               "description",
 			MaxTextWidthPxInt: 320,
 		},

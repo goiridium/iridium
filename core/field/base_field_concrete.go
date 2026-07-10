@@ -41,7 +41,7 @@ type BaseFieldConcrete struct {
 
 func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	return &BaseFieldConcrete{
-		IDStr:                fieldUtil.SanitizeNameToId(name),
+		IDStr:                fieldUtil.SanitizeNameToID(name),
 		NameStr:              name,
 		ValueArr:             []string{},
 		ValidationMessageArr: []string{},
@@ -94,7 +94,7 @@ func (bf *BaseFieldConcrete) GetLabel() string {
 	return bf.LabelStr
 }
 
-func (bf *BaseFieldConcrete) GetId() string {
+func (bf *BaseFieldConcrete) GetID() string {
 	return bf.IDStr
 }
 

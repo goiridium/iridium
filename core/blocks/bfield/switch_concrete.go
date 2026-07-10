@@ -8,21 +8,21 @@ import (
 
 type ISwitchBlock interface {
 	IFieldBlock
-	IsCheckBox() bool
+	IsCheckbox() bool
 	IsSwitched() bool
 	BlockComponent(block ISwitchBlock) templ.Component
 }
 
 type SwitchBlock struct {
-	CheckBoxBool bool
+	CheckboxBool bool
 }
 
 func NewSwitchBlock() *SwitchBlock {
 	return &SwitchBlock{}
 }
 
-func (sb *SwitchBlock) IsCheckBox() bool {
-	return sb.CheckBoxBool
+func (sb *SwitchBlock) IsCheckbox() bool {
+	return sb.CheckboxBool
 }
 
 func (sb *SwitchBlock) BlockComponent(block ISwitchBlock) templ.Component {

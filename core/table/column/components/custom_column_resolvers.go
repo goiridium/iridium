@@ -19,7 +19,7 @@ func registerCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 		resolvers.CustomColumnResolver,
 		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T, SearchQuery, SortQuery]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
-				ColumConcrete:              *v.ColumnResolvable.Resolve(ctx),
+				ColumnConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				CustomColumnCellResolvable: v.CustomColumnCellResolvable,
 			}, nil
 		},
@@ -29,7 +29,7 @@ func registerCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]
 		resolvers.CustomColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
 			return &CustomColumnInstance[T]{
-				ColumnInstance:           *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance:           *v.ColumnConcrete.Resolve(ctx),
 				CustomColumnCellConcrete: *v.CustomColumnCellResolvable.Resolve(ctx),
 			}, nil
 		},

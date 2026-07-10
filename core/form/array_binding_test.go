@@ -33,7 +33,7 @@ type SliceModel struct {
 	Name string
 }
 
-func (m SliceModel) GetId() uint { return m.Id }
+func (m SliceModel) GetID() uint { return m.Id }
 
 type FixedModel struct {
 	Id    uint
@@ -41,7 +41,7 @@ type FixedModel struct {
 	Name  string
 }
 
-func (m FixedModel) GetId() uint { return m.Id }
+func (m FixedModel) GetID() uint { return m.Id }
 
 // --- ctx helpers ---
 

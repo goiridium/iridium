@@ -50,7 +50,7 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 
 	uid, prefix := l.uuidPrefix()
 
-	filePath := filepath.Join(folderPath, prefix+targetFile.FileNameUnSafe)
+	filePath := filepath.Join(folderPath, prefix+targetFile.FilenameUnsafe)
 
 	dst, err := os.Create(filePath)
 	if err != nil {

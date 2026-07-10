@@ -29,7 +29,7 @@ func registerSwitchResolver[T core.Model, Val types.Value]() {
 			switchConcrete := &SwitchConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				SwitchBlock: &bfield.SwitchBlock{
-					CheckBoxBool: i.CheckBoxBool.Get(ctx),
+					CheckboxBool: i.CheckboxBool.Get(ctx),
 				},
 			}
 

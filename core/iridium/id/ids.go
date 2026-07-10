@@ -13,17 +13,17 @@ import (
 
 const idPrefix = "iridium-"
 
-// shortTailLen is how many characters of randomness PrefixedCmpId appends after
+// shortTailLen is how many characters of randomness PrefixedCmpID appends after
 // the caller's prefix. Short enough to stay readable in the DOM, long enough to
 // make collisions between sibling components vanishingly unlikely.
 const shortTailLen = 8
 
-// GetRandCmpId Generates unique identifier required in particular scenarios for Iridium's components.
+// GetRandCmpID Generates unique identifier required in particular scenarios for Iridium's components.
 //
 //	For example, it allows for sse events to target specific components with update requests, or to enable alpine's persist
 //	plugin, we need some way to identify different form components.
 //	This is rudimentary, but it gets the job done
-func GetRandCmpId() string {
+func GetRandCmpID() string {
 	// Use a random (v4) UUID rather than a time-based (v1) one: the result is
 	// truncated, and a v1 UUID's leading characters are the slowly-advancing
 	// timestamp, so rapidly-generated ids would collide once truncated. v4 is
@@ -41,7 +41,7 @@ func GetRandCmpId() string {
 
 // shortRandTail returns a short, lowercase, alphanumeric random string used to
 // disambiguate component ids that intentionally share a common prefix. Like
-// GetRandCmpId it is NOT cryptographically secure — it only needs to be unique
+// GetRandCmpID it is NOT cryptographically secure — it only needs to be unique
 // enough to keep sibling DOM ids from colliding.
 func shortRandTail() string {
 	uid, err := uuid.NewRandom()
@@ -53,117 +53,117 @@ func shortRandTail() string {
 	return s[0:min(len(s), shortTailLen)]
 }
 
-// PrefixedCmpId builds a component id from a caller-supplied prefix plus a short
-// random tail, e.g. PrefixedCmpId("events") -> "events-1a2b3c4d". Many
+// PrefixedCmpID builds a component id from a caller-supplied prefix plus a short
+// random tail, e.g. PrefixedCmpID("events") -> "events-1a2b3c4d". Many
 // components can share the same prefix yet remain individually addressable in
 // the DOM, while a single SSE UpdateByFeIDPrefix("events") refreshes them all at
 // once — without sibling components tripping over each other's ids (e.g. when
 // the same table is rendered many times under the layout manager). An empty
-// prefix falls back to a fully random GetRandCmpId.
-func PrefixedCmpId(prefix string) string {
+// prefix falls back to a fully random GetRandCmpID.
+func PrefixedCmpID(prefix string) string {
 	if prefix == "" {
-		return GetRandCmpId()
+		return GetRandCmpID()
 	}
 	return prefix + "-" + shortRandTail()
 }
 
-type IFEIdable interface {
-	GetFEId() string
+type IFEIDable interface {
+	GetFEID() string
 }
 
-// FEIdable carries a component's front-end id (see GetRandCmpId). Both tables
+// FEIDable carries a component's front-end id (see GetRandCmpID). Both tables
 // and forms embed it. The id is used as a DOM id, a URL state namespace, and an
 // SSE target, so it must be unique per rendered instance — which is a problem
 // when one definition is rendered many times (e.g. the layout manager). Making
-// FeId a tools.Resolvable lets a developer compute it per request from the bare
-// context, mirroring how the rest of the framework resolves fields. ResolveFEId
+// FEID a tools.Resolvable lets a developer compute it per request from the bare
+// context, mirroring how the rest of the framework resolves fields. ResolveFEID
 // layers the framework's request-scoped overrides on top of that resolution.
-type FEIdable struct {
-	// FeId resolves the component's front-end id. The common case is a static
+type FEIDable struct {
+	// FEID resolves the component's front-end id. The common case is a static
 	// value; a resolver lets the id be computed per request from the bare
 	// context (e.g. derived from a path/query value so one definition renders as
 	// several independently-scoped instances). A resolver returning "" falls
-	// through to the rest of the precedence chain (see ResolveFEId).
-	FeId tools.Resolvable[*context.Context, string]
+	// through to the rest of the precedence chain (see ResolveFEID).
+	FEID tools.Resolvable[*context.Context, string]
 
-	// Prefix, when set (via FEIdPrefix), is the shared grouping prefix for this
-	// component. It is kept separate from FeId so a per-instance host override
+	// Prefix, when set (via FEIDPrefix), is the shared grouping prefix for this
+	// component. It is kept separate from FEID so a per-instance host override
 	// (the layout manager's block id) can be COMBINED with it as
 	// "<prefix>-<override>" instead of replacing it — otherwise the override
 	// would discard the prefix and SSE UpdateByFeIDPrefix("events") could no
-	// longer target every instance. See ResolveFEId.
+	// longer target every instance. See ResolveFEID.
 	Prefix string
 }
 
-func NewFEIdable() *FEIdable {
-	return StaticFEIdable(GetRandCmpId())
+func NewFEIDable() *FEIDable {
+	return StaticFEIDable(GetRandCmpID())
 }
 
-// StaticFEIdable builds a FEIdable with a fixed front-end id. Use it when
+// StaticFEIDable builds a FEIDable with a fixed front-end id. Use it when
 // baking an already-resolved id into a concrete (post-resolution) instance.
-func StaticFEIdable(feId string) *FEIdable {
-	return &FEIdable{FeId: tools.Resolvable[*context.Context, string]{StaticValue: feId, IsStatic: true}}
+func StaticFEIDable(feID string) *FEIDable {
+	return &FEIDable{FEID: tools.Resolvable[*context.Context, string]{StaticValue: feID, IsStatic: true}}
 }
 
-// SetFEId sets a static front-end id.
-func (f *FEIdable) SetFEId(feId string) {
-	f.FeId = tools.Resolvable[*context.Context, string]{StaticValue: feId, IsStatic: true}
+// SetFEID sets a static front-end id.
+func (f *FEIDable) SetFEID(feID string) {
+	f.FEID = tools.Resolvable[*context.Context, string]{StaticValue: feID, IsStatic: true}
 }
 
-// SetFEIdFn sets a resolver that computes the front-end id per request from the
+// SetFEIDFn sets a resolver that computes the front-end id per request from the
 // bare context. Returning "" falls through to the rest of the precedence chain.
-func (f *FEIdable) SetFEIdFn(fn func(ctx *context.Context) string) {
-	f.FeId = tools.Resolvable[*context.Context, string]{Resolver: fn}
+func (f *FEIDable) SetFEIDFn(fn func(ctx *context.Context) string) {
+	f.FEID = tools.Resolvable[*context.Context, string]{Resolver: fn}
 }
 
-// SetFEIdPrefix records the shared grouping prefix and seeds a static fallback
+// SetFEIDPrefix records the shared grouping prefix and seeds a static fallback
 // of "<prefix>-<rand>" (so a single, un-overridden render still gets a unique,
-// prefixed id). When a host override is present, ResolveFEId combines the
+// prefixed id). When a host override is present, ResolveFEID combines the
 // prefix with it instead.
-func (f *FEIdable) SetFEIdPrefix(prefix string) {
+func (f *FEIDable) SetFEIDPrefix(prefix string) {
 	f.Prefix = prefix
-	f.SetFEId(PrefixedCmpId(prefix))
+	f.SetFEID(PrefixedCmpID(prefix))
 }
 
-// GetFEId returns the static front-end id. Prefer ResolveFEId in request-scoped
+// GetFEID returns the static front-end id. Prefer ResolveFEID in request-scoped
 // render paths so per-request overrides (the resolver, the echoed "feid" param,
 // or a host context override) are honoured.
-func (f *FEIdable) GetFEId() string {
-	return f.FeId.GetStatic()
+func (f *FEIDable) GetFEID() string {
+	return f.FEID.GetStatic()
 }
 
-// ResolveFEId determines the effective front-end id for a single render.
+// ResolveFEID determines the effective front-end id for a single render.
 // Precedence, highest first:
 //
 //  1. the "feid" request param — echoed back by the client (table.js / form
 //     self-sync) so an overridden id stays stable across data-route refreshes;
-//  2. the FeId resolver — the developer hook, when set and non-empty;
-//  3. a ctxkeys.FEIdOverride value on the request context — placed by a host
+//  2. the FEID resolver — the developer hook, when set and non-empty;
+//  3. a ctxkeys.FEIDOverride value on the request context — placed by a host
 //     that renders one definition many times (the layout manager). When a
-//     grouping Prefix is set (FEIdPrefix), the override is combined with it as
+//     grouping Prefix is set (FEIDPrefix), the override is combined with it as
 //     "<prefix>-<override>" so the prefix is preserved (keeping SSE
 //     UpdateByFeIDPrefix working) while each instance stays unique; otherwise
 //     the override is used as-is;
-//  4. the static FeId.
+//  4. the static FEID.
 //
 // The "feid" param wins so that a refresh always re-renders with the id the
 // client already holds in the DOM. All client/host-supplied values are
 // sanitized because they land in a DOM id and URL namespace.
-func (f *FEIdable) ResolveFEId(ctx *context.Context) string {
+func (f *FEIDable) ResolveFEID(ctx *context.Context) string {
 	if ctx != nil {
 		if r := ctx.GetRequest(); r != nil {
-			if q := SanitizeFEId(r.URL.Query().Get("feid")); q != "" {
+			if q := SanitizeFEID(r.URL.Query().Get("feid")); q != "" {
 				return q
 			}
 		}
-		if !f.FeId.IsStatic && f.FeId.Resolver != nil {
-			if s := SanitizeFEId(f.FeId.Resolver(ctx)); s != "" {
+		if !f.FEID.IsStatic && f.FEID.Resolver != nil {
+			if s := SanitizeFEID(f.FEID.Resolver(ctx)); s != "" {
 				return s
 			}
 		}
 		if r := ctx.GetRequest(); r != nil {
-			if v, ok := r.Context().Value(ctxkeys.FEIdOverride).(string); ok {
-				if s := SanitizeFEId(v); s != "" {
+			if v, ok := r.Context().Value(ctxkeys.FEIDOverride).(string); ok {
+				if s := SanitizeFEID(v); s != "" {
 					if f.Prefix != "" {
 						return f.Prefix + "-" + s
 					}
@@ -172,13 +172,13 @@ func (f *FEIdable) ResolveFEId(ctx *context.Context) string {
 			}
 		}
 	}
-	return f.FeId.GetStatic()
+	return f.FEID.GetStatic()
 }
 
-// SanitizeFEId keeps only characters safe for a DOM id / URL query namespace
+// SanitizeFEID keeps only characters safe for a DOM id / URL query namespace
 // ([A-Za-z0-9_-]) and caps the length, so a client- or host-supplied feid can't
 // inject markup or oversized keys.
-func SanitizeFEId(s string) string {
+func SanitizeFEID(s string) string {
 	const maxLen = 128
 	if len(s) > maxLen {
 		s = s[:maxLen]

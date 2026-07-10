@@ -12,7 +12,7 @@ type InputBlockResolvable[Ctx context.CustomContext] struct {
 	TypeStr          tools.Resolvable[Ctx, string]
 	ModeStr          tools.Resolvable[Ctx, string]
 	NumericStepFlt   tools.Resolvable[Ctx, float64]
-	AutoCompleteBool tools.Resolvable[Ctx, bool]
+	AutocompleteBool tools.Resolvable[Ctx, bool]
 	TextStr          tools.Resolvable[Ctx, string]
 	PostfixIconObj   tools.Resolvable[Ctx, *icon.Icon]
 	PrefixIconObj    tools.Resolvable[Ctx, *icon.Icon]
@@ -42,7 +42,7 @@ func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
 		TypeStr:          s.TypeStr,
 		ModeStr:          s.ModeStr,
 		NumericStepFlt:   s.NumericStepFlt,
-		AutoCompleteBool: s.AutoCompleteBool,
+		AutocompleteBool: s.AutocompleteBool,
 		MaxValueFlt:      s.MaxValueFlt,
 		MinValueFlt:      s.MinValueFlt,
 		MaxLengthInt:     s.MaxLengthInt,

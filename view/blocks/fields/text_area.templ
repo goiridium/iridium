@@ -15,9 +15,9 @@ func NewTextArea(u bfield.ITextAreaBlock) *TextArea {
 
 templ (ta *TextArea) Component() {
     @FieldWrapper(ta) {
-        <textarea id={ta.GetId()}
+        <textarea id={ta.GetID()}
             name={ta.GetName()}
-            data-resizable={ta.IsResizeable()}
+            data-resizable={ta.IsResizable()}
             disabled?={ ta.IsDisabled() }
             readonly?={ ta.IsReadOnly() }
             required?={ta.IsRequired()}

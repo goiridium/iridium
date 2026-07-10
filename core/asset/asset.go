@@ -13,8 +13,8 @@
 //	var appAssets embed.FS
 //
 //	asset.Register(
-//	    asset.Css("app", appAssets, "assets/app.css"),
-//	    asset.Js("app", appAssets, "assets/app.js").Module(),
+//	    asset.CSS("app", appAssets, "assets/app.css"),
+//	    asset.JS("app", appAssets, "assets/app.js").Module(),
 //	)
 //	asset.Favicon(appAssets, "assets/favicon.ico")
 
@@ -35,7 +35,7 @@ const (
 )
 
 // Asset is one registered CSS or JS file (or external URL). Construct it with
-// Css / CssURL / Js / JsURL, refine it with the builder methods, then hand it
+// CSS / CSSURL / JS / JSURL, refine it with the builder methods, then hand it
 // to Register.
 type Asset struct {
 	id   string
@@ -57,25 +57,25 @@ type Asset struct {
 	attrs  map[string]string // extra attributes on the rendered tag
 }
 
-// Css registers a stylesheet served from fsys at path. id is unique within its
+// CSS registers a stylesheet served from fsys at path. id is unique within its
 // package and becomes the served file name.
-func Css(id string, fsys fs.FS, path string) *Asset {
+func CSS(id string, fsys fs.FS, path string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindCSS, fsys: fsys, path: path}
 }
 
-// CssURL registers a stylesheet from an absolute/external URL (e.g. a CDN). It
+// CSSURL registers a stylesheet from an absolute/external URL (e.g. a CDN). It
 // is linked in <head> but never served or embedded by Iridium.
-func CssURL(id, url string) *Asset {
+func CSSURL(id, url string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindCSS, url: url}
 }
 
-// Js registers a script served from fsys at path.
-func Js(id string, fsys fs.FS, path string) *Asset {
+// JS registers a script served from fsys at path.
+func JS(id string, fsys fs.FS, path string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindJS, fsys: fsys, path: path}
 }
 
-// JsURL registers a script from an absolute/external URL.
-func JsURL(id, url string) *Asset {
+// JSURL registers a script from an absolute/external URL.
+func JSURL(id, url string) *Asset {
 	return &Asset{id: id, pkg: defaultPackage, kind: kindJS, url: url}
 }
 
@@ -123,7 +123,7 @@ func (a *Asset) ID() string { return a.id }
 
 // FileAsset is an arbitrary embedded file served verbatim at an explicit URL —
 // the general escape hatch for non-CSS/JS assets (web app manifest, robots.txt,
-// a service worker, .well-known files, Open Graph images, …). Unlike Css/Js it
+// a service worker, .well-known files, Open Graph images, …). Unlike CSS/JS it
 // does no <head> injection and forces no extension; the Content-Type is
 // inferred from the path's extension and can be overridden.
 type FileAsset struct {

@@ -29,15 +29,15 @@ func (cpp *{{.Name}}) DescriptionFn(fn func(ctx {{.Option1}}) string) *{{.Name}}
 	return cpp
 }
 
-// HasBreadCrumbs enables breadcrumbs for the page.
-func (cpp *{{.Name}}) HasBreadCrumbs() *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, true)
+// HasBreadcrumbs enables breadcrumbs for the page.
+func (cpp *{{.Name}}) HasBreadcrumbs() *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadCrumbsFn is a callback alias for HasBreadCrumbs.
-func (cpp *{{.Name}}) HasBreadCrumbsFn(fn func(ctx {{.Option1}}) bool) *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadCrumbsBool, fn)
+// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
+func (cpp *{{.Name}}) HasBreadcrumbsFn(fn func(ctx {{.Option1}}) bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 

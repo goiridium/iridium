@@ -9,16 +9,16 @@ import (
 
 func TestTableColumnSizingHelpers(t *testing.T) {
 	resizableBase := column.NewColumn[groupedActionTestModel]("name")
-	resizableBase.ResizeableBool = true
-	resizable := &columnComponents.TextColumnConcrete[groupedActionTestModel]{ColumConcrete: *resizableBase}
+	resizableBase.ResizableBool = true
+	resizable := &columnComponents.TextColumnConcrete[groupedActionTestModel]{ColumnConcrete: *resizableBase}
 	fixed := &columnComponents.TextColumnConcrete[groupedActionTestModel]{
-		ColumConcrete: *column.NewColumn[groupedActionTestModel]("status"),
+		ColumnConcrete: *column.NewColumn[groupedActionTestModel]("status"),
 	}
 
 	table := &TableInstance[groupedActionTestModel]{
 		Columns: []column.IColumnConcrete[groupedActionTestModel]{resizable, fixed},
 	}
-	if !table.HasResizeableColumns() {
+	if !table.HasResizableColumns() {
 		t.Fatal("expected the table to report its resizeable column")
 	}
 	if got := table.ColSpan(); got != 3 {

@@ -20,7 +20,7 @@ templ (s *Select) Component() {
     {{
         currentKeys, currentLabels := s.GetAlpineOptions()
         optionKeys, optionValues := collectOptions(s.GetOptions())
-        id := s.GetId()
+        id := s.GetID()
         type selectConfig struct {
                 ID string `json:"id"`
                 Keys           []string `json:"keys"`
@@ -68,7 +68,7 @@ templ (s *Select) Component() {
                             id={ id + "-search-relay" }
                             aria-hidden="true"
                             style="display:none"
-                            hx-get={ s.GetRemoteSearchUrl() }
+                            hx-get={ s.GetRemoteSearchURL() }
                             hx-trigger={ fmt.Sprintf("iridium-search-%s from:document", id) }
                             hx-include={ "#" + id + "-search" }
                             hx-swap="innerHTML"
@@ -118,7 +118,7 @@ templ (s *Select) Component() {
 }
 
 templ (s *Select) SelectButton() {
-    {{ id := s.GetId() }}
+    {{ id := s.GetID() }}
     if s.IsMultiple() {
         <button
             type="button"
@@ -240,7 +240,7 @@ templ (s *Select) SelectButton() {
 }
 templ (s *Select) HiddenInput() {
     {{
-        id := s.GetId()
+        id := s.GetID()
     }}
     <input
         hidden
@@ -266,7 +266,7 @@ templ (s *Select) HiddenInput() {
 
 
 templ (s *Select) SearchBox() {
-    {{ id := s.GetId() }}
+    {{ id := s.GetID() }}
     if s.IsDisabled() {
         {{return}}
     }

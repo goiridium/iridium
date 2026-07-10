@@ -59,18 +59,18 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 }
 
 func tableRequestFromInlineUpdate(r *http.Request) request.TableRequest {
-	feId := r.URL.Query().Get("feid")
+	feID := r.URL.Query().Get("feid")
 	currentURL := r.Header.Get("HX-Current-URL")
 	if currentURL == "" {
-		return request.NewTableRequestForTable(r, feId)
+		return request.NewTableRequestForTable(r, feID)
 	}
 	parsed, err := url.Parse(currentURL)
 	if err != nil {
-		return request.NewTableRequestForTable(r, feId)
+		return request.NewTableRequestForTable(r, feID)
 	}
 	currentRequest := r.Clone(r.Context())
 	currentRequest.URL = parsed
-	return request.NewTableRequestForTable(currentRequest, feId)
+	return request.NewTableRequestForTable(currentRequest, feID)
 }
 
 // HandleTableRows returns the HTTP handler for the rows-only endpoint, used by

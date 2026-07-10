@@ -48,10 +48,10 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 		liveURL := panelStr + route + routes.FormLiveRoute
 		// Echo the form's per-instance feid on live requests so a form rendered
 		// many times from one definition (e.g. the layout manager) keeps its id
-		// across live field updates instead of reverting to the static FeId and
+		// across live field updates instead of reverting to the static FEID and
 		// colliding with siblings. Mirrors the form template's self-sync echo;
 		// uses the same precedence (query param, then host context override).
-		if feid := liveFEId(ctx); feid != "" {
+		if feid := liveFEID(ctx); feid != "" {
 			liveURL += "?feid=" + url.QueryEscape(feid)
 		}
 		result := attrFn(liveURL)
@@ -64,38 +64,38 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 	return result, nil
 }
 
-// liveFEId resolves the per-instance front-end id to echo on a live request
+// liveFEID resolves the per-instance front-end id to echo on a live request
 // URL. Precedence, highest first:
 //
-//  1. ctxkeys.FEIdResolved — the id the form resolver already resolved for THIS
-//     render (via id.FEIdable.ResolveFEId) and stashed on the request context.
+//  1. ctxkeys.FEIDResolved — the id the form resolver already resolved for THIS
+//     render (via id.FEIDable.ResolveFEID) and stashed on the request context.
 //     This is authoritative: it has already applied the grouping prefix to any
 //     host override (e.g. "<prefix>-<blockID>"), so echoing it keeps the form's
 //     DOM id stable through live updates instead of collapsing to a bare
 //     override and dropping the prefix;
 //  2. an already-echoed "feid" query param (keeps it stable across live
 //     updates when no resolved value was stashed);
-//  3. a host-supplied ctxkeys.FEIdOverride (the layout manager rendering one
+//  3. a host-supplied ctxkeys.FEIDOverride (the layout manager rendering one
 //     form definition many times). Note this is the BARE override without the
 //     prefix — a last resort; the stash in (1) is preferred precisely because
 //     it preserves the prefix.
 //
 // Returns "" when none is present, in which case the live URL is left as-is and
-// the form falls back to its static FeId.
-func liveFEId[T core.Model](ctx *ctxForm.Field[T]) string {
+// the form falls back to its static FEID.
+func liveFEID[T core.Model](ctx *ctxForm.Field[T]) string {
 	if ctx.Request == nil {
 		return ""
 	}
-	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIdResolved).(string); ok {
-		if s := id.SanitizeFEId(v); s != "" {
+	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIDResolved).(string); ok {
+		if s := id.SanitizeFEID(v); s != "" {
 			return s
 		}
 	}
-	if q := id.SanitizeFEId(ctx.Request.URL.Query().Get("feid")); q != "" {
+	if q := id.SanitizeFEID(ctx.Request.URL.Query().Get("feid")); q != "" {
 		return q
 	}
-	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIdOverride).(string); ok {
-		if s := id.SanitizeFEId(v); s != "" {
+	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIDOverride).(string); ok {
+		if s := id.SanitizeFEID(v); s != "" {
 			return s
 		}
 	}

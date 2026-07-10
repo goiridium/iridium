@@ -46,7 +46,7 @@ templ (r *RepeaterCard) Component() {
           </div>
 
           <div class="flex items-center gap-1">
-             if r.DeleteableBool && !r.DisabledBool {
+             if r.DeletableBool && !r.DisabledBool {
                 <button
                    type="button"
                    @click={ fmt.Sprintf("removeItem(%d)", r.Index) }

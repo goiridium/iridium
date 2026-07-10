@@ -76,7 +76,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					OptionsMap:             options,
 					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
-					RemoteSearchUrlStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
+					RemoteSearchURLStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 					MaxCountInt:            i.MaxCountInt.Get(ctx),
 					MinCountInt:            i.MinCountInt.Get(ctx),

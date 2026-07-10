@@ -48,7 +48,7 @@ func (a *Context) User() (user.IUser, bool) {
 		}
 	}
 
-	session, err := auth.Store.Get(a.GetRequest(), ctxkeys.AuthSessionId)
+	session, err := auth.Store.Get(a.GetRequest(), ctxkeys.AuthSessionID)
 	if err != nil {
 		return nil, false
 	}
@@ -64,7 +64,7 @@ func (a *Context) User() (user.IUser, bool) {
 	if !ok {
 		return nil, false
 	}
-	user, err := userType.GetById(id)
+	user, err := userType.GetByID(id)
 	if err != nil {
 		return nil, false
 	}
@@ -212,6 +212,6 @@ func (a *Context) AppendHXTrigger(key string, value any) {
 	header.Set("HX-Trigger", string(data))
 }
 
-func (a *Context) GetSlugId() string {
+func (a *Context) GetSlugID() string {
 	return "0"
 }

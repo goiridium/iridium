@@ -124,20 +124,20 @@ func NewTableRequest(r *http.Request) TableRequest {
 }
 
 // NewTableRequestForTable parses table state for a specific table identified by
-// feId. On the initial page load the browser URL carries each table's state
-// under a per-table namespace ("{feId}_search", "{feId}_filter[..]", ...) so that
+// feID. On the initial page load the browser URL carries each table's state
+// under a per-table namespace ("{feID}_search", "{feID}_filter[..]", ...) so that
 // multiple tables on one page don't clash. If the URL contains any namespaced
 // key for this table we parse those; otherwise we fall back to the un-namespaced
 // keys (the data route, which is already scoped to a single table). This makes
 // the initial server render apply the same filters/search/sort the client
 // hydrates from the URL.
-func NewTableRequestForTable(r *http.Request, feId string) TableRequest {
+func NewTableRequestForTable(r *http.Request, feID string) TableRequest {
 	query := r.URL.Query()
-	if feId == "" {
+	if feID == "" {
 		return parseTableRequest(query, "")
 	}
 
-	prefix := feId + "_"
+	prefix := feID + "_"
 	for key := range query {
 		if strings.HasPrefix(key, prefix) {
 			return parseTableRequest(query, prefix)
@@ -147,12 +147,12 @@ func NewTableRequestForTable(r *http.Request, feId string) TableRequest {
 }
 
 // HasTableStateForTable reports whether the request explicitly carries table
-// state for feId. The feid routing parameter itself is not table state.
-func HasTableStateForTable(r *http.Request, feId string) bool {
+// state for feID. The feid routing parameter itself is not table state.
+func HasTableStateForTable(r *http.Request, feID string) bool {
 	query := r.URL.Query()
 	prefix := ""
-	if feId != "" {
-		namespacedPrefix := feId + "_"
+	if feID != "" {
+		namespacedPrefix := feID + "_"
 		for key := range query {
 			if strings.HasPrefix(key, namespacedPrefix) {
 				prefix = namespacedPrefix

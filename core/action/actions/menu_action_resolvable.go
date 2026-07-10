@@ -60,13 +60,13 @@ func (mar *MenuActionResolvable[Context, T]) IconFn(icon func(ctx Context) *icon
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) ShortCut(shortcut string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) Shortcut(shortcut string) *MenuActionResolvable[Context, T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) ShortCutFn(shortcut func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Context) string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
 		str := shortcut(ctx)
 		s := shortcuts.NewShortcut(str)
@@ -99,13 +99,13 @@ func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool)
 
 // HideShortcut does not display the shortcut inside the button
 func (mar *MenuActionResolvable[Context, T]) HideShortcut(hideShortcut bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 
 // HideShortcutFn is a callback alias for HideShortcut
 func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ctx Context) bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
 

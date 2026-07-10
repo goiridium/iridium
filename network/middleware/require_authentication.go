@@ -34,7 +34,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		// Load session
-		session, err := auth.Store.Get(r, ctxkeys.AuthSessionId)
+		session, err := auth.Store.Get(r, ctxkeys.AuthSessionID)
 		if err != nil {
 			// A decode error here almost always means the cookie was signed by a
 			// different Iridium instance (different secret key) or is otherwise
@@ -113,7 +113,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 		userType := user.UserFactory()
-		user, err := userType.GetById(userID)
+		user, err := userType.GetByID(userID)
 		if err != nil {
 			logger.Warn("[All] User not found (id=%d)", userID)
 			http.Redirect(w, r, loginPath, http.StatusSeeOther)

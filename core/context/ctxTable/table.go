@@ -9,7 +9,7 @@ import "github.com/iridiumgo/iridium/core"
 type Table[M core.Model] struct {
 	context.Context
 	TableRequest request.TableRequest
-	TableFeId    string
+	TableFEID    string
 }
 
 func (tcm *Table[M]) RefreshTable() {

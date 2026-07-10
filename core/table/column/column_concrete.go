@@ -8,7 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-type ColumConcrete[T core.Model] struct {
+type ColumnConcrete[T core.Model] struct {
 	ColumnCellResolvable[T]
 	Key                 string
 	RelationshipNameStr string
@@ -18,7 +18,7 @@ type ColumConcrete[T core.Model] struct {
 	SearchableBool      bool
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
-	ResizeableBool      bool
+	ResizableBool       bool
 	MaxTextWidthPxInt   int
 	WidthStr            string
 	ColumnAttributesMap templ.Attributes
@@ -30,8 +30,8 @@ type ColumConcrete[T core.Model] struct {
 	UsingCustomSortQueryBool   bool
 }
 
-func NewColumn[T core.Model](key string) *ColumConcrete[T] {
-	col := &ColumConcrete[T]{
+func NewColumn[T core.Model](key string) *ColumnConcrete[T] {
+	col := &ColumnConcrete[T]{
 		Key:            key,
 		LabelStr:       key,
 		SortableBool:   true,
@@ -88,75 +88,75 @@ func NewColumn[T core.Model](key string) *ColumConcrete[T] {
 	return col
 }
 
-func (bc *ColumConcrete[T]) GetKey() string {
+func (bc *ColumnConcrete[T]) GetKey() string {
 	return bc.Key
 }
 
-func (bc *ColumConcrete[T]) GetRelationshipName() string {
+func (bc *ColumnConcrete[T]) GetRelationshipName() string {
 	return bc.RelationshipNameStr
 }
 
-func (bc *ColumConcrete[T]) GetLabel() string {
+func (bc *ColumnConcrete[T]) GetLabel() string {
 	return bc.LabelStr
 }
 
-func (bc *ColumConcrete[T]) GetTooltip() string {
+func (bc *ColumnConcrete[T]) GetTooltip() string {
 	return bc.TooltipStr
 }
 
-func (bc *ColumConcrete[T]) GetWidth() string {
+func (bc *ColumnConcrete[T]) GetWidth() string {
 	return bc.WidthStr
 }
 
-func (bc *ColumConcrete[T]) GetAttributes() templ.Attributes {
+func (bc *ColumnConcrete[T]) GetAttributes() templ.Attributes {
 	return bc.ColumnAttributesMap
 }
 
-func (bc *ColumConcrete[T]) IsSearchable() bool {
+func (bc *ColumnConcrete[T]) IsSearchable() bool {
 	return bc.SearchableBool || bc.UsingCustomSearchQueryBool
 }
 
-func (bc *ColumConcrete[T]) IsToggleable() bool {
+func (bc *ColumnConcrete[T]) IsToggleable() bool {
 	return bc.ToggleableBool
 }
 
-func (bc *ColumConcrete[T]) IsHiddenByDefault() bool {
+func (bc *ColumnConcrete[T]) IsHiddenByDefault() bool {
 	return bc.HiddenByDefaultBool
 }
 
-func (bc *ColumConcrete[T]) IsSortable() bool {
+func (bc *ColumnConcrete[T]) IsSortable() bool {
 	return bc.SortableBool
 }
 
-func (bc *ColumConcrete[T]) IsResizeable() bool {
-	return bc.ResizeableBool
+func (bc *ColumnConcrete[T]) IsResizable() bool {
+	return bc.ResizableBool
 }
 
-func (bc *ColumConcrete[T]) GetMaxTextWidth() int {
+func (bc *ColumnConcrete[T]) GetMaxTextWidth() int {
 	return bc.MaxTextWidthPxInt
 }
 
 // GORM query getters
-func (bc *ColumConcrete[T]) GetSearchQuery() any {
+func (bc *ColumnConcrete[T]) GetSearchQuery() any {
 	return bc.SearchQueryFn
 }
 
-func (bc *ColumConcrete[T]) GetSortQuery() any {
+func (bc *ColumnConcrete[T]) GetSortQuery() any {
 	return bc.SortQueryFn
 }
 
-func (bc *ColumConcrete[T]) UsingCustomSearchQuery() bool {
+func (bc *ColumnConcrete[T]) UsingCustomSearchQuery() bool {
 	return bc.UsingCustomSearchQueryBool
 }
 
-func (bc *ColumConcrete[T]) UsingCustomSortQuery() bool {
+func (bc *ColumnConcrete[T]) UsingCustomSortQuery() bool {
 	return bc.UsingCustomSortQueryBool
 }
 
 // Resolver
 
-func (bc *ColumConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
+func (bc *ColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

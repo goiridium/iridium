@@ -16,7 +16,7 @@ func TestNewFormSubmitContextProvidesWritableData(t *testing.T) {
 }
 
 func TestNewFormSubmitContextWithTargetIDProvidesWritableData(t *testing.T) {
-	ctx := NewFormSubmitContextWithTargetId[struct{}](nil, nil, nil, "edit", "42", nil)
+	ctx := NewFormSubmitContextWithTargetID[struct{}](nil, nil, nil, "edit", "42", nil)
 
 	ctx.Data.Set("Name", "Iridium")
 

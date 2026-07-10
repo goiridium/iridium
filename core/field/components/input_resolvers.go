@@ -30,7 +30,7 @@ func registerInputResolver[T core.Model, Val types.Value]() {
 					TypeStr:          i.TypeStr.Get(ctx),
 					ModeStr:          i.ModeStr.Get(ctx),
 					NumericStepFlt:   i.NumericStepFlt.Get(ctx),
-					AutoCompleteBool: i.AutoCompleteBool.Get(ctx),
+					AutocompleteBool: i.AutocompleteBool.Get(ctx),
 					PlaceholderStr:   i.PlaceholderStr.Get(ctx),
 					PrefixIconObj:    i.PrefixIconObj.Get(ctx),
 					PostfixIconObj:   i.PostfixIconObj.Get(ctx),

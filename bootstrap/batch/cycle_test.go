@@ -11,7 +11,7 @@ type ctParent struct {
 	Children []ctChild
 }
 
-func (c ctParent) GetId() uint { return c.Id }
+func (c ctParent) GetID() uint { return c.Id }
 
 type ctChild struct {
 	Id     uint
@@ -19,7 +19,7 @@ type ctChild struct {
 	Parent *ctParent // back-reference: makes the type recursive
 }
 
-func (c ctChild) GetId() uint { return c.Id }
+func (c ctChild) GetID() uint { return c.Id }
 
 type ctChildTagged struct {
 	Id     uint
@@ -27,14 +27,14 @@ type ctChildTagged struct {
 	Parent *ctParent `form:"-"` // back-reference excluded from serialisation
 }
 
-func (c ctChildTagged) GetId() uint { return c.Id }
+func (c ctChildTagged) GetID() uint { return c.Id }
 
 type ctFlat struct {
 	Id   uint
 	Name string
 }
 
-func (c ctFlat) GetId() uint { return c.Id }
+func (c ctFlat) GetID() uint { return c.Id }
 
 type ctAuditEntry struct {
 	Id     uint
@@ -42,7 +42,7 @@ type ctAuditEntry struct {
 	After  any
 }
 
-func (c ctAuditEntry) GetId() uint { return c.Id }
+func (c ctAuditEntry) GetID() uint { return c.Id }
 
 type ctAuditEntryTagged struct {
 	Id     uint
@@ -50,7 +50,7 @@ type ctAuditEntryTagged struct {
 	After  any `form:"-"`
 }
 
-func (c ctAuditEntryTagged) GetId() uint { return c.Id }
+func (c ctAuditEntryTagged) GetID() uint { return c.Id }
 
 func mayCycle(v any) bool {
 	_, ok := typeMayCycle(reflect.TypeOf(v), map[reflect.Type]bool{}, "model")
@@ -106,7 +106,7 @@ func TestPrecomputeModelCycleSafety_OkForAcyclic(t *testing.T) {
 // ctIface is an interface model type (satisfies core.Model). A bare interface
 // can't be analysed structurally, so the check must skip it rather than flag it.
 type ctIface interface {
-	GetId() uint
+	GetID() uint
 }
 
 func TestPrecomputeModelCycleSafety_SkipsInterfaceType(t *testing.T) {

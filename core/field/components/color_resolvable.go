@@ -562,15 +562,15 @@ func (ir *ColorResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// Json fails if any non-empty value is not valid JSON.
-func (ir *ColorResolvable[T, Val]) Json() *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *ColorResolvable[T, Val]) JSON() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *ColorResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 

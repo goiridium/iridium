@@ -21,7 +21,7 @@ func FromCtx(ctx context.CustomContext) *SessionVars {
 	}
 }
 func (a *SessionVars) User() (user.IUser, bool) {
-	session, err := auth.Store.Get(a.ctx.GetRequest(), ctxkeys.AuthSessionId)
+	session, err := auth.Store.Get(a.ctx.GetRequest(), ctxkeys.AuthSessionID)
 	if err != nil {
 		return nil, false
 	}
@@ -39,7 +39,7 @@ func (a *SessionVars) User() (user.IUser, bool) {
 	if uid, ok = userId.(uint); !ok {
 		return nil, false
 	}
-	user, err := userType.GetById(uid)
+	user, err := userType.GetByID(uid)
 	if err != nil {
 		return nil, false
 	}

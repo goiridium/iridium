@@ -48,7 +48,7 @@ func registerTableResolvers[T core.Model]() {
 				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(ctx),
 				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(ctx),
 				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),
-				ClickUrlStr:                    rt.TableDefinition.ClickUrlStr,
+				ClickURLStr:                    rt.TableDefinition.ClickURLStr,
 				RowClickActionResolvable:       rt.TableDefinition.RowClickActionResolvable,
 				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
@@ -79,19 +79,19 @@ func registerTableResolvers[T core.Model]() {
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
 			// page load the browser URL carries each table's filters/search/sort
-			// under a per-table namespace ("{feId}_search", "{feId}_filter[..]"),
+			// under a per-table namespace ("{feID}_search", "{feID}_filter[..]"),
 			// so the un-namespaced ctx.TableRequest built by the context factory
 			// misses them. NewTableRequestForTable reads the namespaced keys (and
 			// falls back to un-namespaced for the data route), so the first render
 			// applies the same state the client hydrates from the URL.
-			// The effective FeId may be overridden per render (e.g. the layout
+			// The effective FEID may be overridden per render (e.g. the layout
 			// manager renders one definition many times). Resolve it once and use
 			// it both for namespaced request parsing and for the rendered
 			// instance's id so every consumer agrees on the same value.
-			feId := v.TableDefinition.FEIdable.ResolveFEId(&ctx.Context)
-			ctx.TableFeId = feId
+			feID := v.TableDefinition.FEIDable.ResolveFEID(&ctx.Context)
+			ctx.TableFEID = feID
 			ctx.TableInlineUpdateRoute = panelPath + v.InlineUpdateSlug
-			applyTableRequestLifecycle(ctx, v.TableDefinition, feId)
+			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
 
 			// Resolve the driver only after the request lifecycle so dynamic driver
 			// callbacks observe the same effective state as the rest of the table.
@@ -176,7 +176,7 @@ func registerTableResolvers[T core.Model]() {
 			if duplicateIDs := duplicateTableRowIDs(data.Rows); len(duplicateIDs) > 0 {
 				logger.Warn(
 					"table %q rendered rows with duplicate IDs %q; row IDs must be unique for selection, actions, and DOM updates to behave correctly",
-					feId,
+					feID,
 					duplicateIDs,
 				)
 			}
@@ -267,11 +267,11 @@ func registerTableResolvers[T core.Model]() {
 					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
 					RenderRightActionColumn:   hasRightRowActionsColumn,
 					IsSelectable:              concreteTable.HasABulkAction(),
-					ClickUrl:                  concreteTable.ClickUrlStr.Get(rowContext),
+					ClickURL:                  concreteTable.ClickURLStr.Get(rowContext),
 					RowClickAttributes:        rowClickAttrs,
 					RowAttributes:             rowAttrs,
 					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
-					InfiniteTriggerUrl:        panelPath + concreteTable.Slug + "/table/row",
+					InfiniteTriggerURL:        panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
 					InfiniteRowAttributes:     infiniteRowAttributes,
 				}
@@ -286,7 +286,7 @@ func registerTableResolvers[T core.Model]() {
 				Title:            v.TableDefinition.TitleStr.Get(ctx),
 				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
 				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
-				FEIdable:         id.StaticFEIdable(feId),
+				FEIDable:         id.StaticFEIDable(feID),
 				BaseSlug:         v.RootSlug,
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
@@ -313,7 +313,7 @@ func registerTableResolvers[T core.Model]() {
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
 				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
-				TableContentUrl:               panelPath + concreteTable.Slug + "/table/data",
+				TableContentURL:               panelPath + concreteTable.Slug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
 				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
 				Attributes:                    tableAttributes,

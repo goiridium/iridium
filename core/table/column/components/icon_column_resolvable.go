@@ -131,10 +131,10 @@ func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *I
 	return tcr
 }
 
-// Resizeable lets the user drag this column's right edge to change its width.
+// Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *IconColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.ResizeableBool = true
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) Resizable() *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizableBool = true
 	return tcr
 }
 

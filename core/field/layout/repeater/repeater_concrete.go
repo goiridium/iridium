@@ -9,12 +9,12 @@ import (
 
 type RepeaterConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	ReorderableBool   bool
-	DeleteableBool    bool
-	DuplicateableBool bool
-	CollapsableBool   bool
-	MinCount          int
-	MaxCount          int
+	ReorderableBool bool
+	DeletableBool   bool
+	DuplicableBool  bool
+	CollapsibleBool bool
+	MinCount        int
+	MaxCount        int
 	// LiveRoute is the fully-resolved URL the front-end POSTs to when add /
 	// delete / reorder fires. Computed in the resolver from the form's
 	// slug + panel path so the templ can drop it straight into hx-post.
@@ -46,7 +46,7 @@ func (g *RepeaterConcrete) CanAdd() bool {
 }
 
 func (g *RepeaterConcrete) CanRemove() bool {
-	if g.DisabledBool || !g.DeleteableBool {
+	if g.DisabledBool || !g.DeletableBool {
 		return false
 	}
 	return len(g.Fields) > g.MinCount

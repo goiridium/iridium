@@ -166,7 +166,7 @@ func TestSelectColumnCellRendersTargetedUpdateAttributes(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	recorder := httptest.NewRecorder()
 	columnCtx := ctxDriver.NewColumnContext(req, recorder, request.TableRequest{})
-	columnCtx.TableFeId = "events"
+	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
 	concrete := selectColumn.Resolve(columnCtx)
 	instance := concrete.Resolve(&ctxDriver.TableCell[inlineSelectModel]{
@@ -199,7 +199,7 @@ func TestSelectColumnCellDisablesUnauthorizedUpdates(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	recorder := httptest.NewRecorder()
 	columnCtx := ctxDriver.NewColumnContext(req, recorder, request.TableRequest{})
-	columnCtx.TableFeId = "events"
+	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
 	instance := selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
 		Column: columnCtx,
@@ -236,7 +236,7 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 	recorder := httptest.NewRecorder()
 	tableRequest := request.NewTableRequestForTable(req, "events")
 	columnCtx := ctxDriver.NewColumnContext(req, recorder, tableRequest)
-	columnCtx.TableFeId = "events"
+	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
 	selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
 		Column: columnCtx,

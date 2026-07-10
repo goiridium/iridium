@@ -19,7 +19,7 @@ func registerTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.Column, v *TextColumnResolvable[T, SearchQuery, SortQuery]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
-				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
+				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				TextColumnCellResolvable: v.TextColumnCellResolvable,
 			}, nil
 		},
@@ -30,7 +30,7 @@ func registerTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
-				ColumnInstance:         *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance:         *v.ColumnConcrete.Resolve(ctx),
 				TextColumnCellConcrete: *v.TextColumnCellResolvable.Resolve(ctx),
 			}, nil
 		},

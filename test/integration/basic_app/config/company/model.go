@@ -7,6 +7,6 @@ type Company struct {
 	Industry        string
 }
 
-func (c Company) GetId() uint {
+func (c Company) GetID() uint {
 	return c.ID
 }

@@ -38,7 +38,7 @@ func (ff *FilterField) IsInline() bool {
 	return ff.InlineBool
 }
 
-func (ff *FilterField) GetId() string {
+func (ff *FilterField) GetID() string {
 	return ff.Id
 }
 

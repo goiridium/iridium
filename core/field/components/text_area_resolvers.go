@@ -28,7 +28,7 @@ func registerTextAreaResolver[T core.Model, Val types.Value]() {
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextAreaBlock: &bfield.TextAreaBlock{
 					PlaceholderStr: i.PlaceholderStr.Get(ctx),
-					ResizeableBool: i.ResizeableBool.Get(ctx),
+					ResizableBool:  i.ResizableBool.Get(ctx),
 					MaxLengthInt:   i.MaxLengthInt.Get(ctx),
 					MinLengthInt:   i.MinLengthInt.Get(ctx),
 					SpellCheckBool: i.SpellCheckBool.Get(ctx),

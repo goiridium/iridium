@@ -17,7 +17,7 @@ type FormSubmit[M core.Model] struct {
 	context.Context
 	Model     *M
 	Operation string
-	TargetId  string
+	TargetID  string
 	Driver    driver.IDriver[M]
 	Data      url.Values
 
@@ -83,21 +83,21 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 		Data:      make(url.Values),
 	}
 }
-func NewFormSubmitContextWithTargetId[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:   context.NewContext(request, writer),
 		Model:     model,
 		Operation: string(operation),
-		TargetId:  targetId,
+		TargetID:  targetId,
 		Driver:    dr,
 		Data:      make(url.Values),
 	}
 }
 
-// GetSlugId returns the target record ID so that IdSlugResolver correctly
+// GetSlugID returns the target record ID so that IDSlugResolver correctly
 // substitutes {id} in form action / live routes for record-level forms
 // (edit, view). Without this override the embedded context.Context always
 // returns "0", resulting in broken hx-post attributes on edit forms.
-func (fs *FormSubmit[M]) GetSlugId() string {
-	return fs.TargetId
+func (fs *FormSubmit[M]) GetSlugID() string {
+	return fs.TargetID
 }

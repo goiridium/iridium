@@ -24,7 +24,7 @@ func NewSwitchFilterConcrete[T core.Model, Query any](name string) *SwitchFilter
 }
 
 func (swc *SwitchFilterConcrete[T, Query]) Checkbox() *SwitchFilterConcrete[T, Query] {
-	swc.CheckBoxBool = true
+	swc.CheckboxBool = true
 	return swc
 }
 

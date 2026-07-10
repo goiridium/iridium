@@ -19,9 +19,9 @@ func registerRepeaterCardResolvers[T core.Model]() {
 			return &RepeaterCardConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				ReorderableBool:             v.ReorderableBool.Get(ctx),
-				DeleteableBool:              v.DeleteableBool.Get(ctx),
-				DuplicateableBool:           v.DuplicateableBool.Get(ctx),
-				CollapsableBool:             v.CollapsableBool.Get(ctx),
+				DeletableBool:               v.DeletableBool.Get(ctx),
+				DuplicableBool:              v.DuplicableBool.Get(ctx),
+				CollapsibleBool:             v.CollapsibleBool.Get(ctx),
 				Index:                       v.Index,
 				RepeaterNameStr:             v.RepeaterNameStr,
 			}, nil

@@ -18,11 +18,11 @@ import (
 // gorilla/form needs to round-trip a slice element on the model.
 type RepeaterCardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	DeleteableBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	DuplicateableBool tools.Resolvable[*ctxForm.Field[T], bool]
-	CollapsableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	Index             int
+	ReorderableBool tools.Resolvable[*ctxForm.Field[T], bool]
+	DeletableBool   tools.Resolvable[*ctxForm.Field[T], bool]
+	DuplicableBool  tools.Resolvable[*ctxForm.Field[T], bool]
+	CollapsibleBool tools.Resolvable[*ctxForm.Field[T], bool]
+	Index           int
 	// RepeaterNameStr is the name of the parent repeater (e.g. "Nested").
 	// The card uses it on the front-end to scope its hidden Order[] input
 	// without having to walk the DOM. Also used by SetCardPosition to
@@ -52,9 +52,9 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &RepeaterCardResolvable[T]{
 		BaseFormFieldLayoutResolvable: rcr.BaseFormFieldLayoutResolvable.Copy(),
 		ReorderableBool:               rcr.ReorderableBool,
-		DeleteableBool:                rcr.DeleteableBool,
-		DuplicateableBool:             rcr.DuplicateableBool,
-		CollapsableBool:               rcr.CollapsableBool,
+		DeletableBool:                 rcr.DeletableBool,
+		DuplicableBool:                rcr.DuplicableBool,
+		CollapsibleBool:               rcr.CollapsibleBool,
 		Index:                         rcr.Index,
 		RepeaterNameStr:               rcr.RepeaterNameStr,
 	}

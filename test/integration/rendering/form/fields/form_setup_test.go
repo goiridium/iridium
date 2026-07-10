@@ -13,7 +13,7 @@ type BasicModel struct {
 	Name string
 }
 
-func (b BasicModel) GetId() uint {
+func (b BasicModel) GetID() uint {
 	return b.Id
 }
 
