@@ -8,8 +8,8 @@ import (
 // TestModel is the shared model used by both the array and GORM behavioural
 // suites. The GORM tags are inert for the array driver.
 //
-// GetId / SetId implement the core fast-path interface (GetId() string /
-// SetId(string)) so that the array driver can detect a zero-valued uint ID
+// GetID / SetID implement the core fast-path interface (GetID() string /
+// SetID(string)) so that the array driver can detect a zero-valued uint ID
 // as "not yet assigned" and apply auto-increment correctly.
 type TestModel struct {
 	ID        uint `gorm:"primarykey"`
@@ -19,17 +19,17 @@ type TestModel struct {
 	CreatedAt time.Time `gorm:"autoCreateTime"`
 }
 
-// GetId returns the string form of the ID, or "" when the ID is zero so that
+// GetID returns the string form of the ID, or "" when the ID is zero so that
 // the array driver treats the record as not yet having an ID.
-func (m TestModel) GetId() string {
+func (m TestModel) GetID() string {
 	if m.ID == 0 {
 		return ""
 	}
 	return strconv.FormatUint(uint64(m.ID), 10)
 }
 
-// SetId parses a string ID and stores it on the model.
-func (m *TestModel) SetId(id string) {
+// SetID parses a string ID and stores it on the model.
+func (m *TestModel) SetID(id string) {
 	if id == "" {
 		m.ID = 0
 		return
@@ -57,15 +57,15 @@ type TestModelWithUser struct {
 	User   TestUser
 }
 
-// GetId / SetId for TestModelWithUser (required by array driver).
-func (m TestModelWithUser) GetId() string {
+// GetID / SetID for TestModelWithUser (required by array driver).
+func (m TestModelWithUser) GetID() string {
 	if m.ID == 0 {
 		return ""
 	}
 	return strconv.FormatUint(uint64(m.ID), 10)
 }
 
-func (m *TestModelWithUser) SetId(id string) {
+func (m *TestModelWithUser) SetID(id string) {
 	if id == "" {
 		m.ID = 0
 		return
@@ -88,14 +88,14 @@ type TestModelWithTags struct {
 	Tags []TestTag `gorm:"many2many:test_model_tags;"`
 }
 
-func (m TestModelWithTags) GetId() string {
+func (m TestModelWithTags) GetID() string {
 	if m.ID == 0 {
 		return ""
 	}
 	return strconv.FormatUint(uint64(m.ID), 10)
 }
 
-func (m *TestModelWithTags) SetId(id string) {
+func (m *TestModelWithTags) SetID(id string) {
 	if id == "" {
 		m.ID = 0
 		return
@@ -116,14 +116,14 @@ type TestModelWithNested struct {
 	}
 }
 
-func (m TestModelWithNested) GetId() string {
+func (m TestModelWithNested) GetID() string {
 	if m.ID == 0 {
 		return ""
 	}
 	return strconv.FormatUint(uint64(m.ID), 10)
 }
 
-func (m *TestModelWithNested) SetId(id string) {
+func (m *TestModelWithNested) SetID(id string) {
 	if id == "" {
 		m.ID = 0
 		return
@@ -139,14 +139,14 @@ type TestModelWithHasMany struct {
 	Comments []TestComment `gorm:"foreignKey:ParentID"`
 }
 
-func (m TestModelWithHasMany) GetId() string {
+func (m TestModelWithHasMany) GetID() string {
 	if m.ID == 0 {
 		return ""
 	}
 	return strconv.FormatUint(uint64(m.ID), 10)
 }
 
-func (m *TestModelWithHasMany) SetId(id string) {
+func (m *TestModelWithHasMany) SetID(id string) {
 	if id == "" {
 		m.ID = 0
 		return
@@ -180,8 +180,8 @@ type SlugModel struct {
 	Views int
 }
 
-// GetId satisfies core's string-ID fast-path interface.
-func (m SlugModel) GetId() string { return m.ID }
+// GetID satisfies core's string-ID fast-path interface.
+func (m SlugModel) GetID() string { return m.ID }
 
-// SetId stores a string ID on the model pointer.
-func (m *SlugModel) SetId(id string) { m.ID = id }
+// SetID stores a string ID on the model pointer.
+func (m *SlugModel) SetID(id string) { m.ID = id }

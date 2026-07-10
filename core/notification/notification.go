@@ -52,8 +52,8 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 	user := ctx.UserPtr()
 	cmd := GenerateNotifyCmd(notification)
 
-	if user != nil && user.GetId() != 0 {
-		sse.GlobalBroker.SendToUser(user.GetId(), "notify", cmd)
+	if user != nil && user.GetID() != 0 {
+		sse.GlobalBroker.SendToUser(user.GetID(), "notify", cmd)
 		return
 	}
 

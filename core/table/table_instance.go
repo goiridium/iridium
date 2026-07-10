@@ -16,7 +16,7 @@ import (
 )
 
 type TableInstance[T core.Model] struct {
-	*id.FEIdable
+	*id.FEIDable
 	Title                         string
 	TitleIcon                     *icon.Icon
 	TitleDescription              string
@@ -47,7 +47,7 @@ type TableInstance[T core.Model] struct {
 	ShowSortLabels  bool
 	IsLive          bool
 	PollMs          int
-	TableContentUrl string
+	TableContentURL string
 	EmptyMessage    string
 	Attributes      templ.Attributes
 	// Reorderable enables drag-to-reorder on the column headers.
@@ -75,7 +75,7 @@ func (tc *TableInstance[T]) HasTopBar() bool {
 		tc.Searchable ||
 		tc.IsLive ||
 		tc.HasToggleableColumns() ||
-		tc.HasResizeableColumns() ||
+		tc.HasResizableColumns() ||
 		tc.Reorderable ||
 		len(tc.HeaderActions) > 0 ||
 		tc.HasViewHook(HookToolbarStart) ||
@@ -135,10 +135,10 @@ func (tc *TableInstance[T]) ColSpan() int {
 	return span
 }
 
-// HasResizeableColumns reports whether the table exposes any manual column handles.
-func (tc *TableInstance[T]) HasResizeableColumns() bool {
+// HasResizableColumns reports whether the table exposes any manual column handles.
+func (tc *TableInstance[T]) HasResizableColumns() bool {
 	for _, column := range tc.Columns {
-		if column.IsResizeable() {
+		if column.IsResizable() {
 			return true
 		}
 	}

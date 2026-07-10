@@ -18,11 +18,11 @@ type groupedActionTestModel struct {
 	ID string
 }
 
-func (m groupedActionTestModel) GetId() string {
+func (m groupedActionTestModel) GetID() string {
 	return m.ID
 }
 
-func (m *groupedActionTestModel) SetId(id string) {
+func (m *groupedActionTestModel) SetID(id string) {
 	m.ID = id
 }
 

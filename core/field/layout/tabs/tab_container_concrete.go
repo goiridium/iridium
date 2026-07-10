@@ -34,7 +34,7 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	findByKey := func(key string) (*TabConcrete, bool) {
 		for _, tab := range tcc.Fields {
 			tc, ok := tab.(*TabConcrete)
-			if ok && tc.GetId() == key {
+			if ok && tc.GetID() == key {
 				return tc, true
 			}
 		}

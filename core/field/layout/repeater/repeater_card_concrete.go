@@ -9,12 +9,12 @@ import (
 
 type RepeaterCardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	ReorderableBool   bool
-	DeleteableBool    bool
-	DuplicateableBool bool
-	CollapsableBool   bool
-	Index             int
-	RepeaterNameStr   string
+	ReorderableBool bool
+	DeletableBool   bool
+	DuplicableBool  bool
+	CollapsibleBool bool
+	Index           int
+	RepeaterNameStr string
 }
 
 func NewRepeaterCardConcrete(name string) *RepeaterCardConcrete {

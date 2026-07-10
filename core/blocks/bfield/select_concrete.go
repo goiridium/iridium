@@ -23,7 +23,7 @@ type ISelectBlock interface {
 	GetAlpineOptions() (keys []string, labels []string)
 	GetRemoteSearchDebounceMs() uint
 	GetDefaultLabel() string
-	GetRemoteSearchUrl() string
+	GetRemoteSearchURL() string
 	IsSearchingRemote() bool
 	IsSingleNullable() bool
 	GetPrefixIcon() *icon.Icon
@@ -45,7 +45,7 @@ type SelectBlock struct {
 	AlpineLabelsArr        []string
 	RemoteSearchDebounceMs uint
 	DefaultLabelStr        string
-	RemoteSearchUrlStr     string
+	RemoteSearchURLStr     string
 	SearchesRemoteBool     bool
 	NullableSingleBool     bool
 	MaxCountInt            int
@@ -117,12 +117,12 @@ func (sb *SelectBlock) GetDefaultLabel() string {
 	return sb.DefaultLabelStr
 }
 
-func (sb *SelectBlock) GetRemoteSearchUrl() string {
-	return sb.RemoteSearchUrlStr
+func (sb *SelectBlock) GetRemoteSearchURL() string {
+	return sb.RemoteSearchURLStr
 }
 
 func (sb *SelectBlock) IsSearchingRemote() bool {
-	return sb.RemoteSearchUrlStr != "" && sb.SearchableBool && sb.SearchesRemoteBool
+	return sb.RemoteSearchURLStr != "" && sb.SearchableBool && sb.SearchesRemoteBool
 }
 
 func (sb *SelectBlock) GetPrefixIcon() *icon.Icon {

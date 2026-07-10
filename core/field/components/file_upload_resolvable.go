@@ -105,8 +105,8 @@ func (i *FileUploadResolvable[T, Val]) NoCapture() *FileUploadResolvable[T, Val]
 	return i
 }
 
-// CaptureFn is a callback to determine the state of NoCapture
-func (i *FileUploadResolvable[T, Val]) CaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
+// NoCaptureFn is the per-request variant of NoCapture.
+func (i *FileUploadResolvable[T, Val]) NoCaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, capture)
 	return i
 }

@@ -112,7 +112,7 @@ type IridiumConfig struct {
 
 	// AUTH //
 	CookiePath     string
-	CookieHttpOnly *bool
+	CookieHTTPOnly *bool
 	CookieSecure   *bool
 	CookieSameSite *http.SameSite
 	CookieDomain   string
@@ -190,9 +190,9 @@ func (c *IridiumConfig) GetCookieSecure() bool {
 	return c.IsProduction()
 }
 
-func (c *IridiumConfig) GetCookieHttpOnly() bool {
-	if c.CookieHttpOnly != nil {
-		return *c.CookieHttpOnly
+func (c *IridiumConfig) GetCookieHTTPOnly() bool {
+	if c.CookieHTTPOnly != nil {
+		return *c.CookieHTTPOnly
 	}
 	return true
 }

@@ -140,8 +140,8 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 		targetModel := ctx.Model
 		if targetModel == nil {
 			if xs.FillModel == nil {
-				if ctx.TargetId != "" {
-					return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetId)
+				if ctx.TargetID != "" {
+					return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetID)
 				}
 				return url.Values{}, nil
 			}
@@ -453,8 +453,8 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 	}
 	switch t.Kind() {
 	case reflect.Struct:
-		if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetId != "" {
-			flm.Data[idField] = []string{flm.FormCtx.TargetId}
+		if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetID != "" {
+			flm.Data[idField] = []string{flm.FormCtx.TargetID}
 		}
 	}
 

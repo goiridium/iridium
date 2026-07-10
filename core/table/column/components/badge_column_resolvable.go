@@ -166,10 +166,10 @@ func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *
 	return tcr
 }
 
-// Resizeable lets the user drag this column's right edge to change its width.
+// Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.ResizeableBool = true
+func (tcr *BadgeColumnResolvable[T, SearchQuery, SortQuery]) Resizable() *BadgeColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizableBool = true
 	return tcr
 }
 

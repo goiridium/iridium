@@ -10,7 +10,7 @@ var StringRules = map[string]string{
 	"Email":           Email,
 	"EndsWith":        EndsWith,
 	"IPAddress":       IPAddress,
-	"Json":            Json,
+	"JSON":            JSON,
 	"Lowercase":       Lowercase,
 	"StartsWith":      StartsWith,
 	"Uppercase":       Uppercase,
@@ -184,16 +184,16 @@ func (ir *{{.Name}}Resolvable[T,Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T])
 }
 `
 
-var Json = `
-// Json fails if any non-empty value is not valid JSON.
-func (ir *{{.Name}}Resolvable[T,Val]) Json() *{{.Name}}Resolvable[T,Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+var JSON = `
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *{{.Name}}Resolvable[T,Val]) JSON() *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T,Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *{{.Name}}Resolvable[T,Val]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 `

@@ -15,7 +15,7 @@ type CardConcrete struct {
 	DescriptionStr        string
 	InlineBool            bool
 	AsideBool             bool
-	CollapsableBool       bool
+	CollapsibleBool       bool
 	StartCollapsedBool    bool
 	CollapseDurationMsInt int
 	CollapseMinPxInt      int

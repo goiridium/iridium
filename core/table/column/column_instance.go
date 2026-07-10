@@ -9,7 +9,7 @@ import (
 )
 
 type ColumnInstance[T core.Model] struct {
-	ColumConcrete[T]
+	ColumnConcrete[T]
 	ColumnCellConcrete[T]
 	ValueStr string
 }

@@ -228,10 +228,10 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) HandleInlineUpdate(w
 	_ = s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component().Render(r.Context(), w)
 }
 
-func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFeId string, updateRoute string, editable bool, tableRequest request.TableRequest) *fieldComponents.SelectConcrete {
+func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) *fieldComponents.SelectConcrete {
 	copyField := s.SelectField.Copy().(*fieldComponents.SelectResolvable[T, string])
 	copyField.HiddenBool = s.SelectField.HiddenBool
-	copyField.IDStr = fieldUtil.SanitizeNameToId(strings.Join([]string{tableFeId, s.GetKey(), rowID}, "-"))
+	copyField.IDStr = fieldUtil.SanitizeNameToID(strings.Join([]string{tableFEID, s.GetKey(), rowID}, "-"))
 	tools.SetFieldValue(&copyField.LabelStr, "")
 	tools.SetFieldValue(&copyField.DescriptionStr, "")
 	tools.SetFieldValue(&copyField.TooltipStr, "")
@@ -243,8 +243,8 @@ func (s *SelectColumnResolvable[T, SearchQuery, SortQuery]) resolveField(ctx *ct
 	} else {
 		route := strings.ReplaceAll(updateRoute, "{column}", url.PathEscape(s.GetKey()))
 		route = strings.ReplaceAll(route, "{id}", url.PathEscape(rowID))
-		if tableFeId != "" {
-			route += "?feid=" + url.QueryEscape(tableFeId)
+		if tableFEID != "" {
+			route += "?feid=" + url.QueryEscape(tableFEID)
 		}
 		attrs := templ.Attributes{
 			"hx-post":         route,
@@ -281,18 +281,18 @@ func newInlineEditContext[T core.Model](r *http.Request, w http.ResponseWriter, 
 // inlineEditTableRequest resolves state for standalone inline POSTs, which do
 // not carry the table's already-resolved column context.
 func inlineEditTableRequest(r *http.Request) request.TableRequest {
-	feId := r.URL.Query().Get("feid")
+	feID := r.URL.Query().Get("feid")
 	currentURL := r.Header.Get("HX-Current-URL")
 	if currentURL == "" {
-		return request.NewTableRequestForTable(r, feId)
+		return request.NewTableRequestForTable(r, feID)
 	}
 	parsed, err := url.Parse(currentURL)
 	if err != nil {
-		return request.NewTableRequestForTable(r, feId)
+		return request.NewTableRequestForTable(r, feID)
 	}
 	currentRequest := r.Clone(r.Context())
 	currentRequest.URL = parsed
-	return request.NewTableRequestForTable(currentRequest, feId)
+	return request.NewTableRequestForTable(currentRequest, feID)
 }
 
 func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseWriter, model *T, modelDriver driver.IDriver[T], key string, state []string, validate bool) *ctxForm.Field[T] {
@@ -302,7 +302,7 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 			Context:   context.NewContext(r, w),
 			Model:     model,
 			Operation: enum.FormOperationEdit.String(),
-			TargetId:  core.GetID(model),
+			TargetID:  core.GetID(model),
 			Driver:    modelDriver,
 			Data:      data,
 		},
@@ -420,10 +420,10 @@ func (tcr *SelectColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() 
 	return tcr
 }
 
-// Resizeable lets the user drag this column's right edge to change its width.
+// Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *SelectColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *SelectColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.ResizeableBool = true
+func (tcr *SelectColumnResolvable[T, SearchQuery, SortQuery]) Resizable() *SelectColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizableBool = true
 	return tcr
 }
 
@@ -854,15 +854,15 @@ func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) IPAddressFn(fn func
 	return ir
 }
 
-// Json fails if any non-empty value is not valid JSON.
-func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) Json() *SelectColumnResolvable[T, SearchQuery, SortQuery] {
-	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.Json())
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) JSON() *SelectColumnResolvable[T, SearchQuery, SortQuery] {
+	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
-	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *SelectColumnResolvable[T, SearchQuery, SortQuery]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectColumnResolvable[T, SearchQuery, SortQuery] {
+	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 

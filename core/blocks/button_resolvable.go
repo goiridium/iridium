@@ -25,7 +25,7 @@ type ButtonResolvable[Context context.CustomContext] struct {
 	DisabledBool             tools.Resolvable[Context, bool]
 	HiddenBool               tools.Resolvable[Context, bool]
 	ShortcutObj              tools.Resolvable[Context, *shortcuts.Shortcut]
-	HideShortCutBool         tools.Resolvable[Context, bool]
+	HideShortcutBool         tools.Resolvable[Context, bool]
 	RequiresConfirmationBool tools.Resolvable[Context, bool]
 	ConfirmationMessageStr   tools.Resolvable[Context, string]
 	ConfirmationTitleStr     tools.Resolvable[Context, string]
@@ -135,12 +135,12 @@ func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) *shor
 }
 
 func (br *ButtonResolvable[Context]) HideShortcut() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HideShortCutBool, true)
+	tools.SetFieldValue(&br.HideShortcutBool, true)
 	return br
 }
 
 func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Context) bool) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HideShortCutBool, hideShortcut)
+	tools.SetFieldValue(&br.HideShortcutBool, hideShortcut)
 	return br
 }
 
@@ -207,7 +207,7 @@ func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {
 		DisabledBool:             br.DisabledBool,
 		HiddenBool:               br.HiddenBool,
 		ShortcutObj:              br.ShortcutObj,
-		HideShortCutBool:         br.HideShortCutBool,
+		HideShortcutBool:         br.HideShortcutBool,
 		RequiresConfirmationBool: br.RequiresConfirmationBool,
 		ConfirmationMessageStr:   br.ConfirmationMessageStr,
 		ConfirmationTitleStr:     br.ConfirmationTitleStr,

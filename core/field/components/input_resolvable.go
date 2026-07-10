@@ -30,26 +30,26 @@ func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolv
 	}
 }
 
-// PostfixIcon accepts a *icon.Icon to be rendered before the text within a text input.
+// PostfixIcon accepts an icon to render after the text within a text input.
 func (ir *InputResolvable[T, Val]) PostfixIcon(icon *icon.Icon) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
-// PostfixIconFn is a callback alias for PostfixIcon
-func (ir *InputResolvable[T, Val]) PostfixIconFn(icon func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
+// PostfixIconFn is the per-request variant of PostfixIcon.
+func (ir *InputResolvable[T, Val]) PostfixIconFn(icon func(ctx *ctxForm.Field[T]) *icon.Icon) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PostfixIconObj, icon)
 	return ir
 }
 
-// PrefixIcon accepts a *icon.Icon to be rendered after the text within a text input.
+// PrefixIcon accepts an icon to render before the text within a text input.
 func (ir *InputResolvable[T, Val]) PrefixIcon(icon *icon.Icon) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
 
-// PrefixIconFn is a callback alias for PrefixIcon
-func (ir *InputResolvable[T, Val]) PrefixIconFn(icon func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
+// PrefixIconFn is the per-request variant of PrefixIcon.
+func (ir *InputResolvable[T, Val]) PrefixIconFn(icon func(ctx *ctxForm.Field[T]) *icon.Icon) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PrefixIconObj, icon)
 	return ir
 }
@@ -109,21 +109,21 @@ func (ir *InputResolvable[T, Val]) NumericStep(step float64) *InputResolvable[T,
 	return ir
 }
 
-// NumbericStepFn is a callback alias for NumericStep
-func (ir *InputResolvable[T, Val]) NumericStepFn(step func(ctx *ctxForm.Field[T]) int) *InputResolvable[T, Val] {
+// NumericStepFn is the per-request variant of NumericStep.
+func (ir *InputResolvable[T, Val]) NumericStepFn(step func(ctx *ctxForm.Field[T]) float64) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.NumericStepFlt, step)
 	return ir
 }
 
-// AutoComplete includes the html 'autocomplete' attribute to the input element.
-func (ir *InputResolvable[T, Val]) AutoComplete() *InputResolvable[T, Val] {
-	tools.SetFieldValue(&ir.AutoCompleteBool, true)
+// Autocomplete includes the html 'autocomplete' attribute to the input element.
+func (ir *InputResolvable[T, Val]) Autocomplete() *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.AutocompleteBool, true)
 	return ir
 }
 
-// AutoCompleteFn is a callback alias for AutoComplete
-func (ir *InputResolvable[T, Val]) AutoCompleteFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	tools.SetFieldValue(&ir.AutoCompleteBool, value)
+// AutocompleteFn is a callback alias for Autocomplete
+func (ir *InputResolvable[T, Val]) AutocompleteFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.AutocompleteBool, value)
 	return ir
 }
 
@@ -139,8 +139,8 @@ func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
 	return ir
 }
 
-// TypeFn is a callback that allows you to programtically set the html input's type. It accepts any string, but it should match a valid type option for your input.
-// This method overides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
+// TypeFn is a callback that allows you to programmatically set the html input's type. It accepts any string, but it should match a valid type option for your input.
+// This method overrides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
 func (ir *InputResolvable[T, Val]) TypeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, fn)
 	return ir
@@ -796,15 +796,15 @@ func (ir *InputResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
-// Json fails if any non-empty value is not valid JSON.
-func (ir *InputResolvable[T, Val]) Json() *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *InputResolvable[T, Val]) JSON() *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *InputResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *InputResolvable[T, Val]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 

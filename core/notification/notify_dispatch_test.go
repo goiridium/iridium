@@ -35,7 +35,7 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 
 	// Connect a client to the SSE stream, identifying via the anon-session cookie.
 	connReq, _ := http.NewRequest("GET", server.URL, nil)
-	connReq.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionId, Value: sessionID})
+	connReq.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: sessionID})
 	resp, err := http.DefaultClient.Do(connReq)
 	if err != nil {
 		t.Fatalf("failed to connect SSE client: %v", err)
@@ -60,7 +60,7 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 	// Build a request-scoped context that resolves to the SAME anon session and
 	// no authenticated user, so Notify routes via SendToSession.
 	sendReq, _ := http.NewRequest("POST", "/", nil)
-	sendReq.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionId, Value: sessionID})
+	sendReq.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: sessionID})
 	ctx := context.NewContext(sendReq, httptest.NewRecorder())
 
 	notification.New("Hello").Description("World").Send(&ctx)

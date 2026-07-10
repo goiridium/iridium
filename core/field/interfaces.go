@@ -29,7 +29,7 @@ type IFieldStateCodec[T core.Model] interface {
 // IFieldResolvable is the minimal contract every form field implements
 // for naming and addressing.
 type IFieldResolvable[T core.Model] interface {
-	GetId() string
+	GetID() string
 	GetName() string
 	GetDataPathStr() string
 	GetTreePathStr() string
@@ -83,7 +83,7 @@ type IField interface {
 	IsDehydrated() bool
 	GetLabel() string
 	GetName() string
-	GetId() string
+	GetID() string
 	GetValue() []string
 	// GetFormName returns the gorilla-shaped data path used as the HTML
 	// <input name=…> attribute for ordinary fields.  Empty for

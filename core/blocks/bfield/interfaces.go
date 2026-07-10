@@ -3,7 +3,7 @@ package bfield
 import "github.com/a-h/templ"
 
 type IFieldBlock interface {
-	GetId() string
+	GetID() string
 	GetName() string
 	GetValue() []string
 	GetSingleValue() string

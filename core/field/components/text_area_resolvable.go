@@ -38,13 +38,13 @@ func (i *TextAreaResolvable[T, Val]) PlaceholderFn(fn func(fieldContext *ctxForm
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) Resizeable() *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.ResizeableBool, true)
+func (i *TextAreaResolvable[T, Val]) Resizable() *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.ResizableBool, true)
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) ResizeableFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.ResizeableBool, fn)
+func (i *TextAreaResolvable[T, Val]) ResizableFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.ResizableBool, fn)
 	return i
 }
 
@@ -641,15 +641,15 @@ func (ir *TextAreaResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T])
 	return ir
 }
 
-// Json fails if any non-empty value is not valid JSON.
-func (ir *TextAreaResolvable[T, Val]) Json() *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *TextAreaResolvable[T, Val]) JSON() *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *TextAreaResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *TextAreaResolvable[T, Val]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *TextAreaResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 

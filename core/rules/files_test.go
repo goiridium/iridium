@@ -206,9 +206,9 @@ func TestAllowedMimeTypes(t *testing.T) {
 	})
 }
 
-func TestMaxFileNameLength(t *testing.T) {
+func TestMaxFilenameLength(t *testing.T) {
 	t.Run("ok_when_all_file_names_within_limit", func(t *testing.T) {
-		rule := MaxFileNameLength(5)
+		rule := MaxFilenameLength(5)
 		err := runRule(t, rule, []FileRuleData{
 			testFile{name: "a.txt"},
 			testFile{name: "hello"},
@@ -218,7 +218,7 @@ func TestMaxFileNameLength(t *testing.T) {
 	})
 
 	t.Run("fails_when_any_file_name_exceeds_limit", func(t *testing.T) {
-		rule := MaxFileNameLength(5)
+		rule := MaxFilenameLength(5)
 		err := runRule(t, rule, []FileRuleData{
 			testFile{name: "toolongname.txt"},
 		})

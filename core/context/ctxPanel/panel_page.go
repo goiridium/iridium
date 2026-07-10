@@ -36,6 +36,6 @@ func NewPanelPageRecordContext[T core.Model](request *http.Request, writer http.
 	}
 }
 
-func (p *PanelPageRecord[T]) GetSlugId() string {
+func (p *PanelPageRecord[T]) GetSlugID() string {
 	return p.Request.PathValue("id")
 }

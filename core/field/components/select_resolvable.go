@@ -246,12 +246,12 @@ func (s *SelectResolvable[T, Val]) OptionLabelFromValue(fn func(ctx *ctxForm.Fie
 	return s
 }
 
-func (s *SelectResolvable[T, Val]) SearchDebounce(debounce string) *SelectResolvable[T, Val] {
+func (s *SelectResolvable[T, Val]) SearchDebounceMs(debounce uint) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.DebounceMsInt, debounce)
 	return s
 }
 
-func (s *SelectResolvable[T, Val]) SearchDebounceFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T, Val] {
+func (s *SelectResolvable[T, Val]) SearchDebounceMsFn(fn func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.DebounceMsInt, fn)
 	return s
 }
@@ -960,15 +960,15 @@ func (ir *SelectResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
-// Json fails if any non-empty value is not valid JSON.
-func (ir *SelectResolvable[T, Val]) Json() *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Json())
+// JSON fails if any non-empty value is not valid JSON.
+func (ir *SelectResolvable[T, Val]) JSON() *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())
 	return ir
 }
 
-// JsonFn runs Json only when the callback returns true.
-func (ir *SelectResolvable[T, Val]) JsonFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Json()))
+// JSONFn runs JSON only when the callback returns true.
+func (ir *SelectResolvable[T, Val]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
 

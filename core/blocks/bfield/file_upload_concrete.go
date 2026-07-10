@@ -7,7 +7,7 @@ type IFileUploadBlock interface {
 	StoragePathStr() string
 	Capture() bool
 	IsDraggable() bool
-	IsDeleteable() bool
+	IsDeletable() bool
 
 	BlockComponent(block IFileUploadBlock) templ.Component
 }

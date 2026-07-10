@@ -16,7 +16,7 @@ import (
 // as inert).
 type WizardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
-	SkipableBool   bool
+	SkippableBool  bool
 	SubmitLabelStr string
 	NextLabelStr   string
 	BackLabelStr   string

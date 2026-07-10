@@ -13,7 +13,7 @@ type ITextInputBlock interface {
 	GetType() string
 	GetMode() string
 	GetNumericStep() float64
-	IsAutoComplete() bool
+	IsAutocomplete() bool
 	GetPlaceholder() string
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
@@ -29,7 +29,7 @@ type TextInputBlock struct {
 	TypeStr          string
 	ModeStr          string
 	NumericStepFlt   float64
-	AutoCompleteBool bool
+	AutocompleteBool bool
 	PlaceholderStr   string
 	PrefixIconObj    *icon.Icon
 	PostfixIconObj   *icon.Icon
@@ -63,8 +63,8 @@ func (tib *TextInputBlock) GetNumericStep() float64 {
 	return tib.NumericStepFlt
 }
 
-func (tib *TextInputBlock) IsAutoComplete() bool {
-	return tib.AutoCompleteBool
+func (tib *TextInputBlock) IsAutocomplete() bool {
+	return tib.AutocompleteBool
 }
 
 func (tib *TextInputBlock) GetPlaceholder() string {

@@ -32,7 +32,7 @@ type RepeaterTestModel struct {
 	Nested []NestedItem
 }
 
-func (t RepeaterTestModel) GetId() uint { return t.Id }
+func (t RepeaterTestModel) GetID() uint { return t.Id }
 
 var repeaterTestDriver *slicedriver.SliceDriver[RepeaterTestModel]
 

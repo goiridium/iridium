@@ -9,10 +9,10 @@ import (
 type SlugResolverConfig = func(formSlug string) SlugResolver
 type SlugResolver = func(ctx context.CustomSlugContext) (string, error)
 
-// IdSlugResolver For when the slug has a single ID path
-func IdSlugResolver(slug string) SlugResolver {
+// IDSlugResolver For when the slug has a single ID path
+func IDSlugResolver(slug string) SlugResolver {
 	return func(ctx context.CustomSlugContext) (string, error) {
-		id := ctx.GetSlugId()
+		id := ctx.GetSlugID()
 		fullSlugWithId := strings.Replace(slug, "{id}", id, 1)
 		return fullSlugWithId, nil
 	}

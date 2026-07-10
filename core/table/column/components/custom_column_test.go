@@ -16,7 +16,7 @@ func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
 	batch.RegisterUserType[inlineSelectModel]()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
-			ColumConcrete: column.ColumConcrete[inlineSelectModel]{Key: "ScheduleStatus"},
+			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "ScheduleStatus"},
 		},
 		CustomColumnCellConcrete: tableComponents.CustomColumnCellConcrete{
 			TemplComponent: templ.Raw(`<span>Custom value</span>`),
@@ -40,7 +40,7 @@ func TestCustomColumnKeepsEmptyCellWhenComponentIsNil(t *testing.T) {
 	batch.RegisterUserType[inlineSelectModel]()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
-			ColumConcrete: column.ColumConcrete[inlineSelectModel]{Key: "Optional"},
+			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "Optional"},
 		},
 	}
 	var rendered bytes.Buffer

@@ -21,7 +21,7 @@ import (
 )
 
 type FormResolvable[T core.Model] struct {
-	*id.FEIdable
+	*id.FEIDable
 	Slug                   string
 	FormDefinition         *FormDefinitionResolvable[T]
 	FormRoute              string
@@ -60,14 +60,14 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormLiveRoute)
 	defaultFormSlugResolver := routes.DefaultSlugResolver(formName)
 	if strings.Contains(formName, routes2.DefaultIDRouteParam) {
-		defaultFieldSlugResolver = routes.IdSlugResolver(formName)
-		defaultFormLiveSlugResolver = routes.IdSlugResolver(formName + routes2.FormLiveRoute)
-		defaultFormSlugResolver = routes.IdSlugResolver(formName)
-		defaultFormActionSlugResolver = routes.IdSlugResolver(formName + routes2.FormActionRoute)
+		defaultFieldSlugResolver = routes.IDSlugResolver(formName)
+		defaultFormLiveSlugResolver = routes.IDSlugResolver(formName + routes2.FormLiveRoute)
+		defaultFormSlugResolver = routes.IDSlugResolver(formName)
+		defaultFormActionSlugResolver = routes.IDSlugResolver(formName + routes2.FormActionRoute)
 	}
 
 	x := &FormResolvable[T]{
-		FEIdable:               formDefinition.FEIdable,
+		FEIDable:               formDefinition.FEIDable,
 		Slug:                   formName,
 		FormDefinition:         formDefinition,
 		FormRoute:              formName + routes2.FormRoute,
@@ -118,10 +118,10 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormLiveRoute)
 	defaultFormDataSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormRoute)
 	if strings.Contains(slug, routes2.DefaultIDRouteParam) {
-		defaultFieldSlugResolver = routes.IdSlugResolver(slug)
-		defaultFormActionSlugResolver = routes.IdSlugResolver(slug + routes2.FormActionRoute)
-		defaultFormLiveSlugResolver = routes.IdSlugResolver(slug + routes2.FormLiveRoute)
-		defaultFormDataSlugResolver = routes.IdSlugResolver(slug + routes2.FormRoute)
+		defaultFieldSlugResolver = routes.IDSlugResolver(slug)
+		defaultFormActionSlugResolver = routes.IDSlugResolver(slug + routes2.FormActionRoute)
+		defaultFormLiveSlugResolver = routes.IDSlugResolver(slug + routes2.FormLiveRoute)
+		defaultFormDataSlugResolver = routes.IDSlugResolver(slug + routes2.FormRoute)
 	}
 
 	cf.FormRoute = slug + routes2.FormRoute

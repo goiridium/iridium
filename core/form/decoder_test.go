@@ -17,7 +17,7 @@ type TestStruct struct {
 	BirthDate time.Time
 }
 
-func (t TestStruct) GetId() uint { return t.Id }
+func (t TestStruct) GetID() uint { return t.Id }
 
 // ParseFormToGorilla was removed in the dual-path refactor - form data
 // arrives already gorilla-shaped because the HTML form name IS the

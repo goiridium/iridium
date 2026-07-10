@@ -6,7 +6,7 @@ import (
 )
 
 type SwitchBlockResolvable[Ctx context.CustomContext] struct {
-	CheckBoxBool tools.Resolvable[Ctx, bool]
+	CheckboxBool tools.Resolvable[Ctx, bool]
 }
 
 func NewSwitchBlockResolvable[Ctx context.CustomContext]() *SwitchBlockResolvable[Ctx] {

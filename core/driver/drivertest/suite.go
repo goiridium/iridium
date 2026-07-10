@@ -1172,7 +1172,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	// ListQueryResultRow.ID instead of using core.GetID[T](model). A string
 	// PK model (like SlugModel) cannot round-trip through values["ID"] because
 	// ParseTypeToValues may key the field under "id" or skip it, but core.GetID
-	// calls the model's GetId() method directly.
+	// calls the model's GetID() method directly.
 
 	t.Run("row_id_set_via_core_get_id", func(t *testing.T) {
 		t.Parallel()

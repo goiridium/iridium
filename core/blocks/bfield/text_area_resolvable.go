@@ -7,7 +7,7 @@ import (
 
 type TextAreaBlockResolvable[Ctx context.CustomContext] struct {
 	PlaceholderStr tools.Resolvable[Ctx, string]
-	ResizeableBool tools.Resolvable[Ctx, bool]
+	ResizableBool  tools.Resolvable[Ctx, bool]
 	MaxLengthInt   tools.Resolvable[Ctx, int]
 	MinLengthInt   tools.Resolvable[Ctx, int]
 	SpellCheckBool tools.Resolvable[Ctx, bool]
@@ -25,7 +25,7 @@ func NewTextAreaBlockResolvable[Ctx context.CustomContext]() *TextAreaBlockResol
 func (i *TextAreaBlockResolvable[Ctx]) Clone() *TextAreaBlockResolvable[Ctx] {
 	return &TextAreaBlockResolvable[Ctx]{
 		PlaceholderStr: i.PlaceholderStr,
-		ResizeableBool: i.ResizeableBool,
+		ResizableBool:  i.ResizableBool,
 		MaxLengthInt:   i.MaxLengthInt,
 		MinLengthInt:   i.MinLengthInt,
 		SpellCheckBool: i.SpellCheckBool,

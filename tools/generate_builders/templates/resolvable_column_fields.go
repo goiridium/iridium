@@ -94,10 +94,10 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *{{
 	return tcr
 }
 
-// Resizeable lets the user drag this column's right edge to change its width.
+// Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Resizeable() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
-	tcr.ResizeableBool = true
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) Resizable() *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizableBool = true
 	return tcr
 }
 

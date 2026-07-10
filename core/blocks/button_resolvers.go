@@ -57,7 +57,7 @@ func resolveButton[Context irctx.CustomContext](ctx Context, v *ButtonResolvable
 		DisabledBool:             v.DisabledBool.Get(ctx),
 		HiddenBool:               v.HiddenBool.Get(ctx),
 		ShortcutObj:              v.ShortcutObj.Get(ctx),
-		HideShortCutBool:         v.HideShortCutBool.Get(ctx),
+		HideShortcutBool:         v.HideShortcutBool.Get(ctx),
 		RequiresConfirmationBool: v.RequiresConfirmationBool.Get(ctx),
 		ConfirmationMessageStr:   v.ConfirmationMessageStr.Get(ctx),
 		ConfirmationTitleStr:     v.ConfirmationTitleStr.Get(ctx),

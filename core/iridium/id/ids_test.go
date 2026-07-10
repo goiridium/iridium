@@ -12,19 +12,19 @@ import (
 	"github.com/iridiumgo/iridium/core/iridium/id"
 )
 
-func TestGetRandCmpId_NotEmpty(t *testing.T) {
+func TestGetRandCmpID_NotEmpty(t *testing.T) {
 	t.Parallel()
-	got := id.GetRandCmpId()
+	got := id.GetRandCmpID()
 	if got == "" {
-		t.Error("GetRandCmpId should never return empty string")
+		t.Error("GetRandCmpID should never return empty string")
 	}
 }
 
-func TestGetRandCmpId_Unique(t *testing.T) {
+func TestGetRandCmpID_Unique(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]bool)
 	for i := 0; i < 100; i++ {
-		cid := id.GetRandCmpId()
+		cid := id.GetRandCmpID()
 		if seen[cid] {
 			t.Errorf("duplicate ID generated: %q", cid)
 			return
@@ -33,10 +33,10 @@ func TestGetRandCmpId_Unique(t *testing.T) {
 	}
 }
 
-func TestGetRandCmpId_Length(t *testing.T) {
+func TestGetRandCmpID_Length(t *testing.T) {
 	t.Parallel()
 	// Max total length = len("iridium-") + 24 = 32
-	got := id.GetRandCmpId()
+	got := id.GetRandCmpID()
 	if len(got) > 32 {
 		t.Errorf("ID too long: len=%d, max=32, got %q", len(got), got)
 	}
@@ -45,9 +45,9 @@ func TestGetRandCmpId_Length(t *testing.T) {
 	}
 }
 
-func TestPrefixedCmpId_KeepsPrefix(t *testing.T) {
+func TestPrefixedCmpID_KeepsPrefix(t *testing.T) {
 	t.Parallel()
-	got := id.PrefixedCmpId("events")
+	got := id.PrefixedCmpID("events")
 	if !strings.HasPrefix(got, "events-") {
 		t.Errorf("expected prefix %q, got %q", "events-", got)
 	}
@@ -58,11 +58,11 @@ func TestPrefixedCmpId_KeepsPrefix(t *testing.T) {
 	}
 }
 
-func TestPrefixedCmpId_UniquePerCall(t *testing.T) {
+func TestPrefixedCmpID_UniquePerCall(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]bool)
 	for i := 0; i < 100; i++ {
-		cid := id.PrefixedCmpId("events")
+		cid := id.PrefixedCmpID("events")
 		if seen[cid] {
 			t.Errorf("duplicate prefixed ID generated: %q", cid)
 			return
@@ -71,15 +71,15 @@ func TestPrefixedCmpId_UniquePerCall(t *testing.T) {
 	}
 }
 
-func TestPrefixedCmpId_EmptyPrefixFallsBack(t *testing.T) {
+func TestPrefixedCmpID_EmptyPrefixFallsBack(t *testing.T) {
 	t.Parallel()
-	got := id.PrefixedCmpId("")
+	got := id.PrefixedCmpID("")
 	if !strings.HasPrefix(got, "iridium-") {
-		t.Errorf("empty prefix should fall back to GetRandCmpId, got %q", got)
+		t.Errorf("empty prefix should fall back to GetRandCmpID, got %q", got)
 	}
 }
 
-func TestSanitizeFEId(t *testing.T) {
+func TestSanitizeFEID(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
 		"events-1a2b3c":          "events-1a2b3c",
@@ -89,69 +89,69 @@ func TestSanitizeFEId(t *testing.T) {
 		"":                       "",
 	}
 	for in, want := range cases {
-		if got := id.SanitizeFEId(in); got != want {
-			t.Errorf("SanitizeFEId(%q) = %q, want %q", in, got, want)
+		if got := id.SanitizeFEID(in); got != want {
+			t.Errorf("SanitizeFEID(%q) = %q, want %q", in, got, want)
 		}
 	}
 
 	long := strings.Repeat("a", 300)
-	if got := id.SanitizeFEId(long); len(got) != 128 {
+	if got := id.SanitizeFEID(long); len(got) != 128 {
 		t.Errorf("expected length cap of 128, got %d", len(got))
 	}
 }
 
-func TestResolveFEId_Precedence(t *testing.T) {
+func TestResolveFEID_Precedence(t *testing.T) {
 	t.Parallel()
 	const static = "iridium-static"
 
 	// newCtx builds a bare context.Context for a request, optionally carrying a
-	// host-supplied FEIdOverride value.
+	// host-supplied FEIDOverride value.
 	newCtx := func(r *http.Request, override string) *context.Context {
 		if override != "" {
-			r = r.WithContext(stdctx.WithValue(r.Context(), ctxkeys.FEIdOverride, override))
+			r = r.WithContext(stdctx.WithValue(r.Context(), ctxkeys.FEIDOverride, override))
 		}
 		c := context.NewContext(r, nil)
 		return &c
 	}
 
-	fnFEIdable := func(static, ret string) *id.FEIdable {
-		f := id.StaticFEIdable(static)
-		f.SetFEIdFn(func(*context.Context) string { return ret })
+	fnFEIDable := func(static, ret string) *id.FEIDable {
+		f := id.StaticFEIDable(static)
+		f.SetFEIDFn(func(*context.Context) string { return ret })
 		return f
 	}
 
 	// 1. The "feid" query param wins over the resolver and context override, so
 	// a refresh always re-renders with the id the client already holds.
-	f := fnFEIdable(static, "from-fn")
+	f := fnFEIDable(static, "from-fn")
 	c := newCtx(httptest.NewRequest(http.MethodGet, "/x?feid=from-q", nil), "from-ctx")
-	if got := f.ResolveFEId(c); got != "from-q" {
+	if got := f.ResolveFEID(c); got != "from-q" {
 		t.Errorf("query param should win: got %q", got)
 	}
 
 	// 2. The resolver beats the context override and static.
-	f = fnFEIdable(static, "from-fn")
+	f = fnFEIDable(static, "from-fn")
 	c = newCtx(httptest.NewRequest(http.MethodGet, "/x", nil), "from-ctx")
-	if got := f.ResolveFEId(c); got != "from-fn" {
+	if got := f.ResolveFEID(c); got != "from-fn" {
 		t.Errorf("resolver should win over context/static: got %q", got)
 	}
 
 	// 3. Context override used when no query param and an empty resolver.
-	f = fnFEIdable(static, "")
+	f = fnFEIDable(static, "")
 	c = newCtx(httptest.NewRequest(http.MethodGet, "/x", nil), "from-ctx")
-	if got := f.ResolveFEId(c); got != "from-ctx" {
+	if got := f.ResolveFEID(c); got != "from-ctx" {
 		t.Errorf("context override should be used: got %q", got)
 	}
 
-	// 4. Static FeId is the final fallback.
-	f = id.StaticFEIdable(static)
+	// 4. Static FEID is the final fallback.
+	f = id.StaticFEIDable(static)
 	c = newCtx(httptest.NewRequest(http.MethodGet, "/x", nil), "")
-	if got := f.ResolveFEId(c); got != static {
-		t.Errorf("static FeId should be the fallback: got %q", got)
+	if got := f.ResolveFEID(c); got != static {
+		t.Errorf("static FEID should be the fallback: got %q", got)
 	}
 
 	// nil context falls back to static.
-	f = id.StaticFEIdable(static)
-	if got := f.ResolveFEId(nil); got != static {
+	f = id.StaticFEIDable(static)
+	if got := f.ResolveFEID(nil); got != static {
 		t.Errorf("nil context should fall back to static: got %q", got)
 	}
 }

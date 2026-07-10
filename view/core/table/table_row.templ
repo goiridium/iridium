@@ -18,8 +18,8 @@ func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
 templ (row *TableRow[T]) Component() {
     {{
         rowId := row.ID
-        infiniteUrl := templ.URL(row.InfiniteTriggerUrl)
-        // RowClickAttributes wins over ClickUrl when both are set —
+        infiniteUrl := templ.URL(row.InfiniteTriggerURL)
+        // RowClickAttributes wins over ClickURL when both are set —
         // see TableDefinition.RowClickAction for the rationale.
         hasClickAction := len(row.RowClickAttributes) > 0
     }}
@@ -35,10 +35,10 @@ templ (row *TableRow[T]) Component() {
                @contextmenu.prevent.stop="openRowContextMenu($event)"
                :data-context-menu-open="contextMenuOpen"
            }
-           if !hasClickAction && row.ClickUrl != "" {
+           if !hasClickAction && row.ClickURL != "" {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
-               hx-get={ row.ClickUrl }
+               hx-get={ row.ClickURL }
                hx-push-url="true"
                hx-target="#content"
                hx-swap="innerHTML"
@@ -81,7 +81,7 @@ templ (row *TableRow[T]) Component() {
             >
                 @row.TableRowContent()
             </tr>
-        } else if row.ClickUrl == "" {
+        } else if row.ClickURL == "" {
             <tr
                 if row.HasRightClickContextMenu() {
                     x-data="tableRowContextMenu"
@@ -109,7 +109,7 @@ templ (row *TableRow[T]) Component() {
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
                     :data-context-menu-open="contextMenuOpen"
                 }
-                hx-get={ row.ClickUrl }
+                hx-get={ row.ClickURL }
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
@@ -142,7 +142,7 @@ templ (row *TableRow[T]) TableRowContent() {
           >
               @components.NewSwitchConcrete("switch").
                  Label("").
-                 CheckBox().
+                 Checkbox().
                  Attributes(map[string]any{
                     ":checked": "rowSelected",
                     "@change":  "toggleRow",

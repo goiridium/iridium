@@ -26,7 +26,7 @@ func renderTableComponent(t *testing.T, component templ.Component) string {
 
 func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable:              id.StaticFEIdable("events"),
+		FEIDable:              id.StaticFEIDable("events"),
 		IsInfinitelyScrolling: true,
 	}
 	table := NewTable(instance)
@@ -53,7 +53,7 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 }
 
 func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events"), IsLive: true}
+	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events"), IsLive: true}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
 
 	if !strings.Contains(markup, `class="ir-table-live-update-toggle"`) {
@@ -65,7 +65,7 @@ func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
 }
 
 func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events")}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
 
 	if strings.Contains(markup, `class="ir-table-live-update-toggle"`) {
@@ -74,7 +74,7 @@ func TestTopBarOmitsLiveUpdateToggleByDefault(t *testing.T) {
 }
 
 func TestTopBarOmitsEmptyToolbar(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events")}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
 
 	if strings.Contains(markup, `class="ir-table-topbar"`) {
@@ -84,7 +84,7 @@ func TestTopBarOmitsEmptyToolbar(t *testing.T) {
 
 func TestTableRootRendersCustomAttributes(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable: id.StaticFEIdable("csv-preview"),
+		FEIDable: id.StaticFEIDable("csv-preview"),
 		Attributes: templ.Attributes{
 			"hx-include":   "#csv-import-form",
 			"data-preview": "true",
@@ -102,7 +102,7 @@ func TestTableRootRendersCustomAttributes(t *testing.T) {
 
 func TestTableViewHooksRenderAroundHeaderActions(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable: id.StaticFEIdable("events"),
+		FEIDable: id.StaticFEIDable("events"),
 		ViewHooks: map[coretable.TableViewHook][]templ.Component{
 			coretable.HookHeaderActionsBefore: {templ.Raw(`<span data-hook="before"></span>`)},
 			coretable.HookHeaderActionsAfter:  {templ.Raw(`<span data-hook="after"></span>`)},
@@ -119,7 +119,7 @@ func TestTableViewHooksRenderAroundHeaderActions(t *testing.T) {
 
 func TestTableViewHooksRenderInTitleRegions(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable:         id.StaticFEIdable("events"),
+		FEIDable:         id.StaticFEIDable("events"),
 		TitleDescription: "Schedule description",
 		ViewHooks: map[coretable.TableViewHook][]templ.Component{
 			coretable.HookTitleLeft:   {templ.Raw(`<span data-hook="title-left"></span>`)},
@@ -142,7 +142,7 @@ func TestTableViewHooksRenderInTitleRegions(t *testing.T) {
 }
 
 func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{FEIdable: id.StaticFEIdable("events")}
+	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events")}
 	markup := renderTableComponent(t, NewTable(instance).ActiveFilters())
 
 	if !strings.Contains(markup, `type="button"`) || !strings.Contains(markup, `@click="clearAllFilters"`) {
@@ -158,7 +158,7 @@ func TestColumnHeaderRendersTeleportedTooltip(t *testing.T) {
 		Tooltip("Current scheduling status").
 		Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable: id.StaticFEIdable("events"),
+		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnConcrete[struct{}]{status},
 	}
 	markup := renderTableComponent(t, NewTable(instance).TableHeader())
@@ -223,7 +223,7 @@ func TestTableRowsKeepEmptyActionColumnPlaceholders(t *testing.T) {
 
 func TestLiveRefreshCanRenderAnEmptyStateWithoutAffectingRowAppends(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
-		FEIdable:                      id.StaticFEIdable("events"),
+		FEIDable:                      id.StaticFEIDable("events"),
 		IsInfinitelyScrolling:         true,
 		IsRowsOnlyRefresh:             true,
 		IsLiveRefresh:                 true,

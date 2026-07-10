@@ -36,7 +36,7 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 			fullPath = f.GetTreePathStr()
 		}
 		childNode := &FormNode[T]{
-			Id:              f.GetId(),
+			Id:              f.GetID(),
 			Name:            f.GetName(),
 			FullPath:        fullPath,
 			ParentNode:      node,

@@ -59,7 +59,7 @@ func TestStartsEnds(t *testing.T) {
 	}
 }
 
-func TestEmailIPJson(t *testing.T) {
+func TestEmailIPJSON(t *testing.T) {
 	ctx := NewFieldContext()
 
 	if err := Email().ValidationCallback(ctx, []string{"a@b.com"}); err != nil {
@@ -68,7 +68,7 @@ func TestEmailIPJson(t *testing.T) {
 	if err := IPAddress().ValidationCallback(ctx, []string{"192.168.1.1", "2001:db8::1"}); err != nil {
 		t.Fatal("ip pass")
 	}
-	if err := Json().ValidationCallback(ctx, []string{`{"valid":true}`}); err != nil {
+	if err := JSON().ValidationCallback(ctx, []string{`{"valid":true}`}); err != nil {
 		t.Fatal("json pass")
 	}
 }

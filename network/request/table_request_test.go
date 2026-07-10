@@ -371,19 +371,19 @@ func TestHasTableStateForTable(t *testing.T) {
 	tests := []struct {
 		name string
 		url  string
-		feId string
+		feID string
 		want bool
 	}{
-		{name: "data route state", url: "/table/data?feid=events&search=test", feId: "events", want: true},
-		{name: "routing id only", url: "/table/data?feid=events", feId: "events", want: false},
-		{name: "matching namespace", url: "/operators?events_sort%5BDateStart%5D=asc", feId: "events", want: true},
-		{name: "different namespace", url: "/operators?users_search=test", feId: "events", want: false},
+		{name: "data route state", url: "/table/data?feid=events&search=test", feID: "events", want: true},
+		{name: "routing id only", url: "/table/data?feid=events", feID: "events", want: false},
+		{name: "matching namespace", url: "/operators?events_sort%5BDateStart%5D=asc", feID: "events", want: true},
+		{name: "different namespace", url: "/operators?users_search=test", feID: "events", want: false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := httptest.NewRequest("GET", tt.url, nil)
-			if got := request.HasTableStateForTable(r, tt.feId); got != tt.want {
+			if got := request.HasTableStateForTable(r, tt.feID); got != tt.want {
 				t.Fatalf("HasTableStateForTable() = %v, want %v", got, tt.want)
 			}
 		})

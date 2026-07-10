@@ -52,7 +52,7 @@ type BaseFieldResolvable[T core.Model] struct {
 func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	RegisterBaseFieldResolver[T]()
 	return &BaseFieldResolvable[T]{
-		IDStr:                       fieldUtil.SanitizeNameToId(name),
+		IDStr:                       fieldUtil.SanitizeNameToID(name),
 		Name:                        name,
 		DataSegmentStr:              name,
 		HiddenBool:                  tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
@@ -71,7 +71,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	}
 }
 
-func (bf *BaseFieldResolvable[T]) GetId() string {
+func (bf *BaseFieldResolvable[T]) GetID() string {
 	return bf.IDStr
 }
 

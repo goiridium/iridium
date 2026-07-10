@@ -19,7 +19,7 @@ func registerBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxDriver.Column, v *BadgeColumnResolvable[T, SearchQuery, SortQuery]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
-				ColumConcrete:             *v.ColumnResolvable.Resolve(ctx),
+				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
 			}, nil
 		},
@@ -30,7 +30,7 @@ func registerBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any](
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
 			return &BadgeColumnInstance[T]{
-				ColumnInstance: *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance: *v.ColumnConcrete.Resolve(ctx),
 			}, nil
 		},
 	)

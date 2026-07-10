@@ -23,7 +23,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	Carrier            *traits.Actionable
 	TitleStr           tools.Resolvable[PageContext, string]
 	DescriptionStr     tools.Resolvable[PageContext, string]
-	HasBreadCrumbsBool tools.Resolvable[PageContext, bool]
+	HasBreadcrumbsBool tools.Resolvable[PageContext, bool]
 	HeaderActionsArr   []actions.IActionResolvable[T]
 	HeaderWidgetsArr   []widget.IWidgetResolvable
 	FooterWidgetsArr   []widget.IWidgetResolvable
@@ -152,7 +152,7 @@ type PanelPageConcrete struct {
 	NavigationIcon     *icon.Icon
 	SubPagesArr        []PanelPageConcrete
 	DescriptionStr     string
-	HasBreadCrumbsBool bool
+	HasBreadcrumbsBool bool
 	HeaderActionsArr   []actions.IActionConcrete
 	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete

@@ -19,7 +19,7 @@ func registerIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 		resolvers.IconColumnResolver,
 		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T, SearchQuery, SortQuery]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
-				ColumConcrete:            *v.ColumnResolvable.Resolve(ctx),
+				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,
 			}, nil
 		},
@@ -30,7 +30,7 @@ func registerIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]()
 		resolvers.IconColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
 			return &IconColumnInstance[T]{
-				ColumnInstance:         *v.ColumConcrete.Resolve(ctx),
+				ColumnInstance:         *v.ColumnConcrete.Resolve(ctx),
 				IconColumnCellConcrete: *v.IconColumnCellResolvable.Resolve(ctx),
 			}, nil
 		},

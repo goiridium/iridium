@@ -42,15 +42,15 @@ templ (cf *Form) Component() {
         // submit) so a form rendered many times from one definition (e.g. the
         // layout manager) keeps its per-instance id across refreshes. Without
         // this the data/action routes would re-render with the definition's
-        // static FeId and collide with sibling instances.
-        feId := cf.GetFEId()
+        // static FEID and collide with sibling instances.
+        feID := cf.GetFEID()
         feidQuery := ""
-        if feId != "" {
-            feidQuery = "?feid=" + url.QueryEscape(feId)
+        if feID != "" {
+            feidQuery = "?feid=" + url.QueryEscape(feID)
         }
     }}
     <form
-      id={feId}
+      id={feID}
       class={ fmt.Sprintf("ir-form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
       hx-target="this"
@@ -65,8 +65,8 @@ templ (cf *Form) Component() {
         <!-- SSE Sync handler -->
         <div
           hx-post={ panelPath + cf.DataRouteStr + feidQuery }
-          hx-trigger={"sync-" + feId + " from:body"}
-          hx-target={"#" + feId}
+          hx-trigger={"sync-" + feID + " from:body"}
+          hx-target={"#" + feID}
           hx-swap="morph"
           hx-indicator="#htmx-indicator"
           hidden

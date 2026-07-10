@@ -6,7 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 )
 
-func TestSanitizeNameToId(t *testing.T) {
+func TestSanitizeNameToID(t *testing.T) {
 	tests := []struct {
 		name     string
 		input    string
@@ -23,9 +23,9 @@ func TestSanitizeNameToId(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := fieldUtil.SanitizeNameToId(tt.input)
+			got := fieldUtil.SanitizeNameToID(tt.input)
 			if got != tt.expected {
-				t.Errorf("SanitizeNameToId(%q) = %q; want %q", tt.input, got, tt.expected)
+				t.Errorf("SanitizeNameToID(%q) = %q; want %q", tt.input, got, tt.expected)
 			}
 		})
 	}

@@ -15,10 +15,10 @@ func RegisterColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 
 func registerColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumnConcrete[T], *ctxDriver.Column](
 		resolvers.BaseColumnResolver,
-		func(ctx *ctxDriver.Column, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumConcrete[T], error) {
-			return &ColumConcrete[T]{
+		func(ctx *ctxDriver.Column, rc *ColumnResolvable[T, SearchQuery, SortQuery]) (*ColumnConcrete[T], error) {
+			return &ColumnConcrete[T]{
 				ColumnCellResolvable:       rc.ColumnCellResolvable,
 				Key:                        rc.Key,
 				RelationshipNameStr:        rc.RelationshipNameStr,
@@ -28,7 +28,7 @@ func registerColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 				SearchableBool:             rc.SearchableBool.Get(ctx),
 				ToggleableBool:             rc.ToggleableBool,
 				HiddenByDefaultBool:        rc.HiddenByDefaultBool,
-				ResizeableBool:             rc.ResizeableBool,
+				ResizableBool:              rc.ResizableBool,
 				MaxTextWidthPxInt:          rc.MaxTextWidthPxInt,
 				SearchQueryFn:              rc.SearchQueryFn,
 				SortQueryFn:                rc.SortQueryFn,
@@ -39,11 +39,11 @@ func registerColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*ColumConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
+	bootstrap.RegisterContextResolver[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.BaseColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *ColumConcrete[T]) (*ColumnInstance[T], error) {
+		func(ctx *ctxDriver.TableCell[T], v *ColumnConcrete[T]) (*ColumnInstance[T], error) {
 			return &ColumnInstance[T]{
-				ColumConcrete:      *v,
+				ColumnConcrete:     *v,
 				ColumnCellConcrete: *v.ColumnCellResolvable.Resolve(ctx),
 				ValueStr:           ctx.Value,
 			}, nil

@@ -24,9 +24,9 @@ import (
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	DeleteableBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	DuplicateableBool tools.Resolvable[*ctxForm.Field[T], bool]
-	CollapsableBool   tools.Resolvable[*ctxForm.Field[T], bool]
+	DeletableBool     tools.Resolvable[*ctxForm.Field[T], bool]
+	DuplicableBool    tools.Resolvable[*ctxForm.Field[T], bool]
+	CollapsibleBool   tools.Resolvable[*ctxForm.Field[T], bool]
 	MaxCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	MinCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	originalFieldsArr []field.IFormFieldResolvable[T]
@@ -62,18 +62,18 @@ func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Fie
 	return rg
 }
 
-// Deleteable shows a delete button on each card. Deleting fires an
+// Deletable shows a delete button on each card. Deleting fires an
 // iridium:repeater-update event; normalizeRepeaterData compacts the gap
 // from the deleted index, and the form re-renders with N-1 cards. Pair
 // with MinCount to keep at least one card on screen.
-func (rg *RepeaterResolvable[T]) Deleteable() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.DeleteableBool, true)
+func (rg *RepeaterResolvable[T]) Deletable() *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DeletableBool, true)
 	return rg
 }
 
-// DeleteableFn is the per-request variant of Deleteable.
-func (rg *RepeaterResolvable[T]) DeleteableFn(deleteable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.DeleteableBool, deleteable)
+// DeletableFn is the per-request variant of Deletable.
+func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DeletableBool, deleteable)
 	return rg
 }
 
@@ -107,17 +107,17 @@ func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T
 	return rg
 }
 
-// Collapsable adds a chevron toggle on each card so users can fold
+// Collapsible adds a chevron toggle on each card so users can fold
 // individual cards down to a header summary. Collapsed state is purely
 // client-side - it doesn't survive a re-render of the form.
-func (rg *RepeaterResolvable[T]) Collapsable() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.CollapsableBool, true)
+func (rg *RepeaterResolvable[T]) Collapsible() *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.CollapsibleBool, true)
 	return rg
 }
 
-// CollapsableFn is the per-request variant of Collapsable.
-func (rg *RepeaterResolvable[T]) CollapsableFn(collapsable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.CollapsableBool, collapsable)
+// CollapsibleFn is the per-request variant of Collapsible.
+func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.CollapsibleBool, collapsible)
 	return rg
 }
 
@@ -140,9 +140,9 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: rr.BaseFormFieldLayoutResolvable.Copy(),
 		ReorderableBool:               rr.ReorderableBool,
-		DeleteableBool:                rr.DeleteableBool,
-		DuplicateableBool:             rr.DuplicateableBool,
-		CollapsableBool:               rr.CollapsableBool,
+		DeletableBool:                 rr.DeletableBool,
+		DuplicableBool:                rr.DuplicableBool,
+		CollapsibleBool:               rr.CollapsibleBool,
 		MaxCardCount:                  rr.MaxCardCount,
 		MinCardCount:                  rr.MinCardCount,
 		originalFieldsArr:             rr.originalFieldsArr,
@@ -231,9 +231,9 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvabl
 	// walk reads when descendants ask for their data path.
 	rcr.SetCardPosition(rg.GetName(), i)
 	rcr.ReorderableBool = rg.ReorderableBool
-	rcr.DeleteableBool = rg.DeleteableBool
-	rcr.DuplicateableBool = rg.DuplicateableBool
-	rcr.CollapsableBool = rg.CollapsableBool
+	rcr.DeletableBool = rg.DeletableBool
+	rcr.DuplicableBool = rg.DuplicableBool
+	rcr.CollapsibleBool = rg.CollapsibleBool
 	rcr.DisabledBool = rg.DisabledBool
 	// Plant the card under the repeater BEFORE attaching its schema -
 	// children setting their ParentLayout to the card will then see a
@@ -478,10 +478,11 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterResolv
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // SchemaColumns allows you to provide a map of column spans for different screen sizes for your layout's grid (which contains your fields).
@@ -505,10 +506,11 @@ func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.

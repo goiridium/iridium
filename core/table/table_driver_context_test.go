@@ -23,7 +23,7 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 	seenRequest := false
 
 	definition := NewTable[tableDriverContextModel](modelDriver).
-		FEId("events").
+		FEID("events").
 		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
 			seen = ctx.TableRequest
 			seenRequest = true
@@ -46,7 +46,7 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 }
 
 func TestTableRequiresDriverAtResolve(t *testing.T) {
-	definition := NewTable[tableDriverContextModel](nil).FEId("events")
+	definition := NewTable[tableDriverContextModel](nil).FEID("events")
 	tableResolvable := NewResolvableTable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
@@ -67,7 +67,7 @@ func TestTableRequiresDriverAtResolve(t *testing.T) {
 func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	definition := NewTable[tableDriverContextModel](nil).
-		FEId("events").
+		FEID("events").
 		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
 			return modelDriver
 		})

@@ -430,8 +430,8 @@ func IPAddress() *Rule {
 // IPAddressFn runs IPAddress only when the callback returns true.
 func IPAddressFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, IPAddress()) }
 
-// Json fails if any non-empty value is not valid JSON.
-func Json() *Rule {
+// JSON fails if any non-empty value is not valid JSON.
+func JSON() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
@@ -448,5 +448,5 @@ func Json() *Rule {
 	}
 }
 
-// JsonFn runs Json only when the callback returns true.
-func JsonFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Json()) }
+// JSONFn runs JSON only when the callback returns true.
+func JSONFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, JSON()) }

@@ -24,7 +24,7 @@ func registerWizardResolvers[T core.Model]() {
 				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
-				SkipableBool:   v.SkipableBool.Get(ctx),
+				SkippableBool:  v.SkippableBool.Get(ctx),
 				SubmitLabelStr: v.SubmitLabelStr.Get(ctx),
 				NextLabelStr:   v.NextLabelStr.Get(ctx),
 				BackLabelStr:   v.BackLabelStr.Get(ctx),

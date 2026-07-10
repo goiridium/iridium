@@ -13,7 +13,7 @@ import (
 func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 	var output strings.Builder
 	component := formview.NewForm(&coreform.FormConcrete{
-		FEIdable:          id.StaticFEIdable("submit-form"),
+		FEIDable:          id.StaticFEIDable("submit-form"),
 		SubmitVisibleBool: true,
 		SubmitLabelStr:    "Save changes",
 		SubmitTooltipStr:  "Saves the current schedule",

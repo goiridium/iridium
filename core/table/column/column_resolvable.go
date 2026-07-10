@@ -25,7 +25,7 @@ type ColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
 	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
-	ResizeableBool      bool
+	ResizableBool       bool
 	MaxTextWidthPxInt   int
 
 	// Driver-specific query functions
@@ -91,11 +91,11 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *Colum
 	return tcr
 }
 
-// Resizeable lets the user drag this column's right edge to change its width.
+// Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a
 // reload.
-func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Resizeable() *ColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.ResizeableBool = true
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Resizable() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tcr.ResizableBool = true
 	return tcr
 }
 
@@ -111,6 +111,12 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) ExcludeFn(fn func(ctx *c
 	return tcr
 }
 
+// Include makes the column visible after shared configuration has excluded it.
+func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) Include() *ColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.HiddenBool, false)
+	return tcr
+}
+
 // IncludeFn hides this column server-side when the provided callback returns false.
 func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *ColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
@@ -119,8 +125,8 @@ func (tcr *ColumnResolvable[T, SearchQuery, SortQuery]) IncludeFn(fn func(ctx *c
 	return tcr
 }
 
-func (rc *ColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) *ColumConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumConcrete[T], *ctxDriver.Column](
+func (rc *ColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) *ColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T, SearchQuery, SortQuery], *ColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.BaseColumnResolver, rc,
 	)
 }

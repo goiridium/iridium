@@ -8,7 +8,7 @@ import (
 )
 
 type ViewFormField interface {
-    GetId() string
+    GetID() string
     GetLabel() string
     IsRequired() bool
     ShouldHideRequired() bool
@@ -32,7 +32,7 @@ templ Label(field ViewFormField) {
     if field.IsInline() {
         // inline: just the label+tooltip, no description or row wrapper
         if hasLabelContent {
-            <label class="ir-field-label" for={ field.GetId() }>
+            <label class="ir-field-label" for={ field.GetID() }>
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
@@ -48,7 +48,7 @@ templ Label(field ViewFormField) {
         if hasLabelContent || field.GetDescription() != "" {
             <div class="ir-field-label-row">
                 if hasLabelContent {
-                    <label class="ir-field-label" for={ field.GetId() }>
+                    <label class="ir-field-label" for={ field.GetID() }>
                         // Always wrap in ir-field-label-inner so required and non-required
                         // labels share identical box/height — otherwise the required
                         // variant's inline-flex wrapper makes the label row slightly taller

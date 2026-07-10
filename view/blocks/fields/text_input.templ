@@ -42,7 +42,7 @@ templ inputField(i *Input) {
 		    }
 			inputmode={ i.GetMode() }
 			name={ i.GetName() }
-			id={ i.GetId() }
+			id={ i.GetID() }
 			if i.GetSingleValue() !="" {
                 :value={ string(value) }
 			}
@@ -58,7 +58,7 @@ templ inputField(i *Input) {
             if i.GetPlaceholderStr() != "" {
                 placeholder={i.GetPlaceholderStr()}
             }
-            if i.IsAutoComplete() {
+            if i.IsAutocomplete() {
                 autocomplete="on"
             } else {
                 autocomplete="off"

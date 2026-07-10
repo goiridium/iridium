@@ -16,7 +16,7 @@ type CardResolvable[T core.Model] struct {
 	DescriptionStr        tools.Resolvable[*ctxForm.Field[T], string]
 	InlineBool            tools.Resolvable[*ctxForm.Field[T], bool]
 	AsideBool             tools.Resolvable[*ctxForm.Field[T], bool]
-	CollapsableBool       tools.Resolvable[*ctxForm.Field[T], bool]
+	CollapsibleBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	StartCollapsedBool    tools.Resolvable[*ctxForm.Field[T], bool]
 	CollapseDurationMsInt tools.Resolvable[*ctxForm.Field[T], int]
 	CollapseMinPxInt      tools.Resolvable[*ctxForm.Field[T], int]
@@ -39,7 +39,7 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		DescriptionStr:                rg.DescriptionStr,
 		InlineBool:                    rg.InlineBool,
 		AsideBool:                     rg.AsideBool,
-		CollapsableBool:               rg.CollapsableBool,
+		CollapsibleBool:               rg.CollapsibleBool,
 		StartCollapsedBool:            rg.StartCollapsedBool,
 		CollapseDurationMsInt:         rg.CollapseDurationMsInt,
 		CollapseMinPxInt:              rg.CollapseMinPxInt,
@@ -104,20 +104,25 @@ func (rg *CardResolvable[T]) LeftHeader() *CardResolvable[T] {
 	return rg
 }
 
-// HeaderPositionFn allows for dynamically changing any of the lateral varients' header position. Should provide either
-// `left` or `right` as an option.
+// HeaderPosition sets the header position for lateral cards.
+func (rg *CardResolvable[T]) HeaderPosition(value string) *CardResolvable[T] {
+	tools.SetFieldValue(&rg.HeaderPositionStr, value)
+	return rg
+}
+
+// HeaderPositionFn is the per-request variant of HeaderPosition.
 func (rg *CardResolvable[T]) HeaderPositionFn(value func(ctx *ctxForm.Field[T]) string) *CardResolvable[T] {
 	tools.SetFieldValue(&rg.HeaderPositionStr, value)
 	return rg
 }
 
-func (rg *CardResolvable[T]) Collapsable() *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapsableBool, true)
+func (rg *CardResolvable[T]) Collapsible() *CardResolvable[T] {
+	tools.SetFieldValue(&rg.CollapsibleBool, true)
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapsableFn(value func(ctx *ctxForm.Field[T]) bool) *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapsableBool, value)
+func (rg *CardResolvable[T]) CollapsibleFn(value func(ctx *ctxForm.Field[T]) bool) *CardResolvable[T] {
+	tools.SetFieldValue(&rg.CollapsibleBool, value)
 	return rg
 }
 
@@ -179,10 +184,11 @@ func (rg *CardResolvable[T]) SchemaColumnsFixed(columns int) *CardResolvable[T] 
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *CardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *CardResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // SchemaColumns allows you to provide a map of column spans for different screen sizes for your layout's grid (which contains your fields).
@@ -206,10 +212,11 @@ func (rg *CardResolvable[T]) ColumnsFixed(columns int) *CardResolvable[T] {
 }
 
 // ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) {
+func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *CardResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
+	return rg
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.

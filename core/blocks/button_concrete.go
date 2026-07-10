@@ -22,7 +22,7 @@ type ButtonConcrete struct {
 	HiddenBool               bool
 	IconObj                  *icon.Icon
 	ShortcutObj              *shortcuts.Shortcut
-	HideShortCutBool         bool
+	HideShortcutBool         bool
 	RequiresConfirmationBool bool
 	ConfirmationMessageStr   string
 	ConfirmationTitleStr     string
@@ -73,7 +73,7 @@ func (b *ButtonConcrete) IsHidden() bool {
 func (b *ButtonConcrete) IsHTMLLink() bool { return b.IsHTMLLinkBool }
 
 func (b *ButtonConcrete) IsShortcutHidden() bool {
-	return b.HideShortCutBool
+	return b.HideShortcutBool
 }
 
 func (b *ButtonConcrete) GetShortcut() *shortcuts.Shortcut {
@@ -140,7 +140,7 @@ func (br *ButtonConcrete) Copy() *ButtonConcrete {
 		DisabledBool:             br.DisabledBool,
 		HiddenBool:               br.HiddenBool,
 		ShortcutObj:              br.ShortcutObj,
-		HideShortCutBool:         br.HideShortCutBool,
+		HideShortcutBool:         br.HideShortcutBool,
 		RequiresConfirmationBool: br.RequiresConfirmationBool,
 		ConfirmationMessageStr:   br.ConfirmationMessageStr,
 		ConfirmationTitleStr:     br.ConfirmationTitleStr,

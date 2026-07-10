@@ -36,7 +36,7 @@ type City struct {
 	Notes       string
 }
 
-func (c City) GetId() uint {
+func (c City) GetID() uint {
 	return c.ID
 }
 

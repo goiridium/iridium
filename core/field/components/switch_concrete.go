@@ -30,8 +30,8 @@ func (i *SwitchConcrete) GetName() string {
 
 // Local Setters
 
-func (cr *SwitchConcrete) CheckBox() *SwitchConcrete {
-	cr.CheckBoxBool = true
+func (cr *SwitchConcrete) Checkbox() *SwitchConcrete {
+	cr.CheckboxBool = true
 	return cr
 }
 

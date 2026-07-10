@@ -30,7 +30,7 @@ type TestForm struct {
 
 var driver *slicedriver.SliceDriver[TestForm]
 
-func (t TestForm) GetId() uint { return t.Id }
+func (t TestForm) GetID() uint { return t.Id }
 
 func withoutInternalAsserts(t *testing.T) {
 	t.Helper()
@@ -86,7 +86,7 @@ func TestRunLoad(t *testing.T) {
 	})
 
 	t.Run("record form still requires its backing model", func(t *testing.T) {
-		ctx := ctxForm.NewFormSubmitContextWithTargetId[TestForm](
+		ctx := ctxForm.NewFormSubmitContextWithTargetID[TestForm](
 			httptest.NewRequest("GET", "/records/42/edit", nil),
 			httptest.NewRecorder(),
 			nil,
@@ -1888,7 +1888,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 // the model's ID - which isn't a user-defined form field. The decoded
 // struct ended up with ID=0 and the array driver's Upsert matched the
 // first record with id "0". This test pins the fix in lifecycle.go
-// (re-attaching the ID from FormCtx.TargetId after the filter).
+// (re-attaching the ID from FormCtx.TargetID after the filter).
 func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
@@ -1905,7 +1905,7 @@ func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 		// Simulate an edit submission for record id=42 with form data
 		// that does NOT include any explicit "ID" field - exactly what
 		// the browser actually posts (the form has no ID input).
-		ctx := ctxForm.NewFormSubmitContextWithTargetId[TestForm](
+		ctx := ctxForm.NewFormSubmitContextWithTargetID[TestForm](
 			httptest.NewRequest("POST", "/edit/42/form/action", nil),
 			httptest.NewRecorder(),
 			&TestForm{Id: 42},
@@ -1930,10 +1930,10 @@ func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 		}
 	})
 
-	t.Run("ID is left at 0 when TargetId is empty (Create flow, no record yet)", func(t *testing.T) {
+	t.Run("ID is left at 0 when TargetID is empty (Create flow, no record yet)", func(t *testing.T) {
 		// Defensive: on Create there's no record id in the URL. We must
 		// NOT fabricate one - the driver assigns it on insert. Empty
-		// TargetId should leave the model's ID at its zero value.
+		// TargetID should leave the model's ID at its zero value.
 		var captured *TestForm
 		f := GetNewTestForm(driver).
 			Schema(components.NewInputResolvable[TestForm, string]("Name")).
@@ -1942,7 +1942,7 @@ func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 				captured = &cp
 				return nil
 			})
-		ctx := basicEmptyCtx() // TargetId == ""
+		ctx := basicEmptyCtx() // TargetID == ""
 		data := map[string][]string{"Name": {"New record"}}
 		manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		_, err := manager.RunActionLifecycle()
@@ -1953,7 +1953,7 @@ func TestRunActionLifecyclePreservesTargetID(t *testing.T) {
 			t.Fatal("Action callback never fired")
 		}
 		if captured.Id != 0 {
-			t.Errorf("Expected Id=0 when TargetId empty, got %d", captured.Id)
+			t.Errorf("Expected Id=0 when TargetID empty, got %d", captured.Id)
 		}
 	})
 }
@@ -1962,7 +1962,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	newEditCtx := func(model *TestForm) *ctxForm.FormSubmit[TestForm] {
-		return ctxForm.NewFormSubmitContextWithTargetId[TestForm](
+		return ctxForm.NewFormSubmitContextWithTargetID[TestForm](
 			httptest.NewRequest("POST", "/edit/42/form/action", nil),
 			httptest.NewRecorder(),
 			model,

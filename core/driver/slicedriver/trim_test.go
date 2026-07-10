@@ -18,14 +18,14 @@ type trimModel struct {
 	Tags     []string
 }
 
-func (m trimModel) GetId() uint { return m.ID }
+func (m trimModel) GetID() uint { return m.ID }
 
 func cols(cs ...driver.IDriverColumn[trimModel]) []driver.IDriverColumn[trimModel] { return cs }
 
 func TestNeededEncodeFields(t *testing.T) {
 	got := neededEncodeFields[trimModel](cols(
 		drivertest.Col[trimModel]("Name"),
-		drivertest.Col[trimModel]("Address.City"),    // nested -> only "Address" preserved
+		drivertest.Col[trimModel]("Address.City"),         // nested -> only "Address" preserved
 		drivertest.RelCol[trimModel]("summary", "Orders"), // custom column w/ relationship
 	))
 	for _, want := range []string{"Name", "Address", "summary", "Orders", "ID"} {

@@ -48,14 +48,14 @@ func (ml *NavLinkGroup) HasSubLinks() bool {
 	return len(ml.SubGroups) > 0
 }
 
-// SubUrls returns the URLs of every descendant link at any depth. Used to mark
+// SubURLs returns the URLs of every descendant link at any depth. Used to mark
 // an ancestor as the "active" branch when one of its descendants is the current
 // page.
-func (ml *NavLinkGroup) SubUrls() []string {
+func (ml *NavLinkGroup) SubURLs() []string {
 	out := make([]string, 0, len(ml.SubGroups))
 	for _, sub := range ml.SubGroups {
 		out = append(out, sub.Link.URL)
-		out = append(out, sub.SubUrls()...)
+		out = append(out, sub.SubURLs()...)
 	}
 	return out
 }

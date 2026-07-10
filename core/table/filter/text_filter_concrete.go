@@ -120,8 +120,8 @@ func (tfc *TextFilterConcrete[T, Query]) NumericStep(step float64) *TextFilterCo
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T, Query]) AutoComplete() *TextFilterConcrete[T, Query] {
-	tfc.AutoCompleteBool = true
+func (tfc *TextFilterConcrete[T, Query]) Autocomplete() *TextFilterConcrete[T, Query] {
+	tfc.AutocompleteBool = true
 	return tfc
 }
 
@@ -177,8 +177,8 @@ func (tfc *TextFilterConcrete[T, Query]) GetNumericStep() float64 {
 	return tfc.NumericStepFlt
 }
 
-func (tfc *TextFilterConcrete[T, Query]) IsAutoCompleted() bool {
-	return tfc.AutoCompleteBool
+func (tfc *TextFilterConcrete[T, Query]) IsAutocompleted() bool {
+	return tfc.AutocompleteBool
 }
 
 func (tfc *TextFilterConcrete[T, Query]) IsDisabled() bool {
