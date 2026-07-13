@@ -47,3 +47,27 @@ func TestMultipleUploadWithLargerLimitDoesNotWarn(t *testing.T) {
 		t.Fatalf("expected no warning, got %q", recorded.warnings)
 	}
 }
+
+func TestMultipleUploadWithoutLimitDoesNotWarn(t *testing.T) {
+	originalLogger := logger.Log
+	recorded := &uploadWarningLogger{}
+	logger.SetLogger(recorded)
+	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+
+	warnIfMultipleUploadAllowsOneFile(true, 0)
+
+	if len(recorded.warnings) != 0 {
+		t.Fatalf("expected no warning for an unlimited upload, got %q", recorded.warnings)
+	}
+}
+
+func TestFileUploadConfigDefaultsToUnlimitedFileCounts(t *testing.T) {
+	config := NewFileUploadConfigResolvable[struct{}]()
+
+	if config.MaxStorageFileCountInt.StaticValue != 0 {
+		t.Fatalf("expected unlimited stored files by default, got %d", config.MaxStorageFileCountInt.StaticValue)
+	}
+	if config.MaxTempFileCountInt.StaticValue != 0 {
+		t.Fatalf("expected unlimited temporary files by default, got %d", config.MaxTempFileCountInt.StaticValue)
+	}
+}

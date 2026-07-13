@@ -33,7 +33,7 @@ func RegisterFileUploadConfigResolvers[T core.Model]() {
 }
 
 func warnIfMultipleUploadAllowsOneFile(multiple bool, maxStorageFileCount int) {
-	if multiple && maxStorageFileCount <= 1 {
+	if multiple && maxStorageFileCount == 1 {
 		logger.Warn(
 			"file upload enables multiple selection but allows only %d stored file; configure StorageMaxFileCount with a value greater than one",
 			maxStorageFileCount,
