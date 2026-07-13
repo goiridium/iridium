@@ -27,6 +27,22 @@ test('a nullable single select can clear its current option', () => {
     assert.deepEqual(component.values, []);
 });
 
+test('a readonly select cannot change or open', () => {
+    const component = select();
+    component.readOnly = true;
+    component.keys = ['draft'];
+    component.values = ['Draft'];
+
+    component.selectOption('published', 'Published');
+    component.removeOption('draft');
+    component.removeAllOptions();
+    component.toggleOpen();
+
+    assert.deepEqual(component.keys, ['draft']);
+    assert.deepEqual(component.values, ['Draft']);
+    assert.equal(component.open, false);
+});
+
 test('table select filter hydrates its displayed value from restored state', () => {
     const component = select();
     component.optionKeys = ['draft', 'published'];

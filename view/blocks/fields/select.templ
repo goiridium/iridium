@@ -32,6 +32,7 @@ templ (s *Select) Component() {
                 SearchingRemote bool    `json:"searchingRemote"`
                 NullableSingle  bool    `json:"nullableSingle"`
                 TableFilter     bool    `json:"tableFilter"`
+                ReadOnly        bool    `json:"readOnly"`
             }
             config, _ := json.Marshal(selectConfig{
                 ID: id,
@@ -44,6 +45,7 @@ templ (s *Select) Component() {
                 SearchingRemote: s.IsSearchingRemote(),
                 NullableSingle:  s.IsSingleNullable(),
                 TableFilter:     s.IsTableFilter(),
+                ReadOnly:        s.IsReadOnly(),
             })
     }}
     @FieldWrapper(s) {
@@ -126,6 +128,7 @@ templ (s *Select) SelectButton() {
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
+            :aria-readonly="readOnly"
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
             @click.stop="toggleOpen"
@@ -147,7 +150,7 @@ templ (s *Select) SelectButton() {
                 <template x-for="(value, index) in values" :key="index">
                     <span class="ir-badge-secondary" data-select-badge @click.shift.stop="removeOption(keys[index])">
                         <span x-text="value"></span>
-                        if !s.IsDisabled() {
+                        if !s.IsDisabled() && !s.IsReadOnly() {
                             <button
                                 type="button"
                                 @click.stop="removeOption(keys[index])"
@@ -162,7 +165,7 @@ templ (s *Select) SelectButton() {
             </div>
 
             <div data-select-actions>
-                if !s.IsDisabled() {
+                if !s.IsDisabled() && !s.IsReadOnly() {
                     <template x-if="values.length > 0">
                         <button
                             type="button"
@@ -190,6 +193,7 @@ templ (s *Select) SelectButton() {
             id={ id + "-trigger" }
             aria-haspopup="listbox"
             :aria-expanded="open"
+            :aria-readonly="readOnly"
             aria-controls={ id + "-listbox" }
             disabled?={ s.IsDisabled() }
             @click.stop="toggleOpen"
@@ -215,7 +219,7 @@ templ (s *Select) SelectButton() {
             </div>
 
             <div data-select-actions>
-                if s.IsSingleNullable() && !s.IsDisabled() {
+                if s.IsSingleNullable() && !s.IsDisabled() && !s.IsReadOnly() {
                     <template x-if="values.length > 0">
                         <button
                             type="button"
@@ -267,7 +271,7 @@ templ (s *Select) HiddenInput() {
 
 templ (s *Select) SearchBox() {
     {{ id := s.GetID() }}
-    if s.IsDisabled() {
+    if s.IsDisabled() || s.IsReadOnly() {
         {{return}}
     }
     <input

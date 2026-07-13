@@ -8,6 +8,7 @@ export const select = () => ({
     optionKeys: [],
     optionValues: [],
     multiple: false,
+    readOnly: false,
     name: '',
     searchingRemote: false,
     nullableSingle: true,
@@ -31,6 +32,7 @@ export const select = () => ({
                 this.optionKeys = config.optionKeys || [];
                 this.optionValues = config.optionValues || [];
                 this.multiple = config.multiple || false;
+                this.readOnly = config.readOnly || false;
                 this.name = config.name || '';
                 this.searchingRemote = config.searchingRemote || false;
                 this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
@@ -92,6 +94,7 @@ export const select = () => ({
     },
 
     selectOption(key, value, options = {}) {
+        if (this.readOnly) return;
         if (this.optionSelected(key)) {
             if (!this.multiple && !this.nullableSingle) return;
             this.removeOption(key)
@@ -124,6 +127,7 @@ export const select = () => ({
         return this.optionKeys.every((k, i) => this.optionHidden(k, this.optionValues[i]));
     },
     removeOption(key) {
+        if (this.readOnly) return;
         const index = this.keys.indexOf(key);
         if (index > -1) {
             this.keys.splice(index, 1);
@@ -131,6 +135,7 @@ export const select = () => ({
         }
     },
     removeAllOptions() {
+        if (this.readOnly) return;
         this.keys = [];
         this.values = [];
     },
@@ -162,9 +167,11 @@ export const select = () => ({
     },
 
     toggleOpen() {
+        if (this.readOnly) return;
         this.open ? this.closeDropdown() : this.openDropdown();
     },
     openDropdown() {
+        if (this.readOnly) return;
         if (this.open) return;
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
         this.open = true;
