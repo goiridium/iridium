@@ -11,7 +11,7 @@ import (
 const (
 	MaxFilenameLength int   = 250
 	MaxFileSizeBytes  int64 = 1024 * 1024 * 10
-	MaxFileCount      int   = 1
+	MaxFileCount      int   = 0
 	MinFileCount      int   = 0
 )
 

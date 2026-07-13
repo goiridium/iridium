@@ -77,7 +77,9 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	// temp
 	var tempRules []*rules.FileRule
 	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	tempRules = append(tempRules, rules.MaxFileCount(i.MaxTempFileCountInt))
+	if i.MaxTempFileCountInt > 0 {
+		tempRules = append(tempRules, rules.MaxFileCount(i.MaxTempFileCountInt))
+	}
 	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxTempDirBytesInt))
 
 	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
@@ -93,7 +95,9 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	// storage
 	var storageRules []*rules.FileRule
 	storageRules = append(storageRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	storageRules = append(storageRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
+	if i.MaxStorageFileCountInt > 0 {
+		storageRules = append(storageRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
+	}
 	storageRules = append(storageRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
 
 	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
