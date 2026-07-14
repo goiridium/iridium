@@ -47,6 +47,18 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	return rr
 }
 
+// Label sets the repeater header text. An empty label removes the header.
+func (rg *RepeaterResolvable[T]) Label(value string) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.LabelStr, value)
+	return rg
+}
+
+// LabelFn is the per-request variant of Label.
+func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) string) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.LabelStr, value)
+	return rg
+}
+
 // Reorderable shows a drag handle on each card and lets the user reorder
 // them. The new order is submitted as a hidden Order[] array which the
 // repeater applies in normalizeRepeaterData before the form re-renders.
