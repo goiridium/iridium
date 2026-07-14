@@ -51,6 +51,8 @@ type IridiumConfig struct {
 
 	// InternalLogLevel sets the logging level for the internal logger. Valid levels are: "debug", "info", "warn", "error".
 	InternalLogLevel string
+	// EnableInternalLogging controls whether Iridium emits its internal logs.
+	EnableInternalLogging bool
 
 	// DefaultScreenSize determines the default page width for Iridium's internal pages
 	DefaultScreenSize enum.PageSize
@@ -154,6 +156,7 @@ func NewIridiumConfig() *IridiumConfig {
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
 		InternalLogLevel:          "debug",
+		EnableInternalLogging:     true,
 		DefaultScreenSize:         enum.PageSize8Xl,
 		TimeZone:                  time.Local,
 		MultiPartFormSizeBytes:    32 << 20, // 32MB

@@ -33,6 +33,7 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		ExternalPages: make([]page.IPage, 0),
 	}
 	App.setConfig(cfg)
+	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
 
 	return App

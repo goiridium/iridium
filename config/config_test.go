@@ -11,3 +11,10 @@ func TestNewIridiumConfigDefaultsTooltipDelay(t *testing.T) {
 		t.Fatalf("expected a 500ms tooltip delay, got %s", cfg.TooltipDelay)
 	}
 }
+
+func TestNewIridiumConfigEnablesInternalLogging(t *testing.T) {
+	cfg := NewIridiumConfig()
+	if !cfg.EnableInternalLogging {
+		t.Fatal("expected internal logging to be enabled by default")
+	}
+}

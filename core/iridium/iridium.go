@@ -14,7 +14,6 @@ import (
 
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
@@ -84,13 +83,16 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 		MaxHeaderBytes:    1 << 16, // 64 KiB
 	}
 	app.Config.AppPort = strconv.Itoa(port)
+	frontEndURL := frontendURL(app.Config.AppHost, app.Config.AppPort)
 
 	if app.Config.ShowStartupBanner {
 		if port != startPort {
-			printStartupBanner(fmt.Sprintf(" due to port %d not being available", startPort))
+			printStartupBanner(frontEndURL, fmt.Sprintf(" due to port %d not being available", startPort))
 		} else {
-			printStartupBanner("")
+			printStartupBanner(frontEndURL, "")
 		}
+	} else if app.Config.EnableInternalLogging {
+		logger.Info("Front-end: %s", hyperlink(frontEndURL, frontEndURL))
 	}
 
 	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
@@ -117,7 +119,14 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	}
 }
 
-func printStartupBanner(additionalMsg string) {
+func frontendURL(host string, port string) string {
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
+}
+
+func printStartupBanner(frontEndURL string, additionalMsg string) {
 	const (
 		Reset  = "\033[0m"
 		Bold   = "\033[1m"
@@ -128,9 +137,6 @@ func printStartupBanner(additionalMsg string) {
 		Gray   = "\033[90m"
 	)
 
-	addr := config.Config.AppHost + ":" + config.Config.AppPort
-	url := "http://" + addr
-
 	banner := `
 ` + Gray + Bold + `
 ██╗██████╗ ██╗██████╗ ██╗██╗   ██╗███╗   ███╗
@@ -140,7 +146,7 @@ func printStartupBanner(additionalMsg string) {
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
 ` + Reset + Gray + `                                    v0.0.1` + Reset + `
-` + Blue + `📍 Starting server on ` + hyperlink(url, addr) + additionalMsg + `...` + Reset
+` + Blue + `Front-end: ` + hyperlink(frontEndURL, frontEndURL) + additionalMsg + Reset
 
 	fmt.Println(banner)
 }

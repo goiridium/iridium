@@ -17,6 +17,7 @@ type FormDefinitonConcrete[T any] struct {
 	ModelDriver              driver.IDriver[T]
 	DisabledBool             bool
 	HideFooterBool           bool
+	ReloadAfterSubmitBool    bool
 	RequiresConfirmationBool bool
 	ConfirmationTitleStr     string
 	ConfirmationMessageStr   string
