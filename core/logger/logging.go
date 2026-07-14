@@ -33,9 +33,12 @@ func LevelFromString(s string) Level {
 }
 
 var globalLevel atomic.Int32 = atomic.Int32{}
+var enabled atomic.Bool
 
-func SetLevel(l Level) { globalLevel.Store(int32(l)) }
-func getLevel() Level  { return Level(globalLevel.Load()) }
+func SetLevel(l Level)      { globalLevel.Store(int32(l)) }
+func getLevel() Level       { return Level(globalLevel.Load()) }
+func SetEnabled(value bool) { enabled.Store(value) }
+func Enabled() bool         { return enabled.Load() }
 
 type ILogger interface {
 	Debug(msg string, args ...any)
@@ -79,10 +82,26 @@ var Log ILogger = &StdLogger{}
 
 func SetLogger(l ILogger) { Log = l }
 
-func Debug(msg string, args ...any) { Log.Debug(msg, args...) }
-func Info(msg string, args ...any)  { Log.Info(msg, args...) }
-func Warn(msg string, args ...any)  { Log.Warn(msg, args...) }
-func Error(msg string, args ...any) { Log.Error(msg, args...) }
+func Debug(msg string, args ...any) {
+	if Enabled() {
+		Log.Debug(msg, args...)
+	}
+}
+func Info(msg string, args ...any) {
+	if Enabled() {
+		Log.Info(msg, args...)
+	}
+}
+func Warn(msg string, args ...any) {
+	if Enabled() {
+		Log.Warn(msg, args...)
+	}
+}
+func Error(msg string, args ...any) {
+	if Enabled() {
+		Log.Error(msg, args...)
+	}
+}
 func Assert(msg string, args ...any) {
 	if config.Config.EnableInternalAsserts {
 		panic(fmt.Sprintf("[ASSERT FAILED] "+msg, args...))
@@ -93,4 +112,5 @@ func Assert(msg string, args ...any) {
 
 func init() {
 	globalLevel.Store(3)
+	enabled.Store(true)
 }

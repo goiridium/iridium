@@ -130,10 +130,6 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 			}
 			return nil
 		},
-		AfterAction: func(model *T, ctx *ctxForm.FormSubmit[T]) error {
-			ctx.Reload()
-			return nil
-		},
 	}
 	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
 		var err error

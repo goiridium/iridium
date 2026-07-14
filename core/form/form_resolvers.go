@@ -42,6 +42,12 @@ func resolveAndStashFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolv
 	return id.StaticFEIDable(feid)
 }
 
+func hasNavigationResponse(header http.Header) bool {
+	return header.Get("HX-Location") != "" ||
+		header.Get("HX-Redirect") != "" ||
+		header.Get("Location") != ""
+}
+
 func markValidationResponse[T core.Model](ctx *ctxForm.FormSubmit[T]) {
 	if ctx.Writer == nil {
 		return
@@ -406,6 +412,10 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
+			if formDefinition.ReloadAfterSubmitBool && !hasNavigationResponse(ctx.Writer.Header()) {
+				ctx.Reload()
+			}
+
 			// TODO - this needs to be placed into an action callback not a resolver.
 			ctx.AppendHXTrigger("iridium:modal-close", nil)
 			return &FormConcrete{
@@ -440,6 +450,7 @@ func registerFormResolver[T core.Model]() {
 				}),
 				DisabledBool:             v.DisabledBool.Get(ctx),
 				HideFooterBool:           v.HideFooterBool.Get(ctx),
+				ReloadAfterSubmitBool:    v.ReloadAfterSubmitBool.Get(ctx),
 				RequiresConfirmationBool: requiresConfirmation,
 				ConfirmationTitleStr:     confirmationTitle,
 				ConfirmationMessageStr:   confirmationMessage,

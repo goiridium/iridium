@@ -32,6 +32,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	ModelDriver                 tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	ReloadAfterSubmitBool       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	RequiresConfirmationBool    tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ConfirmationTitleStr        tools.Resolvable[*ctxForm.FormSubmit[T], string]
 	ConfirmationMessageStr      tools.Resolvable[*ctxForm.FormSubmit[T], string]
@@ -58,6 +59,7 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 		FormHooksArr:                NewFormLifecycleHooks[T](resolvableDriver),
 		ModelDriver:                 resolvableDriver,
 		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
+		ReloadAfterSubmitBool:       tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
 	}
 }
 
@@ -289,12 +291,17 @@ func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxFo
 	return fd
 }
 
-// AfterAction runs once the form's Action has succeeded.  Returning an
-// error here doesn't roll back the write (the action already committed) -
-// it just surfaces the error to the user.
-// You often want to call ctx.Reload() here to update the form after changing the underlying data in Action.
+// AfterAction runs once the form's Action has succeeded. Returning an error
+// here doesn't roll back the write because the action has already committed.
 func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
+	return fd
+}
+
+// DisableReloadAfterSubmit keeps the submitted form response in place after a
+// successful action. Redirects always take precedence over the default reload.
+func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, false)
 	return fd
 }
 
@@ -369,6 +376,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		GridColumnsMap:              fd.GridColumnsMap,
 		ModelDriver:                 fd.ModelDriver,
 		HideFooterBool:              fd.HideFooterBool,
+		ReloadAfterSubmitBool:       fd.ReloadAfterSubmitBool,
 		RequiresConfirmationBool:    fd.RequiresConfirmationBool,
 		ConfirmationMessageStr:      fd.ConfirmationMessageStr,
 		ConfirmationTitleStr:        fd.ConfirmationTitleStr,
