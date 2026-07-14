@@ -571,6 +571,29 @@ func TestRepeaterLiveRoute(t *testing.T) {
 	})
 }
 
+func TestRepeaterLabel(t *testing.T) {
+	f := basicForm().Schema(
+		repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			Label("").
+			Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
+	)
+	ctx := newCtx()
+	ctx.Data = url.Values{"Nested._Count": {"1"}}
+	manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), ctx.Data, ctx, options.NewIgnoreAllFieldValidation())
+	result, err := manager.RunLoadLifecycle()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repField, ok := result.FieldsMap["Nested"]
+	if !ok {
+		t.Fatal("expected repeater field at path 'Nested'")
+	}
+	if label := repField.GetLabel(); label != "" {
+		t.Fatalf("expected an empty repeater label, got %q", label)
+	}
+}
+
 // ---------- Min/Max enforcement ----------
 
 func TestRepeaterMinMaxEnforcement(t *testing.T) {
