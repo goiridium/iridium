@@ -2,6 +2,7 @@ package columns
 
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/table/column/components"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type CustomColumn[T core.Model] struct {
 	components.CustomColumnInstance[T]
@@ -13,13 +14,15 @@ func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *C
 
 templ (column *CustomColumn[T]) Component() {
 	<td { column.GetCellAttributes()... }>
-		<div
-			class="ir-table-cell-content"
-			{ column.ComponentAttributeMap... }
-		>
-			if column.TemplComponent != nil {
-				@column.TemplComponent
-			}
-		</div>
+		@blocks.OptionalTeleportedTooltipTarget(column.CellTooltipStr, "ir-table-cell-tooltip") {
+			<div
+				class="ir-table-cell-content"
+				{ column.ComponentAttributeMap... }
+			>
+				if column.TemplComponent != nil {
+					@column.TemplComponent
+				}
+			</div>
+		}
 	</td>
 }

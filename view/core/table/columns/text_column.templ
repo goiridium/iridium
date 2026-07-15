@@ -2,6 +2,7 @@ package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type TextColumn[T core.Model] struct {
 	components.TextColumnInstance[T]
@@ -15,11 +16,13 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 
 templ (tc *TextColumn[T]) Component() {
 	<td { tc.GetCellAttributes()... } >
-		<span
-			class="ir-table-cell-content"
-			{ tc.ComponentAttributeMap... }
-		>
-			{ tc.ValueStr }
-		</span>
+		@blocks.OptionalTeleportedTooltipTarget(tc.CellTooltipStr, "ir-table-cell-tooltip") {
+			<span
+				class="ir-table-cell-content"
+				{ tc.ComponentAttributeMap... }
+			>
+				{ tc.ValueStr }
+			</span>
+		}
 	</td>
 }

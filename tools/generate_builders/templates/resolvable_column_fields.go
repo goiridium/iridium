@@ -46,6 +46,18 @@ func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn f
 	return tcr
 }
 
+// CellTooltip sets explanatory text shown when a cell in this column is hovered or focused.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellTooltip(tooltip string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, tooltip)
+	return tcr
+}
+
+// CellTooltipFn resolves explanatory text for each cell in this column.
+func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
+	return tcr
+}
+
 {{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
 func (tcr *{{.Name}}Resolvable[T, SearchQuery, SortQuery]) ClickToCopy(enabled ...bool) *{{.Name}}Resolvable[T, SearchQuery, SortQuery] {
 	on := true

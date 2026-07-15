@@ -20,6 +20,7 @@ func registerColumnCellResolvers[T core.Model]() {
 			return &ColumnCellConcrete[T]{
 				StateFn:               v.StateCallbackFn,
 				ClickToCopyBool:       v.ClickToCopyBool,
+				CellTooltipStr:        v.CellTooltipStr.Get(ctx),
 				CellAttributesMap:     v.CellAttributesMap.Get(ctx),
 				ComponentAttributeMap: v.ComponentAttributeMap.Get(ctx),
 			}, nil

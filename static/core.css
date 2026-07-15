@@ -2692,6 +2692,10 @@
     @apply block max-w-full truncate;
   }
 
+  .ir-table-cell-tooltip {
+    @apply block w-full;
+  }
+
   /* Pinned Filters */
   .ir-table-pinned-filters {
     @apply flex items-center gap-2 mb-1;
