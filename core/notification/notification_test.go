@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -34,6 +35,9 @@ func TestNew(t *testing.T) {
 		if n.TypeStr != notification.Info.String() {
 			t.Errorf("expected default type 'info', got %q", n.TypeStr)
 		}
+		if n.IconObj != icons.Lightbulb {
+			t.Error("expected the default info icon")
+		}
 		if n.PositionStr != notification.TopRight.String() {
 			t.Errorf("expected default position 'top-right', got %q", n.PositionStr)
 		}
@@ -53,23 +57,41 @@ func TestNew(t *testing.T) {
 
 func TestNotificationTypes(t *testing.T) {
 	cases := []struct {
-		name string
-		set  func(*notification.Notification) *notification.Notification
-		want string
+		name     string
+		set      func(*notification.Notification) *notification.Notification
+		wantType string
+		wantIcon *icon.Icon
 	}{
-		{"Success", func(n *notification.Notification) *notification.Notification { return n.Success() }, "success"},
-		{"Danger", func(n *notification.Notification) *notification.Notification { return n.Danger() }, "danger"},
-		{"Warning", func(n *notification.Notification) *notification.Notification { return n.Warning() }, "warning"},
-		{"Info", func(n *notification.Notification) *notification.Notification { return n.Info() }, "info"},
+		{"Success", func(n *notification.Notification) *notification.Notification { return n.Success() }, "success", icons.CircleCheck},
+		{"Danger", func(n *notification.Notification) *notification.Notification { return n.Danger() }, "danger", icons.CircleX},
+		{"Warning", func(n *notification.Notification) *notification.Notification { return n.Warning() }, "warning", icons.CircleAlert},
+		{"Info", func(n *notification.Notification) *notification.Notification { return n.Info() }, "info", icons.Lightbulb},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			n := c.set(notification.New("x"))
-			if n.TypeStr != c.want {
-				t.Errorf("expected type %q, got %q", c.want, n.TypeStr)
+			if n.TypeStr != c.wantType {
+				t.Errorf("expected type %q, got %q", c.wantType, n.TypeStr)
+			}
+			if n.IconObj != c.wantIcon {
+				t.Errorf("expected the default %s icon", c.wantType)
 			}
 		})
 	}
+
+	t.Run("explicit icon survives later type changes", func(t *testing.T) {
+		n := notification.New("x").Icon(icons.Bell).Success()
+		if n.IconObj != icons.Bell {
+			t.Error("expected the explicitly configured icon to be preserved")
+		}
+	})
+
+	t.Run("type changes replace an implicit icon", func(t *testing.T) {
+		n := notification.New("x").Success().Danger()
+		if n.IconObj != icons.CircleX {
+			t.Error("expected danger to replace the implicit success icon")
+		}
+	})
 }
 
 // ---------- Position setters ----------
