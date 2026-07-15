@@ -3,6 +3,7 @@ package notification
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/context"
@@ -21,6 +22,7 @@ type Notification struct {
 	MustBeDismissedBool bool
 	PositionStr         string
 	ActionsArr          []notificationAction
+	iconOverridden      bool
 }
 
 type notificationAction struct {
@@ -32,6 +34,7 @@ func New(title string) *Notification {
 	return &Notification{
 		TitleStr:            title,
 		TypeStr:             Info.String(),
+		IconObj:             icons.Lightbulb,
 		TimeoutMsInt:        5000,
 		PositionStr:         TopRight.String(),
 		DismissableBool:     true,
@@ -89,12 +92,29 @@ func (n *Notification) Info() *Notification {
 
 func (n *Notification) Type(type_ NotificationType) *Notification {
 	n.TypeStr = type_.String()
+	if !n.iconOverridden {
+		n.IconObj = defaultIcon(type_)
+	}
 	return n
 }
 
 func (n *Notification) Icon(icon *icon.Icon) *Notification {
 	n.IconObj = icon
+	n.iconOverridden = true
 	return n
+}
+
+func defaultIcon(type_ NotificationType) *icon.Icon {
+	switch type_ {
+	case Success:
+		return icons.CircleCheck
+	case Danger:
+		return icons.CircleX
+	case Warning:
+		return icons.CircleAlert
+	default:
+		return icons.Lightbulb
+	}
 }
 
 func (n *Notification) TopLeft() *Notification {
