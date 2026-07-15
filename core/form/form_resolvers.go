@@ -448,12 +448,14 @@ func registerFormResolver[T core.Model]() {
 				ModelDriver: v.ModelDriver.Get(&ctxDriver.Resolve{
 					Context: ctx.Context,
 				}),
-				DisabledBool:             v.DisabledBool.Get(ctx),
-				HideFooterBool:           v.HideFooterBool.Get(ctx),
-				ReloadAfterSubmitBool:    v.ReloadAfterSubmitBool.Get(ctx),
-				RequiresConfirmationBool: requiresConfirmation,
-				ConfirmationTitleStr:     confirmationTitle,
-				ConfirmationMessageStr:   confirmationMessage,
+				DisabledBool:                v.DisabledBool.Get(ctx),
+				HideFooterBool:              v.HideFooterBool.Get(ctx),
+				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
+				SuccessNotificationObj:      v.SuccessNotificationObj,
+				SuccessNotificationDisabled: v.SuccessNotificationDisabled,
+				RequiresConfirmationBool:    requiresConfirmation,
+				ConfirmationTitleStr:        confirmationTitle,
+				ConfirmationMessageStr:      confirmationMessage,
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {

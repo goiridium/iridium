@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/tools"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
@@ -33,6 +34,8 @@ type FormDefinitionResolvable[T core.Model] struct {
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	SuccessNotificationObj      *notification.Notification
+	SuccessNotificationDisabled bool
 	RequiresConfirmationBool    tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ConfirmationTitleStr        tools.Resolvable[*ctxForm.FormSubmit[T], string]
 	ConfirmationMessageStr      tools.Resolvable[*ctxForm.FormSubmit[T], string]
@@ -298,6 +301,21 @@ func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxFor
 	return fd
 }
 
+// SuccessNotification overrides the application default notification for this
+// form. It is sent after Action and AfterAction both complete successfully.
+func (fd *FormDefinitionResolvable[T]) SuccessNotification(value *notification.Notification) *FormDefinitionResolvable[T] {
+	fd.SuccessNotificationObj = value
+	fd.SuccessNotificationDisabled = false
+	return fd
+}
+
+// DisableSuccessNotification prevents this form from sending an automatic
+// success notification. Notifications sent manually from hooks are unaffected.
+func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification() *FormDefinitionResolvable[T] {
+	fd.SuccessNotificationDisabled = true
+	return fd
+}
+
 // DisableReloadAfterSubmit keeps the submitted form response in place after a
 // successful action. Redirects always take precedence over the default reload.
 func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitionResolvable[T] {
@@ -377,6 +395,8 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		ModelDriver:                 fd.ModelDriver,
 		HideFooterBool:              fd.HideFooterBool,
 		ReloadAfterSubmitBool:       fd.ReloadAfterSubmitBool,
+		SuccessNotificationObj:      fd.SuccessNotificationObj,
+		SuccessNotificationDisabled: fd.SuccessNotificationDisabled,
 		RequiresConfirmationBool:    fd.RequiresConfirmationBool,
 		ConfirmationMessageStr:      fd.ConfirmationMessageStr,
 		ConfirmationTitleStr:        fd.ConfirmationTitleStr,

@@ -159,12 +159,14 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 
 // FormLifecycleManager orchestrates the entire form lifecycle
 type FormLifecycleManager[T core.Model] struct {
-	Form              *FormRoot[T]
-	FlatForm          map[string]*FormNode[T]
-	FormHooks         *FormLifecycleHooks[T]
-	Data              url.Values
-	ValidationOptions *options.FieldValidation
-	FormCtx           *ctxForm.FormSubmit[T]
+	Form                        *FormRoot[T]
+	FlatForm                    map[string]*FormNode[T]
+	FormHooks                   *FormLifecycleHooks[T]
+	Data                        url.Values
+	ValidationOptions           *options.FieldValidation
+	FormCtx                     *ctxForm.FormSubmit[T]
+	SuccessNotification         *notification.Notification
+	SuccessNotificationDisabled bool
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
 	// This is to prevent stack overflows from circular dependencies.
 	activeSets collections.Set[string]
@@ -207,15 +209,17 @@ func NewFormLifecycleManager[T core.Model](
 	// for convienent access by the user
 
 	flm := &FormLifecycleManager[T]{
-		Form:              f,
-		FlatForm:          f.FlattenNodes(),
-		FormHooks:         definition.FormHooksArr,
-		FormCtx:           formSubmitContext,
-		ValidationOptions: validationOptions,
-		activeSets:        collections.SetOf[string](),
-		activeValidations: collections.SetOf[string](),
-		touchedFields:     collections.SetOf[string](),
-		fieldFailures:     map[string][]string{},
+		Form:                        f,
+		FlatForm:                    f.FlattenNodes(),
+		FormHooks:                   definition.FormHooksArr,
+		FormCtx:                     formSubmitContext,
+		ValidationOptions:           validationOptions,
+		SuccessNotification:         definition.SuccessNotificationObj,
+		SuccessNotificationDisabled: definition.SuccessNotificationDisabled,
+		activeSets:                  collections.SetOf[string](),
+		activeValidations:           collections.SetOf[string](),
+		touchedFields:               collections.SetOf[string](),
+		fieldFailures:               map[string][]string{},
 	}
 	flm.setData(data)
 
@@ -536,6 +540,16 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 
 	if err := flm.checkHalt(); err != nil {
 		return results, err
+	}
+
+	if !flm.SuccessNotificationDisabled {
+		successNotification := flm.SuccessNotification
+		if successNotification == nil {
+			successNotification = getDefaultFormSuccessNotification()
+		}
+		if successNotification != nil {
+			successNotification.Send(flm.FormCtx)
+		}
 	}
 
 	// Attach a list of all fields, so that all are marked touched, and hence all must be validated now.
