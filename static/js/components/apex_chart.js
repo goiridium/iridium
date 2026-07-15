@@ -1,3 +1,5 @@
+import { createApexChartOptions } from './apex_chart_options.js';
+
 // charts.js
 // CSP-safe: no function arguments in the x-data expression.
 // Config is read from data-chart-* attributes on the element.
@@ -42,66 +44,21 @@ export const apex_chart = () => ({
             .getPropertyValue('--color-chart-1').trim();
         const mutedForeground = getComputedStyle(document.documentElement)
             .getPropertyValue('--color-muted-foreground').trim();
+        const popoverColour = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-popover').trim();
 
-        // CSS variables can be oklch() values - appending a hex alpha suffix produces an invalid
-        // color. Use theme-aware rgba values for borders/text instead.
+        // Keep oklch theme values intact rather than composing invalid alpha-suffixed colours.
         const isDark = document.documentElement.classList.contains('dark');
-        const gridBorderColor = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
-
-        const options = {
-            chart: {
-                type: chartType,
-                height: height,
-                toolbar: { show: false },
-                // Removes the extra space ApexCharts reserves above the chart area, which
-                // otherwise renders as a visible white/background-colored strip.
-                parentHeightOffset: 0,
-                animations: {
-                    enabled: true,
-                    easing: 'easeOutElastic',
-                    speed: 1000,
-                    animateGradually: { enabled: true, delay: 100 },
-                    dynamicAnimation: { enabled: true, speed: 700 }
-                },
-                foreColor: mutedForeground,
-            },
-            stroke: {
-                curve: 'smooth',
-                width: 3,
-                colors: [chart1]
-            },
-            fill: {
-                type: 'gradient',
-                gradient: {
-                    shadeIntensity: 1,
-                    opacityFrom: 0.45,
-                    opacityTo: 0.08,
-                    stops: [0, 80, 100],
-                    colorStops: [
-                        { offset: 0, color: chart1, opacity: 0.45 },
-                        { offset: 100, color: chart1, opacity: 0.08 }
-                    ]
-                }
-            },
-            grid: {
-                borderColor: gridBorderColor,
-                strokeDashArray: 4,
-                padding: { top: -10, right: 0, bottom: 0, left: 10 },
-                yaxis: { lines: { show: false } },
-                xaxis: { lines: { show: false } }
-            },
-            dataLabels: { enabled: false },
-            tooltip: {
-                theme: isDark ? 'dark' : 'light',
-                followCursor: true
-            },
-            xaxis: {
-                categories: categories,
-                axisTicks: { show: false },
-                axisBorder: { show: false }
-            },
-            series: series
-        };
+        const options = createApexChartOptions({
+            categories,
+            series,
+            height,
+            chartType,
+            chartColour: chart1,
+            mutedForeground,
+            popoverColour,
+            isDark,
+        });
 
         this.chart = new ApexCharts(this.$el, options);
         this.chart.render();
