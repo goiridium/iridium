@@ -2,6 +2,7 @@ package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type IconColumn[T core.Model] struct {
 	components.IconColumnInstance[T]
@@ -20,6 +21,8 @@ templ (ic *IconColumn[T]) Component() {
 		}
 	}}
 	<td { ic.GetCellAttributes()... } >
-		@ic.IconObj.Component()
+		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
+			@ic.IconObj.Component()
+		}
 	</td>
 }

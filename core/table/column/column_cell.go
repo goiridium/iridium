@@ -13,6 +13,7 @@ import (
 type ColumnCellResolvable[T core.Model] struct {
 	StateCallbackFn func(val string, ctx *ctxDriver.TableCell[T]) string
 	ClickToCopyBool bool
+	CellTooltipStr  tools.Resolvable[*ctxDriver.TableCell[T], string]
 	// CellAttributesMap is a map of attributes that are applied to the cell's <tr> tag
 	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 	// ComponentAttributeMap is a map of attributes that are applied to the component itself. This is similar to
@@ -34,6 +35,7 @@ func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctx
 type ColumnCellConcrete[T core.Model] struct {
 	StateFn               func(val string, ctx *ctxDriver.TableCell[T]) string
 	ClickToCopyBool       bool
+	CellTooltipStr        string
 	CellAttributesMap     templ.Attributes
 	ComponentAttributeMap templ.Attributes
 }

@@ -2,6 +2,7 @@ package columns
 
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/table/column/components"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type SelectColumn[T core.Model] struct {
 	components.SelectColumnInstance[T]
@@ -15,8 +16,10 @@ func NewSelectColumn[T core.Model](column components.SelectColumnInstance[T]) *S
 
 templ (sc *SelectColumn[T]) Component() {
 	<td { sc.GetCellAttributes()... } >
-		if sc.Select != nil {
-			@sc.Select.Component()
+		@blocks.OptionalTeleportedTooltipTarget(sc.CellTooltipStr, "ir-table-cell-tooltip") {
+			if sc.Select != nil {
+				@sc.Select.Component()
+			}
 		}
 	</td>
 }

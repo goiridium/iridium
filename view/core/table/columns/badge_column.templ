@@ -2,6 +2,7 @@ package columns
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type BadgeColumn[T core.Model] struct {
 	components.BadgeColumnInstance[T]
@@ -15,22 +16,24 @@ func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeCol
 
 templ (bc *BadgeColumn[T]) Component() {
 	<td { bc.GetCellAttributes()... }>
-		if bc.ValueStr != "" {
-			<span
-				class={ bc.GetBadgeClasses() }
-				if bc.CustomColorStr != "" {
-					style={ bc.CustomColorStr }
-				}
-				{ bc.ComponentAttributeMap... }
-			>
-				if bc.PrefixIconObj != nil {
-					@bc.PrefixIconObj.Component()
-				}
-				{ bc.ValueStr }
-				if bc.PostfixIconObj != nil {
-					@bc.PostfixIconObj.Component()
-				}
-			</span>
+		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
+			if bc.ValueStr != "" {
+				<span
+					class={ bc.GetBadgeClasses() }
+					if bc.CustomColorStr != "" {
+						style={ bc.CustomColorStr }
+					}
+					{ bc.ComponentAttributeMap... }
+				>
+					if bc.PrefixIconObj != nil {
+						@bc.PrefixIconObj.Component()
+					}
+					{ bc.ValueStr }
+					if bc.PostfixIconObj != nil {
+						@bc.PostfixIconObj.Component()
+					}
+				</span>
+			}
 		}
 	</td>
 }

@@ -85,6 +85,18 @@ func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(f
 	return tcr
 }
 
+// CellTooltip sets explanatory text shown when a cell in this column is hovered or focused.
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellTooltip(tooltip string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, tooltip)
+	return tcr
+}
+
+// CellTooltipFn resolves explanatory text for each cell in this column.
+func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
+	return tcr
+}
+
 // Label allows you to provide a label for this column.
 func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
 	tools.SetFieldValue(&tcr.LabelStr, label)

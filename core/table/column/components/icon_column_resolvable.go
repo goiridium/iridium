@@ -84,6 +84,18 @@ func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn 
 	return tcr
 }
 
+// CellTooltip sets explanatory text shown when a cell in this column is hovered or focused.
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) CellTooltip(tooltip string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, tooltip)
+	return tcr
+}
+
+// CellTooltipFn resolves explanatory text for each cell in this column.
+func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *IconColumnResolvable[T, SearchQuery, SortQuery] {
+	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
+	return tcr
+}
+
 // ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
 func (tcr *IconColumnResolvable[T, SearchQuery, SortQuery]) ClickToCopy(enabled ...bool) *IconColumnResolvable[T, SearchQuery, SortQuery] {
 	on := true
