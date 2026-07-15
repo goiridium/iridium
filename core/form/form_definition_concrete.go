@@ -5,22 +5,25 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/notification"
 )
 
 type FormDefinitonConcrete[T any] struct {
 	*traits2.Actionable
-	OperationStr             string
-	FieldsArr                []field.IFormFieldResolvable[T]
-	FieldsMap                map[string]field.IFormFieldResolvable[T]
-	GridColumnsMap           map[string]int
-	FormHooksArr             *FormLifecycleHooks[T]
-	ModelDriver              driver.IDriver[T]
-	DisabledBool             bool
-	HideFooterBool           bool
-	ReloadAfterSubmitBool    bool
-	RequiresConfirmationBool bool
-	ConfirmationTitleStr     string
-	ConfirmationMessageStr   string
+	OperationStr                string
+	FieldsArr                   []field.IFormFieldResolvable[T]
+	FieldsMap                   map[string]field.IFormFieldResolvable[T]
+	GridColumnsMap              map[string]int
+	FormHooksArr                *FormLifecycleHooks[T]
+	ModelDriver                 driver.IDriver[T]
+	DisabledBool                bool
+	HideFooterBool              bool
+	ReloadAfterSubmitBool       bool
+	SuccessNotificationObj      *notification.Notification
+	SuccessNotificationDisabled bool
+	RequiresConfirmationBool    bool
+	ConfirmationTitleStr        string
+	ConfirmationMessageStr      string
 }
 
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.
