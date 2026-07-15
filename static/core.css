@@ -2608,7 +2608,7 @@
     width: 100%;
     table-layout: auto;
     thead {
-      @apply [&_tr]:border-b bg-secondary;
+      @apply [&_tr]:border-b bg-muted/70;
     }
     tbody {
       @apply [&_tr:last-child]:border-0;
@@ -2898,6 +2898,9 @@
   .ir-table-col-divider::after {
     content: "";
     @apply block h-full w-px rounded bg-border transition-all;
+  }
+  .dark .ir-table-col-divider::after {
+    @apply bg-muted-foreground/40;
   }
   /* Resizeable columns make the divider interactive: a resize cursor and a
      highlighted bar on hover/drag. Non-resizeable dividers are purely visual. */

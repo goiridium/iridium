@@ -38,6 +38,7 @@ func registerChartResolver[Context irctx.CustomContext]() {
 		func(ctx Context, v *ChartWidgetResolvable[Context]) (*ChartWidgetConcrete, error) {
 			return &ChartWidgetConcrete{
 				WidgetConcrete: *v.WidgetResolvable.Resolve(ctx),
+				Type:           v.Type.Get(ctx),
 				Data:           v.GetData(ctx),
 			}, nil
 		},
