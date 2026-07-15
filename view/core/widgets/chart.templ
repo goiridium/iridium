@@ -1,10 +1,11 @@
 package widgets
 
 import (
-    "github.com/iridiumgo/iridium/core/widget/chart"
     "encoding/json"
-    "log"
     "fmt"
+    "log"
+
+    "github.com/iridiumgo/iridium/core/widget/chart"
 )
 
 type Chart struct{
@@ -15,28 +16,43 @@ type Chart struct{
 }
 
 func NewChart(u *chart.ChartWidgetConcrete) *Chart {
+    title := u.Name
+    if title == "" {
+        title = "Chart"
+    }
+
+    description, _ := u.Data["description"].(string)
+
     return &Chart{
         ChartWidgetConcrete: u,
-        Title: "Chart 1",
-        Description: "Your chart",
-        Id: "chart-1",
+        Title: title,
+        Description: description,
+        Id: "chart-" + u.Slug,
     }
 }
 
 templ (c *Chart) Component() {
     {{
-        // Default data - you can make these configurable via ChartWidgetConcrete
-        categories := []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
-        series := []map[string]interface{}{
-            {
-                "name": "Revenue",
-                "data": []int{20, 35, 30, 45, 40, 55, 50},
-            },
+        categories := c.Data["categories"]
+        if categories == nil {
+            categories = []string{}
         }
-        height := 280
-        chartType := "area"
 
-        // Marshal to JSON
+        series := c.Data["series"]
+        if series == nil {
+            series = []map[string]any{}
+        }
+
+        height := 280
+        if configuredHeight, ok := c.Data["height"].(int); ok && configuredHeight > 0 {
+            height = configuredHeight
+        }
+
+        chartType := c.Type
+        if chartType == "" {
+            chartType = "area"
+        }
+
         categoriesJSON, err := json.Marshal(categories)
         if err != nil {
             log.Printf("Error marshalling categories: %v", err)
@@ -53,7 +69,9 @@ templ (c *Chart) Component() {
     <div class="ir-card" data-slim>
         <header class="border-b">
             <h2>{ c.Title }</h2>
-            <p>{ c.Description }</p>
+            if c.Description != "" {
+                <p>{ c.Description }</p>
+            }
         </header>
         <section>
             <div
