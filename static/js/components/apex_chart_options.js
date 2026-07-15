@@ -1,0 +1,77 @@
+export const createApexChartOptions = ({
+    categories,
+    series,
+    height,
+    chartType,
+    chartColour,
+    mutedForeground,
+    popoverColour,
+    isDark,
+}) => {
+    const isBarChart = chartType === 'bar';
+
+    return {
+        chart: {
+            type: chartType,
+            height,
+            toolbar: { show: false },
+            // Avoid the extra strip ApexCharts otherwise reserves above the plot.
+            parentHeightOffset: 0,
+            animations: {
+                enabled: true,
+                easing: 'easeOutElastic',
+                speed: 1000,
+                animateGradually: { enabled: true, delay: 100 },
+                dynamicAnimation: { enabled: true, speed: 700 }
+            },
+            foreColor: mutedForeground,
+        },
+        // ApexCharts uses this palette for transient markers and tooltip markers.
+        colors: [chartColour],
+        stroke: {
+            curve: 'smooth',
+            width: isBarChart ? 2 : 3,
+            colors: [chartColour]
+        },
+        markers: {
+            colors: [chartColour],
+            strokeColors: [popoverColour],
+        },
+        fill: isBarChart ? {
+            type: 'solid',
+            opacity: 0.35,
+        } : {
+            type: 'gradient',
+            gradient: {
+                shadeIntensity: 1,
+                opacityFrom: 0.45,
+                opacityTo: 0.08,
+                stops: [0, 80, 100],
+                colorStops: [
+                    { offset: 0, color: chartColour, opacity: 0.45 },
+                    { offset: 100, color: chartColour, opacity: 0.08 }
+                ]
+            }
+        },
+        grid: {
+            borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
+            strokeDashArray: 4,
+            padding: { top: -10, right: 0, bottom: 0, left: 10 },
+            yaxis: { lines: { show: false } },
+            xaxis: { lines: { show: false } }
+        },
+        dataLabels: { enabled: false },
+        tooltip: {
+            theme: isDark ? 'dark' : 'light',
+            followCursor: true,
+        },
+        theme: { mode: isDark ? 'dark' : 'light' },
+        xaxis: {
+            categories,
+            axisTicks: { show: false },
+            axisBorder: { show: false },
+            crosshairs: { show: !isBarChart },
+        },
+        series
+    };
+};

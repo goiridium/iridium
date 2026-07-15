@@ -115,5 +115,5 @@ func widgetsContainerClass(cols map[string]int) string {
 	if len(cols) == 0 {
 		return "ir-panel-page-widgets"
 	}
-	return "ir-panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
+	return "ir-panel-page-widgets ir-panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
 }
