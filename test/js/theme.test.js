@@ -19,6 +19,9 @@ function environment(storedTheme = null) {
                 { name: 'ocean', href: '/static/registered/app/ocean.css' },
             ]),
         },
+        removeAttribute(name) {
+            if (name === 'href') delete this.href;
+        },
     };
     const body = {
         addEventListener(name, handler) { listeners.set(name, handler); },
@@ -82,6 +85,18 @@ test('theme switcher responds to the iridium theme HTMX trigger', () => {
     assert.equal(env.link.href, '/static/registered/app/ocean.css');
     assert.equal(env.dispatched.at(-1).type, 'iridium:theme-changed');
     assert.deepEqual(env.dispatched.at(-1).detail, { theme: 'ocean' });
+});
+
+test('theme switcher can return to the built-in Iridium theme', () => {
+    const env = environment('ocean');
+    const manager = registerThemeSwitcher(null, env);
+
+    assert.equal(manager.setTheme('default'), true);
+    assert.equal('href' in env.link, false);
+    assert.equal(env.link.dataset.theme, '');
+    assert.equal('theme' in env.documentRef.documentElement.dataset, false);
+    assert.equal(env.values.get('iridium-theme'), 'default');
+    assert.deepEqual(env.dispatched.at(-1).detail, { theme: '' });
 });
 
 test('dark mode preserves classes used by the selected theme and application', () => {

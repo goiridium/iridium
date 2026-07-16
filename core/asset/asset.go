@@ -26,6 +26,8 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
+const builtInThemeName = "default"
+
 // kind distinguishes a stylesheet from a script for tag rendering + extension.
 type kind int
 
@@ -110,12 +112,16 @@ func (a *Asset) Theme(name string) *Asset {
 		logger.Assert("asset.Theme: name must not be empty")
 		return a
 	}
+	if name == builtInThemeName {
+		logger.Assert("asset.Theme: %q is reserved for Iridium's built-in theme", builtInThemeName)
+		return a
+	}
 	a.theme = name
 	return a
 }
 
-// DefaultTheme makes this theme the initial stylesheet when the browser has
-// no saved preference. The first registered theme is used when none is marked.
+// DefaultTheme makes this theme the initial custom stylesheet when the browser
+// has no saved preference. Iridium's built-in theme is used when none is marked.
 func (a *Asset) DefaultTheme() *Asset {
 	if a.kind != kindCSS || a.theme == "" {
 		logger.Assert("asset.DefaultTheme: call Theme before DefaultTheme")

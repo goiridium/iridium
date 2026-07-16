@@ -190,7 +190,7 @@ func HeadTags(nonce string) string {
 		}
 		seenThemes[a.theme] = true
 		themes = append(themes, themeOption{Name: a.theme, Href: a.servedURL()})
-		if selectedTheme == nil || a.defaultTheme && !selectedTheme.defaultTheme {
+		if selectedTheme == nil && a.defaultTheme {
 			selectedTheme = a
 		}
 	}
@@ -198,7 +198,7 @@ func HeadTags(nonce string) string {
 	themeWritten := false
 	for _, a := range reg.assets {
 		if a.theme != "" {
-			if !themeWritten && selectedTheme != nil {
+			if !themeWritten {
 				writeThemeLink(&b, selectedTheme, themes, nonce)
 				themeWritten = true
 			}
@@ -237,15 +237,23 @@ func HeadTags(nonce string) string {
 
 func writeThemeLink(b *strings.Builder, selected *Asset, themes []themeOption, nonce string) {
 	encodedThemes, _ := json.Marshal(themes)
-	b.WriteString(`<link id="iridium-theme" rel="stylesheet" href="`)
-	b.WriteString(html.EscapeString(selected.servedURL()))
-	b.WriteString(`" data-theme="`)
-	b.WriteString(html.EscapeString(selected.theme))
+	b.WriteString(`<link id="iridium-theme" rel="stylesheet"`)
+	if selected != nil {
+		b.WriteString(` href="`)
+		b.WriteString(html.EscapeString(selected.servedURL()))
+		b.WriteString(`"`)
+	}
+	b.WriteString(` data-theme="`)
+	if selected != nil {
+		b.WriteString(html.EscapeString(selected.theme))
+	}
 	b.WriteString(`" data-themes="`)
 	b.WriteString(html.EscapeString(string(encodedThemes)))
 	b.WriteString(`"`)
 	writeNonce(b, nonce)
-	writeAttrs(b, selected.attrs)
+	if selected != nil {
+		writeAttrs(b, selected.attrs)
+	}
 	b.WriteString(`/>`)
 }
 

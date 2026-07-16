@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/iridiumgo/iridium/config"
 )
 
 func withCleanRegistry(t *testing.T) {
@@ -93,7 +95,7 @@ func TestHeadTagsRendersOneClientSwitchableTheme(t *testing.T) {
 	}
 }
 
-func TestHeadTagsUsesFirstThemeWhenNoDefaultIsMarked(t *testing.T) {
+func TestHeadTagsLeavesThemesInactiveWhenNoDefaultIsMarked(t *testing.T) {
 	withCleanRegistry(t)
 	themeFS := fstest.MapFS{
 		"first.css":  &fstest.MapFile{Data: []byte(":root{}")},
@@ -105,7 +107,36 @@ func TestHeadTagsUsesFirstThemeWhenNoDefaultIsMarked(t *testing.T) {
 		CSS("second", themeFS, "second.css").Theme("second"),
 	)
 
-	if got := HeadTags(""); !strings.Contains(got, `href="/static/registered/app/first.css" data-theme="first"`) {
-		t.Fatalf("expected the first registered theme as the fallback, got %q", got)
+	got := HeadTags("")
+	if !strings.Contains(got, `<link id="iridium-theme" rel="stylesheet" data-theme=""`) {
+		t.Fatalf("expected an inactive theme link for the built-in theme, got %q", got)
+	}
+	if strings.Contains(got, `rel="stylesheet" href="/static/registered/app/first.css"`) ||
+		strings.Contains(got, `rel="stylesheet" href="/static/registered/app/second.css"`) {
+		t.Fatalf("expected registered themes to remain inactive, got %q", got)
+	}
+	if !strings.Contains(got, `/static/registered/app/first.css`) ||
+		!strings.Contains(got, `/static/registered/app/second.css`) {
+		t.Fatalf("expected inactive themes in the client allowlist, got %q", got)
+	}
+}
+
+func TestThemeRejectsReservedDefaultName(t *testing.T) {
+	previous := config.Config.EnableInternalAsserts
+	config.Config.EnableInternalAsserts = true
+	t.Cleanup(func() {
+		config.Config.EnableInternalAsserts = previous
+	})
+
+	panicked := false
+	func() {
+		defer func() {
+			panicked = recover() != nil
+		}()
+		CSS("custom", fstest.MapFS{}, "custom.css").Theme(builtInThemeName)
+	}()
+
+	if !panicked {
+		t.Fatalf("expected %q to remain reserved for the built-in theme", builtInThemeName)
 	}
 }
