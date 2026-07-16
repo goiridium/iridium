@@ -148,7 +148,8 @@ func (l *LocalFileUploader) Revert(fileUid string, tmpDirectory string) error {
 	if err := l.AssertUUID(fileUid); err != nil {
 		return err
 	}
-	filePath, _, err := l.FindFileByUUID(fileUid, tmpDirectory)
+	dir := filepath.Join(l.TempStoragePathStr, tmpDirectory)
+	filePath, _, err := l.FindFileByUUID(fileUid, dir)
 	if err != nil {
 		return err
 	}
@@ -233,16 +234,38 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 		if strings.Contains(name, UUID_DELIMITER) {
 			parts := strings.SplitN(name, UUID_DELIMITER, 2)
 			uid := parts[0]
-			info, _ := entry.Info()
+			info, err := entry.Info()
+			if err != nil {
+				return nil, fmt.Errorf("failed to inspect file %s: %w", name, err)
+			}
+			mimeType, err := detectFileMime(filepath.Join(targetDir, name))
+			if err != nil {
+				return nil, err
+			}
 			results[uid] = &FileReadData{
 				Name:      parts[1],
 				Size:      info.Size(),
-				Mime:      entry.Type().String(),
+				Mime:      mimeType,
 				Extension: filepath.Ext(parts[1]),
 			}
 		}
 	}
 	return results, nil
+}
+
+func detectFileMime(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("failed to open file for MIME detection: %w", err)
+	}
+	defer file.Close()
+
+	buffer := make([]byte, 512)
+	n, err := file.Read(buffer)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", fmt.Errorf("failed to read file for MIME detection: %w", err)
+	}
+	return http.DetectContentType(buffer[:n]), nil
 }
 func (l *LocalFileUploader) CountStorageFiles(storagePath string) (int, error) {
 	return l.countFiles(filepath.Join(l.StoragePathStr, storagePath))

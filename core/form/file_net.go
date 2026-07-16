@@ -86,12 +86,13 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		case http.MethodPost:
 			uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
 			if err != nil {
+				logger.Error("file upload failed: " + err.Error())
 				w.WriteHeader(http.StatusBadRequest)
-				w.Write([]byte(i18n.T("errors.bad_request")))
+				_, _ = w.Write([]byte(i18n.T("errors.bad_request")))
 				return
 			}
 			w.Header().Set("Content-Type", "text/plain")
-			w.Write([]byte(uuid))
+			_, _ = w.Write([]byte(uuid))
 			return
 
 		case http.MethodGet:

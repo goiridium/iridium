@@ -2,8 +2,6 @@
 package city
 
 import (
-	"time"
-
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -30,6 +28,7 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"time"
 )
 
 // City resource type aliases
@@ -166,16 +165,7 @@ func Set[T types.Value](ctx *ctxForm.Field[City], path string, values T) error {
 // An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
 // To avoid this, see GetRaw
 func Get[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
+	return ctxForm.GetTyped[T](ctx, path)
 }
 
 // GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
@@ -198,6 +188,8 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 /*#########*/
 type CityTable = table.TableDefinition[City]
 type TableCellContext = *ctxDriver.TableCell[City]
+type TableGroupedActions = action.RowGroupedActionsResolvable[City]
+type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[City], City]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
@@ -241,6 +233,11 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[City, gor
 	return tableComponents.NewCustomColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
 }
 
+// SelectColumn renders an inline editable select that validates with the same rules as a form select.
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
+	return tableComponents.NewSelectColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+}
+
 // Table Actions
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
@@ -264,8 +261,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[City] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[City]] {
-	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[City]](name)
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[City], City] {
+	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[City], City](name)
 }
 
 // HeaderAction is an action placed within the table header.
@@ -351,6 +348,8 @@ func ListPage(t *table.TableDefinition[City]) *panel.PanelTablePage[City] {
 func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("City").
+		Operation(enum.FormOperationView.String()).
+		NavigationTabHidden().
 		Description("View City details.")
 }
 
@@ -364,6 +363,7 @@ func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[Cit
 	}
 	return PanelFormPage("Create", f).
 		Title("Create City").
+		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new City.")
 
 }
@@ -378,6 +378,8 @@ func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit City").
+		NavigationTabHidden().
+		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a City.")
 }
 

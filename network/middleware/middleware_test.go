@@ -89,6 +89,31 @@ func TestRecoveryMiddleware_NoPanicPassesThrough(t *testing.T) {
 	}
 }
 
+func TestErrorPages_PreservesValidationResponse(t *testing.T) {
+	expected := `<form><p class="ir-validation-message-primary">Required</p></form>`
+	handler := ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("X-Iridium-Validation", "true")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(expected))
+	}))
+	req := httptest.NewRequest(http.MethodPost, "/cities/create/form", nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected status 422, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("X-Iridium-Validation"); got != "true" {
+		t.Fatalf("expected validation header, got %q", got)
+	}
+	if got := body(t, rec); got != expected {
+		t.Fatalf("expected validation body to pass through, got %q", got)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Compression
 // ---------------------------------------------------------------------------

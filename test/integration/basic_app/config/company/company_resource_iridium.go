@@ -2,8 +2,6 @@
 package company
 
 import (
-	"time"
-
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -30,6 +28,7 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 	"github.com/iridiumgo/iridium/core/widget/stats"
 	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"time"
 )
 
 // Company resource type aliases
@@ -166,16 +165,7 @@ func Set[T types.Value](ctx *ctxForm.Field[Company], path string, values T) erro
 // An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
 // To avoid this, see GetRaw
 func Get[T types.Value](ctx *ctxForm.Field[Company], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
+	return ctxForm.GetTyped[T](ctx, path)
 }
 
 // GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
@@ -198,6 +188,8 @@ func GetRaw[T types.Value](ctx *ctxForm.Field[Company], path string) (T, error) 
 /*#########*/
 type CompanyTable = table.TableDefinition[Company]
 type TableCellContext = *ctxDriver.TableCell[Company]
+type TableGroupedActions = action.RowGroupedActionsResolvable[Company]
+type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[Company], Company]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
@@ -241,6 +233,11 @@ func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Company, 
 	return tableComponents.NewCustomColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
 }
 
+// SelectColumn renders an inline editable select that validates with the same rules as a form select.
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
+	return tableComponents.NewSelectColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+}
+
 // Table Actions
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
@@ -264,8 +261,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[Company] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[Company]] {
-	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[Company]](name)
+func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[Company], Company] {
+	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[Company], Company](name)
 }
 
 // HeaderAction is an action placed within the table header.
@@ -351,6 +348,8 @@ func ListPage(t *table.TableDefinition[Company]) *panel.PanelTablePage[Company] 
 func ViewPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("Company").
+		Operation(enum.FormOperationView.String()).
+		NavigationTabHidden().
 		Description("View Company details.")
 }
 
@@ -364,6 +363,7 @@ func CreatePage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[
 	}
 	return PanelFormPage("Create", f).
 		Title("Create Company").
+		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new Company.")
 
 }
@@ -378,6 +378,8 @@ func EditPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordP
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit Company").
+		NavigationTabHidden().
+		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a Company.")
 }
 

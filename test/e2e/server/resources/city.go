@@ -7,6 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -127,7 +128,11 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				MaxFilenameLength(100).
 				Draggable().
 				Deletable(),
-		)
+		).
+		Action(func(model *City, ctx *ctxForm.FormSubmit[City]) error {
+			// E2E submissions exercise the lifecycle without mutating the shared fixture.
+			return nil
+		})
 }
 
 func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {

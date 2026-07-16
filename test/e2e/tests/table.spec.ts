@@ -35,7 +35,7 @@ test.describe('Table - rendering', () => {
 
   test('renders seeded city data', async ({ page }) => {
     await gotoTable(page);
-    await expect(page.locator('table')).toContainText('Toronto');
+    await expect(page.locator('table')).toContainText('Auckland');
   });
 
   test('page title shows "Cities"', async ({ page }) => {

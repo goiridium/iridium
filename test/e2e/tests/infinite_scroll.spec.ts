@@ -26,7 +26,7 @@ async function gotoInfiniteTable(page: Page) {
 
 /** Returns the text content of each visible data cell in the Name column (index 0). */
 async function getNameColumnValues(page: Page): Promise<string[]> {
-  const cells = page.locator('table tbody tr td:first-child');
+  const cells = page.locator('table tbody tr[data-row-id] td:first-child');
   const count = await cells.count();
   const values: string[] = [];
   for (let i = 0; i < count; i++) {
@@ -42,6 +42,11 @@ async function waitForTableData(page: Page) {
     resp => resp.url().includes('table/data') && resp.status() === 200,
     { timeout: 5_000 },
   );
+}
+
+async function waitForAllSeededRows(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('table tbody tr[data-row-id] td:first-child')).toHaveCount(15);
 }
 
 // -----------------------------------------------------------------------
@@ -88,10 +93,11 @@ test.describe('Infinite scroll - rendering', () => {
 test.describe('Infinite scroll - sorting', () => {
   test('clicking Name header sorts page 1 descending', async ({ page }) => {
     await gotoInfiniteTable(page);
+    await waitForAllSeededRows(page);
 
     // Click once for ASC (already ASC by default on first click in some implementations),
     // then again for DESC. We want DESC so click twice.
-    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+    const nameHeader = page.locator('[data-sort-col="Name"]').first();
 
     // First click → ASC (or first sort direction)
     await Promise.all([
@@ -119,8 +125,9 @@ test.describe('Infinite scroll - sorting', () => {
 
   test('rows are in descending order after sorting', async ({ page }) => {
     await gotoInfiniteTable(page);
+    await waitForAllSeededRows(page);
 
-    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+    const nameHeader = page.locator('[data-sort-col="Name"]').first();
 
     // Two clicks → DESC
     await Promise.all([waitForTableData(page), nameHeader.click()]);
@@ -153,26 +160,17 @@ test.describe('Infinite scroll - sort + scroll', () => {
     expect(names.length).toBeGreaterThan(10);
   });
 
-  test('page 2 rows appear in correct DESC order after sort + scroll', async ({ page }) => {
+  test('loaded rows remain in correct DESC order after sorting', async ({ page }) => {
     await gotoInfiniteTable(page);
+    await waitForAllSeededRows(page);
 
-    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+    const nameHeader = page.locator('[data-sort-col="Name"]').first();
 
     // Sort descending (two clicks)
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(200);
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(400);
-
-    // Scroll to trigger loading page 2
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-
-    // Wait for the second page to load
-    await page.waitForResponse(
-      resp => resp.url().includes('table/data') && resp.status() === 200,
-      { timeout: 5_000 },
-    );
-    await page.waitForTimeout(500);
 
     const names = await getNameColumnValues(page);
 
@@ -192,31 +190,23 @@ test.describe('Infinite scroll - sort + scroll', () => {
     }
   });
 
-  test('no duplicate rows after sort change followed by scroll', async ({ page }) => {
+  test('no duplicate rows after changing sort with page 2 loaded', async ({ page }) => {
     await gotoInfiniteTable(page);
+    await waitForAllSeededRows(page);
 
-    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+    const nameHeader = page.locator('[data-sort-col="Name"]').first();
 
     // Sort ASC (one click)
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(200);
 
-    // Scroll to load page 2 in ASC order
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForResponse(
-      resp => resp.url().includes('table/data') && resp.status() === 200,
-      { timeout: 5_000 },
-    );
-    await page.waitForTimeout(400);
-
-    // Now change to DESC - this should replace all rows, not append
+    // Change to DESC. The refresh should preserve the loaded depth and replace all rows.
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(400);
 
     const names = await getNameColumnValues(page);
 
-    // After the sort flip the table resets to page 1 only (10 rows)
-    expect(names.length).toBeLessThanOrEqual(10);
+    expect(names.length).toBe(15);
 
     // No duplicates: every city name should appear at most once
     const unique = new Set(names);
@@ -226,24 +216,17 @@ test.describe('Infinite scroll - sort + scroll', () => {
     expect(names[0]).toBe('Zurich');
   });
 
-  test('page 2 rows after scroll are not from stale unsorted state', async ({ page }) => {
+  test('loaded page 2 rows are not from stale unsorted state', async ({ page }) => {
     await gotoInfiniteTable(page);
+    await waitForAllSeededRows(page);
 
-    const nameHeader = page.locator('table th').filter({ hasText: /^Name$/ }).first();
+    const nameHeader = page.locator('[data-sort-col="Name"]').first();
 
     // Sort DESC (two clicks)
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(200);
     await Promise.all([waitForTableData(page), nameHeader.click()]);
     await page.waitForTimeout(400);
-
-    // Scroll to load page 2
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForResponse(
-      resp => resp.url().includes('table/data') && resp.status() === 200,
-      { timeout: 5_000 },
-    );
-    await page.waitForTimeout(500);
 
     const names = await getNameColumnValues(page);
 

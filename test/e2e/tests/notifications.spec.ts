@@ -34,6 +34,11 @@ async function gotoAndWaitForAlpine(page: Page) {
   await page
     .waitForSelector('[x-data="global_notifications"]', { timeout: 5_000 })
     .catch(() => {});
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[x-data="global_sse"]');
+    const alpine = (window as any).Alpine;
+    return root !== null && alpine?.$data?.(root)?.connected === true;
+  }, { timeout: 5_000 });
 }
 
 /**
@@ -57,11 +62,10 @@ async function triggerNotification(
 
 /**
  * Wait for at least one toast element to appear in the DOM.
- * Iridium renders toasts inside [x-data="global_notifications"] as <li class="toast-item"> elements.
+ * Iridium renders toasts inside [x-data="global_notifications"] as .ir-toast-item elements.
  */
 async function waitForToast(page: Page, timeout = 6_000) {
-  // Toasts are rendered inside the global_notifications Alpine component as .toast-item list items.
-  await page.waitForSelector('.toast-item', { state: 'attached', timeout });
+  await page.waitForSelector('.ir-toast-item', { state: 'attached', timeout });
 }
 
 // -----------------------------------------------------------------------
@@ -81,7 +85,7 @@ test.describe('Notifications - toast rendering', () => {
 
     await waitForToast(page);
 
-    const toastText = await page.locator('.toast-item').first().textContent();
+    const toastText = await page.locator('.ir-toast-item').first().textContent();
     expect(toastText).toContain('City Saved');
   });
 
@@ -91,7 +95,7 @@ test.describe('Notifications - toast rendering', () => {
     await triggerNotification(page, { type: 'danger', title: 'Something went wrong' });
     await waitForToast(page);
 
-    const toastText = await page.locator('.toast-item').first().textContent();
+    const toastText = await page.locator('.ir-toast-item').first().textContent();
     expect(toastText).toContain('Something went wrong');
   });
 
@@ -101,7 +105,7 @@ test.describe('Notifications - toast rendering', () => {
     await triggerNotification(page, { type: 'warning', title: 'Low disk space' });
     await waitForToast(page);
 
-    const text = await page.locator('.toast-item').first().textContent();
+    const text = await page.locator('.ir-toast-item').first().textContent();
     expect(text).toContain('Low disk space');
   });
 
@@ -111,7 +115,7 @@ test.describe('Notifications - toast rendering', () => {
     await triggerNotification(page, { title: 'Did you know?' });
     await waitForToast(page);
 
-    const text = await page.locator('.toast-item').first().textContent();
+    const text = await page.locator('.ir-toast-item').first().textContent();
     expect(text).toContain('Did you know?');
   });
 
@@ -125,7 +129,7 @@ test.describe('Notifications - toast rendering', () => {
     });
     await waitForToast(page);
 
-    const toast = page.locator('.toast-item').first();
+    const toast = page.locator('.ir-toast-item').first();
     const text = await toast.textContent();
     expect(text).toContain('Heads up');
     expect(text).toContain('Check the logs for details.');
@@ -145,11 +149,11 @@ test.describe('Notifications - multiple toasts', () => {
 
     // Wait until at least two toasts are visible
     await page.waitForFunction(
-      () => document.querySelectorAll('.toast-item').length >= 2,
+      () => document.querySelectorAll('.ir-toast-item').length >= 2,
       { timeout: 6_000 },
     );
 
-    const count = await page.locator('.toast-item').count();
+    const count = await page.locator('.ir-toast-item').count();
     expect(count).toBeGreaterThanOrEqual(2);
   });
 });
@@ -166,7 +170,7 @@ test.describe('Notifications - dismissal', () => {
     await waitForToast(page);
 
     // Find and click the close/dismiss button inside the toast
-    const closeBtn = page.locator('.toast-item .toast-close').first();
+    const closeBtn = page.locator('.ir-toast-item .ir-toast-close').first();
     const closeBtnCount = await closeBtn.count();
 
     if (closeBtnCount === 0) {
@@ -179,7 +183,7 @@ test.describe('Notifications - dismissal', () => {
 
     // After dismissal the toast list should eventually be empty
     await page.waitForFunction(
-      () => document.querySelectorAll('.toast-item').length === 0,
+      () => document.querySelectorAll('.ir-toast-item').length === 0,
       { timeout: 3_000 },
     ).catch(() => {
       // Dismissed toasts may fade out and detach asynchronously - acceptable
@@ -205,10 +209,8 @@ test.describe('Notifications - SSE transport', () => {
 
   test('notification endpoint returns 400 when session cookie is absent', async ({ page }) => {
     // Hit the endpoint directly without visiting a page first (no cookie).
-    const status = await page.evaluate(async (url: string) => {
-      const res = await fetch(`${url}?title=No+Cookie`, { method: 'POST' });
-      return res.status;
-    }, NOTIFY_URL);
+    const response = await page.request.post(`${NOTIFY_URL}?title=No+Cookie`);
+    const status = response.status();
     expect(status).toBe(400);
   });
 });
