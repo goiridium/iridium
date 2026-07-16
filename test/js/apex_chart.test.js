@@ -37,6 +37,7 @@ test('bar charts use a solid fill without the category crosshair', () => {
 
     assert.equal(options.fill.type, 'solid');
     assert.equal(options.fill.opacity, 0.35);
+    assert.equal(options.stroke.show, true);
     assert.equal(options.stroke.width, 2);
     assert.equal(options.xaxis.crosshairs.show, false);
 });

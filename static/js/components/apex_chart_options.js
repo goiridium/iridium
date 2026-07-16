@@ -29,6 +29,7 @@ export const createApexChartOptions = ({
         // ApexCharts uses this palette for transient markers and tooltip markers.
         colors: [chartColour],
         stroke: {
+            show: true,
             curve: 'smooth',
             width: isBarChart ? 2 : 3,
             colors: [chartColour]

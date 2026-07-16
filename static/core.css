@@ -2625,7 +2625,14 @@
     width: 100%;
     table-layout: auto;
     thead {
-      @apply [&_tr]:border-b bg-muted/70;
+      @apply [&_tr]:border-b;
+      /* Preserve the muted tint without exposing rows beneath the sticky header. */
+      background-color: var(--color-muted);
+      background-color: color-mix(
+        in oklab,
+        var(--color-muted) 70%,
+        var(--color-card)
+      );
     }
     tbody {
       @apply [&_tr:last-child]:border-0;
