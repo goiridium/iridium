@@ -1,6 +1,7 @@
 package asset
 
 import (
+	"encoding/json"
 	"fmt"
 	"html"
 	"io"
@@ -44,6 +45,11 @@ type registry struct {
 	seen      map[string]bool       // pkg+kind+id dedupe
 	headFuncs []HeadFunc            // per-request, ctx-aware <head> renderers
 	files     map[string]*FileAsset // arbitrary files keyed by their served URL
+}
+
+type themeOption struct {
+	Name string `json:"name"`
+	Href string `json:"href"`
 }
 
 // Register adds one or more assets to the registry. Call it from your app's
@@ -172,7 +178,32 @@ func HeadTags(nonce string) string {
 		b.WriteString(`}</style>`)
 	}
 
+	themes := make([]themeOption, 0)
+	seenThemes := make(map[string]bool)
+	var selectedTheme *Asset
 	for _, a := range reg.assets {
+		if a.theme == "" {
+			continue
+		}
+		if seenThemes[a.theme] {
+			continue
+		}
+		seenThemes[a.theme] = true
+		themes = append(themes, themeOption{Name: a.theme, Href: a.servedURL()})
+		if selectedTheme == nil || a.defaultTheme && !selectedTheme.defaultTheme {
+			selectedTheme = a
+		}
+	}
+
+	themeWritten := false
+	for _, a := range reg.assets {
+		if a.theme != "" {
+			if !themeWritten && selectedTheme != nil {
+				writeThemeLink(&b, selectedTheme, themes, nonce)
+				themeWritten = true
+			}
+			continue
+		}
 		if a.lazy {
 			continue
 		}
@@ -202,6 +233,20 @@ func HeadTags(nonce string) string {
 	}
 
 	return b.String()
+}
+
+func writeThemeLink(b *strings.Builder, selected *Asset, themes []themeOption, nonce string) {
+	encodedThemes, _ := json.Marshal(themes)
+	b.WriteString(`<link id="iridium-theme" rel="stylesheet" href="`)
+	b.WriteString(html.EscapeString(selected.servedURL()))
+	b.WriteString(`" data-theme="`)
+	b.WriteString(html.EscapeString(selected.theme))
+	b.WriteString(`" data-themes="`)
+	b.WriteString(html.EscapeString(string(encodedThemes)))
+	b.WriteString(`"`)
+	writeNonce(b, nonce)
+	writeAttrs(b, selected.attrs)
+	b.WriteString(`/>`)
 }
 
 func writeNonce(b *strings.Builder, nonce string) {

@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { registerDarkMode } from '../../static/js/utils/dark_mode.js';
+import { registerThemeSwitcher } from '../../static/js/utils/theme.js';
+
+function environment(storedTheme = null) {
+    const listeners = new Map();
+    const dispatched = [];
+    const values = new Map();
+    if (storedTheme) values.set('iridium-theme', storedTheme);
+
+    const link = {
+        href: '/static/registered/app/slate.css',
+        dataset: {
+            theme: 'slate',
+            themes: JSON.stringify([
+                { name: 'slate', href: '/static/registered/app/slate.css' },
+                { name: 'ocean', href: '/static/registered/app/ocean.css' },
+            ]),
+        },
+    };
+    const body = {
+        addEventListener(name, handler) { listeners.set(name, handler); },
+        dispatchEvent(event) { dispatched.push(event); },
+    };
+    const documentRef = {
+        body,
+        documentElement: { dataset: {} },
+        getElementById(id) { return id === 'iridium-theme' ? link : null; },
+    };
+    const storage = {
+        getItem(key) { return values.get(key) || null; },
+        setItem(key, value) { values.set(key, value); },
+    };
+    class CustomEvent {
+        constructor(type, options) {
+            this.type = type;
+            Object.assign(this, options);
+        }
+    }
+    const windowRef = { CustomEvent };
+
+    return { body, dispatched, documentRef, link, listeners, storage, values, windowRef };
+}
+
+test('theme switcher restores a registered client preference', () => {
+    const env = environment('ocean');
+
+    const stores = new Map();
+    const Alpine = {
+        store(name, value) { stores.set(name, value); },
+    };
+    const manager = registerThemeSwitcher(Alpine, env);
+
+    assert.deepEqual(manager.themes, ['slate', 'ocean']);
+    assert.equal(env.link.href, '/static/registered/app/ocean.css');
+    assert.equal(env.link.dataset.theme, 'ocean');
+    assert.equal(env.documentRef.documentElement.dataset.theme, 'ocean');
+    assert.equal(env.windowRef.Iridium.setTheme, manager.setTheme);
+    assert.equal(stores.get('theme').current, 'ocean');
+    assert.deepEqual(stores.get('theme').available, ['slate', 'ocean']);
+});
+
+test('theme switcher accepts client calls and rejects unregistered themes', () => {
+    const env = environment();
+    registerThemeSwitcher(null, env);
+
+    assert.equal(env.windowRef.Iridium.setTheme('ocean'), true);
+    assert.equal(env.link.href, '/static/registered/app/ocean.css');
+    assert.equal(env.values.get('iridium-theme'), 'ocean');
+    assert.equal(env.windowRef.Iridium.setTheme('https://evil.example/theme.css'), false);
+    assert.equal(env.link.href, '/static/registered/app/ocean.css');
+});
+
+test('theme switcher responds to the iridium theme HTMX trigger', () => {
+    const env = environment();
+    registerThemeSwitcher(null, env);
+
+    env.listeners.get('iridium:theme')({ detail: { theme: 'ocean' } });
+
+    assert.equal(env.link.href, '/static/registered/app/ocean.css');
+    assert.equal(env.dispatched.at(-1).type, 'iridium:theme-changed');
+    assert.deepEqual(env.dispatched.at(-1).detail, { theme: 'ocean' });
+});
+
+test('dark mode preserves classes used by the selected theme and application', () => {
+    const previousDocument = globalThis.document;
+    const classes = new Set(['app-shell']);
+    let darkMode;
+    globalThis.document = {
+        documentElement: {
+            classList: {
+                toggle(name, enabled) {
+                    if (enabled) classes.add(name);
+                    else classes.delete(name);
+                },
+            },
+        },
+    };
+    const Alpine = {
+        store(name, value) {
+            if (name === 'darkMode') darkMode = value;
+        },
+        data() {},
+    };
+
+    try {
+        registerDarkMode(Alpine);
+        darkMode.on = true;
+        darkMode.apply();
+
+        assert.equal(classes.has('app-shell'), true);
+        assert.equal(classes.has('dark'), true);
+        assert.equal(classes.has('light'), false);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});

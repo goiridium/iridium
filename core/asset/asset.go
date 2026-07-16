@@ -51,10 +51,12 @@ type Asset struct {
 	url string
 
 	// Options.
-	lazy   bool              // not auto-injected; load on demand via StyleHref/ScriptSrc
-	module bool              // <script type="module"> (JS only)
-	defer_ bool              // <script defer> (JS only)
-	attrs  map[string]string // extra attributes on the rendered tag
+	lazy         bool              // not auto-injected; load on demand via StyleHref/ScriptSrc
+	module       bool              // <script type="module"> (JS only)
+	defer_       bool              // <script defer> (JS only)
+	theme        string            // mutually exclusive client-switchable CSS theme
+	defaultTheme bool              // preferred theme when no client preference is stored
+	attrs        map[string]string // extra attributes on the rendered tag
 }
 
 // CSS registers a stylesheet served from fsys at path. id is unique within its
@@ -93,6 +95,33 @@ func (a *Asset) Package(name string) *Asset {
 // page that needs it).
 func (a *Asset) LoadedOnRequest() *Asset {
 	a.lazy = true
+	return a
+}
+
+// Theme marks a stylesheet as one choice in Iridium's client-switchable theme
+// group. Theme names are public identifiers used by the browser API and
+// iridium:theme HTMX event, so they should be short and stable.
+func (a *Asset) Theme(name string) *Asset {
+	if a.kind != kindCSS {
+		logger.Assert("asset.Theme: only CSS assets can be themes")
+		return a
+	}
+	if name == "" {
+		logger.Assert("asset.Theme: name must not be empty")
+		return a
+	}
+	a.theme = name
+	return a
+}
+
+// DefaultTheme makes this theme the initial stylesheet when the browser has
+// no saved preference. The first registered theme is used when none is marked.
+func (a *Asset) DefaultTheme() *Asset {
+	if a.kind != kindCSS || a.theme == "" {
+		logger.Assert("asset.DefaultTheme: call Theme before DefaultTheme")
+		return a
+	}
+	a.defaultTheme = true
 	return a
 }
 
