@@ -10,6 +10,7 @@ import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerDarkMode } from "./utils/dark_mode.js";
+import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
@@ -78,6 +79,7 @@ export function init(Alpine, htmx) {
     // Alpine Stores
     registerMobileStore(Alpine);
     registerDarkMode(Alpine);
+    registerThemeSwitcher(Alpine);
     registerNavStore(Alpine);
     registerSecurity(Alpine);
     registerNativeValidationReveal();

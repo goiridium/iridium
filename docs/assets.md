@@ -110,6 +110,50 @@ These serve under `/static/registered/acme/blog/...`. Re‑registering the same
 `package + kind + id` is ignored (first registration wins), so a plugin and an
 app can't double‑inject the same file.
 
+## Client-switchable themes
+
+Mark compiled stylesheets as themes when exactly one of them should be active.
+The first registered theme is the fallback unless one uses `.DefaultTheme()`:
+
+```go
+asset.Register(
+    asset.CSS("slate", appAssets, "assets/themes/slate.css").
+        Theme("slate").
+        DefaultTheme(),
+    asset.CSS("ocean", appAssets, "assets/themes/ocean.css").
+        Theme("ocean"),
+)
+```
+
+Iridium emits one stylesheet link and exposes only the registered theme names
+to the browser. Change it directly from Alpine or JavaScript:
+
+```html
+<button type="button" @click="$store.theme.set('ocean')">
+    Ocean
+</button>
+```
+
+Outside Alpine, call `window.Iridium.setTheme("ocean")`. Available names are
+exposed as `$store.theme.available` and `window.Iridium.themes`.
+
+The choice is stored in `localStorage` under `iridium-theme`. It remains
+separate from Iridium's light/dark preference, so every theme can continue to
+provide its own `:root` and `.dark` variables.
+
+An HTMX response can change the theme using the same allowlisted client path:
+
+```go
+ctx.AppendHXTrigger("iridium:theme", map[string]string{
+    "theme": "ocean",
+})
+```
+
+After a successful change, Iridium dispatches `iridium:theme-changed` with the
+selected theme in `event.detail.theme`. Tailwind source containing directives
+such as `@theme` or `@apply` must be compiled before it is embedded and
+registered.
+
 ## Lazy loading (load on request)
 
 By default every registered asset loads on every page. Mark heavy or
@@ -272,6 +316,7 @@ asset.Register(
 | `asset.JsURL(id, url)` | Register an external script (linked only) |
 | `.Package(name)` | Namespace the asset (plugins) |
 | `.Module()` / `.Defer()` | `type="module"` / `defer` on a script |
+| `.Theme(name)` / `.DefaultTheme()` | Register a client-switchable CSS theme |
 | `.LoadedOnRequest()` | Don't auto‑inject; load on demand |
 | `.Attr(k, v)` | Extra tag attribute (`integrity`, `crossorigin`, …) |
 | `asset.Register(...)` | Add assets to the registry |
