@@ -101,19 +101,16 @@ test.describe('Pagination - display', () => {
 
     const rows = page.locator('table tbody tr');
     const count = await rows.count();
-    // Default per-page is 10; we have ~6 seeded rows so count ≤ 10
+    // Default per-page is 10, while the seeded dataset spans two pages.
     expect(count).toBeLessThanOrEqual(10);
   });
 
-  test('table renders all seeded cities (≤ 10 visible)', async ({ page }) => {
+  test('table renders the first page of seeded cities', async ({ page }) => {
     await gotoTable(page);
 
-    // All 5 seeded cities should be visible (plus possibly a test-created one)
-    await expect(page.locator('table')).toContainText('Toronto');
+    await expect(page.locator('table')).toContainText('Auckland');
     await expect(page.locator('table')).toContainText('Calgary');
-    await expect(page.locator('table')).toContainText('Vancouver');
-    await expect(page.locator('table')).toContainText('Montreal');
-    await expect(page.locator('table')).toContainText('Ottawa');
+    await expect(page.locator('table')).toContainText('Jakarta');
   });
 });
 

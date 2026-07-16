@@ -45,10 +45,18 @@ async function gotoCreateForm(page: Page) {
  * Create a small temporary file with the given name and content.
  * Returns the absolute path so Playwright can set it on the file input.
  */
-function makeTempFile(name: string, content = 'test content'): string {
+function makeTempFile(name: string, content: string | Buffer = 'test content'): string {
   const filePath = path.join(os.tmpdir(), name);
   fs.writeFileSync(filePath, content);
   return filePath;
+}
+
+function makeTempPng(name: string): string {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  );
+  return makeTempFile(name, png);
 }
 
 /**
@@ -99,7 +107,7 @@ test.describe('File upload - file selection', () => {
   test('selecting a valid image file adds it to the FilePond list', async ({ page }) => {
     await gotoCreateForm(page);
 
-    const filePath = makeTempFile('test-image.png', 'fake-png-content');
+    const filePath = makeTempPng('test-image.png');
     await setFilePondFiles(page, [filePath]);
 
     // FilePond renders a .filepond--item for each queued file
@@ -111,7 +119,7 @@ test.describe('File upload - file selection', () => {
   test('file item shows the filename', async ({ page }) => {
     await gotoCreateForm(page);
 
-    const filePath = makeTempFile('city-logo.png', 'fake-png-content');
+    const filePath = makeTempPng('city-logo.png');
     await setFilePondFiles(page, [filePath]);
 
     await page.waitForSelector('.filepond--item', { timeout: 8_000 });
@@ -125,34 +133,33 @@ test.describe('File upload - file selection', () => {
 // -----------------------------------------------------------------------
 
 test.describe('File upload - server upload', () => {
-  test('uploading a valid file returns a UUID and marks item as idle', async ({ page }) => {
+  test('uploading a valid file returns a UUID and marks processing complete', async ({ page }) => {
     await gotoCreateForm(page);
 
-    const filePath = makeTempFile('upload-test.png', 'fake-png-content');
+    const filePath = makeTempPng('upload-test.png');
     await setFilePondFiles(page, [filePath]);
 
     await page.waitForSelector('.filepond--item', { timeout: 8_000 });
 
-    // Wait for FilePond to finish processing (item state becomes idle/complete)
-    // FilePond sets data-filepond-item-state="idle" when upload succeeds
+    // FilePond marks a successful server upload as processing-complete.
     await page.waitForFunction(
       () => {
         const items = document.querySelectorAll('.filepond--item');
         return Array.from(items).some(
-          (el) => el.getAttribute('data-filepond-item-state') === 'idle',
+          (el) => el.getAttribute('data-filepond-item-state') === 'processing-complete',
         );
       },
       { timeout: 10_000 },
     );
 
-    const idleItem = page.locator('.filepond--item[data-filepond-item-state="idle"]').first();
-    await expect(idleItem).toBeVisible();
+    const completedItem = page.locator('.filepond--item[data-filepond-item-state="processing-complete"]').first();
+    await expect(completedItem).toBeVisible();
   });
 
   test('removing an uploaded file removes it from the list', async ({ page }) => {
     await gotoCreateForm(page);
 
-    const filePath = makeTempFile('remove-test.png', 'fake-png-content');
+    const filePath = makeTempPng('remove-test.png');
     await setFilePondFiles(page, [filePath]);
 
     // Wait for the item to finish processing
@@ -160,14 +167,14 @@ test.describe('File upload - server upload', () => {
       () => {
         const items = document.querySelectorAll('.filepond--item');
         return Array.from(items).some(
-          (el) => el.getAttribute('data-filepond-item-state') === 'idle',
+          (el) => el.getAttribute('data-filepond-item-state') === 'processing-complete',
         );
       },
       { timeout: 10_000 },
     );
 
     // Click FilePond's remove button on the item
-    const removeBtn = page.locator('.filepond--item .filepond--action-revert-item-processing, .filepond--item .filepond--action-remove-item').first();
+    const removeBtn = page.locator('.filepond--item .filepond--action-revert-item-processing:visible, .filepond--item .filepond--action-remove-item:visible').first();
     const removeBtnCount = await removeBtn.count();
 
     if (removeBtnCount > 0) {
@@ -206,6 +213,7 @@ test.describe('File upload - client-side validation', () => {
         const items = document.querySelectorAll('.filepond--item');
         return Array.from(items).some(
           (el) =>
+            el.getAttribute('data-filepond-item-state') === 'load-invalid' ||
             el.getAttribute('data-filepond-item-state') === 'load-error' ||
             el.getAttribute('data-filepond-item-state') === 'processing-error' ||
             el.querySelector('.filepond--file-status-sub') !== null,
@@ -218,7 +226,7 @@ test.describe('File upload - client-side validation', () => {
 
     // Either: item exists and has error state, OR no items (rejected before queue)
     const errorItem = page.locator(
-      '.filepond--item[data-filepond-item-state="load-error"], .filepond--item[data-filepond-item-state="processing-error"]',
+      '.filepond--item[data-filepond-item-state="load-invalid"], .filepond--item[data-filepond-item-state="load-error"], .filepond--item[data-filepond-item-state="processing-error"]',
     );
     const itemCount = await page.locator('.filepond--item').count();
     // Acceptable outcomes: error item OR no items at all (pre-queue rejection)

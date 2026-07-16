@@ -3,6 +3,7 @@ package fields_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -96,7 +97,7 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 			actualVal, exists := selection.Attr(key)
 			if !exists {
 				t.Errorf("[%s] Missing attribute: %s", check.Selector, key)
-			} else if actualVal != expectedVal {
+			} else if actualVal != expectedVal && !matchesGeneratedFEIDURL(key, actualVal, expectedVal) {
 				t.Errorf("[%s] Attribute %s mismatch.\nExpected: %q\nGot:      %q",
 					check.Selector, key, expectedVal, actualVal)
 			}
@@ -132,4 +133,16 @@ func verifyHTML(t *testing.T, htmlBody string, checks []ElementCheck) {
 			}
 		}
 	}
+}
+
+func matchesGeneratedFEIDURL(attribute, actual, expected string) bool {
+	if attribute != "hx-post" {
+		return false
+	}
+	parsed, err := url.Parse(actual)
+	if err != nil || parsed.Path != expected {
+		return false
+	}
+	query := parsed.Query()
+	return len(query) == 1 && query.Get("feid") != ""
 }

@@ -37,6 +37,12 @@ func ErrorPages(next http.Handler) http.Handler {
 			// Call the next handler
 			next.ServeHTTP(captured, r)
 
+			// Validation responses contain field markup that HTMX needs to swap into the form.
+			if captured.status == http.StatusUnprocessableEntity && captured.header.Get("X-Iridium-Validation") == "true" {
+				writeCapturedResponse(w, captured)
+				return
+			}
+
 			// Handle different error status codes
 			switch captured.status {
 			case http.StatusNotFound:
@@ -100,18 +106,7 @@ func ErrorPages(next http.Handler) http.Handler {
 				return
 			}
 
-			// Copy captured headers to the real writer, replacing existing keys (preserves multi-value headers correctly)
-			applyCapturedHeaders(w.Header(), captured.header)
-
-			// Write status if explicitly set to non-200
-			if captured.headerWritten && captured.status != http.StatusOK {
-				w.WriteHeader(captured.status)
-			}
-
-			// Write body
-			if captured.body.Len() > 0 {
-				_, _ = w.Write(captured.body.Bytes())
-			}
+			writeCapturedResponse(w, captured)
 		},
 	)
 }
@@ -146,7 +141,7 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 		}
 
 		title := i18n.T(titleKey)
-		desc := i18n.T(descKey)
+		desc := i18n.T(descKey, statusCode)
 
 		ctx := context2.NewContext(r, w)
 		notification.New(title).
@@ -165,6 +160,18 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	rootComponent := root.ExternalRoot(errorPage)
 	if err := rootComponent.Render(context.Background(), w); err != nil {
 		logger.Error("error_pages: failed to render error page: " + err.Error())
+	}
+}
+
+func writeCapturedResponse(w http.ResponseWriter, captured *responseCapture) {
+	applyCapturedHeaders(w.Header(), captured.header)
+
+	if captured.headerWritten && captured.status != http.StatusOK {
+		w.WriteHeader(captured.status)
+	}
+
+	if captured.body.Len() > 0 {
+		_, _ = w.Write(captured.body.Bytes())
 	}
 }
 

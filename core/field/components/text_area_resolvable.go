@@ -207,7 +207,9 @@ func (r *TextAreaResolvable[T, Val]) HideRequiredFn(fn func(ctx *ctxForm.Field[T
 
 // DefaultValue allows you to set a default value for your field.
 func (r *TextAreaResolvable[T, Val]) DefaultValue(value Val) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) Val {
+		return value
+	}))
 	return r
 }
 

@@ -96,7 +96,7 @@ test.describe('Form - rendering', () => {
     await gotoCreate(page);
     const form = page.locator('form');
     await expect(form).toHaveAttribute('hx-swap', 'morph');
-    await expect(form).toHaveAttribute('hx-target', 'form');
+    await expect(form).toHaveAttribute('hx-target', 'this');
     await expect(form).toHaveAttribute('hx-ext', 'alpine-morph');
   });
 
@@ -153,7 +153,7 @@ test.describe('Form - live callback / reactivity', () => {
   test('Population live field targets the form for morphing', async ({ page }) => {
     await gotoCreate(page);
     const field = page.locator('input[name="Population"]');
-    await expect(field).toHaveAttribute('hx-target', 'form');
+    await expect(field).toHaveAttribute('hx-target', 'closest form');
     await expect(field).toHaveAttribute('hx-swap', 'morph');
   });
 
@@ -204,8 +204,8 @@ test.describe('Form - live callback / reactivity', () => {
     ]);
 
     // After morph the Population field's wrapper should show a validation message
-    await page.waitForSelector('.validation-message-primary', { state: 'visible', timeout: 3_000 });
-    const errText = await page.locator('.validation-message-primary').first().textContent();
+    await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
+    const errText = await page.locator('.ir-validation-message-primary').first().textContent();
     expect(errText?.length).toBeGreaterThan(0);
   });
 });
@@ -218,11 +218,11 @@ test.describe('Form - server-side validation', () => {
     await disableBrowserValidation(page);
 
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(422);
 
     // Server morphs the form back with error messages
-    await page.waitForSelector('.validation-message-primary', { state: 'visible', timeout: 3_000 });
-    const errText = await page.locator('.validation-message-primary').first().textContent();
+    await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
+    const errText = await page.locator('.ir-validation-message-primary').first().textContent();
     expect(errText).toContain('required');
   });
 
@@ -249,10 +249,10 @@ test.describe('Form - server-side validation', () => {
     await page.locator('input[name="Name"]').fill('A'); // 1 char < minLength(2)
 
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(422);
 
-    await page.waitForSelector('.validation-message-primary', { state: 'visible', timeout: 3_000 });
-    const errText = await page.locator('.validation-message-primary').first().textContent() ?? '';
+    await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
+    const errText = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
     // Iridium i18n: "Minimum length is %d characters" or "Too short"
     expect(errText.toLowerCase()).toMatch(/minimum|length|short/);
   });
@@ -263,7 +263,7 @@ test.describe('Form - server-side validation', () => {
 
     await submitAndWait(page, ACTION_ROUTE_SUFFIX);
 
-    const msg = await page.locator('.validation-message-primary').first().textContent();
+    const msg = await page.locator('.ir-validation-message-primary').first().textContent();
     expect((msg ?? '').trim().length).toBeGreaterThan(0);
   });
 
@@ -275,10 +275,10 @@ test.describe('Form - server-side validation', () => {
     await page.locator('input[name="Population"]').fill('not-a-number');
     // Suppress the live response to ensure we hit the action path instead
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(422);
 
-    await page.waitForSelector('.validation-message-primary', { state: 'visible', timeout: 3_000 });
-    const errText = await page.locator('.validation-message-primary').first().textContent() ?? '';
+    await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
+    const errText = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
     expect(errText.length).toBeGreaterThan(0);
   });
 });
@@ -304,7 +304,7 @@ test.describe('Form - successful submission', () => {
 
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
     const body = await response.text();
-    expect(body).not.toContain('validation-message-primary');
+    expect(body).not.toContain('ir-validation-message-primary');
   });
 
   test('successful submission triggers htmx reload (HX-Location header set)', async ({ page }) => {
@@ -401,10 +401,10 @@ test.describe('Form - edit page', () => {
     await page.locator('input[name="Name"]').fill('');
 
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
-    expect(response.status()).toBe(200);
+    expect(response.status()).toBe(422);
 
-    await page.waitForSelector('.validation-message-primary', { state: 'visible', timeout: 3_000 });
-    const msg = await page.locator('.validation-message-primary').first().textContent() ?? '';
+    await page.waitForSelector('.ir-validation-message-primary', { state: 'visible', timeout: 3_000 });
+    const msg = await page.locator('.ir-validation-message-primary').first().textContent() ?? '';
     expect(msg.trim().length).toBeGreaterThan(0);
   });
 

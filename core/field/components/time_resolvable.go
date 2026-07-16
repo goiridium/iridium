@@ -504,7 +504,9 @@ func (r *TimeResolvable[T, Val]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) b
 
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T, Val]) DefaultValue(value Val) *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&r.DefaultValueArr, types.ToStringArr(value))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) Val {
+		return value
+	}))
 	return r
 }
 

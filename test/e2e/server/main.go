@@ -8,6 +8,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -40,6 +42,12 @@ func main() {
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
 	cfg.AppEnv = "test"
+	testFilesRoot := filepath.Join(os.TempDir(), "iridium-e2e-files")
+	if err := os.RemoveAll(testFilesRoot); err != nil {
+		log.Fatal(err)
+	}
+	cfg.RootFileStoragePath = filepath.Join(testFilesRoot, "storage")
+	cfg.RootFileTempStoragePath = filepath.Join(testFilesRoot, "tmp")
 
 	iridium.NewIridiumApp(cfg).
 		RegisterPanels(newTestPanel(mux)).

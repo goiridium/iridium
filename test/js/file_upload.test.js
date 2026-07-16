@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond } from '../../static/js/components/file_upload.js';
+import { createFilePond, parseFileSize } from '../../static/js/components/file_upload.js';
+
+test('formatted upload limits are converted to bytes for FilePond', () => {
+    assert.equal(parseFileSize('5.00MB'), 5 * 1024 * 1024);
+    assert.equal(parseFileSize('512KB'), 512 * 1024);
+    assert.equal(parseFileSize('invalid'), null);
+});
 
 test('native extension filters are not passed into FilePond MIME validation', () => {
     const attributes = new Map([['accept', '.csv,.cp2']]);

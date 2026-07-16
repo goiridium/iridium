@@ -1,7 +1,12 @@
 import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
+import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
-FilePond.registerPlugin(FilePondPluginGetFile, FilePondPluginFileValidateType);
+FilePond.registerPlugin(
+    FilePondPluginGetFile,
+    FilePondPluginFileValidateSize,
+    FilePondPluginFileValidateType,
+);
 
 export function createFilePond(input, options, filePond = FilePond) {
     const nativeAccept = input.getAttribute('accept');
@@ -16,6 +21,17 @@ export function createFilePond(input, options, filePond = FilePond) {
     }
 
     return pond;
+}
+
+export function parseFileSize(value) {
+    if (typeof value === 'number') return value;
+    if (typeof value !== 'string') return null;
+
+    const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*(B|KB|MB|GB)$/i);
+    if (!match) return null;
+
+    const units = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
+    return Math.round(Number.parseFloat(match[1]) * units[match[2].toUpperCase()]);
 }
 
 // Helper: read the current CSRF token from the Alpine security store,
@@ -77,7 +93,7 @@ export default () => ({
         }
 
         if (config.maxFileSize) {
-            options.maxFileSize = config.maxFileSize;
+            options.maxFileSize = parseFileSize(config.maxFileSize);
         }
 
         if (config.maxFilenameLength > 0) {

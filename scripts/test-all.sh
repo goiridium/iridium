@@ -98,12 +98,7 @@ if $RUN_GO; then
   GO_FLAGS=(-count=1)
   $VERBOSE && GO_FLAGS+=(-v)
 
-  # Collect all packages.  Skip packages that currently have pre-existing
-  # build/setup failures unrelated to this test run so they don't mask real
-  # regressions.  Remove entries here once the underlying issues are fixed.
-  SKIP_PKGS=(
-    "github.com/iridiumgo/iridium/core/field/fieldUtil"   # missing internal import path
-  )
+  SKIP_PKGS=()
 
   # gormdriver has a pre-existing SQLite bulk-update failure that only
   # surfaces when Postgres is not available.  When Postgres IS running the
@@ -113,10 +108,12 @@ if $RUN_GO; then
     warn "Skipping gormdriver tests (no TEST_POSTGRES_DSN - use --no-postgres to see this warning)"
   fi
 
-  # Build the skip pattern for grep
-  SKIP_PATTERN=$(printf '%s\n' "${SKIP_PKGS[@]}" | paste -sd '|' -)
-
-  PACKAGES=$(go list ./... 2>/dev/null | grep -vE "$SKIP_PATTERN" || true)
+  if [[ ${#SKIP_PKGS[@]} -gt 0 ]]; then
+    SKIP_PATTERN=$(printf '%s\n' "${SKIP_PKGS[@]}" | paste -sd '|' -)
+    PACKAGES=$(go list ./... 2>/dev/null | grep -vE "$SKIP_PATTERN" || true)
+  else
+    PACKAGES=$(go list ./... 2>/dev/null || true)
+  fi
 
   if [[ -z "$PACKAGES" ]]; then
     warn "No Go packages found - skipping Go tests"
