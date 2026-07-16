@@ -23,7 +23,8 @@ window.isMobileView = function() {
 // Theme init (toggle is handled by Alpine store 'darkMode' in dark_mode.js)
 document.addEventListener('DOMContentLoaded', function() {
     const storedTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.className = storedTheme;
+    document.documentElement.classList.toggle('dark', storedTheme === 'dark');
+    document.documentElement.classList.toggle('light', storedTheme !== 'dark');
 });
 
 // Keyboard shortcut directive: reads config from data-shortcut-* attributes
@@ -70,4 +71,3 @@ Alpine.directive('shortcut', (el, {}, { cleanup }) => {
     window.addEventListener('keydown', handler);
     cleanup(() => window.removeEventListener('keydown', handler));
 });
-

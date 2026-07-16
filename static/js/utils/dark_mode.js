@@ -14,7 +14,8 @@ export function registerDarkMode(Alpine) {
         },
 
         apply() {
-            document.documentElement.className = this.on ? 'dark' : 'light';
+            document.documentElement.classList.toggle('dark', this.on);
+            document.documentElement.classList.toggle('light', !this.on);
         }
     });
 
