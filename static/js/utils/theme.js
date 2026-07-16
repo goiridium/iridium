@@ -1,4 +1,5 @@
 const THEME_STORAGE_KEY = 'iridium-theme';
+const BUILT_IN_THEME = 'default';
 const THEME_EVENT = 'iridium:theme';
 const THEME_CHANGED_EVENT = 'iridium:theme-changed';
 
@@ -38,7 +39,34 @@ export function registerThemeSwitcher(Alpine, {
         typeof themes[name] === 'string';
 
     let themeStore;
+    const dispatchThemeChanged = name => {
+        const Event = windowRef.CustomEvent;
+        if (Event && documentRef.body) {
+            documentRef.body.dispatchEvent(new Event(THEME_CHANGED_EVENT, {
+                bubbles: true,
+                detail: { theme: name },
+            }));
+        }
+    };
+
+    const clearTheme = () => {
+        link.removeAttribute('href');
+        link.dataset.theme = '';
+        delete documentRef.documentElement.dataset.theme;
+        if (themeStore) themeStore.current = '';
+
+        try {
+            storage.setItem(THEME_STORAGE_KEY, BUILT_IN_THEME);
+        } catch {
+            // Browsers can deny storage in private or restricted contexts.
+        }
+
+        dispatchThemeChanged('');
+        return true;
+    };
+
     const setTheme = name => {
+        if (name === '' || name === BUILT_IN_THEME) return clearTheme();
         if (!hasTheme(name)) return false;
 
         link.href = themes[name];
@@ -52,18 +80,13 @@ export function registerThemeSwitcher(Alpine, {
             // Browsers can deny storage in private or restricted contexts.
         }
 
-        const Event = windowRef.CustomEvent;
-        if (Event && documentRef.body) {
-            documentRef.body.dispatchEvent(new Event(THEME_CHANGED_EVENT, {
-                bubbles: true,
-                detail: { theme: name },
-            }));
-        }
+        dispatchThemeChanged(name);
         return true;
     };
 
     const iridium = windowRef.Iridium || {};
     iridium.setTheme = setTheme;
+    iridium.clearTheme = clearTheme;
     iridium.themes = available;
     windowRef.Iridium = iridium;
 
@@ -72,6 +95,7 @@ export function registerThemeSwitcher(Alpine, {
             current: link.dataset.theme,
             available: iridium.themes,
             set: setTheme,
+            clear: clearTheme,
         };
         Alpine.store('theme', themeStore);
     }
@@ -86,7 +110,8 @@ export function registerThemeSwitcher(Alpine, {
     } catch {
         // Keep the server-selected default when storage is unavailable.
     }
-    if (!setTheme(initialTheme)) setTheme(link.dataset.theme);
+    if (initialTheme === BUILT_IN_THEME) clearTheme();
+    else if (!setTheme(initialTheme)) setTheme(link.dataset.theme);
 
-    return { setTheme, themes: iridium.themes };
+    return { setTheme, clearTheme, themes: iridium.themes };
 }

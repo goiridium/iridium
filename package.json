@@ -4,7 +4,7 @@
   "description": "Iridium is an Admin Panel builder stylized like [ShadCN](https://ui.shadcn.com/), built with [HTMX](https://htmx.org/) & [Alpine.js](https://alpinejs.dev/), inspired by [FilamentPHP](https://filamentphp.com/), and ready for use in developing lean full-stack applications all in GoLang.",
   "type": "module",
   "scripts": {
-    "build:css": "npx @tailwindcss/cli -i ./static/core.css -o ./static/assets/css/core.css --minify && node -e \"const fs=require('fs'),zlib=require('zlib');const input=fs.readFileSync('./static/assets/css/core.css');fs.writeFileSync('./static/assets/css/core.css.gz',zlib.gzipSync(input));fs.writeFileSync('./static/assets/css/core.css.br',zlib.brotliCompressSync(input));\"",
+    "build:css": "npx @tailwindcss/cli -i ./static/iridium.css -o ./static/assets/css/iridium.css --minify && npx @tailwindcss/cli -i ./static/ir-theme.css -o ./static/assets/css/ir-theme.css --minify && node -e \"const fs=require('fs'),zlib=require('zlib');for(const name of ['iridium.css','ir-theme.css']){const path='./static/assets/css/'+name,input=fs.readFileSync(path);fs.writeFileSync(path+'.gz',zlib.gzipSync(input));fs.writeFileSync(path+'.br',zlib.brotliCompressSync(input));}\"",
     "build:js": "vite build",
     "build": "npm run build:js && npm run build:css",
     "dev": "vite",

@@ -113,7 +113,8 @@ app can't double‑inject the same file.
 ## Client-switchable themes
 
 Mark compiled stylesheets as themes when exactly one of them should be active.
-The first registered theme is the fallback unless one uses `.DefaultTheme()`:
+Registered themes remain inactive unless one uses `.DefaultTheme()` or the
+browser has a saved preference:
 
 ```go
 asset.Register(
@@ -136,6 +137,16 @@ to the browser. Change it directly from Alpine or JavaScript:
 
 Outside Alpine, call `window.Iridium.setTheme("ocean")`. Available names are
 exposed as `$store.theme.available` and `window.Iridium.themes`.
+
+Return to Iridium's built-in theme with `$store.theme.clear()` or
+`window.Iridium.clearTheme()`. Passing `"default"` or `""` to `setTheme` does
+the same. An HTMX response can use either value:
+
+```go
+ctx.AppendHXTrigger("iridium:theme", map[string]string{
+    "theme": "default",
+})
+```
 
 The choice is stored in `localStorage` under `iridium-theme`. It remains
 separate from Iridium's light/dark preference, so every theme can continue to
@@ -258,9 +269,10 @@ Iridium runs with a CSP and (in `CSPMode`) a strict, nonce‑based policy.
 
 ## Compiling your own Tailwind CSS
 
-Iridium ships a pre‑compiled core stylesheet (`core.css`). If you want to use
-Tailwind utility classes in **your** components, you build your own Tailwind
-file and register it — Iridium does not run Tailwind for you.
+Iridium ships its framework styles as `iridium.css` and its built-in colour
+tokens as `ir-theme.css`. If you want to use Tailwind utility classes in
+**your** components, you build your own Tailwind file and register it — Iridium
+does not run Tailwind for you.
 
 A Tailwind build only includes the classes it finds in your `content` globs, so
 point them at your templ/Go files (and any plugin you use that relies on the
