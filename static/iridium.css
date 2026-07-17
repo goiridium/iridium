@@ -2053,10 +2053,12 @@
     pointer-events: auto;
   }
 
-  /* Hover flyouts should feel attached to the icon rail. Delayed fades make
-     quick movement into a recursive child feel like the menu failed to open. */
+  /* Coordinates are published before visibility changes, so the short fade
+     reveals the flyout in its final position without exposing its default origin. */
   [data-flyout][data-sidebar-state="mini"] {
-    transition: none;
+    transition:
+      opacity 120ms ease-out,
+      visibility 120ms ease-out;
   }
 
   [data-flyout][data-sidebar-state="full"],

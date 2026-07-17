@@ -129,6 +129,38 @@ test.describe('Navigation - active link', () => {
     await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toBeHidden();
   });
 
+  test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'left',
+        lastDesktopState: 'mini',
+      }));
+    });
+    await gotoApp(page);
+
+    const sidebar = page.locator('[data-sidebar]');
+    const menu = page.locator(
+      '[data-sidebar] nav > [data-sidebar-section] > [role="group"] > [data-sidebar-list] > [data-menu-url="/test/city"]',
+    );
+    const trigger = menu.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    const flyout = page.locator('[data-flyout][data-menu-owner="/test/city"]');
+
+    for (let iteration = 0; iteration < 3; iteration++) {
+      await trigger.hover();
+      await expect(flyout).toHaveAttribute('data-flyout-positioned', 'true');
+      await expect(flyout).toBeVisible();
+      await expect(flyout.locator('[data-tooltip-mini-only="true"]')).toHaveCount(0);
+
+      await page.mouse.move(600, 400);
+      await page.keyboard.press('Escape');
+      await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+      await expect(flyout).toBeHidden();
+
+      await page.keyboard.press('Escape');
+      await expect(sidebar).toHaveAttribute('data-sidebar-state', 'mini');
+    }
+  });
+
   test('recursive mini flyouts cascade beside each other and cap large children', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 620 });
     await page.addInitScript(() => {

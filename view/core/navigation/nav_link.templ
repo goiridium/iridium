@@ -132,7 +132,7 @@ templ NavLink(config *coreNav.NavLink) {
         data-nav-url={url}
         @mouseenter="handlePointerEnter"
     >
-        if config.Tooltip != "" {
+        if config.Depth == 0 && config.Tooltip != "" {
             @blocks.NavigationTooltipTarget(config.Tooltip, "ir-navigation-tooltip-wrapper") {
                 @NavLinkAnchor(config, url)
             }

@@ -3,29 +3,29 @@ import assert from 'node:assert/strict';
 
 import createTooltip from '../../static/js/components/tooltip.js';
 
-function expandedSidebarTooltip(side, sidebarState) {
+function navigationTooltip(side, sidebarState) {
     const tooltip = createTooltip();
     tooltip.$el = {
         dataset: {
             tooltipDelay: '0',
-            tooltipExpandedSidebarOnly: 'true',
+            tooltipMiniOnly: 'true',
         },
         closest: () => ({ dataset: { side, sidebarState } }),
     };
     return tooltip;
 }
 
-test('navigation group tooltip opens in an expanded side navigation', () => {
-    const tooltip = expandedSidebarTooltip('left', 'full');
+test('navigation tooltip opens in a mini side navigation', () => {
+    const tooltip = navigationTooltip('left', 'mini');
 
     tooltip.show();
 
     assert.equal(tooltip.open, true);
 });
 
-test('navigation group tooltip stays closed when its flyout owns mini or top navigation', () => {
-    for (const [side, state] of [['left', 'mini'], ['top', 'full']]) {
-        const tooltip = expandedSidebarTooltip(side, state);
+test('navigation tooltip stays closed when labels are already visible', () => {
+    for (const [side, state] of [['left', 'full'], ['top', 'full']]) {
+        const tooltip = navigationTooltip(side, state);
 
         tooltip.show();
 

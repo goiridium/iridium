@@ -49,3 +49,22 @@ func TestNewNavLinkKeepsAKeyButOmitsURLForNavigationOnlyGroups(t *testing.T) {
 		t.Fatal("expected navigation-only group link")
 	}
 }
+
+func TestNewNavLinkGroupTracksNavigationDepth(t *testing.T) {
+	root := IPanel.NewPanelNavElement("Reports", "reports")
+	child := IPanel.NewPanelNavElement("Scheduled", "scheduled")
+	grandchild := IPanel.NewPanelNavElement("History", "history")
+	child.NavigationChildren = []IPanel.IPanelNavElement{grandchild}
+	root.NavigationChildren = []IPanel.IPanelNavElement{child}
+
+	group := NewNavLinkGroup("/admin/", root)
+	if group.Link.Depth != 0 {
+		t.Fatalf("root depth = %d, want 0", group.Link.Depth)
+	}
+	if group.SubGroups[0].Link.Depth != 1 {
+		t.Fatalf("child depth = %d, want 1", group.SubGroups[0].Link.Depth)
+	}
+	if group.SubGroups[0].SubGroups[0].Link.Depth != 2 {
+		t.Fatalf("grandchild depth = %d, want 2", group.SubGroups[0].SubGroups[0].Link.Depth)
+	}
+}

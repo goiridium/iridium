@@ -99,6 +99,8 @@ export default () => ({
 
     // Derive current layout from intent and breakpoint
     recomputeLayout() {
+        const previousSide = this.sidebarSide;
+        const previousState = this.sidebarState;
         const mobile = Alpine.store('pageDim').isMobile();
         this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
 
@@ -111,6 +113,13 @@ export default () => ({
                 this.sidebarState = this.lastDesktopState || 'full';
             }
         }
+        if (previousSide !== this.sidebarSide || previousState !== this.sidebarState) {
+            this.closeNavigationFlyouts();
+        }
+    },
+
+    closeNavigationFlyouts() {
+        Alpine.store('nav').closeFlyout();
     },
 
     // Explicit orientation switch
@@ -120,7 +129,7 @@ export default () => ({
             this.lastDesktopState = (this.sidebarState === 'mini') ? 'mini' : 'full';
         }
         this.sideBarInitSide = target;
-        try { document.querySelectorAll('[data-flyout]').forEach(el => el.classList.remove('opacity-100')); } catch {}
+        this.closeNavigationFlyouts();
         this.savePersisted();
         this.recomputeLayout();
     },
@@ -144,6 +153,7 @@ export default () => ({
     // Desktop-left size controls (persist)
     setMini() {
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.closeNavigationFlyouts();
             this.sidebarState = 'mini';
             this.lastDesktopState = 'mini';
             this.savePersisted();
@@ -151,6 +161,7 @@ export default () => ({
     },
     setFull() {
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.closeNavigationFlyouts();
             this.sidebarState = 'full';
             this.lastDesktopState = 'full';
             this.savePersisted();
@@ -165,6 +176,7 @@ export default () => ({
     // Set hidden state (primarily for mobile open/close)
     setHidden(hidden) {
         if (Alpine.store('pageDim').isMobile()) {
+            this.closeNavigationFlyouts();
             this.sidebarState = hidden ? 'hidden' : 'full';
         }
     },
@@ -176,6 +188,7 @@ export default () => ({
 
         // Desktop behavior: only toggles size when on the left
         if (this.sidebarSide !== 'left') return;
+        this.closeNavigationFlyouts();
         this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
         this.lastDesktopState = this.sidebarState;
         this.savePersisted();
