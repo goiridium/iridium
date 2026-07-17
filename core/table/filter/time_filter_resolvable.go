@@ -63,8 +63,8 @@ func (dtf *TimeFilterResolvable[T, Query]) HideCalendar() *TimeFilterResolvable[
 	dtf.HideCalendarBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) DisableMobile() *TimeFilterResolvable[T, Query] {
-	dtf.DisableMobileBool = true
+func (dtf *TimeFilterResolvable[T, Query]) NativeMobile() *TimeFilterResolvable[T, Query] {
+	dtf.NativeMobileBool = true
 	return dtf
 }
 func (dtf *TimeFilterResolvable[T, Query]) HourIncrement(increment uint) *TimeFilterResolvable[T, Query] {

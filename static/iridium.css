@@ -341,6 +341,10 @@
     @apply inline-flex items-center;
   }
 
+  .ir-validation-multiple-summary {
+    @apply inline-flex items-center gap-2;
+  }
+
   .ir-validation-badge {
     @apply border-transparent bg-destructive text-white rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-destructive/90 dark:bg-destructive/60 inline-flex items-center justify-center font-medium;
   }
@@ -1364,8 +1368,9 @@
 /* Select */
 @layer components {
   .ir-form select,
+  select.ir-select,
   select.select {
-    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border bg-transparent pl-3 pr-9 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
+    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
     @apply bg-[image:var(--chevron-down-icon-50)] bg-no-repeat bg-position-[center_right_0.75rem] bg-size-[1rem];
 
     option,
@@ -1409,7 +1414,7 @@
 
   .ir-select-trigger {
     /* Standard base styles */
-    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border bg-transparent text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground bg-background dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
     @apply overflow-hidden;
@@ -1833,7 +1838,7 @@
   }
 
   [data-sidebar][data-sidebar-state="mini"] nav > .ir-nav-top-header {
-    padding: 0;
+    @apply px-0 py-1;
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-sidebar-label] {
@@ -2279,7 +2284,7 @@
     @apply relative z-10 w-full max-w-lg;
     @apply border bg-background text-foreground;
     @apply rounded-lg shadow-2xl;
-    @apply p-6 pt-7;
+    @apply p-6;
     @apply max-h-[90vh] overflow-y-auto;
     /* Smooth out the focus ring so the button doesn't flash when the
        modal first opens. */
@@ -2299,7 +2304,7 @@
 
   /* Close button */
   .ir-modal-close-btn {
-    @apply absolute right-3 top-3;
+    @apply absolute right-5 top-5;
     @apply inline-flex h-7 w-7 items-center justify-center;
     @apply rounded-md opacity-60 hover:opacity-100;
     @apply ring-offset-background transition-all;
@@ -2315,7 +2320,7 @@
 
   /* Header (shadcn-style header above the form) */
   .ir-modal-header {
-    @apply flex flex-col gap-1.5 pb-2;
+    @apply flex flex-col gap-1.5 pb-1 mb-4;
     @apply border-b border-border/40;
     @apply pr-8; /* leave room for the close button */
   }
@@ -2342,11 +2347,8 @@
   /* Container */
   .ir-toast-container {
     @apply fixed z-[99] w-full sm:max-w-xs transition-[height] duration-300 ease-in-out;
-    /* FIX: pointer-events-auto makes the container 'solid' for the mouse.
-           Since we use sm:max-w-xs, it won't block clicks on the rest of the page.
-        */
-    pointer-events: auto;
-    /* Ensures the gap is hoverable */
+    /* Only visible notifications should intercept the page beneath them. */
+    pointer-events: none;
     background-color: transparent;
 
     .ir-toast-item {
@@ -2354,6 +2356,7 @@
          Note: deliberately NOT select-none — users want to copy the
          notification text. */
       @apply absolute w-full transition-all duration-300 ease-in-out sm:max-w-xs;
+      pointer-events: auto;
       will-change: transform, scale, opacity, top, bottom;
     }
 

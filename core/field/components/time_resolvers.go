@@ -45,7 +45,7 @@ func registerTimeResolver[T core.Model, val types.Value]() {
 					MinDateT:           i.MinDateT.Get(ctx),
 					WhitelistDatesT:    i.WhitelistDatesT.Get(ctx),
 					HideCalendarBool:   i.HideCalendarBool.Get(ctx),
-					DisableMobileBool:  i.DisableMobileBool.Get(ctx),
+					NativeMobileBool:   i.NativeMobileBool.Get(ctx),
 					HourIncrementInt:   i.HourIncrementInt.Get(ctx),
 					MinuteIncrementInt: i.MinuteIncrementInt.Get(ctx),
 					LocationPtr:        i.LocationPtr.Get(ctx),

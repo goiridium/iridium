@@ -107,18 +107,19 @@ templ ValidationMessages(errors []string) {
                 </p>
 		    }
 			if len(errors) > 1 {
-                <p class="ir-validation-message-primary">
-                    { i18n.T("validation.multiple_errors") }
-                </p>
 				<div
-					class="ir-validation-popover-wrapper"
+					class="ir-validation-multiple-summary"
 					x-data="global_validation_popover"
+					@mouseenter="show"
+					@mouseleave="hide"
 				>
+					<p class="ir-validation-message-primary">
+						{ i18n.T("validation.multiple_errors") }
+					</p>
+					<div class="ir-validation-popover-wrapper">
 					<button
 						type="button"
 						class="ir-validation-badge"
-						@mouseenter="show"
-						@mouseleave="hide"
 						x-ref="trigger"
 					>
 						{ fmt.Sprint(len(errors)) }
@@ -154,6 +155,7 @@ templ ValidationMessages(errors []string) {
 								</ul>
 							</div>
 						</div>
+					</div>
 					</div>
 				</div>
 			}

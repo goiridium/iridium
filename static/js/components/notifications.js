@@ -152,10 +152,13 @@ export default () => ({
         toast.isRemoving = true;
         const el = document.getElementById(id);
 
-        if (el && el.firstElementChild) {
-            el.firstElementChild.classList.add('opacity-0');
-            const shift = this.position.includes('bottom') ? 'translate-y-4' : '-translate-y-4';
-            el.firstElementChild.classList.add(shift);
+        if (el) {
+            el.style.pointerEvents = 'none';
+            if (el.firstElementChild) {
+                el.firstElementChild.classList.add('opacity-0');
+                const shift = this.position.includes('bottom') ? 'translate-y-4' : '-translate-y-4';
+                el.firstElementChild.classList.add(shift);
+            }
         }
 
         this.stackToasts();

@@ -65,8 +65,8 @@ func (dtf *TimeFilterConcrete[T, Query]) HideCalendar() *TimeFilterConcrete[T, Q
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) DisableMobile() *TimeFilterConcrete[T, Query] {
-	dtf.DisableMobileBool = true
+func (dtf *TimeFilterConcrete[T, Query]) NativeMobile() *TimeFilterConcrete[T, Query] {
+	dtf.NativeMobileBool = true
 	return dtf
 }
 

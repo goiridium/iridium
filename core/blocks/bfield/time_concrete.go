@@ -37,7 +37,7 @@ type TimeBlock struct {
 	MinDateT           *time.Time
 	WhitelistDatesT    []time.Time
 	HideCalendarBool   bool
-	DisableMobileBool  bool
+	NativeMobileBool   bool
 	HourIncrementInt   uint
 	MinuteIncrementInt uint
 	LocationPtr        *time.Location
@@ -57,7 +57,16 @@ func (dtb *TimeBlock) GetMode() config.FlatpickrMode {
 
 func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	if dtb.CustomConfigMap != nil && len(dtb.CustomConfigMap) > 0 {
-		return dtb.CustomConfigMap
+		configMap := make(map[string]any, len(dtb.CustomConfigMap)+1)
+		for key, value := range dtb.CustomConfigMap {
+			configMap[key] = value
+		}
+		if !dtb.NativeMobileBool {
+			configMap["disableMobile"] = true
+		} else {
+			delete(configMap, "disableMobile")
+		}
+		return configMap
 	}
 	configMap := make(map[string]any)
 
@@ -130,7 +139,7 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	if dtb.HideCalendarBool {
 		configMap["noCalendar"] = true
 	}
-	if dtb.DisableMobileBool {
+	if !dtb.NativeMobileBool {
 		configMap["disableMobile"] = true
 	}
 	if dtb.HourIncrementInt != 0 {

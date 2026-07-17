@@ -299,13 +299,15 @@ func (i *TimeResolvable[T, Val]) HideCalendarFn(fn func(fieldContext *ctxForm.Fi
 	return i
 }
 
-func (i *TimeResolvable[T, Val]) DisableMobile() *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&i.DisableMobileBool, true)
+// NativeMobile allows Flatpickr to use the browser's native mobile picker.
+func (i *TimeResolvable[T, Val]) NativeMobile() *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&i.NativeMobileBool, true)
 	return i
 }
 
-func (i *TimeResolvable[T, Val]) DisableMobileFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
-	tools.SetFieldValue(&i.DisableMobileBool, fn)
+// NativeMobileFn resolves whether the browser's native mobile picker is used.
+func (i *TimeResolvable[T, Val]) NativeMobileFn(fn func(fieldContext *ctxForm.Field[T]) bool) *TimeResolvable[T, Val] {
+	tools.SetFieldValue(&i.NativeMobileBool, fn)
 	return i
 }
 

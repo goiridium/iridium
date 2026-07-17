@@ -24,3 +24,38 @@ func TestTimeBlockWhitelistDatesConfig(t *testing.T) {
 		t.Fatalf("enable config: got %v want %v", got, want)
 	}
 }
+
+func TestTimeBlockUsesCustomPickerByDefault(t *testing.T) {
+	block := NewTimeBlock()
+	if got := block.GetCustomConfig()["disableMobile"]; got != true {
+		t.Fatalf("disableMobile: got %v want true", got)
+	}
+
+	block.NativeMobileBool = true
+	if _, ok := block.GetCustomConfig()["disableMobile"]; ok {
+		t.Fatal("native mobile opt-in should not disable the browser picker")
+	}
+}
+
+func TestTimeBlockCustomConfigStillUsesCustomPickerByDefault(t *testing.T) {
+	block := NewTimeBlock()
+	block.CustomConfigMap = map[string]any{"dateFormat": "H:i"}
+
+	config := block.GetCustomConfig()
+	if config["disableMobile"] != true {
+		t.Fatalf("disableMobile: got %v want true", config["disableMobile"])
+	}
+	if _, ok := block.CustomConfigMap["disableMobile"]; ok {
+		t.Fatal("GetCustomConfig should not mutate the caller's map")
+	}
+}
+
+func TestTimeBlockNativeMobileOverridesCustomConfig(t *testing.T) {
+	block := NewTimeBlock()
+	block.NativeMobileBool = true
+	block.CustomConfigMap = map[string]any{"disableMobile": true}
+
+	if _, ok := block.GetCustomConfig()["disableMobile"]; ok {
+		t.Fatal("native mobile opt-in should take precedence over custom Flatpickr config")
+	}
+}
