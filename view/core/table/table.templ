@@ -383,6 +383,7 @@ templ (c *Table[T]) TableContent() {
 		x-on:htmx:after-swap="stopLoading()"
 		x-on:htmx:response-error="stopLoading()"
 		if c.IsInfinitelyScrolling {
+			data-loaded-from-page="1"
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
 		}
 	>

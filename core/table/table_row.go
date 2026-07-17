@@ -34,6 +34,7 @@ type TableRowInstance[T core.Model] struct {
 	// over the row-click attributes (consumer wins on a clash) via
 	// RowAttributesMerged().
 	RowAttributes           templ.Attributes
+	InfinitePage            int
 	IsInfiniteTrigger       bool
 	InfiniteTriggerURL      string
 	InfiniteTriggerNextPage int

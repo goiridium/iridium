@@ -32,3 +32,26 @@ func TestInfiniteRefreshThroughPage(t *testing.T) {
 		})
 	}
 }
+
+func TestInfiniteRefreshFromPage(t *testing.T) {
+	tests := []struct {
+		name        string
+		path        string
+		throughPage int
+		want        int
+	}{
+		{name: "preserves retained start", path: "/events/table/row?loaded_from_page=7", throughPage: 10, want: 7},
+		{name: "defaults to first page", path: "/events/table/row", throughPage: 10, want: 1},
+		{name: "rejects invalid start", path: "/events/table/row?loaded_from_page=invalid", throughPage: 10, want: 1},
+		{name: "clamps start to final page", path: "/events/table/row?loaded_from_page=12", throughPage: 10, want: 10},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", tt.path, nil)
+			if got := infiniteRefreshFromPage(req, tt.throughPage); got != tt.want {
+				t.Fatalf("expected first retained page %d, got %d", tt.want, got)
+			}
+		})
+	}
+}
