@@ -16,11 +16,16 @@ type NavLink struct {
 	URL       string
 	Icon      *icon.Icon
 	Tooltip   string
+	Depth     int
 	Visible   bool
 	Navigable bool
 }
 
 func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
+	return newNavLink(prefix, navEle, 0)
+}
+
+func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLink {
 	name := navEle.GetNavigationLabel()
 	tooltip := name
 	if navEle.HasNavigationTooltip() {
@@ -42,6 +47,7 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
 		URL:       url,
 		Icon:      navEle.GetNavigationIcon(),
 		Tooltip:   tooltip,
+		Depth:     depth,
 		Visible:   navEle.IsNavigationVisible(),
 		Navigable: navigable,
 	}

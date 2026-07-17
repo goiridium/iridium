@@ -24,18 +24,22 @@ type NavLinkGroup struct {
 }
 
 func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
+	return newNavLinkGroup(prefix, navEle, 0)
+}
+
+func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLinkGroup {
 	subGroups := make([]*NavLinkGroup, 0)
 	for _, sub := range navEle.GetNavigationChildren() {
 		if sub != nil && sub.IsNavigationVisible() {
 			// Recurse through pages and navigation-only groups at any depth.
-			subGroups = append(subGroups, NewNavLinkGroup(prefix, sub))
+			subGroups = append(subGroups, newNavLinkGroup(prefix, sub, depth+1))
 		}
 	}
 
 	return &NavLinkGroup{
 		Group:     navEle.GetNavigationGroup(),
 		Order:     navEle.GetNavigationOrder(),
-		Link:      NewNavLink(prefix, navEle),
+		Link:      newNavLink(prefix, navEle, depth),
 		SubGroups: subGroups,
 	}
 }

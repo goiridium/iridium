@@ -19,12 +19,14 @@ export function registerNavStore(Alpine) {
 
         openFlyoutFor(flyoutPath, flyoutId = '', ancestorIds = []) {
             clearTimeout(this._closeTimer);
+            this._closeTimer = null;
             this.activeFlyoutPath = flyoutPath || '';
             this.activeFlyoutIds = flyoutId ? [...ancestorIds, flyoutId] : [];
         },
 
         scheduleFlyoutClose() {
             this._closeTimer = setTimeout(() => {
+                this._closeTimer = null;
                 // Moving between cascading flyouts can briefly fire mouseleave
                 // before the destination flyout sees mouseenter. If the pointer
                 // is still inside the sidebar cascade, keep the current menu open.
@@ -38,9 +40,11 @@ export function registerNavStore(Alpine) {
 
         clearFlyoutClose() {
             clearTimeout(this._closeTimer);
+            this._closeTimer = null;
         },
 
         closeFlyout() {
+            this.clearFlyoutClose();
             this.activeFlyoutPath = '';
             this.activeFlyoutIds = [];
         },
