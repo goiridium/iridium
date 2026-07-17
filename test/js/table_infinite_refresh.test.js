@@ -18,7 +18,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         table.isInfinite = true;
         table.feId = 'events';
         table.basePath = '/events/';
-        table.loadedThroughPage = 4;
+        table.infinitePageWindow = () => ({ from: 2, through: 4 });
         table.$nextTick = callback => callback();
         table.getServerParams = () => ({ per_page: 10 });
         table.captureInfiniteViewport = () => ({ rowId: '42' });
@@ -37,6 +37,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.options.source, '#table-body-events');
         assert.equal(request.options.swap, 'morph');
         assert.equal(request.options.values.live_refresh, 'true');
+        assert.equal(request.options.values.loaded_from_page, 2);
         assert.equal(request.options.values.loaded_through_page, 4);
         assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
         assert.equal(layoutFrozen, true);
@@ -415,4 +416,50 @@ test('viewport restoration safely clamps when the anchor row disappeared', () =>
 
     assert.equal(wrapper.scrollTop, 300);
     assert.equal(wrapper.scrollLeft, 12);
+});
+
+test('infinite tables retain only the configured page window', () => {
+    const previousDocument = globalThis.document;
+    let rows = [1, 2, 3].flatMap(page => [1, 2].map(index => ({
+        dataset: { rowId: `${page}-${index}`, infinitePage: String(page) },
+        remove() { rows = rows.filter(row => row !== this); },
+    })));
+    globalThis.document = { getElementById: () => null };
+
+    try {
+        const table = createTable();
+        table.feId = 'events';
+        table.infiniteWindowMaxPages = 2;
+        table.tableRoot = { querySelectorAll: () => rows };
+        table.captureInfiniteViewport = () => ({ rowId: '3-1' });
+        let restored;
+        table.restoreInfiniteViewportSnapshot = snapshot => { restored = snapshot; };
+
+        assert.equal(table.trimInfiniteWindow('start'), true);
+        assert.deepEqual(rows.map(row => row.dataset.infinitePage), ['2', '2', '3', '3']);
+        assert.equal(table.loadedFromPage, 2);
+        assert.equal(table.loadedThroughPage, 3);
+        assert.deepEqual(restored, { rowId: '3-1' });
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('scrolling backwards rebuilds the forward sentinel at the retained boundary', () => {
+    const boundary = {
+        dataset: { rowId: '40', infinitePage: '4' },
+        setAttribute(name) { this.attributes.add(name); },
+        removeAttribute(name) { this.attributes.delete(name); },
+        attributes: new Set(['data-infinite-triggered']),
+    };
+    const table = createTable();
+    table.basePath = '/events/';
+    table.tableRoot = { querySelectorAll: () => [boundary] };
+
+    table.rearmInfiniteNextBoundary();
+
+    assert.equal(boundary.attributes.has('data-infinite-trigger'), true);
+    assert.equal(boundary.attributes.has('data-infinite-triggered'), false);
+    assert.equal(boundary.dataset.nextPage, '5');
+    assert.equal(boundary.dataset.infiniteUrl, '/events/table/row');
 });

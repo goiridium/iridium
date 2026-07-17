@@ -61,8 +61,10 @@ templ OptionalTeleportedTooltipTarget(text string, wrapperClass string) {
 }
 
 templ TeleportedTooltipContent(text string) {
-	<template x-teleport="body">
-		@tooltipContent(text)
+	<template x-if="open">
+		<template x-teleport="body">
+			@tooltipContent(text)
+		</template>
 	</template>
 }
 
@@ -75,8 +77,10 @@ templ NavigationTooltipTarget(text string, wrapperClass string) {
 		x-ref="tooltipTrigger"
 	>
 		{ children... }
-		<template x-teleport="body">
-			@navigationTooltipContent(text)
+		<template x-if="open">
+			<template x-teleport="body">
+				@navigationTooltipContent(text)
+			</template>
 		</template>
 	</span>
 }
