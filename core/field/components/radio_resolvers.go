@@ -14,13 +14,13 @@ func RegisterRadio[T core.Model]() {
 	registerRadio[T, string]()
 }
 
-func registerRadio[T core.Model, Val types.Value]() {
+func registerRadio[T core.Model, Val types.StateValue]() {
 	registerComponentResolverOnce[*RadioResolvable[T, Val]](func() {
 		registerRadioResolver[T, Val]()
 	})
 }
 
-func registerRadioResolver[T core.Model, Val types.Value]() {
+func registerRadioResolver[T core.Model, Val types.StateValue]() {
 	bootstrap.RegisterContextResolver[*RadioResolvable[T, Val], *RadioConcrete, *ctxForm.Field[T]](
 		resolvers.RadioResolver,
 		func(ctx *ctxForm.Field[T], i *RadioResolvable[T, Val]) (*RadioConcrete, error) {

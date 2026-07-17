@@ -22,12 +22,12 @@ import (
 // flips frequently.  Use Checkbox for tabular contexts where switches feel
 // out-of-place (compact lists, inside repeater cards), or for legal-style
 // "I agree" prompts where users expect the checkbox idiom.
-type SwitchResolvable[T core.Model, Val types.Value] struct {
+type SwitchResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.SwitchBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
+func NewSwitchResolvable[T core.Model, Val types.StateValue](name string) *SwitchResolvable[T, Val] {
 	registerSwitch[T, Val]()
 	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -259,7 +259,7 @@ func (r *SwitchResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fie
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *SwitchResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -271,21 +271,21 @@ func (r *SwitchResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, c
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *SwitchResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *SwitchResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *SwitchResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *SwitchResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *SwitchResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

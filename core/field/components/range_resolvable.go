@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type RangeResolvable[T core.Model, Val types.Value] struct {
+type RangeResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.RangeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
+func NewRangeResolvable[T core.Model, Val types.StateValue](name string) *RangeResolvable[T, float64] {
 	registerRangeResolvers[T, float64]()
 	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -71,7 +71,7 @@ func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneRange[T, Val, Val](rf)
 }
 
-func cloneRange[T core.Model, From types.Value, To types.Value](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
+func cloneRange[T core.Model, From types.StateValue, To types.StateValue](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
 	return &RangeResolvable[T, To]{
 		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
 		RangeBlockResolvable:    rf.RangeBlockResolvable.Clone(),
@@ -274,7 +274,7 @@ func (r *RangeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fiel
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *RangeResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -286,21 +286,21 @@ func (r *RangeResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, ct
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *RangeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *RangeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *RangeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *RangeResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *RangeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

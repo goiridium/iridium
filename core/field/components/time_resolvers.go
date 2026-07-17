@@ -16,13 +16,13 @@ func RegisterDateTime[T core.Model]() {
 	reg[T, time.Time]()
 }
 
-func reg[T core.Model, val types.Value]() {
+func reg[T core.Model, val types.StateValue]() {
 	registerComponentResolverOnce[*TimeResolvable[T, val]](func() {
 		registerTimeResolver[T, val]()
 	})
 }
 
-func registerTimeResolver[T core.Model, val types.Value]() {
+func registerTimeResolver[T core.Model, val types.StateValue]() {
 	bootstrap.RegisterContextResolver[*TimeResolvable[T, val], *TimeConcrete, *ctxForm.Field[T]](
 		resolvers.TimeResolver,
 		func(ctx *ctxForm.Field[T], i *TimeResolvable[T, val]) (*TimeConcrete, error) {

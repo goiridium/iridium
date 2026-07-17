@@ -26,6 +26,11 @@ type IFieldStateCodec[T core.Model] interface {
 	StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 }
 
+// IFieldModelStateNormalizer removes browser-only state before model hydration.
+type IFieldModelStateNormalizer[T core.Model] interface {
+	NormalizeStateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+}
+
 // IFieldResolvable is the minimal contract every form field implements
 // for naming and addressing.
 type IFieldResolvable[T core.Model] interface {
