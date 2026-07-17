@@ -101,3 +101,64 @@ test('a flyout cannot exceed the usable application boundary', () => {
 
     assert.equal(flyout.style.maxHeight, '172px');
 });
+
+test('applying the same available height does not rewrite the flyout size', () => {
+    let writes = 0;
+    const style = new Proxy({ maxHeight: '172px' }, {
+        set(target, property, value) {
+            writes++;
+            target[property] = value;
+            return true;
+        },
+    });
+
+    applyFlyoutAvailableHeight({ style }, 600, 172.8);
+
+    assert.equal(writes, 0);
+});
+
+test('closing a flyout invalidates pending positioning and releases auto update', () => {
+    let stopped = 0;
+    const item = createNavItem();
+    item.positionRequestId = 4;
+    item.stopFlyoutAutoUpdate = () => { stopped++; };
+
+    item.stopFlyoutPositioning();
+
+    assert.equal(item.positionRequestId, 5);
+    assert.equal(stopped, 1);
+    assert.equal(item.stopFlyoutAutoUpdate, null);
+});
+
+test('the flyout watcher releases positioning after a store-driven close', () => {
+    const previousAlpine = globalThis.Alpine;
+    let watchedProperty = '';
+    let watchCallback = null;
+    let stopped = 0;
+    globalThis.Alpine = {
+        store: () => ({
+            path: '/events',
+            normalize: value => value,
+        }),
+    };
+
+    try {
+        const item = createNavItem();
+        item.$el = { dataset: { menuUrl: '/events', subUrls: '[]' } };
+        item.$watch = (property, callback) => {
+            watchedProperty = property;
+            watchCallback = callback;
+            return () => {};
+        };
+        item.stopFlyoutAutoUpdate = () => { stopped++; };
+
+        item.init();
+        watchCallback(false);
+
+        assert.equal(watchedProperty, 'flyoutOpen');
+        assert.equal(stopped, 1);
+        assert.equal(item.stopFlyoutAutoUpdate, null);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+    }
+});

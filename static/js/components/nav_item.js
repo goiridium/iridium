@@ -25,7 +25,8 @@ export function flyoutBoundaryPadding(side, viewportHeight, appRect, navRect) {
 
 export function applyFlyoutAvailableHeight(flyout, availableHeight, boundaryHeight = availableHeight) {
     const height = Math.min(availableHeight, boundaryHeight, FLYOUT_MAX_HEIGHT);
-    flyout.style.maxHeight = Math.max(0, Math.floor(height)) + 'px';
+    const maxHeight = Math.max(0, Math.floor(height)) + 'px';
+    if (flyout.style.maxHeight !== maxHeight) flyout.style.maxHeight = maxHeight;
 }
 
 export function recursiveFlyoutReference(trigger) {
@@ -58,6 +59,8 @@ export default () => ({
     flyoutId: '',
     expanded: false,
     stopFlyoutAutoUpdate: null,
+    stopFlyoutWatch: null,
+    positionRequestId: 0,
 
     init() {
         // Read all config from data attributes on the x-data element (CSP-safe)
@@ -67,9 +70,13 @@ export default () => ({
         this.flyoutId = `nav-flyout-${++nextFlyoutId}`;
         // Auto-expand the branch that contains the current page on first render.
         this.expanded = this.isActiveBranch();
+        this.stopFlyoutWatch = this.$watch('flyoutOpen', (open) => {
+            if (!open) this.stopFlyoutPositioning();
+        });
     },
 
     destroy() {
+        this.stopFlyoutWatch?.();
         this.stopFlyoutPositioning();
     },
 
@@ -115,9 +122,13 @@ export default () => ({
     // Instance IDs keep the active render branch visible without assuming its
     // page URLs mirror the recursive navigation structure.
     get flyoutClass() {
-        return Alpine.store('nav').isFlyoutOpen(this.parentUrl, this.flyoutId)
+        return this.flyoutOpen
             ? 'opacity-100 visible pointer-events-auto'
             : '';
+    },
+
+    get flyoutOpen() {
+        return Alpine.store('nav').isFlyoutOpen(this.parentUrl, this.flyoutId);
     },
 
     get sidebarState() {
@@ -141,11 +152,11 @@ export default () => ({
             flyout.dataset.flyoutPositioned = 'false';
             this.activateFlyout();
             await this.$nextTick();
-            await this.positionFlyout();
+            if (!await this.positionFlyout()) return;
         } else {
             this.activateFlyout();
         }
-        this.startFlyoutPositioning();
+        if (this.flyoutOpen) this.startFlyoutPositioning();
     },
 
     usesFlyouts() {
@@ -174,10 +185,19 @@ export default () => ({
         const { flyout, trigger } = this.flyoutElements();
         if (!flyout || !trigger) return;
 
-        this.stopFlyoutAutoUpdate = autoUpdate(trigger, flyout, () => this.positionFlyout());
+        this.stopFlyoutAutoUpdate = autoUpdate(
+            trigger,
+            flyout,
+            () => { void this.positionFlyout(); },
+            // The size middleware changes max-height itself. Observing that
+            // mutation can create a resize/position feedback loop.
+            { elementResize: false },
+        );
     },
 
     stopFlyoutPositioning() {
+        // Invalidate a calculation that may still be awaiting Floating UI.
+        this.positionRequestId++;
         if (!this.stopFlyoutAutoUpdate) return;
         this.stopFlyoutAutoUpdate();
         this.stopFlyoutAutoUpdate = null;
@@ -187,7 +207,8 @@ export default () => ({
     // with its size middleware added so recursive panels respect the app shell.
     async positionFlyout() {
         const { flyout, trigger } = this.flyoutElements();
-        if (!flyout || !trigger) return;
+        if (!flyout || !trigger) return false;
+        const requestId = ++this.positionRequestId;
 
         const sidebar = document.querySelector('[data-sidebar]');
         const side = sidebar?.dataset.side || 'left';
@@ -213,12 +234,17 @@ export default () => ({
             ],
         });
 
+        // autoUpdate callbacks may overlap. Only the newest calculation for an
+        // open panel is allowed to publish coordinates.
+        if (requestId !== this.positionRequestId || !this.flyoutOpen) return false;
+
         Object.assign(flyout.style, {
             position: result.strategy,
             left: result.x + 'px',
             top: result.y + 'px',
         });
         flyout.dataset.flyoutPositioned = 'true';
+        return true;
     },
 
     scheduleFlyoutClose() {
