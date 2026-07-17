@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type TextAreaResolvable[T core.Model, Val types.Value] struct {
+type TextAreaResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.TextAreaBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
+func NewTextAreaResolvable[T core.Model, Val types.StateValue](name string) *TextAreaResolvable[T, Val] {
 	registerTextArea[T, Val]()
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -308,7 +308,7 @@ func (r *TextAreaResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.F
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *TextAreaResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -320,21 +320,21 @@ func (r *TextAreaResolvable[T, Val]) FormatStateUsingArr(fn func(state []string,
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *TextAreaResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *TextAreaResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *TextAreaResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *TextAreaResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *TextAreaResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TextAreaResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

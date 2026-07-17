@@ -299,7 +299,7 @@ func TestRepeaterPersistence(t *testing.T) {
 				repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
 					Schema(
 						components.NewInputResolvable[RepeaterTestModel, string]("Whatever"),
-						components.NewInputResolvable[RepeaterTestModel, int]("Count"),
+						components.NewInputResolvable[RepeaterTestModel, int64]("Count"),
 					),
 			)
 		ctx := newCtx()
@@ -354,7 +354,7 @@ func TestRepeaterPersistence(t *testing.T) {
 				repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
 					Schema(
 						components.NewInputResolvable[RepeaterTestModel, string]("Whatever"),
-						components.NewInputResolvable[RepeaterTestModel, int]("Count"),
+						components.NewInputResolvable[RepeaterTestModel, int64]("Count"),
 					),
 			), submitData, options.NewIgnoreAllFieldValidation())
 		if !allPassed {

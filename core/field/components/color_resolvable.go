@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type ColorResolvable[T core.Model, Val types.Value] struct {
+type ColorResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.ColorBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewColorResolvable[T core.Model, Val types.Value](name string) *ColorResolvable[T, string] {
+func NewColorResolvable[T core.Model, Val types.StateValue](name string) *ColorResolvable[T, string] {
 	registerColorResolvers[T, string]()
 	return &ColorResolvable[T, string]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -38,7 +38,7 @@ func (cf *ColorResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneColor[T, Val, Val](cf)
 }
 
-func cloneColor[T core.Model, From types.Value, To types.Value](cf *ColorResolvable[T, From]) *ColorResolvable[T, To] {
+func cloneColor[T core.Model, From types.StateValue, To types.StateValue](cf *ColorResolvable[T, From]) *ColorResolvable[T, To] {
 	return &ColorResolvable[T, To]{
 		BaseFormFieldResolvable: cf.BaseFormFieldResolvable.Copy(),
 		ColorBlockResolvable:    cf.ColorBlockResolvable.Clone(),
@@ -241,7 +241,7 @@ func (r *ColorResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fiel
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *ColorResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *ColorResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -253,21 +253,21 @@ func (r *ColorResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, ct
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *ColorResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *ColorResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *ColorResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *ColorResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *ColorResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *ColorResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *ColorResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *ColorResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

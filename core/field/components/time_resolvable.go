@@ -22,16 +22,19 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-var timeType = reflect.TypeFor[time.Time]()
+var (
+	timeType        = reflect.TypeFor[time.Time]()
+	timePointerType = reflect.TypeFor[*time.Time]()
+)
 
 // TimeResolvable is the date / date-time / range picker, backed by
 // flatpickr on the front-end.
-type TimeResolvable[T core.Model, val types.Value] struct {
+type TimeResolvable[T core.Model, val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.TimeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
+func NewTimeResolvable[T core.Model, Val types.StateValue](name string) *TimeResolvable[T, Val] {
 	reg[T, Val]()
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -83,7 +86,13 @@ func parseTimeState(value string, location *time.Location) (time.Time, error) {
 }
 
 func isTimeTarget(target reflect.Type) bool {
-	return target != nil && (target == timeType || (target.Kind() == reflect.Slice && target.Elem() == timeType))
+	if target == nil {
+		return false
+	}
+	if target == timeType || target == timePointerType {
+		return true
+	}
+	return target.Kind() == reflect.Slice && (target.Elem() == timeType || target.Elem() == timePointerType)
 }
 
 func (i *TimeResolvable[T, Val]) SupportsStateType(target reflect.Type) bool {
@@ -98,14 +107,40 @@ func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T
 		}
 		return parseTimeState(state[0], location)
 	}
+	if target == timePointerType {
+		if len(state) == 0 || state[0] == "" {
+			return (*time.Time)(nil), nil
+		}
+		parsed, err := parseTimeState(state[0], location)
+		if err != nil {
+			return nil, err
+		}
+		return &parsed, nil
+	}
 
-	result := make([]time.Time, 0, len(state))
+	if target.Elem() == timeType {
+		result := make([]time.Time, 0, len(state))
+		for _, value := range state {
+			parsed, err := parseTimeState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result = append(result, parsed)
+		}
+		return result, nil
+	}
+
+	result := make([]*time.Time, 0, len(state))
 	for _, value := range state {
+		if value == "" {
+			result = append(result, nil)
+			continue
+		}
 		parsed, err := parseTimeState(value, location)
 		if err != nil {
 			return nil, err
 		}
-		result = append(result, parsed)
+		result = append(result, &parsed)
 	}
 	return result, nil
 }
@@ -125,10 +160,23 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 	switch typed := value.(type) {
 	case time.Time:
 		return []string{format(typed)}, nil
+	case *time.Time:
+		if typed == nil {
+			return []string{""}, nil
+		}
+		return []string{format(*typed)}, nil
 	case []time.Time:
 		result := make([]string, len(typed))
 		for index, item := range typed {
 			result[index] = format(item)
+		}
+		return result, nil
+	case []*time.Time:
+		result := make([]string, len(typed))
+		for index, item := range typed {
+			if item != nil {
+				result[index] = format(*item)
+			}
 		}
 		return result, nil
 	default:
@@ -402,7 +450,7 @@ func (i *TimeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneTimeResolvable[T, Val, Val](i)
 }
 
-func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
+func cloneTimeResolvable[T core.Model, From, To types.StateValue](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
 	return &TimeResolvable[T, To]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		TimeBlockResolvable:     i.TimeBlockResolvable.Clone(),
@@ -605,7 +653,7 @@ func (r *TimeResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Field
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *TimeResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -617,21 +665,21 @@ func (r *TimeResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, ctx
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *TimeResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *TimeResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

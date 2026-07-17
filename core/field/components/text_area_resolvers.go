@@ -10,17 +10,13 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func RegisterTextArea[T core.Model]() {
-	registerTextArea[T, string]()
-}
-
-func registerTextArea[T core.Model, Val types.Value]() {
+func registerTextArea[T core.Model, Val types.StateValue]() {
 	registerComponentResolverOnce[*TextAreaResolvable[T, Val]](func() {
 		registerTextAreaResolver[T, Val]()
 	})
 }
 
-func registerTextAreaResolver[T core.Model, Val types.Value]() {
+func registerTextAreaResolver[T core.Model, Val types.StateValue]() {
 	bootstrap.RegisterContextResolver[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
 		resolvers.TextAreaResolver,
 		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T, Val]) (*TextAreaConcrete, error) {

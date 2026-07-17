@@ -16,7 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type FileUploadResolvable[T core.Model, Val types.Value] struct {
+type FileUploadResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
 	// Path is the storage path to save and read files from.
@@ -479,7 +479,7 @@ func (r *FileUploadResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *FileUploadResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -491,21 +491,21 @@ func (r *FileUploadResolvable[T, Val]) FormatStateUsingArr(fn func(state []strin
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *FileUploadResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *FileUploadResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

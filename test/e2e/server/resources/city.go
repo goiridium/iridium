@@ -143,7 +143,7 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Required().
 				MinLength(2).
 				MaxLength(100),
-			components.NewInputResolvable[City, int]("Population").
+			components.NewInputResolvable[City, int64]("Population").
 				Numeric().
 				Live().
 				DebounceMs(300),
@@ -210,7 +210,7 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 				ColumnSpanFull(),
 
 			// Two side-by-side fields (each spans 1 column in the 2-col grid)
-			components.NewInputResolvable[City, int]("Population").
+			components.NewInputResolvable[City, int64]("Population").
 				Numeric().
 				Label("Population"),
 
@@ -235,7 +235,7 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 						Rows(3).
 						Placeholder("Notes..."),
 
-					components.NewInputResolvable[City, int]("Population").
+					components.NewInputResolvable[City, int64]("Population").
 						Numeric().
 						Label("Population (in card)").
 						Disabled(),

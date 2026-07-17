@@ -17,12 +17,12 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type InputResolvable[T core.Model, Val types.Value] struct {
+type InputResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
+func NewInputResolvable[T core.Model, Val types.StateValue](name string) *InputResolvable[T, Val] {
 	registerInput[T, Val]()
 	return &InputResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -76,31 +76,51 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 }
 
 // Number sets the html input type to 'number'.
-func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
+func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, float64] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	registerInput[T, int]()
-	return cloneInputResolvable[T, Val, int](ir)
+	registerInput[T, float64]()
+	return cloneInputResolvable[T, Val, float64](ir)
 }
 
-func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
+func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int64] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
-	registerInput[T, int]()
-	return cloneInputResolvable[T, Val, int](ir)
+	registerInput[T, int64]()
+	return cloneInputResolvable[T, Val, int64](ir)
 }
 
-func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
+// NullableInteger casts callback state to *int64 so an empty value remains nil.
+func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int64] {
+	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Numeric(), rules.Integer())
+	}
+	registerInput[T, *int64]()
+	return cloneInputResolvable[T, Val, *int64](ir)
+}
+
+func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float64] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	registerInput[T, float32]()
-	return cloneInputResolvable[T, Val, float32](ir)
+	registerInput[T, float64]()
+	return cloneInputResolvable[T, Val, float64](ir)
+}
+
+// NullableFloat casts callback state to *float64 so an empty value remains nil.
+func (ir *InputResolvable[T, Val]) NullableFloat() *InputResolvable[T, *float64] {
+	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.Numeric())
+	}
+	registerInput[T, *float64]()
+	return cloneInputResolvable[T, Val, *float64](ir)
 }
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
@@ -272,7 +292,7 @@ func (ir *InputResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneInputResolvable[T, Val, Val](ir)
 }
 
-func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
+func cloneInputResolvable[T core.Model, From types.StateValue, To types.StateValue](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
 	return &InputResolvable[T, To]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),
@@ -475,7 +495,7 @@ func (r *InputResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fiel
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *InputResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *InputResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -487,21 +507,21 @@ func (r *InputResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, ct
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *InputResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *InputResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *InputResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *InputResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *InputResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *InputResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *InputResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *InputResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 

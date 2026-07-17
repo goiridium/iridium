@@ -10,17 +10,13 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func RegisterRangeResolvers[T core.Model]() {
-	registerRangeResolvers[T, float64]()
-}
-
-func registerRangeResolvers[T core.Model, Val types.Value]() {
+func registerRangeResolvers[T core.Model, Val types.StateValue]() {
 	registerComponentResolverOnce[*RangeResolvable[T, Val]](func() {
 		registerRangeResolver[T, Val]()
 	})
 }
 
-func registerRangeResolver[T core.Model, Val types.Value]() {
+func registerRangeResolver[T core.Model, Val types.StateValue]() {
 	bootstrap.RegisterContextResolver[*RangeResolvable[T, Val], *RangeConcrete, *ctxForm.Field[T]](
 		resolvers.RangeResolver,
 		func(ctx *ctxForm.Field[T], i *RangeResolvable[T, Val]) (*RangeConcrete, error) {

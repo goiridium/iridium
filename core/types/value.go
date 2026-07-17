@@ -9,37 +9,22 @@ import (
 	"github.com/iridiumgo/iridium/core/globals"
 )
 
-type Number interface {
-	float64 | float32 | int | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64
+// StateValue is the canonical set of types exposed by typed form-state APIs.
+// Model hydration separately supports narrower numeric backing types.
+type StateValue interface {
+	string | bool | int64 | float64 | time.Time |
+		*string | *bool | *int64 | *float64 | *time.Time |
+		[]string | []bool | []int64 | []float64 | []time.Time |
+		[]*string | []*bool | []*int64 | []*float64 | []*time.Time
 }
 
-// SingleValue represents the primitive scalar types.
-type SingleValue interface {
-	Number |
-		string | bool | time.Time
-}
-
-// Value represents all supported scalar and slice types.
-type Value interface {
-	[]float64 | []float32 |
-		[]int | []int8 | []int16 | []int32 | []int64 |
-		[]uint | []uint8 | []uint16 | []uint32 | []uint64 |
-		[]string | []bool | []time.Time |
-		SingleValue // Embed SingleValue to include scalars
-}
-
-// ---------------------------------------------------------------------
-// TO STRING (Serialization)
-// ---------------------------------------------------------------------
-
-// ToStringArr accepts ANY supported Value (scalar or slice) and returns it as a slice of strings.
-func ToStringArr[V Value](val V) []string {
+// ToStringArr converts a canonical state scalar or slice to strings.
+func ToStringArr[V StateValue](val V) []string {
 	rv := reflect.ValueOf(val)
 	if !rv.IsValid() {
 		return []string{}
 	}
 
-	// Handle Slices
 	if rv.Kind() == reflect.Slice {
 		if rv.IsNil() || rv.Len() == 0 {
 			return []string{}
@@ -50,12 +35,11 @@ func ToStringArr[V Value](val V) []string {
 		}
 		return out
 	}
-	// Handle Scalars
 	return []string{toRawString(val)}
 }
 
-// ToString converts a Value type to a single string.
-func ToString[V Value](val V) string {
+// ToString converts a StateValue to a single string.
+func ToString[V StateValue](val V) string {
 	arr := ToStringArr(val)
 	if len(arr) == 0 {
 		return ""
@@ -63,8 +47,8 @@ func ToString[V Value](val V) string {
 	return arr[0]
 }
 
-// Flatten converts any Value into a slice of interface{}.
-func Flatten[V Value](val V) []any {
+// Flatten converts any StateValue into a slice of interface{}.
+func Flatten[V StateValue](val V) []any {
 	rv := reflect.ValueOf(val)
 	if !rv.IsValid() {
 		return []any{}
@@ -82,24 +66,19 @@ func Flatten[V Value](val V) []any {
 	return []any{val}
 }
 
-// ---------------------------------------------------------------------
-// FROM STRING (Deserialization)
-// ---------------------------------------------------------------------
-
-// ParseOne is a convenience wrapper to parse a single string into a Value.
-func ParseOne[V Value](input string) (V, error) {
+// ParseOne is a convenience wrapper to parse a single string into a StateValue.
+func ParseOne[V StateValue](input string) (V, error) {
 	return Parse[V]([]string{input})
 }
 
 // Parse takes a slice of strings and converts them into the target type V.
 //
 // Usage:
-//   - Parse[int]([]string{"123"})        -> Returns int(123)
-//   - Parse[[]int]([]string{"1", "2"})   -> Returns []int{1, 2}
-func Parse[V Value](input []string) (V, error) {
+//   - Parse[int64]([]string{"123"})        -> Returns int64(123)
+//   - Parse[[]int64]([]string{"1", "2"})   -> Returns []int64{1, 2}
+func Parse[V StateValue](input []string) (V, error) {
 	var zero V
 
-	// FAST PATH: Type switch on the generic type V
 	switch any(zero).(type) {
 	case string:
 		if len(input) == 0 {
@@ -110,17 +89,23 @@ func Parse[V Value](input []string) (V, error) {
 	case []string:
 		return any(input).(V), nil
 
-	case int:
+	case int64:
 		if len(input) == 0 {
 			return zero, nil
 		}
-		val, err := strconv.Atoi(input[0])
+		if input[0] == "" {
+			return any(int64(0)).(V), nil
+		}
+		val, err := strconv.ParseInt(input[0], 10, 64)
 		return any(val).(V), err
 
-	case []int:
-		out := make([]int, len(input))
+	case []int64:
+		out := make([]int64, len(input))
 		for i, s := range input {
-			val, err := strconv.Atoi(s)
+			if s == "" {
+				continue
+			}
+			val, err := strconv.ParseInt(s, 10, 64)
 			if err != nil {
 				return zero, err
 			}
@@ -132,12 +117,18 @@ func Parse[V Value](input []string) (V, error) {
 		if len(input) == 0 {
 			return zero, nil
 		}
+		if input[0] == "" {
+			return any(false).(V), nil
+		}
 		val, err := strconv.ParseBool(input[0])
 		return any(val).(V), err
 
 	case []bool:
 		out := make([]bool, len(input))
 		for i, s := range input {
+			if s == "" {
+				continue
+			}
 			val, err := strconv.ParseBool(s)
 			if err != nil {
 				return zero, err
@@ -147,20 +138,20 @@ func Parse[V Value](input []string) (V, error) {
 		return any(out).(V), nil
 
 	case time.Time:
-		if len(input) == 0 {
+		if len(input) == 0 || input[0] == "" {
 			return zero, nil
 		}
 		val, err := time.Parse(globals.DateTimeLocalMilli, input[0])
 		return any(val).(V), err
 
 	default:
-		// SLOW PATH: Fallback to reflection for niche types
+		// Pointer variants share one reflection path.
 		return parseReflection[V](input)
 	}
 }
 
-// parseReflection handles the "long tail" of types (int8, uint64, etc.)
-func parseReflection[V Value](input []string) (V, error) {
+// parseReflection handles nullable scalars and slices of nullable scalars.
+func parseReflection[V StateValue](input []string) (V, error) {
 	var result V
 	ptrVal := reflect.ValueOf(&result).Elem()
 	targetType := ptrVal.Type()
@@ -191,11 +182,26 @@ func parseReflection[V Value](input []string) (V, error) {
 
 // parseSingle converts a string to a specific reflect.Value based on targetType
 func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error) {
-	// Handle Time specifically
+	if targetType.Kind() == reflect.Ptr {
+		if s == "" {
+			return reflect.Zero(targetType), nil
+		}
+		value, err := parseSingleReflect(s, targetType.Elem())
+		if err != nil {
+			return reflect.Value{}, err
+		}
+		pointer := reflect.New(targetType.Elem())
+		pointer.Elem().Set(value)
+		return pointer, nil
+	}
+
+	if s == "" {
+		return reflect.Zero(targetType), nil
+	}
+
 	if targetType == reflect.TypeOf(time.Time{}) {
 		t, err := time.Parse(globals.DateTimeLocalMilli, s)
 		if err != nil {
-			// Fallback: try standard RFC3339 if custom format fails
 			t, err = time.Parse(time.RFC3339, s)
 		}
 		return reflect.ValueOf(t), err
@@ -208,25 +214,18 @@ func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error
 	case reflect.Bool:
 		b, err := strconv.ParseBool(s)
 		return reflect.ValueOf(b), err
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+	case reflect.Int64:
 		i, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			return reflect.Value{}, err
 		}
-		// Convert the int64 to the specific int type (e.g. int8)
-		return reflect.ValueOf(i).Convert(targetType), nil
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		u, err := strconv.ParseUint(s, 10, 64)
-		if err != nil {
-			return reflect.Value{}, err
-		}
-		return reflect.ValueOf(u).Convert(targetType), nil
-	case reflect.Float64, reflect.Float32:
+		return reflect.ValueOf(i), nil
+	case reflect.Float64:
 		f, err := strconv.ParseFloat(s, 64)
 		if err != nil {
 			return reflect.Value{}, err
 		}
-		return reflect.ValueOf(f).Convert(targetType), nil
+		return reflect.ValueOf(f), nil
 	default:
 		return reflect.Value{}, fmt.Errorf("unsupported type: %v", targetType)
 	}
@@ -236,6 +235,13 @@ func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error
 func toRawString(v any) string {
 	if v == nil {
 		return ""
+	}
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Ptr {
+		if rv.IsNil() {
+			return ""
+		}
+		return toRawString(rv.Elem().Interface())
 	}
 
 	switch t := v.(type) {
@@ -247,18 +253,8 @@ func toRawString(v any) string {
 		return t.Format(globals.DateTimeLocalMilli)
 	case float64:
 		return strconv.FormatFloat(t, 'f', -1, 64)
-	case float32:
-		return strconv.FormatFloat(float64(t), 'f', -1, 32)
-	case int:
-		return strconv.Itoa(t)
 	case int64:
 		return strconv.FormatInt(t, 10)
-	case int32:
-		return strconv.FormatInt(int64(t), 10)
-	case uint:
-		return strconv.FormatUint(uint64(t), 10)
-	case uint64:
-		return strconv.FormatUint(t, 10)
 	default:
 		return fmt.Sprint(t)
 	}

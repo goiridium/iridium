@@ -14,13 +14,13 @@ func RegisterColorResolvers[T core.Model]() {
 	registerColorResolvers[T, string]()
 }
 
-func registerColorResolvers[T core.Model, Val types.Value]() {
+func registerColorResolvers[T core.Model, Val types.StateValue]() {
 	registerComponentResolverOnce[*ColorResolvable[T, Val]](func() {
 		registerColorResolver[T, Val]()
 	})
 }
 
-func registerColorResolver[T core.Model, Val types.Value]() {
+func registerColorResolver[T core.Model, Val types.StateValue]() {
 	bootstrap.RegisterContextResolver[*ColorResolvable[T, Val], *ColorConcrete, *ctxForm.Field[T]](
 		resolvers.ColorResolver,
 		func(ctx *ctxForm.Field[T], i *ColorResolvable[T, Val]) (*ColorConcrete, error) {

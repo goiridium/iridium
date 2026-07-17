@@ -470,22 +470,33 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 		modelData[key] = append([]string(nil), values...)
 	}
 
-	// Model hydration uses a private copy so canonical RFC3339 values never leak
-	// into callback-visible form state.
+	// Model hydration uses a private copy so field-specific model state never
+	// leaks into callback-visible form state.
 	for path, node := range flm.FlatForm {
-		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
-		if !ok {
-			continue
-		}
 		state, exists := modelData[path]
 		if !exists {
 			continue
 		}
-		modelState, err := codec.StateForModel(state, flm.createFieldLevelContext(node))
-		if err != nil {
-			return nil, err
+		fieldCtx := flm.createFieldLevelContext(node)
+		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+			modelState, err := codec.StateForModel(state, fieldCtx)
+			if err != nil {
+				return nil, err
+			}
+			state = modelState
 		}
-		modelData[path] = modelState
+		if normalizer, ok := node.ResolvableField.(field.IFieldModelStateNormalizer[T]); ok {
+			modelState, err := normalizer.NormalizeStateForModel(state, fieldCtx)
+			if err != nil {
+				return nil, err
+			}
+			state = modelState
+		}
+		if len(state) == 0 {
+			delete(modelData, path)
+			continue
+		}
+		modelData[path] = state
 	}
 
 	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays

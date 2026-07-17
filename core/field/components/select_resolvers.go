@@ -18,17 +18,13 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func RegisterSelectResolvers[T core.Model]() {
-	registerSelectResolvers[T, string]()
-}
-
-func registerSelectResolvers[T core.Model, Val types.Value]() {
+func registerSelectResolvers[T core.Model, Val types.StateValue]() {
 	registerComponentResolverOnce[*SelectResolvable[T, Val]](func() {
 		registerSelectResolver[T, Val]()
 	})
 }
 
-func registerSelectResolver[T core.Model, Val types.Value]() {
+func registerSelectResolver[T core.Model, Val types.StateValue]() {
 	// iridium select
 	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectConcrete, *ctxForm.Field[T]](
 		resolvers.SelectResolver,
@@ -165,7 +161,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	)
 }
 
-func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
+func getAlpineOptions[T core.Model, Val types.StateValue](currentKeys []string,
 	options collections.IOrderedMap[string, string],
 	i *SelectResolvable[T, Val],
 	ctx *ctxForm.Field[T],

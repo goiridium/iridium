@@ -22,12 +22,12 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type SelectResolvable[T core.Model, Val types.Value] struct {
+type SelectResolvable[T core.Model, Val types.StateValue] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
+func NewSelectResolvable[T core.Model, Val types.StateValue](name string) *SelectResolvable[T, Val] {
 	registerSelectResolvers[T, Val]()
 	sr := &SelectResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -117,6 +117,14 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
 func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.MultipleBool, fn)
 	return s
+}
+
+// NormalizeStateForModel removes the hidden input's empty no-selection marker.
+func (s *SelectResolvable[T, Val]) NormalizeStateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
+	if s.MultipleBool.Get(ctx) && len(state) == 1 && state[0] == "" {
+		return nil, nil
+	}
+	return state, nil
 }
 
 func (s *SelectResolvable[T, Val]) RemoteSearchDebounceMs(debounce uint) *SelectResolvable[T, Val] {
@@ -296,7 +304,7 @@ func (s *SelectResolvable[T, Val]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) 
 	return s
 }
 
-func cloneSelectResolvable[T core.Model, From types.Value, To types.Value](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
+func cloneSelectResolvable[T core.Model, From types.StateValue, To types.StateValue](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
 	return &SelectResolvable[T, To]{
 		BaseFormFieldResolvable: s.BaseFormFieldResolvable.Copy(),
 		SelectBlockResolvable:   s.SelectBlockResolvable.Clone(),
@@ -519,7 +527,7 @@ func (r *SelectResolvable[T, Val]) AttributesFn(attributes func(ctx *ctxForm.Fie
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
 func (r *SelectResolvable[T, Val]) FormatStateUsing(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -531,21 +539,21 @@ func (r *SelectResolvable[T, Val]) FormatStateUsingArr(fn func(state []string, c
 
 // MutateStateBeforeValidate allows you to modify the field's state on inital form load.
 func (r *SelectResolvable[T, Val]) MutateStateBeforeFill(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
 func (r *SelectResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn, false)
+	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback.
-func (r *SelectResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error), skipEmptyValues ...bool) *SelectResolvable[T, Val] {
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn, skipEmptyValues...)
+func (r *SelectResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
+	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
