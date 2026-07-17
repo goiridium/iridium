@@ -1977,7 +1977,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm, string]("Name"),
-				components.NewInputResolvable[TestForm, int64]("Age").Disabled().Required(),
+				components.NewInputResolvable[TestForm, int]("Age").Disabled().Required(),
 			).
 			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
 				actionRan = true
@@ -2008,7 +2008,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm, string]("Name"),
-				components.NewInputResolvable[TestForm, int64]("Age").Disabled(),
+				components.NewInputResolvable[TestForm, int]("Age").Disabled(),
 			).
 			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
 				cp := *model
@@ -2140,7 +2140,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 						}
 						return state, nil
 					}),
-				components.NewInputResolvable[TestForm, int64]("Age").ReadOnly(),
+				components.NewInputResolvable[TestForm, int]("Age").ReadOnly(),
 			).
 			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
 
@@ -2168,7 +2168,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm, string]("Name"),
-				components.NewInputResolvable[TestForm, int64]("Age").ReadOnly().Dehydrated(),
+				components.NewInputResolvable[TestForm, int]("Age").ReadOnly().Dehydrated(),
 			).
 			Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
 				cp := *model

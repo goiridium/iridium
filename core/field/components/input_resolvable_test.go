@@ -44,10 +44,10 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 
 	t.Run("integer", func(t *testing.T) {
-		var received int64
+		var received int
 		input := NewInputResolvable[inputResolvableModel, string]("Amount").
 			Integer().
-			AfterStateUpdated(func(state int64, _ *ctxForm.Field[inputResolvableModel]) (int64, error) {
+			AfterStateUpdated(func(state int, _ *ctxForm.Field[inputResolvableModel]) (int, error) {
 				received = state
 				return state, nil
 			})
@@ -65,7 +65,7 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 		var called bool
 		input := NewInputResolvable[inputResolvableModel, string]("Amount").
 			NullableInteger().
-			AfterStateUpdated(func(state *int64, _ *ctxForm.Field[inputResolvableModel]) (*int64, error) {
+			AfterStateUpdated(func(state *int, _ *ctxForm.Field[inputResolvableModel]) (*int, error) {
 				called = true
 				if state != nil {
 					t.Fatalf("expected nil pointer, got %d", *state)
@@ -89,7 +89,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 	t.Run("float", func(t *testing.T) {
 		input := NewInputResolvable[inputResolvableModel, string]("Amount").
 			Float().
-			AfterStateUpdated(func(state float64, _ *ctxForm.Field[inputResolvableModel]) (float64, error) {
+			AfterStateUpdated(func(state float32, _ *ctxForm.Field[inputResolvableModel]) (float32, error) {
 				if state != 2.5 {
 					t.Fatalf("expected float64 state, got %v", state)
 				}
@@ -104,7 +104,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 	t.Run("nullable float", func(t *testing.T) {
 		input := NewInputResolvable[inputResolvableModel, string]("Amount").
 			NullableFloat().
-			AfterStateUpdated(func(state *float64, _ *ctxForm.Field[inputResolvableModel]) (*float64, error) {
+			AfterStateUpdated(func(state *float32, _ *ctxForm.Field[inputResolvableModel]) (*float32, error) {
 				if state != nil {
 					t.Fatalf("expected nil float pointer, got %v", *state)
 				}

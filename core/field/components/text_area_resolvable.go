@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type TextAreaResolvable[T core.Model, Val types.StateValue] struct {
+type TextAreaResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.TextAreaBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewTextAreaResolvable[T core.Model, Val types.StateValue](name string) *TextAreaResolvable[T, Val] {
+func NewTextAreaResolvable[T core.Model, Val types.Value](name string) *TextAreaResolvable[T, Val] {
 	registerTextArea[T, Val]()
 	return &TextAreaResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

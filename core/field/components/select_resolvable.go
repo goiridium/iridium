@@ -22,12 +22,12 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type SelectResolvable[T core.Model, Val types.StateValue] struct {
+type SelectResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSelectResolvable[T core.Model, Val types.StateValue](name string) *SelectResolvable[T, Val] {
+func NewSelectResolvable[T core.Model, Val types.Value](name string) *SelectResolvable[T, Val] {
 	registerSelectResolvers[T, Val]()
 	sr := &SelectResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -304,7 +304,7 @@ func (s *SelectResolvable[T, Val]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) 
 	return s
 }
 
-func cloneSelectResolvable[T core.Model, From types.StateValue, To types.StateValue](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
+func cloneSelectResolvable[T core.Model, From types.Value, To types.Value](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
 	return &SelectResolvable[T, To]{
 		BaseFormFieldResolvable: s.BaseFormFieldResolvable.Copy(),
 		SelectBlockResolvable:   s.SelectBlockResolvable.Clone(),

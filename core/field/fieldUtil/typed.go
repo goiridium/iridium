@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func FieldStateTypeConverter[T core.Model, Val types.StateValue](
+func FieldStateTypeConverter[T core.Model, Val types.Value](
 	fn func(state Val, ctx *ctxForm.Field[T]) (Val, error),
 ) func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
@@ -30,7 +30,7 @@ func FieldStateTypeConverter[T core.Model, Val types.StateValue](
 	}
 }
 
-func DefaultValueFnTypeConverter[T core.Model, Val types.StateValue](
+func DefaultValueFnTypeConverter[T core.Model, Val types.Value](
 	fn func(ctx *ctxForm.Field[T]) Val,
 ) func(ctx *ctxForm.Field[T]) []string {
 	return func(ctx *ctxForm.Field[T]) []string {

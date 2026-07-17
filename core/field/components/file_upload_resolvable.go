@@ -16,7 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type FileUploadResolvable[T core.Model, Val types.StateValue] struct {
+type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*nested.FileUploadConfigResolvable[T]
 	// Path is the storage path to save and read files from.
