@@ -13,8 +13,7 @@ func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("test").
 		Path("test").
-		Resources(city.NewCityResource(), company.NewCompanyResource()).
-		PanelPages().
+		PanelItems(city.NewCityResource(), company.NewCompanyResource()).
 		PanelMiddleware(
 			middleware.Compression,
 			middleware.Spa,

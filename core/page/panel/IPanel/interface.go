@@ -14,20 +14,36 @@ import (
 
 type IPanelPage interface {
 	page.IPage
-	IPanelNavElement
+	IPanelItem
 	IPanelPageTab
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	GetFooterWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
+	GetSubPages() []IPanelPage
 	GetPageTabs() []IPanelPageTab
 	SetPageTabs([]IPanelPageTab)
+	IsPanelGroupChild()
 }
 
-// IPanelNavGroup is a navigation-only container. It owns child page
-// registration and navigation metadata, but does not expose a page route.
-type IPanelNavGroup interface {
+// IPanelItem is a top-level item that can be registered with a panel. Pages,
+// resources, and navigation-only groups all implement this contract.
+type IPanelItem interface {
 	IPanelNavElement
 	RegisterRoutes(mux wrapper.IMux)
+}
+
+// IPanelGroupChild limits navigation-group children to content pages and other
+// navigation groups. Resources remain top-level panel items.
+type IPanelGroupChild interface {
+	IPanelItem
+	IsPanelGroupChild()
+}
+
+// IPanelNavGroup is a navigation-only container. It owns child items and
+// navigation metadata, but does not expose a page route.
+type IPanelNavGroup interface {
+	IPanelGroupChild
+	NestUnder(parentSlug string)
 }
 
 type IPanelNavElement interface {
@@ -39,7 +55,7 @@ type IPanelNavElement interface {
 	GetNavigationTooltip() string
 	HasNavigationTooltip() bool
 	IsNavigationVisible() bool
-	GetSubPages() []IPanelPage
+	GetNavigationChildren() []IPanelNavElement
 }
 
 // IPanelPageTab describes how a panel page appears in its shared page-tab strip.
@@ -65,7 +81,7 @@ type PanelNavElement struct {
 	NavigationIconObj     *icon.Icon
 	NavigationTooltipStr  string
 	NavigationTooltipSet  bool
-	SubPages              []IPanelPage
+	NavigationChildren    []IPanelNavElement
 }
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
@@ -73,7 +89,7 @@ func NewPanelNavElement(name string, slug string) *PanelNavElement {
 		NavigationLabelStr:    name,
 		NavigationSlugStr:     slug,
 		NavigationOrderInt:    hashNameToOrder(name),
-		SubPages:              make([]IPanelPage, 0),
+		NavigationChildren:    make([]IPanelNavElement, 0),
 		NavigationVisibleBool: true,
 		Navigable:             true,
 	}
@@ -120,8 +136,8 @@ func (n *PanelNavElement) IsNavigable() bool {
 	return n.Navigable
 }
 
-func (n *PanelNavElement) GetSubPages() []IPanelPage {
-	return n.SubPages
+func (n *PanelNavElement) GetNavigationChildren() []IPanelNavElement {
+	return n.NavigationChildren
 }
 
 type PanelPageTab struct {

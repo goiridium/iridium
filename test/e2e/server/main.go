@@ -142,8 +142,7 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).
-		Resources(resources.NewCityResource()).
-		PanelPages().
+		PanelItems(resources.NewCityResource()).
 		PanelMiddleware(
 			middleware.Compression,
 			middleware.Spa,

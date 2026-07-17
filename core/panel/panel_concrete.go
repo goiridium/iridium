@@ -19,7 +19,7 @@ type PanelConcrete struct {
 	path                  string
 	resources             map[string]resource.INavigableResource
 	pages                 map[string]IPanel.IPanelPage
-	navGroups             map[string]IPanel.IPanelNavGroup
+	items                 []IPanel.IPanelItem
 	widgets               []widget.IWidgetResolvable
 	ThemePath             string
 	navStyle              NavigationStyle

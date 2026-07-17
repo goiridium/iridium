@@ -18,12 +18,13 @@ import (
 type BaseResource[T core.Model] struct {
 	*IPanel.PanelNavElement
 	*traits.Actionable
-	name   string
-	slug   string
-	icon   *icon.Icon
-	table  table.TableResolvable[T]
-	form   form.FormDefinitionResolvable[T]
-	driver tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	name     string
+	slug     string
+	icon     *icon.Icon
+	table    table.TableResolvable[T]
+	form     form.FormDefinitionResolvable[T]
+	driver   tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	subPages []IPanel.IPanelPage
 }
 
 func NewResource[T core.Model](name string) *BaseResource[T] {
@@ -38,8 +39,10 @@ func NewResource[T core.Model](name string) *BaseResource[T] {
 }
 
 func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
-	return r.SubPages
+	return r.subPages
 }
+
+func (r *BaseResource[T]) IsPanelResource() {}
 
 func (r *BaseResource[T]) GetName() string                           { return r.name }
 func (r *BaseResource[T]) GetSlug() string                           { return r.slug }
@@ -58,7 +61,11 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 		p.Slug(r.slug + p.GetSlug())
 		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
 	}
-	r.SubPages = pages
+	r.subPages = pages
+	r.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
+	for _, page := range pages {
+		r.NavigationChildren = append(r.NavigationChildren, page)
+	}
 	return r
 }
 

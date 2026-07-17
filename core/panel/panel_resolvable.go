@@ -45,7 +45,7 @@ type Panel struct {
 	path                  string
 	resources             map[string]resource.INavigableResource
 	panelPages            map[string]IPanel.IPanelPage
-	panelNavGroups        map[string]IPanel.IPanelNavGroup
+	panelItems            []IPanel.IPanelItem
 	pages                 []page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
@@ -75,7 +75,6 @@ func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.INavigableResource),
 		panelPages:       make(map[string]IPanel.IPanelPage),
-		panelNavGroups:   make(map[string]IPanel.IPanelNavGroup),
 		path:             routes.DefaultRoutePrefixAdmin,
 		id:               routes.DefaultNamePrefixAdmin,
 		baseMux:          mux,
@@ -121,7 +120,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		path:                  a.path,
 		resources:             a.resources,
 		pages:                 a.panelPages,
-		navGroups:             a.panelNavGroups,
+		items:                 a.panelItems,
 		widgets:               a.widgets,
 		ThemePath:             a.themePath,
 		navStyle:              a.navStyle,
@@ -167,33 +166,17 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-// Resources registers model-backed resources (list + CRUD forms derived from
-// an IDriver). Resources appear in the panel navigation and each gets its own
-// URL subtree under the panel's Path.
-func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
-	for _, r := range resource {
-		a.resources[r.GetSlug()] = r
-
-	}
-	return a
-}
-
-// PanelPages registers custom pages that are part of the panel shell (wrapped
-// in the panel chrome - nav, header, etc.) but are not tied to a model.
-// Use this for dashboards, reports, or any standalone admin screen that
-// belongs alongside the resource pages.
-func (a *Panel) PanelPages(page ...IPanel.IPanelPage) *Panel {
-	for _, p := range page {
-		a.panelPages[p.GetSlug()] = p
-	}
-	return a
-}
-
-// PanelNavGroups registers navigation-only containers and all pages nested
-// beneath them. A group appears in the panel navigation but has no page route.
-func (a *Panel) PanelNavGroups(groups ...IPanel.IPanelNavGroup) *Panel {
-	for _, group := range groups {
-		a.panelNavGroups[group.GetSlug()] = group
+// PanelItems registers the panel's top-level navigation tree. Pages, resources,
+// and navigation-only groups can be mixed in the order they should appear.
+func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
+	for _, item := range items {
+		a.panelItems = append(a.panelItems, item)
+		switch typed := item.(type) {
+		case resource.INavigableResource:
+			a.resources[typed.GetSlug()] = typed
+		case IPanel.IPanelPage:
+			a.panelPages[typed.GetSlug()] = typed
+		}
 	}
 	return a
 }
@@ -357,24 +340,20 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 }
 
 func (a *Panel) registerPages() {
-	// TODO - this does not do stack.MuxFor for sub-pages. This needs to be addressed.
 	stack := a.generateStack()
-	for _, p := range a.panelPages {
-		p.RegisterRoutes(stack.MuxFor(p))
-	}
-	for _, group := range a.panelNavGroups {
-		group.RegisterRoutes(stack.Auth)
-	}
 	for _, p := range a.pages {
 		p.RegisterRoutes(stack.MuxFor(p))
 	}
 }
 
-func (a *Panel) registerResources() {
-	// resources always need auth
+func (a *Panel) registerPanelItems() {
 	stack := a.generateStack()
-	for _, r := range a.resources {
-		r.RegisterRoutes(stack.Auth)
+	for _, item := range a.panelItems {
+		if panelPage, ok := item.(IPanel.IPanelPage); ok {
+			panelPage.RegisterRoutes(stack.MuxFor(panelPage))
+			continue
+		}
+		item.RegisterRoutes(stack.Auth)
 	}
 }
 func (a *Panel) registerWidgets() {
@@ -386,7 +365,7 @@ func (a *Panel) registerWidgets() {
 func (a *Panel) RegisterRoutes() {
 	a.generateStack()
 	a.registerPages()
-	a.registerResources()
+	a.registerPanelItems()
 	a.registerWidgets()
 	a.registerSSE()
 

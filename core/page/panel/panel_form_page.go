@@ -308,6 +308,10 @@ func (cpp *PanelFormPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFormPage
 		nestUnder(cpp.SlugStr, p)
 	}
 	cpp.PanelPageResolvable.SubPages = pages
+	cpp.PanelPageResolvable.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
+	for _, page := range pages {
+		cpp.PanelPageResolvable.NavigationChildren = append(cpp.PanelPageResolvable.NavigationChildren, page)
+	}
 	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
 	return cpp
 }
