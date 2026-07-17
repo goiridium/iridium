@@ -2516,7 +2516,7 @@
   }
 
   .ir-menu-panel {
-    @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground /*w-56*/;
+    @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
   }
 
   .ir-menu-group-title {
