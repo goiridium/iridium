@@ -12,6 +12,9 @@ func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
 	for _, pg := range a.pages {
 		navigationElements = append(navigationElements, pg)
 	}
+	for _, group := range a.navGroups {
+		navigationElements = append(navigationElements, group)
+	}
 	for _, resource := range a.resources {
 		navigationElements = append(navigationElements, resource)
 	}

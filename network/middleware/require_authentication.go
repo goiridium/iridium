@@ -13,6 +13,16 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
+func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", loginPath)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(w, r, loginPath, http.StatusSeeOther)
+}
+
 func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -52,23 +62,23 @@ func RequireUserAccount(next http.Handler) http.Handler {
 					logger.Error("[All] Failed to clear stale session cookie: %v", saveErr)
 				}
 			}
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 
 		// Check session not expired
 		expires_at, ok := session.Values["expires_at"]
 		if !ok {
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 		expiresAtUnix, ok := expires_at.(int64)
 		if !ok {
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 		if expiresAtUnix <= time.Now().Unix() {
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 
@@ -85,7 +95,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		case int:
 			if v < 0 {
 				logger.Warn("[All] negative user_id in session: %d", v)
-				http.Redirect(w, r, loginPath, http.StatusSeeOther)
+				redirectToLogin(w, r, loginPath)
 				return
 			}
 			logger.Warn("[All] session user_id stored as int (expected uint): %d", v)
@@ -93,7 +103,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		case int64:
 			if v < 0 {
 				logger.Warn("[All] negative user_id in session: %d", v)
-				http.Redirect(w, r, loginPath, http.StatusSeeOther)
+				redirectToLogin(w, r, loginPath)
 				return
 			}
 			logger.Warn("[All] session user_id stored as int64 (expected uint): %d", v)
@@ -102,7 +112,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			if rawUserID != nil {
 				logger.Warn("[All] unexpected user_id type in session: %T", rawUserID)
 			}
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 
@@ -116,7 +126,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		user, err := userType.GetByID(userID)
 		if err != nil {
 			logger.Warn("[All] User not found (id=%d)", userID)
-			http.Redirect(w, r, loginPath, http.StatusSeeOther)
+			redirectToLogin(w, r, loginPath)
 			return
 		}
 

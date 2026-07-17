@@ -33,3 +33,19 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 		}
 	})
 }
+
+func TestNewNavLinkKeepsAKeyButOmitsURLForNavigationOnlyGroups(t *testing.T) {
+	element := IPanel.NewPanelNavElement("Settings", "/settings")
+	element.Navigable = false
+
+	link := NewNavLink("/admin", element)
+	if link.Key != "/admin/settings" {
+		t.Fatalf("key = %q, want %q", link.Key, "/admin/settings")
+	}
+	if link.URL != "" {
+		t.Fatalf("URL = %q, want no navigable URL", link.URL)
+	}
+	if link.Navigable {
+		t.Fatal("expected navigation-only group link")
+	}
+}

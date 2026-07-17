@@ -2,6 +2,7 @@
 package resources
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
@@ -88,7 +89,34 @@ func NewCityResource() resource.IResource[City] {
 			newViewPage(driver),
 			newInfiniteListPage(driver),
 			newLayoutPage(driver),
+			newFlyoutFixturePage(),
 		)
+}
+
+func newFlyoutFixturePage() panelPage.IPanelPage {
+	deepPages := make([]panelPage.IPanelPage, 0, 20)
+	for i := 1; i <= 20; i++ {
+		deepPages = append(deepPages, panel.NewCustomPanelPage(
+			fmt.Sprintf("Deep item %02d", i),
+			fmt.Sprintf("deep-item-%02d", i),
+		))
+	}
+
+	nested := panel.NewCustomPanelPage("Nested group", "nested").
+		SubPages(deepPages...)
+
+	fixturePages := make([]panelPage.IPanelPage, 0, 11)
+	for i := 1; i <= 10; i++ {
+		fixturePages = append(fixturePages, panel.NewCustomPanelPage(
+			fmt.Sprintf("Flyout item %02d", i),
+			fmt.Sprintf("flyout-item-%02d", i),
+		))
+	}
+	fixturePages = append(fixturePages, nested)
+
+	return panel.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
+		NavigationIcon(icons.Building).
+		SubPages(fixturePages...)
 }
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {

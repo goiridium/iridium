@@ -256,12 +256,18 @@ func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []
 }
 
 func sortPageTabNavs(navs []IPanel.IPanelNavElement) []IPanel.IPanelNavElement {
-	ordered := append([]IPanel.IPanelNavElement(nil), navs...)
-	sort.SliceStable(ordered, func(i, j int) bool {
-		if ordered[i].GetNavOrder() != ordered[j].GetNavOrder() {
-			return ordered[i].GetNavOrder() < ordered[j].GetNavOrder()
+	if len(navs) < 2 {
+		return append([]IPanel.IPanelNavElement(nil), navs...)
+	}
+
+	// shareTabsWithSubPages always places the content-bearing parent first. Keep
+	// that anchor stable while sorting the related sub-pages beneath it.
+	orderedChildren := append([]IPanel.IPanelNavElement(nil), navs[1:]...)
+	sort.SliceStable(orderedChildren, func(i, j int) bool {
+		if orderedChildren[i].GetNavOrder() != orderedChildren[j].GetNavOrder() {
+			return orderedChildren[i].GetNavOrder() < orderedChildren[j].GetNavOrder()
 		}
-		return strings.ToLower(ordered[i].GetName()) < strings.ToLower(ordered[j].GetName())
+		return strings.ToLower(orderedChildren[i].GetName()) < strings.ToLower(orderedChildren[j].GetName())
 	})
-	return ordered
+	return append([]IPanel.IPanelNavElement{navs[0]}, orderedChildren...)
 }

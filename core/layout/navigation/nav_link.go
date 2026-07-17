@@ -10,12 +10,14 @@ import (
 )
 
 type NavLink struct {
-	Order   int
-	Name    string
-	URL     string
-	Icon    *icon.Icon
-	Tooltip string
-	Visible bool
+	Order     int
+	Name      string
+	Key       string
+	URL       string
+	Icon      *icon.Icon
+	Tooltip   string
+	Visible   bool
+	Navigable bool
 }
 
 func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
@@ -24,13 +26,24 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
 	if navEle.HasNavTooltip() {
 		tooltip = navEle.GetNavTooltip()
 	}
+	navigable := true
+	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
+		navigable = element.IsNavigable()
+	}
+	url := ""
+	key := prefix + navEle.GetSlug()
+	if navigable {
+		url = key
+	}
 	return &NavLink{
-		Order:   navEle.GetNavOrder(),
-		Name:    name,
-		URL:     prefix + navEle.GetSlug(),
-		Icon:    navEle.GetNavIcon(),
-		Tooltip: tooltip,
-		Visible: navEle.IsVisible(),
+		Order:     navEle.GetNavOrder(),
+		Name:      name,
+		Key:       key,
+		URL:       url,
+		Icon:      navEle.GetNavIcon(),
+		Tooltip:   tooltip,
+		Visible:   navEle.IsVisible(),
+		Navigable: navigable,
 	}
 }
 

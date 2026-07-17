@@ -54,7 +54,9 @@ func (ml *NavLinkGroup) HasSubLinks() bool {
 func (ml *NavLinkGroup) SubURLs() []string {
 	out := make([]string, 0, len(ml.SubGroups))
 	for _, sub := range ml.SubGroups {
-		out = append(out, sub.Link.URL)
+		if sub.Link.Navigable {
+			out = append(out, sub.Link.URL)
+		}
 		out = append(out, sub.SubURLs()...)
 	}
 	return out

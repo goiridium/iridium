@@ -86,10 +86,6 @@ type IridiumConfig struct {
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
 
-	// TooltipDelay controls how long a pointer must hover before a tooltip opens.
-	// Set this to zero to open tooltips immediately.
-	TooltipDelay time.Duration
-
 	// RootTags allows you to add custom attributes to the <head/> tag in your application's root HTML file.
 	// This is a good location to call out to additional JS scripts, inject meta-data information, styles, etc.
 	// CAUTION: This is rendered through templ.Raw. There is no content escaping here. Make sure what you're putting
@@ -164,7 +160,6 @@ func NewIridiumConfig() *IridiumConfig {
 		EnableInternalAsserts:     true,
 		HTMXPreload:               false,
 		ShowStartupBanner:         true,
-		TooltipDelay:              500 * time.Millisecond,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",
 		RootFileTempStoragePath:   "./test_files/tmp",

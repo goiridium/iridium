@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
@@ -587,5 +588,43 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	}
 	if !cleared {
 		t.Errorf("expected stale session cookie to be expired via Set-Cookie, headers: %v", rec.Header().Values("Set-Cookie"))
+	}
+}
+
+func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T) {
+	auth.Store = sessions.NewCookieStore([]byte("expired-session-secret-key-0123456789"))
+	t.Cleanup(func() { auth.Store = nil })
+
+	cookieRecorder := httptest.NewRecorder()
+	cookieRequest := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	session, err := auth.Store.Get(cookieRequest, ctxkeys.AuthSessionID)
+	if err != nil {
+		t.Fatalf("getting session: %v", err)
+	}
+	session.Values["user_id"] = uint(1)
+	session.Values["expires_at"] = time.Now().Add(-time.Minute).Unix()
+	if err := session.Save(cookieRequest, cookieRecorder); err != nil {
+		t.Fatalf("saving expired session: %v", err)
+	}
+
+	handler := RequireUserAccount(okHandler)
+	req := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/reports", nil), "/admin")
+	req.Header.Set("HX-Request", "true")
+	req.AddCookie(cookieRecorder.Result().Cookies()[0])
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected HTMX redirect response (200), got %d", rec.Code)
+	}
+	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/admin/login" {
+		t.Fatalf("expected full redirect to /admin/login, got %q", redirect)
+	}
+	if location := rec.Header().Get("Location"); location != "" {
+		t.Fatalf("expected no followable Location header, got %q", location)
+	}
+	if rec.Body.Len() != 0 {
+		t.Fatalf("expected no login HTML in the HTMX response, got %q", rec.Body.String())
 	}
 }

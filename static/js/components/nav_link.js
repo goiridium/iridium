@@ -14,6 +14,12 @@ export default () => ({
         return Alpine.store('nav').isCurrentPath(this.url) ? 'page' : null;
     },
 
+    handlePointerEnter() {
+        // Moving onto another rail item dismisses the previous cascade. Links
+        // inside a flyout keep their parent panels open while being explored.
+        if (!this.$el.closest('[data-flyout]')) Alpine.store('nav').closeFlyout();
+    },
+
     handleClick() {
         Alpine.store('nav').setPath(this.url);
         if (Alpine.store('pageDim').isMobile()) {

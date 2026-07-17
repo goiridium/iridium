@@ -1,32 +1,47 @@
 package blocks
 
 import (
+	"context"
+	"strings"
 	"testing"
-	"time"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/a-h/templ"
 )
 
-func TestTooltipDelayMilliseconds(t *testing.T) {
-	original := config.Config
-	t.Cleanup(func() { config.Config = original })
-
+func TestTooltipTimingAndPlacement(t *testing.T) {
 	tests := []struct {
-		name  string
-		delay time.Duration
-		want  string
+		name      string
+		component templ.Component
+		want      []string
 	}{
-		{name: "configured delay", delay: 750 * time.Millisecond, want: "750"},
-		{name: "instant", delay: 0, want: "0"},
-		{name: "negative delay", delay: -time.Second, want: "0"},
+		{
+			name:      "ordinary tooltip keeps the standard delay",
+			component: Tooltip("Helpful text"),
+			want:      []string{`data-tooltip-delay="500"`, `x-anchor.bottom-center.offset.8`},
+		},
+		{
+			name:      "field tooltip opens immediately",
+			component: FieldTooltip("Field help"),
+			want:      []string{`data-tooltip-delay="0"`, `x-anchor.bottom-center.offset.8`},
+		},
+		{
+			name:      "mini-sidebar tooltip opens immediately on the right",
+			component: NavigationTooltipTarget("Navigation help", "navigation-tooltip"),
+			want:      []string{`data-tooltip-delay="0"`, `data-tooltip-mini-only="true"`, `x-anchor.right.offset.8`},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			config.Config = config.NewIridiumConfig()
-			config.Config.TooltipDelay = tt.delay
-			if got := tooltipDelayMilliseconds(); got != tt.want {
-				t.Fatalf("expected %s milliseconds, got %s", tt.want, got)
+			var output strings.Builder
+			if err := tt.component.Render(context.Background(), &output); err != nil {
+				t.Fatalf("render tooltip: %v", err)
+			}
+
+			for _, want := range tt.want {
+				if !strings.Contains(output.String(), want) {
+					t.Errorf("expected rendered tooltip to contain %q, got %s", want, output.String())
+				}
 			}
 		})
 	}

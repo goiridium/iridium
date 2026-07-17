@@ -88,6 +88,10 @@ func PanelCustomPage(name string) *panel.CustomPanelPage{
 	return panel.NewCustomPanelPage(name,name)
 }
 
+func PanelNavGroup(name string) IPanel.IPanelNavGroup {
+	return panel.NewPanelNavGroup(name).
+}
+
 // PanelTablePage is a table page apart of a panel.
 func PanelTablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
 	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, name, t)
