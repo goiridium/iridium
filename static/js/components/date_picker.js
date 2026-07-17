@@ -69,6 +69,8 @@ export const date_picker = () => ({
             }
         });
 
+        this.syncMobileInputIconSpacing();
+
         // Watch for external clears via Alpine (e.g. clearAllFilters sets filters = {})
         this.$watch(() => this.$el.closest('[x-data]')?.__x?.$data?.filters?.[inputEl.dataset.name], (val) => {
             if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) {
@@ -76,6 +78,18 @@ export const date_picker = () => ({
                 this.updateHiddenInputs([]);
             }
         });
+    },
+
+    syncMobileInputIconSpacing() {
+        const mobileInput = this.fp?.mobileInput;
+        if (!mobileInput || !this.inputElement) return;
+
+        if (this.inputElement.dataset.iconLeft !== undefined) {
+            mobileInput.dataset.iconLeft = '';
+        }
+        if (this.inputElement.dataset.iconRight !== undefined) {
+            mobileInput.dataset.iconRight = '';
+        }
     },
 
     openPicker() {

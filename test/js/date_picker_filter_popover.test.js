@@ -66,3 +66,14 @@ test('date picker releases the filter popover after closing', () => {
         globalThis.CustomEvent = previousCustomEvent;
     }
 });
+
+test('native mobile picker keeps prefix and postfix icon spacing', () => {
+    const picker = date_picker();
+    picker.inputElement = { dataset: { iconLeft: '', iconRight: '' } };
+    picker.fp = { mobileInput: { dataset: {} } };
+
+    picker.syncMobileInputIconSpacing();
+
+    assert.equal(picker.fp.mobileInput.dataset.iconLeft, '');
+    assert.equal(picker.fp.mobileInput.dataset.iconRight, '');
+});
