@@ -39,6 +39,9 @@ func NewNavBar(prefix string,
 	for _, navEle := range navElements {
 		if navEle != nil && navEle.IsVisible() {
 			grp := NewNavLinkGroup(prefix, navEle)
+			if !grp.Link.Navigable && !grp.HasSubLinks() {
+				continue
+			}
 			links = append(links, grp)
 		}
 	}

@@ -6,12 +6,13 @@ import "github.com/iridiumgo/iridium/view/blocks"
 templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
     {{
         url := templ.URL(menu.Link.URL)
+		menuKey := templ.URL(menu.Link.Key)
         urlName, _ := templ.JSONString(menu.Link.Name)
         subLinks := subUrlList(menu)
     }}
     <div
         x-data="global_nav_item"
-        data-menu-url={url}
+		data-menu-url={menuKey}
         data-sub-urls={subLinks}
         data-flyout-name={urlName}
         x-effect="if (isActiveBranch()) expanded = true"
@@ -28,7 +29,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
             // The row is split: the label is a real link (navigates to the
             // parent page); the chevron is a separate toggle (expands/collapses
             // the sub-pages without navigating).
-            @NavLinkGroupTrigger(menu, url)
+			@NavLinkGroupTrigger(menu, url)
             // Full mode: nested accordion, shown when expanded. Each sub-group
             // renders recursively, so depth is unbounded.
             <ul data-sidebar-sublist x-show="expanded" x-cloak>
@@ -38,18 +39,28 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
             </ul>
             // Mini mode: cascading flyout. Sub-groups render recursively here too;
             // a sub-group that itself has children opens its own flyout on hover.
-            <div
-                data-flyout
-                :class="flyoutClass"
-                @mouseenter="openFlyout"
-                @mouseleave="scheduleFlyoutClose"
-            >
-                <ul data-flyout-list>
-                    for _, sub := range menu.SubGroups {
-                        @sub.Component()
-                    }
-                </ul>
-            </div>
+            // Each panel lives in the document overlay layer so a scrolling
+            // parent flyout cannot clip the next recursive level.
+            <template x-teleport="body">
+                <div
+                    x-ref="flyout"
+                    data-flyout
+                    data-flyout-positioned="false"
+                    data-menu-owner={url}
+                    :data-flyout-instance="flyoutId"
+                    :data-sidebar-state="sidebarState"
+                    :data-side="sidebarSide"
+                    :class="flyoutClass"
+                    @mouseenter="openFlyout"
+                    @mouseleave="scheduleFlyoutClose"
+                >
+                    <ul data-flyout-list>
+                        for _, sub := range menu.SubGroups {
+                            @sub.Component()
+                        }
+                    </ul>
+                </div>
+            </template>
         </li>
     } else {
         if menu.Link.Visible {
@@ -60,7 +71,24 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 }
 
 templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
-    <div
+	if !menu.Link.Navigable {
+		<button
+			type="button"
+			data-sidebar-link
+			data-has-chevron
+			class="flex items-center gap-2"
+			:data-has-active-child="activeChildAttr"
+			:aria-expanded="expanded ? 'true' : 'false'"
+			@click.stop.prevent="toggle"
+		>
+			if menu.Link.Icon != nil {
+				@menu.Link.Icon.Component()
+			}
+			<span data-sidebar-label class="flex-1 min-w-0 text-left">{ menu.Link.Name }</span>
+			<span data-chevron-toggle aria-hidden="true"></span>
+		</button>
+	} else {
+	<div
         data-sidebar-link
         data-has-chevron
         class="flex items-center"
@@ -89,7 +117,8 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
             :aria-expanded="expanded ? 'true' : 'false'"
             @click.stop.prevent="toggle"
         ></button>
-    </div>
+	</div>
+	}
 }
 
 templ NavLink(config *coreNav.NavLink) {
@@ -97,7 +126,12 @@ templ NavLink(config *coreNav.NavLink) {
         url := templ.URL(config.URL)
     }}
 
-    <li data-sidebar-item x-data="global_nav_link" data-nav-url={url}>
+    <li
+        data-sidebar-item
+        x-data="global_nav_link"
+        data-nav-url={url}
+        @mouseenter="handlePointerEnter"
+    >
         if config.Tooltip != "" {
             @blocks.NavigationTooltipTarget(config.Tooltip, "ir-navigation-tooltip-wrapper") {
                 @NavLinkAnchor(config, url)

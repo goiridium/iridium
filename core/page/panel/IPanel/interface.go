@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type IPanelPage interface {
@@ -17,6 +18,13 @@ type IPanelPage interface {
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	GetFooterWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
+}
+
+// IPanelNavGroup is a navigation-only container. It owns child page
+// registration and navigation metadata, but does not expose a page route.
+type IPanelNavGroup interface {
+	IPanelNavElement
+	RegisterRoutes(mux wrapper.IMux)
 }
 
 type IPanelNavElement interface {
@@ -42,6 +50,7 @@ type IPanelNavElement interface {
 
 type PanelNavElement struct {
 	NavVisible      bool
+	Navigable       bool
 	TabVisible      bool
 	NavGroupStr     string
 	NavOrderInt     int
@@ -67,6 +76,7 @@ func NewPanelNavElement(name string, slug string) *PanelNavElement {
 		NavOrderInt: hashNameToOrder(name),
 		SubPages:    make([]IPanelPage, 0),
 		NavVisible:  true,
+		Navigable:   true,
 		TabVisible:  true,
 	}
 }
@@ -106,6 +116,10 @@ func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
 
 func (n *PanelNavElement) IsVisible() bool {
 	return n.NavVisible
+}
+
+func (n *PanelNavElement) IsNavigable() bool {
+	return n.Navigable
 }
 
 func (n *PanelNavElement) IsTabVisible() bool {

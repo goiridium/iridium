@@ -35,3 +35,15 @@ func TestDefaultControlsExplainTheirActions(t *testing.T) {
 		})
 	}
 }
+
+func TestSidebarSwitcherIsHiddenBelowTheDesktopBreakpoint(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+
+	var output strings.Builder
+	if err := viewstatic.SidebarSwitcher().Render(context.Background(), &output); err != nil {
+		t.Fatalf("render sidebar switcher: %v", err)
+	}
+	if !strings.Contains(output.String(), `class="hidden md:flex"`) {
+		t.Fatalf("expected sidebar switcher to be hidden on mobile, got %s", output.String())
+	}
+}

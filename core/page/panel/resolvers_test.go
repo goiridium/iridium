@@ -6,16 +6,18 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func TestSortPageTabNavsUsesNavigationOrderThenName(t *testing.T) {
-	alpha := IPanel.NewPanelNavElement("Alpha", "/alpha")
+func TestSortPageTabNavsKeepsParentFirstThenUsesNavigationOrderAndName(t *testing.T) {
+	parent := IPanel.NewPanelNavElement("Parent", "/parent")
+	parent.NavOrderInt = 999
+	alpha := IPanel.NewPanelNavElement("Alpha", "/parent/alpha")
 	alpha.NavOrderInt = 20
 	beta := IPanel.NewPanelNavElement("Beta", "/beta")
 	beta.NavOrderInt = 10
 	gamma := IPanel.NewPanelNavElement("Gamma", "/gamma")
 	gamma.NavOrderInt = 10
 
-	got := sortPageTabNavs([]IPanel.IPanelNavElement{alpha, gamma, beta})
-	want := []string{"Beta", "Gamma", "Alpha"}
+	got := sortPageTabNavs([]IPanel.IPanelNavElement{parent, alpha, gamma, beta})
+	want := []string{"Parent", "Beta", "Gamma", "Alpha"}
 	for i, name := range want {
 		if got[i].GetName() != name {
 			t.Fatalf("tab %d = %q, want %q", i, got[i].GetName(), name)

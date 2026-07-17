@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@alpinejs/anchor": "^3.15.0",
+    "@floating-ui/dom": "^1.7.6",
     "@alpinejs/collapse": "^3.15.0",
     "@alpinejs/csp": "^3.15.8",
     "@alpinejs/focus": "^3.15.0",

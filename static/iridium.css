@@ -4,8 +4,11 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --sidebar-width: 14rem;
+  --sidebar-expanded-width: 16rem;
+  --sidebar-icon-width: 3rem;
+  --sidebar-width: var(--sidebar-expanded-width);
   --sidebar-mobile-width: 18rem;
+  --sidebar-flyout-max-height: 28rem;
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(0, 0, 0, 0.3);
   --scrollbar-width: 6px;
@@ -1743,8 +1746,8 @@
     overflow-y: auto;
   }
 
-  /* prevent selecting a text */
-  a {
+  /* Keep navigation labels from selecting during repeated sidebar clicks. */
+  [data-sidebar] a {
     user-select: none;
     -webkit-user-select: none; /* Safari */
     -moz-user-select: none; /* Firefox */
@@ -1753,7 +1756,7 @@
 
   .page-loaded [data-sidebar][data-side="left"] + [data-main],
   .page-loaded [data-sidebar][data-side="right"] + [data-main] {
-    @apply transition-[margin] ease-in-out duration-300;
+    @apply transition-[margin] ease-linear duration-200;
   }
 
   /* ====================
@@ -1766,13 +1769,13 @@
      */
   .page-loaded [data-sidebar] nav {
     @apply bg-sidebar text-sidebar-foreground flex flex-col absolute inset-y-0
-        transition-[width,transform] ease-in-out duration-300
+        transition-[width,transform] ease-linear duration-200
         w-[var(--sidebar-mobile-width)] md:w-[var(--sidebar-width)] z-50;
     overflow: visible;
   }
 
   [data-sidebar-group-label] {
-    @apply text-xs text-muted-foreground px-1;
+    @apply flex h-8 items-center px-2 text-xs font-medium text-muted-foreground;
   }
 
   /* ====================
@@ -1812,21 +1815,25 @@
        ==================== */
 
   [data-sidebar][data-sidebar-state="mini"] nav {
-    @apply w-[4rem];
+    @apply w-[var(--sidebar-icon-width)];
   }
 
   [data-sidebar][data-sidebar-state="mini"] + [data-main] {
-    @apply relative md:ml-[4rem];
+    @apply relative md:ml-[var(--sidebar-icon-width)];
   }
 
   [data-sidebar][data-side="right"][data-sidebar-state="mini"] + [data-main] {
-    @apply relative md:mr-[4rem];
+    @apply relative md:mr-[var(--sidebar-icon-width)];
   }
 
   /* Mini mode content adjustments */
   [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-header],
   [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-footer] {
     @apply items-center;
+  }
+
+  [data-sidebar][data-sidebar-state="mini"] nav > .ir-nav-top-header {
+    padding: 0;
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-sidebar-label] {
@@ -1838,7 +1845,7 @@
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link] {
-    @apply justify-center;
+    @apply mx-auto size-8 justify-center p-0;
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
@@ -1929,10 +1936,21 @@
   }
 
   [data-sidebar] nav > [data-sidebar-section] {
-    @apply flex min-h-0 flex-1 flex-col gap-2 p-2;
+    @apply flex min-h-0 flex-1 flex-col gap-1 p-2;
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
+  }
+
+  /* The mini rail still scrolls, but its scrollbar consumes too much of the
+     narrow icon surface. Flyout lists keep their own visible scrollbar. */
+  [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-section] {
+    scrollbar-width: none;
+  }
+
+  [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-section]::-webkit-scrollbar {
+    width: 0;
+    height: 0;
   }
 
   [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
@@ -1940,7 +1958,7 @@
   }
 
   [data-sidebar] nav > [data-sidebar-section] > .overflow-y-auto {
-    @apply flex min-h-0 flex-1 flex-col gap-2;
+    @apply flex min-h-0 flex-1 flex-col gap-1;
   }
 
   /* ====================
@@ -1956,12 +1974,19 @@
   }
 
   [data-sidebar-link] {
-    @apply flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm
-        hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+    @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm
+        transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring
+        cursor-pointer select-none;
   }
 
-  [data-sidebar-link][aria-current="page"] {
-    @apply bg-sidebar-primary text-sidebar-primary-foreground;
+  [data-sidebar-link] a {
+    @apply cursor-pointer select-none;
+  }
+
+  [data-sidebar-link][aria-current="page"],
+  [data-sidebar-link]:has(> a[aria-current="page"]) {
+    @apply bg-sidebar-accent font-medium text-sidebar-accent-foreground;
   }
 
   [data-sidebar-link][data-has-active-child="true"] {
@@ -1976,7 +2001,8 @@
      sub-pages, while the label link beside it navigates to the parent page. */
   [data-chevron-toggle] {
     @apply inline-flex shrink-0 items-center justify-center size-6 ml-auto rounded
-        text-muted-foreground cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+        text-muted-foreground cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
 
   [data-chevron-toggle]::after {
@@ -1994,34 +2020,47 @@
   }
 
   [data-sidebar-sublist] {
-    @apply list-none m-0 p-0 border-sidebar-border flex min-w-0 flex-col gap-1 border-l pl-1 ml-2;
+    @apply list-none m-0 p-0 border-sidebar-border flex min-w-0 flex-col gap-1 border-l pl-2 ml-3.5;
   }
 
   /* ====================
        FLYOUT MENUS (MINI MODE)
        ==================== */
 
-  /* Fixed positioning (coordinates set in JS from the trigger's rect via
-     nav_item.positionFlyout) so the flyout escapes the sidebar's scroll
-     container — otherwise the scrollable [data-sidebar-section] clips it. */
+  /* Floating UI positions the panel and applies a precise runtime max-height.
+     This fallback also keeps a panel clear of the top bar before JS settles. */
   [data-flyout] {
     @apply fixed z-[999] min-w-[12rem] max-w-[18rem] rounded-lg border border-sidebar-border
         bg-sidebar text-sidebar-foreground p-1 shadow-2xl
         opacity-0 invisible pointer-events-none;
+    display: flex;
+    flex-direction: column;
     transition:
-      opacity 200ms ease,
-      visibility 120ms ease;
+      opacity 150ms ease,
+      visibility 100ms ease;
+    max-height: min(
+      var(--sidebar-flyout-max-height),
+      calc(100dvh - var(--topbar-height) - 1rem)
+    );
+    overflow: visible;
+    overscroll-behavior: contain;
   }
 
   /* Flyout visibility states */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout].opacity-100 {
+  [data-flyout][data-sidebar-state="mini"].opacity-100[data-flyout-positioned="true"] {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
   }
 
-  [data-sidebar][data-sidebar-state="full"] [data-flyout],
-  [data-sidebar][data-sidebar-state="hidden"] [data-flyout] {
+  /* Hover flyouts should feel attached to the icon rail. Delayed fades make
+     quick movement into a recursive child feel like the menu failed to open. */
+  [data-flyout][data-sidebar-state="mini"] {
+    transition: none;
+  }
+
+  [data-flyout][data-sidebar-state="full"],
+  [data-flyout][data-sidebar-state="hidden"] {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
@@ -2031,12 +2070,13 @@
      (mini) sidebar, so inside it we always show full text + icons — the mini
      collapse rules (hidden labels, hidden icon-less items, centered links) must
      NOT apply to flyout descendants. */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-label] {
+  [data-flyout][data-sidebar-state="mini"] [data-sidebar-label] {
     display: inline;
     white-space: nowrap;
   }
 
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-link] {
+  [data-flyout][data-sidebar-state="mini"] [data-sidebar-link] {
+    @apply mx-0 h-8 w-full px-2;
     justify-content: flex-start;
     text-align: left;
     gap: 0.5rem;
@@ -2044,12 +2084,12 @@
 
   /* Undo the mini rule that hides items without an icon, so every sub-page is
      listed in the flyout regardless of whether it has an icon. */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-item] {
+  [data-flyout][data-sidebar-state="mini"] [data-sidebar-item] {
     display: block;
   }
 
   /* Re-show chevrons/labels for any nested groups rendered inside the flyout. */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-has-chevron] > a {
+  [data-flyout][data-sidebar-state="mini"] [data-has-chevron] > a {
     justify-content: flex-start;
     gap: 0.5rem;
   }
@@ -2057,23 +2097,36 @@
   /* A nested group inside a flyout has its own cascading sub-flyout, so show its
      chevron toggle as a right-pointing cascade indicator (the global mini rule
      hides the chevron in the collapsed rail). */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-chevron-toggle] {
+  [data-flyout][data-sidebar-state="mini"] [data-chevron-toggle] {
     display: inline-flex;
   }
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-chevron-toggle]::after {
+  [data-flyout][data-sidebar-state="mini"] [data-chevron-toggle]::after {
     transform: rotate(-90deg);
   }
 
   /* Nested groups inside a flyout must NOT expand their inline sublist (the
      cascading sub-flyout handles depth); keep it hidden even though the parent
      flyout re-shows other content. */
-  [data-sidebar][data-sidebar-state="mini"] [data-flyout] [data-sidebar-sublist] {
+  [data-flyout][data-sidebar-state="mini"] [data-sidebar-sublist] {
     display: none;
   }
 
+  [data-flyout][data-side="top"] [data-sidebar-sublist] {
+    display: none !important;
+  }
+
   [data-flyout-list] {
-    @apply list-none m-0 p-1 flex flex-col gap-1 max-h-[min(70vh,28rem)] overflow-y-auto overflow-x-hidden;
+    @apply list-none m-0 p-1 flex min-h-0 flex-col gap-1 overflow-auto;
+    max-height: inherit;
     overscroll-behavior: contain;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-loaded [data-sidebar] nav,
+    .page-loaded [data-sidebar] + [data-main],
+    [data-flyout] {
+      transition-duration: 0.01ms !important;
+    }
   }
 
   /* ====================
@@ -2108,8 +2161,13 @@
     overflow-x: auto;
     overflow-y: hidden;
     min-width: 0;
-    scrollbar-width: thin;
+    scrollbar-width: none;
     align-content: center;
+  }
+
+  [data-sidebar][data-side="top"] nav > [data-sidebar-section]::-webkit-scrollbar {
+    width: 0;
+    height: 0;
   }
 
   [data-sidebar][data-side="top"] nav > [data-sidebar-footer] {
@@ -2173,7 +2231,7 @@
   }
 
   /* Top sidebar flyouts */
-  [data-sidebar][data-side="top"] [data-flyout] {
+  [data-flyout][data-side="top"] {
     @apply fixed z-[999] min-w-[12rem] max-w-[22rem] rounded-lg border border-sidebar-border
         bg-sidebar text-sidebar-foreground shadow-2xl;
     opacity: 0;
@@ -2184,7 +2242,7 @@
       visibility 120ms ease;
   }
 
-  [data-sidebar][data-side="top"] [data-flyout].opacity-100 {
+  [data-flyout][data-side="top"].opacity-100[data-flyout-positioned="true"] {
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;

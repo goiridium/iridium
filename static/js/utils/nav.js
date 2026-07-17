@@ -2,11 +2,10 @@
 export function registerNavStore(Alpine) {
     Alpine.store('nav', {
         path: location.pathname,
-        // activeFlyoutPath is the URL of the deepest currently-hovered flyout
-        // group. Because sub-page URLs are hierarchical (/a, /a/b, /a/b/c), a
-        // flyout is "open" when its URL is an ancestor-or-self of this path,
-        // which keeps the whole cascade open at once.
+        // Instance IDs identify the actual recursive render branch. URLs alone
+        // are ambiguous because panel-page routes need not preserve ancestry.
         activeFlyoutPath: '',
+        activeFlyoutIds: [],
         _closeTimer: null,
 
         init() {
@@ -18,9 +17,10 @@ export function registerNavStore(Alpine) {
             this.path = url;
         },
 
-        openFlyoutFor(flyoutPath) {
+        openFlyoutFor(flyoutPath, flyoutId = '', ancestorIds = []) {
             clearTimeout(this._closeTimer);
             this.activeFlyoutPath = flyoutPath || '';
+            this.activeFlyoutIds = flyoutId ? [...ancestorIds, flyoutId] : [];
         },
 
         scheduleFlyoutClose() {
@@ -32,6 +32,7 @@ export function registerNavStore(Alpine) {
                     return;
                 }
                 this.activeFlyoutPath = '';
+                this.activeFlyoutIds = [];
             }, 200);
         },
 
@@ -41,10 +42,12 @@ export function registerNavStore(Alpine) {
 
         closeFlyout() {
             this.activeFlyoutPath = '';
+            this.activeFlyoutIds = [];
         },
 
-        isFlyoutOpen(flyoutPath) {
+        isFlyoutOpen(flyoutPath, flyoutId = '') {
             if (!flyoutPath) return false;
+            if (flyoutId) return this.activeFlyoutIds.includes(flyoutId);
             const active = this.normalize(this.activeFlyoutPath);
             const self = this.normalize(flyoutPath);
             return active === self || active.startsWith(self + '/');

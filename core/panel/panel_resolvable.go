@@ -45,6 +45,7 @@ type Panel struct {
 	path                  string
 	resources             map[string]resource.INavigableResource
 	panelPages            map[string]IPanel.IPanelPage
+	panelNavGroups        map[string]IPanel.IPanelNavGroup
 	pages                 []page.IPage
 	widgets               []widget.IWidgetResolvable
 	themePath             string
@@ -74,6 +75,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.INavigableResource),
 		panelPages:       make(map[string]IPanel.IPanelPage),
+		panelNavGroups:   make(map[string]IPanel.IPanelNavGroup),
 		path:             routes.DefaultRoutePrefixAdmin,
 		id:               routes.DefaultNamePrefixAdmin,
 		baseMux:          mux,
@@ -119,6 +121,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		path:                  a.path,
 		resources:             a.resources,
 		pages:                 a.panelPages,
+		navGroups:             a.panelNavGroups,
 		widgets:               a.widgets,
 		ThemePath:             a.themePath,
 		navStyle:              a.navStyle,
@@ -182,6 +185,15 @@ func (a *Panel) Resources(resource ...resource.INavigableResource) *Panel {
 func (a *Panel) PanelPages(page ...IPanel.IPanelPage) *Panel {
 	for _, p := range page {
 		a.panelPages[p.GetSlug()] = p
+	}
+	return a
+}
+
+// PanelNavGroups registers navigation-only containers and all pages nested
+// beneath them. A group appears in the panel navigation but has no page route.
+func (a *Panel) PanelNavGroups(groups ...IPanel.IPanelNavGroup) *Panel {
+	for _, group := range groups {
+		a.panelNavGroups[group.GetSlug()] = group
 	}
 	return a
 }
@@ -349,6 +361,9 @@ func (a *Panel) registerPages() {
 	stack := a.generateStack()
 	for _, p := range a.panelPages {
 		p.RegisterRoutes(stack.MuxFor(p))
+	}
+	for _, group := range a.panelNavGroups {
+		group.RegisterRoutes(stack.Auth)
 	}
 	for _, p := range a.pages {
 		p.RegisterRoutes(stack.MuxFor(p))

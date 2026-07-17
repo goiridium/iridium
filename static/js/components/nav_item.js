@@ -1,16 +1,76 @@
+import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+
+export const FLYOUT_MAX_HEIGHT = 448;
+let nextFlyoutId = 0;
+
+export function flyoutPlacementForSide(side, recursive = false) {
+    if (side === 'top') return recursive ? 'right-start' : 'bottom-start';
+    if (side === 'right') return 'left-start';
+    return 'right-start';
+}
+
+export function flyoutBoundaryPadding(side, viewportHeight, appRect, navRect) {
+    const margin = 8;
+    const appTop = appRect?.top ?? 0;
+    const appBottom = appRect?.bottom ?? viewportHeight;
+    const safeTop = side === 'top' ? (navRect?.bottom ?? appTop) : appTop;
+
+    return {
+        top: Math.max(margin, Math.ceil(safeTop) + margin),
+        right: margin,
+        bottom: Math.max(margin, Math.ceil(viewportHeight - appBottom) + margin),
+        left: margin,
+    };
+}
+
+export function applyFlyoutAvailableHeight(flyout, availableHeight, boundaryHeight = availableHeight) {
+    const height = Math.min(availableHeight, boundaryHeight, FLYOUT_MAX_HEIGHT);
+    flyout.style.maxHeight = Math.max(0, Math.floor(height)) + 'px';
+}
+
+export function recursiveFlyoutReference(trigger) {
+    const parentFlyout = trigger.closest?.('[data-flyout]');
+    if (!parentFlyout) return trigger;
+
+    return {
+        contextElement: trigger,
+        getBoundingClientRect() {
+            const triggerRect = trigger.getBoundingClientRect();
+            const parentRect = parentFlyout.getBoundingClientRect();
+            return {
+                x: parentRect.left,
+                y: triggerRect.top,
+                left: parentRect.left,
+                right: parentRect.right,
+                top: triggerRect.top,
+                bottom: triggerRect.bottom,
+                width: parentRect.width,
+                height: triggerRect.height,
+            };
+        },
+    };
+}
+
 export default () => ({
     parentUrl: '',
     subUrls: [],
     flyoutName: '',
+    flyoutId: '',
     expanded: false,
+    stopFlyoutAutoUpdate: null,
 
     init() {
         // Read all config from data attributes on the x-data element (CSP-safe)
         this.parentUrl = this.$el.dataset.menuUrl || '';
         this.subUrls = JSON.parse(this.$el.dataset.subUrls || '[]');
         this.flyoutName = this.$el.dataset.flyoutName || '';
+        this.flyoutId = `nav-flyout-${++nextFlyoutId}`;
         // Auto-expand the branch that contains the current page on first render.
         this.expanded = this.isActiveBranch();
+    },
+
+    destroy() {
+        this.stopFlyoutPositioning();
     },
 
     // isActiveBranch reports whether this group is, or contains, the current page.
@@ -25,11 +85,11 @@ export default () => ({
     toggle() {
         if (this.isTopNavigation()) {
             const nav = Alpine.store('nav');
-            if (nav.isFlyoutOpen(this.parentUrl)) {
+            if (nav.isFlyoutOpen(this.parentUrl, this.flyoutId)) {
                 nav.closeFlyout();
+                this.stopFlyoutPositioning();
             } else {
-                nav.openFlyoutFor(this.parentUrl);
-                this.$nextTick(() => this.positionFlyout());
+                return this.openFlyout();
             }
             return;
         }
@@ -52,58 +112,113 @@ export default () => ({
         return this.subUrls.map(u => nav.normalize(u)).includes(cur) ? 'true' : null;
     },
 
-    // Computed: flyout visibility classes (replaces inline object literal).
-    // Keyed by the group's URL so the whole open cascade stays visible.
+    // Instance IDs keep the active render branch visible without assuming its
+    // page URLs mirror the recursive navigation structure.
     get flyoutClass() {
-        return Alpine.store('nav').isFlyoutOpen(this.parentUrl)
+        return Alpine.store('nav').isFlyoutOpen(this.parentUrl, this.flyoutId)
             ? 'opacity-100 visible pointer-events-auto'
             : '';
     },
 
-    // Event handlers (CSP-safe: no arguments from template)
-    openFlyout() {
-        Alpine.store('nav').openFlyoutFor(this.parentUrl);
-        // The flyout is position:fixed so it escapes the sidebar's scroll
-        // container; compute its coordinates from the trigger's rect.
-        this.$nextTick(() => this.positionFlyout());
+    get sidebarState() {
+        return document.querySelector('[data-sidebar]')?.dataset.sidebarState || 'full';
     },
 
-    // positionFlyout places the fixed flyout next to its trigger item, on the
-    // opposite side of the sidebar, clamped to stay within the viewport.
-    positionFlyout() {
-        const flyout = this.$el.querySelector('[data-flyout]');
-        if (!flyout) return;
+    get sidebarSide() {
+        return document.querySelector('[data-sidebar]')?.dataset.side || 'left';
+    },
 
-        const side = document.querySelector('[data-sidebar]')?.dataset.side;
-        const trigger = this.$el.getBoundingClientRect();
-        const gap = 4;
-
-        if (side === 'top') {
-            const margin = 8;
-            const width = flyout.offsetWidth || 192;
-            flyout.style.right = 'auto';
-            flyout.style.left = Math.max(margin, Math.min(trigger.left, window.innerWidth - width - margin)) + 'px';
-            flyout.style.top = Math.min(window.innerHeight - margin, trigger.bottom + gap) + 'px';
+    // Event handlers (CSP-safe: no arguments from template)
+    async openFlyout() {
+        if (!this.usesFlyouts()) {
+            Alpine.store('nav').closeFlyout();
+            this.stopFlyoutPositioning();
             return;
         }
-
-        if (side === 'right') {
-            flyout.style.left = 'auto';
-            flyout.style.right = (window.innerWidth - trigger.left + gap) + 'px';
+        const nav = Alpine.store('nav');
+        const { flyout } = this.flyoutElements();
+        if (!nav.isFlyoutOpen(this.parentUrl, this.flyoutId) && flyout) {
+            flyout.dataset.flyoutPositioned = 'false';
+            this.activateFlyout();
+            await this.$nextTick();
+            await this.positionFlyout();
         } else {
-            flyout.style.right = 'auto';
-            flyout.style.left = (trigger.right + gap) + 'px';
+            this.activateFlyout();
         }
+        this.startFlyoutPositioning();
+    },
 
-        // Vertically align with the trigger, but clamp so a tall flyout never
-        // runs off the bottom (or top) of the viewport.
-        const margin = 8;
-        const height = flyout.offsetHeight;
-        let top = trigger.top;
-        if (top + height > window.innerHeight - margin) {
-            top = Math.max(margin, window.innerHeight - height - margin);
-        }
-        flyout.style.top = top + 'px';
+    usesFlyouts() {
+        const sidebar = document.querySelector('[data-sidebar]');
+        return sidebar?.dataset.side === 'top' || sidebar?.dataset.sidebarState === 'mini';
+    },
+
+    activateFlyout() {
+        const { trigger } = this.flyoutElements();
+        const nav = Alpine.store('nav');
+        const parentId = trigger?.closest('[data-flyout]')?.dataset.flyoutInstance;
+        const parentIndex = parentId ? nav.activeFlyoutIds.indexOf(parentId) : -1;
+        const ancestors = parentIndex >= 0 ? nav.activeFlyoutIds.slice(0, parentIndex + 1) : [];
+        nav.openFlyoutFor(this.parentUrl, this.flyoutId, ancestors);
+    },
+
+    flyoutElements() {
+        const flyout = this.$refs?.flyout;
+        const triggerElement = this.$el?.querySelector(':scope > [data-sidebar-item] > [data-sidebar-link]');
+        return { flyout, trigger: triggerElement || this.$el };
+    },
+
+    startFlyoutPositioning() {
+        if (this.stopFlyoutAutoUpdate) return;
+
+        const { flyout, trigger } = this.flyoutElements();
+        if (!flyout || !trigger) return;
+
+        this.stopFlyoutAutoUpdate = autoUpdate(trigger, flyout, () => this.positionFlyout());
+    },
+
+    stopFlyoutPositioning() {
+        if (!this.stopFlyoutAutoUpdate) return;
+        this.stopFlyoutAutoUpdate();
+        this.stopFlyoutAutoUpdate = null;
+    },
+
+    // Floating UI is the same positioning engine used by Alpine's x-anchor,
+    // with its size middleware added so recursive panels respect the app shell.
+    async positionFlyout() {
+        const { flyout, trigger } = this.flyoutElements();
+        if (!flyout || !trigger) return;
+
+        const sidebar = document.querySelector('[data-sidebar]');
+        const side = sidebar?.dataset.side || 'left';
+        const appRect = document.querySelector('[data-app]')?.getBoundingClientRect();
+        const navRect = sidebar?.querySelector('nav')?.getBoundingClientRect();
+        const padding = flyoutBoundaryPadding(side, window.innerHeight, appRect, navRect);
+        const boundaryHeight = window.innerHeight - padding.top - padding.bottom;
+        const reference = recursiveFlyoutReference(trigger);
+        const recursive = reference !== trigger;
+        const result = await computePosition(reference, flyout, {
+            strategy: 'fixed',
+            placement: flyoutPlacementForSide(side, recursive),
+            middleware: [
+                offset(4),
+                flip({ padding, flipAlignment: !recursive }),
+                shift({ padding, mainAxis: !recursive, crossAxis: recursive }),
+                size({
+                    padding,
+                    apply({ availableHeight, elements }) {
+                        applyFlyoutAvailableHeight(elements.floating, availableHeight, boundaryHeight);
+                    },
+                }),
+            ],
+        });
+
+        Object.assign(flyout.style, {
+            position: result.strategy,
+            left: result.x + 'px',
+            top: result.y + 'px',
+        });
+        flyout.dataset.flyoutPositioned = 'true';
     },
 
     scheduleFlyoutClose() {
@@ -116,6 +231,7 @@ export default () => ({
 
     closeFlyout() {
         Alpine.store('nav').closeFlyout();
+        this.stopFlyoutPositioning();
     },
 
     handleClick() {

@@ -59,6 +59,212 @@ test.describe('Navigation - active link', () => {
       expect(cls).not.toMatch(/\bactive\b/i);
     }
   });
+
+  test('mini sidebar flyout stays inside the app shell in a short viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 260 });
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'left',
+        lastDesktopState: 'mini',
+      }));
+    });
+    await gotoApp(page);
+
+    const menu = page.locator(
+      '[data-sidebar] nav > [data-sidebar-section] > [role="group"] > [data-sidebar-list] > [data-menu-url="/test/city"]',
+    );
+    const trigger = menu.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    await trigger.hover();
+
+    const flyout = page.locator('[data-flyout][data-menu-owner="/test/city"]');
+    await expect(flyout).toBeVisible();
+
+    const bounds = await flyout.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const appRect = document.querySelector('[data-app]')?.getBoundingClientRect();
+      const list = element.querySelector('[data-flyout-list]');
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        appTop: appRect?.top ?? 0,
+        appBottom: appRect?.bottom ?? innerHeight,
+        listScrollable: list ? list.scrollHeight >= list.clientHeight : false,
+      };
+    });
+
+    const miniHeader = await page.locator('[data-sidebar] .ir-nav-top-header').evaluate((element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const navRect = element.closest('nav')!.getBoundingClientRect();
+      return {
+        paddingLeft: style.paddingLeft,
+        paddingRight: style.paddingRight,
+        right: rect.right,
+        navRight: navRect.right,
+      };
+    });
+
+    expect(bounds.top).toBeGreaterThanOrEqual(bounds.appTop + 7);
+    expect(bounds.bottom).toBeLessThanOrEqual(bounds.appBottom - 7);
+    expect(bounds.listScrollable).toBe(true);
+    expect(miniHeader.paddingLeft).toBe('0px');
+    expect(miniHeader.paddingRight).toBe('0px');
+    expect(miniHeader.right).toBeLessThanOrEqual(miniHeader.navRight);
+  });
+
+  test('full sidebar hover does not open a flyout', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'left',
+        lastDesktopState: 'full',
+      }));
+    });
+    await gotoApp(page);
+
+    const menu = page.locator(
+      '[data-sidebar] nav > [data-sidebar-section] > [role="group"] > [data-sidebar-list] > [data-menu-url="/test/city"]',
+    );
+    await menu.locator(':scope > [data-sidebar-item] > [data-sidebar-link]').hover();
+
+    await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toBeHidden();
+  });
+
+  test('recursive mini flyouts cascade beside each other and cap large children', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 620 });
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'left',
+        lastDesktopState: 'mini',
+      }));
+    });
+    await gotoApp(page);
+
+    const menu = page.locator(
+      '[data-sidebar] nav > [data-sidebar-section] > [role="group"] > [data-sidebar-list] > [data-menu-url="/test/city"]',
+    );
+    const rootTrigger = menu.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    await rootTrigger.hover();
+
+    const firstFlyout = page.locator('[data-flyout][data-menu-owner="/test/city"]');
+    await expect(firstFlyout).toBeVisible();
+    const fixture = firstFlyout.locator(
+      ':scope > [data-flyout-list] > [data-menu-url="/test/city/flyout-fixture"]',
+    );
+    const fixtureTrigger = fixture.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    const [rootBox, fixtureBox] = await Promise.all([
+      rootTrigger.boundingBox(),
+      fixtureTrigger.boundingBox(),
+    ]);
+    await page.mouse.move(rootBox!.x + rootBox!.width / 2, rootBox!.y + rootBox!.height / 2);
+    await page.mouse.move(
+      fixtureBox!.x + fixtureBox!.width / 2,
+      fixtureBox!.y + fixtureBox!.height / 2,
+      { steps: 12 },
+    );
+    await expect(firstFlyout).toBeVisible();
+
+    const secondFlyout = page.locator(
+      '[data-flyout][data-menu-owner="/test/city/flyout-fixture"].opacity-100',
+    );
+    await expect(secondFlyout).toBeVisible();
+
+    const nested = secondFlyout.locator(
+      ':scope > [data-flyout-list] > [data-menu-url="/test/flyout-fixture/nested"]',
+    );
+    const nestedTrigger = nested.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    await nestedTrigger.hover();
+
+    const thirdFlyout = page.locator(
+      '[data-flyout][data-menu-owner="/test/flyout-fixture/nested"].opacity-100',
+    );
+    await expect(thirdFlyout).toBeVisible();
+
+    const geometry = await page.evaluate(() => {
+      const visibleFlyouts = [...document.querySelectorAll<HTMLElement>('[data-flyout]')]
+        .filter((element) => getComputedStyle(element).visibility === 'visible');
+      return visibleFlyouts.slice(0, 3).map((element) => {
+        const rect = element.getBoundingClientRect();
+        const list = element.querySelector<HTMLElement>('[data-flyout-list]');
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          height: rect.height,
+          scrollable: list ? list.scrollHeight > list.clientHeight : false,
+        };
+      });
+    });
+
+    expect(geometry).toHaveLength(3);
+    expect(geometry[1].left).toBeGreaterThanOrEqual(geometry[0].right);
+    expect(geometry[2].left).toBeGreaterThanOrEqual(geometry[1].right);
+    expect(geometry[2].height).toBeLessThanOrEqual(448);
+    expect(geometry[2].bottom).toBeLessThanOrEqual(612);
+    expect(geometry[2].scrollable).toBe(true);
+    const [finalFixtureBox, nestedBox] = await Promise.all([
+      fixtureTrigger.boundingBox(),
+      nestedTrigger.boundingBox(),
+    ]);
+    expect(Math.abs(geometry[1].top - finalFixtureBox!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(geometry[2].top - nestedBox!.y)).toBeLessThanOrEqual(1);
+  });
+
+  test('recursive top navigation flyouts cascade beside their parent panel', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 720 });
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'top',
+        lastDesktopState: 'full',
+      }));
+    });
+    await gotoApp(page);
+
+    const menu = page.locator(
+      '[data-sidebar] [data-topbar-list] > [data-menu-url="/test/city"]',
+    );
+    const rootTrigger = menu.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    await rootTrigger.hover();
+
+    const firstFlyout = page.locator('[data-flyout][data-menu-owner="/test/city"].opacity-100');
+    await expect(firstFlyout).toBeVisible();
+    await expect(firstFlyout).toHaveAttribute('data-flyout-positioned', 'true');
+
+    const fixture = firstFlyout.locator(
+      ':scope > [data-flyout-list] > [data-menu-url="/test/city/flyout-fixture"]',
+    );
+    const fixtureTrigger = fixture.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
+    const fixtureBox = await fixtureTrigger.boundingBox();
+    await page.mouse.move(fixtureBox!.x + fixtureBox!.width / 2, fixtureBox!.y + fixtureBox!.height / 2);
+
+    const secondFlyout = page.locator(
+      '[data-flyout][data-menu-owner="/test/city/flyout-fixture"].opacity-100',
+    );
+    await expect(secondFlyout).toBeVisible();
+    await expect(secondFlyout).toHaveAttribute('data-flyout-positioned', 'true');
+    await expect(secondFlyout.locator('[data-sidebar-sublist]').first()).toBeHidden();
+
+    const geometry = await Promise.all([
+      rootTrigger.boundingBox(),
+      firstFlyout.boundingBox(),
+      secondFlyout.boundingBox(),
+      fixtureTrigger.boundingBox(),
+    ]);
+    const [triggerRect, firstRect, secondRect, fixtureRect] = geometry;
+    expect(triggerRect).not.toBeNull();
+    expect(firstRect).not.toBeNull();
+    expect(secondRect).not.toBeNull();
+    expect(fixtureRect).not.toBeNull();
+    expect(firstRect!.y).toBeGreaterThanOrEqual(triggerRect!.y + triggerRect!.height);
+    expect(Math.abs(secondRect!.y - fixtureRect!.y)).toBeLessThanOrEqual(1);
+    const opensBeside = secondRect!.x >= firstRect!.x + firstRect!.width
+      || secondRect!.x + secondRect!.width <= firstRect!.x;
+    expect(opensBeside).toBe(true);
+    const scrollbarWidth = await page.locator(
+      '[data-sidebar][data-side="top"] nav > [data-sidebar-section]',
+    ).evaluate((element) => getComputedStyle(element).scrollbarWidth);
+    expect(scrollbarWidth).toBe('none');
+  });
 });
 
 // -----------------------------------------------------------------------
