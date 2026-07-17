@@ -24,10 +24,21 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 	}
 
 	html := output.String()
-	for _, expected := range []string{"Save changes", "Saves the current schedule", `type="submit"`, "ir-form-submit-tooltip"} {
+	for _, expected := range []string{
+		"Save changes",
+		"Saves the current schedule",
+		`type="submit"`,
+		"ir-form-submit-tooltip",
+		`hx-indicator="find .ir-form-submit-indicator"`,
+		`hx-disinherit="hx-indicator"`,
+		"ir-form-submit-indicator",
+	} {
 		if !strings.Contains(html, expected) {
 			t.Errorf("expected rendered form to contain %q", expected)
 		}
+	}
+	if strings.Contains(html, `id="htmx-indicator"`) {
+		t.Error("submit indicator must not use a page-global id")
 	}
 }
 

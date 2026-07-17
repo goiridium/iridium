@@ -10,15 +10,16 @@ import (
 )
 
 type NavLink struct {
-	Order     int
-	Name      string
-	Key       string
-	URL       string
-	Icon      *icon.Icon
-	Tooltip   string
-	Depth     int
-	Visible   bool
-	Navigable bool
+	Order                int
+	Name                 string
+	Key                  string
+	URL                  string
+	Icon                 *icon.Icon
+	Tooltip              string
+	Depth                int
+	Visible              bool
+	Navigable            bool
+	NavigateToFirstChild bool
 }
 
 func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
@@ -35,21 +36,26 @@ func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLi
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
 	}
+	navigateToFirstChild := false
+	if element, ok := navEle.(interface{ ShouldNavigateToFirstChild() bool }); ok {
+		navigateToFirstChild = element.ShouldNavigateToFirstChild()
+	}
 	url := ""
 	key := prefix + navEle.GetSlug()
 	if navigable {
 		url = key
 	}
 	return &NavLink{
-		Order:     navEle.GetNavigationOrder(),
-		Name:      name,
-		Key:       key,
-		URL:       url,
-		Icon:      navEle.GetNavigationIcon(),
-		Tooltip:   tooltip,
-		Depth:     depth,
-		Visible:   navEle.IsNavigationVisible(),
-		Navigable: navigable,
+		Order:                navEle.GetNavigationOrder(),
+		Name:                 name,
+		Key:                  key,
+		URL:                  url,
+		Icon:                 navEle.GetNavigationIcon(),
+		Tooltip:              tooltip,
+		Depth:                depth,
+		Visible:              navEle.IsNavigationVisible(),
+		Navigable:            navigable,
+		NavigateToFirstChild: navigateToFirstChild,
 	}
 }
 

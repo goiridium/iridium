@@ -242,11 +242,12 @@ func (tc *TableInstance[T]) DefaultFilters() map[string]string {
 
 // HiddenActiveFilterKeys returns the keys of filters that should not appear in
 // the active-filters bar and should be skipped by "Clear All" (their value left
-// untouched). These are typically filters with their own visible control.
+// untouched). This includes fully hidden filters and filters with their own
+// visible control.
 func (tc *TableInstance[T]) HiddenActiveFilterKeys() []string {
 	keys := make([]string, 0)
 	for _, f := range tc.Filters {
-		if f.IsHiddenFromActiveFilters() {
+		if f.IsHidden() || f.IsHiddenFromActiveFilters() {
 			keys = append(keys, f.GetKey())
 		}
 	}
@@ -259,7 +260,7 @@ func (tc *TableInstance[T]) HasColumns() bool {
 
 func (tc *TableInstance[T]) HasOneModalFilter() bool {
 	for _, f := range tc.Filters {
-		if f.IsInFilterModal() {
+		if !f.IsHidden() && f.IsInFilterModal() {
 			return true
 		}
 	}

@@ -122,7 +122,7 @@ func (c *Table[T]) Component() templ.Component {
 			ModalFilterKeys: func() []string {
 				keys := make([]string, 0, len(c.Filters))
 				for _, tableFilter := range c.Filters {
-					if tableFilter.IsInFilterModal() {
+					if !tableFilter.IsHidden() && tableFilter.IsInFilterModal() {
 						keys = append(keys, tableFilter.GetKey())
 					}
 				}
@@ -1524,7 +1524,7 @@ func (c *Table[T]) FilterPopover() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			for _, filter := range c.Filters {
-				if filter.IsInFilterModal() {
+				if !filter.IsHidden() && filter.IsInFilterModal() {
 					templ_7745c5c3_Err = filter.Component().Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

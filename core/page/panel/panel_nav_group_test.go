@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -136,5 +137,39 @@ func TestPanelNavGroupRegistersPagesThroughNestedGroups(t *testing.T) {
 	group.RegisterRoutes(wrapper.NewGeneralMux(http.NewServeMux()))
 	if !page.registered {
 		t.Fatal("expected nested navigation groups to register their descendant pages")
+	}
+}
+
+func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing.T) {
+	later := NewCustomPanelPage("Later", "/later").NavigationOrder(20)
+	first := NewCustomPanelPage("First", "/first").NavigationOrder(10)
+	group := NewPanelNavGroup("Events").
+		NavigateToFirstChild().
+		Children(later, first)
+
+	navGroup := navigation.NewNavLinkGroup("/admin", group)
+	navGroup.Sort()
+
+	if !navGroup.Link.Navigable {
+		t.Fatal("expected the opted-in navigation group to render as a link")
+	}
+	if got, want := navGroup.Link.URL, "/admin/events/first"; got != want {
+		t.Fatalf("group destination = %q, want %q", got, want)
+	}
+}
+
+func TestPanelNavGroupNavigatesThroughFirstOrderedNestedGroup(t *testing.T) {
+	direct := NewCustomPanelPage("Direct", "/direct").NavigationOrder(20)
+	nestedPage := NewCustomPanelPage("Nested", "/nested")
+	nested := NewPanelNavGroup("Earlier").NavigationOrder(10).Children(nestedPage)
+	group := NewPanelNavGroup("Events").
+		NavigateToFirstChild().
+		Children(direct, nested)
+
+	navGroup := navigation.NewNavLinkGroup("/admin", group)
+	navGroup.Sort()
+
+	if got, want := navGroup.Link.URL, "/admin/events/earlier/nested"; got != want {
+		t.Fatalf("group destination = %q, want %q", got, want)
 	}
 }
