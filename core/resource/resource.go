@@ -41,7 +41,7 @@ func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
 	return r.SubPages
 }
 
-func (r *BaseResource[T]) GetName() string                           { return r.PanelNavElement.NavName }
+func (r *BaseResource[T]) GetName() string                           { return r.name }
 func (r *BaseResource[T]) GetSlug() string                           { return r.slug }
 func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.icon }
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }
@@ -93,7 +93,7 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 // to break if the display name later changes).
 func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 	r.slug = slug
-	r.PanelNavElement.NavSlug = slug
+	r.PanelNavElement.NavigationSlugStr = slug
 	return r
 }
 
@@ -102,7 +102,7 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 // detail page reached from another resource's row action) where having
 // them in the navbar would be noise.
 func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
-	r.PanelNavElement.NavVisible = false
+	r.PanelNavElement.NavigationVisibleBool = false
 	return r
 }
 
@@ -111,7 +111,7 @@ func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
 // back to insertion order, so set this when you want a deterministic
 // arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
-	r.PanelNavElement.NavOrderInt = o
+	r.PanelNavElement.NavigationOrderInt = o
 	return r
 }
 
@@ -120,7 +120,7 @@ func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
 // the same group string appear together under one heading.  Empty group
 // = top-level (no heading).
 func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
-	r.PanelNavElement.NavGroupStr = group
+	r.PanelNavElement.NavigationGroupStr = group
 	return r
 }
 
@@ -129,7 +129,7 @@ func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
 // (e.g. icons.Briefcase).
 func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
-	r.PanelNavElement.NavIcon = icon
+	r.PanelNavElement.NavigationIconObj = icon
 	return r
 }
 
@@ -138,7 +138,7 @@ func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
 // when you want the URL/code name to differ from what the user sees
 // (e.g. internal name "User" → label "Team Members").
 func (r *BaseResource[T]) NavigationLabel(label string) *BaseResource[T] {
-	r.PanelNavElement.NavName = label
+	r.PanelNavElement.NavigationLabelStr = label
 	return r
 }
 

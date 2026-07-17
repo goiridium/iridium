@@ -3,47 +3,69 @@ package panel
 import (
 	"testing"
 
+	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func TestSortPageTabNavsKeepsParentFirstThenUsesNavigationOrderAndName(t *testing.T) {
-	parent := IPanel.NewPanelNavElement("Parent", "/parent")
-	parent.NavOrderInt = 999
-	alpha := IPanel.NewPanelNavElement("Alpha", "/parent/alpha")
-	alpha.NavOrderInt = 20
-	beta := IPanel.NewPanelNavElement("Beta", "/beta")
-	beta.NavOrderInt = 10
-	gamma := IPanel.NewPanelNavElement("Gamma", "/gamma")
-	gamma.NavOrderInt = 10
+func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndLabel(t *testing.T) {
+	parent := NewCustomPanelPage("Parent", "/parent").PageTabOrder(999)
+	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
+	beta := NewCustomPanelPage("Beta", "/beta").PageTabOrder(10)
+	gamma := NewCustomPanelPage("Gamma", "/gamma").PageTabOrder(10)
 
-	got := sortPageTabNavs([]IPanel.IPanelNavElement{parent, alpha, gamma, beta})
+	got := sortPageTabs([]IPanel.IPanelPageTab{parent, alpha, gamma, beta})
 	want := []string{"Parent", "Beta", "Gamma", "Alpha"}
 	for i, name := range want {
-		if got[i].GetName() != name {
-			t.Fatalf("tab %d = %q, want %q", i, got[i].GetName(), name)
+		if got[i].GetPageTabLabel() != name {
+			t.Fatalf("tab %d = %q, want %q", i, got[i].GetPageTabLabel(), name)
 		}
 	}
 }
 
-func TestPanelNavElementNavigationTabShortcut(t *testing.T) {
-	nav := IPanel.NewPanelNavElement("Details", "/details")
-	nav.SetNavigationTabShortcut("Ctrl+Shift+D")
+func TestPanelPageTabNavigationShortcut(t *testing.T) {
+	tab := IPanel.NewPanelPageTab("Details")
+	tab.SetPageTabShortcut("Ctrl+Shift+D")
 
-	shortcut := nav.GetNavigationTabShortcut()
+	shortcut := tab.GetPageTabShortcut()
 	if shortcut == nil || !shortcut.Ctrl || !shortcut.Shift || shortcut.Key != "D" {
 		t.Fatalf("unexpected shortcut: %#v", shortcut)
 	}
 }
 
-func TestPanelNavElementCanHideNavigationTabShortcutHint(t *testing.T) {
-	nav := IPanel.NewPanelNavElement("Details", "/details")
-	nav.SetNavigationTabShortcut("Ctrl+D")
-	nav.HideTabShortcut = true
+func TestPanelPageTabCanHideShortcutHint(t *testing.T) {
+	tab := IPanel.NewPanelPageTab("Details")
+	tab.SetPageTabShortcut("Ctrl+D")
+	tab.HidePageTabShortcutBool = true
 
-	if !nav.IsNavigationTabShortcutHidden() {
-		t.Fatal("expected navigation tab shortcut hint to be hidden")
+	if !tab.IsPageTabShortcutHidden() {
+		t.Fatal("expected page-tab shortcut hint to be hidden")
 	}
-	if nav.GetNavigationTabShortcut() == nil {
+	if tab.GetPageTabShortcut() == nil {
 		t.Fatal("hiding the hint must not disable the shortcut")
+	}
+}
+
+func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
+	navigationIcon := &icon.Icon{}
+	tabIcon := &icon.Icon{}
+	page := NewCustomPanelPage("Reports", "/reports").
+		NavigationLabel("Sidebar reports").
+		NavigationIcon(navigationIcon).
+		NavigationOrder(40).
+		PageTabLabel("Overview").
+		PageTabIcon(tabIcon).
+		PageTabOrder(5)
+
+	if got := page.GetNavigationLabel(); got != "Sidebar reports" {
+		t.Fatalf("navigation label = %q", got)
+	}
+	if got := page.GetPageTabLabel(); got != "Overview" {
+		t.Fatalf("tab label = %q", got)
+	}
+	if page.GetNavigationIcon() != navigationIcon || page.GetPageTabIcon() != tabIcon {
+		t.Fatal("navigation and tab icons were not stored independently")
+	}
+	if page.GetNavigationOrder() != 40 || page.GetPageTabOrder() != 5 {
+		t.Fatal("navigation and tab orders were not stored independently")
 	}
 }

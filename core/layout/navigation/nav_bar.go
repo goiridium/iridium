@@ -37,7 +37,7 @@ func NewNavBar(prefix string,
 ) *NavBar {
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
-		if navEle != nil && navEle.IsVisible() {
+		if navEle != nil && navEle.IsNavigationVisible() {
 			grp := NewNavLinkGroup(prefix, navEle)
 			if !grp.Link.Navigable && !grp.HasSubLinks() {
 				continue

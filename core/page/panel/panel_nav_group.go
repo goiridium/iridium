@@ -38,12 +38,12 @@ func (g *PanelNavGroup) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (g *PanelNavGroup) Slug(value string) *PanelNavGroup {
-	g.NavSlug = routes.Slugify(value)
+	g.NavigationSlugStr = routes.Slugify(value)
 	return g
 }
 
 func (g *PanelNavGroup) NavigationLabel(value string) *PanelNavGroup {
-	g.NavName = value
+	g.NavigationLabelStr = value
 	return g
 }
 
@@ -53,21 +53,21 @@ func (g *PanelNavGroup) NavigationTooltip(value string) *PanelNavGroup {
 }
 
 func (g *PanelNavGroup) NavigationGroup(value string) *PanelNavGroup {
-	g.NavGroupStr = value
+	g.NavigationGroupStr = value
 	return g
 }
 
 func (g *PanelNavGroup) NavigationIcon(value *icon.Icon) *PanelNavGroup {
-	g.NavIcon = value
+	g.NavigationIconObj = value
 	return g
 }
 
 func (g *PanelNavGroup) NavigationOrder(value int) *PanelNavGroup {
-	g.NavOrderInt = value
+	g.NavigationOrderInt = value
 	return g
 }
 
 func (g *PanelNavGroup) NavigationHidden() *PanelNavGroup {
-	g.NavVisible = false
+	g.NavigationVisibleBool = false
 	return g
 }

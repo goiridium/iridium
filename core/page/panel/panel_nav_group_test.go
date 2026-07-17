@@ -47,16 +47,16 @@ func TestPanelNavGroupNavigationMetadata(t *testing.T) {
 	if got, want := group.GetSlug(), "/configuration"; got != want {
 		t.Fatalf("slug = %q, want %q", got, want)
 	}
-	if got, want := group.GetName(), "Configuration"; got != want {
+	if got, want := group.GetNavigationLabel(), "Configuration"; got != want {
 		t.Fatalf("label = %q, want %q", got, want)
 	}
-	if got, want := group.GetNavGroup(), "Administration"; got != want {
+	if got, want := group.GetNavigationGroup(), "Administration"; got != want {
 		t.Fatalf("navigation group = %q, want %q", got, want)
 	}
-	if got, want := group.GetNavOrder(), 12; got != want {
+	if got, want := group.GetNavigationOrder(), 12; got != want {
 		t.Fatalf("navigation order = %d, want %d", got, want)
 	}
-	if !group.HasNavTooltip() || group.GetNavTooltip() != "Application configuration" {
-		t.Fatalf("unexpected tooltip: %q", group.GetNavTooltip())
+	if !group.HasNavigationTooltip() || group.GetNavigationTooltip() != "Application configuration" {
+		t.Fatalf("unexpected tooltip: %q", group.GetNavigationTooltip())
 	}
 }

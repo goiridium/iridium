@@ -15,9 +15,12 @@ import (
 type IPanelPage interface {
 	page.IPage
 	IPanelNavElement
+	IPanelPageTab
 	GetHeaderWidgets() []widget.IWidgetResolvable
 	GetFooterWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
+	GetPageTabs() []IPanelPageTab
+	SetPageTabs([]IPanelPageTab)
 }
 
 // IPanelNavGroup is a navigation-only container. It owns child page
@@ -28,138 +31,151 @@ type IPanelNavGroup interface {
 }
 
 type IPanelNavElement interface {
-	GetName() string
 	GetSlug() string
-	GetNavOrder() int
-	GetNavIcon() *icon.Icon
-	GetNavGroup() string
-	GetNavTooltip() string
-	HasNavTooltip() bool
-	IsVisible() bool
-	// IsTabVisible reports whether this page should appear in the sub-page tab
-	// strip. Independent of IsVisible (sidebar), so a page can be shown in the
-	// sidebar but hidden from tabs, or vice versa.
-	IsTabVisible() bool
-	GetNavigationTabShortcut() *shortcuts.Shortcut
-	IsNavigationTabShortcutHidden() bool
+	GetNavigationLabel() string
+	GetNavigationOrder() int
+	GetNavigationIcon() *icon.Icon
+	GetNavigationGroup() string
+	GetNavigationTooltip() string
+	HasNavigationTooltip() bool
+	IsNavigationVisible() bool
 	GetSubPages() []IPanelPage
-	GetSubPageNavs() []IPanelNavElement
-	GetPageTabs() []IPanelNavElement
-	SetPageTabs([]IPanelNavElement)
+}
+
+// IPanelPageTab describes how a panel page appears in its shared page-tab strip.
+// It is deliberately separate from sidebar navigation so either surface can be
+// configured without changing the other.
+type IPanelPageTab interface {
+	GetSlug() string
+	GetPageTabLabel() string
+	GetPageTabOrder() int
+	GetPageTabIcon() *icon.Icon
+	IsPageTabVisible() bool
+	GetPageTabShortcut() *shortcuts.Shortcut
+	IsPageTabShortcutHidden() bool
 }
 
 type PanelNavElement struct {
-	NavVisible      bool
-	Navigable       bool
-	TabVisible      bool
-	NavGroupStr     string
-	NavOrderInt     int
-	NavSlug         string
-	NavName         string
-	NavIcon         *icon.Icon
-	NavTooltip      string
-	NavTooltipSet   bool
-	TabShortcut     *shortcuts.Shortcut
-	HideTabShortcut bool
-	SubPages        []IPanelPage
-	// PageTabs is the shared list of nav elements rendered as tabs at the top
-	// of a parent page and any of its sub-pages. The list typically contains
-	// the parent followed by each sub-page so visitors can switch between
-	// related pages without going through the side nav.
-	PageTabs []IPanelNavElement
+	NavigationVisibleBool bool
+	Navigable             bool
+	NavigationGroupStr    string
+	NavigationOrderInt    int
+	NavigationSlugStr     string
+	NavigationLabelStr    string
+	NavigationIconObj     *icon.Icon
+	NavigationTooltipStr  string
+	NavigationTooltipSet  bool
+	SubPages              []IPanelPage
 }
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
 	return &PanelNavElement{
-		NavName:     name,
-		NavSlug:     slug,
-		NavOrderInt: hashNameToOrder(name),
-		SubPages:    make([]IPanelPage, 0),
-		NavVisible:  true,
-		Navigable:   true,
-		TabVisible:  true,
+		NavigationLabelStr:    name,
+		NavigationSlugStr:     slug,
+		NavigationOrderInt:    hashNameToOrder(name),
+		SubPages:              make([]IPanelPage, 0),
+		NavigationVisibleBool: true,
+		Navigable:             true,
 	}
 }
 
-func (n *PanelNavElement) GetName() string {
-	return n.NavName
+func (n *PanelNavElement) GetNavigationLabel() string {
+	return n.NavigationLabelStr
 }
 
 func (n *PanelNavElement) GetSlug() string {
-	return routes.Slugify(n.NavSlug)
+	return routes.Slugify(n.NavigationSlugStr)
 }
 
-func (n *PanelNavElement) GetNavOrder() int {
-	return n.NavOrderInt
+func (n *PanelNavElement) GetNavigationOrder() int {
+	return n.NavigationOrderInt
 }
 
-func (n *PanelNavElement) GetNavIcon() *icon.Icon {
-	return n.NavIcon
+func (n *PanelNavElement) GetNavigationIcon() *icon.Icon {
+	return n.NavigationIconObj
 }
 
-func (n *PanelNavElement) GetNavGroup() string {
-	return n.NavGroupStr
+func (n *PanelNavElement) GetNavigationGroup() string {
+	return n.NavigationGroupStr
 }
 
-func (n *PanelNavElement) GetNavTooltip() string {
-	return n.NavTooltip
+func (n *PanelNavElement) GetNavigationTooltip() string {
+	return n.NavigationTooltipStr
 }
 
-func (n *PanelNavElement) HasNavTooltip() bool {
-	return n.NavTooltipSet
+func (n *PanelNavElement) HasNavigationTooltip() bool {
+	return n.NavigationTooltipSet
 }
 
 func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
-	n.NavTooltip = tooltip
-	n.NavTooltipSet = true
+	n.NavigationTooltipStr = tooltip
+	n.NavigationTooltipSet = true
 }
 
-func (n *PanelNavElement) IsVisible() bool {
-	return n.NavVisible
+func (n *PanelNavElement) IsNavigationVisible() bool {
+	return n.NavigationVisibleBool
 }
 
 func (n *PanelNavElement) IsNavigable() bool {
 	return n.Navigable
 }
 
-func (n *PanelNavElement) IsTabVisible() bool {
-	return n.TabVisible
-}
-
-func (n *PanelNavElement) GetNavigationTabShortcut() *shortcuts.Shortcut {
-	return n.TabShortcut
-}
-
-func (n *PanelNavElement) SetNavigationTabShortcut(shortcut string) {
-	n.TabShortcut = shortcuts.NewShortcut(shortcut)
-}
-
-func (n *PanelNavElement) IsNavigationTabShortcutHidden() bool {
-	return n.HideTabShortcut
-}
-
 func (n *PanelNavElement) GetSubPages() []IPanelPage {
 	return n.SubPages
 }
-func (n *PanelNavElement) GetSubPageNavs() []IPanelNavElement {
-	var out []IPanelNavElement
-	for _, p := range n.SubPages {
-		out = append(out, p.(IPanelNavElement))
+
+type PanelPageTab struct {
+	PageTabVisibleBool      bool
+	PageTabOrderInt         int
+	PageTabLabelStr         string
+	PageTabIconObj          *icon.Icon
+	PageTabShortcutObj      *shortcuts.Shortcut
+	HidePageTabShortcutBool bool
+	PageTabs                []IPanelPageTab
+}
+
+func NewPanelPageTab(name string) *PanelPageTab {
+	return &PanelPageTab{
+		PageTabVisibleBool: true,
+		PageTabOrderInt:    hashNameToOrder(name),
+		PageTabLabelStr:    name,
 	}
-	return out
 }
 
-// GetPageTabs returns the list of nav elements that should be rendered as
-// page-level tabs at the top of this page. See PageTabs for details.
-func (n *PanelNavElement) GetPageTabs() []IPanelNavElement {
-	return n.PageTabs
+func (t *PanelPageTab) GetPageTabLabel() string {
+	return t.PageTabLabelStr
 }
 
-// SetPageTabs replaces the tab list rendered at the top of this page.
-// Called when a parent registers its sub-pages so each tab participant shares
-// the same tab list.
-func (n *PanelNavElement) SetPageTabs(tabs []IPanelNavElement) {
-	n.PageTabs = tabs
+func (t *PanelPageTab) GetPageTabOrder() int {
+	return t.PageTabOrderInt
+}
+
+func (t *PanelPageTab) GetPageTabIcon() *icon.Icon {
+	return t.PageTabIconObj
+}
+
+func (t *PanelPageTab) IsPageTabVisible() bool {
+	return t.PageTabVisibleBool
+}
+
+func (t *PanelPageTab) GetPageTabShortcut() *shortcuts.Shortcut {
+	return t.PageTabShortcutObj
+}
+
+func (t *PanelPageTab) SetPageTabShortcut(shortcut string) {
+	t.PageTabShortcutObj = shortcuts.NewShortcut(shortcut)
+}
+
+func (t *PanelPageTab) IsPageTabShortcutHidden() bool {
+	return t.HidePageTabShortcutBool
+}
+
+func (t *PanelPageTab) GetPageTabs() []IPanelPageTab {
+	return t.PageTabs
+}
+
+func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
+	t.PageTabs = tabs
 }
 
 // hashNameToOrder produces a deterministic integer value based on the name within the range of 1000 - 2000

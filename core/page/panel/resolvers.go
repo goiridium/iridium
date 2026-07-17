@@ -205,10 +205,9 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		}
 	}
 
-	pageTabs := buildPageTabs(ctx, v.PanelNavElement.GetPageTabs())
+	pageTabs := buildPageTabs(ctx, v.PanelPageTab.GetPageTabs())
 
 	return &PanelPageConcrete{
-		PanelNavElement:    v.PanelNavElement,
 		TitleStr:           v.TitleStr.Get(ctx),
 		DescriptionStr:     v.DescriptionStr.Get(ctx),
 		HasBreadcrumbsBool: v.HasBreadcrumbsBool.Get(ctx),
@@ -223,8 +222,8 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 	}, nil
 }
 
-func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []PageTabConcrete {
-	if len(navs) == 0 {
+func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) []PageTabConcrete {
+	if len(tabs) == 0 {
 		return nil
 	}
 	prefix := ctx.GetPanelPath()
@@ -232,42 +231,42 @@ func buildPageTabs(ctx context.CustomContext, navs []IPanel.IPanelNavElement) []
 	if r := ctx.GetRequest(); r != nil && r.URL != nil {
 		currentPath = prefix + r.URL.Path
 	}
-	ordered := sortPageTabNavs(navs)
+	ordered := sortPageTabs(tabs)
 
 	out := make([]PageTabConcrete, 0, len(ordered))
-	for _, nav := range ordered {
+	for _, tab := range ordered {
 		// Allow a page to opt out of the tab strip while still being reachable
-		// (e.g. shown only in the sidebar). See NavigationTabHidden.
-		if !nav.IsTabVisible() {
+		// (e.g. shown only in the sidebar). See PageTabHidden.
+		if !tab.IsPageTabVisible() {
 			continue
 		}
-		url := prefix + nav.GetSlug()
+		url := prefix + tab.GetSlug()
 		logger.Info("currentPath %s, url %s", currentPath, url)
 		out = append(out, PageTabConcrete{
-			Name:         nav.GetName(),
+			Name:         tab.GetPageTabLabel(),
 			URL:          url,
-			IconObj:      nav.GetNavIcon(),
-			Shortcut:     nav.GetNavigationTabShortcut(),
-			HideShortcut: nav.IsNavigationTabShortcutHidden(),
+			IconObj:      tab.GetPageTabIcon(),
+			Shortcut:     tab.GetPageTabShortcut(),
+			HideShortcut: tab.IsPageTabShortcutHidden(),
 			IsActive:     currentPath == url,
 		})
 	}
 	return out
 }
 
-func sortPageTabNavs(navs []IPanel.IPanelNavElement) []IPanel.IPanelNavElement {
-	if len(navs) < 2 {
-		return append([]IPanel.IPanelNavElement(nil), navs...)
+func sortPageTabs(tabs []IPanel.IPanelPageTab) []IPanel.IPanelPageTab {
+	if len(tabs) < 2 {
+		return append([]IPanel.IPanelPageTab(nil), tabs...)
 	}
 
 	// shareTabsWithSubPages always places the content-bearing parent first. Keep
 	// that anchor stable while sorting the related sub-pages beneath it.
-	orderedChildren := append([]IPanel.IPanelNavElement(nil), navs[1:]...)
+	orderedChildren := append([]IPanel.IPanelPageTab(nil), tabs[1:]...)
 	sort.SliceStable(orderedChildren, func(i, j int) bool {
-		if orderedChildren[i].GetNavOrder() != orderedChildren[j].GetNavOrder() {
-			return orderedChildren[i].GetNavOrder() < orderedChildren[j].GetNavOrder()
+		if orderedChildren[i].GetPageTabOrder() != orderedChildren[j].GetPageTabOrder() {
+			return orderedChildren[i].GetPageTabOrder() < orderedChildren[j].GetPageTabOrder()
 		}
-		return strings.ToLower(orderedChildren[i].GetName()) < strings.ToLower(orderedChildren[j].GetName())
+		return strings.ToLower(orderedChildren[i].GetPageTabLabel()) < strings.ToLower(orderedChildren[j].GetPageTabLabel())
 	})
-	return append([]IPanel.IPanelNavElement{navs[0]}, orderedChildren...)
+	return append([]IPanel.IPanelPageTab{tabs[0]}, orderedChildren...)
 }

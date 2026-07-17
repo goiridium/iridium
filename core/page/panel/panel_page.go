@@ -20,6 +20,7 @@ import (
 
 type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
 	*IPanel.PanelNavElement
+	*IPanel.PanelPageTab
 	Carrier            *traits.Actionable
 	TitleStr           tools.Resolvable[PageContext, string]
 	DescriptionStr     tools.Resolvable[PageContext, string]
@@ -33,12 +34,8 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	VerticalPaddingStr tools.Resolvable[PageContext, enum.PageVerticalPadding]
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) GetName() string {
-	return ppr.NavName
-}
-
 func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
-	return ppr.NavSlug
+	return ppr.PanelNavElement.GetSlug()
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
@@ -48,6 +45,7 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext, T]{
 		PanelNavElement:    IPanel.NewPanelNavElement(name, slug),
+		PanelPageTab:       IPanel.NewPanelPageTab(name),
 		Carrier:            a,
 		ContentSizeEnum:    tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 		VerticalPaddingStr: tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
@@ -70,15 +68,15 @@ func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable 
 // by the SubPages(...) setters on each panel page variant.
 func (ppr *PanelPageResolvable[PageContext, T]) shareTabsWithSubPages(pages []IPanel.IPanelPage) {
 	if len(pages) == 0 {
-		ppr.PanelNavElement.SetPageTabs(nil)
+		ppr.PanelPageTab.SetPageTabs(nil)
 		return
 	}
-	tabs := make([]IPanel.IPanelNavElement, 0, len(pages)+1)
-	tabs = append(tabs, ppr.PanelNavElement)
+	tabs := make([]IPanel.IPanelPageTab, 0, len(pages)+1)
+	tabs = append(tabs, ppr)
 	for _, p := range pages {
 		tabs = append(tabs, p)
 	}
-	ppr.PanelNavElement.SetPageTabs(tabs)
+	ppr.PanelPageTab.SetPageTabs(tabs)
 	for _, p := range pages {
 		p.SetPageTabs(tabs)
 	}
@@ -147,14 +145,10 @@ func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelP
 }
 
 type PanelPageConcrete struct {
-	*IPanel.PanelNavElement
 	TitleStr           string
-	NavigationIcon     *icon.Icon
-	SubPagesArr        []PanelPageConcrete
 	DescriptionStr     string
 	HasBreadcrumbsBool bool
 	HeaderActionsArr   []actions.IActionConcrete
-	IconObj            *icon.Icon
 	HeaderWidgetsArr   []widget.IWidgetConcrete
 	FooterWidgetsArr   []widget.IWidgetConcrete
 	HeaderColumnsMap   map[string]int

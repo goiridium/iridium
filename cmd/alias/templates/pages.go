@@ -45,7 +45,7 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return PanelFormRecordPage("View",  f.Disabled()).
 		Title("{{.TypeName}}").
 		Operation(enum.FormOperationView.String()).
-		NavigationTabHidden().
+		PageTabHidden().
 		Description("View {{.TypeName}} details.")
 }
 
@@ -74,7 +74,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit {{.TypeName}}").
-		NavigationTabHidden().
+		PageTabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a {{.TypeName}}.")
 }
@@ -88,8 +88,10 @@ func PanelCustomPage(name string) *panel.CustomPanelPage{
 	return panel.NewCustomPanelPage(name,name)
 }
 
-func PanelNavGroup(name string) IPanel.IPanelNavGroup {
-	return panel.NewPanelNavGroup(name).
+// PanelNavGroup creates a navigation-only group that can be configured before
+// it is registered with a panel.
+func PanelNavGroup(name string) *panel.PanelNavGroup {
+	return panel.NewPanelNavGroup(name)
 }
 
 // PanelTablePage is a table page apart of a panel.
