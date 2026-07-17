@@ -349,7 +349,7 @@ func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("City").
 		Operation(enum.FormOperationView.String()).
-		NavigationTabHidden().
+		PageTabHidden().
 		Description("View City details.")
 }
 
@@ -378,7 +378,7 @@ func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 	}
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit City").
-		NavigationTabHidden().
+		PageTabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a City.")
 }

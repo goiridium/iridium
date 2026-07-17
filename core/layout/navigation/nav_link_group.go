@@ -26,15 +26,15 @@ type NavLinkGroup struct {
 func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
 	subGroups := make([]*NavLinkGroup, 0)
 	for _, sub := range navEle.GetSubPages() {
-		if sub != nil && sub.IsVisible() {
+		if sub != nil && sub.IsNavigationVisible() {
 			// Recurse: a sub-page is itself a group that may have its own sub-pages.
 			subGroups = append(subGroups, NewNavLinkGroup(prefix, sub))
 		}
 	}
 
 	return &NavLinkGroup{
-		Group:     navEle.GetNavGroup(),
-		Order:     navEle.GetNavOrder(),
+		Group:     navEle.GetNavigationGroup(),
+		Order:     navEle.GetNavigationOrder(),
 		Link:      NewNavLink(prefix, navEle),
 		SubGroups: subGroups,
 	}

@@ -48,8 +48,8 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T], T](name, slug, f.Actionable),
 		Driver:              dd,
 	}
-	// Make pages with route parmas invisible on the nav.
-	pfrp.NavVisible = false
+	// Make pages with route parameters invisible in the sidebar.
+	pfrp.NavigationVisibleBool = false
 	pfrp.FormPage.Form.SlugResolver(routes.IDSlugResolver)
 	return pfrp
 }
@@ -101,7 +101,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
-	ptp.NavigationLabel(slug)
+	ptp.NavigationSlugStr = slug
 }
 
 // Operation tags the form with one of the FormOperation values
@@ -200,9 +200,9 @@ func (cpp *PanelFormRecordPage[T]) FooterColumnsFixed(columns int) *PanelFormRec
 	return cpp
 }
 
-// NavigationName sets the name of the page in the navigation bar.
+// NavigationLabel sets the page label in the sidebar.
 func (cpp *PanelFormRecordPage[T]) NavigationLabel(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavName = value
+	cpp.PanelPageResolvable.NavigationLabelStr = value
 	return cpp
 }
 
@@ -214,49 +214,67 @@ func (cpp *PanelFormRecordPage[T]) NavigationTooltip(value string) *PanelFormRec
 
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationGroup(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavGroupStr = value
+	cpp.PanelPageResolvable.NavigationGroupStr = value
 	return cpp
 }
 
 // NavigationIcon sets the icon of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationIcon(value *icon.Icon) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavIcon = value
+	cpp.PanelPageResolvable.NavigationIconObj = value
 	return cpp
 }
 
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelFormRecordPage[T]) NavigationOrder(value int) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavOrderInt = value
+	cpp.PanelPageResolvable.NavigationOrderInt = value
 	return cpp
 }
 
 // NavigationHidden will hide the following page from your navigation bar (the
-// sidebar). It remains reachable and still appears in the sub-page tab strip;
-// use NavigationTabHidden to hide it from the tabs instead.
+// sidebar). It remains reachable and still appears in the page-tab strip;
+// use PageTabHidden to hide it from the tabs instead.
 func (cpp *PanelFormRecordPage[T]) NavigationHidden() *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavVisible = false
+	cpp.PanelPageResolvable.NavigationVisibleBool = false
 	return cpp
 }
 
-// NavigationTabHidden hides this page from the sub-page tab strip while leaving
+// PageTabLabel sets the label shown in the shared page-tab strip.
+func (cpp *PanelFormRecordPage[T]) PageTabLabel(value string) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.PageTabLabelStr = value
+	return cpp
+}
+
+// PageTabIcon sets the icon shown in the shared page-tab strip.
+func (cpp *PanelFormRecordPage[T]) PageTabIcon(value *icon.Icon) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.PageTabIconObj = value
+	return cpp
+}
+
+// PageTabOrder sets the page's order among sibling page tabs.
+func (cpp *PanelFormRecordPage[T]) PageTabOrder(value int) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.PageTabOrderInt = value
+	return cpp
+}
+
+// PageTabHidden hides this page from the page-tab strip while leaving
 // it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
-func (cpp *PanelFormRecordPage[T]) NavigationTabHidden() *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.TabVisible = false
+func (cpp *PanelFormRecordPage[T]) PageTabHidden() *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.PageTabVisibleBool = false
 	return cpp
 }
 
-// NavigationTabShortcut sets the keyboard shortcut that opens this page from
-// its shared navigation tab strip.
-func (cpp *PanelFormRecordPage[T]) NavigationTabShortcut(shortcut string) *PanelFormRecordPage[T] {
-	cpp.PanelNavElement.SetNavigationTabShortcut(shortcut)
+// PageTabShortcut sets the keyboard shortcut that opens this page from
+// its shared page-tab strip.
+func (cpp *PanelFormRecordPage[T]) PageTabShortcut(shortcut string) *PanelFormRecordPage[T] {
+	cpp.PanelPageTab.SetPageTabShortcut(shortcut)
 	return cpp
 }
 
-// HideNavigationTabShortcut hides the shortcut badge from the tab label while
+// HidePageTabShortcut hides the shortcut badge from the tab label while
 // keeping the keyboard shortcut active.
-func (cpp *PanelFormRecordPage[T]) HideNavigationTabShortcut() *PanelFormRecordPage[T] {
-	cpp.PanelNavElement.HideTabShortcut = true
+func (cpp *PanelFormRecordPage[T]) HidePageTabShortcut() *PanelFormRecordPage[T] {
+	cpp.PanelPageTab.HidePageTabShortcutBool = true
 	return cpp
 }
 
