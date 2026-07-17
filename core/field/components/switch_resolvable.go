@@ -22,12 +22,12 @@ import (
 // flips frequently.  Use Checkbox for tabular contexts where switches feel
 // out-of-place (compact lists, inside repeater cards), or for legal-style
 // "I agree" prompts where users expect the checkbox idiom.
-type SwitchResolvable[T core.Model, Val types.StateValue] struct {
+type SwitchResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.SwitchBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSwitchResolvable[T core.Model, Val types.StateValue](name string) *SwitchResolvable[T, Val] {
+func NewSwitchResolvable[T core.Model, Val types.Value](name string) *SwitchResolvable[T, Val] {
 	registerSwitch[T, Val]()
 	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

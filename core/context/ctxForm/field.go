@@ -58,7 +58,7 @@ type Field[M core.Model] struct {
 	PendingFailuresFn func() []string
 }
 
-func ParseState[V types.StateValue, M core.Model](ctx *Field[M], state []string) (V, error) {
+func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {
 	var zero V
 	if ctx.ParseStateFn != nil {
 		value, handled, err := ctx.ParseStateFn(state, reflect.TypeFor[V]())
@@ -72,7 +72,7 @@ func ParseState[V types.StateValue, M core.Model](ctx *Field[M], state []string)
 	return types.Parse[V](state)
 }
 
-func SerializeState[V types.StateValue, M core.Model](ctx *Field[M], value V) ([]string, error) {
+func SerializeState[V types.Value, M core.Model](ctx *Field[M], value V) ([]string, error) {
 	if ctx.SerializeStateFn != nil {
 		state, handled, err := ctx.SerializeStateFn(value)
 		if err != nil {
@@ -92,7 +92,7 @@ func (ctx *Field[M]) ParseDateTimeState(value string) (time.Time, error) {
 }
 
 // GetTyped validates a field and converts its state using that field's codec.
-func GetTyped[V types.StateValue, M core.Model](ctx *Field[M], path string) (V, error) {
+func GetTyped[V types.Value, M core.Model](ctx *Field[M], path string) (V, error) {
 	var zero V
 	state, err := ctx.GetArr(path)
 	if err != nil {

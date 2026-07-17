@@ -29,12 +29,12 @@ var (
 
 // TimeResolvable is the date / date-time / range picker, backed by
 // flatpickr on the front-end.
-type TimeResolvable[T core.Model, val types.StateValue] struct {
+type TimeResolvable[T core.Model, val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.TimeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewTimeResolvable[T core.Model, Val types.StateValue](name string) *TimeResolvable[T, Val] {
+func NewTimeResolvable[T core.Model, Val types.Value](name string) *TimeResolvable[T, Val] {
 	reg[T, Val]()
 	dtr := &TimeResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -450,7 +450,7 @@ func (i *TimeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneTimeResolvable[T, Val, Val](i)
 }
 
-func cloneTimeResolvable[T core.Model, From, To types.StateValue](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
+func cloneTimeResolvable[T core.Model, From, To types.Value](i *TimeResolvable[T, From]) *TimeResolvable[T, To] {
 	return &TimeResolvable[T, To]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
 		TimeBlockResolvable:     i.TimeBlockResolvable.Clone(),

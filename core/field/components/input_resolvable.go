@@ -17,12 +17,12 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type InputResolvable[T core.Model, Val types.StateValue] struct {
+type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewInputResolvable[T core.Model, Val types.StateValue](name string) *InputResolvable[T, Val] {
+func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
 	registerInput[T, Val]()
 	return &InputResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -76,51 +76,51 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 }
 
 // Number sets the html input type to 'number'.
-func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, float64] {
+func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	registerInput[T, float64]()
-	return cloneInputResolvable[T, Val, float64](ir)
+	registerInput[T, int]()
+	return cloneInputResolvable[T, Val, int](ir)
 }
 
-func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int64] {
+func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
-	registerInput[T, int64]()
-	return cloneInputResolvable[T, Val, int64](ir)
+	registerInput[T, int]()
+	return cloneInputResolvable[T, Val, int](ir)
 }
 
-// NullableInteger casts callback state to *int64 so an empty value remains nil.
-func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int64] {
+// NullableInteger casts callback state to *int so an empty value remains nil.
+func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
-	registerInput[T, *int64]()
-	return cloneInputResolvable[T, Val, *int64](ir)
+	registerInput[T, *int]()
+	return cloneInputResolvable[T, Val, *int](ir)
 }
 
-func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float64] {
+func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	registerInput[T, float64]()
-	return cloneInputResolvable[T, Val, float64](ir)
+	registerInput[T, float32]()
+	return cloneInputResolvable[T, Val, float32](ir)
 }
 
-// NullableFloat casts callback state to *float64 so an empty value remains nil.
-func (ir *InputResolvable[T, Val]) NullableFloat() *InputResolvable[T, *float64] {
+// NullableFloat casts callback state to *float32 so an empty value remains nil.
+func (ir *InputResolvable[T, Val]) NullableFloat() *InputResolvable[T, *float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric())
 	}
-	registerInput[T, *float64]()
-	return cloneInputResolvable[T, Val, *float64](ir)
+	registerInput[T, *float32]()
+	return cloneInputResolvable[T, Val, *float32](ir)
 }
 
 // NumericStep sets the step attribute on numeric type inputs. You should apply Number when in use as well.
@@ -292,7 +292,7 @@ func (ir *InputResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneInputResolvable[T, Val, Val](ir)
 }
 
-func cloneInputResolvable[T core.Model, From types.StateValue, To types.StateValue](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
+func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *InputResolvable[T, From]) *InputResolvable[T, To] {
 	return &InputResolvable[T, To]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),

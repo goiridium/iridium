@@ -155,7 +155,7 @@ func FormTab(name string) *tabs.TabResolvable[City] {
 // Set accepts the current Fn's context, a path, and a typed value.
 // Use Set to set the value of another form field by providing its path.
 // Example: Set[int](ctx, "other_integer_field", 24)
-func Set[T types.StateValue](ctx *ctxForm.Field[City], path string, values T) error {
+func Set[T types.Value](ctx *ctxForm.Field[City], path string, values T) error {
 	return ctx.SetArr(path, types.ToStringArr[T](values))
 }
 
@@ -164,13 +164,13 @@ func Set[T types.StateValue](ctx *ctxForm.Field[City], path string, values T) er
 // the value can't be parsed into T.
 // An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
 // To avoid this, see GetRaw
-func Get[T types.StateValue](ctx *ctxForm.Field[City], path string) (T, error) {
+func Get[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 	return ctxForm.GetTyped[T](ctx, path)
 }
 
 // GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
 // Use with caution.
-func GetRaw[T types.StateValue](ctx *ctxForm.Field[City], path string) (T, error) {
+func GetRaw[T types.Value](ctx *ctxForm.Field[City], path string) (T, error) {
 	var zero T
 	x, err := ctx.GetRawArr(path)
 	if err != nil {

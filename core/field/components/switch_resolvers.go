@@ -12,13 +12,13 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func registerSwitch[T core.Model, Val types.StateValue]() {
+func registerSwitch[T core.Model, Val types.Value]() {
 	registerComponentResolverOnce[*SwitchResolvable[T, Val]](func() {
 		registerSwitchResolver[T, Val]()
 	})
 }
 
-func registerSwitchResolver[T core.Model, Val types.StateValue]() {
+func registerSwitchResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxForm.Field[T]](
 		resolvers.SwitchResolver,
 		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T, Val]) (*SwitchConcrete, error) {

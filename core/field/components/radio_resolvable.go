@@ -16,12 +16,12 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type RadioResolvable[T core.Model, Val types.StateValue] struct {
+type RadioResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.RadioBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewRadioResolvable[T core.Model, Val types.StateValue](name string) *RadioResolvable[T, Val] {
+func NewRadioResolvable[T core.Model, Val types.Value](name string) *RadioResolvable[T, Val] {
 	registerRadio[T, Val]()
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

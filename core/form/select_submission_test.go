@@ -35,14 +35,14 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 	)
 	definition := form.NewForm[nullableMultipleIntSelectForm](nil).
 		Schema(
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int64]("Categories").
+			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("Categories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					{Key: "1", Value: "One"},
 					{Key: "2", Value: "Two"},
 				}),
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int64]("NullableCategories").
+			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("NullableCategories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{

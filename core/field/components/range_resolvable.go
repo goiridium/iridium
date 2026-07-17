@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type RangeResolvable[T core.Model, Val types.StateValue] struct {
+type RangeResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.RangeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewRangeResolvable[T core.Model, Val types.StateValue](name string) *RangeResolvable[T, float64] {
+func NewRangeResolvable[T core.Model, Val types.Value](name string) *RangeResolvable[T, float64] {
 	registerRangeResolvers[T, float64]()
 	return &RangeResolvable[T, float64]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -71,7 +71,7 @@ func (rf *RangeResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneRange[T, Val, Val](rf)
 }
 
-func cloneRange[T core.Model, From types.StateValue, To types.StateValue](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
+func cloneRange[T core.Model, From types.Value, To types.Value](rf *RangeResolvable[T, From]) *RangeResolvable[T, To] {
 	return &RangeResolvable[T, To]{
 		BaseFormFieldResolvable: rf.BaseFormFieldResolvable.Copy(),
 		RangeBlockResolvable:    rf.RangeBlockResolvable.Clone(),

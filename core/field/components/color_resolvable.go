@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-type ColorResolvable[T core.Model, Val types.StateValue] struct {
+type ColorResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.ColorBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewColorResolvable[T core.Model, Val types.StateValue](name string) *ColorResolvable[T, string] {
+func NewColorResolvable[T core.Model, Val types.Value](name string) *ColorResolvable[T, string] {
 	registerColorResolvers[T, string]()
 	return &ColorResolvable[T, string]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
@@ -38,7 +38,7 @@ func (cf *ColorResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return cloneColor[T, Val, Val](cf)
 }
 
-func cloneColor[T core.Model, From types.StateValue, To types.StateValue](cf *ColorResolvable[T, From]) *ColorResolvable[T, To] {
+func cloneColor[T core.Model, From types.Value, To types.Value](cf *ColorResolvable[T, From]) *ColorResolvable[T, To] {
 	return &ColorResolvable[T, To]{
 		BaseFormFieldResolvable: cf.BaseFormFieldResolvable.Copy(),
 		ColorBlockResolvable:    cf.ColorBlockResolvable.Clone(),

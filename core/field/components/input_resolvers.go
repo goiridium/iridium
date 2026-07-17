@@ -10,13 +10,13 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
-func registerInput[T core.Model, Val types.StateValue]() {
+func registerInput[T core.Model, Val types.Value]() {
 	registerComponentResolverOnce[*InputResolvable[T, Val]](func() {
 		registerInputResolver[T, Val]()
 	})
 }
 
-func registerInputResolver[T core.Model, Val types.StateValue]() {
+func registerInputResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver(
 		resolvers.InputResolver,
 		func(ctx *ctxForm.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {

@@ -42,3 +42,30 @@ func TestReplaceDataNormalisesNilValues(t *testing.T) {
 		t.Fatalf("expected context and lifecycle to share replacement data, got %q", got)
 	}
 }
+
+func TestGetTypedSupportsNativeIntegerWidths(t *testing.T) {
+	ctx := &Field[struct{}]{
+		GetArrFn: func(path string, _ bool) ([]string, error) {
+			if path == "Empty" {
+				return []string{""}, nil
+			}
+			return []string{"255"}, nil
+		},
+	}
+
+	unsigned, err := GetTyped[uint8](ctx, "Amount")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unsigned != 255 {
+		t.Fatalf("expected uint8(255), got %d", unsigned)
+	}
+
+	nullable, err := GetTyped[*uint8](ctx, "Empty")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nullable != nil {
+		t.Fatalf("expected nil *uint8, got %d", *nullable)
+	}
+}
