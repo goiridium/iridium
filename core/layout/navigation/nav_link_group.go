@@ -78,4 +78,23 @@ func (ml *NavLinkGroup) Sort() {
 	for _, sub := range ml.SubGroups {
 		sub.Sort()
 	}
+
+	if ml.Link.NavigateToFirstChild {
+		if destination := ml.firstNavigableURL(); destination != "" {
+			ml.Link.URL = destination
+			ml.Link.Navigable = true
+		}
+	}
+}
+
+func (ml *NavLinkGroup) firstNavigableURL() string {
+	for _, sub := range ml.SubGroups {
+		if sub.Link.Navigable {
+			return sub.Link.URL
+		}
+		if destination := sub.firstNavigableURL(); destination != "" {
+			return destination
+		}
+	}
+	return ""
 }

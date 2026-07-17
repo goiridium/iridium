@@ -218,7 +218,7 @@ func (s *Select) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-popover data-scrollable x-ref=\"popover\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-anchor.bottom-start=\"$refs.trigger\" role=\"dialog\" class=\"ir-select-popover border-sidebar-border\" @mousedown.stop @click.stop @keydown=\"handlePopoverKeydown\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-popover data-scrollable x-ref=\"popover\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-anchor.top-start.flip.shift=\"$refs.trigger\" role=\"dialog\" class=\"ir-select-popover border-sidebar-border\" @mousedown.stop @click.stop @keydown=\"handlePopoverKeydown\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

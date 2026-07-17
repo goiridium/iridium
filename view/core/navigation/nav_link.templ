@@ -54,6 +54,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
                     @mouseenter="openFlyout"
                     @mouseleave="scheduleFlyoutClose"
                 >
+                    <div data-flyout-header>{ menu.Link.Name }</div>
                     <ul data-flyout-list>
                         for _, sub := range menu.SubGroups {
                             @sub.Component()

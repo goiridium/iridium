@@ -156,6 +156,26 @@
     display: inline-block;
     animation: spin 1s linear infinite; /* This handles the spinning */
   }
+
+  .ir-form-submit-indicator {
+    display: inline-block;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .htmx-request .ir-form-submit-indicator,
+  .htmx-request.ir-form-submit-indicator {
+    visibility: visible;
+    animation:
+      ir-form-indicator-reveal 0s linear 150ms forwards,
+      spin 1s linear infinite;
+  }
+
+  @keyframes ir-form-indicator-reveal {
+    to {
+      opacity: 1;
+    }
+  }
   @keyframes spin {
     from {
       transform: rotate(0deg);
@@ -2080,6 +2100,10 @@
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-label] {
     display: inline;
     white-space: nowrap;
+  }
+
+  [data-flyout-header] {
+    @apply mx-1 px-2 py-2 border-b border-sidebar-border text-xs font-semibold text-muted-foreground;
   }
 
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-link] {

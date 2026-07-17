@@ -95,7 +95,7 @@ templ (c *Table[T]) Component() {
 			ModalFilterKeys: func() []string {
 				keys := make([]string, 0, len(c.Filters))
 				for _, tableFilter := range c.Filters {
-					if tableFilter.IsInFilterModal() {
+					if !tableFilter.IsHidden() && tableFilter.IsInFilterModal() {
 						keys = append(keys, tableFilter.GetKey())
 					}
 				}
@@ -654,7 +654,7 @@ templ (c *Table[T]) FilterPopover() {
 					</div>
 					<div class="ir-filter-popover-list">
 						for _, filter := range c.Filters {
-							if filter.IsInFilterModal() {
+							if !filter.IsHidden() && filter.IsInFilterModal() {
 								@filter.Component()
 							}
 						}

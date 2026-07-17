@@ -11,7 +11,8 @@ import (
 // group scopes its child routes but does not register a route of its own.
 type PanelNavGroup struct {
 	*IPanel.PanelNavElement
-	ChildrenArr []IPanel.IPanelGroupChild
+	ChildrenArr              []IPanel.IPanelGroupChild
+	NavigateToFirstChildBool bool
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -113,4 +114,15 @@ func (g *PanelNavGroup) NavigationOrder(value int) *PanelNavGroup {
 func (g *PanelNavGroup) NavigationHidden() *PanelNavGroup {
 	g.NavigationVisibleBool = false
 	return g
+}
+
+// NavigateToFirstChild makes the group label link to its first visible page in
+// navigation order. The chevron remains available for expanding the group.
+func (g *PanelNavGroup) NavigateToFirstChild() *PanelNavGroup {
+	g.NavigateToFirstChildBool = true
+	return g
+}
+
+func (g *PanelNavGroup) ShouldNavigateToFirstChild() bool {
+	return g.NavigateToFirstChildBool
 }

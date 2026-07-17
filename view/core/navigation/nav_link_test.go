@@ -34,6 +34,48 @@ func TestNavigationOnlyGroupRendersAsAnExpandButton(t *testing.T) {
 	}
 }
 
+func TestFirstChildNavigationGroupRendersLinkAndSeparateToggle(t *testing.T) {
+	group := &coreNav.NavLinkGroup{
+		Link: &coreNav.NavLink{
+			Name:      "Events",
+			URL:       "/events/upcoming",
+			Navigable: true,
+		},
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLinkGroupTrigger(group, templ.SafeURL(group.Link.URL)).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render group trigger: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `href="/events/upcoming"`) {
+		t.Fatalf("expected first-child link, got %s", html)
+	}
+	if !strings.Contains(html, `aria-label="Toggle sub-pages"`) {
+		t.Fatalf("expected a separate disclosure toggle, got %s", html)
+	}
+}
+
+func TestFlyoutStartsWithItsGroupName(t *testing.T) {
+	group := &coreNav.NavLinkGroup{
+		Link: &coreNav.NavLink{Name: "Events", Key: "/events"},
+		SubGroups: []*coreNav.NavLinkGroup{{
+			Link: &coreNav.NavLink{Name: "Upcoming", URL: "/events/upcoming", Visible: true, Navigable: true},
+		}},
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLinkGroup(group).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render navigation group: %v", err)
+	}
+	html := rendered.String()
+	header := strings.Index(html, `<div data-flyout-header>Events</div>`)
+	list := strings.Index(html, `<ul data-flyout-list>`)
+	if header < 0 || list < 0 || header > list {
+		t.Fatalf("expected the Events flyout header before its links: %s", html)
+	}
+}
+
 func TestNavigationTooltipOnlyRendersForTopLevelLinks(t *testing.T) {
 	tests := []struct {
 		name        string
