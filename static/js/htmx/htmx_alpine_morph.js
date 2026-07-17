@@ -42,12 +42,12 @@ export function RegisterHtmxAlpineMorph() {
                 // be fully refreshed from the server.
                 if (fragment.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
                     Alpine.morph(target, fragment.firstElementChild, {
-                        updating: (el, toEl, childrenOnly, skip) => {
+                        updating: (el, toEl, _childrenOnly, skip) => {
                             // If a nested child has data-no-morph
                             if (el.hasAttribute && el.hasAttribute('data-no-morph')) {
                                 // Clone, replace, and say that we're done with this path
                                 el.replaceWith(toEl.cloneNode(true));
-                                return false;
+                                skip();
                             }
                         },
                         updated: (el, toEl) => {

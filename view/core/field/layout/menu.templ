@@ -48,16 +48,17 @@ templ (m *Menu) Menu() {
 	    <div @click.stop="toggleMenu" x-ref="button">
 	        {children...}
 	    </div>
-		<template x-teleport="body">
-			<div
-				x-show="dropdownOpen"
-				@click.away="closeMenu"
-				x-ref="menuPopover"
-				{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
-				class="ir-menu-popover"
-				x-cloak
-			>
-				<div class="ir-menu-panel">
+		<template x-if="dropdownOpen">
+			<template x-teleport="body">
+				<div
+					x-show="dropdownOpen"
+					@click.away="closeMenu"
+					x-ref="menuPopover"
+					{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
+					class="ir-menu-popover"
+					x-cloak
+				>
+					<div class="ir-menu-panel">
 					if m.GetTitle() != "" {
 						<div class="ir-menu-group-title">{m.GetTitle()}</div>
 						<div class="ir-menu-separator"></div>
@@ -76,8 +77,9 @@ templ (m *Menu) Menu() {
 							</div>
 						}
 					}
+					</div>
 				</div>
-			</div>
+			</template>
 		</template>
 	</div>
 }

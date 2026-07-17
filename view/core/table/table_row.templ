@@ -46,6 +46,9 @@ templ (row *TableRow[T]) Component() {
            class={ row.RowClass() }
            key={ rowId }
            data-row-id={ rowId }
+           if row.InfinitePage > 0 {
+               data-infinite-page={ fmt.Sprint(row.InfinitePage) }
+           }
            { row.RowAttributesMerged()... }
            data-infinite-trigger
            data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
@@ -72,6 +75,9 @@ templ (row *TableRow[T]) Component() {
                 class={ row.RowClass() }
                 key={ rowId }
                 data-row-id={ rowId }
+                if row.InfinitePage > 0 {
+                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
+                }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown="handleSelectableRowMouseDown"
@@ -91,6 +97,9 @@ templ (row *TableRow[T]) Component() {
                 class={ row.RowClass() }
                 key={ rowId }
                 data-row-id={ rowId }
+                if row.InfinitePage > 0 {
+                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
+                }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown="handleSelectableRowMouseDown"
@@ -116,6 +125,9 @@ templ (row *TableRow[T]) Component() {
                 class={ row.RowClass() }
                 key={ rowId }
                 data-row-id={ rowId }
+                if row.InfinitePage > 0 {
+                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
+                }
                 { row.RowAttributesMerged()... }
                 if row.IsSelectable {
                     @mousedown="handleSelectableRowMouseDown"

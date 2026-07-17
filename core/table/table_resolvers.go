@@ -161,6 +161,8 @@ func registerTableResolvers[T core.Model]() {
 			}
 
 			loadedThroughPage := infiniteRefreshThroughPage(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
+			loadedFromPage := infiniteRefreshFromPage(ctx.Request, loadedThroughPage)
+			loadingPreviousPage := ctx.Request.URL.Query().Get("infinite_direction") == "previous"
 			queryCtx := ctx
 			if loadedThroughPage > 1 {
 				queryCtxCopy := *ctx
@@ -181,6 +183,8 @@ func registerTableResolvers[T core.Model]() {
 				)
 			}
 			if loadedThroughPage > 1 {
+				start := min(len(data.Rows), (loadedFromPage-1)*ctx.TableRequest.PerPage)
+				data.Rows = data.Rows[start:]
 				// The larger query still represents the original sequence of pages.
 				// Keep that page depth so the next infinite request starts after it.
 				data.Page = int64(loadedThroughPage)
@@ -257,6 +261,13 @@ func registerTableResolvers[T core.Model]() {
 				rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
 
 				// Create row instance
+				infinitePage := 0
+				if concreteTable.InfiniteScrollBool {
+					infinitePage = int(data.Page)
+					if loadedThroughPage > 1 {
+						infinitePage = loadedFromPage + index/ctx.TableRequest.PerPage
+					}
+				}
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
 					Columns:                   columnInstances,
@@ -270,7 +281,8 @@ func registerTableResolvers[T core.Model]() {
 					ClickURL:                  concreteTable.ClickURLStr.Get(rowContext),
 					RowClickAttributes:        rowClickAttrs,
 					RowAttributes:             rowAttrs,
-					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
+					InfinitePage:              infinitePage,
+					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && !loadingPreviousPage && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerURL:        panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
 					InfiniteRowAttributes:     infiniteRowAttributes,
@@ -361,6 +373,17 @@ func infiniteRefreshThroughPage(r *http.Request, perPage int, infinite bool) int
 
 	maxPages := max(1, request.MaxPerPage/perPage)
 	return min(throughPage, maxPages)
+}
+
+// infiniteRefreshFromPage returns the first retained client page for a live
+// refresh. The server still queries through the final page, then renders only
+// the bounded client window so removed pages are not inserted again.
+func infiniteRefreshFromPage(r *http.Request, throughPage int) int {
+	fromPage, err := strconv.Atoi(r.URL.Query().Get("loaded_from_page"))
+	if err != nil || fromPage < 1 {
+		return 1
+	}
+	return min(fromPage, max(1, throughPage))
 }
 
 // isTableRefreshRequest reports whether the request targets one of the

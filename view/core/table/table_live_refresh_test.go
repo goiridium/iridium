@@ -192,6 +192,18 @@ func TestInfiniteTriggerRowRendersIncludedFormSelector(t *testing.T) {
 	}
 }
 
+func TestInfiniteRowsExposeTheirSourcePage(t *testing.T) {
+	row := &coretable.TableRowInstance[struct{}]{
+		ID:           "event-42",
+		InfinitePage: 4,
+	}
+	markup := renderTableComponent(t, NewTableRow(row).Component())
+
+	if !strings.Contains(markup, `data-infinite-page="4"`) {
+		t.Fatalf("expected infinite page marker, got %s", markup)
+	}
+}
+
 func TestTableRowContextMenuRefreshesDuringMorph(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{
 		ID:                        "event-42",

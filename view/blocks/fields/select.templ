@@ -110,7 +110,7 @@ templ (s *Select) Component() {
                                     aria-orientation="vertical"
                                     data-no-results={s.GetNoResultsText()}
                                 >
-                                    @SelectOptions(s.GetOptions())
+                                    @ClientSelectOptions()
                                 </div>
                             </div>
                         </template>
@@ -320,6 +320,32 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
             </template>
         </div>
     }
+}
+
+// ClientSelectOptions builds option rows only after the popover opens. The
+// option keys and labels already live in the select's compact Alpine config.
+templ ClientSelectOptions() {
+	<template x-for="(optionKey, index) in optionKeys" :key="optionKey">
+		<div
+			role="option"
+			x-data="global_select_option(optionKey, optionValues[index])"
+			x-show="visible"
+			:aria-selected="selected"
+			@click.stop="select($event)"
+			@keydown.enter.prevent.stop="select($event)"
+			@keydown.space.prevent.stop="select($event)"
+			tabindex="0"
+			class="cursor-pointer"
+		>
+			<span class="truncate" x-text="value"></span>
+
+			<template x-if="selected">
+				<span class="flex shrink-0 items-center justify-center">
+					@icons.Check.Component()
+				</span>
+			</template>
+		</div>
+	</template>
 }
 
 func collectOptions(o collections.IOrderedMap[string, string]) (keys []string, values []string) {

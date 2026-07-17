@@ -91,7 +91,10 @@ export default () => ({
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableMaxInitialRows: 10,
+    infiniteWindowMaxPages: 10,
+    loadedFromPage: 1,
     loadedThroughPage: 1,
+    infiniteRequestInFlight: false,
     pendingViewportRestore: null,
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
@@ -482,7 +485,9 @@ export default () => ({
         this.backgroundRefreshTimer = null;
         this._infiniteObservers.forEach(observer => observer.disconnect());
         this._infiniteObservers = [];
+        this.loadedFromPage = 1;
         this.loadedThroughPage = 1;
+        this.infiniteRequestInFlight = false;
         this.infiniteTableHeight = null;
         this.infiniteTableUserHeight = false;
         this.stopLoading();
@@ -600,7 +605,9 @@ export default () => ({
                 if (this.isInfinite) {
                     this.pendingViewportRestore = this.captureInfiniteViewport();
                     hasViewportSnapshot = this.pendingViewportRestore !== null;
-                    values.loaded_through_page = this.loadedThroughPage;
+                    const pageWindow = this.infinitePageWindow();
+                    values.loaded_from_page = pageWindow.from;
+                    values.loaded_through_page = pageWindow.through;
                 } else {
                     this.pendingViewportRestore = null;
                 }
@@ -722,6 +729,58 @@ export default () => ({
         return '?' + qs;
     },
 
+    infiniteRows() {
+        if (!this.tableRoot) return [];
+        return Array.from(this.tableRoot.querySelectorAll('tbody tr[data-row-id][data-infinite-page]'));
+    },
+
+    infinitePageWindow() {
+        const pages = [...new Set(this.infiniteRows()
+            .map(row => Number.parseInt(row.dataset.infinitePage, 10))
+            .filter(page => Number.isFinite(page) && page > 0))]
+            .sort((a, b) => a - b);
+        return {
+            pages,
+            from: pages[0] || 1,
+            through: pages[pages.length - 1] || 1,
+        };
+    },
+
+    syncInfinitePageState() {
+        const pageWindow = this.infinitePageWindow();
+        this.loadedFromPage = pageWindow.from;
+        this.loadedThroughPage = pageWindow.through;
+        const content = document.getElementById('table-content-' + this.feId);
+        if (content) {
+            content.dataset.loadedFromPage = this.loadedFromPage;
+            content.dataset.loadedThroughPage = this.loadedThroughPage;
+        }
+        return pageWindow;
+    },
+
+    trimInfiniteWindow(removeFrom = 'start') {
+        let pageWindow = this.infinitePageWindow();
+        if (pageWindow.pages.length <= this.infiniteWindowMaxPages) {
+            this.syncInfinitePageState();
+            return false;
+        }
+
+        const viewport = removeFrom === 'start' ? this.captureInfiniteViewport() : null;
+        while (pageWindow.pages.length > this.infiniteWindowMaxPages) {
+            const page = removeFrom === 'end'
+                ? pageWindow.pages[pageWindow.pages.length - 1]
+                : pageWindow.pages[0];
+            this.infiniteRows()
+                .filter(row => Number.parseInt(row.dataset.infinitePage, 10) === page)
+                .forEach(row => row.remove());
+            pageWindow = this.infinitePageWindow();
+        }
+
+        this.syncInfinitePageState();
+        if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
+        return true;
+    },
+
     captureInfiniteViewport() {
         const wrapper = this.$refs.tableScrollWrapper;
         if (!wrapper) return null;
@@ -743,8 +802,13 @@ export default () => ({
         if (!snapshot) return false;
         this.pendingViewportRestore = null;
 
+        this.restoreInfiniteViewportSnapshot(snapshot);
+        return true;
+    },
+
+    restoreInfiniteViewportSnapshot(snapshot) {
         const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return true;
+        if (!wrapper) return;
         wrapper.scrollLeft = snapshot.scrollLeft;
 
         const anchor = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'))
@@ -752,12 +816,11 @@ export default () => ({
         if (anchor) {
             const currentOffset = anchor.getBoundingClientRect().top - wrapper.getBoundingClientRect().top;
             wrapper.scrollTop += currentOffset - snapshot.rowOffset;
-            return true;
+            return;
         }
 
         const maxScrollTop = Math.max(0, wrapper.scrollHeight - wrapper.clientHeight);
         wrapper.scrollTop = Math.min(snapshot.scrollTop, maxScrollTop);
-        return true;
     },
 
 
@@ -1535,12 +1598,14 @@ export default () => ({
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
+                    if (this.infiniteRequestInFlight) return;
                     observer.disconnect();
                     const idx = this._infiniteObservers.indexOf(observer);
                     if (idx > -1) this._infiniteObservers.splice(idx, 1);
                     // Mark this row so syncRows won't re-observe it after append
                     el.setAttribute('data-infinite-triggered', 'true');
                     this.loading = true;
+                    this.infiniteRequestInFlight = true;
                     const url = infiniteUrl + this.getInfiniteScrollParams(nextPage);
                     htmx.ajax('GET', url, {
                         target: el,
@@ -1548,19 +1613,21 @@ export default () => ({
                         swap: 'afterend'
                     })
                         .then(() => {
-                            this.loading = false;
-                            this.loadedThroughPage = Math.max(this.loadedThroughPage, nextPage);
-                            const content = document.getElementById('table-content-' + this.feId);
-                            if (content) content.dataset.loadedThroughPage = this.loadedThroughPage;
                             // Register the observer for the newly-appended trigger row
                             // (if any) so that subsequent pages also load correctly.
                             this.$nextTick(() => {
+                                this.trimInfiniteWindow('start');
+                                this.loading = false;
+                                this.infiniteRequestInFlight = false;
                                 this.syncRows();
                                 this.applyColumnWidths();
                                 this.updateInfiniteTableHeight();
                             });
                         })
-                        .catch(() => { this.loading = false; });
+                        .catch(() => {
+                            this.loading = false;
+                            this.infiniteRequestInFlight = false;
+                        });
                 }
             });
         }, {
@@ -1570,6 +1637,70 @@ export default () => ({
 
         this._infiniteObservers.push(observer);
         observer.observe(el);
+    },
+
+    initInfinitePreviousRow(el, previousPage, infiniteUrl) {
+        if (!infiniteUrl || previousPage < 1) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting || this.infiniteRequestInFlight) return;
+
+                observer.disconnect();
+                const idx = this._infiniteObservers.indexOf(observer);
+                if (idx > -1) this._infiniteObservers.splice(idx, 1);
+                el.setAttribute('data-infinite-previous-triggered', 'true');
+                const viewport = this.captureInfiniteViewport();
+                const url = infiniteUrl + this.getInfiniteScrollParams(previousPage) + '&infinite_direction=previous';
+                const valueSource = this.tableRoot.querySelector('[data-infinite-trigger]') || el;
+                this.loading = true;
+                this.infiniteRequestInFlight = true;
+
+                htmx.ajax('GET', url, {
+                    target: el,
+                    values: htmx.values(valueSource, 'get'),
+                    swap: 'beforebegin',
+                })
+                    .then(() => {
+                        this.$nextTick(() => {
+                            if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
+                            this.trimInfiniteWindow('end');
+                            this.rearmInfiniteNextBoundary();
+                            this.loading = false;
+                            this.infiniteRequestInFlight = false;
+                            this.syncRows();
+                            this.applyColumnWidths();
+                        });
+                    })
+                    .catch(() => {
+                        this.loading = false;
+                        this.infiniteRequestInFlight = false;
+                    });
+            });
+        }, {
+            root: this.$refs.tableScrollWrapper || null,
+            threshold: 0.1,
+        });
+
+        this._infiniteObservers.push(observer);
+        observer.observe(el);
+    },
+
+    rearmInfiniteNextBoundary() {
+        const pageWindow = this.infinitePageWindow();
+        const rows = this.infiniteRows().filter(row =>
+            Number.parseInt(row.dataset.infinitePage, 10) === pageWindow.through
+        );
+        const boundary = rows[rows.length - 1];
+        if (!boundary) return;
+
+        // A live refresh renders several pages in one response, so only its
+        // final row starts as a forward sentinel. Rebuild the sentinel when a
+        // newer page is trimmed while the user scrolls backwards.
+        boundary.setAttribute('data-infinite-trigger', '');
+        boundary.dataset.nextPage = String(pageWindow.through + 1);
+        boundary.dataset.infiniteUrl = this.basePath + 'table/row';
+        boundary.removeAttribute('data-infinite-triggered');
     },
 
     // clickTableRow fires the row-click event that htmx listens on to perform
@@ -1661,8 +1792,7 @@ export default () => ({
         this.syncSelectAllControl();
 
         if (this.isInfinite) {
-            const content = document.getElementById('table-content-' + this.feId);
-            this.loadedThroughPage = Math.max(1, Number.parseInt(content?.dataset.loadedThroughPage, 10) || 1);
+            this.syncInfinitePageState();
         }
 
         // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching
@@ -1672,5 +1802,12 @@ export default () => ({
             const infiniteUrl = el.dataset.infiniteUrl || '';
             this.initInfiniteRow(el, rowId, nextPage, infiniteUrl);
         });
+
+        if (this.isInfinite && this.loadedFromPage > 1) {
+            const firstRow = this.infiniteRows()[0];
+            if (firstRow && !firstRow.hasAttribute('data-infinite-previous-triggered')) {
+                this.initInfinitePreviousRow(firstRow, this.loadedFromPage - 1, this.basePath + 'table/row');
+            }
+        }
     },
 });
