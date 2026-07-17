@@ -14,6 +14,7 @@ import (
 type INavigableResource interface {
 	IPanel.IPanelNavElement
 	RegisterRoutes(mux wrapper.IMux)
+	IsPanelResource()
 }
 
 type IResource[T core.Model] interface {

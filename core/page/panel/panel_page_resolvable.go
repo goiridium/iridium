@@ -32,11 +32,14 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	FooterColumnsMap   tools.Resolvable[PageContext, map[string]int]
 	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
 	VerticalPaddingStr tools.Resolvable[PageContext, enum.PageVerticalPadding]
+	SubPages           []IPanel.IPanelPage
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
 	return ppr.PanelNavElement.GetSlug()
 }
+
+func (ppr *PanelPageResolvable[PageContext, T]) IsPanelGroupChild() {}
 
 func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
 	RegisterPageResolvers[T]()

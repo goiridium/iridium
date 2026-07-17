@@ -25,9 +25,9 @@ type NavLinkGroup struct {
 
 func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
 	subGroups := make([]*NavLinkGroup, 0)
-	for _, sub := range navEle.GetSubPages() {
+	for _, sub := range navEle.GetNavigationChildren() {
 		if sub != nil && sub.IsNavigationVisible() {
-			// Recurse: a sub-page is itself a group that may have its own sub-pages.
+			// Recurse through pages and navigation-only groups at any depth.
 			subGroups = append(subGroups, NewNavLinkGroup(prefix, sub))
 		}
 	}

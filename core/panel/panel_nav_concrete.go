@@ -8,15 +8,9 @@ import (
 func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
 	panelPrefix := a.path
 
-	var navigationElements []IPanel.IPanelNavElement
-	for _, pg := range a.pages {
-		navigationElements = append(navigationElements, pg)
-	}
-	for _, group := range a.navGroups {
-		navigationElements = append(navigationElements, group)
-	}
-	for _, resource := range a.resources {
-		navigationElements = append(navigationElements, resource)
+	navigationElements := make([]IPanel.IPanelNavElement, 0, len(a.items))
+	for _, item := range a.items {
+		navigationElements = append(navigationElements, item)
 	}
 
 	return navigation.NewNavBar(panelPrefix, navigationElements, a.UserMenuObj, a.HeaderActionsArr, a.HeaderTemplComponents, a.NavTopMenu, a.navGroupOrder)
