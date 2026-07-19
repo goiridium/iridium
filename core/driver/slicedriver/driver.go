@@ -1,6 +1,7 @@
 package slicedriver
 
 import (
+	"cmp"
 	"fmt"
 	"reflect"
 	"sort"
@@ -17,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 // SliceDriver is one potential implementation of a driver — backed by an
@@ -590,34 +592,42 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 		return
 	}
 
-	sortData := ctx.TableRequest.Sort[0]
-	if sortData.Direction == enum.SORTNONE {
+	type sortSpec struct {
+		data     request.TableSort
+		field    fieldCache
+		hasField bool
+		custom   ArraySortQuery[T]
+	}
+
+	columnMap := make(map[string]driver.IDriverColumn[T], len(columns))
+	for _, col := range columns {
+		columnMap[col.GetKey()] = col
+	}
+
+	specs := make([]sortSpec, 0, len(ctx.TableRequest.Sort))
+	for _, sortData := range ctx.TableRequest.Sort {
+		if sortData.Direction == enum.SORTNONE {
+			continue
+		}
+		spec := sortSpec{data: sortData}
+		spec.field, spec.hasField = fieldMap[sortData.Column]
+		if customCol := columnMap[sortData.Column]; customCol != nil && customCol.UsingCustomSortQuery() {
+			if fn, ok := customCol.GetSortQuery().(ArraySortQuery[T]); ok {
+				spec.custom = fn
+			} else {
+				logger.Assert(fmt.Sprintf(
+					"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] - falling back to default",
+					sortData.Column, customCol.GetSortQuery(),
+				))
+			}
+		}
+		specs = append(specs, spec)
+	}
+	if len(specs) == 0 {
 		return
 	}
 
-	var customCol driver.IDriverColumn[T]
-	for _, col := range columns {
-		if col.GetKey() == sortData.Column {
-			customCol = col
-			break
-		}
-	}
-
-	var customSortFn ArraySortQuery[T]
-	if customCol != nil && customCol.UsingCustomSortQuery() {
-		if fn, ok := customCol.GetSortQuery().(ArraySortQuery[T]); ok {
-			customSortFn = fn
-		} else {
-			logger.Assert(fmt.Sprintf(
-				"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] - falling back to default",
-				sortData.Column, customCol.GetSortQuery(),
-			))
-		}
-	}
-
-	colIndex, hasIndex := fieldMap[sortData.Column]
-
-	sort.Slice(indices, func(i, j int) bool {
+	sort.SliceStable(indices, func(i, j int) bool {
 		itemA := d.store.Get(indices[i])
 		itemB := d.store.Get(indices[j])
 
@@ -632,26 +642,55 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 			return true
 		}
 
-		if customSortFn != nil {
-			return customSortFn(itemA, itemB, &ctxDriver.ColumnSortQueryContext{
-				Name:  sortData.Column,
-				Value: sortData.Direction,
-			})
+		for _, spec := range specs {
+			if spec.custom != nil {
+				sortCtx := &ctxDriver.ColumnSortQueryContext{Name: spec.data.Column, Value: spec.data.Direction}
+				before := spec.custom(itemA, itemB, sortCtx)
+				after := spec.custom(itemB, itemA, sortCtx)
+				if before != after {
+					return before
+				}
+				continue
+			}
+			if !spec.hasField || !spec.field.valid {
+				continue
+			}
+
+			valA := reflect.ValueOf(*itemA).FieldByIndex(spec.field.index)
+			valB := reflect.ValueOf(*itemB).FieldByIndex(spec.field.index)
+			cmp := compareReflectValues(valA, valB)
+			if cmp == 0 {
+				continue
+			}
+			if spec.data.Direction == enum.SORTASCENDING {
+				return cmp < 0
+			}
+			return cmp > 0
 		}
 
-		if !hasIndex || !colIndex.valid {
-			return false
+		// Every requested ordering ends in the model ID so equal values remain
+		// stable across refreshes and page boundaries.
+		cmp := compareIDStrings(core.GetID(itemA), core.GetID(itemB))
+		if specs[len(specs)-1].data.Direction == enum.SORTDESCENDING {
+			return cmp > 0
 		}
-
-		valA := reflect.ValueOf(*itemA).FieldByIndex(colIndex.index)
-		valB := reflect.ValueOf(*itemB).FieldByIndex(colIndex.index)
-
-		cmp := compareReflectValues(valA, valB)
-		if sortData.Direction == enum.SORTASCENDING {
-			return cmp < 0
-		}
-		return cmp > 0
+		return cmp < 0
 	})
+}
+
+func compareIDStrings(a, b string) int {
+	if strings.HasPrefix(a, "-") || strings.HasPrefix(b, "-") {
+		if ai, err := strconv.ParseInt(a, 10, 64); err == nil {
+			if bi, err := strconv.ParseInt(b, 10, 64); err == nil {
+				return cmp.Compare(ai, bi)
+			}
+		}
+	} else if ai, err := strconv.ParseUint(a, 10, 64); err == nil {
+		if bi, err := strconv.ParseUint(b, 10, 64); err == nil {
+			return cmp.Compare(ai, bi)
+		}
+	}
+	return strings.Compare(a, b)
 }
 
 // compareReflectValues returns -1/0/+1 for the natural ordering between
@@ -808,21 +847,17 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 }
 
 func (d *SliceDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
-	page := max(ctx.TableRequest.Page, 1)
-
-	perPage := ctx.TableRequest.PerPage
-	if perPage < 1 {
-		perPage = 10
-	}
-
 	total := len(indices)
-	offset := perPage * (page - 1)
+	offset, limit := ctx.PaginationBounds()
 
 	if offset >= total {
 		return []int{}
 	}
 
-	end := min(offset+perPage, total)
+	end := total
+	if limit < total-offset {
+		end = offset + limit
+	}
 
 	return indices[offset:end]
 }

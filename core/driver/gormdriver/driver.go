@@ -435,6 +435,9 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 	}
 
 	// Apply sorting
+	idColumn := d.primaryKeyColumn()
+	idSorted := false
+	idDescending := false
 	for _, sortData := range requestData.Sort {
 		if sortData.Direction == enum.SORTNONE {
 			continue
@@ -462,6 +465,16 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			fx = DefaultSortQuery
 		}
 		fx(query, sortContext)
+		idDescending = sortData.Direction == enum.SORTDESCENDING
+		if strings.EqualFold(sortData.Column, idColumn) || strings.EqualFold(sortData.Column, core.GetIDFieldName[T]()) {
+			idSorted = true
+		}
+	}
+	if !idSorted {
+		query.Order(clause.OrderByColumn{
+			Column: clause.Column{Name: idColumn},
+			Desc:   idDescending,
+		})
 	}
 
 	// get the count
@@ -472,9 +485,9 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 
 	// get the actual data
 	models := make([]T, 0)
-	offset := requestData.PerPage * (requestData.Page - 1)
+	offset, limit := ctx.PaginationBounds()
 
-	err := query.Offset(offset).Limit(requestData.PerPage).Find(&models).Error
+	err := query.Offset(offset).Limit(limit).Find(&models).Error
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query: %w", err)
 	}
@@ -483,6 +496,15 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		Models: models,
 		Count:  totalCount,
 	}, nil
+}
+
+func (d *GormDriver[T]) primaryKeyColumn() string {
+	var zero T
+	statement := &gorm.Statement{DB: d.db}
+	if err := statement.Parse(&zero); err == nil && statement.Schema != nil && statement.Schema.PrioritizedPrimaryField != nil {
+		return statement.Schema.PrioritizedPrimaryField.DBName
+	}
+	return "id"
 }
 
 func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName string) reflect.Value {

@@ -31,6 +31,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         table.syncRows = () => {};
         table.applyColumnWidths = () => {};
         table.updateInfiniteTableHeight = () => {};
+        table.reconcileTable = () => {};
         table.flashLiveUpdateIndicator = () => {};
 
         table.refreshInBackground();
@@ -43,6 +44,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.options.values.live_refresh, 'true');
         assert.equal(request.options.values.loaded_from_page, 2);
         assert.equal(request.options.values.loaded_through_page, 4);
+        assert.equal(request.options.values.request_generation, 1);
         assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
         assert.deepEqual(captureOptions, { preserveTop: true });
         assert.equal(layoutFrozen, true);
@@ -180,6 +182,86 @@ test('live refresh waits for an active infinite page request', () => {
     assert.equal(refreshes, 0);
     assert.equal(table.backgroundRefreshInFlight, false);
     assert.equal(table.backgroundRefreshQueued, true);
+});
+
+test('infinite loading waits while a live refresh owns the table', () => {
+    const previousObserver = globalThis.IntersectionObserver;
+    let observeCallback;
+    let loadingStarts = 0;
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const table = createTable();
+        table.backgroundRefreshInFlight = true;
+        table.$refs = {};
+        table.startLoading = () => { loadingStarts++; };
+        const sentinel = { dataset: {}, setAttribute() {} };
+
+        table.initInfiniteRow(sentinel, '10', 2, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+
+        assert.equal(loadingStarts, 0);
+        assert.equal(table.infiniteRequestInFlight, false);
+    } finally {
+        globalThis.IntersectionObserver = previousObserver;
+    }
+});
+
+test('older table responses are rejected before they can swap', () => {
+    const table = createTable();
+    table.tableRequestGeneration = 3;
+    const detail = {
+        shouldSwap: true,
+        xhr: { getResponseHeader: () => '2' },
+    };
+
+    table.handleTableBeforeSwap({ detail });
+
+    assert.equal(detail.shouldSwap, false);
+    assert.equal(table.consumeRejectedTableGeneration(2), true);
+});
+
+test('the newest table response is allowed to swap', () => {
+    const table = createTable();
+    table.tableRequestGeneration = 3;
+    const detail = {
+        shouldSwap: true,
+        xhr: { getResponseHeader: () => '3' },
+    };
+
+    table.handleTableBeforeSwap({ detail });
+
+    assert.equal(detail.shouldSwap, true);
+    assert.equal(table.latestAppliedTableGeneration, 3);
+});
+
+test('compound sort priority is sent explicitly', () => {
+    const table = createTable();
+    table.sorts = { StartsAt: 'desc', Status: 'asc' };
+
+    const params = table.getServerParams();
+
+    assert.equal(params['sort[StartsAt]'], 'desc');
+    assert.equal(params['sort[Status]'], 'asc');
+    assert.equal(params.sort_order, 'StartsAt,Status');
+});
+
+test('background refresh disconnects infinite observers before issuing', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.liveRefreshThrottleMs = 0;
+    let disconnected = 0;
+    table._infiniteObservers = [{ disconnect() { disconnected++; } }];
+    table.triggerTableUpdate = () => {};
+
+    table.refreshInBackground();
+
+    assert.equal(disconnected, 1);
+    assert.deepEqual(table._infiniteObservers, []);
 });
 
 test('managed table settle ignores unrelated HTMX swaps', () => {

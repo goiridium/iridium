@@ -338,6 +338,25 @@ func TestNewTableRequest_Sort(t *testing.T) {
 	})
 }
 
+func TestNewTableRequest_PreservesCompoundSortPriority(t *testing.T) {
+	req := httptest.NewRequest("GET", "/?sort[Name]=asc&sort[Score]=desc&sort_order=Score,Name", nil)
+	got := request.NewTableRequest(req)
+	if len(got.Sort) != 2 {
+		t.Fatalf("expected two sort entries, got %d", len(got.Sort))
+	}
+	if got.Sort[0].Column != "Score" || got.Sort[1].Column != "Name" {
+		t.Fatalf("expected Score then Name, got %#v", got.Sort)
+	}
+}
+
+func TestNewTableRequest_UsesStableSortPriorityFallback(t *testing.T) {
+	req := httptest.NewRequest("GET", "/?sort[Zulu]=asc&sort[Alpha]=desc", nil)
+	got := request.NewTableRequest(req)
+	if len(got.Sort) != 2 || got.Sort[0].Column != "Alpha" || got.Sort[1].Column != "Zulu" {
+		t.Fatalf("expected stable alphabetical fallback, got %#v", got.Sort)
+	}
+}
+
 // -----------------------------------------------------------------------
 // NewTableRequest - combined
 // -----------------------------------------------------------------------

@@ -454,6 +454,61 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		}
 	})
 
+	t.Run("pagination/bounded_window", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		seedData(t, d)
+		ctx := NewCtx(request.TableRequest{Page: 1, PerPage: 2})
+		ctx.PaginationWindow = &ctxDriver.PaginationWindow{Offset: 1, Limit: 3}
+		res, err := d.ListQuery(
+			Cols[TestModel](Col[TestModel]("Name")),
+			nil,
+			ctx,
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 3 {
+			t.Fatalf("rows in bounded window: expected 3, got %d", len(res.Rows))
+		}
+		if res.Rows[0].Model.Name != "Beta" || res.Rows[2].Model.Name != "Delta" {
+			t.Errorf("expected retained rows Beta through Delta, got %q through %q", res.Rows[0].Model.Name, res.Rows[2].Model.Name)
+		}
+	})
+
+	t.Run("sorting/equal_values_use_id_tie_breaker", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		created, err := d.Create(
+			&TestModel{Name: "third", Score: 10},
+			&TestModel{Name: "first", Score: 10},
+			&TestModel{Name: "second", Score: 10},
+		)
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		res, err := d.ListQuery(
+			Cols[TestModel](Col[TestModel]("Score")),
+			nil,
+			NewCtx(request.TableRequest{
+				Page: 1, PerPage: 10,
+				Sort: []request.TableSort{{Column: "Score", Direction: enum.SORTDESCENDING}},
+			}),
+		)
+		if err != nil {
+			t.Fatalf("ListQuery: %v", err)
+		}
+		if len(res.Rows) != 3 {
+			t.Fatalf("expected three rows, got %d", len(res.Rows))
+		}
+		for index, row := range res.Rows {
+			expected := created[len(created)-1-index].ID
+			if row.ID != fmt.Sprint(expected) {
+				t.Fatalf("row %d: expected ID %d, got %s", index, expected, row.ID)
+			}
+		}
+	})
+
 	t.Run("pagination/last_page_partial", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)

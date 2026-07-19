@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -168,7 +169,7 @@ func HasTableStateForTable(r *http.Request, feID string) bool {
 			}
 			key = strings.TrimPrefix(key, prefix)
 		}
-		if key == "search" || key == "page" || key == "per_page" ||
+		if key == "search" || key == "page" || key == "per_page" || key == "sort_order" ||
 			key == "hidden_cols" || key == "col_order" ||
 			(strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]")) ||
 			(strings.HasPrefix(key, "sort[") && strings.HasSuffix(key, "]")) {
@@ -308,6 +309,12 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 		}
 	}
 
+	// url.Values is map-backed, so preserve the client's explicit compound-sort
+	// priority separately. Older requests without sort_order remain stable by
+	// falling back to column-name order.
+	sortOrder := strings.Split(clamp(query.Get(prefix+"sort_order")), ",")
+	tr.Sort = orderTableSorts(tr.Sort, sortOrder)
+
 	// Parse pagination. Clamp to sensible bounds so a hostile or malformed
 	// request cannot request negative offsets or arbitrarily large pages.
 	if pageStr := query.Get(prefix + "page"); pageStr != "" {
@@ -355,4 +362,33 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 	}
 
 	return tr
+}
+
+func orderTableSorts(sorts []TableSort, order []string) []TableSort {
+	byColumn := make(map[string]TableSort, len(sorts))
+	for _, tableSort := range sorts {
+		if tableSort.Column == "" {
+			continue
+		}
+		byColumn[tableSort.Column] = tableSort
+	}
+
+	result := make([]TableSort, 0, len(byColumn))
+	for _, column := range order {
+		column = strings.TrimSpace(column)
+		if tableSort, ok := byColumn[column]; ok {
+			result = append(result, tableSort)
+			delete(byColumn, column)
+		}
+	}
+
+	remaining := make([]string, 0, len(byColumn))
+	for column := range byColumn {
+		remaining = append(remaining, column)
+	}
+	sort.Strings(remaining)
+	for _, column := range remaining {
+		result = append(result, byColumn[column])
+	}
+	return result
 }

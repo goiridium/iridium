@@ -22,8 +22,9 @@ type IDriver[T core.Model] interface {
 	// (e.g. "gorm", "array"). Not shown to end users.
 	GetName() string
 
-	// ListQuery returns a page of rows matching the given column selection
-	// and filters. Pagination and sorting live on ctx.
+	// ListQuery returns rows matching the given column selection and filters.
+	// Drivers must use ctx.PaginationBounds() for the effective offset and
+	// limit because live infinite refreshes can request a bounded page window.
 	ListQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.Column) (*ListQueryResult[T], error)
 	// FindByID returns the row whose primary key matches id, optionally
 	// preloading the named relations (driver-specific - a flat array driver
