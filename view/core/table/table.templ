@@ -35,6 +35,7 @@ templ (c *Table[T]) Component() {
 			PerPage       int               `json:"perPage"`
 			Filters       map[string]any    `json:"filters"`
 			Sorts         map[string]string `json:"sorts"`
+			SortOrder     []string          `json:"sortOrder"`
 			HiddenColumns []string          `json:"hiddenColumns"`
 			ColumnOrder   []string          `json:"columnOrder"`
 		}
@@ -67,8 +68,10 @@ templ (c *Table[T]) Component() {
 			}
 		}
 		sorts := make(map[string]string, len(c.TableRequest.Sort))
+		sortOrder := make([]string, 0, len(c.TableRequest.Sort))
 		for _, tableSort := range c.TableRequest.Sort {
 			sorts[tableSort.Column] = string(tableSort.Direction)
+			sortOrder = append(sortOrder, tableSort.Column)
 		}
 		config, _ := json.Marshal(tableConfig{
 			PollMs:               c.PollMs,
@@ -108,6 +111,7 @@ templ (c *Table[T]) Component() {
 				PerPage:       c.TableRequest.PerPage,
 				Filters:       filters,
 				Sorts:         sorts,
+				SortOrder:     sortOrder,
 				HiddenColumns: c.HiddenColumnKeys,
 				ColumnOrder:   c.TableRequest.ColumnOrder,
 			},

@@ -160,14 +160,17 @@ func registerTableResolvers[T core.Model]() {
 				visibleDriverColumns[i] = c
 			}
 
-			loadedThroughPage := infiniteRefreshThroughPage(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
-			loadedFromPage := infiniteRefreshFromPage(ctx.Request, loadedThroughPage)
+			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
+			loadedFromPage := refreshWindow.FromPage
+			loadedThroughPage := refreshWindow.ThroughPage
 			loadingPreviousPage := ctx.Request.URL.Query().Get("infinite_direction") == "previous"
 			queryCtx := ctx
-			if loadedThroughPage > 1 {
+			if refreshWindow.Active {
 				queryCtxCopy := *ctx
-				queryCtxCopy.TableRequest.Page = 1
-				queryCtxCopy.TableRequest.PerPage = ctx.TableRequest.PerPage * loadedThroughPage
+				queryCtxCopy.PaginationWindow = &ctxDriver.PaginationWindow{
+					Offset: refreshWindow.Offset,
+					Limit:  refreshWindow.Limit,
+				}
 				queryCtx = &queryCtxCopy
 			}
 
@@ -182,11 +185,9 @@ func registerTableResolvers[T core.Model]() {
 					duplicateIDs,
 				)
 			}
-			if loadedThroughPage > 1 {
-				start := min(len(data.Rows), (loadedFromPage-1)*ctx.TableRequest.PerPage)
-				data.Rows = data.Rows[start:]
-				// The larger query still represents the original sequence of pages.
-				// Keep that page depth so the next infinite request starts after it.
+			if refreshWindow.Active {
+				// The bounded query still represents the retained sequence of pages.
+				// Keep its final page so the next infinite request starts after it.
 				data.Page = int64(loadedThroughPage)
 				data.Limit = ctx.TableRequest.PerPage
 			}
@@ -357,33 +358,49 @@ func duplicateTableRowIDs[T core.Model](rows []driver.ListQueryResultRow[T]) []s
 	return result
 }
 
-// infiniteRefreshThroughPage returns the bounded page depth requested by a
-// background refresh. The resulting query never exceeds MaxPerPage rows.
-func infiniteRefreshThroughPage(r *http.Request, perPage int, infinite bool) int {
+type infiniteRefreshWindow struct {
+	Active      bool
+	FromPage    int
+	ThroughPage int
+	Offset      int
+	Limit       int
+}
+
+// resolveInfiniteRefreshWindow returns the bounded page range retained by the
+// client. Its row limit is fixed even when the absolute page numbers are high.
+func resolveInfiniteRefreshWindow(r *http.Request, perPage int, infinite bool) infiniteRefreshWindow {
+	window := infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}
 	path := r.URL.Path
 	isRefreshRoute := strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
 	if !infinite || !isRefreshRoute || perPage < 1 {
-		return 1
+		return window
 	}
 
 	throughPage, err := strconv.Atoi(r.URL.Query().Get("loaded_through_page"))
 	if err != nil || throughPage < 1 {
-		return 1
+		return window
 	}
+	maxInt := int(^uint(0) >> 1)
+	throughPage = min(throughPage, maxInt/perPage+1)
 
-	maxPages := max(1, request.MaxPerPage/perPage)
-	return min(throughPage, maxPages)
-}
-
-// infiniteRefreshFromPage returns the first retained client page for a live
-// refresh. The server still queries through the final page, then renders only
-// the bounded client window so removed pages are not inserted again.
-func infiniteRefreshFromPage(r *http.Request, throughPage int) int {
 	fromPage, err := strconv.Atoi(r.URL.Query().Get("loaded_from_page"))
 	if err != nil || fromPage < 1 {
-		return 1
+		fromPage = 1
 	}
-	return min(fromPage, max(1, throughPage))
+	fromPage = min(fromPage, throughPage)
+
+	maxPages := max(1, request.MaxPerPage/perPage)
+	if throughPage-fromPage+1 > maxPages {
+		fromPage = throughPage - maxPages + 1
+	}
+
+	return infiniteRefreshWindow{
+		Active:      true,
+		FromPage:    fromPage,
+		ThroughPage: throughPage,
+		Offset:      (fromPage - 1) * perPage,
+		Limit:       (throughPage - fromPage + 1) * perPage,
+	}
 }
 
 // isTableRefreshRequest reports whether the request targets one of the

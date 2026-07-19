@@ -3,6 +3,7 @@ package table
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 
 	"github.com/a-h/templ"
 	context2 "github.com/iridiumgo/iridium/core/context"
@@ -79,6 +80,7 @@ func tableRequestFromInlineUpdate(r *http.Request) request.TableRequest {
 func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		echoTableRequestGeneration(w, r)
 
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewRow, t,
@@ -102,6 +104,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		echoTableRequestGeneration(w, r)
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
@@ -116,6 +119,15 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 			return
 		}
 	}
+}
+
+func echoTableRequestGeneration(w http.ResponseWriter, r *http.Request) {
+	generation, err := strconv.ParseUint(r.URL.Query().Get("request_generation"), 10, 64)
+	const maxJavaScriptSafeInteger = uint64(1<<53 - 1)
+	if err != nil || generation == 0 || generation > maxJavaScriptSafeInteger {
+		return
+	}
+	w.Header().Set("X-Iridium-Table-Generation", strconv.FormatUint(generation, 10))
 }
 
 // HandleTable returns the HTTP handler for the full table endpoint, rendering
