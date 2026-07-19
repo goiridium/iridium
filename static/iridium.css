@@ -2618,6 +2618,7 @@
        overflow — without it the whole table (incl. footer/pagination) overflows
        the cell and the pagination ends up off-screen. */
     @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card w-full min-w-0;
+    container: ir-table / inline-size;
   }
 
   .ir-table-container-infinite {
@@ -2632,6 +2633,15 @@
     @apply absolute bottom-1 right-1 z-10 size-6 cursor-ns-resize rounded-md border border-border bg-background/90 text-muted-foreground shadow-sm flex items-center justify-center;
     @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
     touch-action: none;
+  }
+
+  .ir-table-infinite-loading {
+    @apply pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-md backdrop-blur-sm;
+  }
+
+  .ir-table-infinite-scroll-top {
+    @apply absolute bottom-10 right-3 z-20 size-8 rounded-full border border-border bg-background/85 text-muted-foreground shadow-md backdrop-blur-sm flex items-center justify-center;
+    @apply opacity-80 hover:opacity-100 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-table-infinite-footer-resize-handle {
@@ -2691,6 +2701,13 @@
   }
   .ir-table-scroll-wrapper {
     @apply overflow-auto h-full w-full;
+  }
+
+  .ir-table-container-infinite .ir-table-scroll-wrapper {
+    /* Iridium restores the visible row explicitly when it trims old pages.
+       Native scroll anchoring would apply a second correction and make the
+       sticky header and rows jump during fast infinite scrolling. */
+    overflow-anchor: none;
   }
 
   /* Allow table to grow beyond container on mobile */
@@ -2776,11 +2793,7 @@
 
   /* Table Topbar */
   .ir-table-topbar {
-    /* Stay on one row until the viewport is genuinely too narrow (below `sm`).
-           At sm+ the filter area and actions sit side-by-side.  Going to flex-col
-           on every intermediate width caused the filter popover button to wrap below
-           the modal on tables that were merely narrowed, not mobile-small. */
-    @apply flex flex-col gap-3 px-4 py-3 border-b sm:flex-row sm:justify-between sm:items-start;
+    @apply flex flex-col gap-3 px-4 py-3 border-b;
   }
 
   .ir-table-topbar-filters {
@@ -2805,6 +2818,12 @@
 
   .ir-table-topbar-actions {
     @apply flex items-center gap-2 shrink-0;
+  }
+
+  @container ir-table (min-width: 640px) {
+    .ir-table-topbar {
+      @apply flex-row justify-between items-start;
+    }
   }
 
   .ir-table-live-update-tooltip {
@@ -2905,7 +2924,24 @@
 
   /* Table Header */
   .ir-table-header {
-    @apply sticky top-0 z-10 bg-background;
+    position: static;
+  }
+
+  /* Sticky row groups jitter in Chrome while infinite rows are inserted and
+     removed. Keeping each cell sticky avoids moving the header as one table
+     layout object and still provides the containing block for its divider. */
+  .ir-table-header > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    background-color: var(--color-muted);
+    background-color: color-mix(
+      in oklab,
+      var(--color-muted) 70%,
+      var(--color-card)
+    );
   }
 
   .ir-table-header-cell-sortable {
@@ -2920,7 +2956,7 @@
   /* All column headers are positioned so their divider bar (an absolutely
      positioned child) anchors to the cell rather than the table. */
   .ir-table-header-cell {
-    @apply relative;
+    position: sticky;
   }
   .ir-table-header-cell-inner {
     @apply flex min-w-0 items-center gap-1 overflow-hidden;

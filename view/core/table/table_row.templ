@@ -30,10 +30,12 @@ templ (row *TableRow[T]) Component() {
                x-on:click="clickTableRow"
                hx-trigger="row-click"
            }
+           if row.GroupedActions != nil {
+               x-data="tableRowActionMenu"
+           }
            if row.HasRightClickContextMenu() {
-               x-data="tableRowContextMenu"
                @contextmenu.prevent.stop="openRowContextMenu($event)"
-               :data-context-menu-open="contextMenuOpen"
+               :data-context-menu-open="menuOpen && menuMode === 'context'"
            }
            if !hasClickAction && row.ClickURL != "" {
                x-on:click="clickTableRow"
@@ -67,10 +69,12 @@ templ (row *TableRow[T]) Component() {
             <tr
                 x-on:click="clickTableRow"
                 hx-trigger="row-click"
+                if row.GroupedActions != nil {
+                    x-data="tableRowActionMenu"
+                }
                 if row.HasRightClickContextMenu() {
-                    x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="contextMenuOpen"
+                    :data-context-menu-open="menuOpen && menuMode === 'context'"
                 }
                 class={ row.RowClass() }
                 key={ rowId }
@@ -89,10 +93,12 @@ templ (row *TableRow[T]) Component() {
             </tr>
         } else if row.ClickURL == "" {
             <tr
+                if row.GroupedActions != nil {
+                    x-data="tableRowActionMenu"
+                }
                 if row.HasRightClickContextMenu() {
-                    x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="contextMenuOpen"
+                    :data-context-menu-open="menuOpen && menuMode === 'context'"
                 }
                 class={ row.RowClass() }
                 key={ rowId }
@@ -113,10 +119,12 @@ templ (row *TableRow[T]) Component() {
             <tr
                 x-on:click="clickTableRow"
                 hx-trigger="row-click"
+                if row.GroupedActions != nil {
+                    x-data="tableRowActionMenu"
+                }
                 if row.HasRightClickContextMenu() {
-                    x-data="tableRowContextMenu"
                     @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="contextMenuOpen"
+                    :data-context-menu-open="menuOpen && menuMode === 'context'"
                 }
                 hx-get={ row.ClickURL }
                 hx-push-url="true"
@@ -191,19 +199,20 @@ templ (row *TableRow[T]) TableRowContent() {
           }
        </td>
     }
-    if row.HasRightClickContextMenu() {
-        <template x-if="contextMenuOpen" data-no-morph>
+    if row.GroupedActions != nil {
+        <template x-if="menuOpen" data-no-morph>
             <template x-teleport="body">
                 <div
-                    @click.away="closeRowContextMenu"
+                    @click.away="closeRowActionMenu"
                     @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
                     @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
-                    @htmx:before-swap.window="closeRowContextMenu"
+                    @htmx:before-swap.window="closeRowActionMenu"
                     @htmx:after-request="handleActionRequestFinished($event)"
                     @iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
-                    x-ref="contextMenu"
-                    class="ir-table-context-menu"
-                    :style="`left: ${contextMenuX}px; top: ${contextMenuY}px;`"
+                    x-ref="rowActionMenu"
+                    class="ir-menu-popover ir-table-context-menu"
+                    :data-menu-mode="menuMode"
+                    :style="`left: ${menuX}px; top: ${menuY}px;`"
                 >
                     <div class="ir-menu-panel">
                         if row.GroupedActions.Menu.GetTitle() != "" {

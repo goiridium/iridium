@@ -3,7 +3,6 @@ package table
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
-import "fmt"
 import "strconv"
 import "github.com/iridiumgo/iridium/core/table/filter"
 import "encoding/json"
@@ -379,9 +378,6 @@ templ (c *Table[T]) TableContent() {
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
 		hx-ext="alpine-morph"
-		x-on:htmx:before-request="startLoading()"
-		x-on:htmx:after-swap="stopLoading()"
-		x-on:htmx:response-error="stopLoading()"
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page="1"
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
@@ -399,6 +395,7 @@ templ (c *Table[T]) TableContent() {
 				if c.IsInfinitelyScrolling {
 					x-ref="tableScrollWrapper"
 					:style="infiniteScrollStyle()"
+					x-on:scroll.passive="handleInfiniteScroll($event)"
 				}
 			>
 				<table class="ir-table">
@@ -434,6 +431,39 @@ templ (c *Table[T]) TableContent() {
 				</table>
 			</div>
 			if c.IsInfinitelyScrolling {
+				<button
+					type="button"
+					x-show="infiniteCanScrollToTop"
+					x-transition:enter="transition ease-out duration-150"
+					x-transition:enter-start="opacity-0 translate-y-1"
+					x-transition:enter-end="opacity-100 translate-y-0"
+					x-transition:leave="transition ease-in duration-100"
+					x-transition:leave-start="opacity-100 translate-y-0"
+					x-transition:leave-end="opacity-0 translate-y-1"
+					class="ir-table-infinite-scroll-top"
+					x-on:click="scrollInfiniteTableToTop()"
+					aria-label="Back to top of table"
+					title="Back to top"
+					x-cloak
+				>
+					@icons.ChevronUp.Size("sm").Component()
+				</button>
+				<div
+					x-show="loading"
+					x-transition:enter="transition ease-out duration-150"
+					x-transition:enter-start="opacity-0 translate-y-1"
+					x-transition:enter-end="opacity-100 translate-y-0"
+					x-transition:leave="transition ease-in duration-100"
+					x-transition:leave-start="opacity-100 translate-y-0"
+					x-transition:leave-end="opacity-0 translate-y-1"
+					class="ir-table-infinite-loading"
+					role="status"
+					aria-live="polite"
+					x-cloak
+				>
+					@icons.LoaderCircle.Attributes(templ.Attributes{"class": "animate-spin"}).Component()
+					<span>Loading rows…</span>
+				</div>
 				if c.HasInfiniteScrollingBottomBar {
 					@c.InfiniteScrollingBottomBar(false)
 				} else {
@@ -493,22 +523,6 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 templ (c *Table[T]) TableBody() {
 	<tbody id={ "table-body-" + c.GetFEID() }>
 		@c.TableRows()
-		if c.IsInfinitelyScrolling {
-			{{
-				columnCount := len(c.Columns) + 1
-				if c.HasBulkActions() {
-					columnCount += 1
-				}
-				if c.HasRowActions() {
-					columnCount += 1
-				}
-			}}
-			<tr x-show="loading" class="animate-pulse text-center">
-				<td colspan={ fmt.Sprintf("%d", columnCount) } class="py-4">
-					Loading more...
-				</td>
-			</tr>
-		}
 	</tbody>
 }
 
