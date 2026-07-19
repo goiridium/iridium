@@ -103,6 +103,10 @@ export default () => ({
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
+    tableReloadQueued: false,
+    tableRequestGeneration: 0,
+    latestAppliedTableGeneration: 0,
+    rejectedTableGenerations: {},
     lastLiveRefreshAt: 0,
     liveRefreshThrottleMs: 400,
     liveUpdatesEnabled: true,
@@ -144,7 +148,15 @@ export default () => ({
                 this.page = initial.page ?? 1;
                 this.perPage = initial.perPage ?? 10;
                 this.filters = initial.filters ?? {};
-                this.sorts = initial.sorts ?? {};
+                const initialSorts = initial.sorts ?? {};
+                const initialSortOrder = Array.isArray(initial.sortOrder) ? initial.sortOrder : [];
+                this.sorts = {};
+                initialSortOrder.forEach(key => {
+                    if (initialSorts[key]) this.sorts[key] = initialSorts[key];
+                });
+                Object.entries(initialSorts).forEach(([key, value]) => {
+                    if (!(key in this.sorts)) this.sorts[key] = value;
+                });
                 this.hiddenColumns = initial.hiddenColumns ?? this.hiddenColumns;
                 this.columnOrder = initial.columnOrder ?? [];
             } catch { /* ignore parse errors */ }
@@ -276,6 +288,7 @@ export default () => ({
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
         this.addRootListener('htmx:beforeRequest', event => this.handleTableBeforeRequest(event));
+        this.addRootListener('htmx:beforeSwap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:afterSwap', () => this.stopLoading());
         this.addRootListener('htmx:responseError', () => this.handleTableResponseError());
 
@@ -310,6 +323,19 @@ export default () => ({
         this.startLoading();
     },
 
+    handleTableBeforeSwap(event) {
+        const rawGeneration = event.detail?.xhr?.getResponseHeader?.('X-Iridium-Table-Generation');
+        const generation = Number.parseInt(rawGeneration, 10);
+        if (!Number.isFinite(generation) || generation < 1) return;
+
+        if (generation < this.tableRequestGeneration) {
+            event.detail.shouldSwap = false;
+            this.rejectedTableGenerations[generation] = true;
+            return;
+        }
+        this.latestAppliedTableGeneration = Math.max(this.latestAppliedTableGeneration, generation);
+    },
+
     handleTableResponseError() {
         this.stopLoading();
         this.pendingViewportRestore = null;
@@ -325,6 +351,17 @@ export default () => ({
             : target === managedTarget;
         if (matches) this._managedTableSettleTarget = null;
         return matches;
+    },
+
+    nextTableRequestGeneration() {
+        this.tableRequestGeneration++;
+        return this.tableRequestGeneration;
+    },
+
+    consumeRejectedTableGeneration(generation) {
+        if (!this.rejectedTableGenerations[generation]) return false;
+        delete this.rejectedTableGenerations[generation];
+        return true;
     },
 
     destroy() {
@@ -491,6 +528,7 @@ export default () => ({
         this.pendingViewportRestore = null;
         this.backgroundRefreshInFlight = false;
         this.backgroundRefreshQueued = false;
+        this.tableReloadQueued = false;
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         this.backgroundRefreshTimer = null;
         this._infiniteObservers.forEach(observer => observer.disconnect());
@@ -528,6 +566,7 @@ export default () => ({
                 key === this.paramKey('per_page') || key === this.paramKey('selected') ||
                 key === this.paramKey('hidden_cols') || key === this.paramKey('col_order') ||
                 key === this.paramKey('col_widths') ||
+                key === this.paramKey('sort_order') ||
                 key.startsWith(`${prefix}filter[`) || key.startsWith(`${prefix}sort[`)) {
                 keysToDelete.push(key);
             }
@@ -541,6 +580,8 @@ export default () => ({
 
         Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, serializeFieldValue(v)));
         Object.entries(this.sorts).forEach(([k, v]) => v && urlParams.set(`${prefix}sort[${k}]`, v));
+        const sortOrder = Object.entries(this.sorts).filter(([, value]) => value).map(([key]) => key);
+        if (sortOrder.length > 0) urlParams.set(this.paramKey('sort_order'), sortOrder.join(','));
 
         // Persist column visibility so a reload / shared link keeps the user's
         // chosen columns. Only written once the user has hidden something — an
@@ -579,6 +620,8 @@ export default () => ({
 
         Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = serializeFieldValue(v)));
         Object.entries(this.sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
+        const sortOrder = Object.entries(this.sorts).filter(([, value]) => value).map(([key]) => key);
+        if (sortOrder.length > 0) p.sort_order = sortOrder.join(',');
         // Always send hidden_cols (even empty) so the server treats the client's
         // column-visibility selection as authoritative rather than re-applying
         // the per-column defaults.
@@ -601,6 +644,10 @@ export default () => ({
     },
 
     triggerTableUpdate({ preserveViewport = false } = {}) {
+        if (!preserveViewport && this.isInfinite && this.infiniteRequestInFlight) {
+            this.tableReloadQueued = true;
+            return;
+        }
         this.$nextTick(() => {
             // Live refreshes replace only tbody contents. Query changes still
             // refresh the complete data region so headers and table chrome can
@@ -612,6 +659,8 @@ export default () => ({
                 : '#table-content-' + this.feId;
             const path = liveRefresh ? 'table/row' : 'table/data';
             const values = this.getServerParams();
+            const generation = this.nextTableRequestGeneration();
+            values.request_generation = generation;
             let hasViewportSnapshot = false;
             if (liveRefresh) {
                 this.freezeLiveColumnLayout();
@@ -638,6 +687,12 @@ export default () => ({
                 values,
             }).then(() => {
                 this.stopLoading();
+                const rejected = this.consumeRejectedTableGeneration(generation);
+                if (rejected) {
+                    this.pendingViewportRestore = null;
+                    if (liveRefresh) this.finishBackgroundRefresh();
+                    return;
+                }
                 this.$nextTick(() => {
                     this.reconcileTable();
                     if (!liveRefresh) this.finishInfiniteScrollToTop();
@@ -650,6 +705,7 @@ export default () => ({
                 this.pendingViewportRestore = null;
                 this.scrollInfiniteToTopAfterRefresh = false;
                 this.finishBackgroundRefresh();
+                if (liveRefresh) this.$nextTick(() => this.reconcileTable());
             });
         });
     },
@@ -685,6 +741,7 @@ export default () => ({
 
         this.backgroundRefreshInFlight = true;
         this.lastLiveRefreshAt = Date.now();
+        this.disconnectInfiniteObservers();
         this.triggerTableUpdate({ preserveViewport: true });
     },
 
@@ -743,21 +800,23 @@ export default () => ({
         this.$nextTick(() => this.refreshInBackground());
     },
 
-    // Infinite Scroll //
-
-    // Used by the infinite scroll trigger element
-    // MUST use Clean params, but override the ctxPage number
-    getInfiniteScrollParams(pageNumber) {
-        const params = this.getServerParams();
-        params.page = pageNumber; // Override ctxPage
-
-        const qs = new URLSearchParams(params).toString();
-        return '?' + qs;
+    resumeQueuedTableReload() {
+        if (!this.tableReloadQueued || this.infiniteRequestInFlight) return false;
+        this.tableReloadQueued = false;
+        this.triggerTableUpdate();
+        return true;
     },
+
+    // Infinite Scroll //
 
     infiniteRows() {
         if (!this.tableRoot) return [];
         return Array.from(this.tableRoot.querySelectorAll('tbody tr[data-row-id][data-infinite-page]'));
+    },
+
+    disconnectInfiniteObservers() {
+        this._infiniteObservers.forEach(observer => observer.disconnect());
+        this._infiniteObservers = [];
     },
 
     infinitePageWindow() {
@@ -1690,7 +1749,7 @@ export default () => ({
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    if (this.infiniteRequestInFlight) return;
+                    if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
                     observer.disconnect();
                     const idx = this._infiniteObservers.indexOf(observer);
                     if (idx > -1) this._infiniteObservers.splice(idx, 1);
@@ -1698,7 +1757,11 @@ export default () => ({
                     el.setAttribute('data-infinite-triggered', 'true');
                     this.startLoading();
                     this.infiniteRequestInFlight = true;
-                    const url = infiniteUrl + this.getInfiniteScrollParams(nextPage);
+                    const generation = this.nextTableRequestGeneration();
+                    const params = this.getServerParams();
+                    params.page = nextPage;
+                    params.request_generation = generation;
+                    const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
                     this._managedTableSettleTarget = el;
                     htmx.ajax('GET', url, {
                         target: el,
@@ -1713,13 +1776,16 @@ export default () => ({
                                 this.stopLoading();
                                 this.infiniteRequestInFlight = false;
                                 this.reconcileTable();
+                                if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                             });
                         })
                         .catch(() => {
                             this._managedTableSettleTarget = null;
                             this.stopLoading();
                             this.infiniteRequestInFlight = false;
-                            this.resumeQueuedBackgroundRefresh();
+                            el.removeAttribute('data-infinite-triggered');
+                            this.reconcileTable();
+                            if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                         });
                 }
             });
@@ -1738,14 +1804,19 @@ export default () => ({
 
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
-                if (!entry.isIntersecting || this.infiniteRequestInFlight) return;
+                if (!entry.isIntersecting || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
 
                 observer.disconnect();
                 const idx = this._infiniteObservers.indexOf(observer);
                 if (idx > -1) this._infiniteObservers.splice(idx, 1);
                 el.setAttribute('data-infinite-previous-triggered', 'true');
                 const viewport = this.captureInfiniteViewport();
-                const url = infiniteUrl + this.getInfiniteScrollParams(previousPage) + '&infinite_direction=previous';
+                const generation = this.nextTableRequestGeneration();
+                const params = this.getServerParams();
+                params.page = previousPage;
+                params.request_generation = generation;
+                params.infinite_direction = 'previous';
+                const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
                 const valueSource = this.tableRoot.querySelector('[data-infinite-trigger]') || el;
                 this.startLoading();
                 this.infiniteRequestInFlight = true;
@@ -1764,13 +1835,16 @@ export default () => ({
                             this.stopLoading();
                             this.infiniteRequestInFlight = false;
                             this.reconcileTable();
+                            if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                         });
                     })
                     .catch(() => {
                         this._managedTableSettleTarget = null;
                         this.stopLoading();
                         this.infiniteRequestInFlight = false;
-                        this.resumeQueuedBackgroundRefresh();
+                        el.removeAttribute('data-infinite-previous-triggered');
+                        this.reconcileTable();
+                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     });
             });
         }, {
@@ -1886,8 +1960,7 @@ export default () => ({
     // scan DOM for all rows and register them (replaces per-row x-init)
     syncRows() {
         // Disconnect all stale infinite scroll observers before re-registering
-        this._infiniteObservers.forEach(obs => obs.disconnect());
-        this._infiniteObservers = [];
+        this.disconnectInfiniteObservers();
         this.refreshRowIds();
         if (this.activeRowId && !this.rowIds.includes(this.activeRowId)) {
             this.activeRowId = '';
