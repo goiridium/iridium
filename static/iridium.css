@@ -158,14 +158,11 @@
   }
 
   .ir-form-submit-indicator {
-    display: inline-block;
     opacity: 0;
-    visibility: hidden;
   }
 
   .htmx-request .ir-form-submit-indicator,
   .htmx-request.ir-form-submit-indicator {
-    visibility: visible;
     animation:
       ir-form-indicator-reveal 0s linear 150ms forwards,
       spin 1s linear infinite;
