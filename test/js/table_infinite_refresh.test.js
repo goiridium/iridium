@@ -21,7 +21,11 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         table.infinitePageWindow = () => ({ from: 2, through: 4 });
         table.$nextTick = callback => callback();
         table.getServerParams = () => ({ per_page: 10 });
-        table.captureInfiniteViewport = () => ({ rowId: '42' });
+        let captureOptions;
+        table.captureInfiniteViewport = options => {
+            captureOptions = options;
+            return { rowId: '42' };
+        };
         let layoutFrozen = false;
         table.freezeLiveColumnLayout = () => { layoutFrozen = true; };
         table.syncRows = () => {};
@@ -40,6 +44,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.options.values.loaded_from_page, 2);
         assert.equal(request.options.values.loaded_through_page, 4);
         assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
+        assert.deepEqual(captureOptions, { preserveTop: true });
         assert.equal(layoutFrozen, true);
     } finally {
         globalThis.htmx = previousHtmx;
@@ -84,12 +89,30 @@ test('ordinary table updates replace the complete data region', async () => {
     }
 });
 
+test('table request handling keeps skeleton state on the stable table controller', () => {
+    const table = createTable();
+    table.feId = 'events';
+    let loadingStarts = 0;
+    table.startLoading = () => { loadingStarts++; };
+    const trigger = {
+        id: 'table-content-events',
+        hasAttribute: () => false,
+        closest: () => null,
+    };
+
+    table.handleTableBeforeRequest({ detail: { elt: trigger } });
+
+    assert.equal(table.shouldShowSkeleton, true);
+    assert.equal(loadingStarts, 1);
+});
+
 test('infinite row requests include sentinel values without changing the HTMX source', async () => {
     const previousHtmx = globalThis.htmx;
     const previousObserver = globalThis.IntersectionObserver;
     const previousDocument = globalThis.document;
     let request;
     let observeCallback;
+    let observerOptions;
     let sentinel;
     globalThis.htmx = {
         values(element, method) {
@@ -103,7 +126,10 @@ test('infinite row requests include sentinel values without changing the HTMX so
         },
     };
     globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
+        constructor(callback, options) {
+            observeCallback = callback;
+            observerOptions = options;
+        }
         observe() {}
         disconnect() {}
     };
@@ -124,6 +150,8 @@ test('infinite row requests include sentinel values without changing the HTMX so
         table.updateInfiniteTableHeight = () => {};
 
         table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
+        assert.equal(observerOptions.rootMargin, '0px 0px 320px 0px');
+        assert.equal(observerOptions.threshold, 0);
         observeCallback([{ isIntersecting: true }]);
         await Promise.resolve();
 
@@ -131,11 +159,99 @@ test('infinite row requests include sentinel values without changing the HTMX so
         assert.equal(request.options.target, sentinel);
         assert.equal(request.options.swap, 'afterend');
         assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
+        assert.equal(table.loading, false);
+        assert.equal(table.loadingTimer, null);
     } finally {
         globalThis.htmx = previousHtmx;
         globalThis.IntersectionObserver = previousObserver;
         globalThis.document = previousDocument;
     }
+});
+
+test('live refresh waits for an active infinite page request', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.infiniteRequestInFlight = true;
+    let refreshes = 0;
+    table.triggerTableUpdate = () => { refreshes++; };
+
+    table.refreshInBackground();
+
+    assert.equal(refreshes, 0);
+    assert.equal(table.backgroundRefreshInFlight, false);
+    assert.equal(table.backgroundRefreshQueued, true);
+});
+
+test('managed table settle ignores unrelated HTMX swaps', () => {
+    const table = createTable();
+    const managedTarget = {};
+    table._managedTableSettleTarget = managedTarget;
+
+    assert.equal(table.consumeManagedTableSettle({}), false);
+    assert.equal(table._managedTableSettleTarget, managedTarget);
+    assert.equal(table.consumeManagedTableSettle(managedTarget), true);
+    assert.equal(table._managedTableSettleTarget, null);
+});
+
+test('infinite scroll top control appears after scrolling and preserves horizontal position', () => {
+    const table = createTable();
+    const calls = [];
+    const wrapper = {
+        clientHeight: 400,
+        scrollTop: 250,
+        scrollLeft: 35,
+        scrollTo(options) { calls.push(options); },
+    };
+    table.isInfinite = true;
+    table.$refs = { tableScrollWrapper: wrapper };
+
+    table.handleInfiniteScroll({ currentTarget: wrapper });
+    assert.equal(table.infiniteCanScrollToTop, true);
+
+    table.scrollInfiniteTableToTop();
+    assert.deepEqual(calls, [{ top: 0, left: 35, behavior: 'smooth' }]);
+});
+
+test('infinite scroll top control reloads page one after the retained window advances', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.loadedFromPage = 4;
+    table.page = 1;
+    table.$refs = { tableScrollWrapper: { scrollTop: 0, scrollLeft: 0, clientHeight: 400 } };
+    let refreshes = 0;
+    table.triggerTableUpdate = () => { refreshes++; };
+
+    table.updateInfiniteScrollTopVisibility();
+    table.scrollInfiniteTableToTop();
+
+    assert.equal(table.infiniteCanScrollToTop, true);
+    assert.equal(table.scrollInfiniteToTopAfterRefresh, true);
+    assert.equal(refreshes, 1);
+});
+
+test('automatic infinite table height remains stable after initial measurement', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.infiniteTableHeight = 442;
+    table.$refs = {};
+    table.$nextTick = () => assert.fail('existing height should not be measured again');
+
+    table.updateInfiniteTableHeight();
+
+    assert.equal(table.infiniteTableHeight, 442);
+});
+
+test('automatic infinite table height schedules only one initial measurement', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    let measurements = 0;
+    table.$nextTick = () => { measurements++; };
+
+    table.updateInfiniteTableHeight();
+    table.updateInfiniteTableHeight();
+
+    assert.equal(measurements, 1);
+    assert.equal(table.infiniteTableHeightMeasurementPending, true);
 });
 
 test('switching from infinite to paginated clears stale runtime state', () => {
@@ -293,6 +409,23 @@ test('destroy removes stale window listeners before a table is mounted again', (
     }
 });
 
+test('destroy removes listeners attached to the stable table root', () => {
+    const listeners = new Map();
+    const table = createTable();
+    table.$el = {
+        addEventListener(name, handler) { listeners.set(name, handler); },
+        removeEventListener(name, handler) {
+            if (listeners.get(name) === handler) listeners.delete(name);
+        },
+    };
+
+    table.addRootListener('htmx:afterSwap', () => {});
+    table.destroy();
+
+    assert.equal(listeners.size, 0);
+    assert.deepEqual(table._rootListeners, []);
+});
+
 test('overlapping background events coalesce into one follow-up refresh', () => {
     const table = createTable();
     table.isInfinite = true;
@@ -360,6 +493,7 @@ test('viewport restoration keeps the same row at the same visual offset', () => 
         scrollTop: 320,
         scrollLeft: 18,
         getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
         querySelectorAll: () => [oldAnchor],
     };
 
@@ -368,9 +502,10 @@ test('viewport restoration keeps the same row at the same visual offset', () => 
     const snapshot = table.captureInfiniteViewport();
     assert.deepEqual(snapshot, {
         rowId: '42',
-        rowOffset: 50,
+        rowOffset: 10,
         scrollTop: 320,
         scrollLeft: 18,
+        atTop: false,
     });
 
     const newAnchor = {
@@ -383,6 +518,7 @@ test('viewport restoration keeps the same row at the same visual offset', () => 
         scrollHeight: 1200,
         clientHeight: 400,
         getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
         querySelectorAll: () => [newAnchor],
     };
     table.$refs = { tableScrollWrapper: newWrapper };
@@ -393,6 +529,43 @@ test('viewport restoration keeps the same row at the same visual offset', () => 
     assert.equal(newWrapper.scrollTop, 120);
     assert.equal(newWrapper.scrollLeft, 18);
     assert.equal(table.pendingViewportRestore, null);
+});
+
+test('live refresh keeps an infinite table exactly at the top', () => {
+    const oldRow = {
+        dataset: { rowId: 'first' },
+        getBoundingClientRect: () => ({ top: 140, bottom: 184 }),
+    };
+    const oldWrapper = {
+        scrollTop: 0,
+        scrollLeft: 7,
+        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
+        querySelectorAll: () => [oldRow],
+    };
+    const table = createTable();
+    table.$refs = { tableScrollWrapper: oldWrapper };
+    assert.equal(table.captureInfiniteViewport().atTop, false);
+    const snapshot = table.captureInfiniteViewport({ preserveTop: true });
+
+    const shiftedRow = {
+        dataset: { rowId: 'first' },
+        getBoundingClientRect: () => ({ top: 228, bottom: 272 }),
+    };
+    const newWrapper = {
+        scrollTop: 88,
+        scrollLeft: 0,
+        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
+        querySelectorAll: () => [shiftedRow],
+    };
+    table.$refs = { tableScrollWrapper: newWrapper };
+
+    table.restoreInfiniteViewportSnapshot(snapshot);
+
+    assert.equal(snapshot.atTop, true);
+    assert.equal(newWrapper.scrollTop, 0);
+    assert.equal(newWrapper.scrollLeft, 7);
 });
 
 test('viewport restoration safely clamps when the anchor row disappeared', () => {

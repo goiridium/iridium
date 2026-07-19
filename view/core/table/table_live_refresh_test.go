@@ -39,6 +39,12 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 	if !strings.Contains(content, `hx-ext="alpine-morph"`) {
 		t.Fatalf("expected table morph extension to be enabled, got %s", content)
 	}
+	if !strings.Contains(content, `class="ir-table-infinite-loading"`) || !strings.Contains(content, `Loading rows…`) {
+		t.Fatalf("expected overlay loading status, got %s", content)
+	}
+	if strings.Contains(body, `Loading more`) || strings.Contains(body, `x-show="loading"`) {
+		t.Fatalf("expected loading status outside tbody so it cannot change table height, got %s", body)
+	}
 
 	instance.IsLiveRefresh = true
 	response := renderTableComponent(t, table.RowsResponse())
@@ -204,7 +210,7 @@ func TestInfiniteRowsExposeTheirSourcePage(t *testing.T) {
 	}
 }
 
-func TestTableRowContextMenuRefreshesDuringMorph(t *testing.T) {
+func TestTableRowActionsShareOneLazyMenuSurface(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{
 		ID:                        "event-42",
 		RightClickContextMenuBool: true,
@@ -212,8 +218,17 @@ func TestTableRowContextMenuRefreshesDuringMorph(t *testing.T) {
 	}
 	markup := renderTableComponent(t, NewTableRow(row).Component())
 
-	if !strings.Contains(markup, `x-if="contextMenuOpen" data-no-morph`) {
-		t.Fatalf("expected context menu template to be replaced during morph, got %s", markup)
+	if strings.Count(markup, `x-data="tableRowActionMenu"`) != 1 {
+		t.Fatalf("expected one row action controller, got %s", markup)
+	}
+	if strings.Count(markup, `x-if="menuOpen" data-no-morph`) != 1 {
+		t.Fatalf("expected one lazy row action menu surface, got %s", markup)
+	}
+	if strings.Count(markup, `class="ir-menu-panel"`) != 1 {
+		t.Fatalf("expected grouped and context actions to render one panel, got %s", markup)
+	}
+	if strings.Contains(markup, `x-data="global_menu"`) {
+		t.Fatalf("expected grouped and context actions to share the row controller, got %s", markup)
 	}
 }
 

@@ -1,7 +1,7 @@
 package actions
 
 import "github.com/iridiumgo/iridium/core/table/action"
-import "github.com/iridiumgo/iridium/view/core/field/layout"
+import "strconv"
 
 type RowGroupedActions struct {
     *action.RowGroupedActionsConcrete
@@ -14,6 +14,13 @@ func NewRowGroupedActions(u *action.RowGroupedActionsConcrete) *RowGroupedAction
 }
 
 templ (rga *RowGroupedActions) Component() {
-    @layout.NewMenu(&rga.Menu).ButtomMenuComponent(&rga.Trigger)
-
+    <div class="ir-menu">
+        <div
+            @click.stop="toggleAnchoredRowMenu($event)"
+            data-menu-position={ rga.Menu.GetPosition() }
+            data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
+        >
+            @rga.Trigger.Component()
+        </div>
+    </div>
 }
