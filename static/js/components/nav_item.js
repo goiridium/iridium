@@ -104,7 +104,7 @@ export default () => ({
     },
 
     isTopNavigation() {
-        return document.querySelector('[data-sidebar]')?.dataset.side === 'top';
+        return Alpine.store('nav').sidebarSide === 'top';
     },
 
     // Computed: is the parent link the current page?
@@ -132,11 +132,11 @@ export default () => ({
     },
 
     get sidebarState() {
-        return document.querySelector('[data-sidebar]')?.dataset.sidebarState || 'full';
+        return Alpine.store('nav').sidebarState;
     },
 
     get sidebarSide() {
-        return document.querySelector('[data-sidebar]')?.dataset.side || 'left';
+        return Alpine.store('nav').sidebarSide;
     },
 
     // Event handlers (CSP-safe: no arguments from template)
@@ -160,8 +160,7 @@ export default () => ({
     },
 
     usesFlyouts() {
-        const sidebar = document.querySelector('[data-sidebar]');
-        return sidebar?.dataset.side === 'top' || sidebar?.dataset.sidebarState === 'mini';
+        return Alpine.store('nav').usesFlyouts();
     },
 
     activateFlyout() {
@@ -211,7 +210,7 @@ export default () => ({
         const requestId = ++this.positionRequestId;
 
         const sidebar = document.querySelector('[data-sidebar]');
-        const side = sidebar?.dataset.side || 'left';
+        const side = Alpine.store('nav').sidebarSide;
         const appRect = document.querySelector('[data-app]')?.getBoundingClientRect();
         const navRect = sidebar?.querySelector('nav')?.getBoundingClientRect();
         const padding = flyoutBoundaryPadding(side, window.innerHeight, appRect, navRect);

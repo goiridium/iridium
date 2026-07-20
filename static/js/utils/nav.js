@@ -6,6 +6,8 @@ export function registerNavStore(Alpine) {
         // are ambiguous because panel-page routes need not preserve ancestry.
         activeFlyoutPath: '',
         activeFlyoutIds: [],
+        sidebarSide: 'left',
+        sidebarState: 'full',
         _closeTimer: null,
 
         init() {
@@ -15,6 +17,15 @@ export function registerNavStore(Alpine) {
 
         setPath(url) {
             this.path = url;
+        },
+
+        setLayout(side, state) {
+            this.sidebarSide = side || 'left';
+            this.sidebarState = state || 'full';
+        },
+
+        usesFlyouts() {
+            return this.sidebarSide === 'top' || this.sidebarState === 'mini';
         },
 
         openFlyoutFor(flyoutPath, flyoutId = '', ancestorIds = []) {
