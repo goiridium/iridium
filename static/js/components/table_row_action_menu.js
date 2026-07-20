@@ -12,6 +12,7 @@ export default () => ({
     menuOffset: 0,
     pointerDistanceCloser: null,
     stopPositioning: null,
+    openRequestId: 0,
 
     toggleAnchoredRowMenu(event) {
         const anchor = event.currentTarget;
@@ -35,6 +36,7 @@ export default () => ({
     },
 
     openRowActionMenu(mode) {
+        const requestId = ++this.openRequestId;
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;
@@ -42,15 +44,27 @@ export default () => ({
         this.menuMode = mode;
         this.menuOpen = true;
 
-        this.$nextTick(() => {
+        this.$nextTick(async () => {
+            if (!this.isCurrentOpenRequest(requestId, mode)) return;
             this.processMenuContent();
-            if (this.menuMode === 'anchored') this.startAnchoredPositioning();
+            if (mode === 'anchored') await this.updateAnchoredPosition();
             else this.clampContextPosition();
+
+            // Position changes are reactive. Wait for the teleported menu to
+            // publish its new rectangle before pointer-distance checks begin.
+            await this.$nextTick();
+            if (!this.isCurrentOpenRequest(requestId, mode)) return;
+            if (mode === 'anchored') this.startAnchoredPositioning();
             this.watchPointerForMenuClose();
         });
     },
 
+    isCurrentOpenRequest(requestId, mode) {
+        return requestId === this.openRequestId && this.menuOpen && this.menuMode === mode;
+    },
+
     closeRowActionMenu() {
+        this.openRequestId++;
         this.menuOpen = false;
         this.menuMode = '';
         this.menuAnchor = null;

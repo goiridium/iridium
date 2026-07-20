@@ -75,3 +75,43 @@ test('three-dot trigger opens the same row action menu in anchored mode', () => 
     assert.equal(menu.menuPlacement, 'bottom-end');
     assert.equal(menu.menuOffset, 6);
 });
+
+test('a stale anchored-menu callback cannot restart pointer monitoring in context mode', async () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const menu = createTableRowActionMenu();
+    const callbacks = [];
+    let finishPositionRender;
+    let watched = 0;
+    menu.$nextTick = callback => {
+        if (callback) {
+            callbacks.push(callback);
+            return Promise.resolve();
+        }
+        return new Promise(resolve => { finishPositionRender = resolve; });
+    };
+    menu.processMenuContent = () => {};
+    menu.updateAnchoredPosition = async () => {};
+    menu.clampContextPosition = () => {};
+    menu.startAnchoredPositioning = () => {};
+    menu.watchPointerForMenuClose = () => { watched++; };
+    menu.stopWatchingPointerForMenuClose = () => {};
+
+    try {
+        menu.openRowActionMenu('anchored');
+        menu.openRowActionMenu('context');
+
+        await callbacks.shift()();
+        assert.equal(watched, 0);
+
+        const contextOpen = callbacks.shift()();
+        await Promise.resolve();
+        assert.equal(watched, 0);
+
+        finishPositionRender();
+        await contextOpen;
+        assert.equal(watched, 1);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

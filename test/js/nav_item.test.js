@@ -14,6 +14,8 @@ test('top navigation toggle opens and closes its flyout', () => {
     const previousDocument = globalThis.document;
     let activePath = '';
     const nav = {
+        sidebarSide: 'top',
+        usesFlyouts() { return true; },
         isFlyoutOpen(path) { return activePath === path; },
         openFlyoutFor(path) { activePath = path; },
         closeFlyout() { activePath = ''; },
@@ -60,7 +62,10 @@ test('full side navigation does not activate hover flyouts', () => {
     const previousAlpine = globalThis.Alpine;
     const previousDocument = globalThis.document;
     let closed = false;
-    globalThis.Alpine = { store: () => ({ closeFlyout() { closed = true; } }) };
+    globalThis.Alpine = { store: () => ({
+        closeFlyout() { closed = true; },
+        usesFlyouts() { return false; },
+    }) };
     globalThis.document = {
         querySelector: () => ({ dataset: { side: 'left', sidebarState: 'full' } }),
     };
@@ -69,6 +74,29 @@ test('full side navigation does not activate hover flyouts', () => {
         const item = createNavItem();
         item.openFlyout();
         assert.equal(closed, true);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.document = previousDocument;
+    }
+});
+
+test('flyout eligibility follows live navigation state before DOM attributes update', () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousDocument = globalThis.document;
+    const nav = {
+        sidebarSide: 'left',
+        sidebarState: 'mini',
+        usesFlyouts() { return this.sidebarSide === 'top' || this.sidebarState === 'mini'; },
+    };
+    globalThis.Alpine = { store: () => nav };
+    globalThis.document = {
+        querySelector: () => ({ dataset: { side: 'left', sidebarState: 'full' } }),
+    };
+
+    try {
+        const item = createNavItem();
+        assert.equal(item.usesFlyouts(), true);
+        assert.equal(item.sidebarState, 'mini');
     } finally {
         globalThis.Alpine = previousAlpine;
         globalThis.document = previousDocument;

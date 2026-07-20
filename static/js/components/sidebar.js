@@ -116,10 +116,15 @@ export default () => ({
         if (previousSide !== this.sidebarSide || previousState !== this.sidebarState) {
             this.closeNavigationFlyouts();
         }
+        this.syncNavigationLayout();
     },
 
     closeNavigationFlyouts() {
         Alpine.store('nav').closeFlyout();
+    },
+
+    syncNavigationLayout() {
+        Alpine.store('nav').setLayout(this.sidebarSide, this.sidebarState);
     },
 
     // Explicit orientation switch
@@ -156,6 +161,7 @@ export default () => ({
             this.closeNavigationFlyouts();
             this.sidebarState = 'mini';
             this.lastDesktopState = 'mini';
+            this.syncNavigationLayout();
             this.savePersisted();
         }
     },
@@ -164,6 +170,7 @@ export default () => ({
             this.closeNavigationFlyouts();
             this.sidebarState = 'full';
             this.lastDesktopState = 'full';
+            this.syncNavigationLayout();
             this.savePersisted();
         }
     },
@@ -178,6 +185,7 @@ export default () => ({
         if (Alpine.store('pageDim').isMobile()) {
             this.closeNavigationFlyouts();
             this.sidebarState = hidden ? 'hidden' : 'full';
+            this.syncNavigationLayout();
         }
     },
     toggleDesktopLeftSize() {
@@ -191,6 +199,7 @@ export default () => ({
         this.closeNavigationFlyouts();
         this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
         this.lastDesktopState = this.sidebarState;
+        this.syncNavigationLayout();
         this.savePersisted();
     },
 })
