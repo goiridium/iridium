@@ -93,12 +93,18 @@ export default () => ({
     proceed() {
         const issueRequest = this.issueRequest
         const customCallback = this.customCallback
-        this.dialog.close()
         this.clearPendingConfirmation()
-        if (issueRequest) {
-            issueRequest(true)
-        } else if (customCallback) {
-            customCallback(true)
+        try {
+            // HTMX will not issue a request after its originating action has
+            // been removed, so resume it before closing the modal can tear
+            // down a teleported action menu.
+            if (issueRequest) {
+                issueRequest(true)
+            } else if (customCallback) {
+                customCallback(true)
+            }
+        } finally {
+            this.dialog.close()
         }
     },
 

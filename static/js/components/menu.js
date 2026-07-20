@@ -33,10 +33,32 @@ export default () => ({
         this.pointerDistanceCloser?.stop();
     },
 
-    closeAfterAction() {
+    actionUsesHtmx(action) {
+        return Boolean(action?.closest?.('[hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]'));
+    },
+
+    handleActionClick(event) {
+        const action = event.target?.closest?.('a, button, [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]');
+        if (this.actionUsesHtmx(action)) {
+            this.pointerDistanceCloser?.stop();
+            return;
+        }
+
         setTimeout(() => {
             closeAllPopovers('menu-action');
         }, 0);
+    },
+
+    handleActionRequestFinished(event) {
+        const action = event.detail?.elt;
+        if (!action || !this.$refs.menuPopover?.contains(action)) return;
+        this.closeMenu();
+    },
+
+    handleConfirmationCancelled(event) {
+        const action = event.detail?.elt;
+        if (!action || !this.$refs.menuPopover?.contains(action)) return;
+        this.closeMenu();
     },
 
     processMenuContent() {

@@ -53,6 +53,8 @@ templ (m *Menu) Menu() {
 				<div
 					x-show="dropdownOpen"
 					@click.away="closeMenu"
+					@htmx:after-request="handleActionRequestFinished($event)"
+					@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
 					x-ref="menuPopover"
 					{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
 					class="ir-menu-popover"
@@ -72,7 +74,7 @@ templ (m *Menu) Menu() {
 							<div class="ir-menu-group-title">{ group.GetName() }</div>
 						}
 						for _, item := range group.GetActions() {
-							<div class="ir-menu-submenu" @click="closeAfterAction">
+							<div class="ir-menu-submenu" @click="handleActionClick($event)">
 								@item.Component()
 							</div>
 						}
