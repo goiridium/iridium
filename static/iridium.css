@@ -13,6 +13,7 @@
   --scrollbar-thumb: rgba(0, 0, 0, 0.3);
   --scrollbar-width: 6px;
   --scrollbar-radius: 6px;
+  --validation-error: oklch(57.7% 0.245 27.325);
   --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
   --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
   --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-icon lucide-check"><path d="M20 6 9 17l-5-5"/></svg>'); /* --muted-foreground */
@@ -21,6 +22,7 @@
 
 .dark {
   --scrollbar-thumb: rgba(255, 255, 255, 0.3);
+  --validation-error: oklch(70.4% 0.191 22.216);
   --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
   --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
   --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-icon lucide-check"><path d="M20 6 9 17l-5-5"/></svg>'); /* --muted-foreground */
@@ -47,6 +49,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-validation-error: var(--validation-error);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -351,7 +354,7 @@
   }
 
   .ir-validation-message-primary {
-    @apply text-sm font-semibold text-destructive leading-none;
+    @apply text-sm font-semibold text-validation-error leading-none;
   }
 
   .ir-validation-popover-wrapper {
@@ -363,7 +366,7 @@
   }
 
   .ir-validation-badge {
-    @apply border-transparent bg-destructive text-white rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-destructive/90 dark:bg-destructive/60 inline-flex items-center justify-center font-medium;
+    @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
   }
 
   .ir-validation-popover {
@@ -391,11 +394,11 @@
   }
 
   .ir-validation-error-item {
-    @apply text-xs leading-relaxed flex items-start gap-2 text-popover-foreground;
+    @apply text-xs leading-relaxed flex items-start gap-2 text-validation-error;
   }
 
   .ir-validation-error-icon {
-    @apply mt-0.5 flex-shrink-0 text-destructive;
+    @apply mt-0.5 flex-shrink-0 text-validation-error;
   }
 
   .ir-validation-error-text {
@@ -1686,7 +1689,7 @@
 
   /* Error messages */
   .ir-file-upload-errors {
-    @apply flex flex-col gap-1 text-destructive text-sm rounded-md border border-destructive/20 bg-destructive/10 p-2;
+    @apply flex flex-col gap-1 text-validation-error text-sm rounded-md border border-validation-error/20 bg-validation-error/10 p-2;
   }
 }
 

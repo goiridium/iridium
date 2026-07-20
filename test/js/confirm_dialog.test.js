@@ -69,3 +69,23 @@ test('a form confirmation resubmits the originating form once confirmed', () => 
 
     delete globalThis.document;
 });
+
+test('an action confirmation resumes HTMX before closing its dialog', () => {
+    const origin = { isConnected: true };
+    let requests = 0;
+    const confirm = createConfirmDialog();
+    confirm.dialog = {
+        close() { origin.isConnected = false; },
+    };
+    confirm.confirmationElement = origin;
+    confirm.issueRequest = skipConfirmation => {
+        if (origin.isConnected && skipConfirmation) requests++;
+    };
+
+    confirm.proceed();
+
+    assert.equal(requests, 1);
+    assert.equal(origin.isConnected, false);
+    assert.equal(confirm.issueRequest, null);
+    assert.equal(confirm.confirmationElement, null);
+});
