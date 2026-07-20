@@ -23,7 +23,7 @@ test('chart preview uses the theme palette and data-point positioning', () => {
     assert.equal(options.theme.mode, 'dark');
 });
 
-test('bar charts use a solid fill without the category crosshair', () => {
+test('bar charts use a bordered internal gradient without the category crosshair', () => {
     const options = createApexChartOptions({
         categories: ['Ready'],
         series: [{ name: 'Events', data: [5] }],
@@ -35,8 +35,13 @@ test('bar charts use a solid fill without the category crosshair', () => {
         isDark: false,
     });
 
-    assert.equal(options.fill.type, 'solid');
-    assert.equal(options.fill.opacity, 0.35);
+    assert.equal(options.fill.type, 'gradient');
+    assert.equal(options.fill.gradient.type, 'vertical');
+    assert.deepEqual(options.fill.gradient.colorStops, [
+        { offset: 0, color: 'oklch(0.6 0.2 30)', opacity: 0.65 },
+        { offset: 55, color: 'oklch(0.6 0.2 30)', opacity: 0.38 },
+        { offset: 100, color: 'oklch(0.6 0.2 30)', opacity: 0.16 }
+    ]);
     assert.equal(options.stroke.show, true);
     assert.equal(options.stroke.width, 2);
     assert.equal(options.xaxis.crosshairs.show, false);
