@@ -39,8 +39,16 @@ export const createApexChartOptions = ({
             strokeColors: [popoverColour],
         },
         fill: isBarChart ? {
-            type: 'solid',
-            opacity: 0.35,
+            type: 'gradient',
+            gradient: {
+                type: 'vertical',
+                shadeIntensity: 0,
+                colorStops: [
+                    { offset: 0, color: chartColour, opacity: 0.65 },
+                    { offset: 55, color: chartColour, opacity: 0.38 },
+                    { offset: 100, color: chartColour, opacity: 0.16 }
+                ]
+            }
         } : {
             type: 'gradient',
             gradient: {
