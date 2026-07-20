@@ -476,14 +476,11 @@ func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowActi
 	return rt
 }
 
-// InfiniteScroll replaces traditional pagination controls with a bounded,
-// offset-paginated scrolling window. It is reliable for ordinary operational
-// and administration tables, and live updates make boundary inconsistencies
-// rare. The edge case occurs when page N has settled, a server-side change
-// shifts records ahead of its boundary, and page N+1 loads before the live
-// refresh begins; the shifted offset can repeat or skip one row. This is not a
-// point-in-time audit view, so exact traversal requires a snapshot or an
-// application-specific cursor workflow.
+// InfiniteScroll replaces numbered pagination with a bounded cursor window.
+// Its driver must implement driver.ICursorDriver and cursor over the complete
+// sort tuple, including the ID tie-breaker. This prevents insert/delete offset
+// drift, but it is not a frozen audit view: rows whose sort values change can
+// cross a settled cursor unless the driver also provides snapshot semantics.
 func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, true)
 	return rt

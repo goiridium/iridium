@@ -163,6 +163,27 @@ func TestNewTableRequest_Pagination(t *testing.T) {
 	})
 }
 
+func TestNewTableRequest_Cursor(t *testing.T) {
+	t.Parallel()
+
+	r := httptest.NewRequest("GET", "/table?cursor=opaque-token&cursor_direction=previous", nil)
+	tr := request.NewTableRequest(r)
+	if tr.Cursor != "opaque-token" || tr.CursorDirection != "previous" {
+		t.Fatalf("unexpected cursor request: %#v", tr)
+	}
+
+	r = httptest.NewRequest("GET", "/table?cursor_direction=sideways", nil)
+	if direction := request.NewTableRequest(r).CursorDirection; direction != "next" {
+		t.Fatalf("invalid cursor direction should normalize to next, got %q", direction)
+	}
+
+	longCursor := strings.Repeat("x", request.MaxCursorLength+100)
+	r = httptest.NewRequest("GET", "/table?cursor="+longCursor, nil)
+	if length := len(request.NewTableRequest(r).Cursor); length != request.MaxCursorLength {
+		t.Fatalf("cursor length should be bounded at %d, got %d", request.MaxCursorLength, length)
+	}
+}
+
 // -----------------------------------------------------------------------
 // NewTableRequest - search
 // -----------------------------------------------------------------------

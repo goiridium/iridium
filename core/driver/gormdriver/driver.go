@@ -88,15 +88,19 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 
 	// Prepare the final result structure
 	queryResult := &driver.ListQueryResult[T]{
-		Columns: rawColumns,
-		Rows:    make([]driver.ListQueryResultRow[T], 0),
-		Count:   queryBuilderResult.Count,
-		Page:    int64(ctx.TableRequest.Page),
-		Limit:   perPage,
+		Columns:         rawColumns,
+		Rows:            make([]driver.ListQueryResultRow[T], 0),
+		Count:           queryBuilderResult.Count,
+		Page:            int64(ctx.TableRequest.Page),
+		Limit:           perPage,
+		CursorPaginated: ctx.CursorPagination,
+		StartCursor:     queryBuilderResult.StartCursor,
+		HasNextPage:     queryBuilderResult.HasNextPage,
+		HasPreviousPage: queryBuilderResult.HasPreviousPage,
 	}
 
 	// Use reflection to iterate through the results
-	for _, model := range queryBuilderResult.Models {
+	for modelIndex, model := range queryBuilderResult.Models {
 		values, err := form.ParseTypeToValues[T](&model)
 		if err != nil {
 			return nil, err
@@ -121,14 +125,25 @@ func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []d
 			rowData = append(rowData, cellValue)
 		}
 
+		rowCursor := ""
+		if modelIndex < len(queryBuilderResult.Cursors) {
+			rowCursor = queryBuilderResult.Cursors[modelIndex]
+		}
 		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow[T]{
-			ID:    core.GetID[T](&model),
-			Data:  rowData,
-			Model: model,
+			ID:     core.GetID[T](&model),
+			Data:   rowData,
+			Model:  model,
+			Cursor: rowCursor,
 		})
 	}
 
 	return queryResult, nil
+}
+
+func (d *GormDriver[T]) ListCursorQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
+	cursorCtx := *ctx
+	cursorCtx.CursorPagination = true
+	return d.ListQuery(columns, filters, &cursorCtx)
 }
 
 func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
@@ -283,8 +298,12 @@ func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]stri
 }
 
 type QueryResult[T core.Model] struct {
-	Models []T
-	Count  int64
+	Models          []T
+	Cursors         []string
+	Count           int64
+	StartCursor     string
+	HasNextPage     bool
+	HasPreviousPage bool
 }
 
 func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[string] {
@@ -432,6 +451,14 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		if !isFirst {
 			query.Where(searchGroup)
 		}
+	}
+
+	if ctx.CursorPagination {
+		var totalCount int64
+		if err := query.Count(&totalCount).Error; err != nil {
+			return nil, err
+		}
+		return d.queryCursorPage(query, columns, ctx, totalCount)
 	}
 
 	// Apply sorting

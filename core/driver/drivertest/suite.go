@@ -27,11 +27,119 @@ func RunBehaviouralSuite(t *testing.T, factory DriverFactory) {
 	t.Run("ListQuery", func(t *testing.T) {
 		runListQuery(t, factory)
 	})
+	t.Run("CursorQuery", func(t *testing.T) {
+		runCursorQuery(t, factory)
+	})
 	t.Run("EdgeCases", func(t *testing.T) {
 		runEdgeCases(t, factory)
 	})
 	t.Run("StateCallback", func(t *testing.T) {
 		runStateCallback(t, factory)
+	})
+}
+
+func runCursorQuery(t *testing.T, factory DriverFactory) {
+	t.Run("continues_from_sort_tuple_after_boundary_changes", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		cursorDriver, ok := d.(driver.ICursorDriver[TestModel])
+		if !ok {
+			t.Skip("driver does not implement cursor pagination")
+		}
+		created, err := d.Create(
+			&TestModel{Name: "one", Score: 10},
+			&TestModel{Name: "two", Score: 10},
+			&TestModel{Name: "three", Score: 20},
+			&TestModel{Name: "four", Score: 30},
+			&TestModel{Name: "five", Score: 40},
+		)
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		columns := Cols[TestModel](SortableCol[TestModel]("Score"))
+		state := request.TableRequest{
+			Page: 1, PerPage: 2,
+			Sort: []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}},
+		}
+
+		first, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(state))
+		if err != nil {
+			t.Fatalf("first cursor page: %v", err)
+		}
+		if len(first.Rows) != 2 || first.Rows[0].ID != fmt.Sprint(created[0].ID) || first.Rows[1].ID != fmt.Sprint(created[1].ID) {
+			t.Fatalf("unexpected first cursor page: %#v", first.Rows)
+		}
+		if !first.HasNextPage || first.Rows[1].Cursor == "" {
+			t.Fatal("first cursor page should expose a forward boundary")
+		}
+
+		if err := d.Delete(created[1]); err != nil {
+			t.Fatalf("delete boundary row: %v", err)
+		}
+		if _, err := d.Create(&TestModel{Name: "inserted ahead", Score: 0}); err != nil {
+			t.Fatalf("insert row ahead of boundary: %v", err)
+		}
+		state.Page = 2
+		state.Cursor = first.Rows[1].Cursor
+		second, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(state))
+		if err != nil {
+			t.Fatalf("second cursor page: %v", err)
+		}
+		if len(second.Rows) != 2 || second.Rows[0].ID != fmt.Sprint(created[2].ID) || second.Rows[1].ID != fmt.Sprint(created[3].ID) {
+			t.Fatalf("cursor drifted after insert/delete ahead of boundary: %#v", second.Rows)
+		}
+
+		state.Page = 1
+		state.Cursor = second.Rows[0].Cursor
+		state.CursorDirection = "previous"
+		previous, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(state))
+		if err != nil {
+			t.Fatalf("previous cursor page: %v", err)
+		}
+		if len(previous.Rows) != 2 || previous.Rows[0].Model.Name != "inserted ahead" || previous.Rows[1].ID != fmt.Sprint(created[0].ID) {
+			t.Fatalf("unexpected previous cursor page: %#v", previous.Rows)
+		}
+	})
+
+	t.Run("rejects_cursor_after_sort_changes", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		cursorDriver, ok := d.(driver.ICursorDriver[TestModel])
+		if !ok {
+			t.Skip("driver does not implement cursor pagination")
+		}
+		if _, err := d.Create(&TestModel{Name: "one", Score: 1}, &TestModel{Name: "two", Score: 2}); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		columns := Cols[TestModel](SortableCol[TestModel]("Score"))
+		ascending := request.TableRequest{Page: 1, PerPage: 1, Sort: []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}}}
+		first, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(ascending))
+		if err != nil {
+			t.Fatalf("first cursor page: %v", err)
+		}
+		descending := ascending
+		descending.Cursor = first.Rows[0].Cursor
+		descending.Sort = []request.TableSort{{Column: "Score", Direction: enum.SORTDESCENDING}}
+		if _, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(descending)); err == nil {
+			t.Fatal("expected cursor scope mismatch after sort changed")
+		}
+	})
+
+	t.Run("rejects_unreconstructable_custom_sort", func(t *testing.T) {
+		t.Parallel()
+		d := factory(t)
+		cursorDriver, ok := d.(driver.ICursorDriver[TestModel])
+		if !ok {
+			t.Skip("driver does not implement cursor pagination")
+		}
+		if _, err := d.Create(&TestModel{Name: "one", Score: 1}); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		columns := Cols[TestModel](&TestColumn[TestModel]{Key: "Score", Sortable: true, CustomSortQuery: true})
+		state := request.TableRequest{Page: 1, PerPage: 1, Sort: []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}}}
+		if _, err := cursorDriver.ListCursorQuery(columns, nil, NewCtx(state)); err == nil {
+			t.Fatal("expected custom sort without a cursor predicate to be rejected")
+		}
 	})
 }
 

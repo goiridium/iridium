@@ -2,6 +2,7 @@ package table
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -159,11 +160,31 @@ func registerTableResolvers[T core.Model]() {
 			for i, c := range visibleColumns {
 				visibleDriverColumns[i] = c
 			}
+			// Cursor predicates need every active sort column even when the user
+			// hides it. Keep visible columns first so row data remains aligned with
+			// the rendered cells, then append only the hidden sort dependencies.
+			queryDriverColumns := append([]driver.IDriverColumn[T](nil), visibleDriverColumns...)
+			queryColumnKeys := make(map[string]struct{}, len(queryDriverColumns))
+			for _, c := range queryDriverColumns {
+				queryColumnKeys[c.GetKey()] = struct{}{}
+			}
+			for _, tableSort := range ctx.TableRequest.Sort {
+				if _, exists := queryColumnKeys[tableSort.Column]; exists {
+					continue
+				}
+				for _, c := range allColumns {
+					if c.GetKey() == tableSort.Column {
+						queryDriverColumns = append(queryDriverColumns, c)
+						queryColumnKeys[tableSort.Column] = struct{}{}
+						break
+					}
+				}
+			}
 
 			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
 			loadedFromPage := refreshWindow.FromPage
 			loadedThroughPage := refreshWindow.ThroughPage
-			loadingPreviousPage := ctx.Request.URL.Query().Get("infinite_direction") == "previous"
+			loadingPreviousPage := ctx.TableRequest.CursorDirection == "previous"
 			queryCtx := ctx
 			if refreshWindow.Active {
 				queryCtxCopy := *ctx
@@ -174,7 +195,17 @@ func registerTableResolvers[T core.Model]() {
 				queryCtx = &queryCtxCopy
 			}
 
-			data, err := d.ListQuery(visibleDriverColumns, driverFilters, queryCtx)
+			var data *driver.ListQueryResult[T]
+			var err error
+			if concreteTable.InfiniteScrollBool {
+				cursorDriver, ok := d.(driver.ICursorDriver[T])
+				if !ok {
+					return &TableInstance[T]{}, fmt.Errorf("infinite table %q requires a cursor-capable driver", feID)
+				}
+				data, err = cursorDriver.ListCursorQuery(queryDriverColumns, driverFilters, queryCtx)
+			} else {
+				data, err = d.ListQuery(queryDriverColumns, driverFilters, queryCtx)
+			}
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
@@ -194,7 +225,10 @@ func registerTableResolvers[T core.Model]() {
 			tableAttributes := v.TableDefinition.AttributesMap.Get(ctx)
 			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(ctx)
 
-			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
+			hasNextPage := data.HasNextPage
+			if !data.CursorPaginated {
+				hasNextPage = data.Page*int64(ctx.TableRequest.PerPage) < data.Count
+			}
 
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance[T], 0)
@@ -269,6 +303,13 @@ func registerTableResolvers[T core.Model]() {
 						infinitePage = loadedFromPage + index/ctx.TableRequest.PerPage
 					}
 				}
+				pageStartCursor := ""
+				if concreteTable.InfiniteScrollBool && index%ctx.TableRequest.PerPage == 0 {
+					pageStartCursor = data.StartCursor
+					if index > 0 {
+						pageStartCursor = data.Rows[index-1].Cursor
+					}
+				}
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
 					Columns:                   columnInstances,
@@ -286,6 +327,9 @@ func registerTableResolvers[T core.Model]() {
 					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && !loadingPreviousPage && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerURL:        panelPath + concreteTable.Slug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
+					InfiniteCursor:            rowResult.Cursor,
+					InfinitePageStartCursor:   pageStartCursor,
+					InfiniteHasPrevious:       data.HasPreviousPage,
 					InfiniteRowAttributes:     infiniteRowAttributes,
 				}
 				rowInstances = append(rowInstances, tr)

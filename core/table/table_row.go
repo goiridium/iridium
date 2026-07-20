@@ -38,6 +38,9 @@ type TableRowInstance[T core.Model] struct {
 	IsInfiniteTrigger       bool
 	InfiniteTriggerURL      string
 	InfiniteTriggerNextPage int
+	InfiniteCursor          string
+	InfinitePageStartCursor string
+	InfiniteHasPrevious     bool
 	InfiniteRowAttributes   templ.Attributes
 }
 
@@ -93,6 +96,15 @@ func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
 	out[":aria-current"] = "isKeyboardActiveRow($el) ? 'true' : null"
 	if tr.IsSelectable {
 		out["data-row-selectable"] = true
+	}
+	if tr.InfiniteCursor != "" {
+		out["data-infinite-cursor"] = tr.InfiniteCursor
+	}
+	if tr.InfinitePageStartCursor != "" {
+		out["data-infinite-page-start-cursor"] = tr.InfinitePageStartCursor
+	}
+	if tr.InfiniteHasPrevious {
+		out["data-infinite-has-previous"] = true
 	}
 	for k, v := range tr.RowClickAttributes {
 		if k != "class" {

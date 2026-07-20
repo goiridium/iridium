@@ -70,16 +70,31 @@ type IQueryableDriver[T core.Model] interface {
 	ApplySort(column string, direction string, ctx *ctxDriver.Column) error
 }
 
+// ICursorDriver provides keyset traversal for infinite tables. The cursor is
+// owned by the driver because only the data source knows how its complete sort
+// tuple maps to a safe before/after predicate. Keyset traversal prevents offset
+// drift; an immutable audit traversal additionally requires the driver to bind
+// its cursor to a database snapshot or versioned data source.
+type ICursorDriver[T core.Model] interface {
+	IDriver[T]
+	ListCursorQuery(columns []IDriverColumn[T], filters []IDriverFilter[T], ctx *ctxDriver.Column) (*ListQueryResult[T], error)
+}
+
 type ListQueryResult[T core.Model] struct {
-	Columns []string
-	Rows    []ListQueryResultRow[T]
-	Count   int64
-	Page    int64
-	Limit   int
+	Columns         []string
+	Rows            []ListQueryResultRow[T]
+	Count           int64
+	Page            int64
+	Limit           int
+	CursorPaginated bool
+	StartCursor     string
+	HasNextPage     bool
+	HasPreviousPage bool
 }
 
 type ListQueryResultRow[T core.Model] struct {
-	ID    string
-	Data  []string
-	Model T
+	ID     string
+	Data   []string
+	Model  T
+	Cursor string
 }

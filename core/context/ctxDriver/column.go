@@ -14,6 +14,7 @@ type Column struct {
 	TableFEID              string
 	TableInlineUpdateRoute string
 	PaginationWindow       *PaginationWindow
+	CursorPagination       bool
 }
 
 // PaginationWindow lets server-side table refreshes request a bounded range

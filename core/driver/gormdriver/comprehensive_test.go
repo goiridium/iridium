@@ -104,6 +104,24 @@ func TestGormDriver_GlobalQuery_AppliesToListQuery(t *testing.T) {
 	}
 }
 
+func TestGormDriver_CursorRejectsGlobalOrdering(t *testing.T) {
+	t.Parallel()
+	d, db := newTestDriverRaw(t)
+	db.Create(&drivertest.TestModel{Name: "one", Score: 1})
+	d.GlobalQuery(func(q *gorm.DB) {
+		q.Order("score DESC")
+	})
+
+	_, err := d.ListCursorQuery(
+		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Score")),
+		nil,
+		colCtx(request.TableRequest{Page: 1, PerPage: 10}),
+	)
+	if err == nil {
+		t.Fatal("expected global ordering without cursor terms to be rejected")
+	}
+}
+
 func TestGormDriver_GlobalQuery_AppliesToFindByID(t *testing.T) {
 	t.Parallel()
 	d, db := newTestDriverRaw(t)

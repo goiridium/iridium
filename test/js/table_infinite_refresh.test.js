@@ -19,6 +19,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         table.feId = 'events';
         table.basePath = '/events/';
         table.infinitePageWindow = () => ({ from: 2, through: 4 });
+        table.infiniteRows = () => [{ dataset: { infinitePageStartCursor: 'window-start' } }];
         table.$nextTick = callback => callback();
         table.getServerParams = () => ({ per_page: 10 });
         let captureOptions;
@@ -44,6 +45,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.options.values.live_refresh, 'true');
         assert.equal(request.options.values.loaded_from_page, 2);
         assert.equal(request.options.values.loaded_through_page, 4);
+        assert.equal(request.options.values.cursor, 'window-start');
         assert.equal(request.options.values.request_generation, 1);
         assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
         assert.deepEqual(captureOptions, { preserveTop: true });
@@ -151,7 +153,7 @@ test('infinite row requests include sentinel values without changing the HTMX so
         table.applyColumnWidths = () => {};
         table.updateInfiniteTableHeight = () => {};
 
-        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
+        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row', 'page-boundary');
         assert.equal(observerOptions.rootMargin, '0px 0px 320px 0px');
         assert.equal(observerOptions.threshold, 0);
         observeCallback([{ isIntersecting: true }]);
@@ -161,12 +163,61 @@ test('infinite row requests include sentinel values without changing the HTMX so
         assert.equal(request.options.target, sentinel);
         assert.equal(request.options.swap, 'afterend');
         assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
+        assert.equal(new URL(request.url, 'https://iridium.test').searchParams.get('cursor'), 'page-boundary');
         assert.equal(table.loading, false);
         assert.equal(table.loadingTimer, null);
     } finally {
         globalThis.htmx = previousHtmx;
         globalThis.IntersectionObserver = previousObserver;
         globalThis.document = previousDocument;
+    }
+});
+
+test('backward infinite requests use the first row cursor', async () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    let request;
+    let observeCallback;
+    globalThis.htmx = {
+        values() { return {}; },
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return Promise.resolve();
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const firstRow = {
+            dataset: {},
+            setAttribute() {},
+            removeAttribute() {},
+        };
+        const table = createTable();
+        table._infiniteObservers = [];
+        table.$refs = {};
+        table.tableRoot = { querySelector: () => firstRow };
+        table.getServerParams = () => ({ per_page: 25 });
+        table.$nextTick = callback => callback();
+        table.captureInfiniteViewport = () => null;
+        table.reconcileTable = () => {};
+
+        table.initInfinitePreviousRow(firstRow, 3, '/events/table/row', 'first-row');
+        observeCallback([{ isIntersecting: true }]);
+        await Promise.resolve();
+
+        const params = new URL(request.url, 'https://iridium.test').searchParams;
+        assert.equal(params.get('cursor'), 'first-row');
+        assert.equal(params.get('cursor_direction'), 'previous');
+        assert.equal(params.get('page'), '3');
+        assert.equal(request.options.swap, 'beforebegin');
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
     }
 });
 

@@ -14,6 +14,11 @@ import (
 	"github.com/iridiumgo/iridium/network/request"
 )
 
+type modelWithId struct {
+	Id   string
+	Name string
+}
+
 // -----------------------------------------------------------------------
 // Shared behavioural suite - value slice variant (NewArrayDriver)
 // -----------------------------------------------------------------------
@@ -34,6 +39,30 @@ func TestArrayDriver_BehaviouralSuite_PtrSlice(t *testing.T) {
 		data := make([]*drivertest.TestModel, 0)
 		return slicedriver.NewPtrSliceDriver(&data, &sync.RWMutex{})
 	})
+}
+
+func TestArrayDriver_CursorPaginationSupportsIdField(t *testing.T) {
+	t.Parallel()
+	data := []modelWithId{
+		{Id: "event-1", Name: "one"},
+		{Id: "event-2", Name: "two"},
+	}
+	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+
+	result, err := d.ListCursorQuery(
+		drivertest.Cols[modelWithId](drivertest.Col[modelWithId]("Name")),
+		nil,
+		drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: 1}),
+	)
+	if err != nil {
+		t.Fatalf("ListCursorQuery with Id field: %v", err)
+	}
+	if len(result.Rows) != 1 || result.Rows[0].ID != "event-1" {
+		t.Fatalf("unexpected first cursor page: %#v", result.Rows)
+	}
+	if result.Rows[0].Cursor == "" || !result.HasNextPage {
+		t.Fatal("first cursor page should expose a forward boundary")
+	}
 }
 
 // -----------------------------------------------------------------------

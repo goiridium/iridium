@@ -671,6 +671,9 @@ export default () => ({
                     const pageWindow = this.infinitePageWindow();
                     values.loaded_from_page = pageWindow.from;
                     values.loaded_through_page = pageWindow.through;
+                    const firstRow = this.infiniteRows()[0];
+                    const startCursor = firstRow?.dataset.infinitePageStartCursor || '';
+                    if (startCursor) values.cursor = startCursor;
                 } else {
                     this.pendingViewportRestore = null;
                 }
@@ -1741,7 +1744,7 @@ export default () => ({
 
 
     // Infinite Row
-    initInfiniteRow(el, rowId, nextPage, infiniteUrl) {
+    initInfiniteRow(el, rowId, nextPage, infiniteUrl, cursor) {
         this.addRowId(rowId);
 
         if (!infiniteUrl) return;
@@ -1760,6 +1763,7 @@ export default () => ({
                     const generation = this.nextTableRequestGeneration();
                     const params = this.getServerParams();
                     params.page = nextPage;
+                    if (cursor) params.cursor = cursor;
                     params.request_generation = generation;
                     const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
                     this._managedTableSettleTarget = el;
@@ -1799,8 +1803,8 @@ export default () => ({
         observer.observe(el);
     },
 
-    initInfinitePreviousRow(el, previousPage, infiniteUrl) {
-        if (!infiniteUrl || previousPage < 1) return;
+    initInfinitePreviousRow(el, previousPage, infiniteUrl, cursor) {
+        if (!infiniteUrl || previousPage < 1 || !cursor) return;
 
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -1814,8 +1818,9 @@ export default () => ({
                 const generation = this.nextTableRequestGeneration();
                 const params = this.getServerParams();
                 params.page = previousPage;
+                params.cursor = cursor;
+                params.cursor_direction = 'previous';
                 params.request_generation = generation;
-                params.infinite_direction = 'previous';
                 const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
                 const valueSource = this.tableRoot.querySelector('[data-infinite-trigger]') || el;
                 this.startLoading();
@@ -1977,13 +1982,15 @@ export default () => ({
             const rowId = el.dataset.rowId;
             const nextPage = parseInt(el.dataset.nextPage) || 1;
             const infiniteUrl = el.dataset.infiniteUrl || '';
-            this.initInfiniteRow(el, rowId, nextPage, infiniteUrl);
+            const cursor = el.dataset.infiniteCursor || '';
+            this.initInfiniteRow(el, rowId, nextPage, infiniteUrl, cursor);
         });
 
         if (this.isInfinite && this.loadedFromPage > 1) {
             const firstRow = this.infiniteRows()[0];
-            if (firstRow && !firstRow.hasAttribute('data-infinite-previous-triggered')) {
-                this.initInfinitePreviousRow(firstRow, this.loadedFromPage - 1, this.basePath + 'table/row');
+            if (firstRow && firstRow.hasAttribute('data-infinite-has-previous') && !firstRow.hasAttribute('data-infinite-previous-triggered')) {
+                const cursor = firstRow.dataset.infiniteCursor || '';
+                this.initInfinitePreviousRow(firstRow, this.loadedFromPage - 1, this.basePath + 'table/row', cursor);
             }
         }
     },

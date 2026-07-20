@@ -1,6 +1,6 @@
 # Table pagination and live updates
 
-Iridium tables use page-and-offset pagination. Infinite scrolling keeps a bounded window of pages in the browser and live refreshes re-query only that retained window. The default maximum is ten client pages, while the server refuses to materialise more than `request.MaxPerPage` rows for one refresh.
+Numbered Iridium tables use page-and-offset pagination. Infinite tables use driver-owned keyset cursors and keep a bounded window of cursor pages in the browser. The default maximum is ten client pages, while the server refuses to materialise more than `request.MaxPerPage` rows for one refresh.
 
 ## Deterministic ordering
 
@@ -14,7 +14,7 @@ ORDER BY starts_at DESC, id DESC
 
 The ID prevents equal `StartsAt` values from changing relative order between requests. GORM global ordering is also followed by the primary key. A `SliceDriver.GlobalQuery` callback returns an already ordered sequence, so that callback remains responsible for using the model ID when its own comparator can return equal values.
 
-Custom drivers must use `ctx.PaginationBounds()` rather than calculating an offset directly from `TableRequest.Page` and `TableRequest.PerPage`.
+Offset drivers must use `ctx.PaginationBounds()` rather than calculating an offset directly from `TableRequest.Page` and `TableRequest.PerPage`.
 
 ## Concurrent requests
 
@@ -24,17 +24,17 @@ Every managed table request carries an increasing `request_generation`. The serv
 
 Mutation events should issue a table sync after the mutation commits. Repeated sync events coalesce into one trailing request, so bursts reconcile to the newest committed state without running one query per event.
 
-## Offset pagination guarantees
+## Numbered pagination guarantees
 
-After a live refresh settles, every retained page was produced from one query using the current search, filters, and compound sort. Inserts or deletions before the retained range can change which records belong to those page numbers, but the retained result remains ordered and scrolling in either direction continues from the current dataset.
+Each numbered page is internally ordered, but separate offset requests do not share snapshot isolation. Inserts or deletes ahead of a later page can shift its offset.
 
 Offset pagination does not provide snapshot isolation across separate HTTP requests. A high-write dataset can change between a page request and the following page request. Request generations prevent stale response ordering, but they do not turn two database queries into one snapshot.
 
-This model is appropriate for administration tables where live refresh provides prompt reconciliation and users do not require an immutable traversal of a rapidly changing dataset.
+This model is appropriate for ordinary administration tables where each page is replaced as a unit and users do not require an immutable traversal of a rapidly changing dataset.
 
 ## Cursor pagination
 
-Use cursor pagination when a traversal must not skip or duplicate records while concurrent writes continue. A cursor must represent the complete effective sort tuple, including the automatic ID tie-breaker:
+Infinite scrolling requires `driver.ICursorDriver`. A cursor represents the complete effective sort tuple, including the automatic ID tie-breaker:
 
 ```text
 (starts_at, id)
@@ -49,8 +49,10 @@ ORDER BY starts_at DESC, id DESC
 LIMIT :limit
 ```
 
-The cursor should be opaque to the browser, bounded in size, authenticated if it carries sensitive state, and validated against the current filter/search/sort signature. Backward traversal reverses the comparison and query order, then restores display order before rendering.
+Iridium's built-in GORM and slice drivers issue bounded, opaque-to-the-browser cursors and validate them against the current filter, search, and effective sort signature. The browser never constructs a cursor. Backward traversal reverses the comparison and query order, then restores display order before rendering.
 
-Iridium does not silently treat an offset or row ID as a cursor. A row ID alone is insufficient when another column controls ordering, and custom sort callbacks may use expressions that cannot be reconstructed from a model field. A future cursor-capable driver contract must therefore expose both the effective sort tuple and its before/after predicate. Until that contract is selected explicitly, infinite tables retain the bounded offset behaviour described above.
+Iridium does not treat an offset or row ID as a cursor. A row ID alone is insufficient when another column controls ordering. Infinite tables therefore fail explicitly when their driver does not implement `driver.ICursorDriver`. The built-in drivers also reject custom sort callbacks, and GORM rejects `ORDER BY` clauses added outside the table sort, because neither exposes a reconstructable keyset predicate. Applications using those orders must provide a cursor-capable custom driver.
 
-Choose cursor pagination for high-frequency feeds, audit-grade traversal, or workflows where seeing every matching record exactly once is a requirement. Choose the bounded offset window for ordinary operational and administration tables where the newest committed view is authoritative.
+Keyset cursors prevent duplicate or skipped rows caused by inserts and deletes ahead of a settled boundary. They do not freeze the database. If an existing row's active sort value changes, that row can move across a cursor; a live table refresh reconciles the retained window to the newest committed view.
+
+An audit-grade traversal must additionally bind the cursor to an immutable database snapshot, temporal/versioned table, or materialized export. That capability belongs to the cursor driver because keeping a transaction open across HTTP requests is database- and deployment-specific. Use ordinary infinite tables for operational views; use a snapshot-capable custom driver when every historical matching row must be visited exactly once.

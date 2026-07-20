@@ -16,6 +16,11 @@ import (
 // against CPU exhaustion attacks.
 var MaxLength = 255
 
+// MaxCursorLength keeps opaque driver cursors bounded before they reach a
+// decoder. Cursors carry position, never authorization; every request still
+// reapplies the table's filters and access scope.
+const MaxCursorLength = 4096
+
 // MaxPerPage caps per-page page size to stop clients from asking the database
 // to materialise huge result sets. Pick a number large enough for legitimate
 // exports but small enough to keep a single query bounded.
@@ -33,6 +38,10 @@ type TableRequest struct {
 	Page    int
 	PerPage int
 	Search  string
+	Cursor  string
+	// CursorDirection is "next" by default. "previous" asks a cursor driver
+	// for the rows immediately before Cursor while preserving display order.
+	CursorDirection string
 	// HiddenColumns lists the column keys the user has toggled off. Column
 	// visibility is server-side: hidden columns are not rendered (or even
 	// fetched from the driver) at all.
@@ -198,6 +207,12 @@ func NormalizeTableRequest(tr TableRequest) TableRequest {
 		tr.PerPage = MaxPerPage
 	}
 	tr.Search = clamp(tr.Search)
+	if len(tr.Cursor) > MaxCursorLength {
+		tr.Cursor = tr.Cursor[:MaxCursorLength]
+	}
+	if tr.CursorDirection != "previous" {
+		tr.CursorDirection = "next"
+	}
 	if tr.Filters == nil {
 		tr.Filters = make([]TableFilter, 0)
 	}
@@ -334,6 +349,14 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 
 	// Parse search
 	tr.Search = clamp(query.Get(prefix + "search"))
+	tr.Cursor = query.Get(prefix + "cursor")
+	if len(tr.Cursor) > MaxCursorLength {
+		tr.Cursor = tr.Cursor[:MaxCursorLength]
+	}
+	tr.CursorDirection = "next"
+	if query.Get(prefix+"cursor_direction") == "previous" {
+		tr.CursorDirection = "previous"
+	}
 
 	// Parse hidden columns. We must distinguish "parameter absent" (initial
 	// load -> use per-column defaults) from "parameter present but empty"

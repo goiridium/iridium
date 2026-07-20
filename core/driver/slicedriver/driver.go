@@ -260,6 +260,14 @@ func trimModelForEncode[T core.Model](model *T, needed map[string]struct{}) *T {
 }
 
 func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
+	return d.listQuery(columns, filters, ctx, false)
+}
+
+func (d *SliceDriver[T]) ListCursorQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
+	return d.listQuery(columns, filters, ctx, true)
+}
+
+func (d *SliceDriver[T]) listQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, cursorPagination bool) (*driver.ListQueryResult[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
@@ -288,10 +296,20 @@ func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 	// Pipeline: Filter -> Search -> Sort -> Pagination
 	resultIndices = d.applyFilters(resultIndices, filters, ctx, fieldMap)
 	resultIndices = d.applySearch(resultIndices, columns, ctx, fieldMap)
-	d.applySorting(resultIndices, columns, ctx, fieldMap)
 
 	totalCount := int64(len(resultIndices))
-	resultIndices = d.applyPagination(resultIndices, ctx)
+	var cursorPage *sliceCursorPage
+	if cursorPagination {
+		var err error
+		cursorPage, err = d.applyCursorPagination(resultIndices, columns, ctx, fieldMap)
+		if err != nil {
+			return nil, err
+		}
+		resultIndices = cursorPage.indices
+	} else {
+		d.applySorting(resultIndices, columns, ctx, fieldMap)
+		resultIndices = d.applyPagination(resultIndices, ctx)
+	}
 
 	// Pre-compute the set of top-level struct fields the table actually reads
 	// (column keys + their relationship names + the ID field). Anything else -
@@ -304,7 +322,7 @@ func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 
 	// Result Construction
 	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
-	for _, idx := range resultIndices {
+	for rowIndex, idx := range resultIndices {
 		model := d.store.Get(idx)
 		values, err := form.ParseTypeToValues[T](trimModelForEncode(model, encodeFields))
 		if err != nil {
@@ -330,20 +348,32 @@ func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 			rowData = append(rowData, cellValue)
 		}
 
+		rowCursor := ""
+		if cursorPage != nil {
+			rowCursor = cursorPage.cursors[rowIndex]
+		}
 		rows = append(rows, driver.ListQueryResultRow[T]{
-			ID:    core.GetID[T](model),
-			Data:  rowData,
-			Model: *d.store.Get(idx),
+			ID:     core.GetID[T](model),
+			Data:   rowData,
+			Model:  *d.store.Get(idx),
+			Cursor: rowCursor,
 		})
 	}
 
-	return &driver.ListQueryResult[T]{
-		Columns: rawColumns,
-		Rows:    rows,
-		Count:   totalCount,
-		Page:    int64(ctx.TableRequest.Page),
-		Limit:   ctx.TableRequest.PerPage,
-	}, nil
+	result := &driver.ListQueryResult[T]{
+		Columns:         rawColumns,
+		Rows:            rows,
+		Count:           totalCount,
+		Page:            int64(ctx.TableRequest.Page),
+		Limit:           ctx.TableRequest.PerPage,
+		CursorPaginated: cursorPagination,
+	}
+	if cursorPage != nil {
+		result.StartCursor = cursorPage.startCursor
+		result.HasNextPage = cursorPage.hasNextPage
+		result.HasPreviousPage = cursorPage.hasPreviousPage
+	}
+	return result, nil
 }
 
 func (d *SliceDriver[T]) FindByID(id string, _ ...string) (*T, error) {
@@ -864,15 +894,19 @@ func (d *SliceDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) [
 
 func (d *SliceDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
 	var rawColumns []string
+	idField := core.GetIDFieldName[T]()
+	if idField == "" {
+		idField = "ID"
+	}
 	idColumnExists := false
 	for _, c := range columns {
-		if c.GetKey() == "ID" {
+		if c.GetKey() == idField {
 			idColumnExists = true
 		}
 		rawColumns = append(rawColumns, c.GetKey())
 	}
 	if !idColumnExists {
-		rawColumns = append([]string{"ID"}, rawColumns...)
+		rawColumns = append([]string{idField}, rawColumns...)
 	}
 	return rawColumns, idColumnExists
 }
