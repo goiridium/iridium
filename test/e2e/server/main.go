@@ -15,10 +15,13 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/notification/slicestore"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
 	"github.com/iridiumgo/iridium/network/sse"
@@ -49,7 +52,13 @@ func main() {
 	cfg.RootFileStoragePath = filepath.Join(testFilesRoot, "storage")
 	cfg.RootFileTempStoragePath = filepath.Join(testFilesRoot, "tmp")
 
+	persistedRecords := make([]*notification.Record, 0)
+	persistedCentre := notification.NewPersistedCentre(slicestore.New(&persistedRecords, nil), func() *notification.Record {
+		return &notification.Record{}
+	})
+
 	iridium.NewIridiumApp(cfg).
+		PersistedNotifications(persistedCentre).
 		RegisterPanels(newTestPanel(mux)).
 		Initialize(mux)
 
@@ -88,6 +97,25 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
+	mux.HandleFunc("POST /e2e/persisted-notifications", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("reset") == "true" {
+			if err := persistedCentre.DeleteAll(1); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		title := r.URL.Query().Get("title")
+		if title == "" {
+			title = "Persisted notification"
+		}
+		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(e2eUser{id: 1}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 
 	addr := ":" + port
 	fmt.Printf("E2E test server listening on http://localhost%s\n", addr)
@@ -143,9 +171,25 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		Path("test").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource()).
+		Middleware(e2eAuthentication).
 		PanelMiddleware(
 			middleware.Compression,
 			middleware.Spa,
 			middleware.ErrorPages,
 		)
+}
+
+type e2eUser struct{ id uint }
+
+func (u e2eUser) GetID() uint                                { return u.id }
+func (u e2eUser) GetIdentifier() string                      { return "e2e" }
+func (u e2eUser) GetPasswordHash() string                    { return "" }
+func (u e2eUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u e2eUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+
+func e2eAuthentication(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1}))
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }

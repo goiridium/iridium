@@ -1,0 +1,182 @@
+package notification
+
+import (
+	"fmt"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+	corenotification "github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/view/blocks"
+)
+
+type PersistedTriggerData struct {
+	BaseURL string
+	UnreadCount int64
+}
+
+templ PersistedTrigger(data PersistedTriggerData) {
+	@blocks.TeleportedTooltipTarget("Notifications", "ir-action-tooltip-wrapper") {
+		<button
+			type="button"
+			class="ir-btn-icon-ghost ir-persisted-notifications-trigger"
+			@click="$dispatch('iridium:persisted-notifications-open')"
+			aria-label="Open notifications"
+			aria-haspopup="dialog"
+			aria-controls="ir-persisted-notifications-panel"
+		>
+			@icons.Bell.Component()
+			<div
+				class="ir-persisted-notifications-count"
+				hx-get={ data.BaseURL + "/count" }
+				hx-trigger="persisted-notifications-changed from:body"
+				hx-swap="innerHTML"
+			>
+				@PersistedCount(data.UnreadCount)
+			</div>
+		</button>
+	}
+}
+
+templ PersistedSlideOver(data PersistedTriggerData) {
+	<div
+		x-data="persisted_notification_centre"
+		@iridium:persisted-notifications-open.window="openPanel"
+		@keydown.window.capture.escape="handleEscape($event)"
+		:class="{ 'ir-persisted-notifications-layer-open': slideOverOpen }"
+		class="ir-persisted-notifications-layer"
+		x-cloak
+	>
+		<div
+			x-show="slideOverOpen"
+			@click="closePanel"
+			class="ir-persisted-notifications-backdrop"
+		></div>
+		<div class="ir-persisted-notifications-frame">
+			<aside
+				id="ir-persisted-notifications-panel"
+				x-show="slideOverOpen"
+				@click.outside="closePanel"
+				x-trap.inert.noscroll="slideOverOpen"
+				class="ir-persisted-notifications-panel"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="ir-persisted-notifications-title"
+			>
+				<header class="ir-persisted-notifications-header">
+					<div>
+						<h2 id="ir-persisted-notifications-title">Notifications</h2>
+						<p id="ir-persisted-notifications-summary" aria-live="polite">Loading notifications…</p>
+					</div>
+					<div class="ir-persisted-notifications-header-actions">
+						@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions)
+						<button type="button" class="ir-persisted-notifications-close" @click="closePanel" aria-label="Close notifications">
+							@icons.X.Component()
+						</button>
+					</div>
+				</header>
+				@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentBefore)
+				<div
+					id="ir-persisted-notifications-list"
+					class="ir-persisted-notifications-list"
+					hx-get={ data.BaseURL }
+					hx-trigger="persisted-notifications-opened from:body, persisted-notifications-changed from:body"
+					hx-swap="innerHTML"
+				>
+					<div class="ir-persisted-notifications-loading">Loading notifications…</div>
+				</div>
+				@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter)
+			</aside>
+		</div>
+	</div>
+}
+
+templ PersistedCount(count int64) {
+	if count > 0 {
+		<span class="ir-persisted-notifications-badge" aria-label={ fmt.Sprintf("%d unread notifications", count) }>
+			if count > 99 {
+				99+
+			} else {
+				{ fmt.Sprint(count) }
+			}
+		</span>
+	}
+}
+
+templ PersistedList(baseURL string, records []corenotification.PersistedModel, total int64) {
+	<p id="ir-persisted-notifications-summary" hx-swap-oob="true" aria-live="polite">
+		{ persistedNotificationCountLabel(total) }
+	</p>
+	<div class="ir-persisted-notifications-list-content">
+		if len(records) > 0 {
+			<div class="ir-persisted-notifications-toolbar">
+				<button type="button" hx-post={ baseURL + "/read-all" } hx-swap="none">
+					@icons.CheckCheck.Component()
+					<span>Mark all read</span>
+				</button>
+				<button type="button" hx-post={ baseURL + "/delete-all" } hx-swap="none">
+					@icons.Trash2.Component()
+					<span>Clear all</span>
+				</button>
+			</div>
+			<ul class="ir-persisted-notifications-items">
+				for _, record := range records {
+					<li class="ir-persisted-notification" data-read={ fmt.Sprint(record.GetNotificationReadAt() != nil) }>
+						<div class="ir-persisted-notification-icon" data-notification-type={ record.GetNotificationType() }>
+							@persistedTypeIcon(record.GetNotificationType())
+						</div>
+						<div class="ir-persisted-notification-body">
+							<div class="ir-persisted-notification-heading">
+								<p>{ record.GetNotificationTitle() }</p>
+								if record.GetNotificationReadAt() == nil {
+									<span class="ir-persisted-notification-unread" aria-label="Unread"></span>
+								}
+							</div>
+							if record.GetNotificationDescription() != "" {
+								<p class="ir-persisted-notification-description">{ record.GetNotificationDescription() }</p>
+							}
+							<time datetime={ record.GetNotificationCreatedAt().Format("2006-01-02T15:04:05Z07:00") }>
+								{ record.GetNotificationCreatedAt().Local().Format("Jan 2, 2006 at 3:04 PM") }
+							</time>
+						</div>
+						<div class="ir-persisted-notification-actions">
+							if record.GetNotificationReadAt() == nil {
+								<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" aria-label="Mark notification as read">
+									@icons.MailOpen.Component()
+								</button>
+							}
+							<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" aria-label="Clear notification">
+								@icons.X.Component()
+							</button>
+						</div>
+					</li>
+				}
+			</ul>
+		} else {
+			<div class="ir-persisted-notifications-empty">
+				@icons.Inbox.Component()
+				<h3>No notifications</h3>
+				<p>You’re all caught up.</p>
+			</div>
+		}
+	</div>
+}
+
+func persistedNotificationCountLabel(count int64) string {
+	if count == 1 {
+		return "1 notification"
+	}
+	return fmt.Sprintf("%d notifications", count)
+}
+
+templ persistedTypeIcon(notificationType string) {
+	switch notificationType {
+		case "success":
+			@icons.CircleCheck.Component()
+		case "danger", "error":
+			@icons.CircleX.Component()
+		case "warning":
+			@icons.CircleAlert.Component()
+		default:
+			@icons.Lightbulb.Component()
+	}
+}

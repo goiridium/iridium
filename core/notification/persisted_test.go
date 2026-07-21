@@ -1,0 +1,113 @@
+package notification_test
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/notification/slicestore"
+	"github.com/iridiumgo/iridium/network/sse"
+)
+
+type persistedTestNotification struct {
+	notification.Record
+	OrganisationID uint
+}
+
+type persistedTestUser struct{ id uint }
+
+func (u persistedTestUser) GetID() uint                                { return u.id }
+func (u persistedTestUser) GetIdentifier() string                      { return "test" }
+func (u persistedTestUser) GetPasswordHash() string                    { return "" }
+func (u persistedTestUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u persistedTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+
+func TestPersistedNotificationLifecycle(t *testing.T) {
+	sse.GlobalBroker = nil
+	records := make([]*persistedTestNotification, 0)
+	store := slicestore.New(&records, nil)
+	centre := notification.NewPersistedCentre(store, func() *persistedTestNotification {
+		return &persistedTestNotification{OrganisationID: 42}
+	})
+	notification.SetPersistedCentre(centre)
+	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+
+	recipient := persistedTestUser{id: 7}
+	err := notification.New("Schedule published").
+		Description("The evening schedule is ready.").
+		Success().
+		Persist(recipient)
+	if err != nil {
+		t.Fatalf("persist notification: %v", err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("expected one persisted record, got %d", len(records))
+	}
+	record := records[0]
+	if record.GetNotificationID() == "" || record.GetNotificationUserID() != 7 {
+		t.Fatalf("unexpected persisted identity: %+v", record.Record)
+	}
+	if record.GetNotificationTitle() != "Schedule published" || record.GetNotificationType() != "success" {
+		t.Fatalf("notification definition was not copied: %+v", record.Record)
+	}
+	if record.OrganisationID != 42 {
+		t.Fatal("expected custom model fields from the factory to survive")
+	}
+
+	count, err := centre.UnreadCount(7)
+	if err != nil || count != 1 {
+		t.Fatalf("expected one unread notification, count=%d err=%v", count, err)
+	}
+	total, err := centre.Count(7)
+	if err != nil || total != 1 {
+		t.Fatalf("expected one notification, count=%d err=%v", total, err)
+	}
+	if err := centre.MarkRead(7, record.GetNotificationID()); err != nil {
+		t.Fatalf("mark read: %v", err)
+	}
+	if record.GetNotificationReadAt() == nil {
+		t.Fatal("expected notification to be marked read")
+	}
+	if err := centre.Delete(7, record.GetNotificationID()); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("expected notification to be removed, got %d records", len(records))
+	}
+}
+
+func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
+	notification.SetPersistedCentre(nil)
+	if err := notification.New("test").Persist(persistedTestUser{id: 1}); !errors.Is(err, notification.ErrPersistedNotificationsDisabled) {
+		t.Fatalf("expected disabled error, got %v", err)
+	}
+
+	records := make([]*notification.Record, 0)
+	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
+		return &notification.Record{}
+	})
+	notification.SetPersistedCentre(centre)
+	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+	if err := notification.New("test").Persist(nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+		t.Fatalf("expected recipient error, got %v", err)
+	}
+}
+
+func TestPersistedNotificationListIsNewestFirstAndLimited(t *testing.T) {
+	now := time.Now().UTC()
+	records := []*notification.Record{
+		{ID: "older", UserID: 1, CreatedAt: now.Add(-time.Hour)},
+		{ID: "other-user", UserID: 2, CreatedAt: now.Add(time.Hour)},
+		{ID: "newer", UserID: 1, CreatedAt: now},
+	}
+	store := slicestore.New(&records, nil)
+	got, err := store.List(1, 1)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(got) != 1 || got[0].ID != "newer" {
+		t.Fatalf("expected only newest owned notification, got %+v", got)
+	}
+}

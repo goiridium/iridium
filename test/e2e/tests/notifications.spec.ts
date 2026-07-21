@@ -214,3 +214,127 @@ test.describe('Notifications - SSE transport', () => {
     expect(status).toBe(400);
   });
 });
+
+test.describe('Notifications - persisted inbox', () => {
+  test('shows unread count and supports read and clear actions', async ({ page }) => {
+    await page.request.post('/e2e/persisted-notifications?reset=true');
+    await page.request.post('/e2e/persisted-notifications?title=First+persisted');
+    await page.request.post('/e2e/persisted-notifications?title=Second+persisted');
+
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('load');
+
+    const trigger = page.getByRole('button', { name: 'Open notifications' });
+    const badge = page.locator('.ir-persisted-notifications-trigger:visible .ir-persisted-notifications-badge');
+    await expect(trigger).toBeVisible();
+    await expect(badge).toHaveText('2');
+    await trigger.click();
+
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => {
+      const bounds = await panel.boundingBox();
+      return Math.abs((bounds?.x ?? 0) + (bounds?.width ?? 0) - (page.viewportSize()?.width ?? 0));
+    }).toBeLessThan(1);
+    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('2 notifications');
+    await expect(panel.getByText('First persisted')).toBeVisible();
+    await expect(panel.getByText('Second persisted')).toBeVisible();
+    await page.evaluate(() => {
+      const state = window as any;
+      state.__persistedNotificationListSettles = 0;
+      document.body.addEventListener('htmx:afterSettle', (event: any) => {
+        if (event.detail?.elt?.id === 'ir-persisted-notifications-list') {
+          state.__persistedNotificationListSettles += 1;
+        }
+      });
+    });
+
+    const countResponsePromise = page.waitForResponse((response) => response.url().endsWith('/ir/notifications/count'));
+    const listResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().endsWith('/ir/notifications'));
+    await panel.getByRole('button', { name: 'Mark notification as read' }).first().click();
+    const countResponse = await countResponsePromise;
+    await listResponsePromise;
+    await expect.poll(() => page.evaluate(() => (window as any).__persistedNotificationListSettles)).toBeGreaterThanOrEqual(1);
+    expect(await countResponse.text()).toContain('>1<');
+    await expect(badge).toHaveText('1');
+    await expect(panel.getByRole('button', { name: 'Mark notification as read' })).toHaveCount(1);
+
+    const markAllResponsePromise = page.waitForResponse((response) => response.url().endsWith('/ir/notifications/read-all'));
+    const zeroCountResponsePromise = page.waitForResponse((response) => response.url().endsWith('/ir/notifications/count'));
+    const readListResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().endsWith('/ir/notifications'));
+    await panel.getByRole('button', { name: 'Mark all read' }).click();
+    await markAllResponsePromise;
+    await zeroCountResponsePromise;
+    await readListResponsePromise;
+    await expect.poll(() => page.evaluate(() => (window as any).__persistedNotificationListSettles)).toBeGreaterThanOrEqual(2);
+    await expect(badge).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Mark notification as read' })).toHaveCount(0);
+
+    const clearAllResponsePromise = page.waitForResponse((response) => response.url().endsWith('/ir/notifications/delete-all'));
+    const emptyListResponsePromise = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().endsWith('/ir/notifications'));
+    await panel.getByRole('button', { name: 'Clear all' }).click();
+    await clearAllResponsePromise;
+    await emptyListResponsePromise;
+    await expect.poll(() => page.evaluate(() => (window as any).__persistedNotificationListSettles)).toBeGreaterThanOrEqual(3);
+    await expect(panel.getByText('No notifications')).toBeVisible();
+    await expect(page.locator('#ir-persisted-notifications-summary')).toHaveText('0 notifications');
+  });
+
+  test('escape closes the inbox without changing the sidebar state', async ({ page }) => {
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('load');
+
+    const sidebar = page.locator('[data-sidebar]');
+    const initialState = await sidebar.getAttribute('data-sidebar-state');
+    await page.getByRole('button', { name: 'Open notifications' }).click();
+
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await expect(panel).toBeHidden();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', initialState!);
+  });
+
+  test('opens from the public event and fills a mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('load');
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('iridium:persisted-notifications-open'));
+    });
+
+    const panel = page.getByRole('dialog', { name: 'Notifications' });
+    await expect(panel).toBeVisible();
+    await expect.poll(async () => Math.abs((await panel.boundingBox())?.x ?? -1)).toBeLessThan(1);
+    const bounds = await panel.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(Math.abs(bounds!.x)).toBeLessThan(1);
+    expect(Math.round(bounds!.width)).toBe(390);
+    expect(Math.round(bounds!.height)).toBe(844);
+  });
+
+  test('shows the trigger in top navigation', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout', JSON.stringify({
+        sideBarInitSide: 'top',
+        lastDesktopState: 'full',
+      }));
+    });
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('load');
+
+    await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-side', 'top');
+    const navigation = page.getByRole('navigation', { name: 'Sidebar navigation' });
+    const trigger = navigation.getByRole('button', { name: 'Open notifications' });
+    await expect(trigger).toBeVisible();
+    const bounds = await trigger.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(Math.round(bounds!.width)).toBe(36);
+    expect(Math.round(bounds!.height)).toBe(36);
+
+    await trigger.hover();
+    await expect(page.locator('.ir-tooltip').filter({ hasText: /^Notifications$/ })).toBeVisible();
+  });
+});

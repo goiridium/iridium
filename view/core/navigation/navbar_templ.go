@@ -146,6 +146,12 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
+		if nav.PersistedNotificationTrigger != nil {
+			templ_7745c5c3_Err = nav.PersistedNotificationTrigger.Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
 		if nav.UserMenuObj != nil {
 			templ_7745c5c3_Err = nav.UserMenuObj.Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {

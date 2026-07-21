@@ -62,6 +62,7 @@ github.com/iridiumgo/iridium-icons v1.0.7 h1:ocXxFwu9G+kOYu8VgKIILmk0916hGcnErGN
 github.com/iridiumgo/iridium-icons v1.0.7/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
 github.com/iridiumgo/iridium-icons v1.0.8 h1:03xgOke6UgL/a2+c2885JlQBZqGa/vBwY0glMDVfofY=
 github.com/iridiumgo/iridium-icons v1.0.8/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
+github.com/iridiumgo/iridium-icons v1.0.9 h1:Vmcmil79XPkUCNPVeroFphzcdd4h0RT22MnR3zVIB0M=
 github.com/iridiumgo/iridium-icons v1.0.9/go.mod h1:FTXD2M+3gIbsYDsh/ddWQvjEClO7B2rgB+EHwH03mFY=
 github.com/jackc/pgpassfile v1.0.0 h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=
 github.com/jackc/pgpassfile v1.0.0/go.mod h1:CEx0iS5ambNFdcRtxPj5JhEz+xB6uRky5eyVu/W2HEg=

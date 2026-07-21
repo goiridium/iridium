@@ -1,0 +1,233 @@
+package notification
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/iridiumgo/iridium/network/sse"
+)
+
+const DefaultPersistedLimit = 50
+
+var (
+	ErrPersistedNotificationsDisabled = errors.New("persisted notifications are not configured")
+	ErrPersistedNotificationNotFound  = errors.New("persisted notification not found")
+	ErrPersistedNotificationRecipient = errors.New("persisted notifications require a recipient")
+)
+
+// PersistedModel is the storage contract for an inbox notification. Embedding
+// Record is the simplest way for an application model to satisfy it.
+type PersistedModel interface {
+	GetNotificationID() string
+	SetNotificationID(string)
+	GetNotificationUserID() uint
+	SetNotificationUserID(uint)
+	GetNotificationTitle() string
+	SetNotificationTitle(string)
+	GetNotificationDescription() string
+	SetNotificationDescription(string)
+	GetNotificationType() string
+	SetNotificationType(string)
+	GetNotificationCreatedAt() time.Time
+	SetNotificationCreatedAt(time.Time)
+	GetNotificationReadAt() *time.Time
+	SetNotificationReadAt(*time.Time)
+}
+
+// Record provides Iridium's persisted-notification fields. Applications may
+// embed it in a model with their own fields and table name.
+type Record struct {
+	ID          string `gorm:"primaryKey;size:36"`
+	UserID      uint   `gorm:"index:idx_ir_notifications_user_created,priority:1;not null"`
+	Title       string `gorm:"not null"`
+	Description string
+	Type        string     `gorm:"size:32;not null"`
+	CreatedAt   time.Time  `gorm:"index:idx_ir_notifications_user_created,priority:2;not null"`
+	ReadAt      *time.Time `gorm:"index"`
+}
+
+// DatabaseNotification is the default GORM-ready model. Its concrete name
+// keeps the default table specific while Record remains safe to embed.
+type DatabaseNotification struct {
+	Record
+}
+
+func (r *Record) GetNotificationID() string                { return r.ID }
+func (r *Record) SetNotificationID(value string)           { r.ID = value }
+func (r *Record) GetNotificationUserID() uint              { return r.UserID }
+func (r *Record) SetNotificationUserID(value uint)         { r.UserID = value }
+func (r *Record) GetNotificationTitle() string             { return r.Title }
+func (r *Record) SetNotificationTitle(value string)        { r.Title = value }
+func (r *Record) GetNotificationDescription() string       { return r.Description }
+func (r *Record) SetNotificationDescription(value string)  { r.Description = value }
+func (r *Record) GetNotificationType() string              { return r.Type }
+func (r *Record) SetNotificationType(value string)         { r.Type = value }
+func (r *Record) GetNotificationCreatedAt() time.Time      { return r.CreatedAt }
+func (r *Record) SetNotificationCreatedAt(value time.Time) { r.CreatedAt = value }
+func (r *Record) GetNotificationReadAt() *time.Time        { return r.ReadAt }
+func (r *Record) SetNotificationReadAt(value *time.Time)   { r.ReadAt = value }
+
+// PersistedStore is deliberately smaller than driver.IDriver. Inbox queries
+// have ownership and read-state semantics that do not belong to table drivers.
+type PersistedStore[T PersistedModel] interface {
+	Create(record T) error
+	List(userID uint, limit int) ([]T, error)
+	Count(userID uint) (int64, error)
+	UnreadCount(userID uint) (int64, error)
+	MarkRead(userID uint, id string, readAt time.Time) error
+	MarkAllRead(userID uint, readAt time.Time) error
+	Delete(userID uint, id string) error
+	DeleteAll(userID uint) error
+}
+
+// PersistedCentre is the type-erased application service used by panels and
+// notification builders after a typed store has been registered at boot.
+type PersistedCentre interface {
+	Persist(value *Notification, recipient user.IUser) error
+	List(userID uint, limit int) ([]PersistedModel, error)
+	Count(userID uint) (int64, error)
+	UnreadCount(userID uint) (int64, error)
+	MarkRead(userID uint, id string) error
+	MarkAllRead(userID uint) error
+	Delete(userID uint, id string) error
+	DeleteAll(userID uint) error
+}
+
+type persistedCentre[T PersistedModel] struct {
+	store   PersistedStore[T]
+	factory func() T
+	now     func() time.Time
+}
+
+// NewPersistedCentre keeps model creation typed while exposing a non-generic
+// service that can be attached to an Iridium application and its panels.
+func NewPersistedCentre[T PersistedModel](store PersistedStore[T], factory func() T) PersistedCentre {
+	if store == nil {
+		panic("persisted notification store cannot be nil")
+	}
+	if factory == nil {
+		panic("persisted notification model factory cannot be nil")
+	}
+	return &persistedCentre[T]{store: store, factory: factory, now: time.Now}
+}
+
+func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) error {
+	if value == nil {
+		return errors.New("persisted notification cannot be nil")
+	}
+	if recipient == nil || recipient.GetID() == 0 {
+		return ErrPersistedNotificationRecipient
+	}
+
+	record := c.factory()
+	modelValue := reflect.ValueOf(record)
+	if !modelValue.IsValid() || ((modelValue.Kind() == reflect.Pointer || modelValue.Kind() == reflect.Interface) && modelValue.IsNil()) {
+		return errors.New("persisted notification model factory returned nil")
+	}
+	record.SetNotificationID(uuid.NewString())
+	record.SetNotificationUserID(recipient.GetID())
+	record.SetNotificationTitle(value.TitleStr)
+	record.SetNotificationDescription(value.DescriptionStr)
+	record.SetNotificationType(value.TypeStr)
+	record.SetNotificationCreatedAt(c.now().UTC())
+	record.SetNotificationReadAt(nil)
+
+	if err := c.store.Create(record); err != nil {
+		return fmt.Errorf("persist notification: %w", err)
+	}
+	c.notifyChanged(recipient.GetID())
+	return nil
+}
+
+func (c *persistedCentre[T]) List(userID uint, limit int) ([]PersistedModel, error) {
+	if limit <= 0 {
+		limit = DefaultPersistedLimit
+	}
+	records, err := c.store.List(userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]PersistedModel, len(records))
+	for i := range records {
+		result[i] = records[i]
+	}
+	return result, nil
+}
+
+func (c *persistedCentre[T]) UnreadCount(userID uint) (int64, error) {
+	return c.store.UnreadCount(userID)
+}
+
+func (c *persistedCentre[T]) Count(userID uint) (int64, error) {
+	return c.store.Count(userID)
+}
+
+func (c *persistedCentre[T]) MarkRead(userID uint, id string) error {
+	if err := c.store.MarkRead(userID, id, c.now().UTC()); err != nil {
+		return err
+	}
+	c.notifyChanged(userID)
+	return nil
+}
+
+func (c *persistedCentre[T]) MarkAllRead(userID uint) error {
+	if err := c.store.MarkAllRead(userID, c.now().UTC()); err != nil {
+		return err
+	}
+	c.notifyChanged(userID)
+	return nil
+}
+
+func (c *persistedCentre[T]) Delete(userID uint, id string) error {
+	if err := c.store.Delete(userID, id); err != nil {
+		return err
+	}
+	c.notifyChanged(userID)
+	return nil
+}
+
+func (c *persistedCentre[T]) DeleteAll(userID uint) error {
+	if err := c.store.DeleteAll(userID); err != nil {
+		return err
+	}
+	c.notifyChanged(userID)
+	return nil
+}
+
+func (c *persistedCentre[T]) notifyChanged(userID uint) {
+	if sse.GlobalBroker != nil {
+		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
+	}
+}
+
+var persistedRegistry struct {
+	sync.RWMutex
+	centre PersistedCentre
+}
+
+func SetPersistedCentre(centre PersistedCentre) {
+	persistedRegistry.Lock()
+	persistedRegistry.centre = centre
+	persistedRegistry.Unlock()
+}
+
+func GetPersistedCentre() PersistedCentre {
+	persistedRegistry.RLock()
+	defer persistedRegistry.RUnlock()
+	return persistedRegistry.centre
+}
+
+// Persist stores this notification for one authenticated account. Persisted
+// notifications are an explicit channel and do not also create a toast.
+func (n *Notification) Persist(recipient user.IUser) error {
+	centre := GetPersistedCentre()
+	if centre == nil {
+		return ErrPersistedNotificationsDisabled
+	}
+	return centre.Persist(n, recipient)
+}

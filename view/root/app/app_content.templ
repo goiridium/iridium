@@ -43,6 +43,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 						for _, c := range p.HeaderTemplComponents {
 							@c
 						}
+						if p.PersistedNotificationTrigger != nil {
+							@p.PersistedNotificationTrigger
+						}
 					}
 				@bootstrap.MustResolveStaticView(hooks.ContentWideTop)
 				<div id="content" data-content>
@@ -53,6 +56,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 				@bootstrap.MustResolveStaticView(hooks.ContentWideBottom)
 			</main>
 		</div>
+		if p.PersistedNotificationCentre != nil {
+			@p.PersistedNotificationCentre
+		}
 		@modal.ConfirmDialog()
 		@modal.Modal()
 	}
