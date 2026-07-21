@@ -4,31 +4,29 @@ import "github.com/iridiumgo/iridium/core/notification"
 
 templ Toast(n *notification.Notification) {
 <div class="ir-toast-body">
-  <div class="ir-toast-header">
-    if n.IconObj != nil {
-        <div class="ir-toast-icon" data-toast-type={n.TypeStr}>
-           <div>@n.IconObj.Component()</div>
-        </div>
-    }
-
-    <p class="ir-toast-message">
-        {n.TitleStr}
-    </p>
-  </div>
-  if n.DescriptionStr != "" {
-  //:class="{ 'pl-5' : ir-toast.type!='default' }"
-    <p
-         class="ir-toast-description"
-      >
-        {n.DescriptionStr}
-      </p>
+  if n.IconObj != nil {
+      <div class="ir-toast-icon" data-toast-type={n.TypeStr}>
+         <div>@n.IconObj.Component()</div>
+      </div>
   }
-	if len(n.ResolvedActionsArr) > 0 {
-		<div class="ir-notification-action-buttons">
-			for _, action := range n.ResolvedActionsArr {
-				@action.Component()
-			}
-		</div>
-	}
+  <div class="ir-toast-details">
+    <div class="ir-toast-header">
+      <p class="ir-toast-message">
+          {n.TitleStr}
+      </p>
+    </div>
+    if n.DescriptionStr != "" {
+      <p class="ir-toast-description">
+          {n.DescriptionStr}
+      </p>
+    }
+    if len(n.ResolvedActionsArr) > 0 {
+      <div class="ir-notification-action-buttons">
+        for _, action := range n.ResolvedActionsArr {
+          @action.Component()
+        }
+      </div>
+    }
+  </div>
 </div>
 }
