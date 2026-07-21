@@ -70,6 +70,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					NullableSingleBool: i.NullableSingleBool.Get(ctx),
 
 					OptionsMap:             options,
+					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
 					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
 					RemoteSearchURLStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
@@ -106,7 +107,8 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &bfield.SelectNativeBlock{
-					OptionsArr: v.OptionsArr.Get(ctx),
+					OptionsArr:            v.OptionsArr.Get(ctx),
+					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
 				},
 			}
 			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRuleList(), snc.GenerateImplicitRules())

@@ -14,6 +14,7 @@ type SelectBlockResolvable[Ctx context.CustomContext] struct {
 	ScrollableBool               tools.Resolvable[Ctx, bool]
 	MultipleBool                 tools.Resolvable[Ctx, bool]
 	OptionsArr                   tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]
+	DisabledOptionKeysArr        tools.Resolvable[Ctx, []string]
 	GroupedOptionsArr            tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]
 	NativeBool                   bool
 	RemoteSearchDebounceMsInt    tools.Resolvable[Ctx, uint]
@@ -38,12 +39,13 @@ func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvabl
 		OptionLabelFromValueCallback: func(ctx Ctx, value string) (string, error) {
 			return value, nil
 		},
-		OptionsArr:        tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		GroupedOptionsArr: tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:    tools.Resolvable[Ctx, string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
-		NoResultsStr:      tools.Resolvable[Ctx, string]{StaticValue: constants.SelectNoResults, IsStatic: true},
-		MaxCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
-		MinCountInt:       tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+		OptionsArr:            tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		DisabledOptionKeysArr: tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
+		GroupedOptionsArr:     tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		PlaceholderStr:        tools.Resolvable[Ctx, string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
+		NoResultsStr:          tools.Resolvable[Ctx, string]{StaticValue: constants.SelectNoResults, IsStatic: true},
+		MaxCountInt:           tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt:           tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
 	}
 }
 
@@ -56,6 +58,7 @@ func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
 		PlaceholderStr:               i.PlaceholderStr,
 		NoResultsStr:                 i.NoResultsStr,
 		OptionsArr:                   i.OptionsArr,
+		DisabledOptionKeysArr:        i.DisabledOptionKeysArr,
 		GroupedOptionsArr:            i.GroupedOptionsArr,
 		NativeBool:                   i.NativeBool,
 		RemoteSearchDebounceMsInt:    i.RemoteSearchDebounceMsInt,

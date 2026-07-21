@@ -43,6 +43,51 @@ test('a readonly select cannot change or open', () => {
     assert.equal(component.open, false);
 });
 
+test('a disabled option remains visible but cannot be selected', () => {
+    const component = select();
+    component.disabledKeys = ['archived'];
+    component.optionKeys = ['active', 'archived'];
+    component.optionValues = ['Active', 'Archived'];
+
+    component.selectOption('archived', 'Archived');
+
+    assert.equal(component.optionHidden('archived', 'Archived'), false);
+    assert.equal(component.optionDisabled('archived'), true);
+    assert.deepEqual(component.keys, []);
+    assert.deepEqual(component.values, []);
+});
+
+test('keyboard navigation skips disabled options', () => {
+    const previousDocument = globalThis.document;
+    const option = (disabled = false) => ({
+        offsetParent: {},
+        getAttribute(name) {
+            if (name === 'aria-disabled') return disabled ? 'true' : 'false';
+            return null;
+        },
+    });
+    const enabledOption = option();
+    const disabledOption = option(true);
+    globalThis.document = {
+        getElementById() {
+            return {
+                querySelectorAll() {
+                    return [disabledOption, enabledOption];
+                },
+            };
+        },
+    };
+
+    try {
+        const component = select();
+        component.id = 'status';
+
+        assert.deepEqual(component.visibleOptionElements(), [enabledOption]);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 test('table select filter hydrates its displayed value from restored state', () => {
     const component = select();
     component.optionKeys = ['draft', 'published'];

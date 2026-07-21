@@ -7,6 +7,7 @@ export const select = () => ({
     values: [],
     optionKeys: [],
     optionValues: [],
+    disabledKeys: [],
     multiple: false,
     readOnly: false,
     name: '',
@@ -31,6 +32,7 @@ export const select = () => ({
                 this.values = config.values || [];
                 this.optionKeys = config.optionKeys || [];
                 this.optionValues = config.optionValues || [];
+                this.disabledKeys = config.disabledKeys || [];
                 this.multiple = config.multiple || false;
                 this.readOnly = config.readOnly || false;
                 this.name = config.name || '';
@@ -94,7 +96,7 @@ export const select = () => ({
     },
 
     selectOption(key, value, options = {}) {
-        if (this.readOnly) return;
+        if (this.readOnly || this.optionDisabled(key)) return;
         if (this.optionSelected(key)) {
             if (!this.multiple && !this.nullableSingle) return;
             this.removeOption(key)
@@ -117,6 +119,9 @@ export const select = () => ({
     },
     optionSelected(key) {
         return this.keys.includes(key);
+    },
+    optionDisabled(key) {
+        return this.disabledKeys.includes(key);
     },
     optionHidden(key, value) {
         return !value ||
@@ -316,7 +321,9 @@ export const select = () => ({
         const listbox = document.getElementById(`${this.id}-listbox`);
         if (!listbox) return [];
         return Array.from(listbox.querySelectorAll('[role="option"]'))
-            .filter(el => el.offsetParent !== null && el.getAttribute('aria-hidden') !== 'true');
+            .filter(el => el.offsetParent !== null
+                && el.getAttribute('aria-hidden') !== 'true'
+                && el.getAttribute('aria-disabled') !== 'true');
     },
 
     focusSelectedOrFirstOption() {

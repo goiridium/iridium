@@ -22,3 +22,17 @@ test('server-rendered select options still hydrate from data attributes', () => 
     assert.equal(option.key, 'live');
     assert.equal(option.value, 'Live');
 });
+
+test('disabled select options do not invoke the parent selection handler', () => {
+    const option = createSelectOption('archived', 'Archived');
+    let selected = false;
+    option.optionDisabled = key => key === 'archived';
+    option.selectOption = () => {
+        selected = true;
+    };
+
+    assert.equal(option.disabled, true);
+    option.select();
+
+    assert.equal(selected, false);
+});

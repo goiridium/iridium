@@ -76,6 +76,9 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 	if !i.HasCustomKeyValidation && !i.SearchesRemoteBool {
 		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
 	}
+	if len(i.DisabledOptionKeysArr) > 0 {
+		outRules = append(outRules, rules.NotIn(i.DisabledOptionKeysArr))
+	}
 
 	if i.MultipleBool {
 		min := i.MinCountInt

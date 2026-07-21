@@ -24,22 +24,24 @@ templ (s *Select) Component() {
         type selectConfig struct {
                 ID string `json:"id"`
                 Keys           []string `json:"keys"`
-                Values         []string `json:"values"`
-                OptionKeys     []string `json:"optionKeys"`
-                OptionValues   []string `json:"optionValues"`
-                Multiple       bool     `json:"multiple"`
-                Name           string   `json:"name"`
-                SearchingRemote bool    `json:"searchingRemote"`
-                NullableSingle  bool    `json:"nullableSingle"`
-                TableFilter     bool    `json:"tableFilter"`
-                ReadOnly        bool    `json:"readOnly"`
+                Values          []string `json:"values"`
+                OptionKeys      []string `json:"optionKeys"`
+                OptionValues    []string `json:"optionValues"`
+                DisabledKeys    []string `json:"disabledKeys"`
+                Multiple        bool     `json:"multiple"`
+                Name            string   `json:"name"`
+                SearchingRemote bool     `json:"searchingRemote"`
+                NullableSingle  bool     `json:"nullableSingle"`
+                TableFilter     bool     `json:"tableFilter"`
+                ReadOnly        bool     `json:"readOnly"`
             }
             config, _ := json.Marshal(selectConfig{
                 ID: id,
                 Keys:            currentKeys,
                 Values:          currentLabels,
-                OptionKeys: optionKeys,
-                OptionValues: optionValues,
+                OptionKeys:      optionKeys,
+                OptionValues:    optionValues,
+                DisabledKeys:    s.GetDisabledOptionKeys(),
                 Multiple:        s.IsMultiple(),
                 Name:            s.GetName(),
                 SearchingRemote: s.IsSearchingRemote(),
@@ -305,10 +307,11 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
             data-option-value={ item.Value }
             x-show="visible"
             :aria-selected="selected"
+			:aria-disabled="disabled"
             @click.stop="select($event)"
             @keydown.enter.prevent.stop="select($event)"
             @keydown.space.prevent.stop="select($event)"
-            tabindex="0"
+			:tabindex="disabled ? -1 : 0"
             class="cursor-pointer"
         >
             <span class="truncate">{ item.Value }</span>
@@ -331,10 +334,11 @@ templ ClientSelectOptions() {
 			x-data="global_select_option(optionKey, optionValues[index])"
 			x-show="visible"
 			:aria-selected="selected"
+			:aria-disabled="disabled"
 			@click.stop="select($event)"
 			@keydown.enter.prevent.stop="select($event)"
 			@keydown.space.prevent.stop="select($event)"
-			tabindex="0"
+			:tabindex="disabled ? -1 : 0"
 			class="cursor-pointer"
 		>
 			<span class="truncate" x-text="value"></span>

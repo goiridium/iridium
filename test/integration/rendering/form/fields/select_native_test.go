@@ -273,6 +273,46 @@ func TestFormSelectNative(t *testing.T) {
 				},
 			},
 		},
+		{
+			Name: "DisabledOptions",
+			Form: Form("name", d).Schema(
+				formSelect().OptionsUnordered(map[string]string{
+					"on":  "On Label",
+					"off": "Off Label",
+				}).DisabledOptions([]string{"off"}),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: "select[name='Name'] option[value='off']",
+					Attributes: map[string]string{
+						"disabled": "",
+					},
+				},
+				{
+					Selector:          "select[name='Name'] option[value='on']",
+					MissingAttributes: collections.SetOf[string]("disabled"),
+				},
+			},
+		},
+		{
+			Name: "DisabledOptionsFn",
+			Form: Form("name", d).Schema(
+				formSelect().OptionsUnordered(map[string]string{
+					"on":  "On Label",
+					"off": "Off Label",
+				}).DisabledOptionsFn(func(ctx *ctxForm.Field[BasicModel]) []string {
+					return []string{"off"}
+				}),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: "select[name='Name'] option[value='off']",
+					Attributes: map[string]string{
+						"disabled": "",
+					},
+				},
+			},
+		},
 		// Disabled
 		{
 			Name: "Disabled",

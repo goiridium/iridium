@@ -17,6 +17,8 @@ type ISelectBlock interface {
 	GetPlaceholder() string
 	GetNoResultsText() string
 	GetOptions() collections.IOrderedMap[string, string]
+	GetDisabledOptionKeys() []string
+	IsOptionDisabled(key string) bool
 	GetGroupedOptions() collections.IOrderedMap[string, collections.IOrderedMap[string, string]]
 	GetAlpineKeys() []string
 	GetAlpineLabels() []string
@@ -40,6 +42,7 @@ type SelectBlock struct {
 	PlaceholderStr         string
 	NoResultsTextStr       string
 	OptionsMap             collections.IOrderedMap[string, string]
+	DisabledOptionKeysArr  []string
 	GroupedOptionsMap      collections.IOrderedMap[string, collections.IOrderedMap[string, string]]
 	AlpineKeysArr          []string
 	AlpineLabelsArr        []string
@@ -91,6 +94,19 @@ func (sb *SelectBlock) GetNoResultsText() string {
 
 func (sb *SelectBlock) GetOptions() collections.IOrderedMap[string, string] {
 	return sb.OptionsMap
+}
+
+func (sb *SelectBlock) GetDisabledOptionKeys() []string {
+	return sb.DisabledOptionKeysArr
+}
+
+func (sb *SelectBlock) IsOptionDisabled(key string) bool {
+	for _, disabledKey := range sb.DisabledOptionKeysArr {
+		if key == disabledKey {
+			return true
+		}
+	}
+	return false
 }
 
 func (sb *SelectBlock) GetGroupedOptions() collections.IOrderedMap[string, collections.IOrderedMap[string, string]] {
