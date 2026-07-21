@@ -2498,6 +2498,188 @@
   }
 }
 
+/* Persisted Notifications */
+@layer components {
+  .ir-persisted-notifications-trigger {
+	@apply relative;
+  }
+
+  .ir-persisted-notifications-trigger > svg {
+    @apply size-4;
+  }
+
+  .ir-persisted-notifications-badge {
+    @apply absolute -right-1.5 -top-1.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-background;
+  }
+
+  .ir-persisted-notifications-layer {
+    @apply pointer-events-none fixed inset-0 z-[99];
+  }
+
+  .ir-persisted-notifications-layer-open {
+    @apply pointer-events-auto;
+  }
+
+  .ir-persisted-notifications-backdrop {
+    @apply fixed inset-0 bg-black/35 backdrop-blur-[1px];
+  }
+
+  .ir-persisted-notifications-frame {
+    @apply pointer-events-none fixed inset-0 overflow-hidden;
+  }
+
+  .ir-persisted-notifications-panel {
+	@apply pointer-events-auto absolute inset-y-0 right-0 flex h-full w-full max-w-md flex-col border-l border-border bg-background text-foreground shadow-2xl;
+	contain: layout paint;
+  }
+
+  .ir-persisted-notifications-header {
+    @apply flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-5;
+  }
+
+  .ir-persisted-notifications-header h2 {
+    @apply text-base font-semibold leading-6;
+  }
+
+  .ir-persisted-notifications-header p {
+    @apply mt-0.5 text-sm text-muted-foreground;
+  }
+
+  .ir-persisted-notifications-header-actions {
+    @apply flex items-center gap-2;
+  }
+
+  .ir-persisted-notifications-close {
+    @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  .ir-persisted-notifications-close svg {
+    @apply size-4;
+  }
+
+  .ir-persisted-notifications-list {
+    @apply min-h-0 flex-1 overflow-y-auto;
+  }
+
+  .ir-persisted-notifications-list-content {
+    @apply flex min-h-full flex-col;
+  }
+
+  .ir-persisted-notifications-loading {
+    @apply px-5 py-8 text-center text-sm text-muted-foreground;
+  }
+
+  .ir-persisted-notifications-toolbar {
+    @apply sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur;
+  }
+
+  .ir-persisted-notifications-toolbar button {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  .ir-persisted-notifications-toolbar button svg {
+    @apply size-3.5;
+  }
+
+  .ir-persisted-notifications-items {
+    @apply divide-y divide-border;
+  }
+
+  .ir-persisted-notification {
+    @apply relative flex gap-3 px-5 py-4 transition-colors hover:bg-muted/40;
+  }
+
+  .ir-persisted-notification[data-read="false"] {
+    @apply bg-primary/[0.035];
+  }
+
+  .ir-persisted-notification-icon {
+    @apply mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground;
+  }
+
+  .ir-persisted-notification-icon svg {
+    @apply size-4;
+  }
+
+  .ir-persisted-notification-icon[data-notification-type="success"] {
+    @apply bg-green-500/10 text-green-600 dark:text-green-400;
+  }
+
+  .ir-persisted-notification-icon[data-notification-type="danger"],
+  .ir-persisted-notification-icon[data-notification-type="error"] {
+    @apply bg-destructive/10 text-destructive;
+  }
+
+  .ir-persisted-notification-icon[data-notification-type="warning"] {
+    @apply bg-orange-500/10 text-orange-600 dark:text-orange-400;
+  }
+
+  .ir-persisted-notification-icon[data-notification-type="info"] {
+    @apply bg-blue-500/10 text-blue-600 dark:text-blue-400;
+  }
+
+  .ir-persisted-notification-body {
+    @apply min-w-0 flex-1 pr-14;
+  }
+
+  .ir-persisted-notification-heading {
+    @apply flex items-center gap-2;
+  }
+
+  .ir-persisted-notification-heading p {
+    @apply truncate text-sm font-medium;
+  }
+
+  .ir-persisted-notification-unread {
+    @apply size-2 shrink-0 rounded-full bg-primary;
+  }
+
+  .ir-persisted-notification-description {
+    @apply mt-1 text-sm leading-relaxed text-muted-foreground;
+  }
+
+  .ir-persisted-notification time {
+    @apply mt-2 block text-xs text-muted-foreground/80;
+  }
+
+  .ir-persisted-notification-actions {
+    @apply absolute right-4 top-3.5 flex items-center gap-0.5;
+  }
+
+  .ir-persisted-notification-actions button {
+    @apply inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-all;
+    @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  .ir-persisted-notification-actions button svg {
+    @apply size-3.5;
+  }
+
+  .ir-persisted-notifications-empty {
+    @apply flex flex-1 flex-col items-center justify-center px-6 py-16 text-center;
+  }
+
+  .ir-persisted-notifications-empty > svg {
+    @apply mb-4 size-9 text-muted-foreground/60;
+  }
+
+  .ir-persisted-notifications-empty h3 {
+    @apply text-sm font-medium;
+  }
+
+  .ir-persisted-notifications-empty p {
+    @apply mt-1 text-sm text-muted-foreground;
+  }
+
+  @media (max-width: 639px) {
+    .ir-persisted-notifications-panel {
+      @apply max-w-none border-l-0;
+    }
+  }
+}
+
 /* Menu Bar */
 @layer components {
   /* ================

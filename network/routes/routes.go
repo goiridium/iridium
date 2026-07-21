@@ -23,5 +23,6 @@ const (
 
 	DefaultIDRouteParam string = "{id}"
 
-	SSERoute string = "/ir/sse"
+	SSERoute                    string = "/ir/sse"
+	PersistedNotificationsRoute string = "/ir/notifications"
 )

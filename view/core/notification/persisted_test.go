@@ -1,0 +1,81 @@
+package notification_test
+
+import (
+	"bytes"
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+	corenotification "github.com/iridiumgo/iridium/core/notification"
+	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+)
+
+func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
+	record := &corenotification.Record{
+		ID:          "notification-1",
+		UserID:      1,
+		Title:       `<script>alert("xss")</script>`,
+		Description: "Schedule published",
+		Type:        "success",
+		CreatedAt:   time.Date(2026, time.July, 21, 12, 30, 0, 0, time.UTC),
+	}
+	var output bytes.Buffer
+	err := notificationview.PersistedList("/admin/ir/notifications", []corenotification.PersistedModel{record}, 1).Render(context.Background(), &output)
+	if err != nil {
+		t.Fatalf("render persisted list: %v", err)
+	}
+	html := output.String()
+	if strings.Contains(html, "<script>") || !strings.Contains(html, "&lt;script") {
+		t.Fatalf("expected notification content to be escaped: %s", html)
+	}
+	for _, expected := range []string{"1 notification", "hx-swap-oob=\"true\"", "Mark all read", "Clear all", "/notification-1/read", "/notification-1/delete"} {
+		if !strings.Contains(html, expected) {
+			t.Fatalf("expected rendered action %q: %s", expected, html)
+		}
+	}
+}
+
+func TestPersistedSlideOverExposesAStablePublicOpenEvent(t *testing.T) {
+	hooks.RegisterHooks()
+	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelHeaderActions, templ.Raw(`<span data-hook="header-actions"></span>`))
+	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelContentBefore, templ.Raw(`<span data-hook="content-before"></span>`))
+	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelContentAfter, templ.Raw(`<span data-hook="content-after"></span>`))
+	t.Cleanup(hooks.RegisterHooks)
+
+	data := notificationview.PersistedTriggerData{BaseURL: "/admin/ir/notifications", UnreadCount: 2}
+	var output bytes.Buffer
+	if err := notificationview.PersistedTrigger(data).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render persisted trigger: %v", err)
+	}
+	if err := notificationview.PersistedSlideOver(data).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render persisted slide-over: %v", err)
+	}
+	html := output.String()
+	for _, expected := range []string{
+		"iridium:persisted-notifications-open",
+		"@keydown.window.capture.escape=\"handleEscape($event)\"",
+		"Notifications",
+		"ir-btn-icon-ghost",
+		"/admin/ir/notifications",
+		`data-hook="header-actions"`,
+		`data-hook="content-before"`,
+		`data-hook="content-after"`,
+	} {
+		if !strings.Contains(html, expected) {
+			t.Fatalf("expected persisted notification markup %q: %s", expected, html)
+		}
+	}
+	if strings.Contains(html, "x-teleport") {
+		// The trigger tooltip is teleported, but the slide-over itself must not be.
+		if strings.Count(html, "x-teleport") != 1 {
+			t.Fatal("slide-over should remain on a stable DOM root")
+		}
+	}
+	if strings.Contains(html, "transition-opacity") || strings.Contains(html, "ir-persisted-notifications-slide-") {
+		t.Fatal("slide-over should open without transition state")
+	}
+}

@@ -15,23 +15,25 @@ import (
 )
 
 type PanelConcrete struct {
-	id                    string
-	path                  string
-	resources             map[string]resource.INavigableResource
-	pages                 map[string]IPanel.IPanelPage
-	items                 []IPanel.IPanelItem
-	widgets               []widget.IWidgetResolvable
-	ThemePath             string
-	navStyle              NavigationStyle
-	middleWare            []func(next http.Handler) http.Handler
-	authMiddleware        []func(next http.Handler) http.Handler
-	HeaderActionsArr      []actions.IActionConcrete
-	UserMenuObj           *menu.MenuConcrete
-	HeaderTemplComponents []templ.Component
-	NavTopMenu            navigation.NavTopMenu
-	TopBarVisibility      TopBarVisibility
-	HideCollapser         bool
-	navGroupOrder         map[string]int
+	id                           string
+	path                         string
+	resources                    map[string]resource.INavigableResource
+	pages                        map[string]IPanel.IPanelPage
+	items                        []IPanel.IPanelItem
+	widgets                      []widget.IWidgetResolvable
+	ThemePath                    string
+	navStyle                     NavigationStyle
+	middleWare                   []func(next http.Handler) http.Handler
+	authMiddleware               []func(next http.Handler) http.Handler
+	HeaderActionsArr             []actions.IActionConcrete
+	UserMenuObj                  *menu.MenuConcrete
+	HeaderTemplComponents        []templ.Component
+	PersistedNotificationTrigger templ.Component
+	PersistedNotificationCentre  templ.Component
+	NavTopMenu                   navigation.NavTopMenu
+	TopBarVisibility             TopBarVisibility
+	HideCollapser                bool
+	navGroupOrder                map[string]int
 }
 
 func (p *PanelConcrete) GetID() string {

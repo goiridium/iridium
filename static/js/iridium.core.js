@@ -27,6 +27,7 @@ import tableRowCheck from "./components/table_row_check.js"
 import tableRowActionMenu from "./components/table_row_action_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
+import persistedNotifications from "./components/persisted_notifications.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
@@ -96,6 +97,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_date_picker', date_picker);
     Alpine.data('global_notifications', notifications);
     Alpine.data('global_toast_item', toastItem);
+    Alpine.data('persisted_notification_centre', persistedNotifications);
     Alpine.data('global_sidebar', sidebar);
     Alpine.data('global_confirm_dialog', confirmDialog);
     Alpine.data('global_sse', sse);

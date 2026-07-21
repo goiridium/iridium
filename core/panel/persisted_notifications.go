@@ -1,0 +1,118 @@
+package panel
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/a-h/templ"
+	ircontext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/network/routes"
+	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+)
+
+func persistedNotificationTrigger(panelPath string, unreadCount int64) templ.Component {
+	return notificationview.PersistedTrigger(notificationview.PersistedTriggerData{
+		BaseURL:     strings.TrimRight(panelPath, "/") + routes.PersistedNotificationsRoute,
+		UnreadCount: unreadCount,
+	})
+}
+
+func persistedNotificationSlideOver(panelPath string) templ.Component {
+	return notificationview.PersistedSlideOver(notificationview.PersistedTriggerData{
+		BaseURL: strings.TrimRight(panelPath, "/") + routes.PersistedNotificationsRoute,
+	})
+}
+
+func (a *Panel) registerPersistedNotificationRoutes() {
+	if a.persistedNotifications == nil {
+		return
+	}
+	mux := a.generateStack().Auth
+	base := routes.PersistedNotificationsRoute
+	mux.HandleFunc("GET "+base, a.persistedNotificationList)
+	mux.HandleFunc("GET "+base+"/count", a.persistedNotificationCount)
+	mux.HandleFunc("POST "+base+"/{id}/read", a.persistedNotificationMarkRead)
+	mux.HandleFunc("POST "+base+"/read-all", a.persistedNotificationMarkAllRead)
+	mux.HandleFunc("POST "+base+"/{id}/delete", a.persistedNotificationDelete)
+	mux.HandleFunc("POST "+base+"/delete-all", a.persistedNotificationDeleteAll)
+}
+
+func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request) {
+	userID, ok := persistedNotificationUserID(w, r)
+	if !ok {
+		return
+	}
+	records, err := a.persistedNotifications.List(userID, notification.DefaultPersistedLimit)
+	if err != nil {
+		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		return
+	}
+	total, err := a.persistedNotifications.Count(userID)
+	if err != nil {
+		http.Error(w, "Unable to count notifications", http.StatusInternalServerError)
+		return
+	}
+	_ = notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, records, total).Render(r.Context(), w)
+}
+
+func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Request) {
+	userID, ok := persistedNotificationUserID(w, r)
+	if !ok {
+		return
+	}
+	count, err := a.persistedNotifications.UnreadCount(userID)
+	if err != nil {
+		http.Error(w, "Unable to count notifications", http.StatusInternalServerError)
+		return
+	}
+	_ = notificationview.PersistedCount(count).Render(r.Context(), w)
+}
+
+func (a *Panel) persistedNotificationMarkRead(w http.ResponseWriter, r *http.Request) {
+	a.persistedNotificationMutation(w, r, func(userID uint) error {
+		return a.persistedNotifications.MarkRead(userID, r.PathValue("id"))
+	})
+}
+
+func (a *Panel) persistedNotificationMarkAllRead(w http.ResponseWriter, r *http.Request) {
+	a.persistedNotificationMutation(w, r, a.persistedNotifications.MarkAllRead)
+}
+
+func (a *Panel) persistedNotificationDelete(w http.ResponseWriter, r *http.Request) {
+	a.persistedNotificationMutation(w, r, func(userID uint) error {
+		return a.persistedNotifications.Delete(userID, r.PathValue("id"))
+	})
+}
+
+func (a *Panel) persistedNotificationDeleteAll(w http.ResponseWriter, r *http.Request) {
+	a.persistedNotificationMutation(w, r, a.persistedNotifications.DeleteAll)
+}
+
+func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(uint) error) {
+	userID, ok := persistedNotificationUserID(w, r)
+	if !ok {
+		return
+	}
+	if err := mutate(userID); err != nil {
+		if errors.Is(err, notification.ErrPersistedNotificationNotFound) {
+			http.Error(w, "Notification not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "Unable to update notification", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("HX-Trigger", "persisted-notifications-changed")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, bool) {
+	ctx := ircontext.NewContext(r, w)
+	account := ctx.UserPtr()
+	if account == nil || account.GetID() == 0 {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return 0, false
+	}
+	return account.GetID(), true
+}

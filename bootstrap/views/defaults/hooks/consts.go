@@ -13,6 +13,10 @@ const (
 	RightHeaderActionsBefore string = "right-header-actions-before"
 	RightHeaderActionsAfter  string = "right-header-actions-after"
 
+	PersistedNotificationPanelHeaderActions string = "persisted-notification-panel-header-actions"
+	PersistedNotificationPanelContentBefore string = "persisted-notification-panel-content-before"
+	PersistedNotificationPanelContentAfter  string = "persisted-notification-panel-content-after"
+
 	// Left sidebar hooks (inside the sidebar <nav>)
 	NavLeftTop    string = "nav-left-top"    // below the nav top menu, above links
 	NavLeftBottom string = "nav-left-bottom" // above the user menu footer

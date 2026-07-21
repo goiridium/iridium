@@ -1,0 +1,86 @@
+package gormstore_test
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/notification/gormstore"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+type customNotification struct {
+	notification.Record
+	OrganisationID uint
+}
+
+func TestStoreScopesEveryOperationToTheRecipient(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	store := gormstore.New[*customNotification](db)
+	if err := store.AutoMigrate(); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+
+	now := time.Now().UTC()
+	for _, record := range []*customNotification{
+		{Record: notification.Record{ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: now}},
+		{Record: notification.Record{ID: "theirs", UserID: 2, Title: "Theirs", Type: "info", CreatedAt: now.Add(time.Second)}},
+	} {
+		if err := store.Create(record); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+	}
+
+	got, err := store.List(1, 50)
+	if err != nil || len(got) != 1 || got[0].ID != "mine" {
+		t.Fatalf("recipient list leaked records: got=%+v err=%v", got, err)
+	}
+	if err := store.MarkRead(1, "theirs", now); !errors.Is(err, notification.ErrPersistedNotificationNotFound) {
+		t.Fatalf("expected cross-user mark read to be hidden, got %v", err)
+	}
+	if err := store.Delete(1, "theirs"); !errors.Is(err, notification.ErrPersistedNotificationNotFound) {
+		t.Fatalf("expected cross-user delete to be hidden, got %v", err)
+	}
+
+	count, err := store.UnreadCount(2)
+	if err != nil || count != 1 {
+		t.Fatalf("expected other user's row to remain unread, count=%d err=%v", count, err)
+	}
+	total, err := store.Count(1)
+	if err != nil || total != 1 {
+		t.Fatalf("expected one owned notification, count=%d err=%v", total, err)
+	}
+	if err := store.MarkAllRead(1, now); err != nil {
+		t.Fatalf("mark all read: %v", err)
+	}
+	count, _ = store.UnreadCount(1)
+	if count != 0 {
+		t.Fatalf("expected owned notifications to be read, got %d", count)
+	}
+	if err := store.DeleteAll(1); err != nil {
+		t.Fatalf("delete all: %v", err)
+	}
+	other, err := store.List(2, 50)
+	if err != nil || len(other) != 1 || other[0].ID != "theirs" {
+		t.Fatalf("delete all affected another user: got=%+v err=%v", other, err)
+	}
+}
+
+func TestStoreMigratesTheDefaultModelToASpecificTable(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	store := gormstore.New[*notification.DatabaseNotification](db)
+	if err := store.AutoMigrate(); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if !db.Migrator().HasTable(&notification.DatabaseNotification{}) {
+		t.Fatal("expected default database_notifications table")
+	}
+}

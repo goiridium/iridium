@@ -17,10 +17,11 @@ import (
 var App *IridiumApp
 
 type IridiumApp struct {
-	Panels        []*panel.Panel
-	ExternalPages []page.IPage
-	Config        *config.IridiumConfig
-	initialized   bool
+	Panels                 []*panel.Panel
+	ExternalPages          []page.IPage
+	Config                 *config.IridiumConfig
+	persistedNotifications notification.PersistedCentre
+	initialized            bool
 }
 
 func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
@@ -35,11 +36,23 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		ExternalPages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
+	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
 
 	return App
+}
+
+// PersistedNotifications enables the authenticated notification inbox using
+// the typed store wrapped by centre. All registered panels share the service.
+func (app *IridiumApp) PersistedNotifications(centre notification.PersistedCentre) *IridiumApp {
+	app.persistedNotifications = centre
+	notification.SetPersistedCentre(centre)
+	for _, p := range app.Panels {
+		p.PersistedNotifications(centre)
+	}
+	return app
 }
 
 // DefaultFormSuccessNotification sets the notification sent after successful
@@ -50,6 +63,11 @@ func (app *IridiumApp) DefaultFormSuccessNotification(value *notification.Notifi
 }
 
 func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
+	if app.persistedNotifications != nil {
+		for _, p := range panels {
+			p.PersistedNotifications(app.persistedNotifications)
+		}
+	}
 	app.Panels = append(app.Panels, panels...)
 	return app
 }

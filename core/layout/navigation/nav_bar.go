@@ -14,12 +14,13 @@ import (
 )
 
 type NavBar struct {
-	URLPrefix             string
-	Links                 []*NavLinkGroup
-	UserMenuObj           *menu.MenuConcrete
-	HeaderTemplComponents []templ.Component
-	HeaderActionsArr      []actions.IActionConcrete
-	NavTopMenu            NavTopMenu
+	URLPrefix                    string
+	Links                        []*NavLinkGroup
+	UserMenuObj                  *menu.MenuConcrete
+	HeaderTemplComponents        []templ.Component
+	PersistedNotificationTrigger templ.Component
+	HeaderActionsArr             []actions.IActionConcrete
+	NavTopMenu                   NavTopMenu
 	// GroupOrder optionally pins the display order of sidebar groups by name.
 	// Lower values sort first; unspecified groups default to 0 and (via a
 	// stable sort) keep their natural insertion order. An empty map leaves
@@ -32,6 +33,7 @@ func NewNavBar(prefix string,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,
+	persistedNotificationTrigger templ.Component,
 	navTopMenu NavTopMenu,
 	groupOrder map[string]int,
 ) *NavBar {
@@ -47,13 +49,14 @@ func NewNavBar(prefix string,
 	}
 
 	navBar := &NavBar{
-		URLPrefix:             prefix,
-		Links:                 links,
-		UserMenuObj:           userMenu,
-		HeaderTemplComponents: templComponents,
-		HeaderActionsArr:      actions,
-		NavTopMenu:            navTopMenu,
-		GroupOrder:            groupOrder,
+		URLPrefix:                    prefix,
+		Links:                        links,
+		UserMenuObj:                  userMenu,
+		HeaderTemplComponents:        templComponents,
+		PersistedNotificationTrigger: persistedNotificationTrigger,
+		HeaderActionsArr:             actions,
+		NavTopMenu:                   navTopMenu,
+		GroupOrder:                   groupOrder,
 	}
 	navBar.Sort()
 	return navBar

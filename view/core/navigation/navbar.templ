@@ -77,6 +77,9 @@ templ NavBar(nav *coreNav.NavBar) {
                     for _, a := range nav.HeaderTemplComponents {
                         @a
                     }
+                    if nav.PersistedNotificationTrigger != nil {
+                        @nav.PersistedNotificationTrigger
+                    }
                     if nav.UserMenuObj != nil {
                         @nav.UserMenuObj.Component()
                     }

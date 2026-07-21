@@ -16,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -41,34 +42,35 @@ const (
 
 type Panel struct {
 	*traits.Actionable
-	id                    string
-	path                  string
-	resources             map[string]resource.INavigableResource
-	panelPages            map[string]IPanel.IPanelPage
-	panelItems            []IPanel.IPanelItem
-	pages                 []page.IPage
-	widgets               []widget.IWidgetResolvable
-	themePath             string
-	navStyle              NavigationStyle
-	middleware            []func(next http.Handler) http.Handler
-	panelMiddleware       []func(next http.Handler) http.Handler
-	authMiddleware        []func(next http.Handler) http.Handler
-	sseMiddleware         []func(next http.Handler) http.Handler
-	baseMux               *http.ServeMux
-	muxStack              *wrapper.PanelMuxStack
-	LoginMux              wrapper.IMux
-	UserMenuObj           *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
-	HeaderActionsArr      []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
-	HeaderTemplComponents []templ.Component
-	topBarVisibility      TopBarVisibility
-	hideCollapser         bool
-	hideThemeSwitcher     bool
-	hideSidebarSwitcher   bool
-	SSEBroker             *sse.Broker
-	IsAuthenticated       bool
-	NavTopMenu            navigation.NavTopMenu
-	navTopAction          *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
-	navGroupOrder         map[string]int
+	id                     string
+	path                   string
+	resources              map[string]resource.INavigableResource
+	panelPages             map[string]IPanel.IPanelPage
+	panelItems             []IPanel.IPanelItem
+	pages                  []page.IPage
+	widgets                []widget.IWidgetResolvable
+	themePath              string
+	navStyle               NavigationStyle
+	middleware             []func(next http.Handler) http.Handler
+	panelMiddleware        []func(next http.Handler) http.Handler
+	authMiddleware         []func(next http.Handler) http.Handler
+	sseMiddleware          []func(next http.Handler) http.Handler
+	baseMux                *http.ServeMux
+	muxStack               *wrapper.PanelMuxStack
+	LoginMux               wrapper.IMux
+	UserMenuObj            *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
+	HeaderActionsArr       []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+	HeaderTemplComponents  []templ.Component
+	topBarVisibility       TopBarVisibility
+	hideCollapser          bool
+	hideThemeSwitcher      bool
+	hideSidebarSwitcher    bool
+	persistedNotifications notification.PersistedCentre
+	SSEBroker              *sse.Broker
+	IsAuthenticated        bool
+	NavTopMenu             navigation.NavTopMenu
+	navTopAction           *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+	navGroupOrder          map[string]int
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -101,6 +103,20 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 
 	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
+	var persistedTrigger templ.Component
+	var persistedCentre templ.Component
+	if a.persistedNotifications != nil {
+		ctx := ircontext.NewContext(r, w)
+		if account := ctx.UserPtr(); account != nil {
+			count, err := a.persistedNotifications.UnreadCount(account.GetID())
+			if err != nil {
+				logger.Error("persisted notification count failed: %v", err)
+			} else {
+				persistedTrigger = persistedNotificationTrigger(a.path, count)
+				persistedCentre = persistedNotificationSlideOver(a.path)
+			}
+		}
+	}
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
 	navTopMenu := a.NavTopMenu
@@ -116,23 +132,25 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 
 	return &PanelConcrete{
-		id:                    a.id,
-		path:                  a.path,
-		resources:             a.resources,
-		pages:                 a.panelPages,
-		items:                 a.panelItems,
-		widgets:               a.widgets,
-		ThemePath:             a.themePath,
-		navStyle:              a.navStyle,
-		middleWare:            a.middleware,
-		authMiddleware:        a.authMiddleware,
-		HeaderActionsArr:      concreteActions,
-		HeaderTemplComponents: headerComponents,
-		TopBarVisibility:      a.topBarVisibility,
-		HideCollapser:         a.hideCollapser,
-		UserMenuObj:           concreteMenu,
-		NavTopMenu:            navTopMenu,
-		navGroupOrder:         a.navGroupOrder,
+		id:                           a.id,
+		path:                         a.path,
+		resources:                    a.resources,
+		pages:                        a.panelPages,
+		items:                        a.panelItems,
+		widgets:                      a.widgets,
+		ThemePath:                    a.themePath,
+		navStyle:                     a.navStyle,
+		middleWare:                   a.middleware,
+		authMiddleware:               a.authMiddleware,
+		HeaderActionsArr:             concreteActions,
+		HeaderTemplComponents:        headerComponents,
+		PersistedNotificationTrigger: persistedTrigger,
+		PersistedNotificationCentre:  persistedCentre,
+		TopBarVisibility:             a.topBarVisibility,
+		HideCollapser:                a.hideCollapser,
+		UserMenuObj:                  concreteMenu,
+		NavTopMenu:                   navTopMenu,
+		navGroupOrder:                a.navGroupOrder,
 	}
 }
 
@@ -277,6 +295,13 @@ func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Ac
 	return a
 }
 
+// PersistedNotifications enables the inbox for this panel. Application boot
+// normally supplies it through IridiumApp.PersistedNotifications.
+func (a *Panel) PersistedNotifications(centre notification.PersistedCentre) *Panel {
+	a.persistedNotifications = centre
+	return a
+}
+
 // Getters
 func (a *Panel) GetID() string {
 	return a.id
@@ -368,6 +393,7 @@ func (a *Panel) RegisterRoutes() {
 	a.registerPanelItems()
 	a.registerWidgets()
 	a.registerSSE()
+	a.registerPersistedNotificationRoutes()
 
 	// Register all nested actions
 	a.Execute(a.generateStack().Auth)
