@@ -9,18 +9,19 @@ import (
 )
 
 type InputBlockResolvable[Ctx context.CustomContext] struct {
-	TypeStr          tools.Resolvable[Ctx, string]
-	ModeStr          tools.Resolvable[Ctx, string]
-	NumericStepFlt   tools.Resolvable[Ctx, float64]
-	AutocompleteBool tools.Resolvable[Ctx, bool]
-	TextStr          tools.Resolvable[Ctx, string]
-	PostfixIconObj   tools.Resolvable[Ctx, *icon.Icon]
-	PrefixIconObj    tools.Resolvable[Ctx, *icon.Icon]
-	MaxValueFlt      tools.Resolvable[Ctx, float64]
-	MinValueFlt      tools.Resolvable[Ctx, float64]
-	MinLengthInt     tools.Resolvable[Ctx, int]
-	MaxLengthInt     tools.Resolvable[Ctx, int]
-	PlaceholderStr   tools.Resolvable[Ctx, string]
+	TypeStr            tools.Resolvable[Ctx, string]
+	ModeStr            tools.Resolvable[Ctx, string]
+	NumericStepFlt     tools.Resolvable[Ctx, float64]
+	AutocompleteBool   tools.Resolvable[Ctx, bool]
+	VisualPasswordBool tools.Resolvable[Ctx, bool]
+	TextStr            tools.Resolvable[Ctx, string]
+	PostfixIconObj     tools.Resolvable[Ctx, *icon.Icon]
+	PrefixIconObj      tools.Resolvable[Ctx, *icon.Icon]
+	MaxValueFlt        tools.Resolvable[Ctx, float64]
+	MinValueFlt        tools.Resolvable[Ctx, float64]
+	MinLengthInt       tools.Resolvable[Ctx, int]
+	MaxLengthInt       tools.Resolvable[Ctx, int]
+	PlaceholderStr     tools.Resolvable[Ctx, string]
 }
 
 func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[Ctx] {
@@ -36,17 +37,18 @@ func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[
 }
 func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
 	return &InputBlockResolvable[Ctx]{
-		TextStr:          s.TextStr,
-		PostfixIconObj:   s.PostfixIconObj,
-		PrefixIconObj:    s.PrefixIconObj,
-		TypeStr:          s.TypeStr,
-		ModeStr:          s.ModeStr,
-		NumericStepFlt:   s.NumericStepFlt,
-		AutocompleteBool: s.AutocompleteBool,
-		MaxValueFlt:      s.MaxValueFlt,
-		MinValueFlt:      s.MinValueFlt,
-		MaxLengthInt:     s.MaxLengthInt,
-		MinLengthInt:     s.MinLengthInt,
-		PlaceholderStr:   s.PlaceholderStr,
+		TextStr:            s.TextStr,
+		PostfixIconObj:     s.PostfixIconObj,
+		PrefixIconObj:      s.PrefixIconObj,
+		TypeStr:            s.TypeStr,
+		ModeStr:            s.ModeStr,
+		NumericStepFlt:     s.NumericStepFlt,
+		AutocompleteBool:   s.AutocompleteBool,
+		VisualPasswordBool: s.VisualPasswordBool,
+		MaxValueFlt:        s.MaxValueFlt,
+		MinValueFlt:        s.MinValueFlt,
+		MaxLengthInt:       s.MaxLengthInt,
+		MinLengthInt:       s.MinLengthInt,
+		PlaceholderStr:     s.PlaceholderStr,
 	}
 }

@@ -25,6 +25,8 @@ templ inputField(i *Input) {
     {{
         value, _ := json.Marshal(i.GetSingleValue())
         typeJSON, _ := json.Marshal(i.GetType())
+		passwordType := i.GetType() == "password"
+		revealsValue := passwordType || i.IsVisualPassword()
     }}
 
 	<div class="ir-input-wrapper" x-data="{ show: false }">
@@ -35,11 +37,18 @@ templ inputField(i *Input) {
 			</div>
 		}
 		<input
-		    if i.GetType() == "password" {
+		    if passwordType {
                 x-bind:type={ fmt.Sprintf("show ? 'text' : %s", string(typeJSON)) }
 		    } else {
 		        type={ i.GetType() }
 		    }
+			if i.IsVisualPassword() {
+				data-obscured
+				x-bind:data-revealed="show ? '' : null"
+				spellcheck="false"
+				autocorrect="off"
+				autocapitalize="none"
+			}
 			inputmode={ i.GetMode() }
 			name={ i.GetName() }
 			id={ i.GetID() }
@@ -64,7 +73,7 @@ templ inputField(i *Input) {
                 autocomplete="off"
             }
 			data-icon-left?={i.GetPrefixIcon() != nil}
-            data-icon-right?={i.GetPostfixIcon() != nil}
+			data-icon-right?={revealsValue || i.GetPostfixIcon() != nil}
             class="ir-input"
 			disabled?={ i.IsDisabled() }
 			readonly?={ i.IsReadOnly() && !i.IsDisabled() }
@@ -74,11 +83,14 @@ templ inputField(i *Input) {
 			{ i.GetAttributes()... }
 		/>
 		// Suffix icon
-		if i.GetType() == "password" {
+		if revealsValue {
             <button
                 type="button"
                 class="ir-input-password-visibility"
                 x-on:click="show = !show"
+				:aria-pressed="show"
+				:aria-label="show ? 'Hide value' : 'Show value'"
+				aria-controls={ i.GetID() }
             >
                 <template x-if="show">
                     @icons.EyeOff.Component()

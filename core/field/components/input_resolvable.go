@@ -69,6 +69,20 @@ func (ir *InputResolvable[T, Val]) Password() *InputResolvable[T, Val] {
 	return ir
 }
 
+// VisualPassword masks the input and adds a reveal control without changing
+// its HTML type or identifying it to the browser as a credential field.
+func (ir *InputResolvable[T, Val]) VisualPassword() *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.VisualPasswordBool, true)
+	return ir
+}
+
+// VisualPasswordFn resolves the presentation-only password treatment for the
+// current request.
+func (ir *InputResolvable[T, Val]) VisualPasswordFn(fn func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.VisualPasswordBool, fn)
+	return ir
+}
+
 // Text set the html input type to 'text'. This is the default input type.
 func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.TextInputType.String())
