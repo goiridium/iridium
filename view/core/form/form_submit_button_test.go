@@ -40,6 +40,9 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 	if strings.Contains(html, `id="htmx-indicator"`) {
 		t.Error("submit indicator must not use a page-global id")
 	}
+	if strings.Contains(html, `class="htmx-indicator ir-form-submit-indicator"`) {
+		t.Error("submit indicator must not inherit generic ancestor request state")
+	}
 }
 
 func TestSubmitButtonConfiguration(t *testing.T) {

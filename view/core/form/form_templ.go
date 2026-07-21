@@ -311,7 +311,7 @@ func submitButton(label string) templ.Component {
 		}
 		templ_7745c5c3_Err = icons.LoaderCircle.
 			Attributes(map[string]any{
-				"class": "htmx-indicator ir-form-submit-indicator",
+				"class": "ir-form-submit-indicator",
 			}).
 			Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
