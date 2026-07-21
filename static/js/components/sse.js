@@ -134,6 +134,7 @@ export default () => ({
             case 'notify':
                 window.dispatchEvent(new CustomEvent('toast-show', {
                     detail: {
+						id: payload.id,
                         position: payload.position,
                         html: payload.html,
                         timeout: payload.timeoutMs || 5000,

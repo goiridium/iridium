@@ -2657,6 +2657,10 @@
     @apply size-3.5;
   }
 
+  .ir-notification-action-buttons {
+	@apply mt-3 flex flex-wrap gap-2;
+  }
+
   .ir-persisted-notifications-empty {
     @apply flex flex-1 flex-col items-center justify-center px-6 py-16 text-center;
   }

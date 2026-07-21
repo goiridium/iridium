@@ -38,6 +38,19 @@ func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	return records, err
 }
 
+func (s *Store[T]) Get(userID uint, id string) (T, error) {
+	record := modelValue[T]().(T)
+	result := s.db.Where("id = ? AND user_id = ?", id, userID).First(record)
+	if result.Error != nil {
+		var zero T
+		if result.Error == gorm.ErrRecordNotFound {
+			return zero, notification.ErrPersistedNotificationNotFound
+		}
+		return zero, result.Error
+	}
+	return record, nil
+}
+
 func (s *Store[T]) UnreadCount(userID uint) (int64, error) {
 	var count int64
 	err := s.db.Model(modelValue[T]()).

@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/network/sse"
 )
@@ -21,13 +22,9 @@ type Notification struct {
 	DismissableBool     bool
 	MustBeDismissedBool bool
 	PositionStr         string
-	ActionsArr          []notificationAction
+	ActionsArr          []ActionInvocation
+	ResolvedActionsArr  []actions.IActionConcrete
 	iconOverridden      bool
-}
-
-type notificationAction struct {
-	Label string `json:"label"`
-	URL   string `json:"url"`
 }
 
 func New(title string) *Notification {
@@ -53,7 +50,11 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 
 	// Try to send to Authenticated User
 	user := ctx.UserPtr()
-	cmd := GenerateNotifyCmd(notification)
+	sessionID := ""
+	if user == nil || user.GetID() == 0 {
+		sessionID = ctx.GetAnonSession()
+	}
+	cmd := generateNotifyCmd(ctx, notification, sessionID)
 
 	if user != nil && user.GetID() != 0 {
 		sse.GlobalBroker.SendToUser(user.GetID(), "notify", cmd)
@@ -61,7 +62,6 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 	}
 
 	// Fallback to session ID. This is used if the panel is unauthenticated.
-	sessionID := ctx.GetAnonSession()
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
 }
 
@@ -71,6 +71,12 @@ func (n *Notification) Component() templ.Component {
 
 func (n *Notification) Description(description string) *Notification {
 	n.DescriptionStr = description
+	return n
+}
+
+// Actions attaches registered action invocations to this notification.
+func (n *Notification) Actions(invocations ...ActionInvocation) *Notification {
+	n.ActionsArr = append(n.ActionsArr, invocations...)
 	return n
 }
 
