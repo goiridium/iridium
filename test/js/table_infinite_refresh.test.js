@@ -91,7 +91,7 @@ test('ordinary table updates replace the complete data region', async () => {
     }
 });
 
-test('table request handling keeps skeleton state on the stable table controller', () => {
+test('table reload requests show the skeleton without starting the infinite-row loader', () => {
     const table = createTable();
     table.feId = 'events';
     let loadingStarts = 0;
@@ -105,10 +105,39 @@ test('table request handling keeps skeleton state on the stable table controller
     table.handleTableBeforeRequest({ detail: { elt: trigger } });
 
     assert.equal(table.shouldShowSkeleton, true);
-    assert.equal(loadingStarts, 1);
+    assert.equal(loadingStarts, 0);
 });
 
-test('infinite row requests include sentinel values without changing the HTMX source', async () => {
+test('unrelated HTMX requests do not start table loading state', () => {
+    const table = createTable();
+    table.feId = 'events';
+    let loadingStarts = 0;
+    table.startLoading = () => { loadingStarts++; };
+    const modalTrigger = {
+        id: 'edit-event',
+        hasAttribute: () => false,
+        closest: () => null,
+    };
+
+    table.handleTableBeforeRequest({ detail: { elt: modalTrigger } });
+
+    assert.equal(table.shouldShowSkeleton, false);
+    assert.equal(loadingStarts, 0);
+});
+
+test('unrelated HTMX swaps do not stop an active infinite-row loader', () => {
+    const table = createTable();
+    table.feId = 'events';
+    table.loading = true;
+    table.infiniteRequestInFlight = true;
+
+    table.handleTableAfterSwap({ detail: { target: { id: 'event-modal' } } });
+
+    assert.equal(table.loading, true);
+    assert.equal(table.infiniteRequestInFlight, true);
+});
+
+test('infinite row requests use the sentinel as their HTMX source', async () => {
     const previousHtmx = globalThis.htmx;
     const previousObserver = globalThis.IntersectionObserver;
     const previousDocument = globalThis.document;
@@ -157,7 +186,7 @@ test('infinite row requests include sentinel values without changing the HTMX so
         observeCallback([{ isIntersecting: true }]);
         await Promise.resolve();
 
-        assert.equal(request.options.source, undefined);
+        assert.equal(request.options.source, sentinel);
         assert.equal(request.options.target, sentinel);
         assert.equal(request.options.swap, 'afterend');
         assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
@@ -167,6 +196,71 @@ test('infinite row requests include sentinel values without changing the HTMX so
         globalThis.htmx = previousHtmx;
         globalThis.IntersectionObserver = previousObserver;
         globalThis.document = previousDocument;
+    }
+});
+
+test('failed infinite row requests retry with bounded exponential backoff', async () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    const previousWindow = globalThis.window;
+    let observeCallback;
+    let scheduled;
+    let requests = 0;
+    globalThis.htmx = {
+        values: () => ({}),
+        ajax() {
+            requests++;
+            return Promise.reject(new Error('server unavailable'));
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    globalThis.window = {
+        setTimeout(callback, delay) {
+            scheduled = { callback, delay };
+            return 1;
+        },
+        clearTimeout() {},
+    };
+
+    try {
+        const attributes = new Set();
+        const sentinel = {
+            dataset: {},
+            setAttribute(name) { attributes.add(name); },
+            removeAttribute(name) { attributes.delete(name); },
+        };
+        const table = createTable();
+        table.$refs = {};
+        table.getServerParams = () => ({});
+        let reconciles = 0;
+        table.reconcileTable = () => { reconciles++; };
+
+        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        await new Promise(resolve => setImmediate(resolve));
+
+        assert.equal(requests, 1);
+        assert.equal(reconciles, 0);
+        assert.equal(attributes.has('data-infinite-triggered'), true);
+        assert.equal(scheduled.delay, 1000);
+
+        scheduled.callback();
+        assert.equal(reconciles, 1);
+        assert.equal(attributes.has('data-infinite-triggered'), false);
+
+        table.scheduleInfiniteRetry(sentinel, 'data-infinite-triggered');
+        assert.equal(scheduled.delay, 2000);
+        table.infiniteRetryAttempts = 10;
+        table.scheduleInfiniteRetry(sentinel, 'data-infinite-triggered');
+        assert.equal(scheduled.delay, 30000);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+        globalThis.window = previousWindow;
     }
 });
 

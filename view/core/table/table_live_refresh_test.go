@@ -42,6 +42,9 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 	if !strings.Contains(content, `class="ir-table-infinite-loading"`) || !strings.Contains(content, `Loading rows…`) {
 		t.Fatalf("expected overlay loading status, got %s", content)
 	}
+	if !strings.Contains(content, `x-show="infiniteRequestInFlight && loading"`) {
+		t.Fatalf("expected loading status to require an active infinite-row request, got %s", content)
+	}
 	if strings.Contains(body, `Loading more`) || strings.Contains(body, `x-show="loading"`) {
 		t.Fatalf("expected loading status outside tbody so it cannot change table height, got %s", body)
 	}

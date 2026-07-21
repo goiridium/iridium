@@ -161,11 +161,12 @@
   }
 
   .ir-form-submit-indicator {
+    display: none;
     opacity: 0;
   }
 
-  .htmx-request .ir-form-submit-indicator,
   .htmx-request.ir-form-submit-indicator {
+    display: inline-block;
     animation:
       ir-form-indicator-reveal 0s linear 150ms forwards,
       spin 1s linear infinite;

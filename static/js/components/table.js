@@ -97,6 +97,10 @@ export default () => ({
     loadedFromPage: 1,
     loadedThroughPage: 1,
     infiniteRequestInFlight: false,
+    infiniteRetryTimer: null,
+    infiniteRetryAttempts: 0,
+    infiniteRetryBaseDelayMs: 1000,
+    infiniteRetryMaxDelayMs: 30000,
     infiniteCanScrollToTop: false,
     scrollInfiniteToTopAfterRefresh: false,
     pendingViewportRestore: null,
@@ -289,8 +293,8 @@ export default () => ({
         // listeners on the table root so they survive every content swap.
         this.addRootListener('htmx:beforeRequest', event => this.handleTableBeforeRequest(event));
         this.addRootListener('htmx:beforeSwap', event => this.handleTableBeforeSwap(event));
-        this.addRootListener('htmx:afterSwap', () => this.stopLoading());
-        this.addRootListener('htmx:responseError', () => this.handleTableResponseError());
+        this.addRootListener('htmx:afterSwap', event => this.handleTableAfterSwap(event));
+        this.addRootListener('htmx:responseError', event => this.handleTableResponseError(event));
 
         if (this.pollInterval > 0) this.startPolling();
 
@@ -308,19 +312,27 @@ export default () => ({
         this._rootListeners.push({ name, handler });
     },
 
-    handleTableBeforeRequest(event) {
-        const trigger = event.detail?.elt;
+    isTableReloadTrigger(trigger) {
         if (!trigger?.hasAttribute || !trigger?.closest) return;
 
-        const isTableReload =
+        return Boolean(
             trigger.id === `table-content-${this.feId}` ||
             trigger.hasAttribute('data-table-reload') ||
             trigger.closest('[data-pagination]') ||
             trigger.closest('.ir-table-topbar') ||
             trigger.closest('.ir-table-header') ||
-            trigger.closest('.ir-table-footer');
-        if (isTableReload) this.shouldShowSkeleton = true;
-        this.startLoading();
+            trigger.closest('.ir-table-footer')
+        );
+    },
+
+    handleTableBeforeRequest(event) {
+        if (this.isTableReloadTrigger(event.detail?.elt)) this.shouldShowSkeleton = true;
+    },
+
+    handleTableAfterSwap(event) {
+        if (event.detail?.target?.id === `table-content-${this.feId}`) {
+            this.shouldShowSkeleton = false;
+        }
     },
 
     handleTableBeforeSwap(event) {
@@ -336,8 +348,9 @@ export default () => ({
         this.latestAppliedTableGeneration = Math.max(this.latestAppliedTableGeneration, generation);
     },
 
-    handleTableResponseError() {
-        this.stopLoading();
+    handleTableResponseError(event) {
+        if (!this.isTableReloadTrigger(event.detail?.elt)) return;
+        this.shouldShowSkeleton = false;
         this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
     },
@@ -377,6 +390,7 @@ export default () => ({
         if (this.pollTimer) window.clearInterval(this.pollTimer);
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
+        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
         this._configObserver?.disconnect();
         this._configObserver = null;
@@ -536,6 +550,7 @@ export default () => ({
         this.loadedFromPage = 1;
         this.loadedThroughPage = 1;
         this.infiniteRequestInFlight = false;
+        this.clearInfiniteRetry();
         this._managedTableSettleTarget = null;
         this.infiniteCanScrollToTop = false;
         this.scrollInfiniteToTopAfterRefresh = false;
@@ -817,6 +832,27 @@ export default () => ({
     disconnectInfiniteObservers() {
         this._infiniteObservers.forEach(observer => observer.disconnect());
         this._infiniteObservers = [];
+    },
+
+    clearInfiniteRetry() {
+        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
+        this.infiniteRetryTimer = null;
+        this.infiniteRetryAttempts = 0;
+    },
+
+    scheduleInfiniteRetry(el, triggeredAttribute) {
+        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
+        this.infiniteRetryAttempts++;
+        const delay = Math.min(
+            this.infiniteRetryMaxDelayMs,
+            this.infiniteRetryBaseDelayMs * (2 ** (this.infiniteRetryAttempts - 1)),
+        );
+        this.infiniteRetryTimer = window.setTimeout(() => {
+            this.infiniteRetryTimer = null;
+            if (el.isConnected === false) return;
+            el.removeAttribute(triggeredAttribute);
+            this.reconcileTable();
+        }, delay);
     },
 
     infinitePageWindow() {
@@ -1765,10 +1801,12 @@ export default () => ({
                     this._managedTableSettleTarget = el;
                     htmx.ajax('GET', url, {
                         target: el,
+                        source: el,
                         values: htmx.values(el, 'get'),
                         swap: 'afterend'
                     })
                         .then(() => {
+                            this.clearInfiniteRetry();
                             // Register the observer for the newly-appended trigger row
                             // (if any) so that subsequent pages also load correctly.
                             this.$nextTick(() => {
@@ -1783,8 +1821,7 @@ export default () => ({
                             this._managedTableSettleTarget = null;
                             this.stopLoading();
                             this.infiniteRequestInFlight = false;
-                            el.removeAttribute('data-infinite-triggered');
-                            this.reconcileTable();
+                            this.scheduleInfiniteRetry(el, 'data-infinite-triggered');
                             if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                         });
                 }
@@ -1824,10 +1861,12 @@ export default () => ({
                 this._managedTableSettleTarget = el;
                 htmx.ajax('GET', url, {
                     target: el,
+                    source: el,
                     values: htmx.values(valueSource, 'get'),
                     swap: 'beforebegin',
                 })
                     .then(() => {
+                        this.clearInfiniteRetry();
                         this.$nextTick(() => {
                             if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
                             this.trimInfiniteWindow('end');
@@ -1842,8 +1881,7 @@ export default () => ({
                         this._managedTableSettleTarget = null;
                         this.stopLoading();
                         this.infiniteRequestInFlight = false;
-                        el.removeAttribute('data-infinite-previous-triggered');
-                        this.reconcileTable();
+                        this.scheduleInfiniteRetry(el, 'data-infinite-previous-triggered');
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     });
             });
