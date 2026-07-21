@@ -35,30 +35,33 @@ templ NotificationCentre() {
              >
                 <template x-if="!toast.html">
                    <div class="ir-toast-body">
-                      <div class="ir-toast-header">
+                      <template x-if="toast.type!='default'">
                         <div class="ir-toast-icon" :data-toast-type="toast.type">
-                            <template x-if="toast.type=='success'">
-                                <div>@icons.CircleCheck.Component()</div>
-                            </template>
-                            <template x-if="toast.type=='info'">
-                                <div>@icons.Lightbulb.Component()</div>
-                            </template>
-                            <template x-if="toast.type=='warning'">
-                                <div>@icons.CircleAlert.Component()</div>
-                            </template>
-                            <template x-if="toast.type=='error' || toast.type=='danger'">
-                                <div>@icons.CircleX.Component()</div>
-                            </template>
+                          <template x-if="toast.type=='success'">
+                              <div>@icons.CircleCheck.Component()</div>
+                          </template>
+                          <template x-if="toast.type=='info'">
+                              <div>@icons.Lightbulb.Component()</div>
+                          </template>
+                          <template x-if="toast.type=='warning'">
+                              <div>@icons.CircleAlert.Component()</div>
+                          </template>
+                          <template x-if="toast.type=='error' || toast.type=='danger'">
+                              <div>@icons.CircleX.Component()</div>
+                          </template>
                         </div>
-
-                        <p class="ir-toast-message" x-text="toast.message"></p>
+                      </template>
+                      <div class="ir-toast-details">
+                        <div class="ir-toast-header">
+                          <p class="ir-toast-message" x-text="toast.message"></p>
+                        </div>
+                        <p
+                           x-show="toast.description"
+                           :class="descriptionClass"
+                           class="ir-toast-description"
+                           x-text="toast.description"
+                        ></p>
                       </div>
-                      <p
-                         x-show="toast.description"
-                         :class="descriptionClass"
-                         class="ir-toast-description"
-                         x-text="toast.description"
-                      ></p>
                    </div>
                 </template>
                 <template x-if="toast.html">
