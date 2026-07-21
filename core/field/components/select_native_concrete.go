@@ -34,6 +34,9 @@ func (i *SelectNativeConcrete) GenerateImplicitRules() []rules.IRule {
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
 	outRules = append(outRules, rules.In(i.OptionsArr.Keys()))
+	if len(i.DisabledOptionKeysArr) > 0 {
+		outRules = append(outRules, rules.NotIn(i.DisabledOptionKeysArr))
+	}
 	outRules = append(outRules, rules.Single())
 
 	return outRules

@@ -14,11 +14,16 @@ export default (initialKey = '', initialValue = '') => ({
         return this.optionSelected(this.key);
     },
 
+    get disabled() {
+        return this.optionDisabled(this.key);
+    },
+
     get visible() {
         return !this.optionHidden(this.key, this.value);
     },
 
     select(event = null) {
+        if (this.disabled) return;
         this.selectOption(this.key, this.value, {
             restoreFocus: event?.type === 'keydown',
         });

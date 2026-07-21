@@ -177,6 +177,19 @@ func (s *SelectResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field
 	return s
 }
 
+// DisabledOptions keeps the supplied option keys visible while preventing them
+// from being selected. The keys must also be present in Options.
+func (s *SelectResolvable[T, Val]) DisabledOptions(keys []string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.DisabledOptionKeysArr, keys)
+	return s
+}
+
+// DisabledOptionsFn resolves disabled option keys for the current request.
+func (s *SelectResolvable[T, Val]) DisabledOptionsFn(fn func(ctx *ctxForm.Field[T]) []string) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.DisabledOptionKeysArr, fn)
+	return s
+}
+
 func (s *SelectResolvable[T, Val]) SearchResultsUsingUnordered(options map[string]string) *SelectResolvable[T, Val] {
 	s.SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 		return collections.PairsFromMapUnordered(options), nil

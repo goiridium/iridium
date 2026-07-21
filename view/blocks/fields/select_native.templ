@@ -32,6 +32,7 @@ templ (s *SelectNative) Component() {
                     for _, pair := range s.GetOptions().Items() {
                         <option value={ pair.Key }
                             selected?={currentValue == pair.Key}
+							disabled?={s.IsOptionDisabled(pair.Key)}
                         >
                             { pair.Value }
                         </option>
