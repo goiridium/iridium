@@ -14,6 +14,7 @@ type ITextInputBlock interface {
 	GetMode() string
 	GetNumericStep() float64
 	IsAutocomplete() bool
+	IsVisualPassword() bool
 	GetPlaceholder() string
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
@@ -26,17 +27,18 @@ type ITextInputBlock interface {
 }
 
 type TextInputBlock struct {
-	TypeStr          string
-	ModeStr          string
-	NumericStepFlt   float64
-	AutocompleteBool bool
-	PlaceholderStr   string
-	PrefixIconObj    *icon.Icon
-	PostfixIconObj   *icon.Icon
-	MaxValueFlt      float64
-	MinValueFlt      float64
-	MaxLengthInt     int
-	MinLengthInt     int
+	TypeStr            string
+	ModeStr            string
+	NumericStepFlt     float64
+	AutocompleteBool   bool
+	VisualPasswordBool bool
+	PlaceholderStr     string
+	PrefixIconObj      *icon.Icon
+	PostfixIconObj     *icon.Icon
+	MaxValueFlt        float64
+	MinValueFlt        float64
+	MaxLengthInt       int
+	MinLengthInt       int
 }
 
 func NewTextInputBlock() *TextInputBlock {
@@ -65,6 +67,10 @@ func (tib *TextInputBlock) GetNumericStep() float64 {
 
 func (tib *TextInputBlock) IsAutocomplete() bool {
 	return tib.AutocompleteBool
+}
+
+func (tib *TextInputBlock) IsVisualPassword() bool {
+	return tib.VisualPasswordBool
 }
 
 func (tib *TextInputBlock) GetPlaceholder() string {

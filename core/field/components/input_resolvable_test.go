@@ -30,6 +30,19 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 	}
 }
 
+func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	input := NewInputResolvable[inputResolvableModel, string]("Secret").
+		VisualPasswordFn(func(*ctxForm.Field[inputResolvableModel]) bool { return true })
+
+	if !input.VisualPasswordBool.Get(ctx) {
+		t.Fatal("expected VisualPasswordFn to enable visual masking")
+	}
+	if got := input.TypeStr.Get(ctx); got != "text" {
+		t.Fatalf("expected visual password to keep text input type, got %q", got)
+	}
+}
+
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	selectField := NewSelectResolvable[inputResolvableModel, string]("Status").

@@ -34,6 +34,56 @@ func TestRenderTextInput(t *testing.T) {
 				},
 			},
 		},
+		{
+			Name: "Password uses browser credential semantics",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Password(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"x-bind:type":     "show ? 'text' : \"password\"",
+						"autocomplete":    "off",
+						"data-icon-right": "",
+					},
+				},
+				{
+					Selector: ".ir-input-password-visibility",
+					Attributes: map[string]string{
+						"aria-controls": "Name",
+					},
+				},
+			},
+		},
+		{
+			Name: "VisualPassword masks a text input without credential semantics",
+			Form: Form("name", d).Schema(
+				FormInput("Name").VisualPassword(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"type":                 "text",
+						"autocomplete":         "off",
+						"data-obscured":        "",
+						"x-bind:data-revealed": "show ? '' : null",
+						"data-icon-right":      "",
+						"spellcheck":           "false",
+						"autocorrect":          "off",
+						"autocapitalize":       "none",
+					},
+					MissingAttributes: collections.SetOf[string]("x-bind:type"),
+				},
+				{
+					Selector: ".ir-input-password-visibility",
+					Attributes: map[string]string{
+						"aria-controls": "Name",
+					},
+				},
+			},
+		},
 
 		// Live
 		{

@@ -1151,6 +1151,10 @@
       @apply size-4;
     }
   }
+
+  .ir-input[data-obscured]:not([data-revealed]) {
+    -webkit-text-security: disc;
+  }
 }
 /* Label + Legend */
 @layer components {
