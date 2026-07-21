@@ -51,6 +51,18 @@ func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	return result, nil
 }
 
+func (s *Store[T]) Get(userID uint, id string) (T, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, record := range *s.records {
+		if record.GetNotificationUserID() == userID && record.GetNotificationID() == id {
+			return record, nil
+		}
+	}
+	var zero T
+	return zero, notification.ErrPersistedNotificationNotFound
+}
+
 func (s *Store[T]) UnreadCount(userID uint) (int64, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

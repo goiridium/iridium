@@ -1,0 +1,117 @@
+package notification
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+)
+
+const (
+	notificationActionResolver     = "notification-action"
+	defaultTemporaryActionLifetime = 24 * time.Hour
+	maxActionPayloadBytes          = 8 << 10
+)
+
+var notificationActionKeyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
+
+var (
+	ErrNotificationActionNotFound = errors.New("notification action not found")
+	ErrNotificationActionInvalid  = errors.New("notification action is invalid")
+)
+
+// ActionInvocation is the serializable reference attached to a notification.
+// Callback and button configuration remain in the registered definition.
+type ActionInvocation struct {
+	ID       string          `json:"id"`
+	Key      string          `json:"key"`
+	Payload  json.RawMessage `json:"payload,omitempty"`
+	Lifetime time.Duration   `json:"lifetime,omitempty"`
+}
+
+// ValidFor overrides how long this temporary notification action may be used.
+// Persisted actions are resolved from their stored notification instead.
+func (a ActionInvocation) ValidFor(duration time.Duration) ActionInvocation {
+	if duration <= 0 {
+		panic("notification action lifetime must be greater than zero")
+	}
+	a.Lifetime = duration
+	return a
+}
+
+// IAction is a type-erased notification action definition. Register returns
+// this interface so notification creation does not expose nested generics.
+type IAction interface {
+	GetName() string
+	Invocation(payload ...any) ActionInvocation
+}
+
+// NewAction creates a notification action with the existing ActionResolvable
+// implementation and a dedicated notification action context.
+func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T])) *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any] {
+	if callback == nil {
+		panic("notification action callback cannot be nil")
+	}
+	if !notificationActionKeyPattern.MatchString(key) {
+		panic("notification action key must contain only lowercase letters, numbers, hyphens, and underscores")
+	}
+	registerNotificationActionResolvers[T]()
+	definition := actions.NewActionResolvable[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
+	definition.Resolver = notificationActionResolver
+	definition.SetSlugResolver(notificationActionSlugResolver)
+	definition.Callback(func(ctx *ctxNotification.Action[T]) {
+		callback(ctx)
+		if ctx.Persisted {
+			ctx.AppendHXTrigger("persisted-notifications-changed", nil)
+			return
+		}
+		ctx.AppendHXTrigger("toast-burn", map[string]string{"id": ctx.ToastID})
+	})
+	return definition
+}
+
+// Invoke binds at most one JSON-serializable payload to an action.
+func Invoke(action IAction, payload ...any) ActionInvocation {
+	if action == nil {
+		panic("notification action cannot be nil")
+	}
+	return action.Invocation(payload...)
+}
+
+func (a *registeredNotificationAction[T]) GetName() string {
+	return a.definition.GetName()
+}
+
+func (a *registeredNotificationAction[T]) Invocation(payload ...any) ActionInvocation {
+	if len(payload) > 1 {
+		panic("notification actions accept at most one payload")
+	}
+	var value any = struct{}{}
+	if len(payload) == 1 {
+		value = payload[0]
+	}
+	data, err := json.Marshal(value)
+	if err != nil {
+		panic("notification action payload could not be encoded: " + err.Error())
+	}
+	if len(data) > maxActionPayloadBytes {
+		panic("notification action payload exceeds 8 KiB")
+	}
+	return ActionInvocation{ID: uuid.NewString(), Key: a.GetName(), Payload: data}
+}
+
+func decodeActionPayload[T any](data json.RawMessage) (T, error) {
+	var payload T
+	if len(data) == 0 {
+		data = json.RawMessage(`{}`)
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return payload, fmt.Errorf("decode notification action payload: %w", err)
+	}
+	return payload, nil
+}

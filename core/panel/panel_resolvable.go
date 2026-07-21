@@ -394,6 +394,7 @@ func (a *Panel) RegisterRoutes() {
 	a.registerWidgets()
 	a.registerSSE()
 	a.registerPersistedNotificationRoutes()
+	a.registerNotificationActionRoutes()
 
 	// Register all nested actions
 	a.Execute(a.generateStack().Auth)

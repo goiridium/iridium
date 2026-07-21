@@ -23,5 +23,12 @@ templ Toast(n *notification.Notification) {
         {n.DescriptionStr}
       </p>
   }
+	if len(n.ResolvedActionsArr) > 0 {
+		<div class="ir-notification-action-buttons">
+			for _, action := range n.ResolvedActionsArr {
+				@action.Component()
+			}
+		</div>
+	}
 </div>
 }

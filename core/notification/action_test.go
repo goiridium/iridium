@@ -1,0 +1,573 @@
+package notification
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/user"
+	ircontext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+type notificationActionPayload struct {
+	ExportID uint `json:"exportId"`
+}
+
+type notificationActionUser struct{ id uint }
+
+type notificationActionCentre struct {
+	record *Record
+}
+
+func (c *notificationActionCentre) Persist(value *Notification, recipient user.IUser) error {
+	return nil
+}
+func (c *notificationActionCentre) List(userID uint, limit int) ([]PersistedModel, error) {
+	if c.record.UserID == userID {
+		return []PersistedModel{c.record}, nil
+	}
+	return nil, nil
+}
+func (c *notificationActionCentre) Count(userID uint) (int64, error)       { return 1, nil }
+func (c *notificationActionCentre) UnreadCount(userID uint) (int64, error) { return 1, nil }
+func (c *notificationActionCentre) MarkRead(userID uint, id string) error  { return nil }
+func (c *notificationActionCentre) MarkAllRead(userID uint) error          { return nil }
+func (c *notificationActionCentre) Delete(userID uint, id string) error    { return nil }
+func (c *notificationActionCentre) DeleteAll(userID uint) error            { return nil }
+func (c *notificationActionCentre) Get(userID uint, id string) (PersistedModel, error) {
+	if c.record.UserID != userID || c.record.ID != id {
+		return nil, ErrPersistedNotificationNotFound
+	}
+	return c.record, nil
+}
+
+func (u notificationActionUser) GetID() uint                                { return u.id }
+func (u notificationActionUser) GetIdentifier() string                      { return "test" }
+func (u notificationActionUser) GetPasswordHash() string                    { return "" }
+func (u notificationActionUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u notificationActionUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+
+func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotifications(t *testing.T) {
+	previousAppKey := config.Config.AppKey
+	config.Config.AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
+	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
+
+	notificationActions.Lock()
+	notificationActions.values = make(map[string]registeredAction)
+	notificationActions.Unlock()
+	t.Cleanup(func() {
+		config.Config.AppKey = previousAppKey
+		notificationActions.Lock()
+		notificationActions.values = make(map[string]registeredAction)
+		notificationActions.Unlock()
+		SetPersistedCentre(nil)
+	})
+
+	called := make(chan *ctxNotification.Action[notificationActionPayload], 2)
+	registered := Register(
+		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) {
+			called <- ctx
+		}).
+			LabelFn(func(ctx *ctxNotification.Action[notificationActionPayload]) string {
+				return "Retry export " + strconv.FormatUint(uint64(ctx.Payload.ExportID), 10)
+			}).
+			Secondary().
+			Attributes(map[string]any{"data-notification-action": "retry"}),
+	)
+
+	mux := http.NewServeMux()
+	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+
+	t.Run("temporary action", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		validFor := 15 * time.Minute
+		issuedAt := time.Now()
+		cmd := GenerateNotifyCmdWithContext(
+			&ctx,
+			New("Export failed").Actions(Invoke(registered, notificationActionPayload{ExportID: 7}).ValidFor(validFor)),
+		)
+		postPath := actionPostPath(t, cmd.HTML)
+		if !strings.Contains(cmd.HTML, "Retry export 7") {
+			t.Fatalf("temporary action did not resolve against its payload: %s", cmd.HTML)
+		}
+		parsedPath, err := url.Parse(postPath)
+		if err != nil {
+			t.Fatalf("parse temporary action path: %v", err)
+		}
+		claims, err := decodeTemporaryAction(parsedPath.Query().Get("token"))
+		if err != nil {
+			t.Fatalf("decode temporary action: %v", err)
+		}
+		expiresIn := time.UnixMilli(claims.ExpiresAt).Sub(issuedAt)
+		if expiresIn < validFor-time.Second || expiresIn > validFor+time.Second {
+			t.Fatalf("expected temporary action lifetime near %s, got %s", validFor, expiresIn)
+		}
+
+		postRequest := httptest.NewRequest(http.MethodPost, postPath, nil)
+		postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, postRequest)
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected temporary action response 200, got %d: %s", response.Code, response.Body.String())
+		}
+		invoked := <-called
+		if invoked.Payload.ExportID != 7 || invoked.Persisted || invoked.ToastID != cmd.ID {
+			t.Fatalf("unexpected temporary action context: %+v", invoked)
+		}
+		if !strings.Contains(response.Header().Get("HX-Trigger"), "toast-burn") {
+			t.Fatal("expected a successful temporary action to dismiss its toast")
+		}
+	})
+
+	t.Run("persisted action", func(t *testing.T) {
+		recipient := notificationActionUser{id: 9}
+		record := &Record{
+			ID:      "persisted-notification",
+			UserID:  recipient.id,
+			Title:   "Export failed",
+			Type:    "danger",
+			Actions: []ActionInvocation{Invoke(registered, notificationActionPayload{ExportID: 8})},
+		}
+		SetPersistedCentre(&notificationActionCentre{record: record})
+
+		request := authenticatedActionRequest(http.MethodGet, "/", recipient)
+		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		resolved := ResolvePersistedActions(&ctx, record)
+		if len(resolved) != 1 {
+			t.Fatalf("expected one resolved persisted action, got %d", len(resolved))
+		}
+		postPath, ok := resolved[0].GetButtonBlock().GetAttributes()["hx-post"].(string)
+		if !ok || postPath == "" {
+			t.Fatalf("persisted action did not receive an hx-post route: %+v", resolved[0].GetButtonBlock().GetAttributes())
+		}
+
+		postRequest := authenticatedActionRequest(http.MethodPost, postPath, recipient)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, postRequest)
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected persisted action response 200, got %d: %s", response.Code, response.Body.String())
+		}
+		invoked := <-called
+		if invoked.Payload.ExportID != 8 || !invoked.Persisted || invoked.NotificationID != record.ID {
+			t.Fatalf("unexpected persisted action context: %+v", invoked)
+		}
+		if !strings.Contains(response.Header().Get("HX-Trigger"), "persisted-notifications-changed") {
+			t.Fatal("expected a successful persisted action to refresh the notification centre")
+		}
+	})
+}
+
+func TestActionInvocationValidForRejectsNonPositiveDuration(t *testing.T) {
+	for _, duration := range []time.Duration{0, -time.Second} {
+		t.Run(duration.String(), func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Fatal("expected non-positive action lifetime to panic")
+				}
+			}()
+			ActionInvocation{}.ValidFor(duration)
+		})
+	}
+}
+
+func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T) {
+	configureNotificationActionSigning(t)
+
+	expired := signedTemporaryActionClaims(t, temporaryActionClaims{
+		Key:       "retry-export",
+		ActionID:  "expired-action",
+		Payload:   json.RawMessage(`{"exportId":7}`),
+		SessionID: "temporary-session",
+		ToastID:   "expired-toast",
+		ExpiresAt: time.Now().Add(-time.Millisecond).UnixMilli(),
+	})
+	if _, err := decodeTemporaryAction(expired); !errors.Is(err, ErrNotificationActionInvalid) {
+		t.Fatalf("expected expired action to be invalid, got %v", err)
+	}
+
+	claims := temporaryActionClaims{
+		Key:       "retry-export",
+		ActionID:  "tampered-action",
+		Payload:   json.RawMessage(`{"exportId":7}`),
+		SessionID: "temporary-session",
+		ToastID:   "tampered-toast",
+		ExpiresAt: time.Now().Add(time.Hour).UnixMilli(),
+	}
+	valid := signedTemporaryActionClaims(t, claims)
+	_, signature, ok := strings.Cut(valid, ".")
+	if !ok {
+		t.Fatal("expected signed temporary action token")
+	}
+	claims.Payload = json.RawMessage(`{"exportId":999}`)
+	tamperedData, err := json.Marshal(claims)
+	if err != nil {
+		t.Fatalf("encode tampered claims: %v", err)
+	}
+	tampered := base64.RawURLEncoding.EncodeToString(tamperedData) + "." + signature
+	if _, err := decodeTemporaryAction(tampered); !errors.Is(err, ErrNotificationActionInvalid) {
+		t.Fatalf("expected tampered payload to be invalid, got %v", err)
+	}
+}
+
+func TestTemporaryNotificationActionRejectsMalformedTokens(t *testing.T) {
+	configureNotificationActionSigning(t)
+	validClaims := temporaryActionClaims{
+		Key:       "retry-export",
+		ActionID:  "valid-action",
+		Payload:   json.RawMessage(`{"exportId":7}`),
+		SessionID: "temporary-session",
+		ToastID:   "valid-toast",
+		ExpiresAt: time.Now().Add(time.Hour).UnixMilli(),
+	}
+	valid := signedTemporaryActionClaims(t, validClaims)
+	payloadPart, signaturePart, ok := strings.Cut(valid, ".")
+	if !ok {
+		t.Fatal("expected signed temporary action token")
+	}
+	signature, err := base64.RawURLEncoding.DecodeString(signaturePart)
+	if err != nil {
+		t.Fatalf("decode valid signature: %v", err)
+	}
+
+	cases := map[string]string{
+		"empty":                "",
+		"missing separator":    "token",
+		"missing payload":      ".signature",
+		"missing signature":    payloadPart + ".",
+		"invalid payload data": "%%%." + signaturePart,
+		"invalid signature":    payloadPart + ".%%%",
+		"truncated signature":  payloadPart + "." + base64.RawURLEncoding.EncodeToString(signature[:len(signature)-1]),
+		"malformed claims":     signedTemporaryActionData(t, []byte(`{"key":`)),
+	}
+	for name, token := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := decodeTemporaryAction(token); !errors.Is(err, ErrNotificationActionInvalid) {
+				t.Fatalf("expected malformed token to be invalid, got %v", err)
+			}
+		})
+	}
+}
+
+func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
+	configureNotificationActionSigning(t)
+	invocation := ActionInvocation{
+		ID:      "recipient-action",
+		Key:     "retry-export",
+		Payload: json.RawMessage(`{"exportId":7}`),
+	}
+
+	owner := notificationActionUser{id: 9}
+	ownerRequest := authenticatedActionRequest(http.MethodGet, "/", owner)
+	ownerContext := ircontext.NewContext(ownerRequest, httptest.NewRecorder())
+	accountToken, err := encodeTemporaryAction(
+		&ctxNotification.Action[notificationActionPayload]{Context: ownerContext, ToastID: "account-toast"},
+		invocation,
+	)
+	if err != nil {
+		t.Fatalf("encode account action: %v", err)
+	}
+	claims, err := decodeTemporaryAction(accountToken)
+	if err != nil {
+		t.Fatalf("decode account action: %v", err)
+	}
+	expiresIn := time.Until(time.UnixMilli(claims.ExpiresAt))
+	if expiresIn < defaultTemporaryActionLifetime-time.Second || expiresIn > defaultTemporaryActionLifetime+time.Second {
+		t.Fatalf("expected default temporary lifetime near %s, got %s", defaultTemporaryActionLifetime, expiresIn)
+	}
+	ownerActionRequest := authenticatedActionRequest(
+		http.MethodPost,
+		"/?token="+url.QueryEscape(accountToken),
+		owner,
+	)
+	ownerActionContext, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), ownerActionRequest, invocation.Key)
+	if err != nil {
+		t.Fatalf("resolve account-bound action for its recipient: %v", err)
+	}
+	if ownerActionContext.Payload.ExportID != 7 || ownerActionContext.ActionID != invocation.ID {
+		t.Fatalf("unexpected account-bound action context: %+v", ownerActionContext)
+	}
+	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), ownerActionRequest, "another-action"); !errors.Is(err, ErrNotificationActionInvalid) {
+		t.Fatalf("expected token to be bound to its registered action key, got %v", err)
+	}
+	otherRequest := authenticatedActionRequest(
+		http.MethodPost,
+		"/?token="+url.QueryEscape(accountToken),
+		notificationActionUser{id: 10},
+	)
+	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherRequest, invocation.Key); !errors.Is(err, ErrNotificationActionNotFound) {
+		t.Fatalf("expected another user's action to be unavailable, got %v", err)
+	}
+
+	anonymousContext := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	sessionToken, err := encodeTemporaryAction(
+		&ctxNotification.Action[notificationActionPayload]{
+			Context:            anonymousContext,
+			ToastID:            "session-toast",
+			RecipientSessionID: "owner-session",
+		},
+		invocation,
+	)
+	if err != nil {
+		t.Fatalf("encode session action: %v", err)
+	}
+	otherSessionRequest := httptest.NewRequest(http.MethodPost, "/?token="+url.QueryEscape(sessionToken), nil)
+	otherSessionRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "other-session"})
+	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherSessionRequest, invocation.Key); !errors.Is(err, ErrNotificationActionNotFound) {
+		t.Fatalf("expected another session's action to be unavailable, got %v", err)
+	}
+}
+
+func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *testing.T) {
+	resetNotificationActionRegistry(t)
+
+	expectNotificationActionPanic(t, "callback cannot be nil", func() {
+		NewAction[notificationActionPayload]("nil-callback", nil)
+	})
+	expectNotificationActionPanic(t, "key must contain", func() {
+		NewAction("Invalid Key", func(*ctxNotification.Action[notificationActionPayload]) {})
+	})
+	expectNotificationActionPanic(t, "action cannot be nil", func() {
+		Invoke(nil)
+	})
+	expectNotificationActionPanic(t, "action cannot be nil", func() {
+		Register[notificationActionPayload](nil)
+	})
+
+	withoutCallback := NewAction("missing-callback", func(*ctxNotification.Action[notificationActionPayload]) {})
+	withoutCallback.CallbackFn = nil
+	expectNotificationActionPanic(t, "requires a callback", func() {
+		Register(withoutCallback)
+	})
+
+	registered := Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) {}))
+	expectNotificationActionPanic(t, "already registered", func() {
+		Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) {}))
+	})
+	expectNotificationActionPanic(t, "at most one payload", func() {
+		Invoke(registered, 1, 2)
+	})
+	expectNotificationActionPanic(t, "could not be encoded", func() {
+		Invoke(registered, func() {})
+	})
+	expectNotificationActionPanic(t, "exceeds 8 KiB", func() {
+		Invoke(registered, strings.Repeat("x", maxActionPayloadBytes))
+	})
+}
+
+func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *testing.T) {
+	resetNotificationActionRegistry(t)
+	called := false
+	registered := Register(NewAction("invalid-persisted-payload", func(*ctxNotification.Action[notificationActionPayload]) {
+		called = true
+	}))
+	recipient := notificationActionUser{id: 9}
+	request := authenticatedActionRequest(http.MethodGet, "/", recipient)
+	ctx := ircontext.NewContext(request, httptest.NewRecorder())
+
+	invalidPayload := &Record{
+		ID:     "invalid-payload-notification",
+		UserID: recipient.id,
+		Actions: []ActionInvocation{{
+			ID:      "invalid-payload-action",
+			Key:     registered.GetName(),
+			Payload: json.RawMessage(`{"exportId":`),
+		}},
+	}
+	if resolved := ResolvePersistedActions(&ctx, invalidPayload); len(resolved) != 0 {
+		t.Fatalf("expected invalid persisted payload to omit its action, got %d", len(resolved))
+	}
+	if called {
+		t.Fatal("invalid persisted payload invoked its callback")
+	}
+	SetPersistedCentre(&notificationActionCentre{record: invalidPayload})
+	t.Cleanup(func() { SetPersistedCentre(nil) })
+	mux := http.NewServeMux()
+	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+	invalidRequest := authenticatedActionRequest(
+		http.MethodPost,
+		"/ir/notifications/actions/invalid-persisted-payload?notification=invalid-payload-notification&action=invalid-payload-action",
+		recipient,
+	)
+	invalidResponse := httptest.NewRecorder()
+	mux.ServeHTTP(invalidResponse, invalidRequest)
+	if invalidResponse.Code >= 200 && invalidResponse.Code < 300 {
+		t.Fatalf("expected invalid persisted action response, got %d", invalidResponse.Code)
+	}
+	if called {
+		t.Fatal("invalid persisted payload invoked its callback through the route")
+	}
+
+	unregistered := &Record{
+		ID:     "unregistered-action-notification",
+		UserID: recipient.id,
+		Actions: []ActionInvocation{{
+			ID:      "unregistered-action",
+			Key:     "not-registered",
+			Payload: json.RawMessage(`{"exportId":7}`),
+		}},
+	}
+	if resolved := ResolvePersistedActions(&ctx, unregistered); len(resolved) != 0 {
+		t.Fatalf("expected unregistered action to be omitted, got %d", len(resolved))
+	}
+}
+
+func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+	called := false
+	registered := Register(NewAction("route-rejection", func(*ctxNotification.Action[notificationActionPayload]) {
+		called = true
+	}))
+	mux := http.NewServeMux()
+	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+
+	invocation := Invoke(registered, notificationActionPayload{ExportID: 7})
+	base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	token, err := encodeTemporaryAction(
+		&ctxNotification.Action[notificationActionPayload]{
+			Context:            base,
+			ToastID:            "route-rejection-toast",
+			RecipientSessionID: "temporary-session",
+		},
+		invocation,
+	)
+	if err != nil {
+		t.Fatalf("encode temporary action: %v", err)
+	}
+	request := httptest.NewRequest(
+		http.MethodPost,
+		"/ir/notifications/actions/route-rejection?token="+url.QueryEscape(token+"x"),
+		nil,
+	)
+	request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code >= 200 && response.Code < 300 {
+		t.Fatalf("expected rejected temporary action response, got %d", response.Code)
+	}
+	if called {
+		t.Fatal("rejected temporary action invoked its callback")
+	}
+}
+
+func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *testing.T) {
+	record := &Record{
+		ID:     "persisted-notification",
+		UserID: 9,
+		Actions: []ActionInvocation{{
+			ID:      "persisted-action",
+			Key:     "retry-export",
+			Payload: json.RawMessage(`{"exportId":8}`),
+		}},
+	}
+	SetPersistedCentre(&notificationActionCentre{record: record})
+	t.Cleanup(func() { SetPersistedCentre(nil) })
+
+	otherRequest := authenticatedActionRequest(
+		http.MethodPost,
+		"/?notification=persisted-notification&action=persisted-action",
+		notificationActionUser{id: 10},
+	)
+	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherRequest, "retry-export"); !errors.Is(err, ErrPersistedNotificationNotFound) {
+		t.Fatalf("expected another user's persisted action to be unavailable, got %v", err)
+	}
+
+	wrongActionRequest := authenticatedActionRequest(
+		http.MethodPost,
+		"/?notification=persisted-notification&action=another-action",
+		notificationActionUser{id: 9},
+	)
+	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), wrongActionRequest, "retry-export"); !errors.Is(err, ErrNotificationActionNotFound) {
+		t.Fatalf("expected an unattached persisted action to be unavailable, got %v", err)
+	}
+}
+
+func configureNotificationActionSigning(t *testing.T) {
+	t.Helper()
+	previousAppKey := config.Config.AppKey
+	config.Config.AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
+	t.Cleanup(func() { config.Config.AppKey = previousAppKey })
+}
+
+func signedTemporaryActionClaims(t *testing.T, claims temporaryActionClaims) string {
+	t.Helper()
+	data, err := json.Marshal(claims)
+	if err != nil {
+		t.Fatalf("encode temporary action claims: %v", err)
+	}
+	return signedTemporaryActionData(t, data)
+}
+
+func signedTemporaryActionData(t *testing.T, data []byte) string {
+	t.Helper()
+	signature, err := signTemporaryAction(data)
+	if err != nil {
+		t.Fatalf("sign temporary action claims: %v", err)
+	}
+	return base64.RawURLEncoding.EncodeToString(data) + "." + base64.RawURLEncoding.EncodeToString(signature)
+}
+
+func resetNotificationActionRegistry(t *testing.T) {
+	t.Helper()
+	notificationActions.Lock()
+	previous := notificationActions.values
+	notificationActions.values = make(map[string]registeredAction)
+	notificationActions.Unlock()
+	t.Cleanup(func() {
+		notificationActions.Lock()
+		notificationActions.values = previous
+		notificationActions.Unlock()
+	})
+}
+
+func expectNotificationActionPanic(t *testing.T, expected string, fn func()) {
+	t.Helper()
+	defer func() {
+		value := recover()
+		if value == nil {
+			t.Fatalf("expected panic containing %q", expected)
+		}
+		if message := fmt.Sprint(value); !strings.Contains(message, expected) {
+			t.Fatalf("expected panic containing %q, got %q", expected, message)
+		}
+	}()
+	fn()
+}
+
+func actionPostPath(t *testing.T, html string) string {
+	t.Helper()
+	document, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		t.Fatalf("parse notification HTML: %v", err)
+	}
+	path, ok := document.Find("[data-notification-action=retry]").Attr("hx-post")
+	if !ok {
+		t.Fatalf("notification action button was not rendered: %s", html)
+	}
+	return path
+}
+
+func authenticatedActionRequest(method, target string, account user.IUser) *http.Request {
+	request := httptest.NewRequest(method, target, nil)
+	requestContext := context.WithValue(request.Context(), ctxkeys.User, account)
+	return request.WithContext(requestContext)
+}

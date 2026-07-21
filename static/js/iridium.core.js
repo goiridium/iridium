@@ -72,7 +72,12 @@ export function init(Alpine, htmx) {
         const getHtml = evaluateLater(expression);
         effect(() => {
             getHtml(html => {
-                el.innerHTML = DOMPurify.sanitize(html);
+				el.innerHTML = DOMPurify.sanitize(html, {
+					ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
+				});
+				if (window.htmx) {
+					window.htmx.process(el);
+				}
             });
         });
     });

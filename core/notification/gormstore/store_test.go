@@ -28,7 +28,10 @@ func TestStoreScopesEveryOperationToTheRecipient(t *testing.T) {
 
 	now := time.Now().UTC()
 	for _, record := range []*customNotification{
-		{Record: notification.Record{ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: now}},
+		{Record: notification.Record{
+			ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: now,
+			Actions: []notification.ActionInvocation{{ID: "view", Key: "view-notification"}},
+		}},
 		{Record: notification.Record{ID: "theirs", UserID: 2, Title: "Theirs", Type: "info", CreatedAt: now.Add(time.Second)}},
 	} {
 		if err := store.Create(record); err != nil {
@@ -39,6 +42,16 @@ func TestStoreScopesEveryOperationToTheRecipient(t *testing.T) {
 	got, err := store.List(1, 50)
 	if err != nil || len(got) != 1 || got[0].ID != "mine" {
 		t.Fatalf("recipient list leaked records: got=%+v err=%v", got, err)
+	}
+	if len(got[0].Actions) != 1 || got[0].Actions[0].Key != "view-notification" {
+		t.Fatalf("action invocations did not survive persistence: %+v", got[0].Actions)
+	}
+	owned, err := store.Get(1, "mine")
+	if err != nil || owned.ID != "mine" {
+		t.Fatalf("owned lookup failed: got=%+v err=%v", owned, err)
+	}
+	if _, err := store.Get(2, "mine"); !errors.Is(err, notification.ErrPersistedNotificationNotFound) {
+		t.Fatalf("expected cross-user lookup to be hidden, got %v", err)
 	}
 	if err := store.MarkRead(1, "theirs", now); !errors.Is(err, notification.ErrPersistedNotificationNotFound) {
 		t.Fatalf("expected cross-user mark read to be hidden, got %v", err)

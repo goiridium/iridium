@@ -38,6 +38,7 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 	err := notification.New("Schedule published").
 		Description("The evening schedule is ready.").
 		Success().
+		Actions(notification.ActionInvocation{ID: "view", Key: "view-schedule"}).
 		Persist(recipient)
 	if err != nil {
 		t.Fatalf("persist notification: %v", err)
@@ -51,6 +52,9 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 	}
 	if record.GetNotificationTitle() != "Schedule published" || record.GetNotificationType() != "success" {
 		t.Fatalf("notification definition was not copied: %+v", record.Record)
+	}
+	if actions := record.GetNotificationActions(); len(actions) != 1 || actions[0].Key != "view-schedule" {
+		t.Fatalf("notification actions were not persisted: %+v", actions)
 	}
 	if record.OrganisationID != 42 {
 		t.Fatal("expected custom model fields from the factory to survive")

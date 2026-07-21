@@ -39,6 +39,10 @@ func (a *Panel) registerPersistedNotificationRoutes() {
 	mux.HandleFunc("POST "+base+"/delete-all", a.persistedNotificationDeleteAll)
 }
 
+func (a *Panel) registerNotificationActionRoutes() {
+	notification.RegisterActionRoutes(routes.PersistedNotificationsRoute+"/actions", a.generateStack().Auth)
+}
+
 func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request) {
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
@@ -54,7 +58,15 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Unable to count notifications", http.StatusInternalServerError)
 		return
 	}
-	_ = notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, records, total).Render(r.Context(), w)
+	ctx := ircontext.NewContext(r, w)
+	items := make([]notificationview.PersistedListItem, 0, len(records))
+	for _, record := range records {
+		items = append(items, notificationview.PersistedListItem{
+			Record:  record,
+			Actions: notification.ResolvePersistedActions(&ctx, record),
+		})
+	}
+	_ = notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, items, total).Render(r.Context(), w)
 }
 
 func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Request) {

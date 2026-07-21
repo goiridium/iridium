@@ -37,6 +37,8 @@ type PersistedModel interface {
 	SetNotificationCreatedAt(time.Time)
 	GetNotificationReadAt() *time.Time
 	SetNotificationReadAt(*time.Time)
+	GetNotificationActions() []ActionInvocation
+	SetNotificationActions([]ActionInvocation)
 }
 
 // Record provides Iridium's persisted-notification fields. Applications may
@@ -46,9 +48,10 @@ type Record struct {
 	UserID      uint   `gorm:"index:idx_ir_notifications_user_created,priority:1;not null"`
 	Title       string `gorm:"not null"`
 	Description string
-	Type        string     `gorm:"size:32;not null"`
-	CreatedAt   time.Time  `gorm:"index:idx_ir_notifications_user_created,priority:2;not null"`
-	ReadAt      *time.Time `gorm:"index"`
+	Type        string             `gorm:"size:32;not null"`
+	CreatedAt   time.Time          `gorm:"index:idx_ir_notifications_user_created,priority:2;not null"`
+	ReadAt      *time.Time         `gorm:"index"`
+	Actions     []ActionInvocation `gorm:"serializer:json"`
 }
 
 // DatabaseNotification is the default GORM-ready model. Its concrete name
@@ -57,20 +60,22 @@ type DatabaseNotification struct {
 	Record
 }
 
-func (r *Record) GetNotificationID() string                { return r.ID }
-func (r *Record) SetNotificationID(value string)           { r.ID = value }
-func (r *Record) GetNotificationUserID() uint              { return r.UserID }
-func (r *Record) SetNotificationUserID(value uint)         { r.UserID = value }
-func (r *Record) GetNotificationTitle() string             { return r.Title }
-func (r *Record) SetNotificationTitle(value string)        { r.Title = value }
-func (r *Record) GetNotificationDescription() string       { return r.Description }
-func (r *Record) SetNotificationDescription(value string)  { r.Description = value }
-func (r *Record) GetNotificationType() string              { return r.Type }
-func (r *Record) SetNotificationType(value string)         { r.Type = value }
-func (r *Record) GetNotificationCreatedAt() time.Time      { return r.CreatedAt }
-func (r *Record) SetNotificationCreatedAt(value time.Time) { r.CreatedAt = value }
-func (r *Record) GetNotificationReadAt() *time.Time        { return r.ReadAt }
-func (r *Record) SetNotificationReadAt(value *time.Time)   { r.ReadAt = value }
+func (r *Record) GetNotificationID() string                       { return r.ID }
+func (r *Record) SetNotificationID(value string)                  { r.ID = value }
+func (r *Record) GetNotificationUserID() uint                     { return r.UserID }
+func (r *Record) SetNotificationUserID(value uint)                { r.UserID = value }
+func (r *Record) GetNotificationTitle() string                    { return r.Title }
+func (r *Record) SetNotificationTitle(value string)               { r.Title = value }
+func (r *Record) GetNotificationDescription() string              { return r.Description }
+func (r *Record) SetNotificationDescription(value string)         { r.Description = value }
+func (r *Record) GetNotificationType() string                     { return r.Type }
+func (r *Record) SetNotificationType(value string)                { r.Type = value }
+func (r *Record) GetNotificationCreatedAt() time.Time             { return r.CreatedAt }
+func (r *Record) SetNotificationCreatedAt(value time.Time)        { r.CreatedAt = value }
+func (r *Record) GetNotificationReadAt() *time.Time               { return r.ReadAt }
+func (r *Record) SetNotificationReadAt(value *time.Time)          { r.ReadAt = value }
+func (r *Record) GetNotificationActions() []ActionInvocation      { return r.Actions }
+func (r *Record) SetNotificationActions(value []ActionInvocation) { r.Actions = value }
 
 // PersistedStore is deliberately smaller than driver.IDriver. Inbox queries
 // have ownership and read-state semantics that do not belong to table drivers.
@@ -83,6 +88,7 @@ type PersistedStore[T PersistedModel] interface {
 	MarkAllRead(userID uint, readAt time.Time) error
 	Delete(userID uint, id string) error
 	DeleteAll(userID uint) error
+	Get(userID uint, id string) (T, error)
 }
 
 // PersistedCentre is the type-erased application service used by panels and
@@ -96,6 +102,7 @@ type PersistedCentre interface {
 	MarkAllRead(userID uint) error
 	Delete(userID uint, id string) error
 	DeleteAll(userID uint) error
+	Get(userID uint, id string) (PersistedModel, error)
 }
 
 type persistedCentre[T PersistedModel] struct {
@@ -136,6 +143,7 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 	record.SetNotificationType(value.TypeStr)
 	record.SetNotificationCreatedAt(c.now().UTC())
 	record.SetNotificationReadAt(nil)
+	record.SetNotificationActions(value.ActionsArr)
 
 	if err := c.store.Create(record); err != nil {
 		return fmt.Errorf("persist notification: %w", err)
@@ -165,6 +173,14 @@ func (c *persistedCentre[T]) UnreadCount(userID uint) (int64, error) {
 
 func (c *persistedCentre[T]) Count(userID uint) (int64, error) {
 	return c.store.Count(userID)
+}
+
+func (c *persistedCentre[T]) Get(userID uint, id string) (PersistedModel, error) {
+	record, err := c.store.Get(userID, id)
+	if err != nil {
+		return nil, err
+	}
+	return record, nil
 }
 
 func (c *persistedCentre[T]) MarkRead(userID uint, id string) error {
