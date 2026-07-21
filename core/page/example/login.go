@@ -44,6 +44,7 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 				HideRequired().
 				Password(),
 		).
+		DisableSuccessNotification().
 		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
