@@ -291,9 +291,7 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 			}
 
 			var att map[string]any
-			if ac.ButtonObj.IsHTMLLinkBool {
-				att = attributes.ActionLinkAttributes(slug, ctx.GetPanelPath())
-			} else if ar.Registerable != nil {
+			if ar.Registerable != nil {
 				att = map[string]any{
 					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
 					"hx-target": "#modal-content",

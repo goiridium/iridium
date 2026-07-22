@@ -84,8 +84,9 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	called := make(chan *ctxNotification.Action[notificationActionPayload], 2)
 	registered := Register(
-		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) {
+		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) error {
 			called <- ctx
+			return nil
 		}).
 			Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
 				return ctx.Payload.ExportID != 99
@@ -374,7 +375,7 @@ func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *test
 		NewAction[notificationActionPayload]("nil-callback", nil)
 	})
 	expectNotificationActionPanic(t, "key must contain", func() {
-		NewAction("Invalid Key", func(*ctxNotification.Action[notificationActionPayload]) {})
+		NewAction("Invalid Key", func(*ctxNotification.Action[notificationActionPayload]) error { return nil })
 	})
 	expectNotificationActionPanic(t, "action cannot be nil", func() {
 		Invoke(nil)
@@ -383,15 +384,15 @@ func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *test
 		Register[notificationActionPayload](nil)
 	})
 
-	withoutCallback := NewAction("missing-callback", func(*ctxNotification.Action[notificationActionPayload]) {})
+	withoutCallback := NewAction("missing-callback", func(*ctxNotification.Action[notificationActionPayload]) error { return nil })
 	withoutCallback.CallbackFn = nil
 	expectNotificationActionPanic(t, "requires a callback", func() {
 		Register(withoutCallback)
 	})
 
-	registered := Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) {}))
+	registered := Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) error { return nil }))
 	expectNotificationActionPanic(t, "already registered", func() {
-		Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) {}))
+		Register(NewAction("payload-constraints", func(*ctxNotification.Action[notificationActionPayload]) error { return nil }))
 	})
 	expectNotificationActionPanic(t, "at most one payload", func() {
 		Invoke(registered, 1, 2)
@@ -407,8 +408,9 @@ func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *test
 func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *testing.T) {
 	resetNotificationActionRegistry(t)
 	called := false
-	registered := Register(NewAction("invalid-persisted-payload", func(*ctxNotification.Action[notificationActionPayload]) {
+	registered := Register(NewAction("invalid-persisted-payload", func(*ctxNotification.Action[notificationActionPayload]) error {
 		called = true
+		return nil
 	}))
 	recipient := notificationActionUser{id: 9}
 	request := authenticatedActionRequest(http.MethodGet, "/", recipient)
@@ -465,8 +467,9 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 	configureNotificationActionSigning(t)
 	resetNotificationActionRegistry(t)
 	called := false
-	registered := Register(NewAction("route-rejection", func(*ctxNotification.Action[notificationActionPayload]) {
+	registered := Register(NewAction("route-rejection", func(*ctxNotification.Action[notificationActionPayload]) error {
 		called = true
+		return nil
 	}))
 	mux := http.NewServeMux()
 	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))

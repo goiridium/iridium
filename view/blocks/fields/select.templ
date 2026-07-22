@@ -72,7 +72,7 @@ templ (s *Select) Component() {
                             id={ id + "-search-relay" }
                             aria-hidden="true"
                             style="display:none"
-                            hx-get={ s.GetRemoteSearchURL() }
+                            hx-post={ s.GetRemoteSearchURL() }
                             hx-trigger={ fmt.Sprintf("iridium-search-%s from:document", id) }
                             hx-include={ "#" + id + "-search" }
                             hx-swap="innerHTML"

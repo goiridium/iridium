@@ -465,7 +465,7 @@ func (a *Panel) NavTopLink(link string) *Panel {
 }
 
 // NavTopCallback runs a standard panel action when the application icon is clicked.
-func (a *Panel) NavTopCallback(fn func(ctx *ctxAction.Action)) *Panel {
+func (a *Panel) NavTopCallback(fn func(ctx *ctxAction.Action) error) *Panel {
 	action := NewHeaderAction("nav-top").Callback(fn)
 	a.navTopAction = action
 	a.Actionable.SubActionable(action.Actionable)

@@ -1,8 +1,6 @@
 package components
 
 import (
-	"net/http"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -215,19 +213,14 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 			s.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
 				route,
-				func(ctx *ctxForm.SelectSearch) {
+				func(ctx *ctxForm.SelectSearch) error {
 					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T, Val], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
 					if err != nil {
-						ctx.Writer.WriteHeader(http.StatusInternalServerError)
-						return
+						return err
 					}
-					err = comp.Render(ctx.Request.Context(), ctx.Writer)
-					if err != nil {
-						ctx.Writer.WriteHeader(http.StatusInternalServerError)
-						return
-					}
+					return comp.Render(ctx.Request.Context(), ctx.Writer)
 				},
 				s,
 				mux,

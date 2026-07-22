@@ -154,8 +154,8 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 
 // ---------- Registration: Actions ----------
 
-// RegisterAction: T and Context should be Pointers/Interfaces
-func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context), v T, mux wrapper.IMux) {
+// RegisterAction installs a POST-only action handler. T and Context must be pointers or interfaces.
+func RegisterAction[T any, Context context.CustomContext](path string, fn func(ctx Context) error, v T, mux wrapper.IMux) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
@@ -164,7 +164,7 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 	enforcePtrOrInterface(tType, "RegisterAction (Payload T)")
 	enforcePtrOrInterface(ctxType, "RegisterAction (Context)")
 
-	mux.HandleFunc(path, func(writer http.ResponseWriter, request *http.Request) {
+	mux.HandleFunc(http.MethodPost+" "+path, func(writer http.ResponseWriter, request *http.Request) {
 		factories := namedReg.actionCtxFactories.Load()
 
 		resolverK := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
@@ -199,7 +199,13 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			return
 		}
 
-		fn(ctx)
+		if err := fn(ctx); err != nil {
+			logger.Error("action callback failed: %v", err)
+			if !tracked.headersWritten {
+				http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
+			}
+			return
+		}
 
 		if !tracked.headersWritten {
 			writer.Header().Set("Content-Type", "text/plain; charset=utf-8")

@@ -16,20 +16,24 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 	if fp.FillViewOverride != "" {
 		// Generally used for say a form inside a modal, where the override is the
 		// modal content wrapping the normal fill content of a form
-		mux.Handle(fp.FormRoute, RunRoute(fp, fp.FillViewOverride))
+		mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp, fp.FillViewOverride))
 	} else {
-		mux.Handle(fp.FormRoute, RunRoute(fp))
+		mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp))
 	}
-	mux.Handle(fp.LiveRoute, RunLiveCallback(fp))
-	mux.Handle(fp.ActionRoute, RunActionCallback(fp))
-	mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp))
+	mux.Handle(http.MethodPost+" "+fp.ActionRoute, RunActionCallback(fp))
+	fileHandler := RunFileUploadCallback(fp)
+	mux.Handle(http.MethodGet+" "+fp.FileUploadRoute, fileHandler)
+	mux.Handle(http.MethodPost+" "+fp.FileUploadRoute, fileHandler)
 }
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {
-	mux.Handle(fp.FormRoute, RunRoute(fp, viewName))
-	mux.Handle(fp.LiveRoute, RunLiveCallback(fp, viewName))
-	mux.Handle(fp.ActionRoute, RunActionCallback(fp, viewName))
-	mux.Handle(fp.FileUploadRoute, RunFileUploadCallback(fp))
+	mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp, viewName))
+	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp, viewName))
+	mux.Handle(http.MethodPost+" "+fp.ActionRoute, RunActionCallback(fp, viewName))
+	fileHandler := RunFileUploadCallback(fp)
+	mux.Handle(http.MethodGet+" "+fp.FileUploadRoute, fileHandler)
+	mux.Handle(http.MethodPost+" "+fp.FileUploadRoute, fileHandler)
 
 }
 

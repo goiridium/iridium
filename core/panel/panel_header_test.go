@@ -61,7 +61,7 @@ func TestPanelHeaderConfiguration(t *testing.T) {
 }
 
 func TestPanelNavTopCallbackUsesStandardAction(t *testing.T) {
-	p := NewPanel(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) {})
+	p := NewPanel(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) error { return nil })
 	if p.navTopAction == nil {
 		t.Fatal("expected the navigation top callback to register an action")
 	}

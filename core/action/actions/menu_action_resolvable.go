@@ -25,7 +25,7 @@ func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name s
 	}
 }
 
-func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context)) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Callback(fn)
 	return mar
 }

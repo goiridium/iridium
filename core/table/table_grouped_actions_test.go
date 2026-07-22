@@ -46,7 +46,7 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	actions.RegisterActionResolvers[groupedActionTestModel]()
 
 	menuAction := actions.NewResolvableMenuAction[*ctxTable.TableRowAction[groupedActionTestModel], groupedActionTestModel]("archive").
-		Callback(func(ctx *ctxTable.TableRowAction[groupedActionTestModel]) {})
+		Callback(func(ctx *ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
 
 	table := NewTable[groupedActionTestModel](nil).
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[groupedActionTestModel]().

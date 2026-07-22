@@ -16,6 +16,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 // --- Mocks & Stubs ---
@@ -577,6 +578,73 @@ func TestRegisterContextFactory(t *testing.T) {
 			t.Error("Expected an error if generated context was nil")
 		}
 	})
+}
+
+func TestRegisterActionOnlyAcceptsPost(t *testing.T) {
+	beforeEach()
+	RegisterActionContextFactoryAllRoutes[*ResolvableType, *MockCtx](
+		func(http.ResponseWriter, *http.Request, *ResolvableType) (*MockCtx, error) {
+			return &MockCtx{}, nil
+		},
+	)
+
+	called := false
+	mux := http.NewServeMux()
+	RegisterAction(
+		"/secured-action",
+		func(*MockCtx) error {
+			called = true
+			return nil
+		},
+		&ResolvableType{},
+		wrapper.NewGeneralMux(mux),
+	)
+
+	getResponse := httptest.NewRecorder()
+	mux.ServeHTTP(getResponse, httptest.NewRequest(http.MethodGet, "/secured-action", nil))
+	if getResponse.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("expected GET response %d, got %d", http.StatusMethodNotAllowed, getResponse.Code)
+	}
+	if called {
+		t.Fatal("action callback ran for a GET request")
+	}
+
+	postResponse := httptest.NewRecorder()
+	mux.ServeHTTP(postResponse, httptest.NewRequest(http.MethodPost, "/secured-action", nil))
+	if postResponse.Code != http.StatusOK {
+		t.Fatalf("expected POST response %d, got %d", http.StatusOK, postResponse.Code)
+	}
+	if !called {
+		t.Fatal("action callback did not run for a POST request")
+	}
+}
+
+func TestRegisterActionReturnsInternalServerErrorWhenCallbackFails(t *testing.T) {
+	beforeEach()
+	RegisterActionContextFactoryAllRoutes[*ResolvableType, *MockCtx](
+		func(http.ResponseWriter, *http.Request, *ResolvableType) (*MockCtx, error) {
+			return &MockCtx{}, nil
+		},
+	)
+
+	mux := http.NewServeMux()
+	RegisterAction(
+		"/failing-action",
+		func(*MockCtx) error {
+			return errors.New("callback failed")
+		},
+		&ResolvableType{},
+		wrapper.NewGeneralMux(mux),
+	)
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/failing-action", nil))
+	if response.Code != http.StatusInternalServerError {
+		t.Fatalf("expected callback error response %d, got %d", http.StatusInternalServerError, response.Code)
+	}
+	if strings.Contains(response.Body.String(), "callback failed") {
+		t.Fatal("action callback error leaked into the HTTP response")
+	}
 }
 
 func TestResolveConcreteWithRequest(t *testing.T) {
