@@ -1,0 +1,56 @@
+package actions_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
+	allowed := false
+	called := false
+	action := actions.NewActionResolvable[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
+		Can(func(*ctxAction.Action) bool {
+			return allowed
+		}).
+		Callback(func(*ctxAction.Action) {
+			called = true
+		})
+
+	mux := http.NewServeMux()
+	action.GetActionable().Execute(wrapper.NewGeneralMux(mux))
+
+	deniedResponse := httptest.NewRecorder()
+	mux.ServeHTTP(deniedResponse, httptest.NewRequest(http.MethodPost, "/secured-action", nil))
+	if deniedResponse.Code != http.StatusForbidden {
+		t.Fatalf("expected denied action response %d, got %d", http.StatusForbidden, deniedResponse.Code)
+	}
+	if called {
+		t.Fatal("action callback ran after authorization was denied")
+	}
+
+	allowed = true
+	allowedResponse := httptest.NewRecorder()
+	mux.ServeHTTP(allowedResponse, httptest.NewRequest(http.MethodPost, "/secured-action", nil))
+	if allowedResponse.Code != http.StatusOK {
+		t.Fatalf("expected authorized action response %d, got %d", http.StatusOK, allowedResponse.Code)
+	}
+	if !called {
+		t.Fatal("authorized action callback did not run")
+	}
+}
+
+func TestActionCanRejectsANilCallback(t *testing.T) {
+	action := actions.NewActionResolvable[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
+	defer func() {
+		if recover() == nil {
+			t.Fatal("expected nil action authorization callback to panic")
+		}
+	}()
+	action.Can(nil)
+}

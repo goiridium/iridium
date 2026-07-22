@@ -87,12 +87,28 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 			mar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 				route,
-				mar.CallbackFn,
+				func(ctx RoutingContext) {
+					if mar.CanFn != nil && !mar.CanFn(ctx) {
+						http.Error(ctx.GetWriter(), "Forbidden", http.StatusForbidden)
+						return
+					}
+					mar.CallbackFn(ctx)
+				},
 				mar,
 				mux,
 			)
 		},
 	)
+	return mar
+}
+
+// Can authorizes this action against its request context before its callback runs.
+// Hidden and Disabled only affect the rendered button and are not security controls.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx RoutingContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	if fn == nil {
+		panic("action authorization callback cannot be nil")
+	}
+	mar.CanFn = fn
 	return mar
 }
 

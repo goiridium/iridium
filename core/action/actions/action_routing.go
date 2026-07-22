@@ -40,6 +40,7 @@ func (a *ActionRoute) DeepCopy() *ActionRoute {
 type ActionRouting[Context context.CustomContext] struct {
 	ActionRoute
 	CallbackFn func(ctx Context)
+	CanFn      func(ctx Context) bool
 }
 
 func NewActionRouting[Context context.CustomContext](name string) *ActionRouting[Context] {
@@ -54,6 +55,7 @@ func NewActionRouting[Context context.CustomContext](name string) *ActionRouting
 			SlugStr: slug,
 		},
 		CallbackFn: nil,
+		CanFn:      nil,
 	}
 }
 
@@ -101,5 +103,6 @@ func (a *ActionRouting[Context]) DeepCopy() *ActionRouting[Context] {
 	return &ActionRouting[Context]{
 		ActionRoute: *a.ActionRoute.DeepCopy(),
 		CallbackFn:  a.CallbackFn,
+		CanFn:       a.CanFn,
 	}
 }

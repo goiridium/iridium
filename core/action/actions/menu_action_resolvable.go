@@ -30,6 +30,11 @@ func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context)) *Men
 	return mar
 }
 
+func (mar *MenuActionResolvable[Context, T]) Can(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Can(fn)
+	return mar
+}
+
 func (mar *MenuActionResolvable[Context, T]) Label(label string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
