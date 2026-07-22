@@ -84,6 +84,9 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) {
 			called <- ctx
 		}).
+			Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
+				return ctx.Payload.ExportID != 99
+			}).
 			LabelFn(func(ctx *ctxNotification.Action[notificationActionPayload]) string {
 				return "Retry export " + strconv.FormatUint(uint64(ctx.Payload.ExportID), 10)
 			}).
@@ -171,6 +174,32 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		}
 		if !strings.Contains(response.Header().Get("HX-Trigger"), "persisted-notifications-changed") {
 			t.Fatal("expected a successful persisted action to refresh the notification centre")
+		}
+	})
+
+	t.Run("authorization", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		cmd := GenerateNotifyCmdWithContext(
+			&ctx,
+			New("Export failed").Actions(Invoke(registered, notificationActionPayload{ExportID: 99})),
+		)
+
+		postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, cmd.HTML), nil)
+		postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, postRequest)
+		if response.Code != http.StatusForbidden {
+			t.Fatalf("expected unauthorized notification action response 403, got %d", response.Code)
+		}
+		if response.Header().Get("HX-Trigger") != "" {
+			t.Fatalf("unauthorized notification action emitted success triggers: %s", response.Header().Get("HX-Trigger"))
+		}
+		select {
+		case invoked := <-called:
+			t.Fatalf("unauthorized notification action invoked its callback: %+v", invoked)
+		default:
 		}
 	})
 }
