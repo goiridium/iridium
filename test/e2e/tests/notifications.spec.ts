@@ -156,6 +156,130 @@ test.describe('Notifications - multiple toasts', () => {
     const count = await page.locator('.ir-toast-item').count();
     expect(count).toBeGreaterThanOrEqual(2);
   });
+
+  test('more than three notifications remain available in the expanded stack', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    await page.evaluate(() => {
+      for (let index = 1; index <= 6; index++) {
+        window.dispatchEvent(new CustomEvent('toast-show', {
+          detail: {
+            id: `toast-unlimited-${index}`,
+            message: `Unlimited ${index}`,
+            type: 'info',
+            timeout: 30_000,
+          },
+        }));
+      }
+    });
+
+    const toasts = page.locator('.ir-toast-item');
+    await expect(toasts).toHaveCount(6);
+    await toasts.first().hover();
+
+    const stackAnimations = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.ir-toast-item')).flatMap(element =>
+        element.getAnimations().map(animation => ({
+          duration: animation.effect?.getTiming().duration,
+          transforms: animation.effect?.getKeyframes().map(frame => frame.transform),
+        })),
+      ),
+    );
+    expect(stackAnimations.some(animation =>
+      animation.duration === 420
+      && animation.transforms?.length === 2
+      && animation.transforms[0] !== animation.transforms[1],
+    )).toBe(true);
+
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'expanded');
+
+    await expect.poll(() => toasts.evaluateAll(elements =>
+      elements.filter(element => {
+        const style = getComputedStyle(element);
+        return style.opacity === '1' && style.pointerEvents === 'auto';
+      }).length,
+    )).toBe(6);
+  });
+
+  test('simultaneous and hover-time notifications keep one consistent gap', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    await page.evaluate(() => {
+      for (const [id, message] of [['toast-first', 'First'], ['toast-second', 'Second']]) {
+        window.dispatchEvent(new CustomEvent('toast-show', {
+          detail: { id, message, type: 'info', timeout: 30_000 },
+        }));
+      }
+    });
+
+    const toasts = page.locator('.ir-toast-item');
+    await expect(toasts).toHaveCount(2);
+    await toasts.first().hover();
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'expanded');
+
+    const expectConsistentGaps = async (count: number) => {
+      await expect.poll(async () => {
+        const boxes = (await Promise.all(
+          Array.from({ length: count }, (_, index) => toasts.nth(index).boundingBox()),
+        )).filter((box): box is NonNullable<typeof box> => box !== null)
+          .sort((a, b) => a.y - b.y);
+
+        return boxes.slice(1).map((box, index) =>
+          Math.round(box.y - boxes[index].y - boxes[index].height),
+        );
+      }).toEqual(Array(count - 1).fill(16));
+    };
+
+    await expectConsistentGaps(2);
+
+    const expandedBoxes = (await Promise.all([
+      toasts.nth(0).boundingBox(),
+      toasts.nth(1).boundingBox(),
+    ])).filter((box): box is NonNullable<typeof box> => box !== null)
+      .sort((a, b) => a.y - b.y);
+    const gapPoint = {
+      x: expandedBoxes[0].x + expandedBoxes[0].width / 2,
+      y: expandedBoxes[0].y + expandedBoxes[0].height + 8,
+    };
+    await page.mouse.move(gapPoint.x, gapPoint.y);
+
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'expanded');
+    expect(await page.evaluate(({ x, y }) =>
+      document.elementFromPoint(x, y)?.closest('.ir-toast-container') !== null,
+    gapPoint)).toBe(true);
+
+    // Keep the pointer stationary over the stack while another notification arrives.
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('toast-show', {
+        detail: { id: 'toast-third', message: 'Third', type: 'success', timeout: 30_000 },
+      }));
+    });
+
+    await expect(toasts).toHaveCount(3);
+    await expect.poll(() => page.evaluate(() =>
+      document.getElementById('toast-first')?.getAnimations().length ?? 0,
+    )).toBeGreaterThan(0);
+    await expectConsistentGaps(3);
+  });
+
+  test('hover pauses automatic dismissal until the pointer leaves the stack', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('toast-show', {
+        detail: { id: 'toast-paused', message: 'Stay while hovered', type: 'info', timeout: 700 },
+      }));
+    });
+
+    const toast = page.locator('#toast-paused');
+    await expect(toast).toBeVisible();
+    await toast.hover();
+    await page.waitForTimeout(1_000);
+    await expect(toast).toBeVisible();
+
+    await page.mouse.move(10, 400);
+    await expect(toast).toHaveCount(0, { timeout: 2_000 });
+  });
 });
 
 // -----------------------------------------------------------------------

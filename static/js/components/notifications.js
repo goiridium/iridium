@@ -1,10 +1,19 @@
+const COLLAPSED_PREVIEW_COUNT = 3;
+const COLLAPSED_SCALE_STEP = 0.06;
+const COLLAPSED_OFFSET = 16;
+const STACK_ANIMATION_DURATION = 420;
+const STACK_ANIMATION_STAGGER = 18;
+const TOAST_EXIT_DURATION = 220;
+const SPRING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 export default () => ({
     toasts: [],
     toastsHovered: false,
     expanded: false,
     layout: 'default',
     position: 'top-center',
-    paddingBetweenToasts: 15,
+    pendingReflowPositions: null,
+    toastTimers: new Map(),
 
     init() {
         if(this.layout === 'expanded'){
@@ -15,20 +24,7 @@ export default () => ({
 
         this.$watch('toastsHovered', (value) => {
             if(this.layout === 'default'){
-                if(this.position.includes('bottom')){
-                    this.resetBottom();
-                } else {
-                    this.resetTop();
-                }
-
-                if(value){
-                    this.expanded = true;
-                    this.stackToasts();
-                } else {
-                    this.expanded = false;
-                    setTimeout(() => this.stackToasts(), 10);
-                    setTimeout(() => this.stackToasts(), 150);
-                }
+                this.setExpanded(value);
             }
         });
     },
@@ -51,8 +47,16 @@ export default () => ({
         return this.expanded ? 'expanded' : 'default';
     },
 
-    setHovered() { this.toastsHovered = true; },
-    clearHovered() { this.toastsHovered = false; },
+    setHovered() {
+        if (this.toastsHovered) return;
+        this.toastsHovered = true;
+        this.pauseToastTimers();
+    },
+    clearHovered() {
+        if (!this.toastsHovered) return;
+        this.toastsHovered = false;
+        this.resumeToastTimers();
+    },
     handleSetLayout(event) { this.setLayout(event.detail); },
     handleBurnEvent(event) { this.burnToast(event.detail.id); },
     handleNotify(event) {
@@ -66,22 +70,25 @@ export default () => ({
 
         if (isBottom) {
             child.setAttribute('data-toast-position', 'bottom');
-            child.classList.add('opacity-0', 'translate-y-full');
-        } else {
-            child.classList.add('opacity-0', '-translate-y-full');
         }
 
-        setTimeout(() => {
-            setTimeout(() => {
-                child.classList.remove('opacity-0', isBottom ? 'translate-y-full' : '-translate-y-full');
-                child.classList.add('opacity-100', 'translate-y-0');
-                setTimeout(() => this.stackToasts(), 10);
-            }, 5);
-        }, 50);
-
-        if (!toast.mustBeDismissed) {
-            setTimeout(() => this.burnToast(toast.id), toast.timeout);
+        if (!this.prefersReducedMotion() && child.animate) {
+            child.animate([
+                {
+                    opacity: 0,
+                    transform: `translateY(${isBottom ? '100%' : '-100%'}) scale(0.96)`,
+                },
+                { opacity: 1, transform: 'translateY(0) scale(1)' },
+            ], {
+                duration: STACK_ANIMATION_DURATION,
+                easing: SPRING_EASING,
+                fill: 'backwards',
+            });
         }
+
+        this.stackToasts();
+
+        this.startToastTimer(toast);
     },
 
     showToast(event) {
@@ -89,28 +96,170 @@ export default () => ({
         const detail = event.detail
         let newPosition = detail.position || this.position || 'top-right';
         if (detail.position) this.position = newPosition;
+
+        if (this.expanded && this.pendingReflowPositions === null) {
+            this.pendingReflowPositions = this.captureToastPositions();
+        }
+
+        const timeout = detail.timeout ?? 5000;
         this.toasts.unshift({
             id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
             html: detail.html,
             message: detail.message,
             description: detail.description,
-            timeout: detail.timeout || 5000,
+            timeout,
+            remainingTimeout: timeout,
             dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
             mustBeDismissed: detail.mustBeDismissed || false,
             type: detail.type || 'default',
             padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
             position: newPosition,
         });
-        this.$nextTick(() => this.stackToasts());
+        this.afterLayout(() => {
+            const previousPositions = this.pendingReflowPositions;
+            this.pendingReflowPositions = null;
+            this.positionToasts();
+            this.animateToastReflow(previousPositions);
+        });
+    },
+
+    captureToastPositions() {
+        const positions = new Map();
+
+        this.toasts.filter(toast => !toast.isRemoving).forEach(toast => {
+            const el = document.getElementById(toast.id);
+            if (!el) return;
+
+            const rect = el.getBoundingClientRect();
+            positions.set(toast.id, {
+                x: rect.x,
+                y: rect.y,
+                opacity: el.style.opacity || '1',
+            });
+        });
+
+        return positions;
+    },
+
+    animateToastReflow(previousPositions, stagger = false) {
+        if (this.prefersReducedMotion() || !previousPositions?.size) return;
+
+        const activeIndexes = new Map(
+            this.toasts
+                .filter(toast => !toast.isRemoving)
+                .map((toast, index) => [toast.id, index]),
+        );
+
+        previousPositions.forEach((previous, id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.animate) return;
+
+            const current = el.getBoundingClientRect();
+            const deltaX = previous.x - current.x;
+            const deltaY = previous.y - current.y;
+            const targetTransform = el.style.transform || 'none';
+            const targetOpacity = el.style.opacity || '1';
+            if (deltaX === 0 && deltaY === 0 && previous.opacity === targetOpacity) return;
+
+            const activeIndex = activeIndexes.get(id) ?? 0;
+            const delay = stagger
+                ? Math.min(activeIndex * STACK_ANIMATION_STAGGER, 120)
+                : 0;
+
+            el._irToastReflowAnimation?.cancel();
+            const translatedTransform = targetTransform === 'none'
+                ? `translate(${deltaX}px, ${deltaY}px)`
+                : `translate(${deltaX}px, ${deltaY}px) ${targetTransform}`;
+
+            el._irToastReflowAnimation = el.animate([
+                {
+                    opacity: previous.opacity,
+                    transform: translatedTransform,
+                },
+                { opacity: targetOpacity, transform: targetTransform },
+            ], {
+                duration: STACK_ANIMATION_DURATION,
+                delay,
+                easing: SPRING_EASING,
+                fill: 'backwards',
+            });
+        });
+    },
+
+    setExpanded(expanded) {
+        if (this.expanded === expanded) return;
+
+        const previousPositions = this.captureToastPositions();
+        this.expanded = expanded;
+        this.afterLayout(() => {
+            this.positionToasts();
+            this.animateToastReflow(previousPositions, true);
+        });
+    },
+
+    afterLayout(callback) {
+        this.$nextTick(() => {
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(callback);
+            } else {
+                callback();
+            }
+        });
+    },
+
+    startToastTimer(toast) {
+        if (toast.mustBeDismissed || toast.isRemoving || this.toastsHovered) return;
+
+        const remaining = toast.remainingTimeout ?? toast.timeout;
+        if (remaining <= 0) {
+            this.burnToast(toast.id);
+            return;
+        }
+
+        this.clearToastTimer(toast.id);
+        toast.dismissAt = Date.now() + remaining;
+        const timer = setTimeout(() => {
+            this.toastTimers.delete(toast.id);
+            toast.remainingTimeout = 0;
+            this.burnToast(toast.id);
+        }, remaining);
+        this.toastTimers.set(toast.id, timer);
+    },
+
+    clearToastTimer(id) {
+        const timer = this.toastTimers.get(id);
+        if (timer === undefined) return;
+
+        clearTimeout(timer);
+        this.toastTimers.delete(id);
+    },
+
+    pauseToastTimers() {
+        const now = Date.now();
+        this.toasts.forEach(toast => {
+            if (!this.toastTimers.has(toast.id)) return;
+
+            toast.remainingTimeout = Math.max(0, toast.dismissAt - now);
+            this.clearToastTimer(toast.id);
+        });
+    },
+
+    resumeToastTimers() {
+        this.toasts.forEach(toast => this.startToastTimer(toast));
+    },
+
+    prefersReducedMotion() {
+        return typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     },
 
     setLayout(detail) {
         this.layout = detail.layout;
-        this.expanded = detail.layout === 'expanded';
-        this.stackToasts();
+        this.setExpanded(detail.layout === 'expanded');
     },
 
     deleteToastWithId(id){
+        this.clearToastTimer(id);
         for(let i = 0; i < this.toasts.length; i++){
             if(this.toasts[i].id === id){
                 this.toasts.splice(i, 1);
@@ -141,7 +290,6 @@ export default () => ({
     stackToasts(){
         requestAnimationFrame(() => {
             this.positionToasts();
-            this.calculateHeightOfToastsContainer();
         });
     },
 
@@ -149,24 +297,36 @@ export default () => ({
         const toast = this.toasts.find(t => t.id === id);
         if (!toast || toast.isRemoving) return;
 
+        this.clearToastTimer(id);
         toast.isRemoving = true;
         const el = document.getElementById(id);
 
         if (el) {
             el.style.pointerEvents = 'none';
-            if (el.firstElementChild) {
-                el.firstElementChild.classList.add('opacity-0');
-                const shift = this.position.includes('bottom') ? 'translate-y-4' : '-translate-y-4';
-                el.firstElementChild.classList.add(shift);
+            const child = el.firstElementChild;
+            if (child && !this.prefersReducedMotion() && child.animate) {
+                child.animate([
+                    { opacity: 1, transform: 'translateY(0) scale(1)' },
+                    {
+                        opacity: 0,
+                        transform: `translateY(${this.position.includes('bottom') ? '12px' : '-12px'}) scale(0.96)`,
+                    },
+                ], {
+                    duration: TOAST_EXIT_DURATION,
+                    easing: 'cubic-bezier(0.4, 0, 1, 1)',
+                    fill: 'forwards',
+                });
             }
         }
 
-        this.stackToasts();
-
         setTimeout(() => {
+            const previousPositions = this.captureToastPositions();
             this.toasts = this.toasts.filter(t => t.id !== id);
-            this.stackToasts();
-        }, 300);
+            this.afterLayout(() => {
+                this.positionToasts();
+                this.animateToastReflow(previousPositions, true);
+            });
+        }, this.prefersReducedMotion() ? 0 : TOAST_EXIT_DURATION);
     },
 
     dismissAll() {
@@ -183,10 +343,8 @@ export default () => ({
     positionToasts() {
         const activeToasts = this.toasts.filter(t => !t.isRemoving);
         if (activeToasts.length === 0) return;
+        const activeIndexes = new Map(activeToasts.map((toast, index) => [toast.id, index]));
 
-        let cumulativeHeight = 0;
-
-        // Sort or loop through all toasts to ensure DOM order doesn't break logic
         this.toasts.forEach((toast) => {
             const el = document.getElementById(toast.id);
             if (!el) return;
@@ -197,28 +355,24 @@ export default () => ({
                 return;
             }
 
-            const activeIndex = activeToasts.indexOf(toast);
-            if (activeIndex === -1) return;
+            const activeIndex = activeIndexes.get(toast.id);
+            if (activeIndex === undefined) return;
 
             this.resetElementStyles(el);
-            el.style.zIndex = 100 - activeIndex;
+            el.style.zIndex = activeToasts.length - activeIndex;
 
             if (this.expanded) {
                 el.style.opacity = '1';
                 el.style.transform = 'scale(1)';
-
-                const targetPos = this.position.includes('bottom') ? 'bottom' : 'top';
-                el.style[targetPos] = `${cumulativeHeight}px`;
-
-                // The fix: fallback to a default if offsetHeight is zero (newly injected)
-                const h = el.offsetHeight || 60;
-                cumulativeHeight += h + this.paddingBetweenToasts;
+                el.style.pointerEvents = 'auto';
             } else {
-                const visualIndex = Math.min(activeIndex, 3);
-                el.style.transform = `scale(${1 - visualIndex * 0.05})`;
-                el.style.opacity = activeIndex > 2 ? '0' : '1';
+                const visualIndex = Math.min(activeIndex, COLLAPSED_PREVIEW_COUNT);
+                el.style.transform = `scale(${1 - visualIndex * COLLAPSED_SCALE_STEP})`;
+                el.style.opacity = activeIndex < COLLAPSED_PREVIEW_COUNT ? '1' : '0';
+                // Only the front toast should own the hitbox while the stack is collapsed.
+                el.style.pointerEvents = activeIndex === 0 ? 'auto' : 'none';
 
-                const offset = visualIndex * 12;
+                const offset = visualIndex * COLLAPSED_OFFSET;
                 if (this.position.includes('bottom')) {
                     el.style.bottom = '0px';
                     el.style.transform += ` translateY(-${offset}px)`;
@@ -229,34 +383,4 @@ export default () => ({
             }
         });
     },
-
-    calculateHeightOfToastsContainer() {
-        const activeToasts = this.toasts.filter(t => !t.isRemoving);
-        if (activeToasts.length === 0) {
-            this.$el.style.height = '0px';
-            return;
-        }
-
-        if (this.expanded) {
-            let totalHeight = 0;
-            activeToasts.forEach(t => {
-                const el = document.getElementById(t.id);
-                if (el) totalHeight += (el.offsetHeight || 60) + this.paddingBetweenToasts;
-            });
-            this.$el.style.height = `${totalHeight}px`;
-        } else {
-            const firstEl = document.getElementById(activeToasts[0].id);
-            this.$el.style.height = firstEl ? `${firstEl.offsetHeight}px` : '0px';
-        }
-    },
-    alignBottom(element1, element2) {
-        let top1 = element1.offsetTop;
-        let height1 = element1.offsetHeight;
-        let height2 = element2.offsetHeight;
-        let top2 = top1 + (height1 - height2);
-        element2.style.top = top2 + 'px';
-    },
-
-    resetBottom(){ this.toasts.forEach(t => { const e = document.getElementById(t.id); if(e) e.style.bottom = '0px'; })} ,
-    resetTop(){ this.toasts.forEach(t => { const e = document.getElementById(t.id); if(e) e.style.top = '0px'; })}
 });

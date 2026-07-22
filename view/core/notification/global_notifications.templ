@@ -14,12 +14,12 @@ templ NotificationCentre() {
        class="ir-toast-container"
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
+       :data-toast-position="position"
        x-cloak
     >
        <template x-for="(toast, index) in toasts" :key="toast.id">
           <li
              :id="toast.id"
-             x-show="toastVisible"
              x-data="global_toast_item"
              @mouseover="setToastHovered"
              @mouseout="clearToastHovered"

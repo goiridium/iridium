@@ -2371,29 +2371,46 @@
 @layer components {
   /* Container */
   .ir-toast-container {
-    @apply fixed z-[99] w-full sm:max-w-xs transition-[height] duration-300 ease-in-out;
+    @apply fixed z-[99] w-full sm:max-w-xs;
     /* Only visible notifications should intercept the page beneath them. */
     pointer-events: none;
     background-color: transparent;
 
     .ir-toast-item {
-      /* Adding top/bottom to transition-all for smooth sliding.
-         Note: deliberately NOT select-none — users want to copy the
-         notification text. */
-      @apply absolute w-full transition-all duration-300 ease-in-out sm:max-w-xs;
+      /* Deliberately not select-none: notification text should remain copyable. */
+      @apply absolute w-full sm:max-w-xs;
       pointer-events: auto;
-      will-change: transform, scale, opacity, top, bottom;
+      will-change: transform, opacity;
+    }
+
+    &[data-toast-stacking="expanded"] {
+      @apply flex flex-col gap-4;
+      /* Keep the internal gaps inside the hover and click boundary. */
+      pointer-events: auto;
+    }
+
+    &[data-toast-stacking="expanded"][data-toast-position*="bottom"] {
+      @apply flex-col-reverse;
+    }
+
+    &[data-toast-stacking="expanded"] .ir-toast-item {
+      @apply relative;
+      inset-block: auto !important;
     }
 
     /* Toast content */
     .ir-toast-content {
-      @apply relative flex flex-col items-start shadow-[0_5px_15px_-3px_rgb(0_0_0_/_0.08)] w-full transition-all duration-300 ease-out border sm:rounded-md sm:max-w-xs;
+      @apply relative flex w-full flex-col items-start border border-border/70 shadow-[0_5px_15px_-3px_rgb(0_0_0_/_0.08)] transition-[box-shadow,border-color] duration-200 ease-out sm:max-w-xs sm:rounded-md;
       @apply bg-card text-card-foreground;
+    }
+
+    .ir-toast-content:hover {
+      @apply border-border shadow-[0_8px_24px_-6px_rgb(0_0_0_/_0.14)];
     }
 
     /* Padding Variants using data attribute */
     .ir-toast-content[data-toast-padding="padded"] {
-      @apply p-3;
+      @apply p-4;
     }
 
     .ir-toast-content[data-toast-padding="no-padding"] {
@@ -2401,7 +2418,7 @@
     }
 
     .ir-toast-body {
-      @apply relative flex w-full gap-3;
+      @apply relative flex w-full gap-1.5;
     }
 
     .ir-toast-details {
@@ -2419,51 +2436,34 @@
       @apply flex items-center gap-2;
     }
 
-    /* Type Variants */
-    .ir-toast-content[data-toast-type="success"] {
-      @apply border-green-400;
-    }
-    .ir-toast-content[data-toast-type="error"],
-    .ir-toast-content[data-toast-type="danger"] {
-      @apply border-destructive;
-    }
-    .ir-toast-content[data-toast-type="warning"] {
-      @apply border-orange-400;
-    }
-    .ir-toast-content[data-toast-type="info"] {
-      @apply border-blue-400;
-    }
-    .ir-toast-content[data-toast-type="default"] {
-    }
-
     .ir-toast-icon {
-      @apply mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground;
+      @apply -ml-1 flex size-[18px] shrink-0 items-center justify-center text-muted-foreground;
     }
 
     .ir-toast-icon svg {
-      @apply size-4;
+      @apply size-[18px];
     }
 
     .ir-toast-icon[data-toast-type="success"] {
-      @apply bg-green-500/10 text-green-600 dark:text-green-400;
+      @apply text-green-500;
     }
     .ir-toast-icon[data-toast-type="error"],
     .ir-toast-icon[data-toast-type="danger"] {
-      @apply bg-destructive/10 text-destructive;
+      @apply text-destructive;
     }
     .ir-toast-icon[data-toast-type="warning"] {
-      @apply bg-orange-500/10 text-orange-600 dark:text-orange-400;
+      @apply text-orange-400;
     }
     .ir-toast-icon[data-toast-type="info"] {
-      @apply bg-blue-500/10 text-blue-600 dark:text-blue-400;
+      @apply text-blue-500;
     }
 
     .ir-toast-message {
-      @apply text-sm font-medium;
+      @apply text-[13px] font-medium leading-none;
     }
 
     .ir-toast-content .ir-toast-description {
-      @apply mt-1 text-sm leading-relaxed text-muted-foreground;
+      @apply mt-1.5 text-xs leading-snug text-muted-foreground;
     }
 
     .ir-toast-close {
