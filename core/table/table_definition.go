@@ -582,11 +582,11 @@ func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *T
 }
 
 // ClickModalForm makes a row click open a modal containing the given form.
-func (rt *TableDefinition[T]) ClickModalForm(f net.NetRegisterable) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalForm(definition net.ModalFormDefinition) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any Click### and ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
-	rt.ensureClickAction().ModalForm(f)
+	rt.ensureClickAction().ModalForm(definition)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
 	rt.setClick = true
 	return rt

@@ -11,6 +11,11 @@ type NetRegisterable interface {
 	GetActionable() *traits.Actionable
 }
 
+// ModalFormDefinition creates the routable form owned by a modal action.
+type ModalFormDefinition interface {
+	NewModalFormRegisterable() NetRegisterable
+}
+
 // ModalConfigurable is implemented by NetRegisterable values (currently only
 // *form.FormResolvable[T]) that know how to render themselves wrapped in a
 // modal-style header: title + description.

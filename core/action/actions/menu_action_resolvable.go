@@ -230,8 +230,8 @@ func (mar *MenuActionResolvable[Context, T]) ModalFull() *MenuActionResolvable[C
 // button is clicked. The form is registered as a sub-actionable under the
 // action's slug; HTMX fetches the form HTML into #modal-content via the
 // HTMX attributes set on the action's button (see action_resolvers.go).
-func (mar *MenuActionResolvable[Context, T]) ModalForm(f net.NetRegisterable) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.ModalForm(f)
+func (mar *MenuActionResolvable[Context, T]) ModalForm(definition net.ModalFormDefinition) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalForm(definition)
 	return mar
 }
 

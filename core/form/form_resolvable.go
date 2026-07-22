@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -85,6 +86,11 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 		return resolvable
 	})
 	return x
+}
+
+// NewModalFormRegisterable creates the routable form owned by a modal action.
+func (fd *FormDefinitionResolvable[T]) NewModalFormRegisterable() net.NetRegisterable {
+	return NewResolvableForm("modal", fd)
 }
 
 // Action registers the submit handler for the form. It runs after validation

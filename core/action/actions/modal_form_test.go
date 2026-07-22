@@ -44,12 +44,16 @@ func TestActionModalSetters(t *testing.T) {
 	t.Run("setters propagate to form regardless of call order", func(t *testing.T) {
 		// Calling order doesn't matter: ModalForm before chrome setters,
 		// or after, must yield the same chrome on the form.
-		f := newModalTestForm()
-		newAction("notify").
-			ModalForm(f).
+		definition := newModalTestFormDefinition()
+		a := newAction("notify").
+			ModalForm(definition).
 			ModalTitle("Hi").
 			ModalDescription("Body").
 			ModalSubmitLabel("Send")
+		f := registeredModalTestForm(t, a)
+		if f.Slug != "/modal" {
+			t.Errorf("expected the internal modal form slug to be fixed, got %q", f.Slug)
+		}
 
 		header := f.ModalHeaderObj
 		if header == nil {
@@ -67,12 +71,13 @@ func TestActionModalSetters(t *testing.T) {
 	})
 
 	t.Run("setting chrome before ModalForm still propagates", func(t *testing.T) {
-		f := newModalTestForm()
-		newAction("notify").
+		definition := newModalTestFormDefinition()
+		a := newAction("notify").
 			ModalTitle("First").
 			ModalDescription("Second").
 			ModalSubmitLabel("Third").
-			ModalForm(f)
+			ModalForm(definition)
+		f := registeredModalTestForm(t, a)
 
 		if f.ModalHeaderObj == nil {
 			t.Fatal("expected chrome to propagate when set before ModalForm")
@@ -94,8 +99,8 @@ func TestActionModalSetters(t *testing.T) {
 		// been set so the form view can detect "this is in a modal" - the
 		// view conditions on each field being non-empty for rendering, so
 		// empty stays invisible.
-		f := newModalTestForm()
-		newAction("notify").ModalForm(f)
+		a := newAction("notify").ModalForm(newModalTestFormDefinition())
+		f := registeredModalTestForm(t, a)
 		if f.ModalHeaderObj == nil {
 			t.Fatal("expected ModalForm() to install chrome (with empty fields)")
 		}
@@ -115,7 +120,7 @@ func TestActionModalSetters(t *testing.T) {
 		var _ net.NetRegisterable = dummy
 		newAction("notify").
 			ModalTitle("Hi").
-			ModalForm(dummy)
+			ModalForm(fakeModalFormDefinition{registerable: dummy})
 		if dummy.slug == "" {
 			// We did still hand the registerable a slug via SetSlug,
 			// only the chrome forwarding is skipped. Slug-setting
@@ -127,8 +132,8 @@ func TestActionModalSetters(t *testing.T) {
 
 	t.Run("later setter calls overwrite earlier ones on the form", func(t *testing.T) {
 		// The second ModalTitle call should replace the first on the form.
-		f := newModalTestForm()
-		a := newAction("notify").ModalForm(f).ModalTitle("v1")
+		a := newAction("notify").ModalForm(newModalTestFormDefinition()).ModalTitle("v1")
+		f := registeredModalTestForm(t, a)
 		a.ModalTitle("v2")
 		if f.ModalHeaderObj == nil || f.ModalHeaderObj.Title != "v2" {
 			t.Errorf("expected Title='v2' after overwrite, got %+v", f.ModalHeaderObj)
@@ -154,14 +159,13 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// receives), the modal chrome it'll render with is in place.
 		def := form.NewForm[ModalFormUser](modalFormDriver).
 			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
-		f := form.NewResolvableForm[ModalFormUser]("/modal-flow", def)
-
-		newAction("notify").
+		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
 			ModalLg().
 			ModalSubmitLabel("Save").
-			ModalForm(f)
+			ModalForm(def)
+		f := registeredModalTestForm(t, a)
 
 		ctx := newFormCtx()
 		ctx.Data = url.Values{}
@@ -203,8 +207,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
-				f := newModalTestForm()
-				a := newAction("a").ModalForm(f)
+				a := newAction("a").ModalForm(newModalTestFormDefinition())
+				f := registeredModalTestForm(t, a)
 				c.set(a)
 				if got := f.ModalHeaderObj.Size; got != c.want {
 					t.Errorf("expected modal response size %q, got %q", c.want, got)
@@ -237,13 +241,13 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// FormViewBase. If this drifts, modal chrome either disappears
 		// (no override → bare form) or leaks onto every form (wrong
 		// default).
-		fModal := newModalTestForm()
-		newAction("modal-action").ModalTitle("Hi").ModalForm(fModal)
+		modalAction := newAction("modal-action").ModalTitle("Hi").ModalForm(newModalTestFormDefinition())
+		fModal := registeredModalTestForm(t, modalAction)
 		if fModal.FillViewOverride != "form::view:modal" {
 			t.Errorf("expected modal form FillViewOverride='form::view:modal', got %q", fModal.FillViewOverride)
 		}
 
-		fPlain := newModalTestForm()
+		fPlain := form.NewResolvableForm("standalone", newModalTestFormDefinition())
 		// No ModalForm() call - just a standalone form. Override must
 		// remain empty so the default (FormViewBase) wins.
 		if fPlain.FillViewOverride != "" {
@@ -258,8 +262,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// branch on ModalHeaderObj just to render the right button
 		// text. This is the API guarantee that lets form.templ stay
 		// modal-agnostic.
-		f := newModalTestForm()
-		newAction("notify").ModalSubmitLabel("Send notification").ModalForm(f)
+		a := newAction("notify").ModalSubmitLabel("Send notification").ModalForm(newModalTestFormDefinition())
+		f := registeredModalTestForm(t, a)
 		if f.SubmitLabelStr != "Send notification" {
 			t.Errorf("expected SubmitLabelStr='Send notification', got %q", f.SubmitLabelStr)
 		}
@@ -268,7 +272,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 	t.Run("WithSubmitLabel works on a non-modal form too", func(t *testing.T) {
 		// Generic API check - submit label customization isn't gated
 		// behind the modal flow.
-		f := newModalTestForm().WithSubmitLabel("Save and continue")
+		f := form.NewResolvableForm("standalone", newModalTestFormDefinition()).WithSubmitLabel("Save and continue")
 		if f.SubmitLabelStr != "Save and continue" {
 			t.Errorf("expected WithSubmitLabel to set SubmitLabelStr, got %q", f.SubmitLabelStr)
 		}
@@ -279,11 +283,10 @@ func TestModalFormRendersChrome(t *testing.T) {
 // This keeps request options such as hx-include composable on the trigger.
 func TestActionModalURL(t *testing.T) {
 	t.Run("action with ModalForm gets modal HTMX attributes", func(t *testing.T) {
-		f := newModalTestForm()
 		modalAction := newAction("notify").
 			ModalTitle("Hi").
 			Attributes(map[string]any{"hx-include": "#notification-context"}).
-			ModalForm(f)
+			ModalForm(newModalTestFormDefinition())
 		plainAction := newAction("ping").
 			Callback(func(ctx *ctxAction.Action) {})
 
@@ -323,8 +326,7 @@ func TestActionModalURL(t *testing.T) {
 
 	t.Run("modal size is not duplicated onto the request trigger", func(t *testing.T) {
 		ctx := &ctxAction.Action{Context: actionCtx()}
-		fSized := newModalTestForm()
-		sizedAction := newAction("notify-sized").ModalLg().ModalForm(fSized)
+		sizedAction := newAction("notify-sized").ModalLg().ModalForm(newModalTestFormDefinition())
 		sizedConcrete := sizedAction.Resolve(ctx)
 		if _, has := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
 			t.Errorf("expected modal size to live in the response, attrs=%+v", sizedConcrete.GetButtonBlock().AttributesMap)
@@ -337,8 +339,7 @@ func TestActionModalURL(t *testing.T) {
 		// no Callback ended up with SlugStr="" and the modal request URL
 		// pointed at <panel>//modal/form (broken). ModalForm now
 		// captures the slug itself.
-		f := newModalTestForm()
-		a := newAction("standalone-modal").ModalForm(f)
+		a := newAction("standalone-modal").ModalForm(newModalTestFormDefinition())
 
 		// Drive the actionable closures (this is what panel boot does).
 		// Use a real mux so the form's RegisterRoutes inside the inner
@@ -408,15 +409,34 @@ type fakeNonFormRegisterable struct {
 	slug string
 }
 
+type fakeModalFormDefinition struct {
+	registerable net.NetRegisterable
+}
+
+func (f fakeModalFormDefinition) NewModalFormRegisterable() net.NetRegisterable {
+	return f.registerable
+}
+
 func (f *fakeNonFormRegisterable) RegisterRoutes(_ wrapper.IMux) {}
 func (f *fakeNonFormRegisterable) SetSlug(s string)              { f.slug = s }
 func (f *fakeNonFormRegisterable) GetActionable() *traits.Actionable {
 	return traits.NewActionable()
 }
 
-func newModalTestForm() *form.FormResolvable[ModalFormUser] {
-	def := form.NewForm[ModalFormUser](modalFormDriver)
-	return form.NewResolvableForm[ModalFormUser]("/modal-test-form", def)
+func newModalTestFormDefinition() *form.FormDefinitionResolvable[ModalFormUser] {
+	return form.NewForm[ModalFormUser](modalFormDriver)
+}
+
+func registeredModalTestForm(
+	t *testing.T,
+	a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any],
+) *form.FormResolvable[ModalFormUser] {
+	t.Helper()
+	f, ok := a.Registerable.(*form.FormResolvable[ModalFormUser])
+	if !ok {
+		t.Fatalf("expected a registered modal form, got %T", a.Registerable)
+	}
+	return f
 }
 
 func newFormCtx() *ctxForm.FormSubmit[ModalFormUser] {
