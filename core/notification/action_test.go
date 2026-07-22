@@ -22,6 +22,7 @@ import (
 	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -85,6 +86,10 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	called := make(chan *ctxNotification.Action[notificationActionPayload], 2)
 	registered := Register(
 		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) error {
+			if ctx.Persisted {
+				ctx.CloseNotificationPanel()
+				ctx.HXRedirectRaw("/exports")
+			}
 			called <- ctx
 			return nil
 		}).
@@ -97,9 +102,57 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			Secondary().
 			Attributes(map[string]any{"data-notification-action": "retry"}),
 	)
+	targeted := Register(
+		NewAction("targeted-action", func(*ctxNotification.Action[notificationActionPayload]) error {
+			return nil
+		}).
+			HiddenFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
+				account := ctx.UserPtr()
+				return account == nil || account.GetID() != 9
+			}).
+			Label("View").
+			Link().
+			Attributes(map[string]any{"data-notification-action": "retry"}),
+	)
 
 	mux := http.NewServeMux()
 	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+
+	t.Run("recipient-targeted action", func(t *testing.T) {
+		broker := sse.NewBroker()
+		t.Cleanup(func() { sse.GlobalBroker = nil })
+		recipient := notificationActionUser{id: 9}
+		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(recipient)
+
+		message := <-broker.Notifier
+		if message.TargetUserID == nil || *message.TargetUserID != recipient.id {
+			t.Fatalf("expected notification to target user %d: %+v", recipient.id, message)
+		}
+		var envelope sse.StreamMessage
+		if err := json.Unmarshal([]byte(message.Content), &envelope); err != nil {
+			t.Fatalf("decode SSE notification: %v", err)
+		}
+		payload, err := json.Marshal(envelope.Payload)
+		if err != nil {
+			t.Fatalf("encode SSE notification payload: %v", err)
+		}
+		var command NotifySSE
+		if err := json.Unmarshal(payload, &command); err != nil {
+			t.Fatalf("decode notification command: %v", err)
+		}
+		postPath := actionPostPath(t, command.HTML)
+		parsedPath, err := url.Parse(postPath)
+		if err != nil {
+			t.Fatalf("parse targeted action path: %v", err)
+		}
+		claims, err := decodeTemporaryAction(parsedPath.Query().Get("token"))
+		if err != nil {
+			t.Fatalf("decode targeted action: %v", err)
+		}
+		if claims.UserID != recipient.id {
+			t.Fatalf("expected action token for user %d, got %d", recipient.id, claims.UserID)
+		}
+	})
 
 	t.Run("temporary action", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -178,6 +231,12 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		}
 		if !strings.Contains(response.Header().Get("HX-Trigger"), "persisted-notifications-changed") {
 			t.Fatal("expected a successful persisted action to refresh the notification centre")
+		}
+		if !strings.Contains(response.Header().Get("HX-Trigger"), "iridium:persisted-notifications-close") {
+			t.Fatal("expected the action context to close the persisted notification panel")
+		}
+		if !strings.Contains(response.Header().Get("HX-Location"), `"path":"/exports"`) {
+			t.Fatal("expected the panel close trigger to compose with an HTMX redirect")
 		}
 	})
 

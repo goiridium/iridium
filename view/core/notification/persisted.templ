@@ -47,6 +47,7 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 	<div
 		x-data="persisted_notification_centre"
 		@iridium:persisted-notifications-open.window="openPanel"
+		@iridium:persisted-notifications-close.window="closePanel"
 		@keydown.window.capture.escape="handleEscape($event)"
 		:class="{ 'ir-persisted-notifications-layer-open': slideOverOpen }"
 		class="ir-persisted-notifications-layer"

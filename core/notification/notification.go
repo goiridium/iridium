@@ -1,13 +1,19 @@
 package notification
 
 import (
+	stdcontext "context"
+	"net/http"
+	"net/url"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/network/sse"
 )
 
@@ -43,18 +49,35 @@ func (n *Notification) Send(ctx context.CustomContext) {
 	Notify(ctx, n)
 }
 
-// SendAll broadcasts this notification to every registered SSE connection.
-// Broadcast notifications do not resolve actions because one shared payload
-// cannot carry recipient-bound action credentials safely.
-func (n *Notification) SendAll() {
-	NotifyAll(n)
+// SendTo sends this notification to each distinct authenticated recipient.
+func (n *Notification) SendTo(recipients ...user.IUser) {
+	NotifyTo(n, recipients...)
 }
 
-func NotifyAll(notification *Notification) {
+// NotifyTo renders and sends a recipient-bound notification to each user.
+func NotifyTo(notification *Notification, recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
-	sse.GlobalBroker.Broadcast("notify", GenerateNotifyCmd(notification))
+
+	sent := make(map[uint]struct{}, len(recipients))
+	for _, recipient := range recipients {
+		if recipient == nil {
+			continue
+		}
+		userID := recipient.GetID()
+		if userID == 0 {
+			continue
+		}
+		if _, exists := sent[userID]; exists {
+			continue
+		}
+		sent[userID] = struct{}{}
+
+		ctx := newRecipientNotificationContext(recipient)
+		cmd := generateNotifyCmd(&ctx, notification, "")
+		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
+	}
 }
 
 func Notify(ctx context.CustomContext, notification *Notification) {
@@ -77,6 +100,31 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 
 	// Fallback to session ID. This is used if the panel is unauthenticated.
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
+}
+
+type notificationResponseWriter struct {
+	header http.Header
+}
+
+func (w *notificationResponseWriter) Header() http.Header {
+	return w.header
+}
+
+func (w *notificationResponseWriter) Write(body []byte) (int, error) {
+	return len(body), nil
+}
+
+func (w *notificationResponseWriter) WriteHeader(int) {}
+
+func newRecipientNotificationContext(recipient user.IUser) context.Context {
+	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
+	request := (&http.Request{
+		Method: http.MethodGet,
+		URL:    &url.URL{Path: "/"},
+		Header: make(http.Header),
+	}).WithContext(requestContext)
+	writer := &notificationResponseWriter{header: make(http.Header)}
+	return context.NewContext(request, writer)
 }
 
 func (n *Notification) Component() templ.Component {

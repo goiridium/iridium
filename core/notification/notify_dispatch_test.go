@@ -10,11 +10,20 @@ import (
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/network/sse"
 )
+
+type notifyDispatchUser struct{ id uint }
+
+func (u notifyDispatchUser) GetID() uint                                { return u.id }
+func (u notifyDispatchUser) GetIdentifier() string                      { return "test" }
+func (u notifyDispatchUser) GetPasswordHash() string                    { return "" }
+func (u notifyDispatchUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u notifyDispatchUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 // TestNotifyDispatch_AnonSessionReceivesNotification exercises the full
 // dispatch path that broke: notification.Send(ctx) -> Notify -> GlobalBroker ->
@@ -90,53 +99,34 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 
 	// Must return cleanly rather than panic on a nil broker.
 	notification.New("x").Send(&ctx)
-	notification.New("x").SendAll()
+	notification.New("x").SendTo(notifyDispatchUser{id: 1})
 }
 
-func TestNotifyDispatch_SendAllReachesEveryConnectedSession(t *testing.T) {
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
+func TestNotifyDispatchSendToTargetsEachDistinctRecipient(t *testing.T) {
+	broker := sse.NewBroker()
+	t.Cleanup(func() { sse.GlobalBroker = nil })
 
-	sse.NewBroker().Start()
-	server := httptest.NewServer(sse.GlobalBroker)
-	defer server.Close()
+	first := notifyDispatchUser{id: 11}
+	second := notifyDispatchUser{id: 12}
+	notification.New("Targeted notice").SendTo(first, second, first, nil, notifyDispatchUser{})
 
-	connect := func(sessionID string) (<-chan string, func()) {
-		t.Helper()
-		req, _ := http.NewRequest(http.MethodGet, server.URL, nil)
-		req.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: sessionID})
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatalf("connect SSE client: %v", err)
+	seen := make(map[uint]bool)
+	for range 2 {
+		message := <-broker.Notifier
+		if message.TargetUserID == nil {
+			t.Fatal("expected notification to target a user")
 		}
-		received := make(chan string, 1)
-		go func() {
-			scanner := bufio.NewScanner(resp.Body)
-			for scanner.Scan() {
-				line := scanner.Text()
-				if strings.HasPrefix(line, "data: ") {
-					received <- strings.TrimPrefix(line, "data: ")
-					return
-				}
-			}
-		}()
-		return received, func() { _ = resp.Body.Close() }
+		seen[*message.TargetUserID] = true
+		if !strings.Contains(message.Content, "Targeted notice") {
+			t.Fatalf("targeted notification did not contain its title: %s", message.Content)
+		}
 	}
-
-	first, closeFirst := connect("broadcast-session-1")
-	defer closeFirst()
-	second, closeSecond := connect("broadcast-session-2")
-	defer closeSecond()
-	time.Sleep(150 * time.Millisecond)
-
-	notification.New("Broadcast notice").SendAll()
-	for i, received := range []<-chan string{first, second} {
-		select {
-		case data := <-received:
-			if !strings.Contains(data, "Broadcast notice") {
-				t.Errorf("client %d received unexpected frame: %q", i+1, data)
-			}
-		case <-time.After(2 * time.Second):
-			t.Fatalf("client %d did not receive the broadcast", i+1)
-		}
+	if !seen[first.id] || !seen[second.id] {
+		t.Fatalf("expected one notification per distinct recipient, got %+v", seen)
+	}
+	select {
+	case message := <-broker.Notifier:
+		t.Fatalf("duplicate or invalid recipient received a notification: %+v", message)
+	default:
 	}
 }

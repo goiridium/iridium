@@ -24,7 +24,7 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 		CreatedAt:   time.Date(2026, time.July, 21, 12, 30, 0, 0, time.UTC),
 	}
 	var output bytes.Buffer
-	err := notificationview.PersistedList("/admin/ir/notifications", []corenotification.PersistedModel{record}, 1).Render(context.Background(), &output)
+	err := notificationview.PersistedList("/admin/ir/notifications", []notificationview.PersistedListItem{{Record: record}}, 1).Render(context.Background(), &output)
 	if err != nil {
 		t.Fatalf("render persisted list: %v", err)
 	}
@@ -39,7 +39,7 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 	}
 }
 
-func TestPersistedSlideOverExposesAStablePublicOpenEvent(t *testing.T) {
+func TestPersistedSlideOverExposesStablePublicEvents(t *testing.T) {
 	hooks.RegisterHooks()
 	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelHeaderActions, templ.Raw(`<span data-hook="header-actions"></span>`))
 	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelContentBefore, templ.Raw(`<span data-hook="content-before"></span>`))
@@ -57,6 +57,7 @@ func TestPersistedSlideOverExposesAStablePublicOpenEvent(t *testing.T) {
 	html := output.String()
 	for _, expected := range []string{
 		"iridium:persisted-notifications-open",
+		"@iridium:persisted-notifications-close.window=\"closePanel\"",
 		"@keydown.window.capture.escape=\"handleEscape($event)\"",
 		"Notifications",
 		"ir-btn-icon-ghost",
