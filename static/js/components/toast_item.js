@@ -11,10 +11,6 @@ export default () => ({
         }
     },
 
-    get toastVisible() {
-        return this.toast ? !this.toast.isRemoving : false;
-    },
-
     get paddingAttr() {
         return this.toast?.padHtml ? 'padded' : 'no-padding';
     },
