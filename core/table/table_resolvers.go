@@ -501,15 +501,19 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections
 }
 
 func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
-	var actions = make([]actions2.IActionConcrete, 0)
+	visibleActions := make([]actions2.IActionConcrete, 0, len(rt.TableDefinition.BulkActionsArr))
 	bulkActionCtx := &ctxTable.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
 	for _, a := range rt.TableDefinition.BulkActionsArr {
-		actions = append(actions, a.Resolve(bulkActionCtx))
+		resolved := a.Resolve(bulkActionCtx)
+		if resolved == nil || resolved.GetButtonBlock().IsHidden() {
+			continue
+		}
+		visibleActions = append(visibleActions, resolved)
 	}
-	return actions
+	return visibleActions
 }
 
 func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
