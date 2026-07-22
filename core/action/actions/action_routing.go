@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/routes"
 )
 
 type IActionRoute interface {
@@ -44,15 +45,10 @@ type ActionRouting[Context context.CustomContext] struct {
 }
 
 func NewActionRouting[Context context.CustomContext](name string) *ActionRouting[Context] {
-	slug := name
-	if !strings.HasPrefix(name, "/") {
-		slug = "/" + name
-	}
 	return &ActionRouting[Context]{
 		ActionRoute: ActionRoute{
 			NameStr: name,
-			// TODO - slug was added here. Make sure this isn't break other things
-			SlugStr: slug,
+			SlugStr: routes.Slugify(name),
 		},
 		CallbackFn: nil,
 		CanFn:      nil,

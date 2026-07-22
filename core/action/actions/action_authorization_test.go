@@ -54,3 +54,34 @@ func TestActionCanRejectsANilCallback(t *testing.T) {
 	}()
 	action.Can(nil)
 }
+
+func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {
+	called := false
+	action := actions.NewActionResolvable[*ctxAction.Action, any](
+		"Reset To Defaults",
+		resolvers.BaseActionResolver,
+		"/file-settings/header-actions/",
+	).Callback(func(*ctxAction.Action) {
+		called = true
+	})
+
+	mux := http.NewServeMux()
+	action.GetActionable().Execute(wrapper.NewGeneralMux(mux))
+
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(
+		http.MethodPost,
+		"/file-settings/header-actions/reset-to-defaults",
+		nil,
+	))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected slugified action response %d, got %d", http.StatusOK, response.Code)
+	}
+	if !called {
+		t.Fatal("slugified action route did not run its callback")
+	}
+	if action.GetName() != "Reset To Defaults" {
+		t.Fatalf("expected display name to remain unchanged, got %q", action.GetName())
+	}
+}
