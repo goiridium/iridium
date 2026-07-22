@@ -27,16 +27,15 @@ func TestStoreScopesEveryOperationToTheRecipient(t *testing.T) {
 	}
 
 	now := time.Now().UTC()
-	for _, record := range []*customNotification{
+	records := []*customNotification{
 		{Record: notification.Record{
 			ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: now,
 			Actions: []notification.ActionInvocation{{ID: "view", Key: "view-notification"}},
 		}},
 		{Record: notification.Record{ID: "theirs", UserID: 2, Title: "Theirs", Type: "info", CreatedAt: now.Add(time.Second)}},
-	} {
-		if err := store.Create(record); err != nil {
-			t.Fatalf("create: %v", err)
-		}
+	}
+	if err := store.CreateMany(records); err != nil {
+		t.Fatalf("create many: %v", err)
 	}
 
 	got, err := store.List(1, 50)

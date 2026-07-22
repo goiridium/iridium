@@ -90,4 +90,53 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 
 	// Must return cleanly rather than panic on a nil broker.
 	notification.New("x").Send(&ctx)
+	notification.New("x").SendAll()
+}
+
+func TestNotifyDispatch_SendAllReachesEveryConnectedSession(t *testing.T) {
+	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
+
+	sse.NewBroker().Start()
+	server := httptest.NewServer(sse.GlobalBroker)
+	defer server.Close()
+
+	connect := func(sessionID string) (<-chan string, func()) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodGet, server.URL, nil)
+		req.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: sessionID})
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("connect SSE client: %v", err)
+		}
+		received := make(chan string, 1)
+		go func() {
+			scanner := bufio.NewScanner(resp.Body)
+			for scanner.Scan() {
+				line := scanner.Text()
+				if strings.HasPrefix(line, "data: ") {
+					received <- strings.TrimPrefix(line, "data: ")
+					return
+				}
+			}
+		}()
+		return received, func() { _ = resp.Body.Close() }
+	}
+
+	first, closeFirst := connect("broadcast-session-1")
+	defer closeFirst()
+	second, closeSecond := connect("broadcast-session-2")
+	defer closeSecond()
+	time.Sleep(150 * time.Millisecond)
+
+	notification.New("Broadcast notice").SendAll()
+	for i, received := range []<-chan string{first, second} {
+		select {
+		case data := <-received:
+			if !strings.Contains(data, "Broadcast notice") {
+				t.Errorf("client %d received unexpected frame: %q", i+1, data)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("client %d did not receive the broadcast", i+1)
+		}
+	}
 }

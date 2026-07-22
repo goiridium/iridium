@@ -29,6 +29,15 @@ func (s *Store[T]) Create(record T) error {
 	return s.db.Create(record).Error
 }
 
+func (s *Store[T]) CreateMany(records []T) error {
+	if len(records) == 0 {
+		return nil
+	}
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		return tx.Create(&records).Error
+	})
+}
+
 func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	records := make([]T, 0, limit)
 	err := s.db.Where("user_id = ?", userID).

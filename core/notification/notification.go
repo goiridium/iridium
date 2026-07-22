@@ -43,6 +43,20 @@ func (n *Notification) Send(ctx context.CustomContext) {
 	Notify(ctx, n)
 }
 
+// SendAll broadcasts this notification to every registered SSE connection.
+// Broadcast notifications do not resolve actions because one shared payload
+// cannot carry recipient-bound action credentials safely.
+func (n *Notification) SendAll() {
+	NotifyAll(n)
+}
+
+func NotifyAll(notification *Notification) {
+	if sse.GlobalBroker == nil {
+		return
+	}
+	sse.GlobalBroker.Broadcast("notify", GenerateNotifyCmd(notification))
+}
+
 func Notify(ctx context.CustomContext, notification *Notification) {
 	if sse.GlobalBroker == nil {
 		return
