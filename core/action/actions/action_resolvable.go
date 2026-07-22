@@ -452,7 +452,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 // button is clicked. The form is registered as a sub-actionable under the
 // action's slug. The action button owns the HTMX request attributes so
 // callers can compose the request with attributes such as hx-include.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(f net.NetRegisterable) *ActionResolvable[RoutingContext, ButtonContext, T] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definition net.ModalFormDefinition) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	f := definition.NewModalFormRegisterable()
+
 	// Capture the action's slug so the resolver can build a correct
 	// modal request URL even if the user didn't also call Callback(). Without
 	// this, ActionRouting.SlugStr stays empty and the request URL ends up
