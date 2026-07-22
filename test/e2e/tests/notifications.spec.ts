@@ -134,6 +134,27 @@ test.describe('Notifications - toast rendering', () => {
     expect(text).toContain('Heads up');
     expect(text).toContain('Check the logs for details.');
   });
+
+  test('long unbroken toast text wraps inside the notification', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    await page.evaluate(() => {
+      const longWord = 'notification'.repeat(35);
+      window.dispatchEvent(new CustomEvent('toast-show', {
+        detail: {
+          id: 'toast-long-word',
+          message: longWord,
+          description: `Ordinary words stay together before ${longWord}`,
+          type: 'info',
+          timeout: 30_000,
+        },
+      }));
+    });
+
+    const toast = page.locator('#toast-long-word .ir-toast-content');
+    await expect(toast).toBeVisible();
+    expect(await toast.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
 });
 
 // -----------------------------------------------------------------------
@@ -340,6 +361,22 @@ test.describe('Notifications - SSE transport', () => {
 });
 
 test.describe('Notifications - persisted inbox', () => {
+  test('long unbroken persisted text wraps inside the panel', async ({ page }) => {
+    const longWord = 'persistednotification'.repeat(30);
+    await page.request.post('/e2e/persisted-notifications?reset=true');
+    await page.request.post(`/e2e/persisted-notifications?title=${longWord}&description=Words+before+${longWord}`);
+
+    await page.goto(BASE_URL);
+    await page.waitForLoadState('load');
+
+    const trigger = page.getByRole('button', { name: 'Open notifications' });
+    await trigger.click();
+
+    const item = page.locator('.ir-persisted-notification');
+    await expect(item).toBeVisible();
+    expect(await item.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+
   test('shows unread count and supports read and clear actions', async ({ page }) => {
     await page.request.post('/e2e/persisted-notifications?reset=true');
     await page.request.post('/e2e/persisted-notifications?title=First+persisted');
