@@ -18,8 +18,9 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 		Can(func(*ctxAction.Action) bool {
 			return allowed
 		}).
-		Callback(func(*ctxAction.Action) {
+		Callback(func(*ctxAction.Action) error {
 			called = true
+			return nil
 		})
 
 	mux := http.NewServeMux()
@@ -61,8 +62,9 @@ func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {
 		"Reset To Defaults",
 		resolvers.BaseActionResolver,
 		"/file-settings/header-actions/",
-	).Callback(func(*ctxAction.Action) {
+	).Callback(func(*ctxAction.Action) error {
 		called = true
+		return nil
 	})
 
 	mux := http.NewServeMux()

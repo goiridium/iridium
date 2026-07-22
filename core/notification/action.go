@@ -53,7 +53,7 @@ type IAction interface {
 
 // NewAction creates a notification action with the existing ActionResolvable
 // implementation and a dedicated notification action context.
-func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T])) *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any] {
+func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) error) *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any] {
 	if callback == nil {
 		panic("notification action callback cannot be nil")
 	}
@@ -64,13 +64,16 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]))
 	definition := actions.NewActionResolvable[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
 	definition.Resolver = notificationActionResolver
 	definition.SetSlugResolver(notificationActionSlugResolver)
-	definition.Callback(func(ctx *ctxNotification.Action[T]) {
-		callback(ctx)
+	definition.Callback(func(ctx *ctxNotification.Action[T]) error {
+		if err := callback(ctx); err != nil {
+			return err
+		}
 		if ctx.Persisted {
 			ctx.AppendHXTrigger("persisted-notifications-changed", nil)
-			return
+			return nil
 		}
 		ctx.AppendHXTrigger("toast-burn", map[string]string{"id": ctx.ToastID})
+		return nil
 	})
 	return definition
 }

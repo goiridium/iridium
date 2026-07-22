@@ -288,7 +288,7 @@ func TestActionModalURL(t *testing.T) {
 			Attributes(map[string]any{"hx-include": "#notification-context"}).
 			ModalForm(newModalTestFormDefinition())
 		plainAction := newAction("ping").
-			Callback(func(ctx *ctxAction.Action) {})
+			Callback(func(ctx *ctxAction.Action) error { return nil })
 
 		// Resolve via the action's own resolver path so we exercise the
 		// real attribute-generation branch (Registerable != nil).

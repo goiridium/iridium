@@ -40,7 +40,7 @@ func (a *ActionRoute) DeepCopy() *ActionRoute {
 // your action prior to resolving it since it's info is static.
 type ActionRouting[Context context.CustomContext] struct {
 	ActionRoute
-	CallbackFn func(ctx Context)
+	CallbackFn func(ctx Context) error
 	CanFn      func(ctx Context) bool
 }
 

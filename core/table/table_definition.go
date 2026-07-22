@@ -425,7 +425,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 //
 //	Table(...).GroupedActions(
 //	    GroupedActions().ShowGroupNames().MenuActions(
-//	        MenuAction("edit").GroupName("Manage").Callback(func(ctx *ctxTable.TableRowAction[T]) { ... }),
+//	        MenuAction("edit").GroupName("Manage").Callback(func(ctx *ctxTable.TableRowAction[T]) error { ... }),
 //	        MenuAction("delete").GroupName("Danger").Callback(...),
 //	    ),
 //	)
@@ -571,7 +571,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // callback receives the row's context (Model, RowIndex, and helpers like
 // HXRedirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
-func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T])) *TableDefinition[T] {
+func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
