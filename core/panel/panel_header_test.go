@@ -2,8 +2,10 @@ package panel
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
 )
 
@@ -15,6 +17,23 @@ func TestPanelHeaderDefaults(t *testing.T) {
 	}
 	if p.hideCollapser || p.hideThemeSwitcher || p.hideSidebarSwitcher {
 		t.Fatal("expected built-in header controls to be visible by default")
+	}
+}
+
+func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
+	p := NewPanel(http.NewServeMux()).RevealTopBarFn(func(ctx *ircontext.Context) bool {
+		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true"
+	})
+
+	hiddenRequest := httptest.NewRequest(http.MethodGet, "/", nil)
+	if got := p.resolveTopBarVisibility(httptest.NewRecorder(), hiddenRequest); got != TopBarVisible {
+		t.Fatalf("expected the top bar to remain visible, got %q", got)
+	}
+
+	revealableRequest := httptest.NewRequest(http.MethodGet, "/", nil)
+	revealableRequest.Header.Set("X-Reveal-Top-Bar", "true")
+	if got := p.resolveTopBarVisibility(httptest.NewRecorder(), revealableRequest); got != TopBarRevealable {
+		t.Fatalf("expected a revealable top bar, got %q", got)
 	}
 }
 

@@ -1,3 +1,6 @@
+const TOP_BAR_REVEAL_HEIGHT = 12;
+const TOP_BAR_HEIGHT = 56;
+
 export default () => ({
     sideBarInitSide: 'left',
     sidebarSide: 'left',
@@ -6,6 +9,7 @@ export default () => ({
     loaded: false,
     topBarVisibility: 'visible',
     topBarRevealed: false,
+    topBarPointerMoveHandler: null,
 
     init() {
         const raw = this.$el.dataset.navStyle;
@@ -19,6 +23,8 @@ export default () => ({
         this.loaded = true;
 
         window.addEventListener('resize', () => this.recomputeLayout(), { passive: true });
+        this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
+        window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
 
         // Keep state sticky across htmx swaps
         document.body.addEventListener('htmx:beforeSwap', () => {
@@ -44,18 +50,35 @@ export default () => ({
         return true;
     },
 
-    hideRevealableTopBar() {
-        if (this.topBarVisibility === 'revealable') this.topBarRevealed = false;
-    },
-
-    get showTopBarRevealZone() {
+    get canRevealTopBar() {
         return this.topBarVisibility === 'revealable' &&
             this.sidebarSide === 'left' &&
             !Alpine.store('pageDim').isMobile();
     },
 
     revealTopBar() {
-        if (this.showTopBarRevealZone) this.topBarRevealed = true;
+        if (this.canRevealTopBar) this.topBarRevealed = true;
+    },
+
+    handleTopBarPointerMove(event) {
+        if (!this.canRevealTopBar) return;
+
+        // These bounds match the former h-3 reveal target and the h-14 header.
+        if (event.clientY <= TOP_BAR_REVEAL_HEIGHT) {
+            this.revealTopBar();
+            return;
+        }
+
+        if (this.topBarRevealed && event.clientY > TOP_BAR_HEIGHT) {
+            this.topBarRevealed = false;
+        }
+    },
+
+    destroy() {
+        if (this.topBarPointerMoveHandler) {
+            window.removeEventListener('pointermove', this.topBarPointerMoveHandler);
+            this.topBarPointerMoveHandler = null;
+        }
     },
 
     get showLeftContent() {

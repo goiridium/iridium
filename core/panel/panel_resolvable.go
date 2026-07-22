@@ -62,6 +62,7 @@ type Panel struct {
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
+	topBarRevealableFn     func(ctx *ircontext.Context) bool
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
@@ -87,6 +88,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 }
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
+	topBarVisibility := a.resolveTopBarVisibility(w, r)
 
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
@@ -146,12 +148,23 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		HeaderTemplComponents:        headerComponents,
 		PersistedNotificationTrigger: persistedTrigger,
 		PersistedNotificationCentre:  persistedCentre,
-		TopBarVisibility:             a.topBarVisibility,
+		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navGroupOrder:                a.navGroupOrder,
 	}
+}
+
+func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) TopBarVisibility {
+	if a.topBarRevealableFn == nil {
+		return a.topBarVisibility
+	}
+	ctx := ircontext.NewContext(r, w)
+	if a.topBarRevealableFn(&ctx) {
+		return TopBarRevealable
+	}
+	return TopBarVisible
 }
 
 // NavGroupOrder pins the display order of sidebar navigation groups by name.
@@ -217,12 +230,20 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 // HideTopBar removes the page header when the panel uses left-side navigation.
 func (a *Panel) HideTopBar() *Panel {
 	a.topBarVisibility = TopBarHidden
+	a.topBarRevealableFn = nil
 	return a
 }
 
 // RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page.
 func (a *Panel) RevealTopBar() *Panel {
 	a.topBarVisibility = TopBarRevealable
+	a.topBarRevealableFn = nil
+	return a
+}
+
+// RevealTopBarFn makes the page header revealable when the callback returns true.
+func (a *Panel) RevealTopBarFn(fn func(ctx *ircontext.Context) bool) *Panel {
+	a.topBarRevealableFn = fn
 	return a
 }
 

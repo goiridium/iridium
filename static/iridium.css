@@ -1718,10 +1718,6 @@
   .ir-nav-header-right {
     @apply flex items-center gap-2;
   }
-
-  .ir-top-bar-reveal-zone {
-    @apply fixed inset-x-0 top-0 z-[60] h-3;
-  }
 }
 
 @layer utilities {

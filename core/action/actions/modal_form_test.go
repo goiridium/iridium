@@ -339,7 +339,7 @@ func TestActionModalURL(t *testing.T) {
 		// no Callback ended up with SlugStr="" and the modal request URL
 		// pointed at <panel>//modal/form (broken). ModalForm now
 		// captures the slug itself.
-		a := newAction("standalone-modal").ModalForm(newModalTestFormDefinition())
+		a := newAction("Standalone Modal").ModalForm(newModalTestFormDefinition())
 
 		// Drive the actionable closures (this is what panel boot does).
 		// Use a real mux so the form's RegisterRoutes inside the inner

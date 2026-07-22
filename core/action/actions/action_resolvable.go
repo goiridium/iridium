@@ -2,6 +2,7 @@ package actions
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -82,7 +83,7 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(ctx RoutingContext)) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.CallbackFn = fn
 	mar.Actionable.Register(
-		mar.routeprefix+mar.GetName(),
+		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
 			mar.ActionRouting.SlugStr = route
 			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
@@ -100,6 +101,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 		},
 	)
 	return mar
+}
+
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute(suffix ...string) string {
+	route := strings.TrimRight(mar.routeprefix, "/") + "/" + strings.TrimLeft(mar.GetSlug(), "/")
+	for _, segment := range suffix {
+		if segment != "" {
+			route += "/" + strings.Trim(segment, "/")
+		}
+	}
+	return route
 }
 
 // Can authorizes this action against its request context before its callback runs.
@@ -460,14 +471,15 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definit
 	// this, ActionRouting.SlugStr stays empty and the request URL ends up
 	// pointing at the panel root + "/modal/form"
 	mar.Actionable.Register(
-		mar.routeprefix+mar.GetName(),
+		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
 			mar.ActionRouting.SlugStr = route
 		},
 	)
 
-	mar.Actionable.PrefixedSubActionable(mar.routeprefix+mar.GetName()+"/modal", f.GetActionable())
-	mar.Actionable.Register(mar.routeprefix+mar.GetName()+"/modal", func(route string, mux wrapper.IMux) {
+	modalRoute := mar.registrationRoute("modal")
+	mar.Actionable.PrefixedSubActionable(modalRoute, f.GetActionable())
+	mar.Actionable.Register(modalRoute, func(route string, mux wrapper.IMux) {
 		f.SetSlug(route)
 		f.RegisterRoutes(mux)
 	})
