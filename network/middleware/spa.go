@@ -46,9 +46,15 @@ func Spa(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Add("Vary", "HX-Request")
+			accept := r.Header.Get("Accept")
 
 			// Serve static files normally
 			if strings.Contains(r.URL.Path, ".") || strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			// Event streams must retain the underlying writer's flushing support.
+			if strings.Contains(accept, "text/event-stream") {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -76,9 +82,7 @@ func Spa(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			if r.Header.Get("Accept") == "application/json" || strings.Contains(
-				r.Header.Get("Accept"), "application/json",
-			) {
+			if accept == "application/json" || strings.Contains(accept, "application/json") {
 				next.ServeHTTP(w, r)
 				return
 			}

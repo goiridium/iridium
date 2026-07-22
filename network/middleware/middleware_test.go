@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/panel"
 )
 
 // ---------------------------------------------------------------------------
@@ -179,6 +180,28 @@ func TestCompression_SkipsEventStreamRequests(t *testing.T) {
 	}
 	if got := body(t, rec); got != expected {
 		t.Fatalf("expected event-stream body to pass through")
+	}
+}
+
+func TestSpa_PassesEventStreamsThroughWithFlushing(t *testing.T) {
+	flusherAvailable := false
+	handler := Spa(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, flusherAvailable = w.(http.Flusher)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = w.Write([]byte("data: ready\n\n"))
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/admin/logs/stream", nil)
+	req.Header.Set("Accept", "text/event-stream")
+	req = req.WithContext(context.WithValue(req.Context(), ctxkeys.Panel, &panel.Panel{}))
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if !flusherAvailable {
+		t.Fatal("expected event stream handler to receive an http.Flusher")
+	}
+	if got := body(t, rec); got != "data: ready\n\n" {
+		t.Fatalf("unexpected event stream body %q", got)
 	}
 }
 
