@@ -21,10 +21,9 @@ type NotifySSE struct {
 	HTML            string `json:"html"`
 }
 
-// GenerateNotifyCmd renders the notification's templ component and returns a
-// NotifySSE payload ready to be broadcast over the SSE channel. If the component
-// fails to render the returned payload will have an empty HTML body and the
-// error will be logged rather than propagated, since callers dispatch fire-and-forget.
+// GenerateNotifyCmd renders a notification without a recipient context. If
+// rendering fails, the returned payload has an empty HTML body and the error is
+// logged because callers dispatch notifications asynchronously.
 func GenerateNotifyCmd(notification *Notification) NotifySSE {
 	return generateNotifyCmd(nil, notification, "")
 }
