@@ -2466,6 +2466,12 @@
       @apply mt-1.5 text-xs leading-snug text-muted-foreground;
     }
 
+    .ir-toast-message,
+    .ir-toast-description {
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
     .ir-toast-close {
       @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground;
     }
@@ -2625,7 +2631,7 @@
   }
 
   .ir-persisted-notification-heading p {
-    @apply truncate text-sm font-medium;
+    @apply min-w-0 text-sm font-medium;
   }
 
   .ir-persisted-notification-unread {
@@ -2634,6 +2640,12 @@
 
   .ir-persisted-notification-description {
     @apply mt-1 text-sm leading-relaxed text-muted-foreground;
+  }
+
+  .ir-persisted-notification-heading p,
+  .ir-persisted-notification-description {
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
 
   .ir-persisted-notification time {
