@@ -38,6 +38,9 @@ type notificationActionCentre struct {
 func (c *notificationActionCentre) Persist(value *Notification, recipient user.IUser) error {
 	return nil
 }
+func (c *notificationActionCentre) PersistAll(value *Notification, recipients ...user.IUser) error {
+	return nil
+}
 func (c *notificationActionCentre) List(userID uint, limit int) ([]PersistedModel, error) {
 	if c.record.UserID == userID {
 		return []PersistedModel{c.record}, nil

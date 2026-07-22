@@ -32,6 +32,13 @@ func (s *Store[T]) Create(record T) error {
 	return nil
 }
 
+func (s *Store[T]) CreateMany(records []T) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	*s.records = append(*s.records, records...)
+	return nil
+}
+
 func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

@@ -99,6 +99,57 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	}
 }
 
+func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
+	sse.GlobalBroker = nil
+	records := make([]*persistedTestNotification, 0)
+	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *persistedTestNotification {
+		return &persistedTestNotification{OrganisationID: 42}
+	})
+	notification.SetPersistedCentre(centre)
+	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+
+	err := notification.New("System maintenance").Warning().PersistAll(
+		persistedTestUser{id: 7},
+		persistedTestUser{id: 8},
+		persistedTestUser{id: 7},
+	)
+	if err != nil {
+		t.Fatalf("persist notification for all recipients: %v", err)
+	}
+	if len(records) != 2 {
+		t.Fatalf("expected one record per unique recipient, got %d", len(records))
+	}
+	if records[0].UserID != 7 || records[1].UserID != 8 {
+		t.Fatalf("unexpected recipient records: %+v", records)
+	}
+	if records[0].ID == records[1].ID {
+		t.Fatal("expected each recipient record to have a unique notification ID")
+	}
+	for _, record := range records {
+		if record.Title != "System maintenance" || record.Type != "warning" || record.OrganisationID != 42 {
+			t.Fatalf("notification definition was not copied: %+v", record)
+		}
+	}
+}
+
+func TestPersistedNotificationPersistAllValidatesBeforeWriting(t *testing.T) {
+	sse.GlobalBroker = nil
+	records := make([]*notification.Record, 0)
+	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
+		return &notification.Record{}
+	})
+	notification.SetPersistedCentre(centre)
+	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+
+	err := notification.New("test").PersistAll(persistedTestUser{id: 1}, nil)
+	if !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+		t.Fatalf("expected recipient error, got %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("expected validation to prevent partial writes, got %d records", len(records))
+	}
+}
+
 func TestPersistedNotificationListIsNewestFirstAndLimited(t *testing.T) {
 	now := time.Now().UTC()
 	records := []*notification.Record{

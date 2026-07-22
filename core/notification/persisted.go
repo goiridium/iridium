@@ -81,6 +81,7 @@ func (r *Record) SetNotificationActions(value []ActionInvocation) { r.Actions = 
 // have ownership and read-state semantics that do not belong to table drivers.
 type PersistedStore[T PersistedModel] interface {
 	Create(record T) error
+	CreateMany(records []T) error
 	List(userID uint, limit int) ([]T, error)
 	Count(userID uint) (int64, error)
 	UnreadCount(userID uint) (int64, error)
@@ -95,6 +96,7 @@ type PersistedStore[T PersistedModel] interface {
 // notification builders after a typed store has been registered at boot.
 type PersistedCentre interface {
 	Persist(value *Notification, recipient user.IUser) error
+	PersistAll(value *Notification, recipients ...user.IUser) error
 	List(userID uint, limit int) ([]PersistedModel, error)
 	Count(userID uint) (int64, error)
 	UnreadCount(userID uint) (int64, error)
@@ -131,13 +133,62 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 		return ErrPersistedNotificationRecipient
 	}
 
+	record, err := c.newRecord(value, recipient.GetID())
+	if err != nil {
+		return err
+	}
+	if err := c.store.Create(record); err != nil {
+		return fmt.Errorf("persist notification: %w", err)
+	}
+	c.notifyChanged(recipient.GetID())
+	return nil
+}
+
+func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.IUser) error {
+	if value == nil {
+		return errors.New("persisted notification cannot be nil")
+	}
+
+	unique := make(map[uint]struct{}, len(recipients))
+	userIDs := make([]uint, 0, len(recipients))
+	for _, recipient := range recipients {
+		if recipient == nil || recipient.GetID() == 0 {
+			return ErrPersistedNotificationRecipient
+		}
+		if _, exists := unique[recipient.GetID()]; exists {
+			continue
+		}
+		unique[recipient.GetID()] = struct{}{}
+		userIDs = append(userIDs, recipient.GetID())
+	}
+
+	records := make([]T, 0, len(userIDs))
+	for _, userID := range userIDs {
+		record, err := c.newRecord(value, userID)
+		if err != nil {
+			return err
+		}
+		records = append(records, record)
+	}
+	if len(records) == 0 {
+		return nil
+	}
+	if err := c.store.CreateMany(records); err != nil {
+		return fmt.Errorf("persist notification for all recipients: %w", err)
+	}
+	c.notifyAllChanged()
+	return nil
+}
+
+func (c *persistedCentre[T]) newRecord(value *Notification, userID uint) (T, error) {
 	record := c.factory()
 	modelValue := reflect.ValueOf(record)
 	if !modelValue.IsValid() || ((modelValue.Kind() == reflect.Pointer || modelValue.Kind() == reflect.Interface) && modelValue.IsNil()) {
-		return errors.New("persisted notification model factory returned nil")
+		var zero T
+		return zero, errors.New("persisted notification model factory returned nil")
 	}
 	record.SetNotificationID(uuid.NewString())
-	record.SetNotificationUserID(recipient.GetID())
+	record.SetNotificationUserID(userID)
 	record.SetNotificationTitle(value.TitleStr)
 	record.SetNotificationDescription(value.DescriptionStr)
 	record.SetNotificationType(value.TypeStr)
@@ -145,11 +196,7 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 	record.SetNotificationReadAt(nil)
 	record.SetNotificationActions(value.ActionsArr)
 
-	if err := c.store.Create(record); err != nil {
-		return fmt.Errorf("persist notification: %w", err)
-	}
-	c.notifyChanged(recipient.GetID())
-	return nil
+	return record, nil
 }
 
 func (c *persistedCentre[T]) List(userID uint, limit int) ([]PersistedModel, error) {
@@ -221,6 +268,12 @@ func (c *persistedCentre[T]) notifyChanged(userID uint) {
 	}
 }
 
+func (c *persistedCentre[T]) notifyAllChanged() {
+	if sse.GlobalBroker != nil {
+		sse.GlobalBroker.Broadcast("persisted-notifications-changed", nil)
+	}
+}
+
 var persistedRegistry struct {
 	sync.RWMutex
 	centre PersistedCentre
@@ -246,4 +299,15 @@ func (n *Notification) Persist(recipient user.IUser) error {
 		return ErrPersistedNotificationsDisabled
 	}
 	return centre.Persist(n, recipient)
+}
+
+// PersistAll stores one copy for every supplied account. Callers remain
+// responsible for enumerating accounts because Iridium does not own the
+// application's user store.
+func (n *Notification) PersistAll(recipients ...user.IUser) error {
+	centre := GetPersistedCentre()
+	if centre == nil {
+		return ErrPersistedNotificationsDisabled
+	}
+	return centre.PersistAll(n, recipients...)
 }
