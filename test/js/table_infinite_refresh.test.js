@@ -292,7 +292,10 @@ test('infinite loading waits while a live refresh owns the table', () => {
         const table = createTable();
         table.backgroundRefreshInFlight = true;
         table.$refs = {};
+        table.$nextTick = callback => callback();
         table.startLoading = () => { loadingStarts++; };
+        let reconciles = 0;
+        table.reconcileTable = () => { reconciles++; };
         const sentinel = { dataset: {}, setAttribute() {} };
 
         table.initInfiniteRow(sentinel, '10', 2, '/events/table/row');
@@ -300,9 +303,178 @@ test('infinite loading waits while a live refresh owns the table', () => {
 
         assert.equal(loadingStarts, 0);
         assert.equal(table.infiniteRequestInFlight, false);
+        assert.equal(table.infiniteObservationQueued, true);
+
+        table.backgroundRefreshInFlight = false;
+        table.resumeQueuedInfiniteObservation();
+        assert.equal(reconciles, 1);
+        assert.equal(table.infiniteObservationQueued, false);
     } finally {
         globalThis.IntersectionObserver = previousObserver;
     }
+});
+
+test('backward infinite loading preserves a fast scroll that reaches the top before swap', async () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    let observeCallback;
+    let resolveRequest;
+    const request = new Promise(resolve => { resolveRequest = resolve; });
+    globalThis.htmx = {
+        values: () => ({}),
+        ajax: () => request,
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const sentinel = { setAttribute() {} };
+        const table = createTable();
+        table.infiniteScrollDirection = 'previous';
+        table.$refs = {};
+        table.tableRoot = { querySelector: () => sentinel };
+        table.getServerParams = () => ({});
+        table.$nextTick = callback => callback();
+        table.trimInfiniteWindow = () => false;
+        table.rearmInfiniteNextBoundary = () => {};
+        table.reconcileTable = () => {};
+        let atTop = false;
+        const captureOptions = [];
+        table.captureInfiniteViewport = options => {
+            captureOptions.push(options);
+            return { rowId: 'first', atTop };
+        };
+        let restored;
+        table.restoreInfiniteViewportSnapshot = viewport => { restored = viewport; };
+
+        table.initInfinitePreviousRow(sentinel, 2, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        assert.equal(table.pendingInfinitePreviousViewport.atTop, false);
+
+        atTop = true;
+        table.handleTableBeforeSwap({
+            detail: {
+                target: sentinel,
+                shouldSwap: true,
+                xhr: { getResponseHeader: () => '1' },
+            },
+        });
+        resolveRequest();
+        await request;
+        await Promise.resolve();
+
+        assert.deepEqual(captureOptions, [{ preserveTop: true }, { preserveTop: true }]);
+        assert.deepEqual(restored, { rowId: 'first', atTop: true });
+        assert.equal(table.pendingInfinitePreviousViewport, null);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+    }
+});
+
+test('forward prefetch stays idle while the user is scrolling towards retained rows', () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    let observeCallback;
+    let requests = 0;
+    globalThis.htmx = {
+        values: () => ({}),
+        ajax() {
+            requests++;
+            return Promise.resolve();
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const table = createTable();
+        table.loadedFromPage = 6;
+        table.infiniteScrollDirection = 'previous';
+        table.$refs = {};
+        const sentinel = { setAttribute() {} };
+
+        table.initInfiniteRow(sentinel, '15', 16, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+
+        assert.equal(requests, 0);
+        assert.equal(table.infiniteRequestInFlight, false);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+    }
+});
+
+test('callbacks queued by a disconnected infinite observer are ignored', () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    let observeCallback;
+    let requests = 0;
+    globalThis.htmx = {
+        values: () => ({}),
+        ajax() {
+            requests++;
+            return Promise.resolve();
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const table = createTable();
+        table.$refs = {};
+        const sentinel = { setAttribute() {} };
+
+        table.initInfiniteRow(sentinel, '10', 2, '/events/table/row');
+        table.disconnectInfiniteObservers();
+        observeCallback([{ isIntersecting: true }]);
+
+        assert.equal(requests, 0);
+        assert.equal(table.infiniteRequestInFlight, false);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+    }
+});
+
+test('an upper boundary is rearmed when forward loading trims its previous page', () => {
+    const attributes = new Set(['data-infinite-previous-triggered']);
+    const firstRow = {
+        removeAttribute(name) { attributes.delete(name); },
+    };
+    const table = createTable();
+    table.loadedFromPage = 6;
+    table.infiniteRows = () => [firstRow];
+
+    table.rearmInfinitePreviousBoundary();
+
+    assert.equal(attributes.has('data-infinite-previous-triggered'), false);
+});
+
+test('changing scroll direction re-arms the matching infinite boundary', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.infiniteLastScrollTop = 600;
+    table.infiniteScrollDirection = 'next';
+    table.$nextTick = callback => callback();
+    let reconciles = 0;
+    table.reconcileTable = () => { reconciles++; };
+    const wrapper = { scrollTop: 0, clientHeight: 400 };
+
+    table.handleInfiniteScroll({ currentTarget: wrapper });
+
+    assert.equal(table.infiniteScrollDirection, 'previous');
+    assert.equal(table.infiniteLastScrollTop, 0);
+    assert.equal(reconciles, 1);
 });
 
 test('older table responses are rejected before they can swap', () => {
