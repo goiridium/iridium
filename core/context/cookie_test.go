@@ -1,0 +1,133 @@
+package context
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+)
+
+type loginTestUser struct {
+	id           uint
+	identifier   string
+	passwordHash string
+}
+
+func (u *loginTestUser) GetID() uint {
+	return u.id
+}
+
+func (u *loginTestUser) GetIdentifier() string {
+	return u.identifier
+}
+
+func (u *loginTestUser) GetPasswordHash() string {
+	return u.passwordHash
+}
+
+func (u *loginTestUser) GetByID(id uint) (user.IUser, error) {
+	if id != u.id {
+		return nil, errors.New("user not found")
+	}
+	return u, nil
+}
+
+func (u *loginTestUser) GetByIdentifier(identifier string) (user.IUser, error) {
+	if identifier != u.identifier {
+		return nil, errors.New("user not found")
+	}
+	return u, nil
+}
+
+func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	previousUserFactory := user.UserFactory
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+		user.UserFactory = previousUserFactory
+	})
+
+	passwordHash, err := HashPassword("correct horse battery staple")
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+
+	testUser := &loginTestUser{
+		id:           42,
+		identifier:   "user@example.com",
+		passwordHash: passwordHash,
+	}
+	user.UserFactory = func() user.IUser {
+		return testUser
+	}
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(
+		[]byte("0123456789abcdef0123456789abcdef"),
+		[]byte("0123456789abcdef0123456789abcdef"),
+	)
+
+	oldRequest := httptest.NewRequest("GET", "/admin", nil)
+	oldResponse := httptest.NewRecorder()
+	oldSession, err := auth.Store.New(oldRequest, ctxkeys.AuthSessionID)
+	if err != nil {
+		t.Fatalf("create old session: %v", err)
+	}
+	oldSession.Values["user_id"] = uint(7)
+	oldSession.Values["stale"] = "must not survive login"
+	if err := oldSession.Save(oldRequest, oldResponse); err != nil {
+		t.Fatalf("save old session: %v", err)
+	}
+	oldAuthCookie := oldResponse.Result().Cookies()[0]
+
+	request := httptest.NewRequest("POST", "/admin/login", nil)
+	request.AddCookie(oldAuthCookie)
+	response := httptest.NewRecorder()
+	ctx := NewContext(request, response)
+
+	loggedInUser, err := ctx.LoginUser(testUser.identifier, "correct horse battery staple")
+	if err != nil {
+		t.Fatalf("login user: %v", err)
+	}
+	if loggedInUser.GetID() != testUser.id {
+		t.Fatalf("logged in user ID = %d, want %d", loggedInUser.GetID(), testUser.id)
+	}
+
+	var authCookies int
+	var authCookie *http.Cookie
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name == ctxkeys.AuthSessionID {
+			authCookies++
+			authCookie = cookie
+		}
+	}
+	if authCookies != 1 {
+		t.Fatalf("auth cookies = %d, want exactly one; Set-Cookie: %v", authCookies, response.Header().Values("Set-Cookie"))
+	}
+	if authCookie.Value == oldAuthCookie.Value {
+		t.Fatal("successful login did not rotate the auth cookie")
+	}
+	if authCookie.Secure {
+		t.Fatal("loopback HTTP auth cookie must not be marked Secure")
+	}
+
+	authenticatedRequest := httptest.NewRequest("GET", "/admin", nil)
+	authenticatedRequest.AddCookie(authCookie)
+	session, err := auth.Store.Get(authenticatedRequest, ctxkeys.AuthSessionID)
+	if err != nil {
+		t.Fatalf("decode auth cookie: %v", err)
+	}
+	if session.Values["user_id"] != testUser.id {
+		t.Fatalf("session user ID = %v, want %d", session.Values["user_id"], testUser.id)
+	}
+	if stale := session.Values["stale"]; stale != nil {
+		t.Fatalf("new session retained stale value %v", stale)
+	}
+}
