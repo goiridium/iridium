@@ -22,6 +22,7 @@ import (
 	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -116,7 +117,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	)
 
 	mux := http.NewServeMux()
-	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
 
 	t.Run("recipient-targeted action", func(t *testing.T) {
 		broker := sse.NewBroker()
@@ -277,6 +278,95 @@ func TestActionInvocationValidForRejectsNonPositiveDuration(t *testing.T) {
 			}()
 			ActionInvocation{}.ValidFor(duration)
 		})
+	}
+}
+
+func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+
+	mux := http.NewServeMux()
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
+
+	called := false
+	registered := Register(NewAction("registered-later", func(*ctxNotification.Action[notificationActionPayload]) error {
+		called = true
+		return nil
+	}).Attributes(map[string]any{"data-notification-action": "retry"}))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "late-registration-session"})
+	ctx := ircontext.NewContext(request, httptest.NewRecorder())
+	command := GenerateNotifyCmdWithContext(
+		&ctx,
+		New("Ready").Actions(Invoke(registered, notificationActionPayload{ExportID: 7})),
+	)
+
+	postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, command.HTML), nil)
+	postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "late-registration-session"})
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, postRequest)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected dispatcher to resolve an action registered after its route, got %d", response.Code)
+	}
+	if !called {
+		t.Fatal("expected the dynamically resolved notification action to run")
+	}
+}
+
+func TestNotificationActionRouteDoesNotConflictWithPersistedNotificationRoutes(t *testing.T) {
+	mux := http.NewServeMux()
+	base := routes.PersistedNotificationsRoute
+	noop := func(http.ResponseWriter, *http.Request) {}
+	mux.HandleFunc("GET "+base, noop)
+	mux.HandleFunc("GET "+base+"/count", noop)
+	mux.HandleFunc("POST "+base+"/{id}/read", noop)
+	mux.HandleFunc("POST "+base+"/read-all", noop)
+	mux.HandleFunc("POST "+base+"/{id}/delete", noop)
+	mux.HandleFunc("POST "+base+"/delete-all", noop)
+
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
+}
+
+func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+	registered := Register(NewAction("panel-path", func(*ctxNotification.Action[notificationActionPayload]) error { return nil }))
+	recipient := notificationActionUser{id: 9}
+
+	withoutPanelRequest := authenticatedActionRequest(http.MethodGet, "/", recipient)
+	withoutPanel := ircontext.NewContext(withoutPanelRequest, httptest.NewRecorder())
+	withoutPanelCommand := GenerateNotifyCmdWithContext(
+		&withoutPanel,
+		New("Ready").Actions(Invoke(registered, notificationActionPayload{})),
+	)
+	withoutPanelDocument, err := goquery.NewDocumentFromReader(strings.NewReader(withoutPanelCommand.HTML))
+	if err != nil {
+		t.Fatalf("parse panel-neutral notification: %v", err)
+	}
+	withoutPanelAction := withoutPanelDocument.Find("[data-ir-panel-relative-action]")
+	if withoutPanelAction.Length() != 1 {
+		t.Fatalf("expected a panel-neutral temporary action marker: %s", withoutPanelCommand.HTML)
+	}
+
+	withPanelRequest := authenticatedActionRequest(http.MethodGet, "/admin/logs", recipient)
+	withPanelRequest = withPanelRequest.WithContext(context.WithValue(withPanelRequest.Context(), ctxkeys.PanelPath, "/admin"))
+	withPanel := ircontext.NewContext(withPanelRequest, httptest.NewRecorder())
+	withPanelCommand := GenerateNotifyCmdWithContext(
+		&withPanel,
+		New("Ready").Actions(Invoke(registered, notificationActionPayload{})),
+	)
+	withPanelDocument, err := goquery.NewDocumentFromReader(strings.NewReader(withPanelCommand.HTML))
+	if err != nil {
+		t.Fatalf("parse panel-bound notification: %v", err)
+	}
+	withPanelAction := withPanelDocument.Find("button[hx-post]")
+	postPath, ok := withPanelAction.Attr("hx-post")
+	if !ok || !strings.HasPrefix(postPath, "/admin/ir/notifications/actions/panel-path/invoke?") {
+		t.Fatalf("expected a server-bound panel action path, got %q", postPath)
+	}
+	if withPanelDocument.Find("[data-ir-panel-relative-action]").Length() != 0 {
+		t.Fatal("expected a server-bound action to omit the panel-relative marker")
 	}
 }
 
@@ -493,10 +583,10 @@ func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *te
 	SetPersistedCentre(&notificationActionCentre{record: invalidPayload})
 	t.Cleanup(func() { SetPersistedCentre(nil) })
 	mux := http.NewServeMux()
-	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
 	invalidRequest := authenticatedActionRequest(
 		http.MethodPost,
-		"/ir/notifications/actions/invalid-persisted-payload?notification=invalid-payload-notification&action=invalid-payload-action",
+		"/ir/notifications/actions/invalid-persisted-payload/invoke?notification=invalid-payload-notification&action=invalid-payload-action",
 		recipient,
 	)
 	invalidResponse := httptest.NewRecorder()
@@ -531,7 +621,7 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 		return nil
 	}))
 	mux := http.NewServeMux()
-	RegisterActionRoutes("/ir/notifications/actions", wrapper.NewGeneralMux(mux))
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
 
 	invocation := Invoke(registered, notificationActionPayload{ExportID: 7})
 	base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
@@ -548,7 +638,7 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 	}
 	request := httptest.NewRequest(
 		http.MethodPost,
-		"/ir/notifications/actions/route-rejection?token="+url.QueryEscape(token+"x"),
+		"/ir/notifications/actions/route-rejection/invoke?token="+url.QueryEscape(token+"x"),
 		nil,
 	)
 	request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
@@ -560,6 +650,128 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 	}
 	if called {
 		t.Fatal("rejected temporary action invoked its callback")
+	}
+}
+
+func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+
+	called := false
+	allowed := Register(NewAction("panel-authorized", func(*ctxNotification.Action[notificationActionPayload]) error {
+		called = true
+		return nil
+	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
+		return ctx.GetPanelPath() == "/admin"
+	}))
+	other := Register(NewAction("different-panel-action", func(*ctxNotification.Action[notificationActionPayload]) error {
+		t.Fatal("a token issued for another action invoked this callback")
+		return nil
+	}))
+
+	mux := http.NewServeMux()
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
+	base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	token, err := encodeTemporaryAction(
+		&ctxNotification.Action[notificationActionPayload]{
+			Context:            base,
+			ToastID:            "panel-token",
+			RecipientSessionID: "panel-session",
+		},
+		Invoke(allowed, notificationActionPayload{ExportID: 7}),
+	)
+	if err != nil {
+		t.Fatalf("encode panel-bound action: %v", err)
+	}
+
+	request := func(panelPath, actionKey string) *http.Request {
+		target := notificationActionRoute(actionKey) + "?token=" + url.QueryEscape(token)
+		r := httptest.NewRequest(http.MethodPost, target, nil)
+		r.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "panel-session"})
+		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
+	}
+
+	wrongActionResponse := httptest.NewRecorder()
+	mux.ServeHTTP(wrongActionResponse, request("/operator", other.GetName()))
+	if wrongActionResponse.Code != http.StatusNotFound {
+		t.Fatalf("expected a token used for another action to return 404, got %d", wrongActionResponse.Code)
+	}
+
+	lessPrivilegedResponse := httptest.NewRecorder()
+	mux.ServeHTTP(lessPrivilegedResponse, request("/operator", allowed.GetName()))
+	if lessPrivilegedResponse.Code != http.StatusForbidden {
+		t.Fatalf("expected the destination panel authorization to return 403, got %d", lessPrivilegedResponse.Code)
+	}
+	if called {
+		t.Fatal("a temporary action crossed the destination panel authorization boundary")
+	}
+
+	adminResponse := httptest.NewRecorder()
+	mux.ServeHTTP(adminResponse, request("/admin", allowed.GetName()))
+	if adminResponse.Code != http.StatusOK {
+		t.Fatalf("expected the authorized panel action to return 200, got %d", adminResponse.Code)
+	}
+	if !called {
+		t.Fatal("expected the authorized panel action callback to run")
+	}
+}
+
+func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *testing.T) {
+	resetNotificationActionRegistry(t)
+
+	called := false
+	allowed := Register(NewAction("persisted-panel-authorized", func(*ctxNotification.Action[notificationActionPayload]) error {
+		called = true
+		return nil
+	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
+		return ctx.GetPanelPath() == "/admin"
+	}))
+	other := Register(NewAction("different-persisted-action", func(*ctxNotification.Action[notificationActionPayload]) error {
+		t.Fatal("an unattached persisted action invoked this callback")
+		return nil
+	}))
+	record := &Record{
+		ID:     "panel-persisted-notification",
+		UserID: 9,
+		Actions: []ActionInvocation{
+			Invoke(allowed, notificationActionPayload{ExportID: 8}),
+		},
+	}
+	SetPersistedCentre(&notificationActionCentre{record: record})
+	t.Cleanup(func() { SetPersistedCentre(nil) })
+
+	mux := http.NewServeMux()
+	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
+	request := func(panelPath, actionKey string) *http.Request {
+		target := notificationActionRoute(actionKey) +
+			"?notification=" + url.QueryEscape(record.ID) +
+			"&action=" + url.QueryEscape(record.Actions[0].ID)
+		r := authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: 9})
+		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
+	}
+
+	wrongActionResponse := httptest.NewRecorder()
+	mux.ServeHTTP(wrongActionResponse, request("/operator", other.GetName()))
+	if wrongActionResponse.Code != http.StatusNotFound {
+		t.Fatalf("expected an unattached persisted action to return 404, got %d", wrongActionResponse.Code)
+	}
+
+	lessPrivilegedResponse := httptest.NewRecorder()
+	mux.ServeHTTP(lessPrivilegedResponse, request("/operator", allowed.GetName()))
+	if lessPrivilegedResponse.Code != http.StatusForbidden {
+		t.Fatalf("expected the destination panel authorization to return 403, got %d", lessPrivilegedResponse.Code)
+	}
+	if called {
+		t.Fatal("a persisted action crossed the destination panel authorization boundary")
+	}
+
+	adminResponse := httptest.NewRecorder()
+	mux.ServeHTTP(adminResponse, request("/admin", allowed.GetName()))
+	if adminResponse.Code != http.StatusOK {
+		t.Fatalf("expected the authorized persisted action to return 200, got %d", adminResponse.Code)
+	}
+	if !called {
+		t.Fatal("expected the authorized persisted action callback to run")
 	}
 }
 
@@ -598,8 +810,13 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 func configureNotificationActionSigning(t *testing.T) {
 	t.Helper()
 	previousAppKey := config.Config.AppKey
+	previousStore := auth.Store
 	config.Config.AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
-	t.Cleanup(func() { config.Config.AppKey = previousAppKey })
+	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
+	t.Cleanup(func() {
+		config.Config.AppKey = previousAppKey
+		auth.Store = previousStore
+	})
 }
 
 func signedTemporaryActionClaims(t *testing.T, claims temporaryActionClaims) string {

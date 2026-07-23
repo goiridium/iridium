@@ -2,7 +2,6 @@ package notification
 
 import (
 	"maps"
-	"net/http"
 	"net/url"
 	"reflect"
 	"sync"
@@ -75,14 +74,11 @@ func registerNotificationActionResolvers[T any]() {
 			merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
 			maps.Copy(merged, button.AttributesMap)
 			maps.Copy(merged, generated)
+			if !ctx.Persisted && ctx.GetPanelPath() == "" {
+				merged["data-ir-panel-relative-action"] = true
+			}
 			button.AttributesMap = merged
 			return concrete, nil
-		},
-	)
-
-	bootstrap.RegisterActionContextFactoryAllRoutes[*resolvable, *ctxNotification.Action[T]](
-		func(w http.ResponseWriter, r *http.Request, definition *resolvable) (*ctxNotification.Action[T], error) {
-			return notificationActionContextFromRequest[T](w, r, definition.GetName())
 		},
 	)
 }
