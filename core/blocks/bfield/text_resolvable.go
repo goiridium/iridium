@@ -4,7 +4,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -28,7 +27,7 @@ func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[
 	return &InputBlockResolvable[Ctx]{
 		NumericStepFlt: tools.Resolvable[Ctx, float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
 		TypeStr:        tools.Resolvable[Ctx, string]{StaticValue: constants.TextType, IsStatic: true},
-		ModeStr:        tools.Resolvable[Ctx, string]{StaticValue: config.NoneInputMode.String(), IsStatic: true},
+		ModeStr:        tools.Resolvable[Ctx, string]{StaticValue: "", IsStatic: true},
 		MaxLengthInt:   tools.Resolvable[Ctx, int]{StaticValue: constants.TextMaxLength, IsStatic: true},
 		MinLengthInt:   tools.Resolvable[Ctx, int]{StaticValue: constants.TextMinLength, IsStatic: true},
 		MaxValueFlt:    tools.Resolvable[Ctx, float64]{StaticValue: constants.TextMaxValue, IsStatic: true},

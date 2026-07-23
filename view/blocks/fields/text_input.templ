@@ -49,7 +49,9 @@ templ inputField(i *Input) {
 				autocorrect="off"
 				autocapitalize="none"
 			}
-			inputmode={ i.GetMode() }
+			if i.GetMode() != "" {
+				inputmode={ i.GetMode() }
+			}
 			name={ i.GetName() }
 			id={ i.GetID() }
 			if i.GetSingleValue() !="" {
