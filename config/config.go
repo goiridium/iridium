@@ -8,7 +8,6 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
 )
 
 var Config *IridiumConfig
@@ -138,7 +137,7 @@ type IridiumConfig struct {
 	// NotificationPosition is the default notification position
 	// for toasts that do not specify their own position.
 	// Default is notification.TopRight
-	NotificationPosition notification.NotificationPosition
+	// NotificationPosition notification.NotificationPosition
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -171,7 +170,7 @@ func NewIridiumConfig() *IridiumConfig {
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",
 		RootFileTempStoragePath:   "./test_files/tmp",
-		NotificationPosition:      notification.TopRight,
+		// NotificationPosition:      notification.TopRight,
 	}
 }
 
