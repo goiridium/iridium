@@ -6,16 +6,25 @@ import (
 	"strings"
 )
 
+type Platform string
+
+const (
+	PlatformApple Platform = "apple"
+	PlatformOther Platform = "other"
+)
+
 // Shortcut represents a keyboard shortcut with modifiers and a key.
 type Shortcut struct {
-	Ctrl  bool
-	Alt   bool
-	Shift bool
-	Meta  bool // Cmd on Mac, Win on Windows
-	Key   string
+	Primary bool
+	Ctrl    bool
+	Alt     bool
+	Shift   bool
+	Meta    bool
+	Key     string
 }
 
-// NewShortcut creates a shortcut from a string like "Ctrl+K", "Cmd+Shift+P", etc.
+// NewShortcut creates a shortcut from a string like "Ctrl+K" or "Cmd+Shift+P".
+// Cmd, Command, Mod, and Primary use the platform's primary modifier.
 func NewShortcut(shortcut string) *Shortcut {
 	s := &Shortcut{}
 	parts := strings.Split(strings.ToLower(shortcut), "+")
@@ -28,13 +37,15 @@ func NewShortcut(shortcut string) *Shortcut {
 		} else {
 			// Modifiers
 			switch part {
+			case "cmd", "command", "mod", "primary":
+				s.Primary = true
 			case "ctrl", "control":
 				s.Ctrl = true
 			case "alt", "option", "opt":
 				s.Alt = true
 			case "shift":
 				s.Shift = true
-			case "cmd", "command", "meta", "win", "windows":
+			case "meta", "win", "windows":
 				s.Meta = true
 			}
 		}
@@ -43,23 +54,45 @@ func NewShortcut(shortcut string) *Shortcut {
 	return s
 }
 
-// ToDisplayString returns a user-friendly display string that shows the correct
-// modifier for the user's platform (e.g., "⌘K" on Mac, "Ctrl+K" on Windows)
-func (s *Shortcut) ToDisplayString() string {
+// ToDisplayString returns a user-friendly display string for the given platform.
+func (s *Shortcut) ToDisplayString(platform Platform) string {
 	var parts []string
+	applePlatform := platform == PlatformApple
 
-	// We'll use Unicode symbols for a cleaner look
+	if s.Primary {
+		if applePlatform {
+			parts = append(parts, "⌘")
+		} else {
+			parts = append(parts, "Ctrl+")
+		}
+	}
 	if s.Meta {
-		parts = append(parts, "⌘") // Cmd symbol (Mac) / Win symbol
+		if applePlatform {
+			parts = append(parts, "⌘")
+		} else {
+			parts = append(parts, "Win+")
+		}
 	}
 	if s.Ctrl {
-		parts = append(parts, "^")
+		if applePlatform {
+			parts = append(parts, "⌃")
+		} else {
+			parts = append(parts, "Ctrl+")
+		}
 	}
 	if s.Alt {
-		parts = append(parts, "⌥")
+		if applePlatform {
+			parts = append(parts, "⌥")
+		} else {
+			parts = append(parts, "Alt+")
+		}
 	}
 	if s.Shift {
-		parts = append(parts, "⇧")
+		if applePlatform {
+			parts = append(parts, "⇧")
+		} else {
+			parts = append(parts, "Shift+")
+		}
 	}
 
 	parts = append(parts, s.Key)
@@ -71,6 +104,9 @@ func (s *Shortcut) ToDisplayString() string {
 func (s *Shortcut) ToJavaScript(refName string) string {
 	var conditions []string
 
+	if s.Primary {
+		conditions = append(conditions, "(/mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform) ? e.metaKey : e.ctrlKey)")
+	}
 	if s.Meta {
 		conditions = append(conditions, "e.metaKey")
 	}
@@ -103,8 +139,8 @@ func (s *Shortcut) ToJavaScript(refName string) string {
 }
 
 func (s *Shortcut) ToAlpineDirective() string {
-	return fmt.Sprintf(`{ meta: %t, ctrl: %t, alt: %t, shift: %t, key: %s }`,
-		s.Meta, s.Ctrl, s.Alt, s.Shift, jsString(strings.ToLower(s.Key)))
+	return fmt.Sprintf(`{ primary: %t, meta: %t, ctrl: %t, alt: %t, shift: %t, key: %s }`,
+		s.Primary, s.Meta, s.Ctrl, s.Alt, s.Shift, jsString(strings.ToLower(s.Key)))
 }
 
 func jsString(value string) string {

@@ -26,7 +26,7 @@ templ (p *PanelPage) Component() {
 				<nav role="tablist" aria-orientation="horizontal">
 					for _, tab := range p.PageTabsArr {
 						<a
-							{ blocks.TabShortcutAttrs(tab.Shortcut)... }
+							{ blocks.ShortcutAttrs(tab.Shortcut)... }
 							role="tab"
 							hx-get={ tab.URL }
 							hx-boost="true"

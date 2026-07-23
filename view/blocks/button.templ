@@ -92,17 +92,21 @@ templ (b *Button) Element() {
 // shortcut is set. Note: a hidden button is never rendered (Component returns
 // early), so its directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
-	s := b.GetShortcut()
+	return ShortcutAttrs(b.GetShortcut())
+}
+
+func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
 	if s == nil {
 		return nil
 	}
 	return templ.Attributes{
-		"x-shortcut":          true,
-		"data-shortcut-key":   s.Key,
-		"data-shortcut-meta":  strconv.FormatBool(s.Meta),
-		"data-shortcut-ctrl":  strconv.FormatBool(s.Ctrl),
-		"data-shortcut-alt":   strconv.FormatBool(s.Alt),
-		"data-shortcut-shift": strconv.FormatBool(s.Shift),
+		"x-shortcut":            true,
+		"data-shortcut-key":     s.Key,
+		"data-shortcut-primary": strconv.FormatBool(s.Primary),
+		"data-shortcut-meta":    strconv.FormatBool(s.Meta),
+		"data-shortcut-ctrl":    strconv.FormatBool(s.Ctrl),
+		"data-shortcut-alt":     strconv.FormatBool(s.Alt),
+		"data-shortcut-shift":   strconv.FormatBool(s.Shift),
 	}
 }
 
@@ -112,7 +116,13 @@ func (b *Button) ShortcutAttrs() templ.Attributes {
 // key binding itself still fires.
 templ (b *Button) ShortcutHint() {
     if b.GetShortcut() != nil && !b.IsShortcutHidden() {
-        <kbd class="btn-shortcut-hint">{ b.GetShortcut().ToDisplayString() }</kbd>
+        @ShortcutHint(b.GetShortcut(), "btn-shortcut-hint")
+    }
+}
+
+templ ShortcutHint(s *shortcuts.Shortcut, className string) {
+    if s != nil {
+        <kbd class={ className } data-shortcut-hint>{ s.ToDisplayString(shortcuts.PlatformOther) }</kbd>
     }
 }
 

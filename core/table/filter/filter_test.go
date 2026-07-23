@@ -8,6 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
@@ -261,7 +262,7 @@ func TestTabFilter(t *testing.T) {
 		if shortcut == nil {
 			t.Fatal("expected active tab shortcut to resolve")
 		}
-		if got := shortcut.ToDisplayString(); got != "⌘1" {
+		if got := shortcut.ToDisplayString(shortcuts.PlatformApple); got != "⌘1" {
 			t.Fatalf("expected shortcut display string, got %q", got)
 		}
 	})

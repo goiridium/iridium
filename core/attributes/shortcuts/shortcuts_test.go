@@ -7,13 +7,14 @@ import (
 
 func TestNewShortcut(t *testing.T) {
 	tests := []struct {
-		name      string
-		input     string
-		wantCtrl  bool
-		wantAlt   bool
-		wantShift bool
-		wantMeta  bool
-		wantKey   string
+		name        string
+		input       string
+		wantPrimary bool
+		wantCtrl    bool
+		wantAlt     bool
+		wantShift   bool
+		wantMeta    bool
+		wantKey     string
 	}{
 		{
 			name:     "Simple Ctrl+K",
@@ -22,17 +23,17 @@ func TestNewShortcut(t *testing.T) {
 			wantKey:  "K",
 		},
 		{
-			name:     "Cmd+K",
-			input:    "Cmd+K",
-			wantMeta: true,
-			wantKey:  "K",
+			name:        "Cmd+K",
+			input:       "Cmd+K",
+			wantPrimary: true,
+			wantKey:     "K",
 		},
 		{
-			name:      "Cmd+Shift+P",
-			input:     "Cmd+Shift+P",
-			wantMeta:  true,
-			wantShift: true,
-			wantKey:   "P",
+			name:        "Cmd+Shift+P",
+			input:       "Cmd+Shift+P",
+			wantPrimary: true,
+			wantShift:   true,
+			wantKey:     "P",
 		},
 		{
 			name:     "Ctrl+Alt+Delete",
@@ -61,10 +62,22 @@ func TestNewShortcut(t *testing.T) {
 			wantKey: "Y",
 		},
 		{
-			name:     "Meta synonym (Command)",
-			input:    "Command+S",
-			wantMeta: true,
-			wantKey:  "S",
+			name:        "Primary synonym (Command)",
+			input:       "Command+S",
+			wantPrimary: true,
+			wantKey:     "S",
+		},
+		{
+			name:        "Primary keyword",
+			input:       "Primary+P",
+			wantPrimary: true,
+			wantKey:     "P",
+		},
+		{
+			name:        "Mod keyword",
+			input:       "Mod+M",
+			wantPrimary: true,
+			wantKey:     "M",
 		},
 		{
 			name:     "Windows key",
@@ -141,6 +154,9 @@ func TestNewShortcut(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := NewShortcut(tt.input)
 
+			if s.Primary != tt.wantPrimary {
+				t.Errorf("Primary = %v, want %v", s.Primary, tt.wantPrimary)
+			}
 			if s.Ctrl != tt.wantCtrl {
 				t.Errorf("Ctrl = %v, want %v", s.Ctrl, tt.wantCtrl)
 			}
@@ -164,44 +180,56 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 	tests := []struct {
 		name     string
 		shortcut *Shortcut
+		platform Platform
 		want     string
 	}{
 		{
-			name: "Cmd+K shows command symbol",
+			name: "primary shortcut on Apple",
 			shortcut: &Shortcut{
-				Meta: true,
-				Key:  "K",
+				Primary: true,
+				Key:     "K",
 			},
-			want: "⌘K",
+			platform: PlatformApple,
+			want:     "⌘K",
 		},
 		{
-			name: "Ctrl+S",
+			name: "primary shortcut on Windows",
+			shortcut: &Shortcut{
+				Primary: true,
+				Key:     "K",
+			},
+			want: "Ctrl+K",
+		},
+		{
+			name: "explicit Ctrl on Apple",
 			shortcut: &Shortcut{
 				Ctrl: true,
 				Key:  "S",
 			},
-			want: "^S",
+			platform: PlatformApple,
+			want:     "⌃S",
 		},
 		{
-			name: "Cmd+Shift+P",
+			name: "primary and Shift on Apple",
 			shortcut: &Shortcut{
-				Meta:  true,
-				Shift: true,
-				Key:   "P",
+				Primary: true,
+				Shift:   true,
+				Key:     "P",
 			},
-			want: "⌘⇧P",
+			platform: PlatformApple,
+			want:     "⌘⇧P",
 		},
 		{
-			name: "Ctrl+Alt+Delete",
+			name: "Ctrl and Alt on Windows",
 			shortcut: &Shortcut{
 				Ctrl: true,
 				Alt:  true,
 				Key:  "DELETE",
 			},
-			want: "^⌥DELETE",
+			want: "Ctrl+Alt+DELETE",
 		},
 		{
-			name: "All modifiers",
+			name: "all explicit modifiers on Apple",
 			shortcut: &Shortcut{
 				Meta:  true,
 				Ctrl:  true,
@@ -209,15 +237,28 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Shift: true,
 				Key:   "X",
 			},
-			want: "⌘^⌥⇧X",
+			platform: PlatformApple,
+			want:     "⌘⌃⌥⇧X",
 		},
 		{
-			name: "Alt+Tab",
+			name: "all explicit modifiers on Windows",
+			shortcut: &Shortcut{
+				Meta:  true,
+				Ctrl:  true,
+				Alt:   true,
+				Shift: true,
+				Key:   "X",
+			},
+			want: "Win+Ctrl+Alt+Shift+X",
+		},
+		{
+			name: "Alt on Apple",
 			shortcut: &Shortcut{
 				Alt: true,
 				Key: "TAB",
 			},
-			want: "⌥TAB",
+			platform: PlatformApple,
+			want:     "⌥TAB",
 		},
 		{
 			name: "Just a key",
@@ -227,19 +268,20 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 			want: "ESCAPE",
 		},
 		{
-			name: "Ctrl+Shift combination",
+			name: "Ctrl and Shift on Apple",
 			shortcut: &Shortcut{
 				Ctrl:  true,
 				Shift: true,
 				Key:   "N",
 			},
-			want: "^⇧N",
+			platform: PlatformApple,
+			want:     "⌃⇧N",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := tt.shortcut.ToDisplayString()
+			got := tt.shortcut.ToDisplayString(tt.platform)
 			if got != tt.want {
 				t.Errorf("ToDisplayString() = %q, want %q", got, tt.want)
 			}
@@ -255,14 +297,16 @@ func TestShortcut_ToJavaScript(t *testing.T) {
 		wantContains []string
 	}{
 		{
-			name: "Cmd+K generates metaKey check",
+			name: "Primary+K generates a platform-specific modifier check",
 			shortcut: &Shortcut{
-				Meta: true,
-				Key:  "K",
+				Primary: true,
+				Key:     "K",
 			},
 			refName: "myButton",
 			wantContains: []string{
+				"navigator.userAgentData?.platform",
 				"e.metaKey",
+				"e.ctrlKey",
 				`e.key.toLowerCase() === "k"`,
 				"!e.repeat",
 				"e.preventDefault()",
@@ -414,11 +458,12 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 		{
 			name: "Cmd+K",
 			shortcut: &Shortcut{
-				Meta: true,
-				Key:  "K",
+				Primary: true,
+				Key:     "K",
 			},
 			wantContains: []string{
-				"meta: true",
+				"primary: true",
+				"meta: false",
 				"ctrl: false",
 				"alt: false",
 				"shift: false",
@@ -433,6 +478,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				Key:   "P",
 			},
 			wantContains: []string{
+				"primary: false",
 				"meta: false",
 				"ctrl: true",
 				"shift: true",
@@ -449,6 +495,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				Key:   "X",
 			},
 			wantContains: []string{
+				"primary: false",
 				"meta: true",
 				"ctrl: true",
 				"alt: true",
@@ -462,6 +509,7 @@ func TestShortcut_ToAlpineDirective(t *testing.T) {
 				Key: "ESCAPE",
 			},
 			wantContains: []string{
+				"primary: false",
 				"meta: false",
 				"ctrl: false",
 				"alt: false",
@@ -536,7 +584,7 @@ func BenchmarkToDisplayString(b *testing.B) {
 	s := NewShortcut("Cmd+Shift+P")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		s.ToDisplayString()
+		s.ToDisplayString(PlatformApple)
 	}
 }
 

@@ -9,25 +9,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"strconv"
-
-	templpkg "github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 )
-
-func TabShortcutAttrs(s *shortcuts.Shortcut) templpkg.Attributes {
-	if s == nil {
-		return nil
-	}
-	return templpkg.Attributes{
-		"x-shortcut":          true,
-		"data-shortcut-key":   s.Key,
-		"data-shortcut-meta":  strconv.FormatBool(s.Meta),
-		"data-shortcut-ctrl":  strconv.FormatBool(s.Ctrl),
-		"data-shortcut-alt":   strconv.FormatBool(s.Alt),
-		"data-shortcut-shift": strconv.FormatBool(s.Shift),
-	}
-}
 
 func TabShortcutHint(s *shortcuts.Shortcut) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -50,24 +33,9 @@ func TabShortcutHint(s *shortcuts.Shortcut) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if s != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<kbd class=\"btn-shortcut-hint\">")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(s.ToDisplayString())
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/tab_button.templ`, Line: 26, Col: 54}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</kbd>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
+		templ_7745c5c3_Err = ShortcutHint(s, "btn-shortcut-hint").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		return nil
 	})

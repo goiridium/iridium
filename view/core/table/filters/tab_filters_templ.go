@@ -145,7 +145,7 @@ func (f *TabFilter) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, blocks.TabShortcutAttrs(shortcut))
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, blocks.ShortcutAttrs(shortcut))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
