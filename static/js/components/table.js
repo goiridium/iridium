@@ -97,6 +97,10 @@ export default () => ({
     loadedFromPage: 1,
     loadedThroughPage: 1,
     infiniteRequestInFlight: false,
+    infiniteScrollDirection: 'next',
+    infiniteLastScrollTop: null,
+    infiniteObservationQueued: false,
+    infiniteObserverGeneration: 0,
     infiniteRetryTimer: null,
     infiniteRetryAttempts: 0,
     infiniteRetryBaseDelayMs: 1000,
@@ -104,6 +108,7 @@ export default () => ({
     infiniteCanScrollToTop: false,
     scrollInfiniteToTopAfterRefresh: false,
     pendingViewportRestore: null,
+    pendingInfinitePreviousViewport: null,
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
@@ -336,6 +341,13 @@ export default () => ({
     },
 
     handleTableBeforeSwap(event) {
+        // A fast upward scroll can continue after the request starts. Capture
+        // the final pre-swap position so reaching the top is not undone.
+        if (this.pendingInfinitePreviousViewport && event.detail?.target === this._managedTableSettleTarget) {
+            const viewport = this.captureInfiniteViewport({ preserveTop: true });
+            if (viewport) this.pendingInfinitePreviousViewport = viewport;
+        }
+
         const rawGeneration = event.detail?.xhr?.getResponseHeader?.('X-Iridium-Table-Generation');
         const generation = Number.parseInt(rawGeneration, 10);
         if (!Number.isFinite(generation) || generation < 1) return;
@@ -395,8 +407,9 @@ export default () => ({
         this._configObserver?.disconnect();
         this._configObserver = null;
         this._managedTableSettleTarget = null;
-        this._infiniteObservers.forEach(observer => observer.disconnect());
-        this._infiniteObservers = [];
+        this.pendingInfinitePreviousViewport = null;
+        this.infiniteObservationQueued = false;
+        this.disconnectInfiniteObservers();
     },
 
 
@@ -540,6 +553,7 @@ export default () => ({
 
         this.isInfinite = nextInfinite;
         this.pendingViewportRestore = null;
+        this.pendingInfinitePreviousViewport = null;
         this.backgroundRefreshInFlight = false;
         this.backgroundRefreshQueued = false;
         this.tableReloadQueued = false;
@@ -550,6 +564,9 @@ export default () => ({
         this.loadedFromPage = 1;
         this.loadedThroughPage = 1;
         this.infiniteRequestInFlight = false;
+        this.infiniteScrollDirection = 'next';
+        this.infiniteLastScrollTop = null;
+        this.infiniteObservationQueued = false;
         this.clearInfiniteRetry();
         this._managedTableSettleTarget = null;
         this.infiniteCanScrollToTop = false;
@@ -809,7 +826,10 @@ export default () => ({
     finishBackgroundRefresh() {
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
-        if (!this.backgroundRefreshQueued) return;
+        if (!this.backgroundRefreshQueued) {
+            this.resumeQueuedInfiniteObservation();
+            return;
+        }
 
         this.backgroundRefreshQueued = false;
         this.$nextTick(() => this.refreshInBackground());
@@ -830,8 +850,15 @@ export default () => ({
     },
 
     disconnectInfiniteObservers() {
+        this.infiniteObserverGeneration++;
         this._infiniteObservers.forEach(observer => observer.disconnect());
         this._infiniteObservers = [];
+    },
+
+    resumeQueuedInfiniteObservation() {
+        if (!this.infiniteObservationQueued || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
+        this.infiniteObservationQueued = false;
+        this.$nextTick(() => this.reconcileTable());
     },
 
     clearInfiniteRetry() {
@@ -903,7 +930,18 @@ export default () => ({
     },
 
     handleInfiniteScroll(event) {
-        this.updateInfiniteScrollTopVisibility(event.currentTarget);
+        const wrapper = event.currentTarget;
+        const previousDirection = this.infiniteScrollDirection;
+        if (this.infiniteLastScrollTop !== null) {
+            if (wrapper.scrollTop > this.infiniteLastScrollTop + 1) this.infiniteScrollDirection = 'next';
+            if (wrapper.scrollTop < this.infiniteLastScrollTop - 1) this.infiniteScrollDirection = 'previous';
+        }
+        this.infiniteLastScrollTop = wrapper.scrollTop;
+        this.updateInfiniteScrollTopVisibility(wrapper);
+
+        if (previousDirection !== this.infiniteScrollDirection && !this.infiniteRequestInFlight && !this.backgroundRefreshInFlight) {
+            this.$nextTick(() => this.reconcileTable());
+        }
     },
 
     updateInfiniteScrollTopVisibility(wrapper = this.$refs.tableScrollWrapper) {
@@ -985,6 +1023,7 @@ export default () => ({
         wrapper.scrollLeft = snapshot.scrollLeft;
         if (snapshot.atTop) {
             wrapper.scrollTop = 0;
+            this.infiniteLastScrollTop = wrapper.scrollTop;
             return;
         }
 
@@ -996,11 +1035,13 @@ export default () => ({
             const visibleTop = Math.max(wrapperRect.top, header?.getBoundingClientRect().bottom || wrapperRect.top);
             const currentOffset = anchor.getBoundingClientRect().top - visibleTop;
             wrapper.scrollTop += currentOffset - snapshot.rowOffset;
+            this.infiniteLastScrollTop = wrapper.scrollTop;
             return;
         }
 
         const maxScrollTop = Math.max(0, wrapper.scrollHeight - wrapper.clientHeight);
         wrapper.scrollTop = Math.min(snapshot.scrollTop, maxScrollTop);
+        this.infiniteLastScrollTop = wrapper.scrollTop;
     },
 
 
@@ -1782,10 +1823,16 @@ export default () => ({
 
         if (!infiniteUrl) return;
 
+        const observerGeneration = this.infiniteObserverGeneration;
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
+                    if (observerGeneration !== this.infiniteObserverGeneration) return;
+                    if (this.loadedFromPage > 1 && this.infiniteScrollDirection === 'previous') return;
+                    if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
+                        this.infiniteObservationQueued = true;
+                        return;
+                    }
                     observer.disconnect();
                     const idx = this._infiniteObservers.indexOf(observer);
                     if (idx > -1) this._infiniteObservers.splice(idx, 1);
@@ -1813,6 +1860,8 @@ export default () => ({
                                 this.trimInfiniteWindow('start');
                                 this.stopLoading();
                                 this.infiniteRequestInFlight = false;
+                                this.infiniteObservationQueued = false;
+                                this.rearmInfinitePreviousBoundary();
                                 this.reconcileTable();
                                 if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                             });
@@ -1822,6 +1871,7 @@ export default () => ({
                             this.stopLoading();
                             this.infiniteRequestInFlight = false;
                             this.scheduleInfiniteRetry(el, 'data-infinite-triggered');
+                            this.resumeQueuedInfiniteObservation();
                             if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                         });
                 }
@@ -1839,15 +1889,21 @@ export default () => ({
     initInfinitePreviousRow(el, previousPage, infiniteUrl) {
         if (!infiniteUrl || previousPage < 1) return;
 
+        const observerGeneration = this.infiniteObserverGeneration;
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
-                if (!entry.isIntersecting || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
+                if (!entry.isIntersecting || observerGeneration !== this.infiniteObserverGeneration) return;
+                if (this.infiniteScrollDirection !== 'previous') return;
+                if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
+                    this.infiniteObservationQueued = true;
+                    return;
+                }
 
                 observer.disconnect();
                 const idx = this._infiniteObservers.indexOf(observer);
                 if (idx > -1) this._infiniteObservers.splice(idx, 1);
                 el.setAttribute('data-infinite-previous-triggered', 'true');
-                const viewport = this.captureInfiniteViewport();
+                this.pendingInfinitePreviousViewport = this.captureInfiniteViewport({ preserveTop: true });
                 const generation = this.nextTableRequestGeneration();
                 const params = this.getServerParams();
                 params.page = previousPage;
@@ -1868,20 +1924,25 @@ export default () => ({
                     .then(() => {
                         this.clearInfiniteRetry();
                         this.$nextTick(() => {
+                            const viewport = this.pendingInfinitePreviousViewport;
+                            this.pendingInfinitePreviousViewport = null;
                             if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
                             this.trimInfiniteWindow('end');
                             this.rearmInfiniteNextBoundary();
                             this.stopLoading();
                             this.infiniteRequestInFlight = false;
+                            this.infiniteObservationQueued = false;
                             this.reconcileTable();
                             if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                         });
                     })
                     .catch(() => {
                         this._managedTableSettleTarget = null;
+                        this.pendingInfinitePreviousViewport = null;
                         this.stopLoading();
                         this.infiniteRequestInFlight = false;
                         this.scheduleInfiniteRetry(el, 'data-infinite-previous-triggered');
+                        this.resumeQueuedInfiniteObservation();
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     });
             });
@@ -1910,6 +1971,12 @@ export default () => ({
         boundary.dataset.nextPage = String(pageWindow.through + 1);
         boundary.dataset.infiniteUrl = this.basePath + 'table/row';
         boundary.removeAttribute('data-infinite-triggered');
+    },
+
+    rearmInfinitePreviousBoundary() {
+        const firstRow = this.infiniteRows()[0];
+        if (!firstRow || this.loadedFromPage <= 1) return;
+        firstRow.removeAttribute('data-infinite-previous-triggered');
     },
 
     // clickTableRow fires the row-click event that htmx listens on to perform
@@ -2008,6 +2075,9 @@ export default () => ({
 
         if (this.isInfinite) {
             this.syncInfinitePageState();
+            if (this.infiniteLastScrollTop === null) {
+                this.infiniteLastScrollTop = this.$refs.tableScrollWrapper?.scrollTop ?? 0;
+            }
         }
 
         // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching

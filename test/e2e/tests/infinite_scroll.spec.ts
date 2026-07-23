@@ -148,6 +148,25 @@ test.describe('Infinite scroll - sorting', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Infinite scroll - sort + scroll', () => {
+  test('an aggressive upward flick reloads pages trimmed from the top', async ({ page }) => {
+    await page.goto(`${INFINITE_URL}?per_page=1`);
+    await page.waitForLoadState('load');
+    const content = page.locator('[id^="table-content-"]');
+    const wrapper = page.locator('.ir-table-scroll-wrapper');
+    const rows = page.locator('tbody tr[data-row-id]');
+
+    const initialThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
+    for (let expectedPage = initialThroughPage + 1; expectedPage <= 15; expectedPage++) {
+      await wrapper.evaluate(element => { element.scrollTop = element.scrollHeight; });
+      await expect(content).toHaveAttribute('data-loaded-through-page', String(expectedPage));
+    }
+    await expect(content).toHaveAttribute('data-loaded-from-page', '6');
+    await wrapper.evaluate(element => { element.scrollTop = 0; });
+
+    await expect(content).toHaveAttribute('data-loaded-from-page', '1');
+    await expect(rows.first()).toHaveAttribute('data-row-id', '1');
+  });
+
   test('page 2 loads after scrolling to the bottom', async ({ page }) => {
     await gotoInfiniteTable(page);
 
