@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import createSidebar from '../../static/js/components/sidebar.js';
+import createSidebar, { parseNavigationSide } from '../../static/js/components/sidebar.js';
+
+test('fresh browsers default missing navigation state to the left sidebar', () => {
+    assert.equal(parseNavigationSide(undefined), 'left');
+    assert.equal(parseNavigationSide(''), 'left');
+    assert.equal(parseNavigationSide('""'), 'left');
+    assert.equal(parseNavigationSide('"left"'), 'left');
+    assert.equal(parseNavigationSide('"top"'), 'top');
+});
 
 test('toggling sidebar size closes active flyouts before changing layout', () => {
     const previousAlpine = globalThis.Alpine;

@@ -18,6 +18,9 @@ func TestPanelHeaderDefaults(t *testing.T) {
 	if p.hideCollapser || p.hideThemeSwitcher || p.hideSidebarSwitcher {
 		t.Fatal("expected built-in header controls to be visible by default")
 	}
+	if p.GetNavStyle() != NavLeft {
+		t.Fatalf("expected left navigation by default, got %q", p.GetNavStyle())
+	}
 }
 
 func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {

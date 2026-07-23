@@ -78,17 +78,8 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 		return nil, ErrInvalidCredentials
 	}
 
-	// Destroy old session
-	old, err := auth.Store.Get(c.Request, ctxkeys.AuthSessionID)
-	if err == nil {
-		old.Options.MaxAge = -1
-		err = old.Save(c.Request, c.Writer)
-		if err != nil {
-			logger.Error("Error when attempting to clear old session", err)
-			return nil, err
-		}
-	}
-	// Destroy anon session if exists
+	// Replace the auth cookie with a blank session. Expiring and then replacing
+	// the same cookie in one response is ambiguous across browsers.
 	c.DestroyAnonSession()
 	err = c.DestroyCSRFToken()
 	if err != nil {
@@ -96,19 +87,14 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 		return nil, err
 	}
 
-	// Create fresh session
-	session, err := auth.Store.New(c.Request, ctxkeys.AuthSessionID)
-	if err != nil {
-		logger.Error("Error when attempting to create new session: ", err)
-		return nil, err
-	}
+	session := sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
 	session.Values["user_id"] = user.GetID()
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
 	session.Options = &sessions.Options{
 		MaxAge:   config.Config.GetSessionMaxAge(),
 		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecure(),
+		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
 		SameSite: config.Config.GetCookieSameSite(),
 		Path:     "/",
 	}
@@ -173,7 +159,7 @@ func (a *Context) GetAnonSession() string {
 		Value:    newId,
 		MaxAge:   config.Config.GetAnonCookieMaxAge(),
 		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecure(),
+		Secure:   config.Config.GetCookieSecureForRequest(a.Request),
 		SameSite: config.Config.GetCookieSameSite(),
 		Path:     "/",
 	})
@@ -187,7 +173,7 @@ func (c *Context) DestroyAnonSession() {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecure(),
+		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
 		SameSite: config.Config.GetCookieSameSite(),
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),

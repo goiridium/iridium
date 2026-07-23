@@ -82,6 +82,7 @@ func NewPanel(mux *http.ServeMux) *Panel {
 		id:               routes.DefaultNamePrefixAdmin,
 		baseMux:          mux,
 		Actionable:       traits.NewActionable(),
+		navStyle:         NavLeft,
 		topBarVisibility: TopBarVisible,
 		NavTopMenu:       *navigation.NewNavTopMenu(),
 	}

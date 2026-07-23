@@ -1,6 +1,14 @@
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
 
+export function parseNavigationSide(raw) {
+    let side = raw;
+    if (raw) {
+        try { side = JSON.parse(raw); } catch {}
+    }
+    return side === 'top' ? 'top' : 'left';
+}
+
 export default () => ({
     sideBarInitSide: 'left',
     sidebarSide: 'left',
@@ -12,10 +20,7 @@ export default () => ({
     topBarPointerMoveHandler: null,
 
     init() {
-        const raw = this.$el.dataset.navStyle;
-        if (raw) {
-            try { this.sideBarInitSide = JSON.parse(raw); } catch { this.sideBarInitSide = raw; }
-        }
+        this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
 
         this.topBarVisibility = this.$el.dataset.topBarVisibility || 'visible';
         this.loadPersisted();
@@ -114,7 +119,7 @@ export default () => ({
                 if (raw) payload = JSON.parse(raw);
             }
             if (payload) {
-                if (payload.sideBarInitSide) this.sideBarInitSide = payload.sideBarInitSide;
+                if (payload.sideBarInitSide) this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
                 if (payload.lastDesktopState) this.lastDesktopState = payload.lastDesktopState;
             }
         } catch {}
