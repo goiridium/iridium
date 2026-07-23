@@ -30,6 +30,20 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 	}
 }
 
+func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	input := NewInputResolvable[inputResolvableModel, string]("Name")
+
+	if got := input.ModeStr.Get(ctx); got != "" {
+		t.Fatalf("expected no default input mode, got %q", got)
+	}
+
+	input.ModeNone()
+	if got := input.ModeStr.Get(ctx); got != "none" {
+		t.Fatalf("expected ModeNone to suppress the virtual keyboard, got %q", got)
+	}
+}
+
 func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	input := NewInputResolvable[inputResolvableModel, string]("Secret").

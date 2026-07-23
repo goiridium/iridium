@@ -339,6 +339,19 @@ func TestTextFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("mode setters mutate ModeStr without changing TypeStr", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+			Email().
+			ModeNumeric()
+
+		if tf.GetType() != "email" {
+			t.Fatalf("expected input type to remain email, got %q", tf.GetType())
+		}
+		if tf.GetMode() != "numeric" {
+			t.Fatalf("expected input mode numeric, got %q", tf.GetMode())
+		}
+	})
+
 	t.Run("position setters route to PositionSet correctly", func(t *testing.T) {
 		// All filter types share Pinned / AboveTable / InFilterModal
 		// - text filter is the canary; if it works, the generated

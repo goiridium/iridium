@@ -76,42 +76,42 @@ func (tfc *TextFilterConcrete[T, Query]) Mode(modeStr string) *TextFilterConcret
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeNone() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.NoneInputMode.String()
+	tfc.ModeStr = config2.NoneInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeText() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.TextInputMode.String()
+	tfc.ModeStr = config2.TextInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeDecimal() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.DecimalInputMode.String()
+	tfc.ModeStr = config2.DecimalInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeNumeric() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.NumericInputMode.String()
+	tfc.ModeStr = config2.NumericInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeTelephone() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.TelephoneInputMode.String()
+	tfc.ModeStr = config2.TelephoneInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeSearch() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.SearchInputMode.String()
+	tfc.ModeStr = config2.SearchInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeEmail() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.EmailInputMode.String()
+	tfc.ModeStr = config2.EmailInputMode.String()
 	return tfc
 }
 
 func (tfc *TextFilterConcrete[T, Query]) ModeURL() *TextFilterConcrete[T, Query] {
-	tfc.TypeStr = config2.URLInputMode.String()
+	tfc.ModeStr = config2.URLInputMode.String()
 	return tfc
 }
 

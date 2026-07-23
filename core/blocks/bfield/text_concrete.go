@@ -44,7 +44,7 @@ type TextInputBlock struct {
 func NewTextInputBlock() *TextInputBlock {
 	return &TextInputBlock{
 		TypeStr:        constants.TextType,
-		ModeStr:        "default",
+		ModeStr:        "",
 		NumericStepFlt: constants.TextNumericStep,
 		MinValueFlt:    constants.TextMinValue,
 		MaxValueFlt:    constants.TextMaxValue,
