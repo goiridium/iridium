@@ -10,10 +10,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/iridiumgo/iridium/network/routes"
 )
 
 const (
 	notificationActionResolver     = "notification-action"
+	notificationActionRoutePrefix  = routes.PersistedNotificationsRoute + "/actions"
 	defaultTemporaryActionLifetime = 24 * time.Hour
 	maxActionPayloadBytes          = 8 << 10
 )
@@ -63,8 +65,9 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 	registerNotificationActionResolvers[T]()
 	definition := actions.NewActionResolvable[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
 	definition.Resolver = notificationActionResolver
+	definition.ActionRoute.SlugStr = notificationActionRoute(key)
 	definition.SetSlugResolver(notificationActionSlugResolver)
-	definition.Callback(func(ctx *ctxNotification.Action[T]) error {
+	definition.CallbackFn = func(ctx *ctxNotification.Action[T]) error {
 		if err := callback(ctx); err != nil {
 			return err
 		}
@@ -74,8 +77,12 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 		}
 		ctx.AppendHXTrigger("toast-burn", map[string]string{"id": ctx.ToastID})
 		return nil
-	})
+	}
 	return definition
+}
+
+func notificationActionRoute(key string) string {
+	return notificationActionRoutePrefix + "/" + key + "/invoke"
 }
 
 // Invoke binds at most one JSON-serializable payload to an action.

@@ -40,7 +40,7 @@ func (a *Panel) registerPersistedNotificationRoutes() {
 }
 
 func (a *Panel) registerNotificationActionRoutes() {
-	notification.RegisterActionRoutes(routes.PersistedNotificationsRoute+"/actions", a.generateStack().Auth)
+	notification.RegisterActionRoutes(a.generateStack().Auth)
 }
 
 func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request) {

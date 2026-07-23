@@ -1,18 +1,20 @@
 package notification
 
 import (
+	"net/http"
 	"sync"
 
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type registeredAction interface {
 	IAction
 	resolve(context.CustomContext, ActionInvocation, string, bool, string, string) (actions.IActionConcrete, error)
-	registerRoutes(string, wrapper.IMux)
+	execute(http.ResponseWriter, *http.Request)
 }
 
 type registeredNotificationAction[T any] struct {
@@ -43,18 +45,18 @@ func Register[T any](definition *actions.ActionResolvable[*ctxNotification.Actio
 	return registered
 }
 
-// RegisterActionRoutes installs every globally registered notification action
-// beneath the supplied panel-relative route prefix.
-func RegisterActionRoutes(prefix string, mux wrapper.IMux) {
-	notificationActions.RLock()
-	registered := make([]registeredAction, 0, len(notificationActions.values))
-	for _, action := range notificationActions.values {
-		registered = append(registered, action)
-	}
-	notificationActions.RUnlock()
-	for _, action := range registered {
-		action.registerRoutes(prefix, mux)
-	}
+// RegisterActionRoutes installs one panel-scoped dispatcher. Actions are looked
+// up when requested, so panels do not depend on action registration order.
+func RegisterActionRoutes(mux wrapper.IMux) {
+	route := notificationActionRoute("{key}")
+	mux.HandleFunc(http.MethodPost+" "+route, func(w http.ResponseWriter, r *http.Request) {
+		action, ok := lookupAction(r.PathValue("key"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		action.execute(w, r)
+	})
 }
 
 func lookupAction(key string) (registeredAction, bool) {
@@ -64,8 +66,41 @@ func lookupAction(key string) (registeredAction, bool) {
 	return action, ok
 }
 
-func (a *registeredNotificationAction[T]) registerRoutes(prefix string, mux wrapper.IMux) {
-	carrier := a.definition.GetActionable().DeepCopy()
-	carrier.Prefix(prefix)
-	carrier.Execute(mux)
+type notificationActionResponseWriter struct {
+	http.ResponseWriter
+	written bool
+}
+
+func (w *notificationActionResponseWriter) WriteHeader(status int) {
+	w.written = true
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *notificationActionResponseWriter) Write(body []byte) (int, error) {
+	w.written = true
+	return w.ResponseWriter.Write(body)
+}
+
+func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http.Request) {
+	tracked := &notificationActionResponseWriter{ResponseWriter: w}
+	ctx, err := notificationActionContextFromRequest[T](tracked, r, a.definition.GetName())
+	if err != nil {
+		http.NotFound(tracked, r)
+		return
+	}
+	if a.definition.CanFn != nil && !a.definition.CanFn(ctx) {
+		http.Error(tracked, "Forbidden", http.StatusForbidden)
+		return
+	}
+	if err := a.definition.CallbackFn(ctx); err != nil {
+		logger.Error("notification action callback failed: %v", err)
+		if !tracked.written {
+			http.Error(tracked, "Internal Server Error", http.StatusInternalServerError)
+		}
+		return
+	}
+	if !tracked.written {
+		tracked.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		tracked.WriteHeader(http.StatusOK)
+	}
 }

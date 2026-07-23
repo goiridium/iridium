@@ -22,11 +22,13 @@ templ Root() {
 				}
 				csrf := ctx.Value(ctxkeys.CSRF)
 				csrfStr, _ := csrf.(string)
+				panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
 			}}
 			<title>{ config.Config.AppName }</title>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<meta name="csrf-token" content={ csrfStr }/>
+			<meta name="iridium-panel-path" content={ panelPath }/>
 			<script type="module" src={ irScript } nonce={ nonce }></script>
 			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/ir-theme.css" nonce={ nonce }/>

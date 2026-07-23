@@ -28,6 +28,7 @@ import tableRowActionMenu from "./components/table_row_action_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import persistedNotifications from "./components/persisted_notifications.js"
+import { bindPanelRelativeActions } from "./components/panel_routes.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
@@ -72,12 +73,13 @@ export function init(Alpine, htmx) {
         const getHtml = evaluateLater(expression);
         effect(() => {
             getHtml(html => {
-				el.innerHTML = DOMPurify.sanitize(html, {
-					ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
-				});
-				if (window.htmx) {
-					window.htmx.process(el);
-				}
+                el.innerHTML = DOMPurify.sanitize(html, {
+                    ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
+                });
+                bindPanelRelativeActions(el);
+                if (window.htmx) {
+                    window.htmx.process(el);
+                }
             });
         });
     });
