@@ -199,26 +199,25 @@ func (c *IridiumConfig) GetCookieSecure() bool {
 }
 
 // GetCookieSecureForRequest keeps production cookies secure while allowing
-// plain HTTP on local development hosts, including devices testing over a LAN.
+// plain HTTP on loopback hosts, which never sends the cookie over the network.
 func (c *IridiumConfig) GetCookieSecureForRequest(r *http.Request) bool {
 	if c.CookieSecure != nil {
 		return *c.CookieSecure
 	}
-	if r != nil && r.TLS == nil && isLocalDevelopmentHost(r.Host) {
+	if r != nil && r.TLS == nil && isLoopbackHost(r.Host) {
 		return false
 	}
 	return c.IsProduction()
 }
 
-func isLocalDevelopmentHost(hostport string) bool {
+func isLoopbackHost(hostport string) bool {
 	host := hostport
 	if parsed, _, err := net.SplitHostPort(hostport); err == nil {
 		host = parsed
 	}
 	host = strings.Trim(strings.TrimSuffix(host, "."), "[]")
 	ip := net.ParseIP(host)
-	return strings.EqualFold(host, "localhost") ||
-		ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
+	return strings.EqualFold(host, "localhost") || ip != nil && ip.IsLoopback()
 }
 
 func (c *IridiumConfig) GetCookieHTTPOnly() bool {
