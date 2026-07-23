@@ -47,7 +47,7 @@ templ (ma *MenuAction) MenuButton() {
 	    disabled?={ma.IsDisabled()}
 	    { ma.GetAttributes()... }
 	    if ma.GetShortcut() != nil {
-            x-shortcut={ ma.GetShortcut().ToAlpineDirective() }
+            { blocks.ShortcutAttrs(ma.GetShortcut())... }
         }
 	    >
 		<span>
@@ -61,9 +61,7 @@ templ (ma *MenuAction) MenuButton() {
 			}
 		</span>
 		if ma.GetShortcut() != nil && !ma.IsShortcutHidden() {
-		    <span class="ir-menu-item-kbd">
-                {ma.GetShortcut().ToDisplayString()}
-		    </span>
+		    @blocks.ShortcutHint(ma.GetShortcut(), "ir-menu-item-kbd")
 		}
 	</button>
 }

@@ -67,7 +67,7 @@ templ (f *TabFilter) Component() {
 					data-filter-key={ tab.Key }
 					data-default-key={ defaultTabKey }
 					data-multiple={ strconv.FormatBool(multiple) }
-					{ blocks.TabShortcutAttrs(shortcut)... }
+					{ blocks.ShortcutAttrs(shortcut)... }
 					{ attrs... }
 					:aria-selected="isSelected"
 				>

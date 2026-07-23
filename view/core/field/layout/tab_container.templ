@@ -41,7 +41,7 @@ templ (tc *TabContainer) Component() {
                             role="tab"
                             x-data="global_tab_button"
                             data-tab-id={tabId}
-                            { blocks.TabShortcutAttrs(tab.ShortcutObj)... }
+                            { blocks.ShortcutAttrs(tab.ShortcutObj)... }
                             {tab.GetAttributes()...}
                             :aria-selected="isSelected"
                             disabled?={tab.IsDisabled()}
