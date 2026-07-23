@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/notification"
 )
 
 var Config *IridiumConfig
@@ -40,9 +41,9 @@ type IridiumConfig struct {
 	// Additionally, 'production' mode overrides Iridium's logger.Assert method. In production this logs an Error
 	// and in other modes it will panic your app.
 	AppEnv string
-	//AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
+	// AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
 	AppHost string
-	//AppPort defines the default serving port. This only applies if you allow Iridium to serve your application.
+	// AppPort defines the default serving port. This only applies if you allow Iridium to serve your application.
 	AppPort string
 
 	// TimeZone sets the internal timezone for the application. It can be a good idea to make sure this matches your
@@ -131,6 +132,13 @@ type IridiumConfig struct {
 	//     nonce-tagged <script> block.
 	//   - Any code relying on HTMX's eval-based features will need a workaround.
 	CSPMode bool
+
+	// Notifications //
+
+	// NotificationPosition is the default notification position
+	// for toasts that do not specify their own position.
+	// Default is notification.TopRight
+	NotificationPosition notification.NotificationPosition
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -163,6 +171,7 @@ func NewIridiumConfig() *IridiumConfig {
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",
 		RootFileTempStoragePath:   "./test_files/tmp",
+		NotificationPosition:      notification.TopRight,
 	}
 }
 
