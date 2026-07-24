@@ -148,6 +148,69 @@ test.describe('Infinite scroll - sorting', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Infinite scroll - sort + scroll', () => {
+  test('rapid broadcasts replace page one with the latest hidden filter', async ({ page }) => {
+    let releaseEdmonton!: () => void;
+    const edmontonGate = new Promise<void>(resolve => { releaseEdmonton = resolve; });
+    const requestedRegions: string[] = [];
+
+    await page.route('**/table/data**', async route => {
+      const region = new URL(route.request().url()).searchParams.get('filter[Region]') ?? '';
+      if (region) requestedRegions.push(region);
+      if (region === 'Edmonton') await edmontonGate;
+      await route.continue();
+    });
+
+    await page.goto(`${INFINITE_URL}?per_page=2`);
+    await page.waitForSelector('table', { state: 'visible' });
+
+    const broadcastRegion = async (region: string) => {
+      await page.evaluate(value => {
+        window.dispatchEvent(new CustomEvent('iridium:field-broadcast', {
+          detail: {
+            name: 'Region',
+            values: [value],
+            multiple: false,
+            global: true,
+          },
+        }));
+      }, region);
+    };
+
+    const edmontonRequest = page.waitForRequest(request => {
+      const url = new URL(request.url());
+      return url.pathname.endsWith('/table/data') && url.searchParams.get('filter[Region]') === 'Edmonton';
+    });
+    await broadcastRegion('Edmonton');
+    await edmontonRequest;
+
+    await broadcastRegion('Red Deer');
+    await page.waitForTimeout(50);
+    await broadcastRegion('Kamloops');
+    await page.waitForTimeout(50);
+
+    const kamloopsResponse = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return response.status() === 200
+        && url.pathname.endsWith('/table/data')
+        && url.searchParams.get('filter[Region]') === 'Kamloops';
+    });
+    releaseEdmonton();
+    await kamloopsResponse;
+
+    await expect.poll(() => getNameColumnValues(page)).toEqual(['Montreal', 'Ottawa']);
+    expect(requestedRegions).toEqual(['Edmonton', 'Kamloops']);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(page.locator('table tbody tr[data-row-id]')).toHaveCount(5);
+    expect(await getNameColumnValues(page)).toEqual([
+      'Montreal',
+      'Ottawa',
+      'Toronto',
+      'Vancouver',
+      'Zurich',
+    ]);
+  });
+
   test('an aggressive upward flick reloads pages trimmed from the top', async ({ page }) => {
     await page.goto(`${INFINITE_URL}?per_page=1`);
     await page.waitForLoadState('load');
@@ -156,9 +219,14 @@ test.describe('Infinite scroll - sort + scroll', () => {
     const rows = page.locator('tbody tr[data-row-id]');
 
     const initialThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
-    for (let expectedPage = initialThroughPage + 1; expectedPage <= 15; expectedPage++) {
+    let loadedThroughPage = initialThroughPage;
+    while (loadedThroughPage < 15) {
+      const previousThroughPage = loadedThroughPage;
       await wrapper.evaluate(element => { element.scrollTop = element.scrollHeight; });
-      await expect(content).toHaveAttribute('data-loaded-through-page', String(expectedPage));
+      await expect.poll(async () =>
+        Number(await content.getAttribute('data-loaded-through-page')),
+      ).toBeGreaterThan(previousThroughPage);
+      loadedThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
     }
     await expect(content).toHaveAttribute('data-loaded-from-page', '6');
     await wrapper.evaluate(element => { element.scrollTop = 0; });

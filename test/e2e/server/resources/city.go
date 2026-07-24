@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -19,6 +20,7 @@ import (
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/table"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	tableFilter "github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -31,6 +33,7 @@ func init() {
 type City struct {
 	gorm.Model
 	Name        string
+	Region      string
 	Founded     time.Time
 	Population  uint
 	Logo        string
@@ -54,22 +57,22 @@ func InitDB() *gorm.DB {
 
 	// 15 cities with alphabetically spread names so sort tests are deterministic.
 	cities := []City{
-		{Name: "Auckland", Population: 1_700_000},
-		{Name: "Berlin", Population: 3_700_000},
-		{Name: "Calgary", Population: 1_300_000},
-		{Name: "Dallas", Population: 1_300_000},
-		{Name: "Edinburgh", Population: 530_000},
-		{Name: "Frankfurt", Population: 760_000},
-		{Name: "Glasgow", Population: 633_000},
-		{Name: "Helsinki", Population: 660_000},
-		{Name: "Istanbul", Population: 15_000_000},
-		{Name: "Jakarta", Population: 10_500_000},
+		{Name: "Auckland", Region: "Edmonton", Population: 1_700_000},
+		{Name: "Berlin", Region: "Edmonton", Population: 3_700_000},
+		{Name: "Calgary", Region: "Edmonton", Population: 1_300_000},
+		{Name: "Dallas", Region: "Edmonton", Population: 1_300_000},
+		{Name: "Edinburgh", Region: "Edmonton", Population: 530_000},
+		{Name: "Frankfurt", Region: "Red Deer", Population: 760_000},
+		{Name: "Glasgow", Region: "Red Deer", Population: 633_000},
+		{Name: "Helsinki", Region: "Red Deer", Population: 660_000},
+		{Name: "Istanbul", Region: "Red Deer", Population: 15_000_000},
+		{Name: "Jakarta", Region: "Red Deer", Population: 10_500_000},
 		// These 5 appear only on page 2 (with default per-page of 10)
-		{Name: "Montreal", Population: 4_200_000},
-		{Name: "Ottawa", Population: 1_000_000},
-		{Name: "Toronto", Population: 4_000_000},
-		{Name: "Vancouver", Population: 2_000_000},
-		{Name: "Zurich", Population: 415_000},
+		{Name: "Montreal", Region: "Kamloops", Population: 4_200_000},
+		{Name: "Ottawa", Region: "Kamloops", Population: 1_000_000},
+		{Name: "Toronto", Region: "Kamloops", Population: 4_000_000},
+		{Name: "Vancouver", Region: "Kamloops", Population: 2_000_000},
+		{Name: "Zurich", Region: "Kamloops", Population: 415_000},
 	}
 	db.Create(&cities)
 	return db
@@ -130,9 +133,17 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
 		InfiniteScroll().
+		Live().
 		Columns(
 			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Name").Sortable(),
 			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Population").Sortable(),
+		).
+		Filters(
+			tableFilter.NewSelectFilterResolvable[City, gormdriver.GormFilterQuery[City]]("Region").
+				Hidden().
+				Query(func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
+					query.Where("region = ?", ctx.Get())
+				}),
 		)
 }
 

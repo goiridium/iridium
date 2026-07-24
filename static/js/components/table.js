@@ -113,6 +113,7 @@ export default () => ({
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
     tableReloadQueued: false,
+    tableReloadInFlight: false,
     tableRequestGeneration: 0,
     latestAppliedTableGeneration: 0,
     rejectedTableGenerations: {},
@@ -557,6 +558,7 @@ export default () => ({
         this.backgroundRefreshInFlight = false;
         this.backgroundRefreshQueued = false;
         this.tableReloadQueued = false;
+        this.tableReloadInFlight = false;
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         this.backgroundRefreshTimer = null;
         this._infiniteObservers.forEach(observer => observer.disconnect());
@@ -676,9 +678,20 @@ export default () => ({
     },
 
     triggerTableUpdate({ preserveViewport = false } = {}) {
-        if (!preserveViewport && this.isInfinite && this.infiniteRequestInFlight) {
+        if (!preserveViewport && (
+            this.tableReloadInFlight ||
+            this.infiniteRequestInFlight ||
+            this.backgroundRefreshInFlight
+        )) {
             this.tableReloadQueued = true;
             return;
+        }
+        if (!preserveViewport) {
+            this.tableReloadInFlight = true;
+            if (this.isInfinite) {
+                this.disconnectInfiniteObservers();
+                this.infiniteObservationQueued = false;
+            }
         }
         this.$nextTick(() => {
             // Live refreshes replace only tbody contents. Query changes still
@@ -708,7 +721,6 @@ export default () => ({
                 }
             } else {
                 this.pendingViewportRestore = null;
-                this.backgroundRefreshInFlight = false;
                 this.backgroundRefreshQueued = false;
             }
             this._managedTableSettleTarget = target;
@@ -724,11 +736,19 @@ export default () => ({
                 if (rejected) {
                     this.pendingViewportRestore = null;
                     if (liveRefresh) this.finishBackgroundRefresh();
+                    if (!liveRefresh) {
+                        this.tableReloadInFlight = false;
+                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                    }
                     return;
                 }
                 this.$nextTick(() => {
                     this.reconcileTable();
                     if (!liveRefresh) this.finishInfiniteScrollToTop();
+                    if (!liveRefresh) {
+                        this.tableReloadInFlight = false;
+                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                    }
                 });
                 if (liveRefresh) this.flashLiveUpdateIndicator();
                 if (liveRefresh && !hasViewportSnapshot) this.finishBackgroundRefresh();
@@ -738,7 +758,11 @@ export default () => ({
                 this.pendingViewportRestore = null;
                 this.scrollInfiniteToTopAfterRefresh = false;
                 this.finishBackgroundRefresh();
-                if (liveRefresh) this.$nextTick(() => this.reconcileTable());
+                if (!liveRefresh) {
+                    this.tableReloadInFlight = false;
+                    if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
+                }
+                if (liveRefresh || this.isInfinite) this.$nextTick(() => this.reconcileTable());
             });
         });
     },
@@ -749,6 +773,10 @@ export default () => ({
             return;
         }
         if (this.backgroundRefreshInFlight) {
+            this.backgroundRefreshQueued = true;
+            return;
+        }
+        if (this.tableReloadInFlight || this.tableReloadQueued) {
             this.backgroundRefreshQueued = true;
             return;
         }
@@ -779,7 +807,13 @@ export default () => ({
     },
 
     resumeQueuedBackgroundRefresh() {
-        if (!this.backgroundRefreshQueued || this.backgroundRefreshInFlight || this.backgroundRefreshTimer) return;
+        if (
+            !this.backgroundRefreshQueued ||
+            this.tableReloadInFlight ||
+            this.tableReloadQueued ||
+            this.backgroundRefreshInFlight ||
+            this.backgroundRefreshTimer
+        ) return;
         this.backgroundRefreshQueued = false;
         this.$nextTick(() => this.refreshInBackground());
     },
@@ -827,6 +861,7 @@ export default () => ({
     finishBackgroundRefresh() {
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
+        if (this.resumeQueuedTableReload()) return;
         if (!this.backgroundRefreshQueued) {
             this.resumeQueuedInfiniteObservation();
             return;
@@ -837,7 +872,12 @@ export default () => ({
     },
 
     resumeQueuedTableReload() {
-        if (!this.tableReloadQueued || this.infiniteRequestInFlight) return false;
+        if (
+            !this.tableReloadQueued ||
+            this.tableReloadInFlight ||
+            this.infiniteRequestInFlight ||
+            this.backgroundRefreshInFlight
+        ) return false;
         this.tableReloadQueued = false;
         this.triggerTableUpdate();
         return true;
@@ -857,7 +897,12 @@ export default () => ({
     },
 
     resumeQueuedInfiniteObservation() {
-        if (!this.infiniteObservationQueued || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) return;
+        if (
+            !this.infiniteObservationQueued ||
+            this.tableReloadInFlight ||
+            this.infiniteRequestInFlight ||
+            this.backgroundRefreshInFlight
+        ) return;
         this.infiniteObservationQueued = false;
         this.$nextTick(() => this.reconcileTable());
     },
@@ -940,7 +985,12 @@ export default () => ({
         this.infiniteLastScrollTop = wrapper.scrollTop;
         this.updateInfiniteScrollTopVisibility(wrapper);
 
-        if (previousDirection !== this.infiniteScrollDirection && !this.infiniteRequestInFlight && !this.backgroundRefreshInFlight) {
+        if (
+            previousDirection !== this.infiniteScrollDirection &&
+            !this.tableReloadInFlight &&
+            !this.infiniteRequestInFlight &&
+            !this.backgroundRefreshInFlight
+        ) {
             this.$nextTick(() => this.reconcileTable());
         }
     },
@@ -1830,7 +1880,7 @@ export default () => ({
                 if (entry.isIntersecting) {
                     if (observerGeneration !== this.infiniteObserverGeneration) return;
                     if (this.loadedFromPage > 1 && this.infiniteScrollDirection === 'previous') return;
-                    if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
+                    if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
                         this.infiniteObservationQueued = true;
                         return;
                     }
@@ -1896,7 +1946,7 @@ export default () => ({
             entries.forEach(entry => {
                 if (!entry.isIntersecting || observerGeneration !== this.infiniteObserverGeneration) return;
                 if (this.infiniteScrollDirection !== 'previous') return;
-                if (this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
+                if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
                     this.infiniteObservationQueued = true;
                     return;
                 }
