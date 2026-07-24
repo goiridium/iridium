@@ -32,7 +32,18 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 	if strings.Contains(html, "<script>") || !strings.Contains(html, "&lt;script") {
 		t.Fatalf("expected notification content to be escaped: %s", html)
 	}
-	for _, expected := range []string{"1 notification", "hx-swap-oob=\"true\"", "Mark all read", "Clear all", "/notification-1/read", "/notification-1/delete"} {
+	for _, expected := range []string{
+		"1 notification",
+		"hx-swap-oob=\"true\"",
+		"Mark all read",
+		"Clear all",
+		"/notification-1/read",
+		"/notification-1/delete",
+		`x-data="persisted_notification_item"`,
+		`@pointermove.window="trackSwipe($event)"`,
+		"Mark read",
+		"Delete",
+	} {
 		if !strings.Contains(html, expected) {
 			t.Fatalf("expected rendered action %q: %s", expected, html)
 		}

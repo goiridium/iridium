@@ -717,6 +717,7 @@ export default () => ({
                 source: target,
                 swap,
                 values,
+                push: 'false',
             }).then(() => {
                 this.stopLoading();
                 const rejected = this.consumeRejectedTableGeneration(generation);
@@ -1850,7 +1851,8 @@ export default () => ({
                         target: el,
                         source: el,
                         values: htmx.values(el, 'get'),
-                        swap: 'afterend'
+                        swap: 'afterend',
+                        push: 'false',
                     })
                         .then(() => {
                             this.clearInfiniteRetry();
@@ -1920,6 +1922,7 @@ export default () => ({
                     source: el,
                     values: htmx.values(valueSource, 'get'),
                     swap: 'beforebegin',
+                    push: 'false',
                 })
                     .then(() => {
                         this.clearInfiniteRetry();

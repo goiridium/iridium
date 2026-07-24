@@ -2643,11 +2643,33 @@
   }
 
   .ir-persisted-notification {
-    @apply relative flex gap-3 px-5 py-4 transition-colors hover:bg-muted/40;
+    @apply relative transition-colors hover:bg-muted/40;
   }
 
   .ir-persisted-notification[data-read="false"] {
     @apply bg-primary/[0.035];
+  }
+
+  .ir-persisted-notification-content {
+    @apply relative z-[1] flex gap-3 bg-inherit px-5 py-4;
+  }
+
+  .ir-persisted-notification-swipe-action {
+    @apply absolute inset-y-0 z-0 hidden w-36 items-center gap-2 px-5 text-sm font-semibold text-white;
+  }
+
+  .ir-persisted-notification-swipe-action svg {
+    @apply size-5 transition-transform;
+  }
+
+  .ir-persisted-notification-swipe-read {
+    @apply left-0 justify-start;
+    background-color: var(--primary);
+  }
+
+  .ir-persisted-notification-swipe-delete {
+    @apply right-0 justify-end;
+    background-color: var(--destructive);
   }
 
   .ir-persisted-notification-icon {
@@ -2716,6 +2738,30 @@
 
   .ir-persisted-notification-actions button svg {
     @apply size-3.5;
+  }
+
+  @media (max-width: 767px) {
+    .ir-persisted-notification {
+      @apply overflow-hidden;
+    }
+
+    .ir-persisted-notification-content {
+      touch-action: pan-y;
+      will-change: transform;
+    }
+
+    .ir-persisted-notification-swipe-action {
+      @apply pointer-events-none flex opacity-0 transition-opacity;
+    }
+
+    .ir-persisted-notification[data-swipe-direction="right"] .ir-persisted-notification-swipe-read,
+    .ir-persisted-notification[data-swipe-direction="left"] .ir-persisted-notification-swipe-delete {
+      @apply opacity-100;
+    }
+
+    .ir-persisted-notification[data-swipe-ready="true"] .ir-persisted-notification-swipe-action svg {
+      @apply scale-125;
+    }
   }
 
   .ir-notification-action-buttons {
@@ -2826,6 +2872,12 @@
 
   .ir-menu-item-kbd {
     @apply text-xs tracking-widest text-muted-foreground opacity-60 shrink-0 ml-4;
+  }
+
+  @media (max-width: 767px) {
+    [data-shortcut-hint] {
+      display: none;
+    }
   }
 
   .ir-menu-link {

@@ -1,7 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import persistedNotifications from '../../static/js/components/persisted_notifications.js';
+import persistedNotifications, {
+    persistedNotificationItem,
+} from '../../static/js/components/persisted_notifications.js';
+
+function createSwipeItem({ read = false, width = 320 } = {}) {
+    const clicked = [];
+    const content = {
+        offsetWidth: width,
+        style: {
+            removeProperty(name) {
+                delete this[name];
+            },
+        },
+    };
+    const item = persistedNotificationItem();
+    item.$refs = { swipeContent: content };
+    item.$el = {
+        dataset: { read: String(read) },
+        querySelector(selector) {
+            return {
+                click() {
+                    clicked.push(selector);
+                },
+            };
+        },
+    };
+    return { item, content, clicked };
+}
+
+function pointerEvent(overrides = {}) {
+    return {
+        pointerId: 7,
+        pointerType: 'touch',
+        clientX: 0,
+        clientY: 0,
+        target: { closest: () => null },
+        currentTarget: { setPointerCapture() {} },
+        preventDefault() {},
+        ...overrides,
+    };
+}
 
 test('opening the persisted notification centre requests the lazy inbox', () => {
     const previousDocument = globalThis.document;
@@ -49,4 +89,97 @@ test('escape is ignored while the notification centre is closed', () => {
         preventDefault() { assert.fail('closed centre should not prevent escape'); },
         stopImmediatePropagation() { assert.fail('closed centre should not stop escape'); },
     });
+});
+
+test('mobile swipe left invokes the existing clear action', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        matchMedia: () => ({ matches: true }),
+        setTimeout,
+    };
+
+    try {
+        const { item, content, clicked } = createSwipeItem();
+        item.startSwipe(pointerEvent({ clientX: 200 }));
+        item.trackSwipe(pointerEvent({ clientX: 90 }));
+        item.finishSwipe(pointerEvent({ clientX: 90 }));
+
+        assert.equal(clicked.length, 1);
+        assert.match(clicked[0], /Clear notification/);
+        assert.equal(item.$el.dataset.swipePending, 'left');
+        assert.equal(content.style.transform, 'translateX(-320px)');
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('mobile swipe right marks an unread notification as read', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        matchMedia: () => ({ matches: true }),
+        setTimeout,
+    };
+
+    try {
+        const { item, clicked } = createSwipeItem();
+        item.startSwipe(pointerEvent({ clientX: 40 }));
+        item.trackSwipe(pointerEvent({ clientX: 150 }));
+        item.finishSwipe(pointerEvent({ clientX: 150 }));
+
+        assert.equal(clicked.length, 1);
+        assert.match(clicked[0], /Mark notification as read/);
+        assert.equal(item.$el.dataset.swipePending, 'right');
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('right swipe on a read notification and vertical scrolling do not act', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        matchMedia: () => ({ matches: true }),
+        setTimeout,
+    };
+
+    try {
+        const { item, clicked } = createSwipeItem({ read: true });
+        let prevented = false;
+        item.startSwipe(pointerEvent({ clientX: 40, clientY: 40 }));
+        item.trackSwipe(pointerEvent({
+            clientX: 48,
+            clientY: 150,
+            preventDefault() { prevented = true; },
+        }));
+        item.finishSwipe(pointerEvent({ clientX: 48, clientY: 150 }));
+
+        assert.equal(prevented, false);
+        assert.deepEqual(clicked, []);
+
+        item.startSwipe(pointerEvent({ clientX: 40 }));
+        item.trackSwipe(pointerEvent({ clientX: 150 }));
+        item.finishSwipe(pointerEvent({ clientX: 150 }));
+        assert.deepEqual(clicked, []);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('swipe stays disabled for mouse pointers and desktop viewports', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        matchMedia: () => ({ matches: false }),
+        setTimeout,
+    };
+
+    try {
+        const { item } = createSwipeItem();
+        item.startSwipe(pointerEvent());
+        assert.equal(item.swipePointerId, null);
+
+        globalThis.window.matchMedia = () => ({ matches: true });
+        item.startSwipe(pointerEvent({ pointerType: 'mouse' }));
+        assert.equal(item.swipePointerId, null);
+    } finally {
+        globalThis.window = previousWindow;
+    }
 });

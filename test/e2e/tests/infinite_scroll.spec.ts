@@ -179,6 +179,15 @@ test.describe('Infinite scroll - sort + scroll', () => {
     expect(names.length).toBeGreaterThan(10);
   });
 
+  test('loading another page does not replace the browser URL', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    const pageUrl = page.url();
+
+    await waitForAllSeededRows(page);
+
+    expect(page.url()).toBe(pageUrl);
+  });
+
   test('loaded rows remain in correct DESC order after sorting', async ({ page }) => {
     await gotoInfiniteTable(page);
     await waitForAllSeededRows(page);
