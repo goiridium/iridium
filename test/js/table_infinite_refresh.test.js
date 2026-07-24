@@ -41,6 +41,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.options.target, '#table-body-events');
         assert.equal(request.options.source, '#table-body-events');
         assert.equal(request.options.swap, 'morph');
+        assert.equal(request.options.push, 'false');
         assert.equal(request.options.values.live_refresh, 'true');
         assert.equal(request.options.values.loaded_from_page, 2);
         assert.equal(request.options.values.loaded_through_page, 4);
@@ -83,6 +84,7 @@ test('ordinary table updates replace the complete data region', async () => {
         assert.equal(request.options.target, '#table-content-events');
         assert.equal(request.options.source, '#table-content-events');
         assert.equal(request.options.swap, 'outerHTML');
+        assert.equal(request.options.push, 'false');
         assert.equal(request.options.values.live_refresh, undefined);
         assert.equal(table.loading, false);
         assert.equal(table.shouldShowSkeleton, false);
@@ -189,6 +191,7 @@ test('infinite row requests use the sentinel as their HTMX source', async () => 
         assert.equal(request.options.source, sentinel);
         assert.equal(request.options.target, sentinel);
         assert.equal(request.options.swap, 'afterend');
+        assert.equal(request.options.push, 'false');
         assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
         assert.equal(table.loading, false);
         assert.equal(table.loadingTimer, null);
@@ -320,9 +323,13 @@ test('backward infinite loading preserves a fast scroll that reaches the top bef
     let observeCallback;
     let resolveRequest;
     const request = new Promise(resolve => { resolveRequest = resolve; });
+    let requestOptions;
     globalThis.htmx = {
         values: () => ({}),
-        ajax: () => request,
+        ajax: (_method, _url, options) => {
+            requestOptions = options;
+            return request;
+        },
     };
     globalThis.IntersectionObserver = class {
         constructor(callback) { observeCallback = callback; }
@@ -353,6 +360,7 @@ test('backward infinite loading preserves a fast scroll that reaches the top bef
         table.initInfinitePreviousRow(sentinel, 2, '/events/table/row');
         observeCallback([{ isIntersecting: true }]);
         assert.equal(table.pendingInfinitePreviousViewport.atTop, false);
+        assert.equal(requestOptions.push, 'false');
 
         atTop = true;
         table.handleTableBeforeSwap({

@@ -20,3 +20,150 @@ export default () => ({
         this.closePanel();
     },
 });
+
+const swipeTransitionMs = 180;
+
+export const persistedNotificationItem = () => ({
+    swipePointerId: null,
+    swipeStartX: 0,
+    swipeStartY: 0,
+    swipeDeltaX: 0,
+    swipeAxis: '',
+    swipePending: false,
+
+    startSwipe(event) {
+        if (!this.canSwipe(event)) return;
+
+        this.swipePointerId = event.pointerId;
+        this.swipeStartX = event.clientX;
+        this.swipeStartY = event.clientY;
+        this.swipeDeltaX = 0;
+        this.swipeAxis = '';
+        this.swipeContent()?.style.removeProperty('transition');
+    },
+
+    trackSwipe(event) {
+        if (event.pointerId !== this.swipePointerId) return;
+
+        const deltaX = event.clientX - this.swipeStartX;
+        const deltaY = event.clientY - this.swipeStartY;
+        if (!this.swipeAxis && Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= 8) {
+            this.swipeAxis = Math.abs(deltaX) > Math.abs(deltaY) * 1.15 ? 'horizontal' : 'vertical';
+            if (this.swipeAxis === 'horizontal') {
+                this.captureSwipePointer(event);
+            }
+        }
+        if (this.swipeAxis !== 'horizontal') return;
+
+        event.preventDefault();
+        const content = this.swipeContent();
+        if (!content) return;
+
+        const width = Math.max(content.offsetWidth || 1, 1);
+        const limit = Math.min(144, width * 0.45);
+        this.swipeDeltaX = Math.max(-limit, Math.min(limit, deltaX));
+        content.style.transform = `translateX(${this.swipeDeltaX}px)`;
+        this.setSwipeState(this.swipeDeltaX, width);
+    },
+
+    finishSwipe(event) {
+        if (event.pointerId !== this.swipePointerId) return;
+
+        const content = this.swipeContent();
+        const width = Math.max(content?.offsetWidth || 1, 1);
+        const threshold = Math.min(72, width * 0.2);
+        const direction = this.swipeDeltaX < 0 ? 'left' : 'right';
+        const shouldAct = this.swipeAxis === 'horizontal'
+            && Math.abs(this.swipeDeltaX) >= threshold
+            && (direction === 'left' || this.$el.dataset.read === 'false');
+
+        this.resetSwipeTracking();
+        if (!shouldAct) {
+            this.restoreSwipePosition(content);
+            return;
+        }
+
+        this.commitSwipe(direction, content, width);
+    },
+
+    cancelSwipe(event) {
+        if (event.pointerId !== this.swipePointerId) return;
+
+        const content = this.swipeContent();
+        this.resetSwipeTracking();
+        this.restoreSwipePosition(content);
+    },
+
+    finishSwipeRequest(event) {
+        if (!this.swipePending) return;
+        if (event.detail?.successful !== false) return;
+
+        this.swipePending = false;
+        this.restoreSwipePosition(this.swipeContent());
+    },
+
+    canSwipe(event) {
+        if (this.swipePending || event.pointerType === 'mouse') return false;
+        if (!window.matchMedia?.('(max-width: 767px)').matches) return false;
+        return !event.target?.closest?.('button, a, input, select, textarea');
+    },
+
+    captureSwipePointer(event) {
+        try {
+            this.swipeContent()?.setPointerCapture?.(event.pointerId);
+        } catch {
+            // The gesture can still complete if the pointer ended before capture.
+        }
+    },
+
+    commitSwipe(direction, content, width) {
+        const buttonLabel = direction === 'left' ? 'Clear notification' : 'Mark notification as read';
+        const action = this.$el.querySelector(`button[aria-label="${buttonLabel}"]`);
+        if (!action) {
+            this.restoreSwipePosition(content);
+            return;
+        }
+
+        this.swipePending = true;
+        this.$el.dataset.swipePending = direction;
+        content.style.transition = `transform ${swipeTransitionMs}ms ease-out`;
+        content.style.transform = direction === 'left'
+            ? `translateX(-${width}px)`
+            : `translateX(${Math.min(112, width * 0.35)}px)`;
+        action.click();
+    },
+
+    setSwipeState(deltaX, width) {
+        const direction = deltaX < 0 ? 'left' : 'right';
+        const threshold = Math.min(72, width * 0.2);
+        this.$el.dataset.swipeDirection = direction;
+        this.$el.dataset.swipeReady = String(
+            Math.abs(deltaX) >= threshold
+            && (direction === 'left' || this.$el.dataset.read === 'false'),
+        );
+    },
+
+    resetSwipeTracking() {
+        this.swipePointerId = null;
+        this.swipeDeltaX = 0;
+        this.swipeAxis = '';
+    },
+
+    restoreSwipePosition(content) {
+        this.swipePending = false;
+        delete this.$el.dataset.swipePending;
+        delete this.$el.dataset.swipeDirection;
+        delete this.$el.dataset.swipeReady;
+        if (!content) return;
+
+        content.style.transition = `transform ${swipeTransitionMs}ms ease-out`;
+        content.style.transform = '';
+        window.setTimeout(() => {
+            content.style.removeProperty('transition');
+        }, swipeTransitionMs);
+    },
+
+    swipeContent() {
+        return this.$refs?.swipeContent || null;
+    },
+});
