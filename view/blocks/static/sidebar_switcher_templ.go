@@ -38,7 +38,7 @@ func SidebarSwitcher() templ.Component {
 			SetLabel("").
 			SetIcon(icons.PanelsLeftBottom).
 			IconButton().
-			SetStyle(config.ButtonStylePrimary).
+			SetStyle(config.ButtonStyleGhost).
 			SetTooltip("Move navigation between the sidebar and top bar").
 			SetAttributes(map[string]any{
 				"@click": "toggleNavOrientation();",
