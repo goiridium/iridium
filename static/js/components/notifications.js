@@ -47,12 +47,14 @@ export default () => ({
         return this.expanded ? 'expanded' : 'default';
     },
 
-    setHovered() {
+    setHovered(event) {
+        if (event?.pointerType && event.pointerType !== 'mouse') return;
         if (this.toastsHovered) return;
         this.toastsHovered = true;
         this.pauseToastTimers();
     },
-    clearHovered() {
+    clearHovered(event) {
+        if (event?.pointerType && event.pointerType !== 'mouse') return;
         if (!this.toastsHovered) return;
         this.toastsHovered = false;
         this.resumeToastTimers();
@@ -293,7 +295,7 @@ export default () => ({
         });
     },
 
-    burnToast(id) {
+    burnToast(id, { direction = '' } = {}) {
         const toast = this.toasts.find(t => t.id === id);
         if (!toast || toast.isRemoving) return;
 
@@ -305,11 +307,18 @@ export default () => ({
             el.style.pointerEvents = 'none';
             const child = el.firstElementChild;
             if (child && !this.prefersReducedMotion() && child.animate) {
+                const initialTransform = child.style.transform || 'translateY(0) scale(1)';
+                const initialOpacity = child.style.opacity || 1;
+                const exitTransform = direction === 'left'
+                    ? 'translateX(-110%) scale(0.96)'
+                    : direction === 'right'
+                        ? 'translateX(110%) scale(0.96)'
+                        : `translateY(${this.position.includes('bottom') ? '12px' : '-12px'}) scale(0.96)`;
                 child.animate([
-                    { opacity: 1, transform: 'translateY(0) scale(1)' },
+                    { opacity: initialOpacity, transform: initialTransform },
                     {
                         opacity: 0,
-                        transform: `translateY(${this.position.includes('bottom') ? '12px' : '-12px'}) scale(0.96)`,
+                        transform: exitTransform,
                     },
                 ], {
                     duration: TOAST_EXIT_DURATION,

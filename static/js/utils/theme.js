@@ -49,6 +49,10 @@ export function registerThemeSwitcher(Alpine, {
         }
     };
 
+    link.addEventListener?.('load', () => {
+        dispatchThemeChanged(link.dataset.theme || '');
+    });
+
     const clearTheme = () => {
         link.removeAttribute('href');
         link.dataset.theme = '';

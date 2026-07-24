@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { registerDarkMode } from '../../static/js/utils/dark_mode.js';
+import { registerDarkMode, syncBrowserThemeColour } from '../../static/js/utils/dark_mode.js';
 import { registerThemeSwitcher } from '../../static/js/utils/theme.js';
 
 function environment(storedTheme = null) {
@@ -131,4 +131,29 @@ test('dark mode preserves classes used by the selected theme and application', (
     } finally {
         globalThis.document = previousDocument;
     }
+});
+
+test('browser theme colour follows the rendered application background', () => {
+    let content = '';
+    const body = {};
+    const meta = {
+        setAttribute(name, value) {
+            if (name === 'content') content = value;
+        },
+    };
+    const documentRef = {
+        body,
+        documentElement: {},
+        getElementById(id) {
+            return id === 'iridium-theme-color' ? meta : null;
+        },
+    };
+
+    const colour = syncBrowserThemeColour(documentRef, element => {
+        assert.equal(element, body);
+        return { backgroundColor: 'rgb(9, 9, 11)' };
+    });
+
+    assert.equal(colour, 'rgb(9, 9, 11)');
+    assert.equal(content, 'rgb(9, 9, 11)');
 });

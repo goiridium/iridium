@@ -26,7 +26,9 @@ templ Root() {
 			}}
 			<title>{ config.Config.AppName }</title>
 			<meta charset="UTF-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+			<meta name="color-scheme" content="light dark"/>
+			<meta id="iridium-theme-color" name="theme-color" content="#ffffff"/>
 			<meta name="csrf-token" content={ csrfStr }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
 			<script type="module" src={ irScript } nonce={ nonce }></script>

@@ -80,6 +80,7 @@
   }
   html {
     @apply scroll-smooth;
+    background-color: var(--background);
   }
   body {
     @apply bg-background text-foreground overscroll-none antialiased;
@@ -87,6 +88,11 @@
     flex-direction: column;
     height: 100dvh;
     overflow: hidden;
+    padding:
+      env(safe-area-inset-top)
+      env(safe-area-inset-right)
+      env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
   }
   /* Clip horizontal overflow to prevent scrollbar flicker during width/margin transitions */
   html {
@@ -117,6 +123,25 @@
   /* Alpine.js */
   [x-cloak] {
     display: none !important;
+  }
+
+  /* Mobile Safari zooms focused text controls whose computed font size is
+     below 16px. Keep the control readable without disabling pinch zoom. */
+  @media (max-width: 767px) {
+    input:is(
+      [type="email"],
+      [type="number"],
+      [type="password"],
+      [type="search"],
+      [type="tel"],
+      [type="text"],
+      [type="url"],
+      :not([type])
+    ),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
   /* Universal SVG background reset */
   svg {
@@ -742,6 +767,18 @@
 
     &.sortable-chosen {
       @apply shadow-lg ring-1 ring-border;
+    }
+
+    &.sortable-fallback {
+      @apply opacity-95 shadow-2xl ring-2 ring-primary;
+      pointer-events: none;
+      transform: rotate(1deg);
+      z-index: 100000;
+    }
+
+    [data-repeater-handle] {
+      @apply inline-flex min-h-10 min-w-10 items-center justify-center -m-2;
+      touch-action: none;
     }
 
     > [data-repeater-toolbar] {
@@ -1548,6 +1585,8 @@
     @apply transition-[visibility];
 
     @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
+    max-width: calc(100dvw - 16px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
 
     &[data-scrollable] [role="listbox"] {
       @apply max-h-[300px] overflow-y-auto;
@@ -2376,17 +2415,24 @@
     pointer-events: none;
     background-color: transparent;
 
+    &[data-toast-position*="top"] {
+      top: env(safe-area-inset-top);
+    }
+
+    &[data-toast-position*="bottom"] {
+      bottom: env(safe-area-inset-bottom);
+    }
+
     .ir-toast-item {
       /* Deliberately not select-none: notification text should remain copyable. */
       @apply absolute w-full sm:max-w-xs;
       pointer-events: auto;
+      touch-action: pan-y;
       will-change: transform, opacity;
     }
 
     &[data-toast-stacking="expanded"] {
       @apply flex flex-col gap-4;
-      /* Keep the internal gaps inside the hover and click boundary. */
-      pointer-events: auto;
     }
 
     &[data-toast-stacking="expanded"][data-toast-position*="bottom"] {
@@ -2486,6 +2532,13 @@
 
     .ir-toast-close-icon {
       @apply w-3 h-3;
+    }
+
+    @media (max-width: 767px), (hover: none), (pointer: coarse) {
+      .ir-toast-close {
+        @apply m-0 flex min-h-11 min-w-11 items-center justify-center opacity-100;
+        opacity: 1 !important;
+      }
     }
 
     .ir-clear-all-btn {
@@ -2745,6 +2798,10 @@
 
   .ir-menu-panel {
     @apply p-1 mt-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
+    max-width: calc(100dvw - 16px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .ir-menu-group-title {
@@ -3433,6 +3490,8 @@
   .ir-filter-popover-content {
     @apply absolute z-50 min-w-[300px]
         opacity-100 scale-100 visible;
+    max-width: calc(100dvw - 16px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
   }
 
   .ir-filter-popover-content[aria-hidden="true"] {
@@ -3444,6 +3503,7 @@
         text-popover-foreground
         shadow-md
         flex flex-col;
+    max-height: inherit;
   }
 
   .ir-filter-popover-header {
@@ -3458,6 +3518,9 @@
 
   .ir-filter-popover-list {
     @apply flex flex-col gap-4 p-4;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .ir-filter-popover-header button {
