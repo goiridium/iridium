@@ -2464,7 +2464,7 @@
     }
 
     .ir-toast-body {
-      @apply relative flex w-full gap-1.5;
+      @apply relative flex w-full items-start gap-1.5;
     }
 
     .ir-toast-details {

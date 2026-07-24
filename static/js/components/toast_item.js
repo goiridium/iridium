@@ -20,14 +20,6 @@ export default () => ({
         return this.toast?.padHtml ? 'padded' : 'no-padding';
     },
 
-    get hasDescription() {
-        return this.toast?.description ? 'true' : 'false';
-    },
-
-    get descriptionClass() {
-        return this.toast?.type !== 'default' ? 'pl-5' : '';
-    },
-
     get closeButtonClass() {
         const positioned = (!this.toast?.description && this.toast?.padHtml)
             ? 'ir-toast-close-centered'

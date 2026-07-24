@@ -33,7 +33,6 @@ templ NotificationCentre() {
                 class="ir-toast-content"
                 :data-toast-type="toast.type"
                 :data-toast-padding="paddingAttr"
-                :data-has-description="hasDescription"
                 :data-has-close="!!toast.dismissable"
                 @click.shift="shiftDismiss"
              >
@@ -61,7 +60,6 @@ templ NotificationCentre() {
                         </div>
                         <p
                            x-show="toast.description"
-                           :class="descriptionClass"
                            class="ir-toast-description"
                            x-text="toast.description"
                         ></p>
