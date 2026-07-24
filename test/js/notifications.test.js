@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import notifications from '../../static/js/components/notifications.js';
+import toastItem from '../../static/js/components/toast_item.js';
 
 test('dismissed notification stops intercepting clicks immediately', () => {
     const previousDocument = globalThis.document;
     const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
     const previousSetTimeout = globalThis.setTimeout;
-    const toastContent = { classList: { add() {} } };
+    const toastContent = { classList: { add() {} }, style: {} };
     const toastElement = { style: {}, firstElementChild: toastContent };
 
     globalThis.document = {
@@ -31,6 +32,36 @@ test('dismissed notification stops intercepting clicks immediately', () => {
         globalThis.requestAnimationFrame = previousRequestAnimationFrame;
         globalThis.setTimeout = previousSetTimeout;
     }
+});
+
+test('horizontal touch gesture dismisses a notification in the swipe direction', () => {
+    const content = { offsetWidth: 300, style: {} };
+    const item = toastItem();
+    let burned;
+    item.toast = { id: 'toast-1', dismissable: true };
+    item.$el = { firstElementChild: content };
+    item.burnToast = (id, options) => { burned = { id, options }; };
+
+    item.startSwipe({
+        pointerType: 'touch',
+        pointerId: 7,
+        clientX: 220,
+        clientY: 50,
+        currentTarget: { setPointerCapture() {} },
+    });
+    item.trackSwipe({
+        pointerId: 7,
+        clientX: 110,
+        clientY: 54,
+        preventDefault() {},
+    });
+    item.finishSwipe({ pointerId: 7 });
+
+    assert.deepEqual(burned, {
+        id: 'toast-1',
+        options: { direction: 'left' },
+    });
+    assert.equal(content.style.transform, 'translateX(-110px)');
 });
 
 test('expanded notifications use document flow instead of measured offsets', () => {

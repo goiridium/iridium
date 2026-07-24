@@ -155,6 +155,44 @@ test.describe('Notifications - toast rendering', () => {
     await expect(toast).toBeVisible();
     expect(await toast.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   });
+
+  test('mobile notification exposes its close button and supports swipe dismissal', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoAndWaitForAlpine(page);
+
+    await triggerNotification(page, {
+      type: 'info',
+      title: 'Swipe me away',
+    });
+    await waitForToast(page);
+
+    const toast = page.locator('.ir-toast-item');
+    const close = toast.getByRole('button', { name: 'Dismiss notification' });
+    await expect(close).toBeVisible();
+    await expect(close).toHaveCSS('opacity', '1');
+
+    await toast.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const y = rect.top + rect.height / 2;
+      const dispatch = (type: string, clientX: number) => {
+        element.dispatchEvent(new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 41,
+          pointerType: 'touch',
+          clientX,
+          clientY: y,
+        }));
+      };
+
+      dispatch('pointerdown', rect.right - 24);
+      dispatch('pointermove', rect.left + 24);
+      dispatch('pointerup', rect.left + 24);
+    });
+
+    await expect(toast).toHaveCSS('pointer-events', 'none');
+    await expect(toast).toHaveCount(0);
+  });
 });
 
 // -----------------------------------------------------------------------
