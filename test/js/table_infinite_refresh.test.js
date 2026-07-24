@@ -93,6 +93,132 @@ test('ordinary table updates replace the complete data region', async () => {
     }
 });
 
+test('an infinite table reload invalidates its row observers before yielding', async () => {
+    const previousHtmx = globalThis.htmx;
+    let request;
+    let runUpdate;
+    let observerDisconnected = false;
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return Promise.resolve();
+        },
+    };
+
+    try {
+        const table = createTable();
+        table.isInfinite = true;
+        table.feId = 'events';
+        table.basePath = '/events/';
+        table._infiniteObservers = [{
+            disconnect() { observerDisconnected = true; },
+        }];
+        table.infiniteObservationQueued = true;
+        table.$nextTick = callback => { runUpdate = callback; };
+        table.getServerParams = () => ({ per_page: 10 });
+
+        table.triggerTableUpdate();
+
+        assert.equal(observerDisconnected, true);
+        assert.equal(table._infiniteObservers.length, 0);
+        assert.equal(table.infiniteObserverGeneration, 1);
+        assert.equal(table.infiniteObservationQueued, false);
+        assert.equal(request, undefined);
+
+        runUpdate();
+        await Promise.resolve();
+
+        assert.equal(request.url, '/events/table/data');
+        assert.equal(request.options.target, '#table-content-events');
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
+test('filter changes coalesce behind an active table reload and use the latest state', async () => {
+    const previousHtmx = globalThis.htmx;
+    const requests = [];
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            let resolve;
+            const promise = new Promise(done => { resolve = done; });
+            requests.push({ method, url, options, resolve });
+            return promise;
+        },
+    };
+
+    try {
+        const table = createTable();
+        table.isInfinite = true;
+        table.feId = 'channels';
+        table.basePath = '/channels/';
+        table.$nextTick = callback => callback();
+        table.updateBrowserURL = () => {};
+        table.reconcileTable = () => {};
+        table.resumeQueuedBackgroundRefresh = () => false;
+
+        table.setFilter('HeadEnds', 'edmonton');
+        table.setFilter('HeadEnds', 'red-deer');
+        table.setFilter('HeadEnds', 'kamloops');
+
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].options.values['filter[HeadEnds]'], 'edmonton');
+        assert.equal(table.tableReloadQueued, true);
+
+        requests[0].resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        assert.equal(requests.length, 2);
+        assert.equal(requests[1].options.values['filter[HeadEnds]'], 'kamloops');
+        assert.equal(table.tableReloadQueued, false);
+        assert.equal(table.tableReloadInFlight, true);
+
+        requests[1].resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        assert.equal(table.tableReloadInFlight, false);
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
+test('a filter reload waits for an active live refresh and then replaces page one', () => {
+    const previousHtmx = globalThis.htmx;
+    let request;
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            request = { method, url, options };
+            return new Promise(() => {});
+        },
+    };
+
+    try {
+        const table = createTable();
+        table.isInfinite = true;
+        table.feId = 'channels';
+        table.basePath = '/channels/';
+        table.backgroundRefreshInFlight = true;
+        table.$nextTick = callback => callback();
+        table.updateBrowserURL = () => {};
+
+        table.setFilter('HeadEnds', 'red-deer');
+
+        assert.equal(request, undefined);
+        assert.equal(table.tableReloadQueued, true);
+
+        table.finishBackgroundRefresh();
+
+        assert.equal(request.url, '/channels/table/data');
+        assert.equal(request.options.target, '#table-content-channels');
+        assert.equal(request.options.values['filter[HeadEnds]'], 'red-deer');
+        assert.equal(table.tableReloadInFlight, true);
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
 test('table reload requests show the skeleton without starting the infinite-row loader', () => {
     const table = createTable();
     table.feId = 'events';
@@ -483,6 +609,24 @@ test('changing scroll direction re-arms the matching infinite boundary', () => {
     assert.equal(table.infiniteScrollDirection, 'previous');
     assert.equal(table.infiniteLastScrollTop, 0);
     assert.equal(reconciles, 1);
+});
+
+test('scroll direction changes cannot re-arm rows during a table reload', () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.tableReloadInFlight = true;
+    table.infiniteLastScrollTop = 600;
+    table.infiniteScrollDirection = 'next';
+    table.$nextTick = callback => callback();
+    let reconciles = 0;
+    table.reconcileTable = () => { reconciles++; };
+
+    table.handleInfiniteScroll({
+        currentTarget: { scrollTop: 0, clientHeight: 400 },
+    });
+
+    assert.equal(table.infiniteScrollDirection, 'previous');
+    assert.equal(reconciles, 0);
 });
 
 test('older table responses are rejected before they can swap', () => {
