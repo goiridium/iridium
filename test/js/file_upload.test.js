@@ -16,16 +16,29 @@ test('native extension filters are not passed into FilePond MIME validation', ()
         removeAttribute: name => attributes.delete(name),
         setAttribute: (name, value) => attributes.set(name, value),
     };
+    const browserInput = {
+        attributes: new Map(),
+        setAttribute(name, value) {
+            this.attributes.set(name, value);
+        },
+        getAttribute(name) {
+            return this.attributes.get(name) ?? null;
+        },
+    };
     let acceptDuringCreate;
     const filePond = {
         create(element) {
             acceptDuringCreate = element.getAttribute('accept');
-            return { element };
+            return {
+                element: {
+                    querySelector: selector => selector === 'input[type="file"]' ? browserInput : null,
+                },
+            };
         },
     };
 
-    const pond = createFilePond(input, {}, filePond);
+    createFilePond(input, {}, filePond);
 
     assert.equal(acceptDuringCreate, null);
-    assert.equal(pond.element.getAttribute('accept'), '.csv,.cp2');
+    assert.equal(browserInput.getAttribute('accept'), '.csv,.cp2');
 });
