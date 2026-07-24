@@ -143,3 +143,62 @@ test('a record change offers to reload only the affected form', () => {
         globalThis.CustomEvent = previousCustomEvent;
     }
 });
+
+test('a record deletion replaces an active change warning without another dialog', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.window = {};
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = {
+            id: 'customer-form',
+            isConnected: true,
+            closest(selector) {
+                return selector === '#modal-content' ? {} : null;
+            },
+        };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-change-warning')({ detail: { form, changedAt: 200 } });
+        listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 300 } });
+        listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 400 } });
+
+        assert.equal(confirm.title, 'Record deleted');
+        assert.equal(confirm.cancelLabel, 'Keep open');
+        assert.equal(confirm.proceedLabel, 'Close form');
+        assert.equal(dialog.showModalCalls, 1);
+
+        confirm.proceed();
+
+        assert.equal(bodyEvents.length, 1);
+        assert.equal(bodyEvents[0].type, 'iridium:modal-close');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});

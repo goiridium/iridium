@@ -51,6 +51,25 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	}
 }
 
+func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](nil).
+		FEIDPrefix("customer-form").
+		WarnOnRecordChange()
+	concrete, err := bootstrap.ResolveConcreteWithContext[
+		*form.FormDefinitionResolvable[TestForm],
+		*form.FormDefinitonConcrete[TestForm],
+		*ctxForm.FormSubmit[TestForm],
+	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !concrete.WarnOnRecordChangeBool {
+		t.Fatal("expected FEIDPrefix to satisfy the explicit FEID requirement")
+	}
+}
+
 func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 

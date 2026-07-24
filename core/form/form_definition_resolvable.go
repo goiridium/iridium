@@ -160,8 +160,9 @@ func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvab
 }
 
 // WarnOnRecordChange warns editors when this record is changed through another
-// form or by a process that calls sse.Broker.RecordChanged. It is advisory and
-// requires a stable FEID so every producer addresses the same form definition.
+// form or when a process broadcasts a matching single-record or mass record
+// event. It is advisory and requires a stable FEID or FEID prefix so every
+// producer addresses the same form definition.
 // This is not a fool-proof concurrency lock. If a client misses a SSE notification
 // indicating the record has changed, then they will never be warned.
 func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResolvable[T] {
@@ -171,12 +172,13 @@ func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResol
 
 // FEIDPrefix sets the form's front-end id to the given prefix plus a short
 // random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
-// many forms should be refreshable as a group via SSE
-// UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
-// trip over each other — particularly when the same form is rendered multiple
-// times (e.g. under the layout manager).
+// many forms should be refreshable or warned as a group through the matching
+// SSE prefix APIs while still keeping unique DOM ids so they don't trip over
+// each other — particularly when the same form is rendered multiple times
+// (e.g. under the layout manager).
 func (fd *FormDefinitionResolvable[T]) FEIDPrefix(prefix string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDPrefix(prefix)
+	fd.HasExplicitFEIDBool = true
 	return fd
 }
 

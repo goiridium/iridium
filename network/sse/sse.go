@@ -240,12 +240,14 @@ func (b *Broker) UpdateByFeID(feID string) {
 const feSyncPrefixEvent = "fe-sync-prefix"
 const feEventPrefixEvent = "fe-event-prefix"
 const recordChangedEventPrefix = "record-changed-"
+const recordDeletedEventPrefix = "record-deleted-"
 
-// RecordChangedPayload identifies the record changed by an advisory form event.
-type RecordChangedPayload struct {
-	RecordID       string `json:"recordId"`
+// RecordEventPayload identifies the record affected by an advisory form event.
+type RecordEventPayload struct {
+	RecordID       string `json:"recordId,omitempty"`
 	ChangedAt      int64  `json:"changedAt"`
 	OriginInstance string `json:"originInstance,omitempty"`
+	AllRecords     bool   `json:"allRecords,omitempty"`
 }
 
 // UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
@@ -319,15 +321,93 @@ func (b *Broker) RecordChangedFromForm(feID string, recordID string, originInsta
 	b.recordChanged(feID, recordID, iridiumid.SanitizeFEID(originInstance))
 }
 
+// RecordChangedByFEIDPrefix warns matching prefixed forms editing this record.
+func (b *Broker) RecordChangedByFEIDPrefix(prefix string, recordID string) {
+	b.recordEventByFEIDPrefix("record-changed", prefix, recordID, "", false)
+}
+
+// RecordChangedFromFormByFEIDPrefix is the form-originated prefix variant.
+func (b *Broker) RecordChangedFromFormByFEIDPrefix(prefix string, recordID string, originInstance string) {
+	b.recordEventByFEIDPrefix(
+		"record-changed",
+		prefix,
+		recordID,
+		iridiumid.SanitizeFEID(originInstance),
+		false,
+	)
+}
+
+// MassRecordsChanged warns every open form addressed by this FEID regardless
+// of which record it is editing.
+func (b *Broker) MassRecordsChanged(feID string) {
+	b.recordEvent(recordChangedEventPrefix, feID, "", "", true)
+}
+
+// MassRecordsChangedByFEIDPrefix is the prefixed form variant.
+func (b *Broker) MassRecordsChangedByFEIDPrefix(prefix string) {
+	b.recordEventByFEIDPrefix("record-changed", prefix, "", "", true)
+}
+
 func (b *Broker) recordChanged(feID string, recordID string, originInstance string) {
+	b.recordEvent(recordChangedEventPrefix, feID, recordID, originInstance, false)
+}
+
+// RecordDeleted warns every open form with the matching FEID and record ID
+// that its backing record no longer exists.
+func (b *Broker) RecordDeleted(feID string, recordID string) {
+	b.recordEvent(recordDeletedEventPrefix, feID, recordID, "", false)
+}
+
+// RecordDeletedByFEIDPrefix warns matching prefixed forms editing this record.
+func (b *Broker) RecordDeletedByFEIDPrefix(prefix string, recordID string) {
+	b.recordEventByFEIDPrefix("record-deleted", prefix, recordID, "", false)
+}
+
+// MassRecordsDeleted warns every open form addressed by this FEID regardless
+// of which record it is editing.
+func (b *Broker) MassRecordsDeleted(feID string) {
+	b.recordEvent(recordDeletedEventPrefix, feID, "", "", true)
+}
+
+// MassRecordsDeletedByFEIDPrefix is the prefixed form variant.
+func (b *Broker) MassRecordsDeletedByFEIDPrefix(prefix string) {
+	b.recordEventByFEIDPrefix("record-deleted", prefix, "", "", true)
+}
+
+func (b *Broker) recordEvent(
+	eventPrefix string,
+	feID string,
+	recordID string,
+	originInstance string,
+	allRecords bool,
+) {
 	feID = iridiumid.SanitizeFEID(feID)
-	if b == nil || feID == "" || recordID == "" {
+	if b == nil || feID == "" || (recordID == "" && !allRecords) {
 		return
 	}
-	b.Broadcast(recordChangedEventPrefix+feID, RecordChangedPayload{
+	b.Broadcast(eventPrefix+feID, RecordEventPayload{
 		RecordID:       recordID,
 		ChangedAt:      time.Now().UnixMicro(),
 		OriginInstance: originInstance,
+		AllRecords:     allRecords,
+	})
+}
+
+func (b *Broker) recordEventByFEIDPrefix(
+	eventName string,
+	prefix string,
+	recordID string,
+	originInstance string,
+	allRecords bool,
+) {
+	if b == nil || prefix == "" || (recordID == "" && !allRecords) {
+		return
+	}
+	b.BroadcastEventByFeIDPrefix(prefix, eventName, RecordEventPayload{
+		RecordID:       recordID,
+		ChangedAt:      time.Now().UnixMicro(),
+		OriginInstance: originInstance,
+		AllRecords:     allRecords,
 	})
 }
 

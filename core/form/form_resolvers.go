@@ -417,7 +417,11 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
-				sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+				if prefix := v.FEIDable.Prefix; prefix != "" {
+					sse.GlobalBroker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
+				} else {
+					sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+				}
 			}
 
 			if formDefinition.ReloadAfterSubmitBool && !hasNavigationResponse(ctx.Writer.Header()) {
