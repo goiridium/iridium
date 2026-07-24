@@ -89,3 +89,57 @@ test('an action confirmation resumes HTMX before closing its dialog', () => {
     assert.equal(confirm.issueRequest, null);
     assert.equal(confirm.confirmationElement, null);
 });
+
+test('a record change offers to reload only the affected form', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = { id: 'customer-form', isConnected: true };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-change-warning')({
+            detail: { form, changedAt: 200 },
+        });
+        listeners.get('iridium:record-change-warning')({
+            detail: { form, changedAt: 300 },
+        });
+
+        assert.equal(confirm.title, 'Record changed');
+        assert.equal(confirm.cancelLabel, 'Keep editing');
+        assert.equal(confirm.proceedLabel, 'Reload form');
+        assert.equal(dialog.showModalCalls, 1);
+
+        confirm.proceed();
+
+        assert.equal(bodyEvents.length, 1);
+        assert.equal(bodyEvents[0].type, 'sync-customer-form');
+        assert.deepEqual(bodyEvents[0].detail, { recordChanged: true });
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});

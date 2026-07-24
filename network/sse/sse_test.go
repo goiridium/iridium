@@ -258,6 +258,63 @@ func TestBroadcastEventByFeIDPrefix(t *testing.T) {
 	}
 }
 
+func TestRecordChangedBroadcastsAdvisoryFormEvent(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordChanged("customer-form", "42")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record changed broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if sm.Type != "record-changed-customer-form" {
+		t.Fatalf("unexpected event type %q", sm.Type)
+	}
+
+	payload, ok := sm.Payload.(map[string]any)
+	if !ok {
+		t.Fatalf("expected object payload, got %T", sm.Payload)
+	}
+	if payload["recordId"] != "42" {
+		t.Fatalf("unexpected record id: %#v", payload)
+	}
+	if changedAt, ok := payload["changedAt"].(float64); !ok || changedAt <= 0 {
+		t.Fatalf("expected a positive changedAt value, got %#v", payload["changedAt"])
+	}
+	if _, exists := payload["originInstance"]; exists {
+		t.Fatalf("background record change should omit the origin: %#v", payload)
+	}
+}
+
+func TestRecordChangedFromFormIncludesSanitizedOrigin(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordChangedFromForm("customer-form", "42", "instance<script>")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record changed broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	payload := sm.Payload.(map[string]any)
+	if payload["originInstance"] != "instancescript" {
+		t.Fatalf("unexpected sanitized origin: %#v", payload["originInstance"])
+	}
+}
+
 // -----------------------------------------------------------------------
 // StreamMessage JSON shape
 // -----------------------------------------------------------------------

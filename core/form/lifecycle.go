@@ -41,6 +41,8 @@ var frameworkBookkeepingSuffixes = []string{
 var frameworkBookkeepingKeys = map[string]struct{}{
 	"_touched":            {}, // form-level "user has interacted with this field" set
 	confirmationFieldName: {}, // one-shot client confirmation marker
+	recordObservedAtField: {}, // advisory record-change observation time
+	recordInstanceIDField: {}, // advisory record-change origin identifier
 }
 
 // isFrameworkBookkeepingKey reports whether a form-data key is internal

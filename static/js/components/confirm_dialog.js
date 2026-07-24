@@ -1,11 +1,16 @@
 import { CONFIRMATION_CANCELLED_EVENT } from '../utils/popovers.js';
+import { RECORD_CHANGE_WARNING_EVENT } from './form.js';
 
 export default () => ({
     title: 'Please confirm',
     message: 'Are you sure you want to continue?',
+    cancelLabel: 'Cancel',
+    proceedLabel: 'Continue',
     issueRequest: null,
     customCallback: null,
     confirmationElement: null,
+    confirmationKind: null,
+    queuedRecordChange: null,
     dialog: null,
 
     init() {
@@ -34,9 +39,12 @@ export default () => ({
 
             this.title = confirmation.title || 'Please confirm'
             this.message = confirmation.message
+            this.cancelLabel = 'Cancel'
+            this.proceedLabel = 'Continue'
             this.issueRequest = e.detail.issueRequest
             this.customCallback = null
             this.confirmationElement = e.detail.elt
+            this.confirmationKind = 'htmx'
             this.dialog.showModal()
         })
 
@@ -46,6 +54,8 @@ export default () => ({
 
             this.title = e.detail.title || 'Please confirm'
             this.message = e.detail.message
+            this.cancelLabel = 'Cancel'
+            this.proceedLabel = 'Continue'
             this.issueRequest = null
             this.customCallback = (confirmed) => {
                 if (!confirmed || !form.isConnected) return
@@ -53,8 +63,46 @@ export default () => ({
                 form.requestSubmit()
             }
             this.confirmationElement = form
+            this.confirmationKind = 'form'
             this.dialog.showModal()
         })
+
+        document.addEventListener(RECORD_CHANGE_WARNING_EVENT, (e) => {
+            if (!e.detail?.form?.id) return
+            if (this.confirmationKind === 'record-change' || this.queuedRecordChange) return
+            if (this.dialog.open) {
+                this.queuedRecordChange = e.detail
+                return
+            }
+            this.showRecordChange(e.detail)
+        })
+    },
+
+    showRecordChange(detail) {
+        const form = detail.form
+        this.title = 'Record changed'
+        this.message = 'This record was changed elsewhere after you opened it. Reload the form to use the latest values.'
+        this.cancelLabel = 'Keep editing'
+        this.proceedLabel = 'Reload form'
+        this.issueRequest = null
+        this.customCallback = (reload) => {
+            if (!reload || !form.isConnected) return
+            document.body.dispatchEvent(new CustomEvent(`sync-${form.id}`, {
+                bubbles: true,
+                composed: true,
+                detail: { recordChanged: true },
+            }))
+        }
+        this.confirmationElement = form
+        this.confirmationKind = 'record-change'
+        this.dialog.showModal()
+    },
+
+    showQueuedRecordChange() {
+        const queued = this.queuedRecordChange
+        this.queuedRecordChange = null
+        if (!queued?.form?.isConnected) return
+        this.showRecordChange(queued)
     },
 
     resolveConfirmation(e) {
@@ -105,6 +153,7 @@ export default () => ({
             }
         } finally {
             this.dialog.close()
+            this.showQueuedRecordChange()
         }
     },
 
@@ -121,11 +170,13 @@ export default () => ({
                 detail: { elt: confirmationElement },
             }))
         }
+        this.showQueuedRecordChange()
     },
 
     clearPendingConfirmation() {
         this.issueRequest = null
         this.customCallback = null
         this.confirmationElement = null
+        this.confirmationKind = null
     }
 })

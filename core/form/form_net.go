@@ -20,6 +20,9 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 	} else {
 		mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp))
 	}
+	// Self-sync replaces the existing <form>, so modal chrome must remain
+	// outside the response even when the initial GET uses FormViewModal.
+	mux.Handle(http.MethodPost+" "+fp.FormRoute, RunRoute(fp))
 	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp))
 	mux.Handle(http.MethodPost+" "+fp.ActionRoute, RunActionCallback(fp))
 	fileHandler := RunFileUploadCallback(fp)
@@ -29,6 +32,7 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {
 	mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp, viewName))
+	mux.Handle(http.MethodPost+" "+fp.FormRoute, RunRoute(fp))
 	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp, viewName))
 	mux.Handle(http.MethodPost+" "+fp.ActionRoute, RunActionCallback(fp, viewName))
 	fileHandler := RunFileUploadCallback(fp)

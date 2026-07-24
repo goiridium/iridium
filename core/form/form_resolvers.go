@@ -25,6 +25,7 @@ import (
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/helpers"
+	"github.com/iridiumgo/iridium/network/sse"
 )
 
 // resolveAndStashFEID resolves this render's effective front-end id once and
@@ -120,6 +121,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
+			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
@@ -148,7 +150,7 @@ func registerFormResolver[T core.Model]() {
 			for _, field := range result.Fields {
 				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 			}
-			return &FormConcrete{
+			return withResolvedRecordChangeMetadata(&FormConcrete{
 				FEIDable:                 feIDable,
 				FieldsArr:                result.Fields,
 				ActionRouteStr:           actionRoute,
@@ -164,7 +166,7 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-			}, nil
+			}, recordMetadata), nil
 		},
 	)
 
@@ -199,6 +201,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
+			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data.Values)
 
 			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
 			if changedFieldName == "" {
@@ -244,7 +247,7 @@ func registerFormResolver[T core.Model]() {
 				markValidationResponse(ctx)
 			}
 
-			return &FormConcrete{
+			return withResolvedRecordChangeMetadata(&FormConcrete{
 				FEIDable:                 feIDable,
 				FieldsArr:                results.Fields,
 				ActionRouteStr:           actionRoute,
@@ -261,7 +264,7 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-			}, nil
+			}, recordMetadata), nil
 		},
 	)
 
@@ -296,6 +299,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
+			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data.Values)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),
@@ -325,7 +329,7 @@ func registerFormResolver[T core.Model]() {
 				markValidationResponse(ctx)
 
 				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
-				concrete := &FormConcrete{
+				concrete := withResolvedRecordChangeMetadata(&FormConcrete{
 					FEIDable:                 feIDable,
 					FieldsArr:                results.Fields,
 					ActionRouteStr:           actionRoute,
@@ -342,7 +346,7 @@ func registerFormResolver[T core.Model]() {
 					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-				}
+				}, recordMetadata)
 				return concrete, nil
 			}
 
@@ -412,6 +416,10 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
+			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
+				sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+			}
+
 			if formDefinition.ReloadAfterSubmitBool && !hasNavigationResponse(ctx.Writer.Header()) {
 				ctx.Reload()
 			}
@@ -426,6 +434,9 @@ func registerFormResolver[T core.Model]() {
 
 	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
+			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
+				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
+			}
 			requiresConfirmation := v.RequiresConfirmationBool.GetStatic()
 			confirmationTitle := v.ConfirmationTitleStr.GetStatic()
 			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
@@ -451,6 +462,7 @@ func registerFormResolver[T core.Model]() {
 				DisabledBool:                v.DisabledBool.Get(ctx),
 				HideFooterBool:              v.HideFooterBool.Get(ctx),
 				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
+				WarnOnRecordChangeBool:      v.WarnOnRecordChangeBool,
 				SuccessNotificationObj:      v.SuccessNotificationObj,
 				SuccessNotificationDisabled: v.SuccessNotificationDisabled,
 				RequiresConfirmationBool:    requiresConfirmation,
