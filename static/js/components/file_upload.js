@@ -17,7 +17,10 @@ export function createFilePond(input, options, filePond = FilePond) {
     const pond = filePond.create(input, options);
 
     if (nativeAccept) {
-        pond.element.setAttribute('accept', nativeAccept);
+        const browserInput = pond.element.querySelector('input[type="file"]');
+        if (browserInput) {
+            browserInput.setAttribute('accept', nativeAccept);
+        }
     }
 
     return pond;
