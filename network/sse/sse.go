@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/core/context"
+	iridiumid "github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -238,6 +239,14 @@ func (b *Broker) UpdateByFeID(feID string) {
 // "sync-<feid>" trigger, so existing per-component htmx wiring keeps working.
 const feSyncPrefixEvent = "fe-sync-prefix"
 const feEventPrefixEvent = "fe-event-prefix"
+const recordChangedEventPrefix = "record-changed-"
+
+// RecordChangedPayload identifies the record changed by an advisory form event.
+type RecordChangedPayload struct {
+	RecordID       string `json:"recordId"`
+	ChangedAt      int64  `json:"changedAt"`
+	OriginInstance string `json:"originInstance,omitempty"`
+}
 
 // UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
@@ -296,6 +305,30 @@ func (b *Broker) SendEventToSessionByFeIDPrefix(sessionID string, prefix string,
 		return
 	}
 	b.SendToSession(sessionID, feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
+}
+
+// RecordChanged warns every open form with the matching FEID and record ID.
+// It is intended for background processes and other writes outside a form.
+func (b *Broker) RecordChanged(feID string, recordID string) {
+	b.recordChanged(feID, recordID, "")
+}
+
+// RecordChangedFromForm is the form-originated variant. Matching clients use
+// originInstance to avoid warning the form that performed the update.
+func (b *Broker) RecordChangedFromForm(feID string, recordID string, originInstance string) {
+	b.recordChanged(feID, recordID, iridiumid.SanitizeFEID(originInstance))
+}
+
+func (b *Broker) recordChanged(feID string, recordID string, originInstance string) {
+	feID = iridiumid.SanitizeFEID(feID)
+	if b == nil || feID == "" || recordID == "" {
+		return
+	}
+	b.Broadcast(recordChangedEventPrefix+feID, RecordChangedPayload{
+		RecordID:       recordID,
+		ChangedAt:      time.Now().UnixMicro(),
+		OriginInstance: originInstance,
+	})
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.

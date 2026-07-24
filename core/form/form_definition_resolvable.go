@@ -34,6 +34,8 @@ type FormDefinitionResolvable[T core.Model] struct {
 	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	WarnOnRecordChangeBool      bool
+	HasExplicitFEIDBool         bool
 	SuccessNotificationObj      *notification.Notification
 	SuccessNotificationDisabled bool
 	RequiresConfirmationBool    tools.Resolvable[*ctxForm.FormSubmit[T], bool]
@@ -153,6 +155,17 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 
 func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEID(feID)
+	fd.HasExplicitFEIDBool = true
+	return fd
+}
+
+// WarnOnRecordChange warns editors when this record is changed through another
+// form or by a process that calls sse.Broker.RecordChanged. It is advisory and
+// requires a stable FEID so every producer addresses the same form definition.
+// This is not a fool-proof concurrency lock. If a client misses a SSE notification
+// indicating the record has changed, then they will never be warned.
+func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResolvable[T] {
+	fd.WarnOnRecordChangeBool = true
 	return fd
 }
 
@@ -173,6 +186,7 @@ func (fd *FormDefinitionResolvable[T]) FEIDPrefix(prefix string) *FormDefinition
 // override, then the static FEID. See id.FEIDable.ResolveFEID for precedence.
 func (fd *FormDefinitionResolvable[T]) FEIDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
+	fd.HasExplicitFEIDBool = true
 	return fd
 }
 
@@ -395,6 +409,8 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		ModelDriver:                 fd.ModelDriver,
 		HideFooterBool:              fd.HideFooterBool,
 		ReloadAfterSubmitBool:       fd.ReloadAfterSubmitBool,
+		WarnOnRecordChangeBool:      fd.WarnOnRecordChangeBool,
+		HasExplicitFEIDBool:         fd.HasExplicitFEIDBool,
 		SuccessNotificationObj:      fd.SuccessNotificationObj,
 		SuccessNotificationDisabled: fd.SuccessNotificationDisabled,
 		RequiresConfirmationBool:    fd.RequiresConfirmationBool,

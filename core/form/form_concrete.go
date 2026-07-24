@@ -27,6 +27,10 @@ type FormConcrete struct {
 	RequiresConfirmationBool bool
 	ConfirmationTitleStr     string
 	ConfirmationMessageStr   string
+	WarnOnRecordChangeBool   bool
+	RecordIDStr              string
+	RecordObservedAtInt      int64
+	RecordInstanceIDStr      string
 	// ModalHeaderObj when non-nil signals that this form is being
 	// rendered inside a modal dialog. The form view itself ignores it
 	// but it s a signal to swap out the view used to render itself.

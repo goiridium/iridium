@@ -59,11 +59,11 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(formName)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormActionRoute)
 	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormLiveRoute)
-	defaultFormSlugResolver := routes.DefaultSlugResolver(formName)
+	defaultFormDataSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormRoute)
 	if strings.Contains(formName, routes2.DefaultIDRouteParam) {
 		defaultFieldSlugResolver = routes.IDSlugResolver(formName)
 		defaultFormLiveSlugResolver = routes.IDSlugResolver(formName + routes2.FormLiveRoute)
-		defaultFormSlugResolver = routes.IDSlugResolver(formName)
+		defaultFormDataSlugResolver = routes.IDSlugResolver(formName + routes2.FormRoute)
 		defaultFormActionSlugResolver = routes.IDSlugResolver(formName + routes2.FormActionRoute)
 	}
 
@@ -77,7 +77,7 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 		FileUploadRoute:        formName + routes2.FormFileUploadRoute,
 		ActionSlugResolverFn:   defaultFormActionSlugResolver,
 		LiveSlugResolverFn:     defaultFormLiveSlugResolver,
-		FormDataSlugResolverFn: defaultFormSlugResolver,
+		FormDataSlugResolverFn: defaultFormDataSlugResolver,
 	}
 
 	// Apply the default slug resolver to all fields

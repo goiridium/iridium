@@ -33,6 +33,17 @@ templ (cf *Form) Component() {
             touchedJSON = string(b)
         }
 
+        recordChangeJSON := "{}"
+        if cf.WarnOnRecordChangeBool {
+            b, _ := json.Marshal(map[string]any{
+                "enabled": true,
+                "recordId": cf.RecordIDStr,
+                "observedAt": cf.RecordObservedAtInt,
+                "instanceId": cf.RecordInstanceIDStr,
+            })
+            recordChangeJSON = string(b)
+        }
+
         submitLabel := "Submit"
         if cf.SubmitLabelStr != "" {
             submitLabel = cf.SubmitLabelStr
@@ -60,7 +71,7 @@ templ (cf *Form) Component() {
       hx-indicator="find .ir-form-submit-indicator"
       hx-disinherit="hx-indicator"
       enctype="multipart/form-data"
-      x-data={ fmt.Sprintf("global_form(%s)", touchedJSON) }
+      x-data={ fmt.Sprintf("global_form(%s, %s)", touchedJSON, recordChangeJSON) }
       data-syncable
     >
         <!-- SSE Sync handler -->
@@ -72,7 +83,11 @@ templ (cf *Form) Component() {
           hx-indicator="this"
           hidden
         ></div>
-              <input data-no-morph type="hidden" name="_touched"  :value="getTouchedFields()" />
+      <input data-no-morph type="hidden" name="_touched" :value="getTouchedFields()" />
+      if cf.WarnOnRecordChangeBool {
+          <input type="hidden" name="_iridium_record_observed_at" value={ fmt.Sprint(cf.RecordObservedAtInt) } />
+          <input type="hidden" name="_iridium_record_instance" value={ cf.RecordInstanceIDStr } />
+      }
  for _, component := range cf.FieldsArr {
         if !component.IsHidden() {
             <div
