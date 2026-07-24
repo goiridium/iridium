@@ -58,11 +58,13 @@ export function appendFormConfirmation(form, formData) {
 // If a user fails another field, then goes elsewhere to update another field, that validation error
 // will disappear on the original field. This implicitly indicates there is no longer an error with that field, which is untrue.
 export const RECORD_CHANGE_WARNING_EVENT = 'iridium:record-change-warning';
+export const RECORD_DELETE_WARNING_EVENT = 'iridium:record-delete-warning';
 
 export default (touchedFields = [], recordChange = {}) => ({
     touched: new Set(),
     recordChangeHandler: null,
-    lastRecordChangeAt: 0,
+    recordDeleteHandler: null,
+    lastRecordEventAt: 0,
 
     markTouched(name) {
         if (!name) return;
@@ -92,21 +94,27 @@ export default (touchedFields = [], recordChange = {}) => ({
         }, true);
 
         if (recordChange.enabled && recordChange.recordId && this.$el.id) {
-            this.recordChangeHandler = event => this.handleRecordChanged(event.detail);
+            this.recordChangeHandler = event => this.handleRecordEvent(event.detail, RECORD_CHANGE_WARNING_EVENT);
+            this.recordDeleteHandler = event => this.handleRecordEvent(event.detail, RECORD_DELETE_WARNING_EVENT);
             document.body.addEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
+            document.body.addEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
         }
     },
 
-    handleRecordChanged(detail = {}) {
-        if (String(detail.recordId ?? '') !== String(recordChange.recordId ?? '')) return;
+    handleRecordEvent(detail = {}, warningEvent) {
+        if (this.$el.isConnected === false) {
+            this.destroy();
+            return;
+        }
+        if (!detail.allRecords && String(detail.recordId ?? '') !== String(recordChange.recordId ?? '')) return;
         if (detail.originInstance && detail.originInstance === recordChange.instanceId) return;
 
         const changedAt = Number(detail.changedAt);
         const observedAt = Number(recordChange.observedAt);
-        if (!Number.isSafeInteger(changedAt) || changedAt <= observedAt || changedAt <= this.lastRecordChangeAt) return;
+        if (!Number.isSafeInteger(changedAt) || changedAt <= observedAt || changedAt <= this.lastRecordEventAt) return;
 
-        this.lastRecordChangeAt = changedAt;
-        document.dispatchEvent(new CustomEvent(RECORD_CHANGE_WARNING_EVENT, {
+        this.lastRecordEventAt = changedAt;
+        document.dispatchEvent(new CustomEvent(warningEvent, {
             detail: {
                 form: this.$el,
                 changedAt,
@@ -117,7 +125,9 @@ export default (touchedFields = [], recordChange = {}) => ({
     destroy() {
         if (!this.recordChangeHandler || !this.$el.id) return;
         document.body.removeEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
+        document.body.removeEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
         this.recordChangeHandler = null;
+        this.recordDeleteHandler = null;
     },
 
     getTouchedFields() {

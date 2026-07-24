@@ -57,8 +57,11 @@ export default () => ({
     handleClose() {
         closeAllPopovers('modal-close');
         this.open = false;
-        // Reset size so the next open doesn't inherit the previous one.
         this.sizeClass = '';
+
+        // Modal content is transient. Unmount it so Alpine destroys component
+        // listeners and a closed form cannot keep receiving SSE events.
+        document.getElementById('modal-content')?.replaceChildren();
     },
 
     close() {

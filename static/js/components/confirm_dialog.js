@@ -1,5 +1,8 @@
 import { CONFIRMATION_CANCELLED_EVENT } from '../utils/popovers.js';
-import { RECORD_CHANGE_WARNING_EVENT } from './form.js';
+import {
+    RECORD_CHANGE_WARNING_EVENT,
+    RECORD_DELETE_WARNING_EVENT,
+} from './form.js';
 
 export default () => ({
     title: 'Please confirm',
@@ -10,7 +13,7 @@ export default () => ({
     customCallback: null,
     confirmationElement: null,
     confirmationKind: null,
-    queuedRecordChange: null,
+    queuedRecordAdvisory: null,
     dialog: null,
 
     init() {
@@ -68,41 +71,85 @@ export default () => ({
         })
 
         document.addEventListener(RECORD_CHANGE_WARNING_EVENT, (e) => {
-            if (!e.detail?.form?.id) return
-            if (this.confirmationKind === 'record-change' || this.queuedRecordChange) return
-            if (this.dialog.open) {
-                this.queuedRecordChange = e.detail
-                return
-            }
-            this.showRecordChange(e.detail)
+            this.handleRecordAdvisory('record-change', e.detail)
+        })
+
+        document.addEventListener(RECORD_DELETE_WARNING_EVENT, (e) => {
+            this.handleRecordAdvisory('record-delete', e.detail)
         })
     },
 
-    showRecordChange(detail) {
-        const form = detail.form
-        this.title = 'Record changed'
-        this.message = 'This record was changed elsewhere after you opened it. Reload the form to use the latest values.'
-        this.cancelLabel = 'Keep editing'
-        this.proceedLabel = 'Reload form'
-        this.issueRequest = null
-        this.customCallback = (reload) => {
-            if (!reload || !form.isConnected) return
-            document.body.dispatchEvent(new CustomEvent(`sync-${form.id}`, {
-                bubbles: true,
-                composed: true,
-                detail: { recordChanged: true },
-            }))
+    handleRecordAdvisory(kind, detail) {
+        if (!detail?.form?.id || detail.form.isConnected === false) return
+        if (this.confirmationKind === 'record-delete') return
+
+        // Deletion is terminal, so it replaces a less severe change warning
+        // without opening a second dialog.
+        if (kind === 'record-delete' && this.confirmationKind === 'record-change') {
+            this.showRecordAdvisory(kind, detail, false)
+            return
         }
-        this.confirmationElement = form
-        this.confirmationKind = 'record-change'
-        this.dialog.showModal()
+        if (this.confirmationKind === 'record-change') return
+
+        if (this.queuedRecordAdvisory) {
+            if (kind === 'record-delete') {
+                this.queuedRecordAdvisory = { kind, detail }
+            }
+            return
+        }
+        if (this.dialog.open) {
+            this.queuedRecordAdvisory = { kind, detail }
+            return
+        }
+        this.showRecordAdvisory(kind, detail)
     },
 
-    showQueuedRecordChange() {
-        const queued = this.queuedRecordChange
-        this.queuedRecordChange = null
-        if (!queued?.form?.isConnected) return
-        this.showRecordChange(queued)
+    showRecordAdvisory(kind, detail, openDialog = true) {
+        const form = detail.form
+        this.issueRequest = null
+        this.confirmationElement = form
+        this.confirmationKind = kind
+
+        if (kind === 'record-delete') {
+            const isModalForm = Boolean(form.closest?.('#modal-content'))
+            this.title = 'Record deleted'
+            this.message = 'This record was deleted elsewhere while you were editing it. This form can no longer be saved safely.'
+            this.cancelLabel = 'Keep open'
+            this.proceedLabel = isModalForm ? 'Close form' : 'Reload page'
+            this.customCallback = (leave) => {
+                if (!leave || !form.isConnected) return
+                if (isModalForm) {
+                    document.body.dispatchEvent(new CustomEvent('iridium:modal-close', {
+                        bubbles: true,
+                        composed: true,
+                    }))
+                    return
+                }
+                window.location.reload()
+            }
+        } else {
+            this.title = 'Record changed'
+            this.message = 'This record was changed elsewhere after you opened it. Reload the form to use the latest values.'
+            this.cancelLabel = 'Keep editing'
+            this.proceedLabel = 'Reload form'
+            this.customCallback = (reload) => {
+                if (!reload || !form.isConnected) return
+                document.body.dispatchEvent(new CustomEvent(`sync-${form.id}`, {
+                    bubbles: true,
+                    composed: true,
+                    detail: { recordChanged: true },
+                }))
+            }
+        }
+
+        if (openDialog) this.dialog.showModal()
+    },
+
+    showQueuedRecordAdvisory() {
+        const queued = this.queuedRecordAdvisory
+        this.queuedRecordAdvisory = null
+        if (!queued?.detail?.form?.isConnected) return
+        this.showRecordAdvisory(queued.kind, queued.detail)
     },
 
     resolveConfirmation(e) {
@@ -153,7 +200,7 @@ export default () => ({
             }
         } finally {
             this.dialog.close()
-            this.showQueuedRecordChange()
+            this.showQueuedRecordAdvisory()
         }
     },
 
@@ -170,7 +217,7 @@ export default () => ({
                 detail: { elt: confirmationElement },
             }))
         }
-        this.showQueuedRecordChange()
+        this.showQueuedRecordAdvisory()
     },
 
     clearPendingConfirmation() {

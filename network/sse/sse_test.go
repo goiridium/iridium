@@ -315,6 +315,172 @@ func TestRecordChangedFromFormIncludesSanitizedOrigin(t *testing.T) {
 	}
 }
 
+func TestRecordDeletedBroadcastsAdvisoryFormEvent(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordDeleted("customer-form", "42")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record deleted broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if sm.Type != "record-deleted-customer-form" {
+		t.Fatalf("unexpected event type %q", sm.Type)
+	}
+
+	payload, ok := sm.Payload.(map[string]any)
+	if !ok {
+		t.Fatalf("expected object payload, got %T", sm.Payload)
+	}
+	if payload["recordId"] != "42" {
+		t.Fatalf("unexpected record id: %#v", payload)
+	}
+	if changedAt, ok := payload["changedAt"].(float64); !ok || changedAt <= 0 {
+		t.Fatalf("expected a positive changedAt value, got %#v", payload["changedAt"])
+	}
+}
+
+func TestMassRecordEventsBroadcastWithoutARecordID(t *testing.T) {
+	tests := []struct {
+		name      string
+		eventType string
+		broadcast func(*Broker)
+	}{
+		{
+			name:      "changed",
+			eventType: "record-changed-customer-form",
+			broadcast: func(b *Broker) { b.MassRecordsChanged("customer-form") },
+		},
+		{
+			name:      "deleted",
+			eventType: "record-deleted-customer-form",
+			broadcast: func(b *Broker) { b.MassRecordsDeleted("customer-form") },
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			b := startedBroker(t)
+			ch := addFakeClient(b, 0, "sess")
+			defer removeFakeClient(b, ch)
+
+			test.broadcast(b)
+
+			msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+			if !ok {
+				t.Fatal("expected mass record event, got none")
+			}
+			var sm StreamMessage
+			if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+				t.Fatalf("invalid JSON: %v", err)
+			}
+			if sm.Type != test.eventType {
+				t.Fatalf("expected event type %q, got %q", test.eventType, sm.Type)
+			}
+			payload := sm.Payload.(map[string]any)
+			if payload["allRecords"] != true {
+				t.Fatalf("expected allRecords payload, got %#v", payload)
+			}
+			if _, exists := payload["recordId"]; exists {
+				t.Fatalf("mass event must not include a record id: %#v", payload)
+			}
+		})
+	}
+}
+
+func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
+	tests := []struct {
+		name       string
+		eventName  string
+		allRecords bool
+		origin     string
+		broadcast  func(*Broker)
+	}{
+		{
+			name:      "single changed",
+			eventName: "record-changed",
+			broadcast: func(b *Broker) {
+				b.RecordChangedByFEIDPrefix("customer-form-", "42")
+			},
+		},
+		{
+			name:      "form changed",
+			eventName: "record-changed",
+			origin:    "instance-a",
+			broadcast: func(b *Broker) {
+				b.RecordChangedFromFormByFEIDPrefix("customer-form-", "42", "instance-a")
+			},
+		},
+		{
+			name:      "single deleted",
+			eventName: "record-deleted",
+			broadcast: func(b *Broker) {
+				b.RecordDeletedByFEIDPrefix("customer-form-", "42")
+			},
+		},
+		{
+			name:       "mass changed",
+			eventName:  "record-changed",
+			allRecords: true,
+			broadcast: func(b *Broker) {
+				b.MassRecordsChangedByFEIDPrefix("customer-form-")
+			},
+		},
+		{
+			name:       "mass deleted",
+			eventName:  "record-deleted",
+			allRecords: true,
+			broadcast: func(b *Broker) {
+				b.MassRecordsDeletedByFEIDPrefix("customer-form-")
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			b := startedBroker(t)
+			ch := addFakeClient(b, 0, "sess")
+			defer removeFakeClient(b, ch)
+
+			test.broadcast(b)
+
+			msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+			if !ok {
+				t.Fatal("expected prefixed record event, got none")
+			}
+			var sm StreamMessage
+			if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+				t.Fatalf("invalid JSON: %v", err)
+			}
+			if sm.Type != feEventPrefixEvent {
+				t.Fatalf("expected event type %q, got %q", feEventPrefixEvent, sm.Type)
+			}
+			payload := sm.Payload.(map[string]any)
+			if payload["prefix"] != "customer-form-" || payload["eventName"] != test.eventName {
+				t.Fatalf("unexpected prefix payload: %#v", payload)
+			}
+			detail := payload["detail"].(map[string]any)
+			if test.allRecords {
+				if detail["allRecords"] != true {
+					t.Fatalf("expected allRecords detail, got %#v", detail)
+				}
+			} else if detail["recordId"] != "42" {
+				t.Fatalf("expected record id detail, got %#v", detail)
+			}
+			if test.origin != "" && detail["originInstance"] != test.origin {
+				t.Fatalf("expected origin %q, got %#v", test.origin, detail)
+			}
+		})
+	}
+}
+
 // -----------------------------------------------------------------------
 // StreamMessage JSON shape
 // -----------------------------------------------------------------------
