@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -21,18 +22,21 @@ import (
 type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
 	*IPanel.PanelNavElement
 	*IPanel.PanelPageTab
-	Carrier            *traits.Actionable
-	TitleStr           tools.Resolvable[PageContext, string]
-	DescriptionStr     tools.Resolvable[PageContext, string]
-	HasBreadcrumbsBool tools.Resolvable[PageContext, bool]
-	HeaderActionsArr   []actions.IActionResolvable[T]
-	HeaderWidgetsArr   []widget.IWidgetResolvable
-	FooterWidgetsArr   []widget.IWidgetResolvable
-	HeaderColumnsMap   tools.Resolvable[PageContext, map[string]int]
-	FooterColumnsMap   tools.Resolvable[PageContext, map[string]int]
-	ContentSizeEnum    tools.Resolvable[PageContext, enum.PageSize]
-	VerticalPaddingStr tools.Resolvable[PageContext, enum.PageVerticalPadding]
-	SubPages           []IPanel.IPanelPage
+	Carrier             *traits.Actionable
+	TitleStr            tools.Resolvable[PageContext, string]
+	DescriptionStr      tools.Resolvable[PageContext, string]
+	HasBreadcrumbsBool  tools.Resolvable[PageContext, bool]
+	HeaderActionsArr    []actions.IActionResolvable[T]
+	HeaderWidgetsArr    []widget.IWidgetResolvable
+	FooterWidgetsArr    []widget.IWidgetResolvable
+	HeaderColumnsMap    tools.Resolvable[PageContext, map[string]int]
+	FooterColumnsMap    tools.Resolvable[PageContext, map[string]int]
+	ContentSizeEnum     tools.Resolvable[PageContext, enum.PageSize]
+	VerticalPaddingStr  tools.Resolvable[PageContext, enum.PageVerticalPadding]
+	AttributesObj       templ.Attributes
+	HeaderAttributesObj templ.Attributes
+	HeaderComponentsArr []templ.Component
+	SubPages            []IPanel.IPanelPage
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
@@ -47,11 +51,14 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
 	return &PanelPageResolvable[PageContext, T]{
-		PanelNavElement:    IPanel.NewPanelNavElement(name, slug),
-		PanelPageTab:       IPanel.NewPanelPageTab(name),
-		Carrier:            a,
-		ContentSizeEnum:    tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
-		VerticalPaddingStr: tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
+		PanelNavElement:     IPanel.NewPanelNavElement(name, slug),
+		PanelPageTab:        IPanel.NewPanelPageTab(name),
+		Carrier:             a,
+		ContentSizeEnum:     tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
+		VerticalPaddingStr:  tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
+		AttributesObj:       templ.Attributes{},
+		HeaderAttributesObj: templ.Attributes{},
+		HeaderComponentsArr: []templ.Component{},
 	}
 }
 
@@ -148,17 +155,20 @@ func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelP
 }
 
 type PanelPageConcrete struct {
-	TitleStr           string
-	DescriptionStr     string
-	HasBreadcrumbsBool bool
-	HeaderActionsArr   []actions.IActionConcrete
-	HeaderWidgetsArr   []widget.IWidgetConcrete
-	FooterWidgetsArr   []widget.IWidgetConcrete
-	HeaderColumnsMap   map[string]int
-	FooterColumnsMap   map[string]int
-	ContentSizeEnum    enum.PageSize
-	VerticalPaddingStr enum.PageVerticalPadding
-	PageTabsArr        []PageTabConcrete
+	TitleStr            string
+	DescriptionStr      string
+	HasBreadcrumbsBool  bool
+	HeaderActionsArr    []actions.IActionConcrete
+	HeaderWidgetsArr    []widget.IWidgetConcrete
+	FooterWidgetsArr    []widget.IWidgetConcrete
+	HeaderColumnsMap    map[string]int
+	FooterColumnsMap    map[string]int
+	ContentSizeEnum     enum.PageSize
+	VerticalPaddingStr  enum.PageVerticalPadding
+	AttributesObj       templ.Attributes
+	HeaderAttributesObj templ.Attributes
+	HeaderComponentsArr []templ.Component
+	PageTabsArr         []PageTabConcrete
 }
 
 // PageTabConcrete is a single tab rendered above a panel page. It links to

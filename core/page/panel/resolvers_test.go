@@ -1,9 +1,12 @@
 package panel
 
 import (
+	"net/http/httptest"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
@@ -67,5 +70,28 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 	}
 	if page.GetNavigationOrder() != 40 || page.GetPageTabOrder() != 5 {
 		t.Fatal("navigation and tab orders were not stored independently")
+	}
+}
+
+func TestResolveBasePanelPageCarriesNativeExtensions(t *testing.T) {
+	header := templ.Raw(`<div data-header-component></div>`)
+	definition := NewCustomPanelPage("Reports", "/reports").
+		Attributes(templ.Attributes{"data-page": "reports"}).
+		HeaderAttributes(templ.Attributes{"data-header": "reports"}).
+		HeaderComponents(header)
+	ctx := ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/reports", nil),
+		httptest.NewRecorder(),
+	)
+
+	resolved, err := resolveBasePanelPage(ctx, definition.PanelPageResolvable)
+	if err != nil {
+		t.Fatalf("resolve panel page: %v", err)
+	}
+	if resolved.AttributesObj["data-page"] != "reports" || resolved.HeaderAttributesObj["data-header"] != "reports" {
+		t.Fatal("resolved page lost native extension attributes")
+	}
+	if len(resolved.HeaderComponentsArr) != 1 || resolved.HeaderComponentsArr[0] == nil {
+		t.Fatalf("resolved header components = %#v", resolved.HeaderComponentsArr)
 	}
 }

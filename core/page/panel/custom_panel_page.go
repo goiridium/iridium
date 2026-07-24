@@ -144,6 +144,25 @@ func (cpp *CustomPanelPage) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bo
 	return cpp
 }
 
+// Attributes adds attributes to the native panel-page root.
+func (cpp *CustomPanelPage) Attributes(attributes templ.Attributes) *CustomPanelPage {
+	cpp.PanelPageResolvable.AttributesObj = attributes
+	return cpp
+}
+
+// HeaderAttributes adds attributes to the native panel-page header.
+func (cpp *CustomPanelPage) HeaderAttributes(attributes templ.Attributes) *CustomPanelPage {
+	cpp.PanelPageResolvable.HeaderAttributesObj = attributes
+	return cpp
+}
+
+// HeaderComponents renders components in the native page action area after
+// the page's resolved header actions.
+func (cpp *CustomPanelPage) HeaderComponents(components ...templ.Component) *CustomPanelPage {
+	cpp.PanelPageResolvable.HeaderComponentsArr = components
+	return cpp
+}
+
 // HeaderWidgets accepts a list of widgets to be displayed in the header of the page.
 func (cpp *CustomPanelPage) HeaderWidgets(widgets ...widget.IWidgetResolvable) *CustomPanelPage {
 	cpp.PanelPageResolvable.HeaderWidgetsArr = widgets
