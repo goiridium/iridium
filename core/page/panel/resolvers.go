@@ -208,17 +208,20 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 	pageTabs := buildPageTabs(ctx, v.PanelPageTab.GetPageTabs())
 
 	return &PanelPageConcrete{
-		TitleStr:           v.TitleStr.Get(ctx),
-		DescriptionStr:     v.DescriptionStr.Get(ctx),
-		HasBreadcrumbsBool: v.HasBreadcrumbsBool.Get(ctx),
-		HeaderActionsArr:   headerActions,
-		HeaderWidgetsArr:   headerWidgets,
-		FooterWidgetsArr:   footerWidgets,
-		HeaderColumnsMap:   headerColumns,
-		FooterColumnsMap:   footerColumns,
-		ContentSizeEnum:    v.ContentSizeEnum.Get(ctx),
-		VerticalPaddingStr: v.VerticalPaddingStr.Get(ctx),
-		PageTabsArr:        pageTabs,
+		TitleStr:            v.TitleStr.Get(ctx),
+		DescriptionStr:      v.DescriptionStr.Get(ctx),
+		HasBreadcrumbsBool:  v.HasBreadcrumbsBool.Get(ctx),
+		HeaderActionsArr:    headerActions,
+		HeaderWidgetsArr:    headerWidgets,
+		FooterWidgetsArr:    footerWidgets,
+		HeaderColumnsMap:    headerColumns,
+		FooterColumnsMap:    footerColumns,
+		ContentSizeEnum:     v.ContentSizeEnum.Get(ctx),
+		VerticalPaddingStr:  v.VerticalPaddingStr.Get(ctx),
+		AttributesObj:       v.AttributesObj,
+		HeaderAttributesObj: v.HeaderAttributesObj,
+		HeaderComponentsArr: v.HeaderComponentsArr,
+		PageTabsArr:         pageTabs,
 	}, nil
 }
 
