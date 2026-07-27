@@ -71,11 +71,9 @@ templ (cf *Form) Component() {
       class={formClass}
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
       hx-target="this"
-      hx-ext="alpine-morph"
       hx-swap="morph"
       hx-push-url="false"
       hx-indicator="find .ir-form-submit-indicator"
-      hx-disinherit="hx-indicator"
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
       data-syncable

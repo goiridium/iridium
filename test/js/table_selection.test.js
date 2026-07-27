@@ -523,8 +523,10 @@ test('successful bulk actions clear selected rows and reset select all', () => {
 
     table.handleBulkActionRequestFinished({
         detail: {
-            successful: true,
-            elt: { closest: selector => selector === '.ir-table-bulk-actions' ? bulkActions : null },
+            ctx: {
+                response: { status: 204 },
+                sourceElement: { closest: selector => selector === '.ir-table-bulk-actions' ? bulkActions : null },
+            },
         },
     });
 
@@ -556,8 +558,10 @@ test('failed bulk actions keep selected rows selected', () => {
 
     table.handleBulkActionRequestFinished({
         detail: {
-            successful: false,
-            elt: { closest: () => ({}) },
+            ctx: {
+                response: { status: 500 },
+                sourceElement: { closest: () => ({}) },
+            },
         },
     });
 

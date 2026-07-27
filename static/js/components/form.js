@@ -32,9 +32,10 @@ export function registerDisabledFormSubmission() {
     if (window.__iridiumDisabledFormSubmissionRegistered) return;
     window.__iridiumDisabledFormSubmissionRegistered = true;
 
-    document.body.addEventListener('htmx:configRequest', event => {
-        const form = event.detail?.elt?.closest?.('form');
-        const formData = event.detail?.formData;
+    document.body.addEventListener('htmx:config:request', event => {
+        const ctx = event.detail?.ctx;
+        const form = ctx?.sourceElement?.closest?.('form');
+        const formData = ctx?.request?.body;
         if (!form || !formData) return;
 
         appendFormConfirmation(form, formData);

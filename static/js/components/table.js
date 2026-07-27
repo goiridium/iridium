@@ -276,9 +276,9 @@ export default () => ({
         });
 
         // The table root survives content morphs, so this catches completed
-        // swaps even when Alpine renders the real tbody after htmx:afterSwap.
-        this.addRootListener('htmx:afterSettle', (event) => {
-            if (this.consumeManagedTableSettle(event.detail?.target)) {
+        // swaps even when Alpine renders the real tbody after htmx:after:swap.
+        this.addRootListener('htmx:after:settle', (event) => {
+            if (this.consumeManagedTableSettle(event.target)) {
                 this.$nextTick(() => {
                     if (this.restoreInfiniteViewport()) this.finishBackgroundRefresh();
                     this.finishInfiniteScrollToTop();
@@ -318,13 +318,13 @@ export default () => ({
             this.handleRowNavigationKeydown(event);
             this.handlePaginationKeydown(event);
         });
-        this.addWindowListener('htmx:afterRequest', event => this.handleBulkActionRequestFinished(event));
+        this.addWindowListener('htmx:after:request', event => this.handleBulkActionRequestFinished(event));
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
-        this.addRootListener('htmx:beforeRequest', event => this.handleTableBeforeRequest(event));
-        this.addRootListener('htmx:beforeSwap', event => this.handleTableBeforeSwap(event));
-        this.addRootListener('htmx:afterSwap', event => this.handleTableAfterSwap(event));
-        this.addRootListener('htmx:responseError', event => this.handleTableResponseError(event));
+        this.addRootListener('htmx:before:request', event => this.handleTableBeforeRequest(event));
+        this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
+        this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
+        this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
 
         if (this.pollInterval > 0) this.startPolling();
 
@@ -353,30 +353,32 @@ export default () => ({
     },
 
     handleTableBeforeRequest(event) {
-        if (this.isTableReloadTrigger(event.detail?.elt)) this.startLoading();
+        if (this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) this.startLoading();
     },
 
     handleTableAfterSwap(event) {
-        if (event.detail?.target?.id === `table-content-${this.feId}`) {
+        const target = event.detail?.ctx?.target || event.detail?.target;
+        if (target?.id === `table-content-${this.feId}`) {
             this.stopLoading();
             this.applyColumnWidths();
         }
     },
 
     handleTableBeforeSwap(event) {
+        const ctx = event.detail?.ctx;
         // A fast upward scroll can continue after the request starts. Capture
         // the final pre-swap position so reaching the top is not undone.
-        if (this.pendingInfinitePreviousViewport && event.detail?.target === this._managedTableSettleTarget) {
+        if (this.pendingInfinitePreviousViewport && ctx?.target === this._managedTableSettleTarget) {
             const viewport = this.captureInfiniteViewport({ preserveTop: true });
             if (viewport) this.pendingInfinitePreviousViewport = viewport;
         }
 
-        const rawGeneration = event.detail?.xhr?.getResponseHeader?.('X-Iridium-Table-Generation');
+        const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
         const generation = Number.parseInt(rawGeneration, 10);
         if (!Number.isFinite(generation) || generation < 1) return;
 
         if (generation < this.tableRequestGeneration) {
-            event.detail.shouldSwap = false;
+            event.preventDefault();
             this.rejectedTableGenerations[generation] = true;
             return;
         }
@@ -384,7 +386,7 @@ export default () => ({
     },
 
     handleTableResponseError(event) {
-        if (!this.isTableReloadTrigger(event.detail?.elt)) return;
+        if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
         this.stopLoading();
         this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
@@ -1521,7 +1523,7 @@ export default () => ({
     },
     handleBulkActionRequestFinished(event) {
         if (!this.isSuccessfulHtmxRequest(event)) return;
-        const bulkActions = event.detail?.elt?.closest?.('.ir-table-bulk-actions');
+        const bulkActions = event.detail?.ctx?.sourceElement?.closest?.('.ir-table-bulk-actions');
         if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
         this.resetBulkActionSelections();
     },
@@ -1532,8 +1534,7 @@ export default () => ({
     },
 
     isSuccessfulHtmxRequest(event) {
-        if (event.detail.successful !== undefined) return event.detail.successful;
-        const status = event.detail.xhr?.status || 0;
+        const status = event.detail?.ctx?.response?.status || 0;
         return status >= 200 && status < 400;
     },
 
@@ -1993,7 +1994,6 @@ export default () => ({
                     htmx.ajax('GET', url, {
                         target: el,
                         source: el,
-                        values: htmx.values(el, 'get'),
                         swap: 'afterend',
                         push: 'false',
                     })
@@ -2062,8 +2062,7 @@ export default () => ({
                 this._managedTableSettleTarget = el;
                 htmx.ajax('GET', url, {
                     target: el,
-                    source: el,
-                    values: htmx.values(valueSource, 'get'),
+                    source: valueSource,
                     swap: 'beforebegin',
                     push: 'false',
                 })

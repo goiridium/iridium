@@ -44,6 +44,8 @@ test('cancelling confirmation reports its originating element', () => {
     confirm.dialog = { close() {} };
     confirm.confirmationElement = origin;
     confirm.issueRequest = () => {};
+    let dropped = 0;
+    confirm.dropRequest = () => { dropped++; };
 
     confirm.cancel();
 
@@ -52,6 +54,8 @@ test('cancelling confirmation reports its originating element', () => {
     assert.equal(dispatched[0].detail.elt, origin);
     assert.equal(confirm.confirmationElement, null);
     assert.equal(confirm.issueRequest, null);
+    assert.equal(confirm.dropRequest, null);
+    assert.equal(dropped, 1);
 
     delete globalThis.window;
     delete globalThis.CustomEvent;
@@ -231,8 +235,8 @@ test('an action confirmation resumes HTMX before closing its dialog', () => {
         close() { origin.isConnected = false; },
     };
     confirm.confirmationElement = origin;
-    confirm.issueRequest = skipConfirmation => {
-        if (origin.isConnected && skipConfirmation) requests++;
+    confirm.issueRequest = () => {
+        if (origin.isConnected) requests++;
     };
 
     confirm.proceed();

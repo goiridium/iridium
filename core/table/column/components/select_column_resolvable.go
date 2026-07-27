@@ -248,11 +248,11 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T
 			route += "?feid=" + url.QueryEscape(tableFEID)
 		}
 		attrs := templ.Attributes{
-			"hx-post":         route,
-			"hx-trigger":      "change",
-			"hx-target":       "closest td",
-			"hx-swap":         "innerHTML",
-			"hx-disabled-elt": "closest .ir-select",
+			"hx-post":    route,
+			"hx-trigger": "change",
+			"hx-target":  "closest td",
+			"hx-swap":    "innerHTML",
+			"hx-disable": "closest .ir-select",
 		}
 		merged := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), attrs))
 		tools.SetFieldValue(&copyField.AttributesMap, merged)

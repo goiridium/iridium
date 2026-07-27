@@ -97,7 +97,7 @@ test.describe('Form - rendering', () => {
     const form = page.locator('form');
     await expect(form).toHaveAttribute('hx-swap', 'morph');
     await expect(form).toHaveAttribute('hx-target', 'this');
-    await expect(form).toHaveAttribute('hx-ext', 'alpine-morph');
+    await expect(form).not.toHaveAttribute('hx-ext');
   });
 
   test('Name input is visible', async ({ page }) => {

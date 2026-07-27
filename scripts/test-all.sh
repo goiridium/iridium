@@ -5,10 +5,9 @@
 # Steps:
 #   1. Start Postgres via docker-compose.test.yml
 #   2. Run all Go unit / integration tests (with TEST_POSTGRES_DSN set)
-#   3. Kill any stale E2E server on :8787
-#   4. Run all Playwright E2E tests
-#   5. Tear down Postgres
-#   6. Print a summary and exit with a non-zero code if anything failed
+#   3. Run all Playwright E2E tests
+#   4. Tear down Postgres
+#   5. Print a summary and exit with a non-zero code if anything failed
 #
 # Flags:
 #   -v / --verbose    Pass -v to go test and --reporter=list to playwright
@@ -132,17 +131,7 @@ if $RUN_GO; then
   fi
 fi
 
-# ── 3. Kill any stale E2E server ─────────────────────────────────────────────
-if $RUN_E2E; then
-  STALE_PID=$(lsof -ti tcp:8787 2>/dev/null || true)
-  if [[ -n "$STALE_PID" ]]; then
-    warn "Killing stale process on :8787 (PID $STALE_PID)..."
-    kill -9 "$STALE_PID" 2>/dev/null || true
-    sleep 1
-  fi
-fi
-
-# ── 4. Playwright E2E tests ──────────────────────────────────────────────────
+# ── 3. Playwright E2E tests ──────────────────────────────────────────────────
 if $RUN_E2E; then
   echo ""
   info "Running Playwright E2E tests..."

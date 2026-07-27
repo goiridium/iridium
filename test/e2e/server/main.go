@@ -1,4 +1,4 @@
-// E2E test server - serves the basic_app integration panel on port 8787.
+// E2E test server - serves the basic_app integration panel on port 18787.
 // Used exclusively by Playwright tests. Not for production.
 package main
 
@@ -28,7 +28,7 @@ import (
 	"github.com/iridiumgo/iridium/test/e2e/server/resources"
 )
 
-const port = "8787"
+const port = "18787"
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly

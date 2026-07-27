@@ -26,7 +26,7 @@ export default () => ({
     _headerSwapHold: null,
     _headerHeight: 0,
     _navRefreshHold: null,
-    _navRefreshFailureEvents: ['htmx:responseError', 'htmx:sendError', 'htmx:swapError', 'htmx:timeout'],
+    _navRefreshFailureEvents: ['htmx:response:error', 'htmx:error', 'htmx:swap:error', 'htmx:timeout'],
 
     init() {
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
@@ -48,7 +48,7 @@ export default () => ({
             this.savePersisted();
             if (this.isNavRefreshTarget(event)) this.holdNavRefresh(event);
         };
-        document.body.addEventListener('htmx:beforeSwap', this._beforeSwapHandler);
+        document.body.addEventListener('htmx:before:swap', this._beforeSwapHandler);
         this._afterSwapHandler = event => {
             this.recomputeLayout();
             if (!this.isNavRefreshTarget(event)) return;
@@ -56,7 +56,7 @@ export default () => ({
             if (this.$nextTick) this.$nextTick(finish);
             else finish();
         };
-        document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
+        document.body.addEventListener('htmx:after:swap', this._afterSwapHandler);
         this._navRefreshFailureHandler = event => this.handleNavRefreshFailure(event);
         this._navRefreshFailureEvents.forEach(name => {
             document.body.addEventListener(name, this._navRefreshFailureHandler);
@@ -124,11 +124,11 @@ export default () => ({
             this.topBarPointerMoveHandler = null;
         }
         if (this._beforeSwapHandler) {
-            document.body.removeEventListener('htmx:beforeSwap', this._beforeSwapHandler);
+            document.body.removeEventListener('htmx:before:swap', this._beforeSwapHandler);
             this._beforeSwapHandler = null;
         }
         if (this._afterSwapHandler) {
-            document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
+            document.body.removeEventListener('htmx:after:swap', this._afterSwapHandler);
             this._afterSwapHandler = null;
         }
         if (this._navRefreshFailureHandler) {
@@ -148,7 +148,7 @@ export default () => ({
     },
 
     isNavRefreshTarget(event) {
-        const target = event?.detail?.target;
+        const target = event?.detail?.ctx?.target || event?.detail?.target;
         return target?.id === 'sidebar' || target?.matches?.('[data-sidebar]');
     },
 
@@ -165,8 +165,7 @@ export default () => ({
             paddingTop: main.style.paddingTop,
             transition: main.style.transition,
             retries: 0,
-            xhr: event?.detail?.xhr,
-            requestConfig: event?.detail?.requestConfig,
+            request: event?.detail?.ctx?.request || event?.detail?.request,
         };
         main.style.marginLeft = computed.marginLeft;
         main.style.paddingTop = computed.paddingTop;
@@ -198,8 +197,9 @@ export default () => ({
         if (!hold) return;
 
         const detail = event?.detail || {};
-        const sameRequest = (hold.xhr && detail.xhr === hold.xhr) ||
-            (hold.requestConfig && detail.requestConfig === hold.requestConfig);
+        const ctx = detail.ctx || {};
+        const sameRequest = hold.request &&
+            (ctx.request === hold.request || detail.request === hold.request);
         if (sameRequest || this.isNavRefreshTarget(event)) this.releaseNavRefresh();
     },
 

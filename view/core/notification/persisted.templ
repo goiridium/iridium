@@ -161,7 +161,7 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 							@pointermove.window="trackSwipe($event)"
 							@pointerup.window="finishSwipe($event)"
 							@pointercancel.window="cancelSwipe($event)"
-							@htmx:after-request="finishSwipeRequest($event)"
+							@htmx:after:request="finishSwipeRequest($event)"
 							class="ir-persisted-notification-content"
 						>
 							<div class="ir-persisted-notification-icon" data-notification-type={ record.GetNotificationType() }>

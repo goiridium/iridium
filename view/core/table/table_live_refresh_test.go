@@ -36,8 +36,8 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 		t.Fatalf("expected stable tbody target, got %s", body)
 	}
 	content := renderTableComponent(t, table.TableContent())
-	if !strings.Contains(content, `hx-ext="alpine-morph"`) {
-		t.Fatalf("expected table morph extension to be enabled, got %s", content)
+	if strings.Contains(content, `hx-ext=`) {
+		t.Fatalf("htmx 4 extensions must not use hx-ext, got %s", content)
 	}
 	if !strings.Contains(content, `class="ir-table-infinite-loading"`) || !strings.Contains(content, `Loading rows…`) {
 		t.Fatalf("expected overlay loading status, got %s", content)

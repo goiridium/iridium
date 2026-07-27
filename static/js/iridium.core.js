@@ -1,4 +1,4 @@
-import 'htmx-ext-preload';
+import 'htmx.org/dist/ext/hx-preload';
 import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
@@ -166,43 +166,42 @@ export function init(Alpine, htmx) {
     Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
-    // Config
-    // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
-    // There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
-    // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
-    // https://htmx.org/essays/the-fetchening/
-    htmx.config.historyCacheSize = 0;
-    window.addEventListener('popstate', function(evt) {
-        window.location.reload();
+    // HTMX 4 reloads history entries instead of caching private DOM snapshots.
+    htmx.config.history = 'reload';
+    const clientErrorsWithoutValidation = Array.from(
+        { length: 100 },
+        (_, offset) => 400 + offset,
+    ).filter((status) => status !== 422);
+    htmx.config.noSwap = [204, 304, ...clientErrorsWithoutValidation, '5xx'];
+    htmx.config.preload ??= {};
+    htmx.config.preload.autoBoost = document.body.dataset.htmxPreload === 'true';
+
+    document.body.addEventListener('htmx:after:request', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.status !== 422) return;
+        if (ctx.response.headers.get('X-Iridium-Validation') === 'true') return;
+
+        // Only Iridium validation responses may use 422 as a swap response.
+        ctx.swap = 'none';
     });
 
-    document.body.addEventListener('htmx:beforeSwap', function(evt) {
-        if (evt.detail.xhr.status !== 422) return;
-        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') !== 'true') return;
+    document.body.addEventListener('htmx:after:swap', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.status !== 422) return;
+        if (ctx.response.headers.get('X-Iridium-Validation') !== 'true') return;
 
-        evt.detail.shouldSwap = true;
-        evt.detail.isError = false;
-    });
-
-    document.body.addEventListener('htmx:afterSwap', function(evt) {
-        if (evt.detail.xhr?.status !== 422) return;
-        if (evt.detail.xhr.getResponseHeader?.('X-Iridium-Validation') !== 'true') return;
-
-        const target = evt.detail.target;
+        const target = ctx.target;
         const form = target?.closest?.('form') ?? target;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
     });
 
     // HTMX Errors
-    document.body.addEventListener('htmx:responseError', function(evt) {
-        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') === 'true') return;
+    document.body.addEventListener('htmx:response:error', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
-        let errorMessage = t('ui.request.processing');
-
-        if (evt.detail.xhr.responseText) {
-            errorMessage = evt.detail.xhr.responseText;
-        }
+        const errorMessage = ctx?.text || t('ui.request.processing');
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
@@ -214,7 +213,7 @@ export function init(Alpine, htmx) {
         }));
     });
 
-    document.body.addEventListener('htmx:sendError', function(evt) {
+    document.body.addEventListener('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',

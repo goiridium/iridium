@@ -18,7 +18,7 @@ export function registerNavStore(Alpine) {
                 this.path = location.pathname;
                 this.scrollActiveIntoView();
             });
-            document.body.addEventListener('htmx:afterRequest', () => this.syncPathAfterRequest());
+            document.body.addEventListener('htmx:after:request', () => this.syncPathAfterRequest());
             document.addEventListener('click', (event) => {
                 if (event.target?.closest?.('[data-sidebar], [data-flyout]')) return;
                 this.closeFlyout();

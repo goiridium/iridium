@@ -44,7 +44,7 @@ templ (m *Menu) Menu() {
 		x-data="global_menu"
 		@iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
 		@iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
-		@htmx:before-swap.window="closeMenu"
+		@htmx:before:swap.window="closeMenu"
 		class="ir-menu"
 	>
 	    <div @click.stop="toggleMenu" x-ref="button">
@@ -61,7 +61,7 @@ templ (m *Menu) Menu() {
 					x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 					x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
 					@click.away="closeMenu"
-					@htmx:after-request="handleActionRequestFinished($event)"
+					@htmx:after:request="handleActionRequestFinished($event)"
 					@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
 					x-ref="menuPopover"
 					{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}

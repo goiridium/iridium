@@ -30,7 +30,6 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 		`type="submit"`,
 		"ir-form-submit-tooltip",
 		`hx-indicator="find .ir-form-submit-indicator"`,
-		`hx-disinherit="hx-indicator"`,
 		"ir-form-submit-indicator",
 	} {
 		if !strings.Contains(html, expected) {
@@ -42,6 +41,9 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 	}
 	if strings.Contains(html, `class="htmx-indicator ir-form-submit-indicator"`) {
 		t.Error("submit indicator must not inherit generic ancestor request state")
+	}
+	if strings.Contains(html, `hx-disinherit=`) {
+		t.Error("htmx 4 must not render the removed hx-disinherit attribute")
 	}
 }
 

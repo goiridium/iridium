@@ -13,7 +13,7 @@ test('data-no-morph replacement skips the detached Alpine subtree', () => {
 
     globalThis.Node = { DOCUMENT_FRAGMENT_NODE: 11 };
     globalThis.htmx = {
-        defineExtension(_name, value) {
+        registerExtension(_name, value) {
             extension = value;
         },
     };
@@ -40,7 +40,7 @@ test('data-no-morph replacement skips the detached Alpine subtree', () => {
     try {
         RegisterHtmxAlpineMorph();
         const target = {};
-        const result = extension.handleSwap('morph', target, {
+        const result = extension.handle_swap('morph', target, {
             nodeType: 11,
             firstElementChild: {},
         });

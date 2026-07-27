@@ -28,7 +28,7 @@ templ (cf *Login) Component() {
             }
             sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
         }}
-        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) } hx-history="false">
+        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
             <div data-login-brand>
                 @config.Config.AppIcon.Component()
                 <span>{config.Config.AppName}</span>

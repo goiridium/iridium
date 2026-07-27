@@ -391,7 +391,6 @@ templ (c *Table[T]) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
-		hx-ext="alpine-morph"
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page="1"
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }

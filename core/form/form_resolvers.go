@@ -3,7 +3,6 @@ package form
 import (
 	stdctx "context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -223,12 +222,9 @@ func registerFormResolver[T core.Model]() {
 			feIDable := resolveAndStashFEID(ctx, v)
 			recordMetadata := resolveRecordChangeMetadata(ctx, data.Values)
 
-			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
+			changedFieldName := ctx.Request.Header.Get("X-Iridium-Field")
 			if changedFieldName == "" {
-				changedFieldName = ctx.Request.Header.Get("Hx-Trigger")
-				if changedFieldName == "" {
-					return &FormConcrete{}, fmt.Errorf("missing Hx-Trigger-* header")
-				}
+				return &FormConcrete{}, errors.New("missing X-Iridium-Field header")
 			}
 			// Cap client-supplied header length to bound allocations and error-message size.
 			const maxTriggerNameLen = 256

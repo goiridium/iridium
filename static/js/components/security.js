@@ -7,20 +7,24 @@ export function registerSecurity(Alpine) {
         keys.forEach(k => sessionStorage.removeItem(k));
     });
 
-    // A new X-CSRF-Token is always returned from Iridium after a mutating request (basically not-GET).
-    // We set this value in a global 'security' Alpine.Js store to avoid stale X-CSRF-Tokens
-    document.body.addEventListener('htmx:afterRequest', (e) => {
-        const newToken = e.detail.xhr.getResponseHeader('X-CSRF-Token');
+    document.body.addEventListener('htmx:config:request', (e) => {
+        const ctx = e.detail?.ctx;
+        if (!ctx?.request?.headers) return;
+
+        ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+        const field = ctx.sourceElement?.dataset?.iridiumLiveField;
+        if (field) ctx.request.headers['X-Iridium-Field'] = field;
+    });
+
+    // Iridium rotates the CSRF token after mutating requests. Keep the Alpine
+    // store current so the next htmx request uses the new token.
+    document.body.addEventListener('htmx:after:request', (e) => {
+        const newToken = e.detail?.ctx?.response?.headers.get('X-CSRF-Token');
         if (newToken) Alpine.store('security').csrf = newToken;
     });
 
     Alpine.store('security', {
         csrf: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
-        nonce: '',
-
-        getCSRF() {
-            return JSON.stringify({'X-CSRF-Token': this.csrf})
-        },
 
         // Refresh the CSRF token by issuing a lightweight GET (which returns
         // the current token in the X-CSRF-Token response header).
@@ -49,7 +53,7 @@ export function registerSecurity(Alpine) {
     });
 
     // HTMX history restore also surfaces stale tokens.
-    document.body.addEventListener('htmx:historyRestore', () => {
+    document.body.addEventListener('htmx:before:history:restore', () => {
         Alpine.store('security').refreshToken();
     });
 }

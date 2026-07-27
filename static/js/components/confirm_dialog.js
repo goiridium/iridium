@@ -16,6 +16,7 @@ export default () => ({
     proceedLabel: t('ui.actions.continue'),
     singleOption: false,
     issueRequest: null,
+    dropRequest: null,
     customCallback: null,
     confirmationElement: null,
     confirmationKind: null,
@@ -58,8 +59,9 @@ export default () => ({
             this.proceedLabel = t('ui.actions.continue')
             this.singleOption = false
             this.issueRequest = e.detail.issueRequest
+            this.dropRequest = e.detail.dropRequest
             this.customCallback = null
-            this.confirmationElement = e.detail.elt
+            this.confirmationElement = e.detail?.ctx?.sourceElement || e.detail?.elt
             this.confirmationKind = confirmation.kind || 'htmx'
             this.dialog.showModal()
         };
@@ -270,26 +272,33 @@ export default () => ({
     },
 
     resolveConfirmation(e) {
-        const element = e.detail.elt
-        const triggeringEvent = e.detail.triggeringEvent
+        const detail = e.detail || {}
+        const ctx = detail.ctx || {}
+        const element = ctx.sourceElement || detail.elt
+        const triggeringEvent = ctx.sourceEvent || detail.triggeringEvent
         let submitter = triggeringEvent?.submitter
 
-        const unsavedForm = findUnsavedFormForRequest(e.detail)
+        const requestDetail = ctx.sourceElement
+            ? { ...detail, elt: element, target: ctx.target, triggeringEvent }
+            : detail
+        const unsavedForm = findUnsavedFormForRequest(requestDetail)
         if (unsavedForm) {
             const unsavedMessage = t('ui.form.unsaved_changes_message')
+            const question = ctx.confirm || detail.question
             return {
-                message: e.detail.question
-                    ? `${e.detail.question}\n\n${unsavedMessage}`
+                message: question
+                    ? `${question}\n\n${unsavedMessage}`
                     : unsavedMessage,
                 title: element.getAttribute?.('hx-confirm-title') || t('ui.form.unsaved_changes_title'),
                 kind: 'unsaved-changes',
             }
         }
 
-        if (e.detail.question) {
+        const question = ctx.confirm || detail.question
+        if (question) {
             return {
-                message: e.detail.question,
-                title: element.getAttribute('hx-confirm-title'),
+                message: question,
+                title: element?.getAttribute?.('hx-confirm-title'),
             }
         }
 
@@ -323,7 +332,7 @@ export default () => ({
             // been removed, so resume it before closing the modal can tear
             // down a teleported action menu.
             if (issueRequest) {
-                issueRequest(true)
+                issueRequest()
             } else if (customCallback) {
                 customCallback(true)
             }
@@ -342,11 +351,15 @@ export default () => ({
         }
 
         const customCallback = this.customCallback
+        const dropRequest = this.dropRequest
         const confirmationElement = this.confirmationElement
         this.dialog.close()
         this.clearPendingConfirmation()
         if (customCallback) {
             customCallback(false)
+        }
+        if (dropRequest) {
+            dropRequest()
         }
         if (confirmationElement) {
             window.dispatchEvent(new CustomEvent(CONFIRMATION_CANCELLED_EVENT, {
@@ -358,6 +371,7 @@ export default () => ({
 
     clearPendingConfirmation() {
         this.issueRequest = null
+        this.dropRequest = null
         this.customCallback = null
         this.confirmationElement = null
         this.confirmationKind = null
