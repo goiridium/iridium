@@ -78,9 +78,14 @@ type TableDefinition[T core.Model] struct {
 	// else (style, data-*, ...) is merged over the row-click attributes. Use it
 	// to style a whole row from its model (e.g. highlight a row).
 	RowAttributesObj tools.Resolvable[*ctxTable.TableRowAction[T], templ.Attributes]
-	ViewHooksMap     map[TableViewHook][]tableViewHookResolvable
-	hasClickAction   bool
-	setClick         bool
+	// RowBackgroundColorObj is a CSS colour string for the row's background,
+	// resolved per row. The framework automatically applies a contrasting text
+	// colour (black or white) for readability. Use instead of manually adding
+	// background-color via RowAttributes when you want automatic contrast.
+	RowBackgroundColorObj tools.Resolvable[*ctxTable.TableRowAction[T], string]
+	ViewHooksMap          map[TableViewHook][]tableViewHookResolvable
+	hasClickAction        bool
+	setClick              bool
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
@@ -473,6 +478,25 @@ func (rt *TableDefinition[T]) RowAttributes(attrs templ.Attributes) *TableDefini
 //	})
 func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowAction[T]) templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RowAttributesObj, fn)
+	return rt
+}
+
+// RowBackgroundColor sets a fixed CSS colour applied as the background of every
+// row's <tr>. The framework automatically picks a contrasting text colour (black
+// or white) for readability. For model-dependent colours use RowBackgroundColorFn.
+//
+//	Table(...).RowBackgroundColor("#ff0000")
+func (rt *TableDefinition[T]) RowBackgroundColor(color string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RowBackgroundColorObj, color)
+	return rt
+}
+
+// RowBackgroundColorFn sets a callback that returns a CSS colour string for the
+// row's background, resolved per row with the row's model in context. The
+// framework automatically picks a contrasting text colour (black or white) for
+// readability.
+func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RowBackgroundColorObj, fn)
 	return rt
 }
 
