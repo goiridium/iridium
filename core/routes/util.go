@@ -3,8 +3,6 @@ package routes
 import (
 	"strings"
 	"unicode"
-
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // Slugify converts a page or route name into a URL-safe slug.
@@ -64,6 +62,5 @@ func Slugify(input string) string {
 	if !strings.HasPrefix(result, "/") {
 		result = "/" + result
 	}
-	logger.Debug("Slugified route: %s", result)
 	return result
 }
