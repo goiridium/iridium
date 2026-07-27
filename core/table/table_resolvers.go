@@ -256,10 +256,15 @@ func registerTableResolvers[T core.Model]() {
 					}
 				}
 
-				// Resolve consumer-supplied per-row <tr> attributes from the
-				// model (TableDefinition.RowAttributes / RowAttributesFn). Nil
-				// when unset; merged/spread by the row template.
-				rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
+			// Resolve consumer-supplied per-row <tr> attributes from the
+			// model (TableDefinition.RowAttributes / RowAttributesFn). Nil
+			// when unset; merged/spread by the row template.
+			rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
+
+			// Resolve the consumer-supplied row background colour. When non-empty,
+			// RowAttributesMerged automatically injects background-color +
+			// contrasting text colour into the row's style.
+			rowBgColor := v.TableDefinition.RowBackgroundColorObj.Get(tableRowActionContext)
 
 				// Create row instance
 				infinitePage := 0
@@ -282,6 +287,7 @@ func registerTableResolvers[T core.Model]() {
 					ClickURL:                  concreteTable.ClickURLStr.Get(rowContext),
 					RowClickAttributes:        rowClickAttrs,
 					RowAttributes:             rowAttrs,
+					RowBackgroundColor:        rowBgColor,
 					InfinitePage:              infinitePage,
 					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && !loadingPreviousPage && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
 					InfiniteTriggerURL:        panelPath + concreteTable.Slug + "/table/row",
