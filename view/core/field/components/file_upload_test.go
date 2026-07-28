@@ -58,4 +58,7 @@ func TestFileUploadKeepsExtensionsOutOfFilePondMimeValidation(t *testing.T) {
 	if !strings.Contains(markup, `data-accepted-types="[]"`) {
 		t.Fatalf("expected FilePond MIME validation to exclude extensions, got %s", markup)
 	}
+	if !strings.Contains(markup, `data-allowed-extensions="[&#34;.csv&#34;]"`) {
+		t.Fatalf("expected FilePond extension validation to include CSV files, got %s", markup)
+	}
 }
