@@ -86,7 +86,6 @@ function logoUpload(page: Page) {
 function e2eFileRoot(): string {
   return path.join(os.tmpdir(), 'iridium-e2e-files');
 }
-
 // -----------------------------------------------------------------------
 // FilePond rendering
 // -----------------------------------------------------------------------
