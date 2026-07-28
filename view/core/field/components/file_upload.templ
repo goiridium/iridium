@@ -52,6 +52,11 @@ templ fileUploadInner(fp *FileUpload) {
        acceptedMimeTypes = []string{}
    }
    acceptedMimeTypesJSON, _ := json.Marshal(acceptedMimeTypes)
+   allowedExtensions := fp.AllowedExtensionsArr
+   if allowedExtensions == nil {
+       allowedExtensions = []string{}
+   }
+   allowedExtensionsJSON, _ := json.Marshal(allowedExtensions)
    if fp.BlockedExtensionsArr == nil {
        fp.BlockedExtensionsArr = []string{}
    }
@@ -78,6 +83,7 @@ templ fileUploadInner(fp *FileUpload) {
             data-max-filename-length={ fmt.Sprintf("%d", fp.MaxFilenameLengthInt) }
         }
         data-accepted-types={ string(acceptedMimeTypesJSON) }
+        data-allowed-extensions={ string(allowedExtensionsJSON) }
         data-blocked-extensions={ string(blockedExtsJSON) }
         data-initial-files={ jsonString }
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }

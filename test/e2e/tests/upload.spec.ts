@@ -70,6 +70,10 @@ async function setFilePondFiles(page: Page, filePaths: string[]) {
   await input.setInputFiles(filePaths);
 }
 
+function csvUpload(page: Page) {
+  return page.locator('[x-data="global_file_upload"][data-name="DataFile"]');
+}
+
 // -----------------------------------------------------------------------
 // FilePond rendering
 // -----------------------------------------------------------------------
@@ -233,6 +237,41 @@ test.describe('File upload - client-side validation', () => {
     const errorCount = await errorItem.count();
     expect(errorCount + (itemCount === 0 ? 1 : 0)).toBeGreaterThanOrEqual(1);
   });
+
+  test('CSV-only uploader exposes its extension to Chrome and FilePond', async ({ page }) => {
+    await gotoCreateForm(page);
+
+    const uploader = csvUpload(page);
+    await expect(uploader).toHaveAttribute('data-allowed-extensions', '[".csv"]');
+    await expect(uploader.locator('.filepond--browser')).toHaveAttribute('accept', '.csv');
+  });
+
+  test('CSV-only uploader accepts a CSV file', async ({ page }) => {
+    await gotoCreateForm(page);
+
+    const filePath = makeTempFile('schedule.csv', 'start,title\n09:00,News\n');
+    await csvUpload(page).locator('.filepond--browser').setInputFiles(filePath);
+
+    await expect(csvUpload(page).locator('.filepond--item')).toHaveCount(1);
+    await expect(csvUpload(page).locator('.filepond--item')).toHaveAttribute(
+      'data-filepond-item-state',
+      'processing-complete',
+      { timeout: 10_000 },
+    );
+  });
+
+  test('CSV-only uploader rejects a non-CSV file even when picker filtering is bypassed', async ({ page }) => {
+    await gotoCreateForm(page);
+
+    const filePath = makeTempFile('schedule.txt', 'not,csv\n');
+    await csvUpload(page).locator('.filepond--browser').setInputFiles(filePath);
+
+    await expect(csvUpload(page).locator('.filepond--item')).toHaveAttribute(
+      'data-filepond-item-state',
+      'load-invalid',
+      { timeout: 8_000 },
+    );
+  });
 });
 
 // -----------------------------------------------------------------------
@@ -258,6 +297,13 @@ test.describe('File upload - field configuration', () => {
     expect(parsed).toContain('image/jpeg');
     expect(parsed).toContain('image/png');
     expect(parsed).toContain('image/gif');
+  });
+
+  test('CSV upload container has the configured allowed extension', async ({ page }) => {
+    await gotoCreateForm(page);
+
+    const allowed = await csvUpload(page).getAttribute('data-allowed-extensions');
+    expect(JSON.parse(allowed!)).toEqual(['.csv']);
   });
 
   test('upload container has blocked extensions configured', async ({ page }) => {

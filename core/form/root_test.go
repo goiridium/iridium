@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -78,5 +79,49 @@ func TestPopulate(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver)
 		ctx := basicEmptyCtx()
 		_ = form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
+	})
+
+	t.Run("duplicate data paths panic", func(t *testing.T) {
+		f := form.NewForm[TestForm](nodeDriver).
+			Schema(
+				layout.NewGridResolvable[TestForm]("left").
+					Schema(
+						components.NewInputResolvable[TestForm, string]("name"),
+						components.NewInputResolvable[TestForm, string]("age"),
+					),
+				layout.NewGridResolvable[TestForm]("right").
+					Schema(
+						components.NewSelectResolvable[TestForm, string]("name"),
+						components.NewSelectResolvable[TestForm, string]("age"),
+					),
+			)
+
+		ctx := basicEmptyCtx()
+		root := form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
+
+		defer func() {
+			recovered := recover()
+			if recovered == nil {
+				t.Fatal("expected duplicate form data paths to panic")
+			}
+			message, ok := recovered.(string)
+			if !ok {
+				t.Fatalf("expected string panic, got %T", recovered)
+			}
+			for _, expected := range []string{
+				"left::name",
+				"right::name",
+				`data path "name"`,
+				"left::age",
+				"right::age",
+				`data path "age"`,
+			} {
+				if !strings.Contains(message, expected) {
+					t.Fatalf("expected panic %q to contain %q", message, expected)
+				}
+			}
+		}()
+
+		root.FlattenNodes()
 	})
 }

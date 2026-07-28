@@ -10,18 +10,32 @@ FilePond.registerPlugin(
 
 export function createFilePond(input, options, filePond = FilePond) {
     const nativeAccept = input.getAttribute('accept');
+    let pond;
 
-    // FilePond treats the input's accept attribute as a MIME-only option. Keep
-    // extension filters on the native picker without passing them to that validator.
-    input.removeAttribute('accept');
-    const pond = filePond.create(input, options);
+    const restoreNativeAccept = () => {
+        if (!nativeAccept || !pond) return;
 
-    if (nativeAccept) {
         const browserInput = pond.element.querySelector('input[type="file"]');
         if (browserInput) {
             browserInput.setAttribute('accept', nativeAccept);
         }
-    }
+    };
+
+    // FilePond treats the input's accept attribute as a MIME-only option. Keep
+    // extension filters on the native picker without passing them to that validator.
+    input.removeAttribute('accept');
+    const pondOptions = nativeAccept
+        ? {
+            ...options,
+            allowSyncAcceptAttribute: false,
+            oninit: (...args) => {
+                restoreNativeAccept();
+                options.oninit?.(...args);
+            },
+        }
+        : options;
+    pond = filePond.create(input, pondOptions);
+    restoreNativeAccept();
 
     return pond;
 }
@@ -35,6 +49,55 @@ export function parseFileSize(value) {
 
     const units = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 };
     return Math.round(Number.parseFloat(match[1]) * units[match[2].toUpperCase()]);
+}
+
+const extensionValidationType = 'application/x-iridium-allowed-extension';
+
+function normaliseExtension(extension) {
+    const normalised = extension.trim().toLowerCase();
+    return normalised.startsWith('.') ? normalised : `.${normalised}`;
+}
+
+function matchesMimeType(type, acceptedTypes) {
+    return acceptedTypes.some(acceptedType => {
+        const normalised = acceptedType.toLowerCase();
+        return normalised.endsWith('/*')
+            ? type.startsWith(normalised.slice(0, -1))
+            : type === normalised;
+    });
+}
+
+export function createFileTypeValidation(allowedMimeTypes = [], allowedExtensions = [], blockedExtensions = []) {
+    const extensions = allowedExtensions
+        .filter(Boolean)
+        .map(normaliseExtension);
+    const blocked = blockedExtensions
+        .filter(Boolean)
+        .map(normaliseExtension);
+    const mimeTypes = allowedMimeTypes
+        .filter(Boolean)
+        .map(type => type.toLowerCase());
+
+    if (extensions.length === 0 && blocked.length === 0) {
+        return mimeTypes.length > 0 ? { acceptedFileTypes: mimeTypes } : {};
+    }
+
+    return {
+        acceptedFileTypes: [extensionValidationType],
+        fileValidateTypeDetectType: (file, type = '') => {
+            const fileName = file.name.toLowerCase();
+            const extensionAllowed = extensions.length === 0 || extensions.some(extension => fileName.endsWith(extension));
+            const extensionBlocked = blocked.some(extension => fileName.endsWith(extension));
+            const mimeTypeAllowed = mimeTypes.length === 0 || matchesMimeType(type.toLowerCase(), mimeTypes);
+
+            return Promise.resolve(extensionAllowed && !extensionBlocked && mimeTypeAllowed
+                ? extensionValidationType
+                : 'application/x-iridium-invalid-file');
+        },
+        fileValidateTypeLabelExpectedTypesMap: {
+            [extensionValidationType]: extensions.join(', '),
+        },
+    };
 }
 
 // Helper: read the current CSRF token from the Alpine security store,
@@ -71,6 +134,7 @@ export default () => ({
             maxFileSize: root.dataset.maxFileSize || null,
             maxFilenameLength: parseInt(root.dataset.maxFilenameLength) || 0,
             acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
+            allowedExtensions: this.parseJSON(root.dataset.allowedExtensions, []),
             blockedExtensions: this.parseJSON(root.dataset.blockedExtensions, []),
             initialFiles: this.parseJSON(root.dataset.initialFiles, []),
             endpoint: root.dataset.endpoint || null,
@@ -103,28 +167,11 @@ export default () => ({
             options.maxFilenameLength = config.maxFilenameLength;
         }
 
-        if (config.acceptedTypes && config.acceptedTypes.length > 0) {
-            options.acceptedFileTypes = config.acceptedTypes;
-        }
-
-        if (config.blockedExtensions && config.blockedExtensions.length > 0) {
-            options.fileValidateTypeDetectType = (source, type) => {
-                const filename = source.name.toLowerCase();
-                const blocked = config.blockedExtensions.map(ext =>
-                    ext.startsWith('.') ? ext : '.' + ext
-                );
-
-                const hasBlockedExt = blocked.some(ext =>
-                    filename.endsWith(ext.toLowerCase())
-                );
-
-                if (hasBlockedExt) {
-                    return Promise.reject('File type not allowed');
-                }
-
-                return Promise.resolve(type);
-            };
-        }
+        Object.assign(options, createFileTypeValidation(
+            config.acceptedTypes,
+            config.allowedExtensions,
+            config.blockedExtensions,
+        ));
 
         // Load existing files
         if (config.initialFiles) {

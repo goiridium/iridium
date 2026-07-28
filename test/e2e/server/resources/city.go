@@ -37,6 +37,7 @@ type City struct {
 	Founded     time.Time
 	Population  uint
 	Logo        string
+	DataFile    string
 	Description string
 	Notes       string
 }
@@ -165,6 +166,13 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Accept([]string{"image/jpeg", "image/png", "image/gif"}).
 				BlockedExtensions([]string{".exe", ".sh", ".bat"}).
 				MaxFilenameLength(100).
+				Draggable().
+				Deletable(),
+			components.NewFileUploadResolvable[City]("DataFile").
+				Path("city_data").
+				AllowedExtensions([]string{".csv"}).
+				StorageMaxFileCount(1).
+				MaxSizeBytes(1024*1024).
 				Draggable().
 				Deletable(),
 		).
