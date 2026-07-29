@@ -5,7 +5,9 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
-func GetDefaultDashboard() IPanel.IPanelPage {
+var _ IPanel.IPanelItem = (*panel.CustomPanelPage)(nil)
+
+func GetDefaultDashboard() *panel.CustomPanelPage {
 	return panel.NewCustomPanelPage("Dashboard", "/").
 		NavigationOrder(-1000).
 		Content(Dashboard())
