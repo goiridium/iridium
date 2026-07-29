@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:css": "npx @tailwindcss/cli -i ./static/iridium.css -o ./static/assets/css/iridium.css --minify && npx @tailwindcss/cli -i ./static/ir-theme.css -o ./static/assets/css/ir-theme.css --minify && node -e \"const fs=require('fs'),zlib=require('zlib');for(const name of ['iridium.css','ir-theme.css']){const path='./static/assets/css/'+name,input=fs.readFileSync(path);fs.writeFileSync(path+'.gz',zlib.gzipSync(input));fs.writeFileSync(path+'.br',zlib.brotliCompressSync(input));}\"",
+    "prebuild:js": "node scripts/check-frontend-dependencies.mjs",
     "build:js": "vite build",
     "build": "npm run build:js && npm run build:css",
     "dev": "vite",
