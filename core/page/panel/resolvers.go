@@ -244,7 +244,7 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) []Pag
 			continue
 		}
 		url := prefix + tab.GetSlug()
-		logger.Info("currentPath %s, url %s", currentPath, url)
+		logger.Debug("currentPath %s, url %s", currentPath, url)
 		out = append(out, PageTabConcrete{
 			Name:         tab.GetPageTabLabel(),
 			URL:          url,
