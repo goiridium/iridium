@@ -32,11 +32,11 @@ type inlineSelectModel struct {
 	Status string
 }
 
-func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*tableComponents.SelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]], *slicedriver.SliceDriver[inlineSelectModel]) {
+func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*tableComponents.SelectColumnResolvable[inlineSelectModel], *slicedriver.SliceDriver[inlineSelectModel]) {
 	t.Helper()
 	batch.RegisterUserType[inlineSelectModel]()
 	driver := slicedriver.NewSliceDriver(data, &sync.RWMutex{})
-	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "draft", Value: "Draft"},
 			{Key: "published", Value: "Published"},
@@ -82,7 +82,7 @@ func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	batch.RegisterUserType[inlineSelectModel]()
 	driver := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
-	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Nullable().
 		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
@@ -254,7 +254,7 @@ func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 	shared := fieldComponents.NewSelectResolvable[inlineSelectModel, string]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Required()
-	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		Field(shared)
 
 	if column.SelectField == shared {
@@ -269,7 +269,7 @@ func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 }
 
 func TestSelectColumnSearchBuildersRemainDistinct(t *testing.T) {
-	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		SelectSearchable().
 		Searchable()
 

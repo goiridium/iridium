@@ -147,6 +147,7 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
     <a
         data-sidebar-link
         class="flex items-center"
+        href={ url }
         hx-get={ url }
         hx-boost="true"
         hx-push-url="true"

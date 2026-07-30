@@ -8,13 +8,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 	model := inlineSelectModel{ID: 7, Status: "delayed"}
-	column := tableComponents.NewTextColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltipFn(func(ctx *ctxDriver.TableCell[inlineSelectModel]) string {
 			return ctx.Model.Status + ": " + ctx.Value
 		}).
@@ -33,7 +32,7 @@ func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 
 func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 	batch.RegisterUserType[inlineSelectModel]()
-	column := tableComponents.NewTextColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltip(`<script>alert("unsafe")</script>`)
 	concrete := column.Resolve(&ctxDriver.Column{})
 	instance := concrete.Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Delayed"})
@@ -54,7 +53,7 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 
 func TestEmptyCellTooltipDoesNotRenderTooltipMarkup(t *testing.T) {
 	batch.RegisterUserType[inlineSelectModel]()
-	column := tableComponents.NewTextColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltipFn(func(_ *ctxDriver.TableCell[inlineSelectModel]) string { return "" })
 	instance := column.Resolve(&ctxDriver.Column{}).Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Ready"})
 	var rendered bytes.Buffer

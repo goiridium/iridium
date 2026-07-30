@@ -10,32 +10,32 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type CustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any] struct {
-	column.ColumnResolvable[T, SearchQuery, SortQuery]
+type CustomColumnResolvable[T core.Model] struct {
+	column.ColumnResolvable[T]
 	CustomColumnCellResolvable[T]
 }
 
-func NewCustomColumnResolvable[T core.Model, SearchQuery any, SortQuery any](name string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
-	RegisterCustomColumnResolvers[T, SearchQuery, SortQuery]()
-	return &CustomColumnResolvable[T, SearchQuery, SortQuery]{
-		ColumnResolvable: *column.NewResolvableColumn[T, SearchQuery, SortQuery](name),
+func NewCustomColumnResolvable[T core.Model](name string) *CustomColumnResolvable[T] {
+	RegisterCustomColumnResolvers[T]()
+	return &CustomColumnResolvable[T]{
+		ColumnResolvable: *column.NewResolvableColumn[T](name),
 	}
 }
 
 // Local
 
-func (cc *CustomColumnResolvable[T, SearchQuery, SortQuery]) Component(component templ.Component) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (cc *CustomColumnResolvable[T]) Component(component templ.Component) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&cc.TemplComponent, component)
 	return cc
 }
 
-func (cc *CustomColumnResolvable[T, SearchQuery, SortQuery]) ComponentFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Component) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (cc *CustomColumnResolvable[T]) ComponentFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Component) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&cc.TemplComponent, fn)
 	return cc
 }
 
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *ctxDriver.Column](
+func (tcr *CustomColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.CustomColumnResolver, tcr,
 	)
 }
@@ -45,7 +45,7 @@ func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDr
 // To regenerate: go generate ./...
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) State(value string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) State(value string) *CustomColumnResolvable[T] {
 	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
 		return value
 	}
@@ -54,81 +54,81 @@ func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) State(value string
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // ComponentAttributes allows you to specify the attributes directly on this column's component. This contrasts CellAttributes which allows you to set attributes directly
 // on the cell's <td> tag. For example, for a BadgeColumn, you can use ComponentAttributes to directly set a style attribute to change its colour.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) ComponentAttributes(attrs templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) ComponentAttributes(attrs templ.Attributes) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.ComponentAttributeMap, attrs)
 	return tcr
 }
 
 // ComponentAttributesFn is a callback alias for ComponentAttributes
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) ComponentAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) ComponentAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.ComponentAttributeMap, fn)
 	return tcr
 }
 
 // CellAttributes will apply the following attributes to all cells in this column.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellAttributes(attrs templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellAttributesMap, attrs)
 	return tcr
 }
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
 
 // CellTooltip sets explanatory text shown when a cell in this column is hovered or focused.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellTooltip(tooltip string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) CellTooltip(tooltip string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellTooltipStr, tooltip)
 	return tcr
 }
 
 // CellTooltipFn resolves explanatory text for each cell in this column.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
 	return tcr
 }
 
 // Label allows you to provide a label for this column.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Label(label string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Label(label string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) LabelFn(fn func(ctx *ctxDriver.Column) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
 
 // Tooltip sets explanatory text shown when the column header is hovered or focused.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Tooltip(tooltip string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Tooltip(tooltip string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.TooltipStr, tooltip)
 	return tcr
 }
 
 // TooltipFn resolves the column header tooltip per request.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.TooltipStr, fn)
 	return tcr
 }
 
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Toggleable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Toggleable() *CustomColumnResolvable[T] {
 	tcr.ToggleableBool = true
 	return tcr
 }
 
 // HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) HiddenByDefault() *CustomColumnResolvable[T] {
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -136,62 +136,46 @@ func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) HiddenByDefault() 
 
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Resizable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Resizable() *CustomColumnResolvable[T] {
 	tcr.ResizableBool = true
 	return tcr
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Exclude() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Exclude() *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)
 	return tcr
 }
 
 // ExcludeFn hides this column server-side when the provided callback returns true.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, fn)
 	return tcr
 }
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
 // GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Sortable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Sortable() *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
 // GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) Searchable() *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) Searchable() *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
+func (tcr *CustomColumnResolvable[T]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, fn)
-	return tcr
-}
-
-// GormSortQuery injects the current gorm query into a callback method so you can define how your sort query is performed.
-// Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SortQueryUsing(fn SortQuery) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.SortQueryFn = fn
-	tcr.UsingCustomSortQueryBool = true
-	return tcr
-}
-
-// GormSearchQuery injects the current gorm query into a callback method so you can define how your search query is performed.
-// Please note: This only runs when using the Gorm driver is in use for this table.
-func (tcr *CustomColumnResolvable[T, SearchQuery, SortQuery]) SearchQueryUsing(fn SearchQuery) *CustomColumnResolvable[T, SearchQuery, SortQuery] {
-	tcr.SearchQueryFn = fn
-	tcr.UsingCustomSearchQueryBool = true
 	return tcr
 }
 

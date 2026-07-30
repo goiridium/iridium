@@ -7,17 +7,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-func RegisterIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
-	registerTableColumnResolverOnce[*IconColumnResolvable[T, SearchQuery, SortQuery]](func() {
-		registerIconColumnResolvers[T, SearchQuery, SortQuery]()
+func RegisterIconColumnResolvers[T core.Model]() {
+	registerTableColumnResolverOnce[*IconColumnResolvable[T]](func() {
+		registerIconColumnResolvers[T]()
 	})
 }
 
-func registerIconColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+func registerIconColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T, SearchQuery, SortQuery], *IconColumnConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T, SearchQuery, SortQuery]) (*IconColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
 				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,

@@ -11,131 +11,131 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
-type TimeFilterConcrete[T core.Model, Query any] struct {
-	*UniversalFilter[T, Query]
+type TimeFilterConcrete[T core.Model] struct {
+	*UniversalFilter[T]
 	*FilterField
 	*bfield.TimeBlock
 }
 
-func NewTimeFilterConcrete[T core.Model, Query any](name string) *TimeFilterConcrete[T, Query] {
-	return &TimeFilterConcrete[T, Query]{
-		UniversalFilter: NewUniversalFilter[T, Query](name),
+func NewTimeFilterConcrete[T core.Model](name string) *TimeFilterConcrete[T] {
+	return &TimeFilterConcrete[T]{
+		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		TimeBlock:       bfield.NewTimeBlock(),
 	}
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) Single() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) Single() *TimeFilterConcrete[T] {
 	dtf.ModeConst = config2.ModeSingle
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) Multiple() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) Multiple() *TimeFilterConcrete[T] {
 	dtf.ModeConst = config2.ModeMultiple
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) Range() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) Range() *TimeFilterConcrete[T] {
 	dtf.ModeConst = config2.ModeRange
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) Mode(mode config2.FlatpickrMode) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) Mode(mode config2.FlatpickrMode) *TimeFilterConcrete[T] {
 	dtf.ModeConst = mode
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) CustomConfig(config map[string]any) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) CustomConfig(config map[string]any) *TimeFilterConcrete[T] {
 	dtf.CustomConfigMap = config
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) DisplayFormat(format string) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) DisplayFormat(format string) *TimeFilterConcrete[T] {
 	dtf.DisplayFormatStr = format
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) Time24Hr() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) Time24Hr() *TimeFilterConcrete[T] {
 	dtf.Time24HrBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) HideCalendar() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) HideCalendar() *TimeFilterConcrete[T] {
 	dtf.HideCalendarBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) NativeMobile() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) NativeMobile() *TimeFilterConcrete[T] {
 	dtf.NativeMobileBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) HourIncrement(increment uint) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) HourIncrement(increment uint) *TimeFilterConcrete[T] {
 	dtf.HourIncrementInt = increment
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) MinuteIncrement(increment uint) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) MinuteIncrement(increment uint) *TimeFilterConcrete[T] {
 	dtf.MinuteIncrementInt = increment
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) HasSeconds() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) HasSeconds() *TimeFilterConcrete[T] {
 	dtf.HasSecondsBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) WeekNumbers() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) WeekNumbers() *TimeFilterConcrete[T] {
 	dtf.WeekNumbersBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) HasTime() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) HasTime() *TimeFilterConcrete[T] {
 	dtf.HasTimeBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) DefaultHour(hour uint) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) DefaultHour(hour uint) *TimeFilterConcrete[T] {
 	dtf.DefaultHourInt = hour
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) DefaultMinute(minute uint) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) DefaultMinute(minute uint) *TimeFilterConcrete[T] {
 	dtf.DefaultMinuteInt = minute
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) AllowInput() *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) AllowInput() *TimeFilterConcrete[T] {
 	dtf.AllowInputBool = true
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) MaxDate(date time.Time) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) MaxDate(date time.Time) *TimeFilterConcrete[T] {
 	dtf.MaxDateT = &date
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) MinDate(date time.Time) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) MinDate(date time.Time) *TimeFilterConcrete[T] {
 	dtf.MinDateT = &date
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) WhitelistDates(dates ...time.Time) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) WhitelistDates(dates ...time.Time) *TimeFilterConcrete[T] {
 	dtf.WhitelistDatesT = dates
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) PrefixIcon(icon *icon.Icon) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) PrefixIcon(icon *icon.Icon) *TimeFilterConcrete[T] {
 	dtf.PrefixIconObj = icon
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T, Query]) PostfixIcon(icon *icon.Icon) *TimeFilterConcrete[T, Query] {
+func (dtf *TimeFilterConcrete[T]) PostfixIcon(icon *icon.Icon) *TimeFilterConcrete[T] {
 	dtf.PostfixIconObj = icon
 	return dtf
 }
 
-func (dfc *TimeFilterConcrete[T, Query]) Component() templ.Component {
+func (dfc *TimeFilterConcrete[T]) Component() templ.Component {
 	if dfc.HiddenBool {
 		return templ.NopComponent
 	}
@@ -152,78 +152,72 @@ func (dfc *TimeFilterConcrete[T, Query]) Component() templ.Component {
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *TimeFilterConcrete[T, Query]) Label(label string) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Label(label string) *TimeFilterConcrete[T] {
 	swc.LabelStr = label
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TimeFilterConcrete[T, Query]) Inline() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Inline() *TimeFilterConcrete[T] {
 	swc.InlineBool = true
 	return swc
 }
 
 // Description specifics the filter component's description (if applicable)
-func (swc *TimeFilterConcrete[T, Query]) Description(des string) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Description(des string) *TimeFilterConcrete[T] {
 	swc.DescriptionStr = des
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *TimeFilterConcrete[T, Query]) Tooltip(tip string) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Tooltip(tip string) *TimeFilterConcrete[T] {
 	swc.TooltipStr = tip
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *TimeFilterConcrete[T, Query]) Disabled() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Disabled() *TimeFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TimeFilterConcrete[T, Query]) Attributes(attrs map[string]any) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Attributes(attrs map[string]any) *TimeFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *TimeFilterConcrete[T, Query]) DefaultValue(value string) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) DefaultValue(value string) *TimeFilterConcrete[T] {
 	swc.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *TimeFilterConcrete[T, Query]) DefaultArrValue(value []string) *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) DefaultArrValue(value []string) *TimeFilterConcrete[T] {
 	swc.DefaultValueArr = value
 	return swc
 }
 
-func (swc *TimeFilterConcrete[T, Query]) Query(fn Query) *TimeFilterConcrete[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TimeFilterConcrete[T, Query]) HideFromActiveFilters() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) HideFromActiveFilters() *TimeFilterConcrete[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TimeFilterConcrete[T, Query]) Pinned() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) Pinned() *TimeFilterConcrete[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TimeFilterConcrete[T, Query]) AboveTable() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) AboveTable() *TimeFilterConcrete[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TimeFilterConcrete[T, Query]) InFilterModal() *TimeFilterConcrete[T, Query] {
+func (swc *TimeFilterConcrete[T]) InFilterModal() *TimeFilterConcrete[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

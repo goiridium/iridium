@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/drivertest"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -198,7 +197,7 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	}
 
 	// Only expose items with Score >= 5.
-	d.GlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+	d = d.WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
 		var result []int
 		for i := 0; i < n; i++ {
 			item := get(i)
@@ -209,7 +208,7 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 		return result
 	})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.DefaultCtx(),
@@ -227,6 +226,29 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	}
 }
 
+func TestArrayDriver_QueryConfigurationDoesNotUseDataMutex(t *testing.T) {
+	data := make([]drivertest.TestModel, 0)
+	dataMu := &sync.RWMutex{}
+	d := slicedriver.NewSliceDriver(&data, dataMu)
+
+	dataMu.Lock()
+	defer dataMu.Unlock()
+
+	configured := make(chan struct{}, 1)
+	go func() {
+		d.WithGlobalQuery(func(_ func(i int) *drivertest.TestModel, _ int) []int {
+			return nil
+		})
+		configured <- struct{}{}
+	}()
+
+	select {
+	case <-configured:
+	case <-time.After(time.Second):
+		t.Fatal("query configuration blocked on the backing data mutex")
+	}
+}
+
 func TestArrayDriver_GlobalQuery_EmptyResult(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
@@ -238,11 +260,11 @@ func TestArrayDriver_GlobalQuery_EmptyResult(t *testing.T) {
 	}
 
 	// GlobalQuery that hides everything.
-	d.GlobalQuery(func(_ func(i int) *drivertest.TestModel, _ int) []int {
+	d = d.WithGlobalQuery(func(_ func(i int) *drivertest.TestModel, _ int) []int {
 		return []int{}
 	})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.DefaultCtx(),
@@ -270,7 +292,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 	}
 
 	// GlobalQuery: Score > 0 (excludes "Alpha").
-	d.GlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+	d = d.WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
 		var out []int
 		for i := 0; i < n; i++ {
 			if item := get(i); item != nil && item.Score > 0 {
@@ -281,7 +303,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 	})
 
 	// Search for "Al" - "Alice" matches but "Alpha" is excluded by GlobalQuery.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.SearchableCol[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: "Al"}),
@@ -315,12 +337,14 @@ func TestArrayDriver_DefaultFilter_CaseInsensitiveContains(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](
 			drivertest.Col[drivertest.TestModel]("Name"),
 			drivertest.Col[drivertest.TestModel]("Status"),
 		),
-		nil,
+		drivertest.Filters[drivertest.TestModel](
+			&drivertest.TestFilter[drivertest.TestModel]{Key: "Status"},
+		),
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
@@ -348,12 +372,14 @@ func TestArrayDriver_DefaultFilter_NoMatchReturnsZero(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](
 			drivertest.Col[drivertest.TestModel]("Name"),
 			drivertest.Col[drivertest.TestModel]("Status"),
 		),
-		nil,
+		drivertest.Filters[drivertest.TestModel](
+			&drivertest.TestFilter[drivertest.TestModel]{Key: "Status"},
+		),
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
@@ -384,12 +410,14 @@ func TestArrayDriver_DefaultFilter_EmptyValueSkipped(t *testing.T) {
 	}
 
 	// An empty filter value should be ignored, returning all rows.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](
 			drivertest.Col[drivertest.TestModel]("Name"),
 			drivertest.Col[drivertest.TestModel]("Status"),
 		),
-		nil,
+		drivertest.Filters[drivertest.TestModel](
+			&drivertest.TestFilter[drivertest.TestModel]{Key: "Status"},
+		),
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
@@ -425,20 +453,17 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 	}
 
 	callbackRuns := 0
+	d = d.WithFilter("ScoreAbove", func(data *drivertest.TestModel, _ driver.Filter) bool {
+		callbackRuns++
+		return data.Score > 10
+	})
 	filters := drivertest.Filters[drivertest.TestModel](
 		&drivertest.TestFilter[drivertest.TestModel]{
-			Key:            "ScoreAbove",
-			CustomCallback: true,
-			Callback: slicedriver.ArrayFilterQuery[drivertest.TestModel](
-				func(data *drivertest.TestModel, ctx *ctxTable.FilterQuery) bool {
-					callbackRuns++
-					return data.Score > 10
-				},
-			),
+			Key: "ScoreAbove",
 		},
 	)
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		filters,
 		drivertest.NewCtx(request.TableRequest{
@@ -473,11 +498,10 @@ func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
 
 	filters := drivertest.Filters[drivertest.TestModel](
 		&drivertest.TestFilter[drivertest.TestModel]{
-			Key:            "Date",
-			CustomCallback: true,
+			Key: "Date",
 		},
 	)
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		filters,
 		drivertest.NewCtx(request.TableRequest{
@@ -514,7 +538,7 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{
@@ -559,7 +583,7 @@ func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Score")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{
@@ -601,7 +625,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Status")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{
@@ -639,7 +663,7 @@ func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Status")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{
@@ -679,19 +703,16 @@ func TestArrayDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T)
 
 	callbackInvoked := false
 	col := &drivertest.TestColumn[drivertest.TestModel]{
-		Key:             "Name",
-		Sortable:        true,
-		CustomSortQuery: true,
-		SortQueryFn: slicedriver.ArraySortQuery[drivertest.TestModel](
-			func(a, b *drivertest.TestModel, _ *ctxDriver.ColumnSortQueryContext) bool {
-				callbackInvoked = true
-				return a.Score < b.Score
-			},
-		),
+		Key:      "Name",
+		Sortable: true,
 	}
+	d = d.WithSort("Name", func(a, b *drivertest.TestModel, _ driver.Sort) bool {
+		callbackInvoked = true
+		return a.Score < b.Score
+	})
 
-	res, err := d.ListQuery(
-		[]driver.IDriverColumn[drivertest.TestModel]{col},
+	res, err := drivertest.ListQuery(d,
+		[]*drivertest.TestColumn[drivertest.TestModel]{col},
 		nil,
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
@@ -727,7 +748,7 @@ func TestArrayDriver_NestedStruct_ListQueryAccessesNestedField(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
 	// "User.Name" traverses the nested struct field.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.Col[drivertest.TestModelWithUser]("User.Name"),
@@ -759,7 +780,7 @@ func TestArrayDriver_NestedStruct_SearchOnNestedField(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
 	// Search on the nested "User.Name" field.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.SearchableCol[drivertest.TestModelWithUser]("User.Name"),
@@ -784,7 +805,7 @@ func TestArrayDriver_NestedStruct_SortOnNestedField(t *testing.T) {
 	}
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.SortableCol[drivertest.TestModelWithUser]("User.Name"),
@@ -821,7 +842,7 @@ func TestArrayDriver_NestedStruct_AnonymousNestedStruct(t *testing.T) {
 
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithNested](
 			drivertest.Col[drivertest.TestModelWithNested]("Title"),
 			drivertest.Col[drivertest.TestModelWithNested]("Author.FirstName"),
@@ -886,7 +907,7 @@ func TestArrayDriver_Concurrency_ConcurrentCreates(t *testing.T) {
 		t.Errorf("concurrent Create error: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: goroutines + 10}),
@@ -932,7 +953,7 @@ func TestArrayDriver_Concurrency_ConcurrentReadsAndWrites(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := d.ListQuery(
+			_, err := drivertest.ListQuery(d,
 				drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 				nil,
 				drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: 100}),
@@ -986,7 +1007,7 @@ func TestArrayDriver_Concurrency_ConcurrentDeletes(t *testing.T) {
 		t.Errorf("concurrent Delete error: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: count + 10}),

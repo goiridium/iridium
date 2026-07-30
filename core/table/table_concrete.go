@@ -5,7 +5,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -13,8 +12,6 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/tools"
 )
-
-// TODO - change driver.IDriverFilter[T] to a concrete implementation similar to columns
 
 type ITable[T core.Model] interface {
 	GetSlug() string
@@ -26,8 +23,8 @@ type ITable[T core.Model] interface {
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() *collections.OrderedMap[string, driver.IDriverFilter[T]]
-	GetFilterList() []driver.IDriverFilter[T]
+	GetFilters() *collections.OrderedMap[string, filter.ITableFilter[T]]
+	GetFilterList() []filter.ITableFilter[T]
 	GetSort() []Sort
 	HasABulkAction() bool
 	HasOneSearchableField() bool
@@ -167,15 +164,4 @@ func (t *TableConcrete[T]) IsInfiniteScroll() bool {
 
 func (t *TableConcrete[T]) GetSlug() string {
 	return t.Slug
-}
-
-// Converters
-
-func (t *TableConcrete[T]) DriverColumns() []driver.IDriverColumn[T] {
-	cols := t.ColumnsMap.Values() // []IColumnConcrete[T]
-	out := make([]driver.IDriverColumn[T], len(cols))
-	for i, c := range cols {
-		out[i] = c
-	}
-	return out
 }

@@ -8,55 +8,55 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
-type SelectFilterConcrete[T core.Model, Query any] struct {
-	*UniversalFilter[T, Query]
+type SelectFilterConcrete[T core.Model] struct {
+	*UniversalFilter[T]
 	*FilterField
 	*bfield.SelectBlock
 }
 
-func NewSelectFilterConcrete[T core.Model, Query any](name string) *SelectFilterConcrete[T, Query] {
+func NewSelectFilterConcrete[T core.Model](name string) *SelectFilterConcrete[T] {
 	selectBlock := bfield.NewSelectBlock()
 	selectBlock.TableFilterBool = true
 	selectBlock.MorphBool = true
-	return &SelectFilterConcrete[T, Query]{
-		UniversalFilter: NewUniversalFilter[T, Query](name),
+	return &SelectFilterConcrete[T]{
+		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		SelectBlock:     selectBlock,
 	}
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Options(options []collections.Pair[string, string]) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Options(options []collections.Pair[string, string]) *SelectFilterConcrete[T] {
 	col := collections.NewOrderedMapFromPairs(options)
 	swc.OptionsMap = col
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) OptionsUnordered(options map[string]string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) OptionsUnordered(options map[string]string) *SelectFilterConcrete[T] {
 	swc.OptionsMap = collections.NewUnorderedMap(options)
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Placeholder(placeholder string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Placeholder(placeholder string) *SelectFilterConcrete[T] {
 	swc.PlaceholderStr = placeholder
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) NoResults(noResults string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) NoResults(noResults string) *SelectFilterConcrete[T] {
 	swc.NoResultsTextStr = noResults
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Scrollable() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Scrollable() *SelectFilterConcrete[T] {
 	swc.ScrollableBool = true
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) NoScroll() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) NoScroll() *SelectFilterConcrete[T] {
 	swc.ScrollableBool = false
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Multiple() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Multiple() *SelectFilterConcrete[T] {
 	swc.MultipleBool = true
 	return swc
 }
@@ -64,7 +64,7 @@ func (swc *SelectFilterConcrete[T, Query]) Multiple() *SelectFilterConcrete[T, Q
 // GetValueLabels implements filter.IFilterLabels: maps each option key to its
 // label so the active-filters bar shows the chosen label rather than the raw
 // stored option key.
-func (swc *SelectFilterConcrete[T, Query]) GetValueLabels() map[string]string {
+func (swc *SelectFilterConcrete[T]) GetValueLabels() map[string]string {
 	labels := make(map[string]string)
 	if swc.OptionsMap == nil {
 		return labels
@@ -75,7 +75,7 @@ func (swc *SelectFilterConcrete[T, Query]) GetValueLabels() map[string]string {
 	return labels
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Component() templ.Component {
+func (swc *SelectFilterConcrete[T]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent
 	}
@@ -96,78 +96,72 @@ func (swc *SelectFilterConcrete[T, Query]) Component() templ.Component {
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *SelectFilterConcrete[T, Query]) Label(label string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Label(label string) *SelectFilterConcrete[T] {
 	swc.LabelStr = label
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SelectFilterConcrete[T, Query]) Inline() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Inline() *SelectFilterConcrete[T] {
 	swc.InlineBool = true
 	return swc
 }
 
 // Description specifics the filter component's description (if applicable)
-func (swc *SelectFilterConcrete[T, Query]) Description(des string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Description(des string) *SelectFilterConcrete[T] {
 	swc.DescriptionStr = des
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *SelectFilterConcrete[T, Query]) Tooltip(tip string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Tooltip(tip string) *SelectFilterConcrete[T] {
 	swc.TooltipStr = tip
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *SelectFilterConcrete[T, Query]) Disabled() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Disabled() *SelectFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *SelectFilterConcrete[T, Query]) Attributes(attrs map[string]any) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Attributes(attrs map[string]any) *SelectFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *SelectFilterConcrete[T, Query]) DefaultValue(value string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) DefaultValue(value string) *SelectFilterConcrete[T] {
 	swc.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) DefaultArrValue(value []string) *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) DefaultArrValue(value []string) *SelectFilterConcrete[T] {
 	swc.DefaultValueArr = value
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T, Query]) Query(fn Query) *SelectFilterConcrete[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SelectFilterConcrete[T, Query]) HideFromActiveFilters() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) HideFromActiveFilters() *SelectFilterConcrete[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SelectFilterConcrete[T, Query]) Pinned() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) Pinned() *SelectFilterConcrete[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SelectFilterConcrete[T, Query]) AboveTable() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) AboveTable() *SelectFilterConcrete[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SelectFilterConcrete[T, Query]) InFilterModal() *SelectFilterConcrete[T, Query] {
+func (swc *SelectFilterConcrete[T]) InFilterModal() *SelectFilterConcrete[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

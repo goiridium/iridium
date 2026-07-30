@@ -13,13 +13,13 @@ type searchModel struct{ Id uint }
 func (m searchModel) GetID() uint { return m.Id }
 
 // TestStateCallbackNotReapplied is a regression test for the table double-resolution
-// bug: the column's StateFn is applied ONCE by the driver while building each row's
+// bug: the column's StateFn is applied once by table core while building each row's
 // data, so by the time the cell resolver runs ctx.Value already holds the resolved
 // value. The resolver must surface that value verbatim and must NOT invoke the
 // callback again (which previously fed a callback its own prior output, e.g.
 // 1 -> "ASI" in the driver, then "ASI" -> "Unknown" here).
 func TestStateCallbackNotReapplied(t *testing.T) {
-	column.RegisterColumnResolvers[searchModel, any, any]()
+	column.RegisterColumnResolvers[searchModel]()
 	column.RegisterColumnCellResolvers[searchModel]()
 
 	calls := 0
@@ -35,7 +35,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 		}
 	}
 
-	// Simulate the driver having already applied the callback: ctx.Value is the
+	// Simulate table core having already applied the callback: ctx.Value is the
 	// resolved value ("ASI"), exactly as table_resolvers.go feeds it per cell.
 	ctx := &ctxDriver.TableCell[searchModel]{Value: "ASI", Model: &searchModel{Id: 1}}
 	instance := col.Resolve(ctx)
@@ -49,7 +49,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 }
 
 func TestColumnSizingConfiguration(t *testing.T) {
-	resolvable := components.NewTextColumnResolvable[searchModel, any, any]("description").
+	resolvable := components.NewTextColumnResolvable[searchModel]("description").
 		Resizable().
 		MaxTextWidth(320)
 
@@ -84,16 +84,6 @@ func TestColumnIsSearchable(t *testing.T) {
 		}
 	})
 
-	t.Run("custom search query implies searchable", func(t *testing.T) {
-		// Regression: SearchQueryUsing(...) sets UsingCustomSearchQueryBool but
-		// not SearchableBool. The driver gates on IsSearchable(), so an
-		// anonymous (StateFn) column with only a custom query would be skipped.
-		c := column.NewColumn[searchModel]("computed")
-		c.UsingCustomSearchQueryBool = true
-		if !c.IsSearchable() {
-			t.Error("a column with a custom search query must report as searchable")
-		}
-	})
 }
 
 func TestClickToCopyAttributes(t *testing.T) {

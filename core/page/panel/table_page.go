@@ -43,6 +43,7 @@ func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage
 				ctx := context.NewContext(r, w)
 				if fn(&ctx) {
 					next.ServeHTTP(w, r)
+					return
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
 				return

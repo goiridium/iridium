@@ -15,7 +15,6 @@ import (
 	"text/template"
 
 	"github.com/iridiumgo/iridium/cmd/alias/templates"
-	"github.com/iridiumgo/iridium/config"
 )
 
 func main() {
@@ -23,11 +22,7 @@ func main() {
 	var sourceFile = flag.String("source", "", "Source file containing the type (relative to project root)")
 	var templatesFlag = flag.String("templates", "all", "Comma-separated list of templates to generate (forms,filters,tables,actions)")
 	var groupFlag = flag.String("group", "resource", "Template group to generate (resource,admin,crud,all)")
-	var driverFlag = flag.String("driver", "array", "Name of the driver to use for templates")
-	var configPath = flag.String("config", "", "Path to the template config file")
 	flag.Parse()
-
-	root, _ := findProjectRoot()
 
 	// Todo add checking for the flags and prevent bad runs
 
@@ -45,15 +40,7 @@ func main() {
 		log.Fatal("Usage: resourcegen -type=TypeName [-source=path/from/root/to/type.go] [-templates=forms,filters,...] [file.go]")
 	}
 
-	// Read the template config
-	var driverConfig *config.DriverTemplateConfig
-	if configPath == nil || *configPath == "" {
-		driverConfig = config.GetDefaultTemplateConfig(*driverFlag)
-	} else {
-		driverConfig = readTemplateConfigFile(*driverFlag, filepath.Join(root, *configPath))
-	}
-
-	if err := processFile(filename, *typeName, *sourceFile, *templatesFlag, *groupFlag, driverConfig); err != nil {
+	if err := processFile(filename, *typeName, *sourceFile, *templatesFlag, *groupFlag); err != nil {
 		log.Fatalf("Error processing %s: %v", filename, err)
 	}
 
@@ -61,21 +48,7 @@ func main() {
 	fmt.Printf("Generated resource aliases for %s in %s\n", *typeName, outputFilename)
 }
 
-func readTemplateConfigFile(driverFlag, configPath string) *config.DriverTemplateConfig {
-	templateConfigs, err := config.ReadDriverTemplateConfig(configPath)
-	if err != nil {
-		log.Fatalf("Failed to read template config: %v", err)
-	}
-	for _, c := range templateConfigs {
-		if c.Name == driverFlag {
-			return &c
-		}
-	}
-	log.Fatalf("Template config for driver %s not found", driverFlag)
-	return nil
-}
-
-func processFile(filename, typeName, sourceFile, templatesSelection, group string, driverConfig *config.DriverTemplateConfig) error {
+func processFile(filename, typeName, sourceFile, templatesSelection, group string) error {
 	projectRoot, err := findProjectRoot()
 	if err != nil {
 		return fmt.Errorf("failed to find project root: %v", err)
@@ -170,9 +143,6 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 			for _, imp := range tmplConfig.Imports {
 				allImports[imp] = true
 			}
-			if tmplConfig.Name == "filter" || tmplConfig.Name == "table" {
-				allImports[driverConfig.Path] = true
-			}
 		}
 	}
 
@@ -227,7 +197,7 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		localTypeName = "Any"
 	}
 
-	if err := generateResourceAliases(&result, localTypeName, qualifiedTypeName, selectedTemplates, driverConfig); err != nil {
+	if err := generateResourceAliases(&result, localTypeName, qualifiedTypeName, selectedTemplates); err != nil {
 		return err
 	}
 
@@ -356,7 +326,7 @@ func structExists(node *ast.File, typeName string) bool {
 	return false
 }
 
-func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeName string, selectedTemplates []string, driverConfig *config.DriverTemplateConfig) error {
+func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeName string, selectedTemplates []string) error {
 	w.WriteString(fmt.Sprintf("// %s resource type aliases\n\n", localTypeName))
 
 	for _, tmplName := range selectedTemplates {
@@ -373,27 +343,10 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 		type DataConfig struct {
 			TypeName          string
 			QualifiedTypeName string
-			Option1           string
-			Option2           string
-			Option3           string
 		}
-		var data DataConfig
-		if driverConfig.Generic {
-			data = DataConfig{
-				TypeName:          localTypeName,
-				QualifiedTypeName: qualifiedTypeName,
-				Option1:           fmt.Sprintf("%s[%s]", driverConfig.SearchQueryName, qualifiedTypeName),
-				Option2:           fmt.Sprintf("%s[%s]", driverConfig.SortQueryName, qualifiedTypeName),
-				Option3:           fmt.Sprintf("%s[%s]", driverConfig.FilterQueryName, qualifiedTypeName),
-			}
-		} else {
-			data = DataConfig{
-				TypeName:          localTypeName,
-				QualifiedTypeName: qualifiedTypeName,
-				Option1:           fmt.Sprintf("%s", driverConfig.SearchQueryName),
-				Option2:           fmt.Sprintf("%s", driverConfig.SortQueryName),
-				Option3:           fmt.Sprintf("%s", driverConfig.FilterQueryName),
-			}
+		data := DataConfig{
+			TypeName:          localTypeName,
+			QualifiedTypeName: qualifiedTypeName,
 		}
 
 		if err := tmpl.Execute(w, data); err != nil {

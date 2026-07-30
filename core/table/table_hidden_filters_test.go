@@ -7,7 +7,7 @@ import (
 )
 
 func TestHiddenModalFiltersDoNotExposeFilterControls(t *testing.T) {
-	hidden := filter.NewTextFilterResolvable[struct{}, any]("internal").
+	hidden := filter.NewTextFilterResolvable[struct{}]("internal").
 		Hidden().
 		Resolve(nil)
 	instance := &TableInstance[struct{}]{
@@ -23,7 +23,7 @@ func TestHiddenModalFiltersDoNotExposeFilterControls(t *testing.T) {
 }
 
 func TestVisibleModalFilterStillExposesFilterControls(t *testing.T) {
-	visible := filter.NewTextFilterResolvable[struct{}, any]("status").Resolve(nil)
+	visible := filter.NewTextFilterResolvable[struct{}]("status").Resolve(nil)
 	instance := &TableInstance[struct{}]{
 		Filters: []filter.ITableFilter[struct{}]{visible},
 	}

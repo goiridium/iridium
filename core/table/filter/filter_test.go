@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 	"github.com/iridiumgo/iridium/network/request"
@@ -27,11 +26,6 @@ type FilterModel struct {
 
 func (m FilterModel) GetID() uint { return m.Id }
 
-// arrayQuery matches what slicedriver.ArrayFilterQuery[T] aliases to. We
-// re-declare it locally so the test doesn't have to import the driver
-// package and risk an init-order surprise across test runs.
-type arrayQuery = func(data *FilterModel, ctx *ctxTable.FilterQuery) bool
-
 func init() {
 	// MustResolveTypedView in TabFilterConcrete.Component requires the
 	// view registry to be populated - RegisterDefaultViews wires up the
@@ -42,22 +36,15 @@ func init() {
 // ---------- UniversalFilter (shared base behaviour) ----------
 
 func TestUniversalFilterBasics(t *testing.T) {
-	t.Run("Key + DriverName defaults", func(t *testing.T) {
-		// Every filter starts with DriverName="all" so the driver layer
-		// applies it to any backend that recognizes the key. If this
-		// default ever drifts to something else, every existing
-		// resource quietly stops filtering. Pin it.
-		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
+	t.Run("key identifies the query field", func(t *testing.T) {
+		f := filter.NewUniversalFilter[FilterModel]("status")
 		if f.GetKey() != "status" {
 			t.Errorf("expected key 'status', got %q", f.GetKey())
-		}
-		if f.GetDriverName() != "all" {
-			t.Errorf("expected DriverName='all' default, got %q", f.GetDriverName())
 		}
 	})
 
 	t.Run("position flags reflect setters", func(t *testing.T) {
-		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
+		f := filter.NewUniversalFilter[FilterModel]("status")
 		// Defaults: no explicit position. Pinned/AboveTable stay false, but a
 		// position-less filter defaults INTO the modal so it's discoverable
 		// rather than rendered nowhere.
@@ -74,20 +61,6 @@ func TestUniversalFilterBasics(t *testing.T) {
 		}
 	})
 
-	t.Run("Query callback registration sets the using-custom flag", func(t *testing.T) {
-		// If UsingCustomQueryCallback() doesn't flip to true, the
-		// driver falls back to the generic field-equality match,
-		// silently ignoring the user's custom Query - a nasty class
-		// of bug to debug.
-		f := filter.NewUniversalFilter[FilterModel, arrayQuery]("status")
-		if f.UsingCustomQueryCallback() {
-			t.Errorf("expected fresh filter to NOT report custom query")
-		}
-		f.Query(func(_ *FilterModel, _ *ctxTable.FilterQuery) bool { return true })
-		if f.GetQueryCallback() == nil {
-			t.Errorf("expected QueryCallback to be set after Query(...)")
-		}
-	})
 }
 
 // ---------- TabFilter ----------
@@ -101,7 +74,7 @@ func TestTabFilter(t *testing.T) {
 			{Key: "active", Value: "Active"},
 			{Key: "archived", Value: "Archived"},
 		})
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").
 			TabsOrderedMap(tabs).
 			DefaultTab("active").
 			AboveTable()
@@ -128,7 +101,7 @@ func TestTabFilter(t *testing.T) {
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 		})
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").
 			TabsOrderedMap(tabs).
 			DefaultTab("does-not-exist")
 		if got := tf.GetDefaultTabKey(); got != "" {
@@ -137,7 +110,7 @@ func TestTabFilter(t *testing.T) {
 	})
 
 	t.Run("DefaultTab without any tabs returns empty", func(t *testing.T) {
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").
 			DefaultTab("active")
 		if got := tf.GetDefaultTabKey(); got != "" {
 			t.Errorf("expected empty default key when no tabs configured, got %q", got)
@@ -145,7 +118,7 @@ func TestTabFilter(t *testing.T) {
 	})
 
 	t.Run("TabsRandom inserts entries from a plain map", func(t *testing.T) {
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").
 			TabsRandom(map[string]string{
 				"a": "Alpha",
 				"b": "Beta",
@@ -158,7 +131,7 @@ func TestTabFilter(t *testing.T) {
 	t.Run("blank-only tabs are hidden", func(t *testing.T) {
 		tabs := collections.NewOrderedMap[string, string]()
 		tabs.Set("", "Placeholder")
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").TabsOrderedMap(tabs)
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").TabsOrderedMap(tabs)
 
 		if !tf.IsHidden() {
 			t.Fatal("expected a tab filter without renderable keys to be hidden")
@@ -166,7 +139,7 @@ func TestTabFilter(t *testing.T) {
 	})
 
 	t.Run("TabsFromPairs preserves order", func(t *testing.T) {
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").
 			TabsFromPairs([]collections.Pair[string, string]{
 				{Key: "first", Value: "F"},
 				{Key: "second", Value: "S"},
@@ -188,7 +161,7 @@ func TestTabFilter(t *testing.T) {
 		// Empty tab list should be a no-op render rather than a broken
 		// empty <div class="tabs"> with no buttons inside. This was
 		// the behavior in the original implementation; keep it.
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status")
+		tf := filter.NewTabFilterConcrete[FilterModel]("status")
 		if tf.Component() == nil {
 			t.Fatal("Component() returned nil rather than a NopComponent")
 		}
@@ -202,31 +175,10 @@ func TestTabFilter(t *testing.T) {
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 		})
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").TabsOrderedMap(tabs)
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").TabsOrderedMap(tabs)
 		tf.HiddenBool = true
 		if tf.Component() == nil {
 			t.Fatal("Component() returned nil for hidden filter")
-		}
-	})
-
-	t.Run("Custom Query callback wires UsingCustomQueryCallback flag", func(t *testing.T) {
-		called := false
-		fn := func(d *FilterModel, ctx *ctxTable.FilterQuery) bool {
-			called = true
-			return d.Status == ctx.Get()
-		}
-		tf := filter.NewTabFilterConcrete[FilterModel, arrayQuery]("status").Query(fn)
-		if !tf.UsingCustomQueryCallback() {
-			t.Errorf("expected UsingCustomQueryCallback() true after Query(...)")
-		}
-		// Sanity: callback is the same one we supplied.
-		got, ok := tf.GetQueryCallback().(arrayQuery)
-		if !ok {
-			t.Fatalf("expected callback type %T, got %T", fn, tf.GetQueryCallback())
-		}
-		_ = got(&FilterModel{Status: "x"}, &ctxTable.FilterQuery{Values: []string{"x"}})
-		if !called {
-			t.Errorf("expected supplied callback to fire when invoked")
 		}
 	})
 
@@ -237,7 +189,7 @@ func TestTabFilter(t *testing.T) {
 			request.TableRequest{},
 		)
 
-		resolvable := filter.NewTabFilterResolvable[FilterModel, arrayQuery]("status").
+		resolvable := filter.NewTabFilterResolvable[FilterModel]("status").
 			Tabs([]collections.Pair[string, string]{
 				{Key: "active", Value: "Active"},
 				{Key: "archived", Value: "Archived"},
@@ -249,7 +201,7 @@ func TestTabFilter(t *testing.T) {
 				"active": "Cmd+1",
 			})
 
-		concrete, ok := resolvable.Resolve(ctx).(*filter.TabFilterConcrete[FilterModel, arrayQuery])
+		concrete, ok := resolvable.Resolve(ctx).(*filter.TabFilterConcrete[FilterModel])
 		if !ok {
 			t.Fatalf("expected TabFilterConcrete, got %T", resolvable.Resolve(ctx))
 		}
@@ -273,9 +225,9 @@ func TestTabFilter(t *testing.T) {
 			httptest.NewRecorder(),
 			request.TableRequest{},
 		)
-		concrete := filter.NewTabFilterResolvable[FilterModel, arrayQuery]("status").
+		concrete := filter.NewTabFilterResolvable[FilterModel]("status").
 			Multiple().
-			Resolve(ctx).(*filter.TabFilterConcrete[FilterModel, arrayQuery])
+			Resolve(ctx).(*filter.TabFilterConcrete[FilterModel])
 
 		if !concrete.IsMultiple() {
 			t.Fatal("expected Multiple() to enable multiple tab selection")
@@ -290,7 +242,7 @@ func TestSharedResolvableFilterHideFromActiveFilters(t *testing.T) {
 		request.TableRequest{},
 	)
 
-	concrete := filter.NewSelectFilterResolvable[FilterModel, arrayQuery]("status").
+	concrete := filter.NewSelectFilterResolvable[FilterModel]("status").
 		HideFromActiveFilters().
 		Label("Status").
 		Resolve(ctx)
@@ -310,28 +262,28 @@ func TestTextFilter(t *testing.T) {
 		// input."  Pin each.
 		cases := []struct {
 			name string
-			fn   func(*filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery]
+			fn   func(*filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel]
 			want string
 		}{
-			{"Email", func(t *filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery] {
+			{"Email", func(t *filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel] {
 				return t.Email()
 			}, "email"},
-			{"Password", func(t *filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery] {
+			{"Password", func(t *filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel] {
 				return t.Password()
 			}, "password"},
-			{"Number", func(t *filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery] {
+			{"Number", func(t *filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel] {
 				return t.Number()
 			}, "number"},
-			{"URL", func(t *filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery] {
+			{"URL", func(t *filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel] {
 				return t.URL()
 			}, "url"},
-			{"Telephone", func(t *filter.TextFilterConcrete[FilterModel, arrayQuery]) *filter.TextFilterConcrete[FilterModel, arrayQuery] {
+			{"Telephone", func(t *filter.TextFilterConcrete[FilterModel]) *filter.TextFilterConcrete[FilterModel] {
 				return t.Telephone()
 			}, "tel"},
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
-				tf := c.fn(filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name"))
+				tf := c.fn(filter.NewTextFilterConcrete[FilterModel]("name"))
 				if tf.GetType() != c.want {
 					t.Errorf("expected type %q, got %q", c.want, tf.GetType())
 				}
@@ -340,7 +292,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("mode setters mutate ModeStr without changing TypeStr", func(t *testing.T) {
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
 			Email().
 			ModeNumeric()
 
@@ -356,7 +308,7 @@ func TestTextFilter(t *testing.T) {
 		// All filter types share Pinned / AboveTable / InFilterModal
 		// - text filter is the canary; if it works, the generated
 		// methods on the others follow the same pattern.
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
 			Pinned().
 			AboveTable().
 			InFilterModal()
@@ -367,7 +319,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("HideFromActiveFilters stays fluent on shared concrete filters", func(t *testing.T) {
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
 			HideFromActiveFilters().
 			Label("Name")
 		if !tf.IsHiddenFromActiveFilters() {
@@ -382,7 +334,7 @@ func TestTextFilter(t *testing.T) {
 		// A freshly-created filter that never had a position set must still be
 		// discoverable - it should default into the filter modal rather than
 		// render nowhere.
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name")
+		tf := filter.NewTextFilterConcrete[FilterModel]("name")
 		if !tf.IsInFilterModal() {
 			t.Error("expected a position-less filter to default into the filter modal")
 		}
@@ -394,7 +346,7 @@ func TestTextFilter(t *testing.T) {
 	t.Run("explicitly choosing only a non-modal position excludes the modal", func(t *testing.T) {
 		// Once the user opts into a specific placement, the empty-set default
 		// no longer applies - Pinned-only must NOT also appear in the modal.
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").Pinned()
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").Pinned()
 		if tf.IsInFilterModal() {
 			t.Error("a Pinned-only filter should not implicitly appear in the modal")
 		}
@@ -404,7 +356,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("Label / Description / Tooltip / Placeholder propagate", func(t *testing.T) {
-		tf := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
 			Label("Name").
 			Description("Filter by name").
 			Tooltip("Type to filter")
@@ -420,11 +372,11 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("DefaultValue + DefaultArrValue behave as documented", func(t *testing.T) {
-		tf1 := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").DefaultValue("Joe")
+		tf1 := filter.NewTextFilterConcrete[FilterModel]("name").DefaultValue("Joe")
 		if got := tf1.GetSingleDefaultValue(); got != "Joe" {
 			t.Errorf("DefaultValue single: expected 'Joe', got %q", got)
 		}
-		tf2 := filter.NewTextFilterConcrete[FilterModel, arrayQuery]("name").
+		tf2 := filter.NewTextFilterConcrete[FilterModel]("name").
 			DefaultArrValue([]string{"a", "b"})
 		if got := tf2.GetDefaultValue(); len(got) != 2 || got[0] != "a" || got[1] != "b" {
 			t.Errorf("DefaultArrValue: expected [a b], got %v", got)
@@ -436,7 +388,7 @@ func TestTextFilter(t *testing.T) {
 
 func TestSelectFilter(t *testing.T) {
 	t.Run("identifies its client hydration behaviour", func(t *testing.T) {
-		sf := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status")
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status")
 		if !sf.IsTableFilter() {
 			t.Fatal("expected select filter state to hydrate from its parent table")
 		}
@@ -446,7 +398,7 @@ func TestSelectFilter(t *testing.T) {
 	})
 
 	t.Run("Options + OptionsUnordered both populate OptionsMap", func(t *testing.T) {
-		ordered := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status").
+		ordered := filter.NewSelectFilterConcrete[FilterModel]("status").
 			Options([]collections.Pair[string, string]{
 				{Key: "a", Value: "Alpha"},
 				{Key: "b", Value: "Beta"},
@@ -455,7 +407,7 @@ func TestSelectFilter(t *testing.T) {
 			t.Errorf("Options: expected 2 entries, got %d", ordered.OptionsMap.Len())
 		}
 
-		unordered := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status").
+		unordered := filter.NewSelectFilterConcrete[FilterModel]("status").
 			OptionsUnordered(map[string]string{
 				"a": "Alpha",
 				"b": "Beta",
@@ -466,7 +418,7 @@ func TestSelectFilter(t *testing.T) {
 	})
 
 	t.Run("Multiple flips MultipleBool", func(t *testing.T) {
-		sf := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("status").Multiple()
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status").Multiple()
 		if !sf.MultipleBool {
 			t.Errorf("expected Multiple() to set MultipleBool=true")
 		}
@@ -480,7 +432,7 @@ func TestSelectFilter(t *testing.T) {
 	})
 
 	t.Run("Scrollable / NoScroll toggle ScrollableBool", func(t *testing.T) {
-		sf := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("s").Scrollable()
+		sf := filter.NewSelectFilterConcrete[FilterModel]("s").Scrollable()
 		if !sf.ScrollableBool {
 			t.Errorf("expected Scrollable() to set ScrollableBool=true")
 		}
@@ -491,7 +443,7 @@ func TestSelectFilter(t *testing.T) {
 	})
 
 	t.Run("Placeholder / NoResults propagate", func(t *testing.T) {
-		sf := filter.NewSelectFilterConcrete[FilterModel, arrayQuery]("s").
+		sf := filter.NewSelectFilterConcrete[FilterModel]("s").
 			Placeholder("Pick one").
 			NoResults("Nothing here")
 		if sf.PlaceholderStr != "Pick one" {
@@ -529,7 +481,7 @@ func TestSwitchFilter(t *testing.T) {
 		}
 		for _, c := range cases {
 			t.Run(c.val, func(t *testing.T) {
-				sf := filter.NewSwitchFilterConcrete[FilterModel, arrayQuery]("active")
+				sf := filter.NewSwitchFilterConcrete[FilterModel]("active")
 				sf.ValueArr = []string{c.val}
 				if got := sf.IsSwitched(); got != c.want {
 					t.Errorf("IsSwitched(%q): expected %v, got %v", c.val, c.want, got)
@@ -539,14 +491,14 @@ func TestSwitchFilter(t *testing.T) {
 	})
 
 	t.Run("Checkbox toggles CheckboxBool", func(t *testing.T) {
-		sf := filter.NewSwitchFilterConcrete[FilterModel, arrayQuery]("active").Checkbox()
+		sf := filter.NewSwitchFilterConcrete[FilterModel]("active").Checkbox()
 		if !sf.CheckboxBool {
 			t.Errorf("expected Checkbox() to set CheckboxBool=true")
 		}
 	})
 
 	t.Run("Empty value returns false (default state)", func(t *testing.T) {
-		sf := filter.NewSwitchFilterConcrete[FilterModel, arrayQuery]("active")
+		sf := filter.NewSwitchFilterConcrete[FilterModel]("active")
 		if sf.IsSwitched() {
 			t.Errorf("expected fresh switch to be off")
 		}
@@ -559,7 +511,7 @@ func TestTimeFilter(t *testing.T) {
 	t.Run("Single / Multiple / Range mode toggles", func(t *testing.T) {
 		// These three are mutually exclusive and surface different
 		// flatpickr configurations on the front-end. Pin them.
-		tf := filter.NewTimeFilterConcrete[FilterModel, arrayQuery]("date")
+		tf := filter.NewTimeFilterConcrete[FilterModel]("date")
 		tf.Single()
 		// "single" is the underlying value of config2.ModeSingle; we
 		// don't import the constants package here, just check that
@@ -576,7 +528,7 @@ func TestTimeFilter(t *testing.T) {
 	})
 
 	t.Run("Time24Hr + HasSeconds + HasTime flags propagate", func(t *testing.T) {
-		tf := filter.NewTimeFilterConcrete[FilterModel, arrayQuery]("date").
+		tf := filter.NewTimeFilterConcrete[FilterModel]("date").
 			Time24Hr().
 			HasSeconds().
 			HasTime()
@@ -592,7 +544,7 @@ func TestTimeFilter(t *testing.T) {
 	})
 
 	t.Run("WhitelistDates passes through to flatpickr enable config", func(t *testing.T) {
-		tf := filter.NewTimeFilterConcrete[FilterModel, arrayQuery]("date").
+		tf := filter.NewTimeFilterConcrete[FilterModel]("date").
 			WhitelistDates(
 				time.Date(2026, 7, 9, 10, 0, 0, 0, time.UTC),
 				time.Date(2026, 7, 11, 10, 0, 0, 0, time.UTC),

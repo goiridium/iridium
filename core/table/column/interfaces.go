@@ -27,9 +27,9 @@ type IColumnConcrete[T core.Model] interface {
 }
 
 type IColumn[T core.Model] interface {
-	driver.IDriverColumn[T]
-
 	GetKey() string
+	GetRelationshipName() string
+	GetStateCallback() func(string, *ctxDriver.TableCell[T]) string
 	GetLabel() string
 	GetTooltip() string
 	IsSortable() bool

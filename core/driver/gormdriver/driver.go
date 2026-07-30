@@ -1,47 +1,26 @@
 package gormdriver
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"regexp"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/form"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-// GormGlobalQuery is the signature for a global pre-query hook that
-// runs once per ListQuery before any column-level filter / sort /
-// search.  Use it to fold in soft-delete clauses, multi-tenant
-// scoping, default ordering, etc.  Mutate the *gorm.DB in place.
-type GormGlobalQuery[T core.Model] = func(query *gorm.DB)
+// GormGlobalQuery applies source-wide constraints before a query is executed.
+type GormGlobalQuery = func(query *gorm.DB) *gorm.DB
 
-// GormFilterQuery is the signature end users supply to a TextFilter /
-// SelectFilter / TabFilter etc. when the table is backed by a
-// GORM driver. Push WHERE clauses onto the query using ctx.Get() or ctx.GetAll().
-// (the user-supplied filter value).
-type GormFilterQuery[T core.Model] = func(query *gorm.DB, ctx *ctxTable.FilterQuery)
-
-// GormSortQuery is the signature for a column's .SortQueryUsing(...)
-// callback under GORM.  Push an ORDER BY onto the query branching on
-// ctx.Asc() / ctx.Desc().  See DefaultSortQuery for the boilerplate
-// implementation that handles plain columns safely.
-type GormSortQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext)
-
-// GormSearchQuery is the signature for a column's .SearchQueryUsing(...)
-// callback under GORM.  Push a LIKE / FTS / etc. clause onto the query
-// using ctx.Value (the search term).  See DefaultSearchQuery for the
-// safe LIKE-based default.
-type GormSearchQuery[T core.Model] = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext)
+type GormFilterQuery = func(query *gorm.DB, filter driver.Filter) *gorm.DB
+type GormSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB
+type GormSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB
 
 // columnNamePattern defines the set of characters allowed in a column identifier
 // before it is concatenated into a raw SQL fragment. Anything that does not
@@ -56,86 +35,75 @@ func isSafeColumnIdentifier(name string) bool {
 	return columnNamePattern.MatchString(name)
 }
 
-var DefaultSearchQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSearchQueryContext) {
-	if !isSafeColumnIdentifier(ctx.Name) {
-		logger.Error("gormdriver: rejected unsafe column name in DefaultSearchQuery: %q", ctx.Name)
-		return
+var DefaultSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB {
+	field := search.Field()
+	if !isSafeColumnIdentifier(field) {
+		logger.Error("gormdriver: rejected unsafe column name in DefaultSearchQuery: %q", field)
+		return query
 	}
-	query.Or(query.Where(ctx.Name+" LIKE ?", "%"+ctx.Value+"%"))
+	return query.Or(query.Where(field+" LIKE ?", "%"+search.Value+"%"))
 }
-var DefaultSortQuery = func(query *gorm.DB, ctx *ctxDriver.ColumnSortQueryContext) {
-	if !isSafeColumnIdentifier(ctx.Name) {
-		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", ctx.Name)
-		return
+var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
+	if !isSafeColumnIdentifier(sort.Field) {
+		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", sort.Field)
+		return query
 	}
-	query.Order(ctx.Name + " " + ctx.Value.String())
-}
-
-func (d *GormDriver[T]) GlobalQuery(fn GormGlobalQuery[T]) *GormDriver[T] {
-	d.globalQueryFn = fn
-	return d
+	return query.Order(sort.Field + " " + sort.Direction.String())
 }
 
-func (d *GormDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
-	rawColumns, _ := d.getRawColumns(columns)
+func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
+	configured := d.clone()
+	configured.globalQueryFn = fn
+	return configured
+}
 
-	// QueryFn the database
-	perPage := ctx.TableRequest.PerPage
-	queryBuilderResult, err := d.QueryBuilder(columns, filters, ctx)
-	if err != nil {
-		return nil, err
+func (d *GormDriver[T]) WithFilter(name string, query GormFilterQuery) *GormDriver[T] {
+	configured := d.clone()
+	configured.filterQueries[name] = query
+	return configured
+}
+
+func (d *GormDriver[T]) WithSearch(name string, query GormSearchQuery) *GormDriver[T] {
+	configured := d.clone()
+	configured.searchQueries[name] = query
+	return configured
+}
+
+func (d *GormDriver[T]) WithSort(name string, query GormSortQuery) *GormDriver[T] {
+	configured := d.clone()
+	configured.sortQueries[name] = query
+	return configured
+}
+
+func (d *GormDriver[T]) WithAfterSave(callback func(model *T)) *GormDriver[T] {
+	configured := d.clone()
+	configured.afterSaveCallback = callback
+	return configured
+}
+
+func (d *GormDriver[T]) clone() *GormDriver[T] {
+	d.queryMu.RLock()
+	defer d.queryMu.RUnlock()
+
+	return &GormDriver[T]{
+		db:                d.db,
+		globalQueryFn:     d.globalQueryFn,
+		afterSaveCallback: d.afterSaveCallback,
+		filterQueries:     cloneQueryMap(d.filterQueries),
+		searchQueries:     cloneQueryMap(d.searchQueries),
+		sortQueries:       cloneQueryMap(d.sortQueries),
 	}
+}
 
-	// Prepare the final result structure
-	queryResult := &driver.ListQueryResult[T]{
-		Columns: rawColumns,
-		Rows:    make([]driver.ListQueryResultRow[T], 0),
-		Count:   queryBuilderResult.Count,
-		Page:    int64(ctx.TableRequest.Page),
-		Limit:   perPage,
-	}
-
-	// Use reflection to iterate through the results
-	for _, model := range queryBuilderResult.Models {
-		values, err := form.ParseTypeToValues[T](&model)
-		if err != nil {
-			return nil, err
-		}
-		var rowData []string
-		for _, x := range columns {
-			val, ok := values[x.GetKey()]
-			// Check for column data from actual model, otherwise set to ""
-			cellValue := ""
-			if ok && len(val) > 0 {
-				cellValue = val[0]
-			}
-			// Apply any state callbacks attached to this column's cell
-			stateCallback := x.GetStateCallback()
-			if stateCallback != nil {
-				cellValue = stateCallback(cellValue, &ctxDriver.TableCell[T]{
-					Column: ctx,
-					Model:  &model,
-					Value:  cellValue,
-				})
-			}
-			rowData = append(rowData, cellValue)
-		}
-
-		queryResult.Rows = append(queryResult.Rows, driver.ListQueryResultRow[T]{
-			ID:    core.GetID[T](&model),
-			Data:  rowData,
-			Model: model,
-		})
-	}
-
-	return queryResult, nil
+func (d *GormDriver[T]) Query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
+	return d.query(ctx, request)
 }
 
 func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
 	var result T
 	query := d.db.Model(&result)
 	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
+		query = d.globalQueryFn(query)
 	}
 
 	if len(relations) > 0 {
@@ -169,16 +137,16 @@ func (d *GormDriver[T]) Create(v ...*T) ([]*T, error) {
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
+		query = d.globalQueryFn(query)
 	}
 	err := query.Create(v).Error
 	if err != nil {
 		return nil, err
 	}
-	if d.AfterSaveCallback != nil {
+	if d.afterSaveCallback != nil {
 		for _, item := range v {
 			if item != nil {
-				d.AfterSaveCallback(item)
+				d.afterSaveCallback(item)
 			}
 		}
 	}
@@ -196,7 +164,7 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 		var zero T // fresh zero each iteration so GORM cannot pollute the model pointer
 		query := d.db.Model(&zero)
 		if d.globalQueryFn != nil {
-			d.globalQueryFn(query)
+			query = d.globalQueryFn(query)
 		}
 
 		// Zero the PK on a shallow copy before passing to Updates. GORM emits
@@ -234,7 +202,7 @@ func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
+		query = d.globalQueryFn(query)
 	}
 
 	err := query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
@@ -257,82 +225,34 @@ func (d *GormDriver[T]) Delete(v ...*T) error {
 	var zero T
 	query := d.db.Model(&zero)
 	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
+		query = d.globalQueryFn(query)
 	}
 	// GORM handles slice delete natively
 	return query.Delete(v).Error
 }
-func (d *GormDriver[T]) GetName() string {
-	return d.name
-}
-
-func (d *GormDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
-	var rawColumns []string
-	idColumnExists := false
-	for _, c := range columns {
-		if c.GetKey() == "ID" {
-			idColumnExists = true
-		}
-		rawColumns = append(rawColumns, c.GetKey())
-	}
-
-	if !idColumnExists {
-		rawColumns = append([]string{"ID"}, rawColumns...)
-	}
-	return rawColumns, idColumnExists
-}
-
-type QueryResult[T core.Model] struct {
-	Models []T
-	Count  int64
-}
-
-func (d *GormDriver[T]) GetRelationships(columns []string) collections.Set[string] {
-	relations := collections.SetOf[string]()
-	for _, c := range columns {
-		if strings.Contains(c, ".") {
-			first := strings.Split(c, ".")[0]
-
-			// Strip array index: Car[0] → Car
-			if i := strings.Index(first, "["); i != -1 {
-				first = first[:i]
-			}
-			relations.Add(first)
-		}
-	}
-	return relations
-}
-
-func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMap []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*QueryResult[T], error) {
-	requestData := ctx.TableRequest
+func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
 	var zero T
-
-	// Base query will be used for data fetching and counting.
-	query := d.db.Model(&zero)
-
-	columnKeys := make([]string, len(columns))
-	for i, col := range columns {
-		columnKeys[i] = col.GetKey()
-	}
+	query := d.db.WithContext(ctx).Model(&zero)
 
 	if d.globalQueryFn != nil {
-		d.globalQueryFn(query)
+		query = d.globalQueryFn(query)
 	}
 
-	// Preload relationships. First, collect relationship names from columns
-	// that carry an explicit Relationship. Then fall back to the legacy
-	// dot-sniffing heuristic for columns that do not yet carry relationship
-	// metadata (backward compatible).
-	relations := d.GetRelationships(columnKeys)
-
-	for _, col := range columns {
-		if relName := col.GetRelationshipName(); relName != "" {
-			relations.Add(relName)
+	relations := make(map[string]struct{})
+	for _, field := range request.Fields {
+		relationship := field.Relationship
+		if relationship == "" && strings.Contains(field.Name, ".") {
+			relationship = strings.Split(field.Name, ".")[0]
+			if i := strings.Index(relationship, "["); i != -1 {
+				relationship = relationship[:i]
+			}
+		}
+		if relationship != "" {
+			relations[relationship] = struct{}{}
 		}
 	}
 
-	for _, rel := range relations.ToSlice() {
-		// Check if the developer already handled this in GlobalQuery
+	for rel := range relations {
 		_, isPreloaded := query.Statement.Preloads[rel]
 		var isJoined bool
 		for _, i := range query.Statement.Joins {
@@ -342,131 +262,72 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 			}
 		}
 
-		// Only auto-preload if it's not already there
 		if !isPreloaded && !isJoined {
 			query = query.Preload(rel)
 		}
 	}
 
-	// TODO - this could possible be done from the start rather than here.
-	fMap := make(map[string]driver.IDriverFilter[T], len(filterMap))
-	for _, f := range filterMap {
-		fMap[f.GetKey()] = f
+	d.queryMu.RLock()
+	filterQueries := cloneQueryMap(d.filterQueries)
+	searchQueries := cloneQueryMap(d.searchQueries)
+	sortQueries := cloneQueryMap(d.sortQueries)
+	d.queryMu.RUnlock()
+
+	for _, filter := range request.Filters {
+		if len(filter.Values) == 0 {
+			continue
+		}
+		if custom := filterQueries[filter.Name]; custom != nil {
+			query = custom(query, filter)
+			continue
+		}
+		if !isSafeColumnIdentifier(filter.Name) {
+			return nil, fmt.Errorf("gormdriver: unsafe filter field %q", filter.Name)
+		}
+		values := make([]any, len(filter.Values))
+		for i, value := range filter.Values {
+			values[i] = value
+		}
+		query = query.Where(clause.IN{Column: clause.Column{Name: filter.Name}, Values: values})
 	}
 
-	colMap := make(map[string]driver.IDriverColumn[T], len(columns))
-	for _, c := range columns {
-		colMap[c.GetKey()] = c
-	}
-
-	// Apply filtering
-	for _, filterData := range requestData.Filters {
-		if len(filterData.Values) == 0 {
-			continue
-		}
-
-		f, exists := fMap[filterData.Name]
-		if !exists {
-			continue
-		}
-		// If a custom query callback wasn't requested, skip this column
-		if f.UsingCustomQueryCallback() == false {
-			continue
-		}
-
-		filterContext := &ctxTable.FilterQuery{
-			Name:   filterData.Name,
-			Values: filterData.GetAll(),
-		}
-
-		// Apply directly to the single query instance
-
-		fx, ok := f.GetQueryCallback().(GormFilterQuery[T])
-		if !ok {
-			logger.Assert("You've misconfigured your filter query callback! Your callback must EXACTLY match your definition.")
-			continue
-		}
-		fx(query, filterContext)
-	}
-
-	// Apply searching
-	if requestData.Search != "" && len(columns) > 0 {
-		// Create a standalone group for the OR conditions
+	if request.Search.Value != "" && len(request.Search.Fields) > 0 {
 		searchGroup := d.db.Model(&zero)
 		isFirst := true
-
-		for _, c := range columns {
-			if !c.IsSearchable() {
-				continue
+		for _, field := range request.Search.Fields {
+			search := driver.Search{Value: request.Search.Value, Fields: []string{field}}
+			searchFn := searchQueries[field]
+			if searchFn == nil {
+				searchFn = DefaultSearchQuery
 			}
-
-			searchContext := &ctxDriver.ColumnSearchQueryContext{
-				Name:  c.GetKey(),
-				Value: requestData.Search,
-			}
-
-			var fx GormSearchQuery[T]
-			if c.UsingCustomSearchQuery() {
-				var ok bool
-				fx, ok = c.GetSearchQuery().(GormSearchQuery[T])
-				if !ok {
-					fx = DefaultSearchQuery
-					logger.Assert("You've misconfigured your search query callback! Falling back to default search query implementation. Your callback must EXACTLY match your definition")
-				}
-			} else {
-				fx = DefaultSearchQuery
-			}
-
-			// Build an or chain
 			if isFirst {
-				fx(searchGroup, searchContext)
+				searchGroup = searchFn(searchGroup, search)
 				isFirst = false
 			} else {
-				// We need a fresh DB instance for the .Or() to avoid pollution
 				tempQuery := d.db.Model(&zero)
-				fx(tempQuery, searchContext)
+				tempQuery = searchFn(tempQuery, search)
 				searchGroup = searchGroup.Or(tempQuery)
 			}
 		}
-		// Merge the Search Group into the main query
 		if !isFirst {
-			query.Where(searchGroup)
+			query = query.Where(searchGroup)
 		}
 	}
 
-	// Apply sorting
 	idColumn := d.primaryKeyColumn()
 	idSorted := false
 	idDescending := false
-	for _, sortData := range requestData.Sort {
-		if sortData.Direction == enum.SORTNONE {
+	for _, sort := range request.Sorts {
+		if sort.Direction != driver.Ascending && sort.Direction != driver.Descending {
 			continue
 		}
-
-		sortCol, exists := colMap[sortData.Column]
-		if !exists {
-			continue
+		sortFn := sortQueries[sort.Field]
+		if sortFn == nil {
+			sortFn = DefaultSortQuery
 		}
-
-		sortContext := &ctxDriver.ColumnSortQueryContext{
-			Name:  sortData.Column,
-			Value: sortData.Direction,
-		}
-
-		var fx GormSortQuery[T]
-		if sortCol.UsingCustomSortQuery() {
-			var ok bool
-			fx, ok = sortCol.GetSortQuery().(GormSortQuery[T])
-			if !ok {
-				logger.Assert("You've misconfigured your sort query callback! Falling back to default sort query implementation. Your callback must EXACTLY match your definition")
-				fx = DefaultSortQuery
-			}
-		} else {
-			fx = DefaultSortQuery
-		}
-		fx(query, sortContext)
-		idDescending = sortData.Direction == enum.SORTDESCENDING
-		if strings.EqualFold(sortData.Column, idColumn) || strings.EqualFold(sortData.Column, core.GetIDFieldName[T]()) {
+		query = sortFn(query, sort)
+		idDescending = sort.Direction == driver.Descending
+		if strings.EqualFold(sort.Field, idColumn) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
 			idSorted = true
 		}
 	}
@@ -477,25 +338,31 @@ func (d *GormDriver[T]) QueryBuilder(columns []driver.IDriverColumn[T], filterMa
 		})
 	}
 
-	// get the count
 	var totalCount int64
 	if err := query.Count(&totalCount).Error; err != nil {
 		return nil, err
 	}
 
-	// get the actual data
 	models := make([]T, 0)
-	offset, limit := ctx.PaginationBounds()
-
+	offset := max(request.Offset, 0)
+	limit := max(request.Limit, 1)
 	err := query.Offset(offset).Limit(limit).Find(&models).Error
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query: %w", err)
 	}
 
-	return &QueryResult[T]{
+	return &driver.Page[T]{
 		Models: models,
-		Count:  totalCount,
+		Total:  totalCount,
 	}, nil
+}
+
+func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
+	result := make(map[K]V, len(source))
+	for key, value := range source {
+		result[key] = value
+	}
+	return result
 }
 
 func (d *GormDriver[T]) primaryKeyColumn() string {
@@ -563,16 +430,4 @@ func (d *GormDriver[T]) GetDBFields() map[string]bool {
 		fields[name] = true
 	}
 	return fields
-}
-
-func (d *GormDriver[T]) SupportsFiltering() bool {
-	return true
-}
-
-func (d *GormDriver[T]) SupportsSorting() bool {
-	return true
-}
-
-func (d *GormDriver[T]) SupportsSearching() bool {
-	return true
 }

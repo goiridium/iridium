@@ -372,7 +372,13 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
-		http.StripPrefix(a.path, subMux).ServeHTTP(w, r.WithContext(ctx))
+		if r.URL.Path == a.path {
+			r = r.Clone(ctx)
+			r.URL.Path += "/"
+		} else {
+			r = r.WithContext(ctx)
+		}
+		http.StripPrefix(a.path, subMux).ServeHTTP(w, r)
 	})
 
 	a.baseMux.Handle(a.path+"/{path...}", mountHandler)

@@ -7,17 +7,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-func RegisterBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
-	registerTableColumnResolverOnce[*BadgeColumnResolvable[T, SearchQuery, SortQuery]](func() {
-		registerBadgeColumnResolvers[T, SearchQuery, SortQuery]()
+func RegisterBadgeColumnResolvers[T core.Model]() {
+	registerTableColumnResolverOnce[*BadgeColumnResolvable[T]](func() {
+		registerBadgeColumnResolvers[T]()
 	})
 }
 
-func registerBadgeColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+func registerBadgeColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T, SearchQuery, SortQuery], *BadgeColumnConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxDriver.Column](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.Column, v *BadgeColumnResolvable[T, SearchQuery, SortQuery]) (*BadgeColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
 				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,

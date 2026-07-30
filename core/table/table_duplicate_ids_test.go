@@ -3,12 +3,10 @@ package table
 import (
 	"reflect"
 	"testing"
-
-	"github.com/iridiumgo/iridium/core/driver"
 )
 
 func TestDuplicateTableRowIDsReturnsEachDuplicateOnce(t *testing.T) {
-	rows := []driver.ListQueryResultRow[struct{}]{
+	rows := []tableQueryRow[struct{}]{
 		{ID: "first"},
 		{ID: "second"},
 		{ID: "first"},
@@ -24,7 +22,7 @@ func TestDuplicateTableRowIDsReturnsEachDuplicateOnce(t *testing.T) {
 }
 
 func TestDuplicateTableRowIDsAllowsUniqueRows(t *testing.T) {
-	rows := []driver.ListQueryResultRow[struct{}]{
+	rows := []tableQueryRow[struct{}]{
 		{ID: "first"},
 		{ID: "second"},
 	}

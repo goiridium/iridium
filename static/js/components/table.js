@@ -324,10 +324,7 @@ export default () => ({
         return Boolean(
             trigger.id === `table-content-${this.feId}` ||
             trigger.hasAttribute('data-table-reload') ||
-            trigger.closest('[data-pagination]') ||
-            trigger.closest('.ir-table-topbar') ||
-            trigger.closest('.ir-table-header') ||
-            trigger.closest('.ir-table-footer')
+            trigger.closest('[data-pagination]')
         );
     },
 

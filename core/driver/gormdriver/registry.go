@@ -4,16 +4,18 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
 	"gorm.io/gorm"
 )
 
 type GormDriver[T core.Model] struct {
 	db                *gorm.DB
-	name              string
-	globalQueryFn     GormGlobalQuery[T]
-	AfterSaveCallback func(model *T)
+	globalQueryFn     GormGlobalQuery
+	afterSaveCallback func(model *T)
+	queryMu           sync.RWMutex
+	filterQueries     map[string]GormFilterQuery
+	searchQueries     map[string]GormSearchQuery
+	sortQueries       map[string]GormSortQuery
 }
 
 type DriverRegistry struct {
@@ -60,13 +62,15 @@ func Get[T core.Model]() *GormDriver[T] {
 	newDriver := NewGormDriver[T](GlobalRegistry.db)
 	GlobalRegistry.drivers[modelType] = newDriver
 
-	// Register driver with Iridium
-	batch.RegisterTypesForDriver[T, GormSearchQuery[T], GormSortQuery[T], GormFilterQuery[T]]()
-
 	return newDriver
 }
 
 func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
 	SetGlobalDB(db)
-	return &GormDriver[T]{db: db}
+	return &GormDriver[T]{
+		db:            db,
+		filterQueries: make(map[string]GormFilterQuery),
+		searchQueries: make(map[string]GormSearchQuery),
+		sortQueries:   make(map[string]GormSortQuery),
+	}
 }

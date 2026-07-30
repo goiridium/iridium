@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/drivertest"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -84,11 +83,11 @@ func TestGormDriver_GlobalQuery_AppliesToListQuery(t *testing.T) {
 	})
 
 	// GlobalQuery hides rows where Score = 0.
-	d.GlobalQuery(func(q *gorm.DB) {
-		q.Where("score > 0")
+	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		return q.Where("score > 0")
 	})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		drivertest.DefaultCtx(),
@@ -112,8 +111,8 @@ func TestGormDriver_GlobalQuery_AppliesToFindByID(t *testing.T) {
 	db.Create(item)
 
 	// GlobalQuery that would exclude Score = 0.
-	d.GlobalQuery(func(q *gorm.DB) {
-		q.Where("score > 0")
+	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		return q.Where("score > 0")
 	})
 
 	_, err := d.FindByID(fmt.Sprint(item.ID))
@@ -143,7 +142,7 @@ func TestGormDriver_AutoPreload_NestedFieldTriggersPreload(t *testing.T) {
 
 	// A column key of "User.Name" must trigger auto-preload of the User
 	// relation.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.Col[drivertest.TestModelWithUser]("User.Name"),
@@ -174,11 +173,11 @@ func TestGormDriver_AutoPreload_NotDuplicatedWhenAlreadyPreloadedInGlobalQuery(t
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
 	// Explicitly preload in GlobalQuery - the driver must not add a second
 	// Preload clause for the same association.
-	d.GlobalQuery(func(q *gorm.DB) {
-		q.Preload("User")
+	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		return q.Preload("User")
 	})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.Col[drivertest.TestModelWithUser]("User.Name"),
@@ -312,19 +311,14 @@ func TestGormDriver_FilterCallback_AppliedCorrectly(t *testing.T) {
 		{Name: "Carol", Status: "open"},
 	})
 
+	d = d.WithFilter("Status", func(q *gorm.DB, filter driver.Filter) *gorm.DB {
+		return q.Where("status = ?", filter.Get())
+	})
 	filters := drivertest.Filters[drivertest.TestModel](
-		&drivertest.TestFilter[drivertest.TestModel]{
-			Key:            "Status",
-			CustomCallback: true,
-			Callback: gormdriver.GormFilterQuery[drivertest.TestModel](
-				func(q *gorm.DB, ctx *ctxTable.FilterQuery) {
-					q.Where("status = ?", ctx.Get())
-				},
-			),
-		},
+		&drivertest.TestFilter[drivertest.TestModel]{Key: "Status"},
 	)
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		filters,
 		colCtx(request.TableRequest{
@@ -347,17 +341,15 @@ func TestGormDriver_FilterCallback_SkippedOnEmptyValue(t *testing.T) {
 	db.Create(&[]drivertest.TestModel{{Name: "A"}, {Name: "B"}, {Name: "C"}})
 
 	callbackRuns := 0
+	d = d.WithFilter("Status", func(q *gorm.DB, _ driver.Filter) *gorm.DB {
+		callbackRuns++
+		return q
+	})
 	filters := drivertest.Filters[drivertest.TestModel](
-		&drivertest.TestFilter[drivertest.TestModel]{
-			Key:            "Status",
-			CustomCallback: true,
-			Callback: gormdriver.GormFilterQuery[drivertest.TestModel](
-				func(_ *gorm.DB, _ *ctxTable.FilterQuery) { callbackRuns++ },
-			),
-		},
+		&drivertest.TestFilter[drivertest.TestModel]{Key: "Status"},
 	)
 
-	_, err := d.ListQuery(
+	_, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		filters,
 		colCtx(request.TableRequest{
@@ -381,7 +373,7 @@ func TestGormDriver_FilterCallback_FilterWithNoMatchingDefinitionSkipped(t *test
 
 	// Request references a filter key that has no corresponding IDriverFilter
 	// definition - the GORM driver should silently ignore it.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 		nil,
 		colCtx(request.TableRequest{
@@ -414,19 +406,16 @@ func TestGormDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T) 
 
 	callbackInvoked := false
 	col := &drivertest.TestColumn[drivertest.TestModel]{
-		Key:             "Name",
-		Sortable:        true,
-		CustomSortQuery: true,
-		SortQueryFn: gormdriver.GormSortQuery[drivertest.TestModel](
-			func(q *gorm.DB, _ *ctxDriver.ColumnSortQueryContext) {
-				callbackInvoked = true
-				q.Order("score asc")
-			},
-		),
+		Key:      "Name",
+		Sortable: true,
 	}
+	d = d.WithSort("Name", func(q *gorm.DB, _ driver.Sort) *gorm.DB {
+		callbackInvoked = true
+		return q.Order("score asc")
+	})
 
-	res, err := d.ListQuery(
-		[]driver.IDriverColumn[drivertest.TestModel]{col},
+	res, err := drivertest.ListQuery(d,
+		[]*drivertest.TestColumn[drivertest.TestModel]{col},
 		nil,
 		colCtx(request.TableRequest{
 			Page:    1,
@@ -456,17 +445,17 @@ func TestGormDriver_CustomSortCallback_NotCalledForDifferentColumn(t *testing.T)
 
 	callbackInvoked := false
 	col := &drivertest.TestColumn[drivertest.TestModel]{
-		Key:             "Name",
-		Sortable:        true,
-		CustomSortQuery: true,
-		SortQueryFn: gormdriver.GormSortQuery[drivertest.TestModel](
-			func(_ *gorm.DB, _ *ctxDriver.ColumnSortQueryContext) { callbackInvoked = true },
-		),
+		Key:      "Name",
+		Sortable: true,
 	}
+	d = d.WithSort("Name", func(q *gorm.DB, _ driver.Sort) *gorm.DB {
+		callbackInvoked = true
+		return q
+	})
 
 	// Sort request targets "Score", not "Name" - callback must not fire.
-	_, err := d.ListQuery(
-		[]driver.IDriverColumn[drivertest.TestModel]{col},
+	_, err := drivertest.ListQuery(d,
+		[]*drivertest.TestColumn[drivertest.TestModel]{col},
 		nil,
 		colCtx(request.TableRequest{
 			Page:    1,
@@ -557,7 +546,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 		for i := 0; i < 5; i++ {
 			d.Create(&drivertest.TestModel{Name: fmt.Sprintf("pg%d", i)}) //nolint:errcheck
 		}
-		res, err := d.ListQuery(
+		res, err := drivertest.ListQuery(d,
 			drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
 			nil,
 			drivertest.NewCtx(request.TableRequest{Page: 1, PerPage: 3}),
@@ -579,7 +568,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 		d.Create(&drivertest.TestModel{Name: "Alpha"}) //nolint:errcheck
 		d.Create(&drivertest.TestModel{Name: "Beta"})  //nolint:errcheck
 
-		res, err := d.ListQuery(
+		res, err := drivertest.ListQuery(d,
 			drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Name")),
 			nil,
 			drivertest.NewCtx(request.TableRequest{
@@ -636,7 +625,7 @@ func TestGormDriver_RelCol_TriggersPreload(t *testing.T) {
 	// Use RelCol - the column key is "Title" (no dot) but the relationship
 	// name is explicitly "User". The driver must preload User via the
 	// GetRelationshipName() path, not dot-sniffing.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.RelCol[drivertest.TestModelWithUser]("UserID", "User"),
@@ -669,7 +658,7 @@ func TestGormDriver_RelCol_AndDotSniffing_NoDuplicate(t *testing.T) {
 	// Both a dotted column key AND an explicit RelCol point to "User".
 	// The driver must not Preload("User") twice - that would error or
 	// produce duplicate rows in some GORM versions.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("User.Name"),         // dot-sniffing path
 			drivertest.RelCol[drivertest.TestModelWithUser]("UserID", "User"), // explicit path
@@ -728,7 +717,7 @@ func TestGormDriver_HasMany_PreloadedViaRelCol(t *testing.T) {
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
 
 	// Use RelCol with explicit "Comments" - no dot in the column key.
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithHasMany](
 			drivertest.Col[drivertest.TestModelWithHasMany]("Name"),
 			drivertest.RelCol[drivertest.TestModelWithHasMany]("Name", "Comments"),
@@ -805,7 +794,7 @@ func TestGormDriver_ManyToMany_PreloadedViaRelCol(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithTags](db)
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithTags](
 			drivertest.Col[drivertest.TestModelWithTags]("Name"),
 			drivertest.RelCol[drivertest.TestModelWithTags]("Name", "Tags"),
@@ -889,11 +878,11 @@ func TestGormDriver_GlobalQuery_WithRelationshipPreload(t *testing.T) {
 	db.Create(&drivertest.TestModelWithUser{Title: "Hide", UserID: u2.ID})
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
-	d.GlobalQuery(func(q *gorm.DB) {
-		q.Where("title = ?", "Show")
+	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		return q.Where("title = ?", "Show")
 	})
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
 			drivertest.Col[drivertest.TestModelWithUser]("Title"),
 			drivertest.Col[drivertest.TestModelWithUser]("User.Name"),
@@ -910,41 +899,6 @@ func TestGormDriver_GlobalQuery_WithRelationshipPreload(t *testing.T) {
 	if res.Rows[0].Model.User.Name != "Visible" {
 		t.Errorf("User.Name: expected %q, got %q",
 			"Visible", res.Rows[0].Model.User.Name)
-	}
-}
-
-// -----------------------------------------------------------------------
-// GetRelationships - legacy dot-sniffing unit tests
-// -----------------------------------------------------------------------
-
-func TestGormDriver_GetRelationships_DotSniffing(t *testing.T) {
-	t.Parallel()
-	d, _ := newTestDriverRaw(t)
-
-	tests := []struct {
-		name     string
-		columns  []string
-		expected []string
-	}{
-		{"no_dots_no_relations", []string{"Name", "Score"}, nil},
-		{"single_dot", []string{"User.Name"}, []string{"User"}},
-		{"multiple_dots_same_rel", []string{"User.Name", "User.Email"}, []string{"User"}},
-		{"different_relations", []string{"User.Name", "Company.Title"}, []string{"User", "Company"}},
-		{"mixed_dot_and_plain", []string{"Name", "User.Email", "Score"}, []string{"User"}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rels := d.GetRelationships(tt.columns)
-			for _, exp := range tt.expected {
-				if !rels.Contains(exp) {
-					t.Errorf("expected relation %q in set, got %v", exp, rels.ToSlice())
-				}
-			}
-			if tt.expected == nil && rels.Size() != 0 {
-				t.Errorf("expected no relations, got %v", rels.ToSlice())
-			}
-		})
 	}
 }
 
@@ -1121,7 +1075,7 @@ func TestGormDriver_StringPK_ListQuery(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	res, err := d.ListQuery(
+	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.SlugModel](
 			drivertest.Col[drivertest.SlugModel]("Title"),
 			drivertest.Col[drivertest.SlugModel]("Views"),

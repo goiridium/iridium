@@ -7,17 +7,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-func RegisterCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
-	registerTableColumnResolverOnce[*CustomColumnResolvable[T, SearchQuery, SortQuery]](func() {
-		registerCustomColumnResolvers[T, SearchQuery, SortQuery]()
+func RegisterCustomColumnResolvers[T core.Model]() {
+	registerTableColumnResolverOnce[*CustomColumnResolvable[T]](func() {
+		registerCustomColumnResolvers[T]()
 	})
 }
 
-func registerCustomColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+func registerCustomColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T, SearchQuery, SortQuery], *CustomColumnConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T, SearchQuery, SortQuery]) (*CustomColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
 				ColumnConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				CustomColumnCellResolvable: v.CustomColumnCellResolvable,

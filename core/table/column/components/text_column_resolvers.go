@@ -7,17 +7,17 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-func RegisterTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
-	registerTableColumnResolverOnce[*TextColumnResolvable[T, SearchQuery, SortQuery]](func() {
-		registerTextColumnResolvers[T, SearchQuery, SortQuery]()
+func RegisterTextColumnResolvers[T core.Model]() {
+	registerTableColumnResolverOnce[*TextColumnResolvable[T]](func() {
+		registerTextColumnResolvers[T]()
 	})
 }
 
-func registerTextColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+func registerTextColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*TextColumnResolvable[T, SearchQuery, SortQuery], *TextColumnConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxDriver.Column](
 		resolvers.TextColumnResolver,
-		func(ctx *ctxDriver.Column, v *TextColumnResolvable[T, SearchQuery, SortQuery]) (*TextColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
 				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				TextColumnCellResolvable: v.TextColumnCellResolvable,

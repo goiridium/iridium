@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -206,36 +205,36 @@ func Table(d ...driver.IDriver[City]) *table.TableDefinition[City] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[City] {
+	return tableComponents.NewTextColumnResolvable[City](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewBadgeColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[City] {
+	return tableComponents.NewBadgeColumnResolvable[City](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewImageColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[City] {
+	return tableComponents.NewImageColumnResolvable[City](name)
 }
 
 // BadgeColumn will render a new icon column in your table.
 // BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewIconColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func IconColumn(name string) *tableComponents.IconColumnResolvable[City] {
+	return tableComponents.NewIconColumnResolvable[City](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewCustomColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[City] {
+	return tableComponents.NewCustomColumnResolvable[City](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *tableComponents.SelectColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]] {
-	return tableComponents.NewSelectColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]](name)
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[City] {
+	return tableComponents.NewSelectColumnResolvable[City](name)
 }
 
 // Table Actions
@@ -274,36 +273,34 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[City], 
 /*###########*/
 /*# Filters #*/
 /*###########*/
-// Filters narrow the rows shown in a table.  Each filter type comes with
-// its own UI affordance (text input, date picker, tab strip, etc.) and
-// a Query callback that translates the filter's value into a driver-
-// specific predicate.  Pass them to a table via .Filters(...).
+// Filters describe the UI state used to narrow table rows. The active driver
+// translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input - debounced, runs Query on every
 // change.
-func TextFilter(name string) *filter.TextFilterResolvable[City, gormdriver.GormFilterQuery[City]] {
-	return filter.NewTextFilterResolvable[City, gormdriver.GormFilterQuery[City]](name)
+func TextFilter(name string) *filter.TextFilterResolvable[City] {
+	return filter.NewTextFilterResolvable[City](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[City, gormdriver.GormFilterQuery[City]] {
-	return filter.NewTimeFilterResolvable[City, gormdriver.GormFilterQuery[City]](name)
+func TimeFilter(name string) *filter.TimeFilterResolvable[City] {
+	return filter.NewTimeFilterResolvable[City](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[City, gormdriver.GormFilterQuery[City]] {
-	return filter.NewTabFilterResolvable[City, gormdriver.GormFilterQuery[City]](name)
+func TabFilter(name string) *filter.TabFilterResolvable[City] {
+	return filter.NewTabFilterResolvable[City](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[City, gormdriver.GormFilterQuery[City]] {
-	return filter.NewSwitchFilterResolvable[City, gormdriver.GormFilterQuery[City]](name)
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[City] {
+	return filter.NewSwitchFilterResolvable[City](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[City, gormdriver.GormFilterQuery[City]] {
-	return filter.NewSelectFilterResolvable[City, gormdriver.GormFilterQuery[City]](name)
+func SelectFilter(name string) *filter.SelectFilterResolvable[City] {
+	return filter.NewSelectFilterResolvable[City](name)
 }
 
 /*############*/
@@ -390,6 +387,12 @@ func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
 func PanelCustomPage(name string) *panel.CustomPanelPage {
 	return panel.NewCustomPanelPage(name, name)
+}
+
+// PanelNavGroup creates a navigation-only group that can be configured before
+// it is registered with a panel.
+func PanelNavGroup(name string) *panel.PanelNavGroup {
+	return panel.NewPanelNavGroup(name)
 }
 
 // PanelTablePage is a table page apart of a panel.

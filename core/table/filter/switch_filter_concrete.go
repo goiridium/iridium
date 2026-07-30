@@ -9,26 +9,26 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
-type SwitchFilterConcrete[T core.Model, Query any] struct {
-	*UniversalFilter[T, Query]
+type SwitchFilterConcrete[T core.Model] struct {
+	*UniversalFilter[T]
 	*FilterField
 	*bfield.SwitchBlock
 }
 
-func NewSwitchFilterConcrete[T core.Model, Query any](name string) *SwitchFilterConcrete[T, Query] {
-	return &SwitchFilterConcrete[T, Query]{
-		UniversalFilter: NewUniversalFilter[T, Query](name),
+func NewSwitchFilterConcrete[T core.Model](name string) *SwitchFilterConcrete[T] {
+	return &SwitchFilterConcrete[T]{
+		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		SwitchBlock:     bfield.NewSwitchBlock(),
 	}
 }
 
-func (swc *SwitchFilterConcrete[T, Query]) Checkbox() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Checkbox() *SwitchFilterConcrete[T] {
 	swc.CheckboxBool = true
 	return swc
 }
 
-func (swc *SwitchFilterConcrete[T, Query]) Component() templ.Component {
+func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent
 	}
@@ -40,7 +40,7 @@ func (swc *SwitchFilterConcrete[T, Query]) Component() templ.Component {
 	return swc.SwitchBlock.BlockComponent(swc)
 }
 
-func (swc *SwitchFilterConcrete[T, Query]) IsSwitched() bool {
+func (swc *SwitchFilterConcrete[T]) IsSwitched() bool {
 	val := swc.GetSingleValue()
 	if val == "" {
 		return false
@@ -57,78 +57,72 @@ func (swc *SwitchFilterConcrete[T, Query]) IsSwitched() bool {
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *SwitchFilterConcrete[T, Query]) Label(label string) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Label(label string) *SwitchFilterConcrete[T] {
 	swc.LabelStr = label
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SwitchFilterConcrete[T, Query]) Inline() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Inline() *SwitchFilterConcrete[T] {
 	swc.InlineBool = true
 	return swc
 }
 
 // Description specifics the filter component's description (if applicable)
-func (swc *SwitchFilterConcrete[T, Query]) Description(des string) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Description(des string) *SwitchFilterConcrete[T] {
 	swc.DescriptionStr = des
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *SwitchFilterConcrete[T, Query]) Tooltip(tip string) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Tooltip(tip string) *SwitchFilterConcrete[T] {
 	swc.TooltipStr = tip
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *SwitchFilterConcrete[T, Query]) Disabled() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Disabled() *SwitchFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *SwitchFilterConcrete[T, Query]) Attributes(attrs map[string]any) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Attributes(attrs map[string]any) *SwitchFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *SwitchFilterConcrete[T, Query]) DefaultValue(value string) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) DefaultValue(value string) *SwitchFilterConcrete[T] {
 	swc.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *SwitchFilterConcrete[T, Query]) DefaultArrValue(value []string) *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) DefaultArrValue(value []string) *SwitchFilterConcrete[T] {
 	swc.DefaultValueArr = value
 	return swc
 }
 
-func (swc *SwitchFilterConcrete[T, Query]) Query(fn Query) *SwitchFilterConcrete[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SwitchFilterConcrete[T, Query]) HideFromActiveFilters() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) HideFromActiveFilters() *SwitchFilterConcrete[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SwitchFilterConcrete[T, Query]) Pinned() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) Pinned() *SwitchFilterConcrete[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SwitchFilterConcrete[T, Query]) AboveTable() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) AboveTable() *SwitchFilterConcrete[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SwitchFilterConcrete[T, Query]) InFilterModal() *SwitchFilterConcrete[T, Query] {
+func (swc *SwitchFilterConcrete[T]) InFilterModal() *SwitchFilterConcrete[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

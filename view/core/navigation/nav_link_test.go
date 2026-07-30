@@ -56,6 +56,23 @@ func TestFirstChildNavigationGroupRendersLinkAndSeparateToggle(t *testing.T) {
 	}
 }
 
+func TestNavigationLeafRendersCanonicalHref(t *testing.T) {
+	link := &coreNav.NavLink{
+		Name:      "Appointments",
+		URL:       "/admin/appointments",
+		Visible:   true,
+		Navigable: true,
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLink(link).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render navigation link: %v", err)
+	}
+	if !strings.Contains(rendered.String(), `href="/admin/appointments"`) {
+		t.Fatalf("expected canonical href, got %s", rendered.String())
+	}
+}
+
 func TestFlyoutStartsWithItsGroupName(t *testing.T) {
 	group := &coreNav.NavLinkGroup{
 		Link: &coreNav.NavLink{Name: "Events", Key: "/events"},

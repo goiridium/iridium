@@ -90,6 +90,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 
 				if fn(ctxPanel.NewPanelPageRecordContext[T](r, w, model)) {
 					next.ServeHTTP(w, r)
+					return
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
 				return

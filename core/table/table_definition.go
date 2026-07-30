@@ -333,17 +333,9 @@ func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
 	return rt
 }
 
-// TODO - driver callbacks do NOT update sub action form drivers or sub action drivers...
 // DriverFn is the per-request variant of Driver. The table resolver passes a
 // TableResolve context with the current TableRequest; table action routes adapt
 // this back to the base Resolve context that action driver wiring expects.
-// CAUTION: Try to avoid swapping your drivers to a completely different driver
-// type, particularly when involved with a table. Your table's column level
-// callbacks like the custom sort query and search query are injected based on
-// the initial definition you provide during type generation and then later
-// runtime asserted. It's highly encouraged you avoid runtime swapping to
-// entirely different driver types (say from GORM -> Array) here, to avoid
-// potentially panicking your application.
 func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) driver.IDriver[T]) *TableDefinition[T] {
 	rt.ModelDriver = tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
 	return rt

@@ -7,18 +7,18 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
 
-func RegisterImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
-	registerTableColumnResolverOnce[*ImageColumnResolvable[T, SearchQuery, SortQuery]](func() {
-		registerImageColumnResolvers[T, SearchQuery, SortQuery]()
+func RegisterImageColumnResolvers[T core.Model]() {
+	registerTableColumnResolverOnce[*ImageColumnResolvable[T]](func() {
+		registerImageColumnResolvers[T]()
 	})
 }
 
-func registerImageColumnResolvers[T core.Model, SearchQuery any, SortQuery any]() {
+func registerImageColumnResolvers[T core.Model]() {
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T, SearchQuery, SortQuery], *ImageColumnConcrete[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *ctxDriver.Column](
 		resolvers.ImageColumnResolver,
-		func(ctx *ctxDriver.Column, v *ImageColumnResolvable[T, SearchQuery, SortQuery]) (*ImageColumnConcrete[T], error) {
+		func(ctx *ctxDriver.Column, v *ImageColumnResolvable[T]) (*ImageColumnConcrete[T], error) {
 			return &ImageColumnConcrete[T]{
 				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				ImageColumnCellResolvable: v.ImageColumnCellResolvable,

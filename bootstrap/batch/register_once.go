@@ -34,6 +34,7 @@ func RegisterUserType[T core.Model]() {
 
 			// Views
 			typed.ColumnViews[T]()
+			typed.FilterViews[T]()
 			typed.TableViews[T]()
 			typed.WidgetViews[T]()
 		},

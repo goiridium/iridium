@@ -9,12 +9,12 @@ func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {
 	generated := generateRuleMethods(FieldConfig{
 		Name:            "SelectColumn",
 		RuleGroups:      []string{"general"},
-		RuleTypeParams:  "T, SearchQuery, SortQuery",
+		RuleTypeParams:  "T",
 		RuleFieldPrefix: "SelectField.",
 	})
 
-	if !strings.Contains(generated, "SelectColumnResolvable[T, SearchQuery, SortQuery]") {
-		t.Fatal("expected generated methods to preserve the column's driver type parameters")
+	if !strings.Contains(generated, "SelectColumnResolvable[T]") {
+		t.Fatal("expected generated methods to preserve the column's model type parameter")
 	}
 	if !strings.Contains(generated, "r.SelectField.ValidationRulesArr") {
 		t.Fatal("expected generated rules to target the composed form field")
