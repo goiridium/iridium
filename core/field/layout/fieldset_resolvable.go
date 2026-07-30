@@ -26,6 +26,7 @@ func NewFieldSetResolvable[T core.Model](name string) *FieldSetResolvable[T] {
 func (rg *FieldSetResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &FieldSetResolvable[T]{
 		BaseFormFieldLayoutResolvable: rg.BaseFormFieldLayoutResolvable.Copy(),
+		BorderHiddenBool:              rg.BorderHiddenBool,
 	}
 }
 

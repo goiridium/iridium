@@ -106,9 +106,9 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}
 	return layout.NewFieldSetResolvable[{{.QualifiedTypeName}}](name)
 }
 
-// FormRepeater renders a repeating set of "card" sub-forms backed by
-// a slice on the model. Define the per-card schema once via .Schema()
-// and the framework stamps it out N times based on the slice length.
+// FormRepeater renders repeating card sub-forms backed by a slice or fixed
+// array on the model. Define the per-card schema once via .Schema(); fixed
+// arrays should also use .FixedCount() to lock the UI to the model's length.
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {

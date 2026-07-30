@@ -1,6 +1,8 @@
 package components
 
 import (
+	"slices"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -182,7 +184,7 @@ func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxFor
 func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	if !i.setTempMaxDirSize {
-		tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max*2)
+		tools.SetFieldValue(&i.MaxTempDirBytesInt, max*2)
 	}
 	return i
 }
@@ -190,7 +192,7 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadR
 func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, fn)
 	if !i.setTempMaxDirSize {
-		tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, func(ctx *ctxForm.Field[T]) int64 {
+		tools.SetFieldValue(&i.MaxTempDirBytesInt, func(ctx *ctxForm.Field[T]) int64 {
 			return fn(ctx) * 2
 		})
 	}
@@ -198,13 +200,13 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxForm.
 }
 
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
+	tools.SetFieldValue(&i.MaxTempDirBytesInt, max)
 	i.setTempMaxDirSize = true
 	return i
 }
 
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSizeFn(fn func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, fn)
+	tools.SetFieldValue(&i.MaxTempDirBytesInt, fn)
 	i.setTempMaxDirSize = true
 	return i
 }
@@ -276,10 +278,15 @@ func (i *FileUploadResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return &FileUploadResolvable[T, Val]{
 		BaseFormFieldResolvable:    i.BaseFormFieldResolvable.Copy(),
 		FileUploadConfigResolvable: i.FileUploadConfigResolvable.Copy(),
+		PathStr:                    i.PathStr,
 		DeletableBool:              i.DeletableBool,
 		CaptureBool:                i.CaptureBool,
 		DraggableBool:              i.DraggableBool,
 		FilePondDriver:             i.FilePondDriver,
+		VisibilityFn:               i.VisibilityFn,
+		RulesArr:                   slices.Clone(i.RulesArr),
+		setTempMaxFileCount:        i.setTempMaxFileCount,
+		setTempMaxDirSize:          i.setTempMaxDirSize,
 	}
 }
 

@@ -21,6 +21,7 @@ func registerFieldSetResolvers[T core.Model]() {
 				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
+				BorderHiddenBool: v.BorderHiddenBool.Get(ctx),
 			}, nil
 		},
 	)
