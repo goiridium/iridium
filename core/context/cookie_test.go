@@ -89,6 +89,10 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	request := httptest.NewRequest("POST", "/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
+	request.AddCookie(&http.Cookie{
+		Name:  string(ctxkeys.CSRF),
+		Value: "not-a-valid-secure-cookie",
+	})
 	response := httptest.NewRecorder()
 	ctx := NewContext(request, response)
 
@@ -116,6 +120,20 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 	if authCookie.Secure {
 		t.Fatal("loopback HTTP auth cookie must not be marked Secure")
+	}
+
+	var csrfCookies int
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name != string(ctxkeys.CSRF) {
+			continue
+		}
+		csrfCookies++
+		if cookie.MaxAge >= 0 {
+			t.Fatalf("CSRF cookie MaxAge = %d, want an expired cookie", cookie.MaxAge)
+		}
+	}
+	if csrfCookies != 1 {
+		t.Fatalf("CSRF cookies = %d, want exactly one; Set-Cookie: %v", csrfCookies, response.Header().Values("Set-Cookie"))
 	}
 
 	authenticatedRequest := httptest.NewRequest("GET", "/admin", nil)

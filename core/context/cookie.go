@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -81,11 +80,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	// Replace the auth cookie with a blank session. Expiring and then replacing
 	// the same cookie in one response is ambiguous across browsers.
 	c.DestroyAnonSession()
-	err = c.DestroyCSRFToken()
-	if err != nil {
-		logger.Error("Error when attempting to clear CSRF token", err)
-		return nil, err
-	}
+	c.DestroyCSRFToken()
 
 	session := sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
 	session.Values["user_id"] = user.GetID()
@@ -125,17 +120,8 @@ func (a *Context) LogoutUser() error {
 		return err
 	}
 
-	// Rotate CSRF token
-	csrfSession, err := auth.Store.Get(a.Request, string(ctxkeys.CSRF))
-	if err != nil {
-		return err
-	}
-	csrfSession.Values = make(map[any]any)
-	csrfSession.Options.MaxAge = -1
-	err = csrfSession.Save(a.Request, a.Writer)
-	if err != nil {
-		return err
-	}
+	// Rotate the CSRF token on the next request.
+	a.DestroyCSRFToken()
 
 	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
 	a.HardReload()
@@ -180,14 +166,17 @@ func (c *Context) DestroyAnonSession() {
 	})
 }
 
-func (c *Context) DestroyCSRFToken() error {
-	session, err := auth.Store.Get(c.Request, string(ctxkeys.CSRF))
-	if err != nil {
-		return err
-	}
-
-	session.Options.MaxAge = -1
-	session.Values = map[any]any{}
-
-	return session.Save(c.Request, c.Writer)
+func (c *Context) DestroyCSRFToken() {
+	// Deleting client-controlled state must not require decoding it first. The
+	// cookie may be corrupt or signed with a key from an older deployment.
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     string(ctxkeys.CSRF),
+		Value:    "",
+		Path:     "/",
+		HttpOnly: config.Config.GetCookieHTTPOnly(),
+		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
+		SameSite: config.Config.GetCookieSameSite(),
+		MaxAge:   -1,
+		Expires:  time.Unix(0, 0),
+	})
 }
