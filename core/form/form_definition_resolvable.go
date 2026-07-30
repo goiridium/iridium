@@ -61,7 +61,7 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
 		FieldRelationships:          make(map[string]any),
 		Actionable:                  traits2.NewActionable(),
-		FormHooksArr:                NewFormLifecycleHooks[T](resolvableDriver),
+		FormHooksArr:                NewFormLifecycleHooks[T](),
 		ModelDriver:                 resolvableDriver,
 		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 		ReloadAfterSubmitBool:       tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
@@ -220,7 +220,7 @@ func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context)
 func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: dr}
 	fd.ModelDriver = resolvableDriver
-	fd.FormHooksArr = NewFormLifecycleHooks[T](resolvableDriver)
+	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
@@ -228,14 +228,13 @@ func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinit
 func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
 	fd.ModelDriver = resolvableDriver
-	fd.FormHooksArr = NewFormLifecycleHooks[T](resolvableDriver)
+	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
-// Action is a callback that will be called when the form is submitted. This is where you should use your driver
-// to save the provided model, or update it, etc. You can do anything you want with the model data however, it does not need
-// to be committed.
-func (fd *FormDefinitionResolvable[T]) Action(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+// Action runs after validation succeeds. Use ctx.FormModel to inspect the
+// effective form state or ctx.Save to persist it through the configured driver.
+func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.Action = fn
 	return fd
 }
@@ -256,7 +255,7 @@ func (fd *FormDefinitionResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) 
 		if err != nil {
 			return nil, err
 		}
-		ctx.Model = model
+		ctx.SetRecord(model)
 
 		return data, nil
 	}
@@ -301,18 +300,16 @@ func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(da
 	return fd
 }
 
-// BeforeAction runs after validation has succeeded and the model has been
-// populated, but BEFORE the form's Action callback (or the driver's
-// default writer) fires.  Returning an error here aborts the write — use
-// it for cross-field checks that don't fit a single field's validator.
-func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+// BeforeAction runs after validation has succeeded but before Action. Returning
+// an error aborts the write.
+func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
 // AfterAction runs once the form's Action has succeeded. Returning an error
 // here doesn't roll back the write because the action has already committed.
-func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
 }

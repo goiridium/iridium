@@ -201,7 +201,12 @@ func TestArrayBindingAction(t *testing.T) {
 				components.NewInputResolvable[SliceModel, string]("Tags[1]"),
 				components.NewInputResolvable[SliceModel, string]("Tags[2]"),
 			).
-			Action(func(model *SliceModel, ctx *ctxForm.FormSubmit[SliceModel]) error {
+			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
+				model, modelErr := ctx.FormModel()
+				if modelErr != nil {
+					return modelErr
+				}
+
 				captured = model
 				return nil
 			})
@@ -234,7 +239,12 @@ func TestArrayBindingAction(t *testing.T) {
 				components.NewInputResolvable[FixedModel, string]("Flags[1]"),
 				components.NewInputResolvable[FixedModel, string]("Flags[2]"),
 			).
-			Action(func(model *FixedModel, ctx *ctxForm.FormSubmit[FixedModel]) error {
+			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
+				model, modelErr := ctx.FormModel()
+				if modelErr != nil {
+					return modelErr
+				}
+
 				captured = model
 				return nil
 			})
@@ -269,7 +279,12 @@ func TestArrayBindingAction(t *testing.T) {
 				// Flags[5] is a developer mistake — registered but OOB for [3]string
 				components.NewInputResolvable[FixedModel, string]("Flags[5]"),
 			).
-			Action(func(model *FixedModel, ctx *ctxForm.FormSubmit[FixedModel]) error {
+			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
+				model, modelErr := ctx.FormModel()
+				if modelErr != nil {
+					return modelErr
+				}
+
 				captured = model
 				return nil
 			})
@@ -304,7 +319,12 @@ func TestArrayBindingAction(t *testing.T) {
 				components.NewInputResolvable[SliceModel, string]("Tags[0]"),
 				components.NewInputResolvable[SliceModel, string]("Tags[1]"),
 			).
-			Action(func(model *SliceModel, ctx *ctxForm.FormSubmit[SliceModel]) error {
+			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
+				model, modelErr := ctx.FormModel()
+				if modelErr != nil {
+					return modelErr
+				}
+
 				captured = model
 				return nil
 			})

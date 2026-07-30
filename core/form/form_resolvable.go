@@ -94,11 +94,9 @@ func (fd *FormDefinitionResolvable[T]) NewModalFormRegisterable() net.NetRegiste
 }
 
 // Action registers the submit handler for the form. It runs after validation
-// succeeds and receives the populated model along with the submission context.
-// Return a non-nil error to reject the submission; the error is surfaced back
-// to the user. If no Action is set, the framework falls back to the form's
-// driver's default implementation
-func (cf *FormResolvable[T]) Action(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
+// succeeds. Use ctx.FormModel to inspect the effective form state or ctx.Save
+// to persist it. Return a non-nil error to reject the submission.
+func (cf *FormResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Action = fn
 	return cf
 }

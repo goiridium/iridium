@@ -39,10 +39,10 @@ func TestSuccessfulFormActionReloadsAfterCustomAfterAction(t *testing.T) {
 
 	afterActionRan := false
 	recorder := submitForm(t, form.NewForm[TestForm](driver).
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
-		AfterAction(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			afterActionRan = true
 			return nil
 		}))
@@ -59,7 +59,7 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	recorder := submitForm(t, form.NewForm[TestForm](driver).
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
 		DisableReloadAfterSubmit())
@@ -73,7 +73,7 @@ func TestFormActionRedirectTakesPrecedenceOverDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	recorder := submitForm(t, form.NewForm[TestForm](driver).
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			ctx.HXRedirectRaw("/next")
 			return nil
 		}))

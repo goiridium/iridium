@@ -54,8 +54,8 @@ func newCtx() *ctxForm.FormSubmit[RepeaterTestModel] {
 
 func basicForm() *form.FormDefinitionResolvable[RepeaterTestModel] {
 	return form.NewForm[RepeaterTestModel](repeaterTestDriver).
-		AfterAction(func(model *RepeaterTestModel, ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil }).
-		Action(func(model *RepeaterTestModel, ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil })
+		AfterAction(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil }).
+		Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil })
 }
 
 // runActionAndDecode resolves the form, runs the action lifecycle (which
@@ -69,7 +69,17 @@ func runActionAndDecode(
 ) (*RepeaterTestModel, bool) {
 	t.Helper()
 	var captured *RepeaterTestModel
-	f = f.Action(func(model *RepeaterTestModel, ctx *ctxForm.FormSubmit[RepeaterTestModel]) error {
+	f = f.Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error {
+		model, modelErr := ctx.FormModel()
+		if modelErr != nil {
+			return modelErr
+
+		}
+
+		model, err := ctx.FormModel()
+		if err != nil {
+			return err
+		}
 		// Take a copy so callers can compare without races on the pointer.
 		copy := *model
 		captured = &copy

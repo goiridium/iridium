@@ -61,7 +61,7 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 		ConfirmationMessageFn(func(ctx *ctxForm.FormSubmit[TestForm]) string {
 			return "Submit " + ctx.Data.Get("name") + "?"
 		}).
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			actionCalls++
 			return nil
 		})
@@ -120,7 +120,7 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 	definition := form.NewForm[TestForm](driver).
 		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
 		RequiresConfirmation().
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			actionCalls++
 			return nil
 		})
@@ -199,7 +199,7 @@ func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
 
 	definition := form.NewForm[TestForm](driver).
 		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})
 	resolvable := form.NewResolvableForm[TestForm]("validation-action", definition)

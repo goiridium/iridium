@@ -89,7 +89,7 @@ func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxForm.FormSubmit[T]) (url.Val
 	return fp
 }
 
-func (fp *FormPage[T]) ActionCallback(fn func(model *T, ctx *ctxForm.FormSubmit[T]) error) *FormPage[T] {
+func (fp *FormPage[T]) ActionCallback(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormPage[T] {
 	fp.Form.Action(fn)
 	return fp
 }

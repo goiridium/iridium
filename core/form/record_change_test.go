@@ -115,7 +115,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		FEID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
-		Action(func(model *TestForm, ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})
 	resolvable := form.NewResolvableForm[TestForm]("customers/{id}", definition)

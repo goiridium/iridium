@@ -2,6 +2,7 @@ package ctxForm
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 
@@ -20,6 +21,11 @@ type FormSubmit[M core.Model] struct {
 	TargetID  string
 	Driver    driver.IDriver[M]
 	Data      url.Values
+
+	recordLoaded        bool
+	recordErr           error
+	recordRelationships []string
+	formModelFn         func() (*M, error)
 
 	// ReplaceDataFn is injected by the form lifecycle manager so callbacks can
 	// replace the canonical request data, not just mutate the current map.
@@ -74,23 +80,109 @@ func (fs *FormSubmit[M]) Halt(msg string) error {
 	return errors.New(msg)
 }
 
-func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, dr driver.IDriver[M]) *FormSubmit[M] {
+// Record returns the persisted record associated with this form request. The
+// first successful lookup is cached for the remainder of the request.
+func (fs *FormSubmit[M]) Record() (*M, error) {
+	if fs.recordLoaded {
+		return fs.Model, fs.recordErr
+	}
+	if fs.TargetID == "" {
+		fs.recordLoaded = true
+		return nil, nil
+	}
+	return fs.RefreshRecord()
+}
+
+// RefreshRecord reloads the persisted record and replaces the request cache.
+func (fs *FormSubmit[M]) RefreshRecord() (*M, error) {
+	if fs.TargetID == "" {
+		return nil, errors.New("cannot refresh a form record without a target ID")
+	}
+	if fs.Driver == nil {
+		return nil, errors.New("cannot refresh a form record without a driver")
+	}
+	record, err := fs.Driver.FindByID(fs.TargetID, fs.recordRelationships...)
+	if err != nil {
+		fs.Model = nil
+		fs.recordLoaded = true
+		fs.recordErr = err
+		return nil, err
+	}
+	fs.SetRecord(record)
+	return record, nil
+}
+
+// SetRecord replaces the persisted record cached by this request.
+func (fs *FormSubmit[M]) SetRecord(record *M) {
+	fs.Model = record
+	fs.recordLoaded = true
+	fs.recordErr = nil
+}
+
+// SetFormModelResolver binds the form lifecycle used by FormModel and Save.
+func (fs *FormSubmit[M]) SetFormModelResolver(fn func() (*M, error)) {
+	fs.formModelFn = fn
+}
+
+// FormModel returns a fresh model containing the current effective form state.
+func (fs *FormSubmit[M]) FormModel() (*M, error) {
+	if fs.formModelFn == nil {
+		return nil, errors.New("form model is unavailable before the form lifecycle is resolved")
+	}
+	return fs.formModelFn()
+}
+
+// Save persists the current form model and caches the authoritative model
+// returned by the driver. Record-backed forms update; recordless forms create.
+func (fs *FormSubmit[M]) Save() (*M, error) {
+	if fs.Driver == nil {
+		return nil, errors.New("cannot save a form without a driver")
+	}
+	model, err := fs.FormModel()
+	if err != nil {
+		return nil, err
+	}
+
+	var saved []*M
+	if fs.TargetID != "" {
+		saved, err = fs.Driver.Update(model)
+	} else {
+		saved, err = fs.Driver.Create(model)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(saved) != 1 || saved[0] == nil {
+		return nil, fmt.Errorf("form save expected one persisted model, got %d", len(saved))
+	}
+	fs.SetRecord(saved[0])
+	if fs.TargetID == "" {
+		fs.TargetID = core.GetID(saved[0])
+	}
+	return saved[0], nil
+}
+
+func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
 	return &FormSubmit[M]{
-		Context:   context.NewContext(request, writer),
-		Model:     model,
-		Operation: string(operation),
-		Driver:    dr,
-		Data:      make(url.Values),
+		Context:             context.NewContext(request, writer),
+		Model:               model,
+		Operation:           string(operation),
+		Driver:              dr,
+		Data:                make(url.Values),
+		recordLoaded:        model != nil,
+		recordRelationships: append([]string(nil), relationships...),
 	}
 }
-func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M]) *FormSubmit[M] {
+func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
 	return &FormSubmit[M]{
-		Context:   context.NewContext(request, writer),
-		Model:     model,
-		Operation: string(operation),
-		TargetID:  targetId,
-		Driver:    dr,
-		Data:      make(url.Values),
+		Context:             context.NewContext(request, writer),
+		Model:               model,
+		Operation:           string(operation),
+		TargetID:            targetId,
+		Driver:              dr,
+		Data:                make(url.Values),
+		recordLoaded:        model != nil || targetId == "",
+		recordRelationships: append([]string(nil), relationships...),
 	}
 }
 

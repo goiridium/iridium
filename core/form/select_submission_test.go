@@ -49,7 +49,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 				}).
 				DisabledOptions([]string{"archived"}),
 		).
-		Action(func(model *disabledOptionSelectForm, _ *ctxForm.FormSubmit[disabledOptionSelectForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[disabledOptionSelectForm]) error {
 			actionCalled = true
 			return nil
 		}).
@@ -104,7 +104,12 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 					{Key: "2", Value: "Two"},
 				}),
 		).
-		Action(func(model *nullableMultipleIntSelectForm, _ *ctxForm.FormSubmit[nullableMultipleIntSelectForm]) error {
+		Action(func(ctx *ctxForm.FormSubmit[nullableMultipleIntSelectForm]) error {
+			model, modelErr := ctx.FormModel()
+			if modelErr != nil {
+				return modelErr
+			}
+
 			submitted = model
 			return nil
 		}).

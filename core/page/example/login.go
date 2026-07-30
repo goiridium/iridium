@@ -45,7 +45,13 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 				Password(),
 		).
 		DisableSuccessNotification().
-		Action(func(model *User, ctx *ctxForm.FormSubmit[User]) error {
+		Action(func(ctx *ctxForm.FormSubmit[User]) error {
+			model, modelErr := ctx.FormModel()
+			if modelErr != nil {
+				return modelErr
+
+			}
+
 			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
 				notification.New("Login Failed").

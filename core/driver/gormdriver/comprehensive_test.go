@@ -251,6 +251,35 @@ func TestGormDriver_Update_ReloadsFromDB(t *testing.T) {
 	}
 }
 
+func TestGormDriver_UpdatePersistsZeroValues(t *testing.T) {
+	t.Parallel()
+	d, db := newTestDriverRaw(t)
+
+	created, err := d.Create(&drivertest.TestModel{Name: "Original", Score: 99})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := created[0]
+	item.Name = ""
+	item.Score = 0
+
+	updated, err := d.Update(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated[0].Name != "" || updated[0].Score != 0 {
+		t.Fatalf("expected zero values in the returned model, got %#v", updated[0])
+	}
+
+	var stored drivertest.TestModel
+	if err := db.First(&stored, item.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.Name != "" || stored.Score != 0 {
+		t.Fatalf("expected zero values in storage, got %#v", stored)
+	}
+}
+
 // -----------------------------------------------------------------------
 // Upsert via clause.OnConflict
 // -----------------------------------------------------------------------

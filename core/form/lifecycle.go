@@ -12,9 +12,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -23,7 +21,6 @@ import (
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // frameworkBookkeepingSuffixes lists key-suffix patterns that the
@@ -109,33 +106,27 @@ type FormLifecycleHooks[T core.Model] struct {
 
 	// Action Hooks //
 	// BeforeAction is a hook that runs before running the form's Action callback.
-	BeforeAction func(model *T, ctx *ctxForm.FormSubmit[T]) error
-	// Action is the core action of the form after fields have been filled, validation has passed, and a type was generated from the form's values.
-	// Generally, this would be where users save the generated type to their database, but they can do anything they want.
-	Action func(model *T, ctx *ctxForm.FormSubmit[T]) error
+	BeforeAction func(ctx *ctxForm.FormSubmit[T]) error
+	// Action is the core action of the form after fields have been filled and validation has passed.
+	// FormModel returns the effective form state, while Save persists it through the configured driver.
+	Action func(ctx *ctxForm.FormSubmit[T]) error
 	// AfterAction is a simple hook that runs after the form's Action has completed successfully.
-	AfterAction func(model *T, ctx *ctxForm.FormSubmit[T]) error
+	AfterAction func(ctx *ctxForm.FormSubmit[T]) error
 }
 
-func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) *FormLifecycleHooks[T] {
+func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
-		Action: func(model *T, ctx *ctxForm.FormSubmit[T]) error {
-			driver := driverFn.Get(&ctxDriver.Resolve{
-				Context: ctx.Context,
-			})
-			if driver == nil {
-				return errors.New("driver is nil. Did you forget to register a driver or write a callback for your form?")
-			}
-			_, err := driver.Upsert(model)
-			if err != nil {
-				return err
-			}
-			return nil
+		Action: func(ctx *ctxForm.FormSubmit[T]) error {
+			_, err := ctx.Save()
+			return err
 		},
 	}
 	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
 		var err error
-		targetModel := ctx.Model
+		targetModel, err := ctx.Record()
+		if err != nil {
+			return url.Values{}, err
+		}
 		if targetModel == nil {
 			if xs.FillModel == nil {
 				if ctx.TargetID != "" {
@@ -148,7 +139,7 @@ func NewFormLifecycleHooks[T core.Model](driverFn tools.Resolvable[*ctxDriver.Re
 				return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
 			}
 		}
-		ctx.Model = targetModel
+		ctx.SetRecord(targetModel)
 		data, err := ParseTypeToValues[T](targetModel)
 		if err != nil {
 			return url.Values{}, err
@@ -194,9 +185,9 @@ type FormLifecycleManager[T core.Model] struct {
 	halted  bool
 	haltErr error
 
-	preparedModel   *T
 	preparedResults *field.FormResolutionResult
 	preparedTouched collections.Set[string]
+	currentResults  *field.FormResolutionResult
 }
 
 func NewFormLifecycleManager[T core.Model](
@@ -231,6 +222,7 @@ func NewFormLifecycleManager[T core.Model](
 	// closure always targets this same manager.
 	formSubmitContext.HaltFn = flm.halt
 	formSubmitContext.ReplaceDataFn = flm.setData
+	formSubmitContext.SetFormModelResolver(flm.currentFormModel)
 
 	return flm
 }
@@ -243,6 +235,78 @@ func (flm *FormLifecycleManager[T]) setData(data url.Values) {
 	if flm.FormCtx != nil {
 		flm.FormCtx.Data = data
 	}
+}
+
+func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
+	if flm.currentResults == nil {
+		return nil, errors.New("form model is unavailable before the form has been resolved")
+	}
+	if !flm.currentResults.AllValidationPassed {
+		return nil, errors.New("form model is unavailable while validation is failing")
+	}
+
+	allowedFields := flm.currentResults.GetValidFields()
+	modelData := make(url.Values, len(flm.Data))
+	for key, values := range flm.Data {
+		if allowedFields.Contains(key) && !isFrameworkBookkeepingKey[T](key, flm.FlatForm) && len(values) > 0 {
+			modelData[key] = append([]string(nil), values...)
+		}
+	}
+
+	for path, node := range flm.FlatForm {
+		state, exists := modelData[path]
+		if !exists {
+			continue
+		}
+		fieldCtx := flm.createFieldLevelContext(node)
+		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+			converted, err := codec.StateForModel(state, fieldCtx)
+			if err != nil {
+				return nil, err
+			}
+			state = converted
+		}
+		if normalizer, ok := node.ResolvableField.(field.IFieldModelStateNormalizer[T]); ok {
+			converted, err := normalizer.NormalizeStateForModel(state, fieldCtx)
+			if err != nil {
+				return nil, err
+			}
+			state = converted
+		}
+		if len(state) == 0 {
+			delete(modelData, path)
+			continue
+		}
+		modelData[path] = state
+	}
+
+	recordData := make(url.Values)
+	record, err := flm.FormCtx.Record()
+	if err != nil {
+		return nil, err
+	}
+	if record != nil {
+		recordData, err = ParseTypeToValues(record)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	for path := range allowedFields {
+		delete(recordData, path)
+		if start := strings.Index(path, "["); start >= 0 && strings.HasSuffix(path, "]") {
+			delete(recordData, path[:start])
+		}
+	}
+	modelData = AutoBindArrays(allowedFields, modelData)
+	for key, values := range modelData {
+		recordData[key] = append([]string(nil), values...)
+	}
+	if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetID != "" {
+		recordData[idField] = []string{flm.FormCtx.TargetID}
+	}
+
+	return FormValuesToType[T](recordData)
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -352,7 +416,7 @@ func (flm *FormLifecycleManager[T]) RunActionValidationLifecycle() (*field.FormR
 }
 
 func (flm *FormLifecycleManager[T]) RunPreparedActionLifecycle() (*field.FormResolutionResult, error) {
-	if flm.preparedModel == nil || flm.preparedResults == nil {
+	if flm.preparedResults == nil {
 		return nil, errors.New("form action lifecycle has not been prepared")
 	}
 	return flm.runPreparedActionLifecycle()
@@ -467,51 +531,11 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 			delete(flm.Data, key)
 		}
 	}
-	modelData := make(url.Values, len(flm.Data))
-	for key, values := range flm.Data {
-		modelData[key] = append([]string(nil), values...)
-	}
-
-	// Model hydration uses a private copy so field-specific model state never
-	// leaks into callback-visible form state.
-	for path, node := range flm.FlatForm {
-		state, exists := modelData[path]
-		if !exists {
-			continue
-		}
-		fieldCtx := flm.createFieldLevelContext(node)
-		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
-			modelState, err := codec.StateForModel(state, fieldCtx)
-			if err != nil {
-				return nil, err
-			}
-			state = modelState
-		}
-		if normalizer, ok := node.ResolvableField.(field.IFieldModelStateNormalizer[T]); ok {
-			modelState, err := normalizer.NormalizeStateForModel(state, fieldCtx)
-			if err != nil {
-				return nil, err
-			}
-			state = modelState
-		}
-		if len(state) == 0 {
-			delete(modelData, path)
-			continue
-		}
-		modelData[path] = state
-	}
-
-	// Adjust arrays for auto parsing. Users can specify form elements like joe[0] joe[1] etc to autobind to arrays
-	// in their underlying struct. Our parser doesnt understand this however
-	modelData = AutoBindArrays(allowedFields, modelData)
-
-	// Form data arrives already gorilla-shaped because the HTML form name
-	// is the field's data path by construction. So off to the decoder right away.
-	model, err := FormValuesToType[T](modelData)
-	if err != nil {
+	// Build the effective state now so malformed model data fails before any
+	// action hook executes. Callbacks can rebuild it after changing ctx.Data.
+	if _, err := flm.FormCtx.FormModel(); err != nil {
 		return nil, err
 	}
-	flm.preparedModel = model
 	flm.preparedResults = results
 	flm.preparedTouched = touched
 	if !runAction {
@@ -522,11 +546,10 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 }
 
 func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
-	model := flm.preparedModel
 	results := flm.preparedResults
 
 	if flm.FormHooks.BeforeAction != nil {
-		if err := flm.FormHooks.BeforeAction(model, flm.FormCtx); err != nil {
+		if err := flm.FormHooks.BeforeAction(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
@@ -536,7 +559,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	}
 
 	if flm.FormHooks.Action != nil {
-		if err := flm.FormHooks.Action(model, flm.FormCtx); err != nil {
+		if err := flm.FormHooks.Action(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
@@ -546,7 +569,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	}
 
 	if flm.FormHooks.AfterAction != nil {
-		if err := flm.FormHooks.AfterAction(model, flm.FormCtx); err != nil {
+		if err := flm.FormHooks.AfterAction(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
@@ -959,11 +982,13 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 	// We delegate the heavy lifting to a recursive function
 	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed)
 
-	return &field.FormResolutionResult{
+	result := &field.FormResolutionResult{
 		Fields:              resolvedFields,
 		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassed,
 	}
+	flm.currentResults = result
+	return result
 }
 
 // resolveNodes handles the recursive step for any slice of fields

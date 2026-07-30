@@ -46,7 +46,12 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 			)
 			definition := form.NewForm[nullableUint8InputForm](nil).
 				Schema(components.NewInputResolvable[nullableUint8InputForm, string]("Amount").NullableInteger()).
-				Action(func(model *nullableUint8InputForm, _ *ctxForm.FormSubmit[nullableUint8InputForm]) error {
+				Action(func(ctx *ctxForm.FormSubmit[nullableUint8InputForm]) error {
+					model, modelErr := ctx.FormModel()
+					if modelErr != nil {
+						return modelErr
+					}
+
 					submitted = model
 					return nil
 				}).
