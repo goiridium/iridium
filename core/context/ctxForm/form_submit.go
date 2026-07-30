@@ -25,6 +25,7 @@ type FormSubmit[M core.Model] struct {
 	recordLoaded        bool
 	recordErr           error
 	recordRelationships []string
+	recordResolverFn    func() (*M, error)
 	formModelFn         func() (*M, error)
 
 	// ReplaceDataFn is injected by the form lifecycle manager so callbacks can
@@ -86,7 +87,7 @@ func (fs *FormSubmit[M]) Record() (*M, error) {
 	if fs.recordLoaded {
 		return fs.Model, fs.recordErr
 	}
-	if fs.TargetID == "" {
+	if fs.recordResolverFn == nil && fs.TargetID == "" {
 		fs.recordLoaded = true
 		return nil, nil
 	}
@@ -95,6 +96,17 @@ func (fs *FormSubmit[M]) Record() (*M, error) {
 
 // RefreshRecord reloads the persisted record and replaces the request cache.
 func (fs *FormSubmit[M]) RefreshRecord() (*M, error) {
+	if fs.recordResolverFn != nil {
+		record, err := fs.recordResolverFn()
+		if err != nil {
+			fs.Model = nil
+			fs.recordLoaded = true
+			fs.recordErr = err
+			return nil, err
+		}
+		fs.SetRecord(record)
+		return record, nil
+	}
 	if fs.TargetID == "" {
 		return nil, errors.New("cannot refresh a form record without a target ID")
 	}
@@ -110,6 +122,19 @@ func (fs *FormSubmit[M]) RefreshRecord() (*M, error) {
 	}
 	fs.SetRecord(record)
 	return record, nil
+}
+
+// SetRecordResolver sets the preferred source used by Record and RefreshRecord.
+// The first resolver registered for a request wins and replaces any model that
+// was loaded before the form definition was resolved.
+func (fs *FormSubmit[M]) SetRecordResolver(fn func() (*M, error)) {
+	if fn == nil || fs.recordResolverFn != nil {
+		return
+	}
+	fs.recordResolverFn = fn
+	fs.Model = nil
+	fs.recordLoaded = false
+	fs.recordErr = nil
 }
 
 // SetRecord replaces the persisted record cached by this request.

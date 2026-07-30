@@ -122,6 +122,12 @@ func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 		},
 	}
 	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
+		if xs.FillModel != nil {
+			ctx.SetRecordResolver(func() (*T, error) {
+				return xs.FillModel(ctx)
+			})
+		}
+
 		var err error
 		targetModel, err := ctx.Record()
 		if err != nil {
@@ -222,6 +228,11 @@ func NewFormLifecycleManager[T core.Model](
 	// closure always targets this same manager.
 	formSubmitContext.HaltFn = flm.halt
 	formSubmitContext.ReplaceDataFn = flm.setData
+	if definition.FormHooksArr.FillModel != nil {
+		formSubmitContext.SetRecordResolver(func() (*T, error) {
+			return definition.FormHooksArr.FillModel(formSubmitContext)
+		})
+	}
 	formSubmitContext.SetFormModelResolver(flm.currentFormModel)
 
 	return flm
