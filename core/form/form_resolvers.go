@@ -58,6 +58,35 @@ func markValidationResponse[T core.Model](ctx *ctxForm.FormSubmit[T]) {
 	ctx.Writer.WriteHeader(http.StatusUnprocessableEntity)
 }
 
+func newFormSubmitContext[T core.Model](
+	w http.ResponseWriter,
+	r *http.Request,
+	v *FormResolvable[T],
+) (*ctxForm.FormSubmit[T], error) {
+	dr := v.FormDefinition.ModelDriver.Get(ctxDriver.NewResolveContext(w, r))
+	op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
+	relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
+	targetID := r.PathValue("id")
+
+	var model *T
+	var err error
+	fillModel := v.FormDefinition.FormHooksArr.FillModel
+	if fillModel == nil {
+		model, targetID, err = driver.GetModelFromRequest(r, dr, relationships...)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
+	if fillModel != nil {
+		ctx.SetRecordResolver(func() (*T, error) {
+			return fillModel(ctx)
+		})
+	}
+	return ctx, nil
+}
+
 func RegisterFormResolver[T core.Model]() {
 	registerFormResolverOnce[*FormResolvable[T]](func() {
 		registerFormResolver[T]()
@@ -68,43 +97,19 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			drFn := v.FormDefinition.ModelDriver
-			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
-			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
-			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
-			if err != nil {
-				return nil, err
-			}
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
+			return newFormSubmitContext(w, r, v)
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			drFn := v.FormDefinition.ModelDriver
-			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
-			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
-			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
-			if err != nil {
-				return nil, err
-			}
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
+			return newFormSubmitContext(w, r, v)
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
-			drFn := v.FormDefinition.ModelDriver
-			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
-			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
-			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
-			if err != nil {
-				return nil, err
-			}
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
+			return newFormSubmitContext(w, r, v)
 		},
 	)
 

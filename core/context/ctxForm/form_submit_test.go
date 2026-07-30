@@ -118,7 +118,7 @@ func (d *formSubmitTestDriver) Delete(...*formSubmitTestModel) error {
 
 func TestFormSubmitRecordCachesAndRefreshes(t *testing.T) {
 	dr := &formSubmitTestDriver{record: &formSubmitTestModel{ID: 7, Name: "first"}}
-	ctx := NewFormSubmitContextWithTargetID(
+	ctx := NewFormSubmitContextWithTargetID[formSubmitTestModel](
 		httptest.NewRequest("GET", "/records/7/edit", nil),
 		httptest.NewRecorder(),
 		(*formSubmitTestModel)(nil),
@@ -146,6 +146,68 @@ func TestFormSubmitRecordCachesAndRefreshes(t *testing.T) {
 	}
 	if refreshed.Name != "second" || dr.findCalls != 2 {
 		t.Fatalf("expected an explicit refresh, got record %#v after %d calls", refreshed, dr.findCalls)
+	}
+}
+
+func TestFormSubmitRecordResolverCachesAndRefreshesWithoutDriver(t *testing.T) {
+	current := &formSubmitTestModel{ID: 7, Name: "first"}
+	resolverCalls := 0
+	ctx := NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("GET", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		(*formSubmitTestModel)(nil),
+		"edit",
+		"7",
+		nil,
+	)
+	ctx.SetRecordResolver(func() (*formSubmitTestModel, error) {
+		resolverCalls++
+		copy := *current
+		return &copy, nil
+	})
+
+	first, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	current = &formSubmitTestModel{ID: 7, Name: "second"}
+	cached, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cached != first || cached.Name != "first" || resolverCalls != 1 {
+		t.Fatalf("expected one cached resolver lookup, got record %#v after %d calls", cached, resolverCalls)
+	}
+
+	refreshed, err := ctx.RefreshRecord()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.Name != "second" || resolverCalls != 2 {
+		t.Fatalf("expected the custom resolver to refresh without a driver, got record %#v after %d calls", refreshed, resolverCalls)
+	}
+}
+
+func TestFormSubmitRecordResolverTakesPrecedenceOverDriverModel(t *testing.T) {
+	dr := &formSubmitTestDriver{record: &formSubmitTestModel{ID: 7, Name: "driver"}}
+	ctx := NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("GET", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		dr.record,
+		"edit",
+		"7",
+		dr,
+	)
+	ctx.SetRecordResolver(func() (*formSubmitTestModel, error) {
+		return &formSubmitTestModel{ID: 7, Name: "fill-model"}, nil
+	})
+
+	record, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Name != "fill-model" || dr.findCalls != 0 {
+		t.Fatalf("expected the custom resolver to take precedence, got %#v after %d driver calls", record, dr.findCalls)
 	}
 }
 

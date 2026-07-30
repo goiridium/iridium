@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	driver2 "github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -59,7 +61,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	var afterActionModel *TestForm
 	var afterActionRecord *TestForm
 
-	ctx := ctxForm.NewFormSubmitContextWithTargetID(
+	ctx := ctxForm.NewFormSubmitContextWithTargetID[TestForm](
 		httptest.NewRequest("POST", "/records/7/edit", nil),
 		httptest.NewRecorder(),
 		backing,
@@ -104,5 +106,77 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	}
 	if backing.Name != "old" || backing.Age != 42 {
 		t.Fatalf("expected FormModel to leave the backing snapshot untouched, got %#v", backing)
+	}
+}
+
+func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	backing := &TestForm{Id: 7, Name: "old", Age: 42}
+	var submitted *TestForm
+	ctx := ctxForm.NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("POST", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		(*TestForm)(nil),
+		"edit",
+		"7",
+		nil,
+	)
+	definition := form.NewForm[TestForm](nil).
+		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+			copy := *backing
+			return &copy, nil
+		}).
+		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			model, err := ctx.FormModel()
+			if err != nil {
+				return err
+			}
+			submitted = model
+			return nil
+		}).
+		Resolve(ctx)
+
+	manager := form.NewFormLifecycleManager(
+		definition,
+		url.Values{"Name": {"new"}},
+		ctx,
+		options.NewIncludeAllFieldValidation(),
+	)
+	results, err := manager.RunActionLifecycle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !results.AllValidationPassed {
+		t.Fatal("expected the form to validate")
+	}
+	if submitted == nil || submitted.Name != "new" || submitted.Age != 42 {
+		t.Fatalf("expected the submitted state to merge onto the FillModel record, got %#v", submitted)
+	}
+}
+
+func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](nil).
+		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
+		}).
+		Schema(components.NewInputResolvable[TestForm, string]("Name"))
+	resolvable := form.NewResolvableForm("records/{id}", definition)
+	request := httptest.NewRequest("GET", "/records/7/edit", nil)
+	request.SetPathValue("id", "7")
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[
+		*form.FormResolvable[TestForm],
+		*form.FormConcrete,
+		*ctxForm.FormSubmit[TestForm],
+	](httptest.NewRecorder(), request, resolvers.FormResolverFill, resolvable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(concrete.FieldsArr) != 1 {
+		t.Fatalf("expected the driverless FillModel form to resolve, got %#v", concrete.FieldsArr)
 	}
 }
