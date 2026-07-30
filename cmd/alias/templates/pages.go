@@ -27,9 +27,8 @@ func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPane
 // RecordAction constructs an action button bound to a single record's
 // page (View / Edit). The action's callback receives a context that
 // has the record loaded.
-func RecordAction(name string, d driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], *ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
-	// Driver is set to nil. This will be set by the pages required driver.
-	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, d)
+func RecordAction(name string, drivers ...driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], *ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
