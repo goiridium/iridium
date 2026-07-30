@@ -103,11 +103,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
-			d := v.ModelDriver.Get(dCtx)
-			if d == nil {
-				logger.Assert("Driver not set for Row Action")
-				return nil, nil
-			}
+			d := requiredRecordActionDriver(dCtx, v)
 			model, _, err := driver.GetModelFromRequest[T](r, d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Header Record Action")
@@ -120,6 +116,17 @@ func registerPageHeaderRecordAction[T core.Model]() {
 		},
 	)
 	registerConcreteResolver[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](nil)
+}
+
+func requiredRecordActionDriver[T core.Model](
+	ctx *ctxDriver.Resolve,
+	action *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T],
+) driver.IDriver[T] {
+	d := action.ModelDriver.Get(ctx)
+	if d == nil {
+		panic("record action requires a driver: pass one to RecordAction(...), call .Driver(...), or configure .DriverFn(...) to return a driver")
+	}
+	return d
 }
 
 func RegisterTableHeaderAction[T core.Model]() {

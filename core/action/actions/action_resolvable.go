@@ -45,8 +45,8 @@ func NewActionResolvable[Context context.CustomContext, T core.Model](name strin
 	return NewActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix)
 }
 
-func NewRecordActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string, d driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
-	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d)
+func NewRecordActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
+	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d...)
 }
 
 func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
@@ -69,11 +69,17 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 	name string,
 	resolver string,
 	routeprefix string,
-	d driver.IDriver[T],
+	drivers ...driver.IDriver[T],
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	if len(drivers) > 1 {
+		panic("record action accepts at most one driver argument")
+	}
+
 	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
 	x.SlugResolver = routes.IDSlugResolver
-	x.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	if len(drivers) == 1 {
+		x.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: drivers[0]}
+	}
 	return x
 }
 

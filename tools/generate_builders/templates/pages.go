@@ -73,8 +73,18 @@ func (cpp *{{.Name}}) FooterWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-// TODO - update generate builders method for type here
-func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Option2}}]) *{{.Name}} {
+{{if not .Option3}}// TODO - update generate builders method for type here
+{{end}}{{if .Option3}}func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
+	headerActions := make([]actions.IActionResolvable[{{.Option2}}], 0, len(recordActions))
+	for _, a := range recordActions {
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		headerActions = append(headerActions, a)
+	}
+
+	cpp.PanelPageResolvable.HeaderActionsArr = headerActions
+	return cpp
+}
+{{else}}func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Option2}}]) *{{.Name}} {
 	for _, a := range actions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 	}
@@ -82,6 +92,7 @@ func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Opti
 	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
+{{end}}
 
 // HeaderColumns sets a per-breakpoint grid column count for the page's header
 // widgets so they render beside each other. Keys are breakpoint names ("xs",

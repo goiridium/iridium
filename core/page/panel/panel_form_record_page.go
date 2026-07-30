@@ -184,13 +184,14 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-// TODO - update generate builders method for type here
-func (cpp *PanelFormRecordPage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelFormRecordPage[T] {
-	for _, a := range actions {
+func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
+	headerActions := make([]actions.IActionResolvable[T], 0, len(recordActions))
+	for _, a := range recordActions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		headerActions = append(headerActions, a)
 	}
 
-	cpp.PanelPageResolvable.HeaderActionsArr = actions
+	cpp.PanelPageResolvable.HeaderActionsArr = headerActions
 	return cpp
 }
 

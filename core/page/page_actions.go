@@ -14,7 +14,7 @@ func NewHeaderActionResolvable[T core.Model](name string) *actions.ActionResolva
 	return actions.NewActionResolvable[*ctxPanel.PanelPage, T](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }
 
-func NewHeaderRecordActionResolvable[T core.Model](name string, d driver.IDriver[T]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T] {
+func NewHeaderRecordActionResolvable[T core.Model](name string, d ...driver.IDriver[T]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T] {
 	actions.RegisterPageHeaderRecordAction[T]()
-	return actions.NewRecordActionResolvableDisparate[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](name, resolvers.ActionResolverRecordAction, routes.DefaultHeaderActionsPrefix, d)
+	return actions.NewRecordActionResolvableDisparate[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](name, resolvers.ActionResolverRecordAction, routes.DefaultHeaderActionsPrefix, d...)
 }
