@@ -74,6 +74,7 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *FormPag
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
+					return
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
 				return

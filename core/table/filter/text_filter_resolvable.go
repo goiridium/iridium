@@ -13,15 +13,15 @@ import (
 // TextFilterResolvable is the resolvable form of a text filter. The field-level
 // properties (label, visibility, default, ...) are resolvable; the input's
 // structural config (type, mode, icons) is static and applied at Resolve.
-type TextFilterResolvable[T core.Model, Query any] struct {
-	*UniversalFilterResolvable[T, Query]
+type TextFilterResolvable[T core.Model] struct {
+	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 	*bfield.TextInputBlock
 }
 
-func NewTextFilterResolvable[T core.Model, Query any](name string) *TextFilterResolvable[T, Query] {
-	return &TextFilterResolvable[T, Query]{
-		UniversalFilterResolvable: NewUniversalFilterResolvable[T, Query](name),
+func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T] {
+	return &TextFilterResolvable[T]{
+		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 		TextInputBlock:            bfield.NewTextInputBlock(),
 	}
@@ -29,90 +29,90 @@ func NewTextFilterResolvable[T core.Model, Query any](name string) *TextFilterRe
 
 // ---- input-specific setters (static config) ----
 
-func (tfc *TextFilterResolvable[T, Query]) Type(typeStr string) *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Type(typeStr string) *TextFilterResolvable[T] {
 	tfc.TypeStr = typeStr
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Email() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Email() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.EmailInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Password() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Password() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.PasswordInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Number() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Number() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.NumberInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Text() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Text() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.TextInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) URL() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) URL() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.URLInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Telephone() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Telephone() *TextFilterResolvable[T] {
 	tfc.TypeStr = config2.TelephoneInputType.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Mode(modeStr string) *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Mode(modeStr string) *TextFilterResolvable[T] {
 	tfc.ModeStr = modeStr
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeNone() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeNone() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.NoneInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeText() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeText() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.TextInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeDecimal() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeDecimal() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.DecimalInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeNumeric() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeNumeric() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.NumericInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeTelephone() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeTelephone() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.TelephoneInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeSearch() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeSearch() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.SearchInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeEmail() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeEmail() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.EmailInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) ModeURL() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) ModeURL() *TextFilterResolvable[T] {
 	tfc.ModeStr = config2.URLInputMode.String()
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) NumericStep(step float64) *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) NumericStep(step float64) *TextFilterResolvable[T] {
 	tfc.NumericStepFlt = step
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) Autocomplete() *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) Autocomplete() *TextFilterResolvable[T] {
 	tfc.AutocompleteBool = true
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) PrefixIcon(ic *icon.Icon) *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) PrefixIcon(ic *icon.Icon) *TextFilterResolvable[T] {
 	tfc.PrefixIconObj = ic
 	return tfc
 }
-func (tfc *TextFilterResolvable[T, Query]) PostfixIcon(ic *icon.Icon) *TextFilterResolvable[T, Query] {
+func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolvable[T] {
 	tfc.PostfixIconObj = ic
 	return tfc
 }
 
 // Resolve assembles the concrete text filter for this request.
-func (tfc *TextFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
-	concrete := NewTextFilterConcrete[T, Query](tfc.GetKey())
+func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+	concrete := NewTextFilterConcrete[T](tfc.GetKey())
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
 	concrete.TextInputBlock = tfc.TextInputBlock
@@ -124,116 +124,109 @@ func (tfc *TextFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITable
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *TextFilterResolvable[T, Query]) Label(label string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Label(label string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, label)
 	return swc
 }
 
 // LabelFn is a callback alias for Label
-func (swc *TextFilterResolvable[T, Query]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TextFilterResolvable[T, Query]) Inline() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Inline() *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.InlineBool, true)
 	return swc
 }
 
 // Description specifies the filter component's description (if applicable)
-func (swc *TextFilterResolvable[T, Query]) Description(des string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Description(des string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, des)
 	return swc
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *TextFilterResolvable[T, Query]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *TextFilterResolvable[T, Query]) Tooltip(tip string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Tooltip(tip string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, tip)
 	return swc
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *TextFilterResolvable[T, Query]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *TextFilterResolvable[T, Query]) Disabled() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Disabled() *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, true)
 	return swc
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *TextFilterResolvable[T, Query]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
 
 // Hidden hides the filter for this request.
-func (swc *TextFilterResolvable[T, Query]) Hidden() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Hidden() *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, true)
 	return swc
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *TextFilterResolvable[T, Query]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TextFilterResolvable[T, Query]) Attributes(attrs map[string]any) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Attributes(attrs map[string]any) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *TextFilterResolvable[T, Query]) DefaultValue(value string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) DefaultValue(value string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
 	return swc
 }
 
 // DefaultArrValue specifies the default values for this filter element
-func (swc *TextFilterResolvable[T, Query]) DefaultArrValue(value []string) *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) DefaultArrValue(value []string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, value)
 	return swc
 }
 
-// Query sets the driver-specific filter query callback.
-func (swc *TextFilterResolvable[T, Query]) Query(fn Query) *TextFilterResolvable[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TextFilterResolvable[T, Query]) HideFromActiveFilters() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) HideFromActiveFilters() *TextFilterResolvable[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TextFilterResolvable[T, Query]) Pinned() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) Pinned() *TextFilterResolvable[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TextFilterResolvable[T, Query]) AboveTable() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) AboveTable() *TextFilterResolvable[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TextFilterResolvable[T, Query]) InFilterModal() *TextFilterResolvable[T, Query] {
+func (swc *TextFilterResolvable[T]) InFilterModal() *TextFilterResolvable[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

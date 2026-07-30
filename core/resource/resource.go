@@ -42,6 +42,13 @@ func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
 	return r.subPages
 }
 
+func (r *BaseResource[T]) GetNavigationDestination() string {
+	if len(r.subPages) > 0 {
+		return r.subPages[0].GetSlug()
+	}
+	return r.GetSlug()
+}
+
 func (r *BaseResource[T]) IsPanelResource() {}
 
 func (r *BaseResource[T]) GetName() string                           { return r.name }

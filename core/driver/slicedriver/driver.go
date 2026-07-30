@@ -2,6 +2,7 @@ package slicedriver
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"reflect"
 	"sort"
@@ -9,16 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/network/request"
 )
 
 // SliceDriver is one potential implementation of a driver — backed by an
@@ -34,41 +28,30 @@ import (
 // is safe to share across goroutines.  The slice itself is taken by
 // pointer — mutations through Create/Update/Delete mutate the underlying
 // storage in place, so the caller's slice variable stays in sync.
-//
-// Filter / sort / search callbacks are typed via the ArrayFilterQuery,
-// ArraySortQuery, and ArraySearchQuery aliases below — these are the
-// signatures end users supply to .Query(...) on filters and to
-// .SortQueryUsing / .SearchQueryUsing on columns when the table's
-// driver is a SliceDriver.
 type SliceDriver[T core.Model] struct {
 	store         sliceStore[T]
 	mu            *sync.RWMutex
-	name          string
-	nextID        uint
-	globalQueryFn ArrayGlobalQuery[T]
+	nextID        *uint
+	globalQueryFn SliceGlobalQuery[T]
+	filterQueries map[string]SliceFilterQuery[T]
+	searchQueries map[string]SliceSearchQuery[T]
+	sortQueries   map[string]SliceSortQuery[T]
 }
 
-// ArrayGlobalQuery is the signature for a global pre-filter that runs
+// SliceGlobalQuery is the signature for a global pre-filter that runs
 // before any column-level filter / sort / search.  Use it to fold in
 // constraints that apply to every query — soft-deleted rows, ownership
 // scoping, etc.  Returns the indices of rows that should be considered.
-type ArrayGlobalQuery[T core.Model] = func(get func(i int) *T, n int) []int
+type SliceGlobalQuery[T core.Model] = func(get func(i int) *T, n int) []int
 
-// ArrayFilterQuery is the signature end users supply to a TextFilter /
-// SelectFilter / TabFilter etc. when the table is backed by a
-// SliceDriver.  Return true to keep the row, false to drop it.  ctx
-// carries the filter's user-supplied value.
-type ArrayFilterQuery[T core.Model] = func(data *T, ctx *ctxTable.FilterQuery) bool
+// SliceFilterQuery returns true when the model satisfies a named filter.
+type SliceFilterQuery[T core.Model] = func(data *T, filter driver.Filter) bool
 
-// ArraySearchQuery is the signature for a column's .SearchQueryUsing(...)
-// callback under SliceDriver.  Return true to include the row in the
-// search results.  ctx.Value carries the user's search term.
-type ArraySearchQuery[T core.Model] = func(data *T, ctx *ctxDriver.ColumnSearchQueryContext) bool
+// SliceSearchQuery returns true when the model matches a named search field.
+type SliceSearchQuery[T core.Model] = func(data *T, search driver.Search) bool
 
-// ArraySortQuery is the signature for a column's .SortQueryUsing(...)
-// callback under SliceDriver.  Return true if a should sort before b
-// for the current direction (read ctx.Asc() / ctx.Desc() to branch).
-type ArraySortQuery[T core.Model] = func(a, b *T, ctx *ctxDriver.ColumnSortQueryContext) bool
+// SliceSortQuery returns true when a should be ordered before b.
+type SliceSortQuery[T core.Model] = func(a, b *T, sort driver.Sort) bool
 
 // NewSliceDriver creates a SliceDriver over a slice of values.  Pass
 // the address of your slice so the driver can mutate it on
@@ -94,7 +77,6 @@ func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[
 }
 
 func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex) *SliceDriver[T] {
-	batch.RegisterTypesForDriver[T, ArraySearchQuery[T], ArraySortQuery[T], ArrayFilterQuery[T]]()
 	var maxID uint = 0
 
 	if store != nil {
@@ -111,17 +93,59 @@ func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 		}
 	}
 
+	nextID := maxID + 1
 	return &SliceDriver[T]{
-		store:  store,
-		name:   "array",
-		nextID: maxID + 1,
-		mu:     mu,
+		store:         store,
+		nextID:        &nextID,
+		mu:            mu,
+		filterQueries: make(map[string]SliceFilterQuery[T]),
+		searchQueries: make(map[string]SliceSearchQuery[T]),
+		sortQueries:   make(map[string]SliceSortQuery[T]),
 	}
 }
 
-func (ad *SliceDriver[T]) GlobalQuery(fn ArrayGlobalQuery[T]) *SliceDriver[T] {
-	ad.globalQueryFn = fn
-	return ad
+func (d *SliceDriver[T]) WithGlobalQuery(fn SliceGlobalQuery[T]) *SliceDriver[T] {
+	configured := d.clone()
+	configured.globalQueryFn = fn
+	return configured
+}
+
+func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *SliceDriver[T] {
+	configured := d.clone()
+	configured.filterQueries[name] = query
+	return configured
+}
+
+func (d *SliceDriver[T]) WithSearch(name string, query SliceSearchQuery[T]) *SliceDriver[T] {
+	configured := d.clone()
+	configured.searchQueries[name] = query
+	return configured
+}
+
+func (d *SliceDriver[T]) WithSort(name string, query SliceSortQuery[T]) *SliceDriver[T] {
+	configured := d.clone()
+	configured.sortQueries[name] = query
+	return configured
+}
+
+func (d *SliceDriver[T]) clone() *SliceDriver[T] {
+	return &SliceDriver[T]{
+		store:         d.store,
+		mu:            d.mu,
+		nextID:        d.nextID,
+		globalQueryFn: d.globalQueryFn,
+		filterQueries: cloneQueryMap(d.filterQueries),
+		searchQueries: cloneQueryMap(d.searchQueries),
+		sortQueries:   cloneQueryMap(d.sortQueries),
+	}
+}
+
+func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
+	result := make(map[K]V, len(source))
+	for key, value := range source {
+		result[key] = value
+	}
+	return result
 }
 
 // fieldCache stores the index path for a field to avoid name lookups in loops
@@ -175,94 +199,13 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 	return cache
 }
 
-// neededEncodeFields returns the set of top-level struct field names the given
-// columns reference. A column key (or relationship name) may be a nested path
-// like "Address.City"; only the first segment is a real top-level field, so
-// that's what we preserve. The model's ID field is always kept. The returned
-// nil-or-empty map signals "keep everything" so trimming becomes a no-op.
-func neededEncodeFields[T core.Model](columns []driver.IDriverColumn[T]) map[string]struct{} {
-	needed := make(map[string]struct{}, len(columns)+1)
-	firstSegment := func(s string) string {
-		if i := strings.IndexByte(s, '.'); i >= 0 {
-			return s[:i]
-		}
-		return s
-	}
-	for _, c := range columns {
-		if k := firstSegment(c.GetKey()); k != "" {
-			needed[k] = struct{}{}
-		}
-		if rel := firstSegment(c.GetRelationshipName()); rel != "" {
-			needed[rel] = struct{}{}
-		}
-	}
-	if idField := core.GetIDFieldName[T](); idField != "" {
-		needed[idField] = struct{}{}
-	}
-	return needed
-}
-
-// trimModelForEncode returns a shallow copy of model with relationship-like
-// fields (slices, maps, pointers, interfaces) that aren't in needed zeroed out,
-// so encoding the copy doesn't traverse large unused nested data. Scalar and
-// plain struct fields are left untouched (cheap to encode and may back a
-// column). If needed is empty, or model isn't a pointer-to-struct, the original
-// is returned unchanged.
-func trimModelForEncode[T core.Model](model *T, needed map[string]struct{}) *T {
-	if len(needed) == 0 || model == nil {
-		return model
-	}
-	elem := reflect.ValueOf(model).Elem()
-	if elem.Kind() != reflect.Struct {
-		return model
-	}
-
-	t := elem.Type()
-	// Decide whether there's anything worth trimming before paying for a copy.
-	trimmable := false
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
-		if !f.IsExported() {
-			continue
-		}
-		if _, keep := needed[f.Name]; keep {
-			continue
-		}
-		switch elem.Field(i).Kind() {
-		case reflect.Slice, reflect.Map, reflect.Ptr, reflect.Interface:
-			trimmable = true
-		}
-		if trimmable {
-			break
-		}
-	}
-	if !trimmable {
-		return model
-	}
-
-	cp := reflect.New(t)
-	cp.Elem().Set(elem) // shallow copy (slice/map headers shared, not deep-copied)
-	ce := cp.Elem()
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
-		if !f.IsExported() {
-			continue
-		}
-		if _, keep := needed[f.Name]; keep {
-			continue
-		}
-		switch ce.Field(i).Kind() {
-		case reflect.Slice, reflect.Map, reflect.Ptr, reflect.Interface:
-			ce.Field(i).Set(reflect.Zero(f.Type))
-		}
-	}
-	return cp.Interface().(*T)
-}
-
-func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []driver.IDriverFilter[T], ctx *ctxDriver.Column) (*driver.ListQueryResult[T], error) {
+func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if d.store == nil {
 		return nil, fmt.Errorf("no data source initialized")
 	}
@@ -280,69 +223,38 @@ func (d *SliceDriver[T]) ListQuery(columns []driver.IDriverColumn[T], filters []
 		resultIndices = d.globalQueryFn(d.store.Get, totalLen)
 	}
 
-	rawColumns, _ := d.getRawColumns(columns)
-
-	// Optimization: Pre-calculate field indices for all columns involved
-	fieldMap := getFieldIndices[T](rawColumns)
+	fieldNames := make([]string, 0, len(request.Fields)+len(request.Filters)+len(request.Search.Fields)+len(request.Sorts))
+	for _, field := range request.Fields {
+		fieldNames = append(fieldNames, field.Name)
+	}
+	for _, filter := range request.Filters {
+		fieldNames = append(fieldNames, filter.Name)
+	}
+	fieldNames = append(fieldNames, request.Search.Fields...)
+	for _, sort := range request.Sorts {
+		fieldNames = append(fieldNames, sort.Field)
+	}
+	fieldMap := getFieldIndices[T](fieldNames)
 
 	// Pipeline: Filter -> Search -> Sort -> Pagination
-	resultIndices = d.applyFilters(resultIndices, filters, ctx, fieldMap)
-	resultIndices = d.applySearch(resultIndices, columns, ctx, fieldMap)
-	d.applySorting(resultIndices, columns, ctx, fieldMap)
+	resultIndices = d.applyFilters(resultIndices, request, fieldMap)
+	resultIndices = d.applySearch(resultIndices, request, fieldMap)
+	d.applySorting(resultIndices, request, fieldMap)
 
 	totalCount := int64(len(resultIndices))
-	resultIndices = d.applyPagination(resultIndices, ctx)
+	resultIndices = applyPagination(resultIndices, request.Offset, request.Limit)
 
-	// Pre-compute the set of top-level struct fields the table actually reads
-	// (column keys + their relationship names + the ID field). Anything else -
-	// notably large nested relationship slices the table never digs into - is
-	// trimmed off a per-row copy before encoding, so ParseTypeToValues doesn't
-	// pay to serialize data that will never be rendered. StateFn callbacks below
-	// still receive the ORIGINAL untrimmed model, so cells that compute from a
-	// relationship keep working.
-	encodeFields := neededEncodeFields[T](columns)
-
-	// Result Construction
-	rows := make([]driver.ListQueryResultRow[T], 0, len(resultIndices))
+	models := make([]T, 0, len(resultIndices))
 	for _, idx := range resultIndices {
 		model := d.store.Get(idx)
-		values, err := form.ParseTypeToValues[T](trimModelForEncode(model, encodeFields))
-		if err != nil {
-			return nil, err
+		if model != nil {
+			models = append(models, *model)
 		}
-		var rowData []string
-		for _, x := range columns {
-			val, ok := values[x.GetKey()]
-			// Check for column data from actual model, otherwise set to ""
-			cellValue := ""
-			if ok {
-				cellValue = val[0]
-			}
-			// Apply any state callbacks attached to this column's cell
-			stateCallback := x.GetStateCallback()
-			if stateCallback != nil {
-				cellValue = stateCallback(cellValue, &ctxDriver.TableCell[T]{
-					Column: ctx,
-					Model:  d.store.Get(idx),
-					Value:  cellValue,
-				})
-			}
-			rowData = append(rowData, cellValue)
-		}
-
-		rows = append(rows, driver.ListQueryResultRow[T]{
-			ID:    core.GetID[T](model),
-			Data:  rowData,
-			Model: *d.store.Get(idx),
-		})
 	}
 
-	return &driver.ListQueryResult[T]{
-		Columns: rawColumns,
-		Rows:    rows,
-		Count:   totalCount,
-		Page:    int64(ctx.TableRequest.Page),
-		Limit:   ctx.TableRequest.PerPage,
+	return &driver.Page[T]{
+		Models: models,
+		Total:  totalCount,
 	}, nil
 }
 
@@ -381,14 +293,14 @@ func (d *SliceDriver[T]) Create(v ...*T) ([]*T, error) {
 		}
 		currentID := core.GetID[T](item)
 		if currentID == "" {
-			newID := d.nextID
-			d.nextID++
+			newID := *d.nextID
+			*d.nextID++
 			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
 				return nil, err
 			}
 		} else {
-			if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= d.nextID {
-				d.nextID = uint(n) + 1
+			if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= *d.nextID {
+				*d.nextID = uint(n) + 1
 			}
 		}
 		d.store.Append(item)
@@ -449,8 +361,8 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 		id := core.GetID[T](item)
 
 		if id == "" {
-			newID := d.nextID
-			d.nextID++
+			newID := *d.nextID
+			*d.nextID++
 			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
 				return nil, err
 			}
@@ -475,8 +387,8 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 			d.store.Append(item)
 		}
 
-		if n, err := strconv.ParseUint(id, 10, 64); err == nil && uint(n) >= d.nextID {
-			d.nextID = uint(n) + 1
+		if n, err := strconv.ParseUint(id, 10, 64); err == nil && uint(n) >= *d.nextID {
+			*d.nextID = uint(n) + 1
 		}
 	}
 
@@ -512,8 +424,8 @@ func (d *SliceDriver[T]) Delete(v ...*T) error {
 	return nil
 }
 
-func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFilter[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
-	if len(ctx.TableRequest.Filters) == 0 {
+func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
+	if len(request.Filters) == 0 {
 		return indices
 	}
 
@@ -526,41 +438,16 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 
 		matchesAll := true
 
-		for _, req := range ctx.TableRequest.Filters {
-			// Check custom resolvers first
-			var customDef driver.IDriverFilter[T]
-			for _, def := range filters {
-				if def.GetKey() == req.Name {
-					customDef = def
-					break
-				}
-			}
-
-			if customDef != nil && customDef.UsingCustomQueryCallback() {
-				queryCallback := customDef.GetQueryCallback()
-				if queryCallback == nil {
-					continue
-				}
-				fn, ok := queryCallback.(ArrayFilterQuery[T])
-				if !ok {
-					logger.Assert(fmt.Sprintf(
-						"slicedriver: custom filter callback for %q has wrong type %T, expected ArrayFilterQuery[T] - skipping",
-						req.Name, queryCallback,
-					))
-					continue
-				}
-				if !fn(item, &ctxTable.FilterQuery{
-					Context: ctx.Context,
-					Name:    req.Name,
-					Values:  req.GetAll(),
-				}) {
+		for _, filter := range request.Filters {
+			if custom := d.filterQueries[filter.Name]; custom != nil {
+				if !custom(item, filter) {
 					matchesAll = false
 					break
 				}
 				continue
 			}
 
-			if len(req.Values) == 0 {
+			if len(filter.Values) == 0 {
 				continue
 			}
 
@@ -569,10 +456,10 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 				itemValue = itemValue.Elem()
 			}
 
-			if info, ok := fieldMap[req.Name]; ok && info.valid {
+			if info, ok := fieldMap[filter.Name]; ok && info.valid {
 				field := itemValue.FieldByIndex(info.index)
 				valStr := tools.FastToString(field)
-				if !strings.Contains(strings.ToLower(valStr), strings.ToLower(req.Get())) {
+				if !containsAnyFold(valStr, filter.Values) {
 					matchesAll = false
 					break
 				}
@@ -587,40 +474,36 @@ func (d *SliceDriver[T]) applyFilters(indices []int, filters []driver.IDriverFil
 	return indices[:n]
 }
 
-func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) {
-	if len(ctx.TableRequest.Sort) == 0 {
+func containsAnyFold(value string, candidates []string) bool {
+	value = strings.ToLower(value)
+	for _, candidate := range candidates {
+		if strings.Contains(value, strings.ToLower(candidate)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, fieldMap map[string]fieldCache) {
+	if len(request.Sorts) == 0 {
 		return
 	}
 
 	type sortSpec struct {
-		data     request.TableSort
+		data     driver.Sort
 		field    fieldCache
 		hasField bool
-		custom   ArraySortQuery[T]
+		custom   SliceSortQuery[T]
 	}
 
-	columnMap := make(map[string]driver.IDriverColumn[T], len(columns))
-	for _, col := range columns {
-		columnMap[col.GetKey()] = col
-	}
-
-	specs := make([]sortSpec, 0, len(ctx.TableRequest.Sort))
-	for _, sortData := range ctx.TableRequest.Sort {
-		if sortData.Direction == enum.SORTNONE {
+	specs := make([]sortSpec, 0, len(request.Sorts))
+	for _, sortData := range request.Sorts {
+		if sortData.Direction != driver.Ascending && sortData.Direction != driver.Descending {
 			continue
 		}
 		spec := sortSpec{data: sortData}
-		spec.field, spec.hasField = fieldMap[sortData.Column]
-		if customCol := columnMap[sortData.Column]; customCol != nil && customCol.UsingCustomSortQuery() {
-			if fn, ok := customCol.GetSortQuery().(ArraySortQuery[T]); ok {
-				spec.custom = fn
-			} else {
-				logger.Assert(fmt.Sprintf(
-					"slicedriver: custom sort callback for column %q has wrong type %T, expected ArraySortQuery[T] - falling back to default",
-					sortData.Column, customCol.GetSortQuery(),
-				))
-			}
-		}
+		spec.field, spec.hasField = fieldMap[sortData.Field]
+		spec.custom = d.sortQueries[sortData.Field]
 		specs = append(specs, spec)
 	}
 	if len(specs) == 0 {
@@ -644,9 +527,8 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 
 		for _, spec := range specs {
 			if spec.custom != nil {
-				sortCtx := &ctxDriver.ColumnSortQueryContext{Name: spec.data.Column, Value: spec.data.Direction}
-				before := spec.custom(itemA, itemB, sortCtx)
-				after := spec.custom(itemB, itemA, sortCtx)
+				before := spec.custom(itemA, itemB, spec.data)
+				after := spec.custom(itemB, itemA, spec.data)
 				if before != after {
 					return before
 				}
@@ -662,7 +544,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 			if cmp == 0 {
 				continue
 			}
-			if spec.data.Direction == enum.SORTASCENDING {
+			if spec.data.Direction == driver.Ascending {
 				return cmp < 0
 			}
 			return cmp > 0
@@ -671,7 +553,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, columns []driver.IDriverCol
 		// Every requested ordering ends in the model ID so equal values remain
 		// stable across refreshes and page boundaries.
 		cmp := compareIDStrings(core.GetID(itemA), core.GetID(itemB))
-		if specs[len(specs)-1].data.Direction == enum.SORTDESCENDING {
+		if specs[len(specs)-1].data.Direction == driver.Descending {
 			return cmp > 0
 		}
 		return cmp < 0
@@ -764,37 +646,13 @@ func compareReflectValues(a, b reflect.Value) int {
 	return 0
 }
 
-func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColumn[T], ctx *ctxDriver.Column, fieldMap map[string]fieldCache) []int {
-	if ctx.TableRequest.Search == "" {
+func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
+	if request.Search.Value == "" || len(request.Search.Fields) == 0 {
 		return indices
 	}
 
-	searchTerm := ctx.TableRequest.Search
+	searchTerm := request.Search.Value
 	lowerSearchTerm := strings.ToLower(searchTerm)
-
-	type searchColInfo struct {
-		col      driver.IDriverColumn[T]
-		isCustom bool
-		customFn ArraySearchQuery[T]
-	}
-
-	searchableCols := make([]searchColInfo, 0)
-	for _, col := range columns {
-		if col.IsSearchable() {
-			info := searchColInfo{col: col}
-			if col.UsingCustomSearchQuery() {
-				if fn, ok := col.GetSearchQuery().(ArraySearchQuery[T]); ok {
-					info.isCustom = true
-					info.customFn = fn
-				}
-			}
-			searchableCols = append(searchableCols, info)
-		}
-	}
-
-	if len(searchableCols) == 0 {
-		return indices
-	}
 
 	n := 0
 	for _, idx := range indices {
@@ -808,12 +666,9 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 
 		matches := false
 
-		for _, info := range searchableCols {
-			if info.isCustom && info.customFn != nil {
-				if info.customFn(item, &ctxDriver.ColumnSearchQueryContext{
-					Name:  info.col.GetKey(),
-					Value: searchTerm,
-				}) {
+		for _, field := range request.Search.Fields {
+			if custom := d.searchQueries[field]; custom != nil {
+				if custom(item, driver.Search{Value: searchTerm, Fields: []string{field}}) {
 					matches = true
 					break
 				}
@@ -828,7 +683,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 				itemValueInitialized = true
 			}
 
-			if fieldInfo, ok := fieldMap[info.col.GetKey()]; ok && fieldInfo.valid {
+			if fieldInfo, ok := fieldMap[field]; ok && fieldInfo.valid {
 				valStr := strings.ToLower(tools.FastToString(itemValue.FieldByIndex(fieldInfo.index)))
 				if strings.Contains(valStr, lowerSearchTerm) {
 					matches = true
@@ -846,9 +701,10 @@ func (d *SliceDriver[T]) applySearch(indices []int, columns []driver.IDriverColu
 	return indices[:n]
 }
 
-func (d *SliceDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) []int {
+func applyPagination(indices []int, offset, limit int) []int {
 	total := len(indices)
-	offset, limit := ctx.PaginationBounds()
+	offset = max(offset, 0)
+	limit = max(limit, 1)
 
 	if offset >= total {
 		return []int{}
@@ -861,23 +717,3 @@ func (d *SliceDriver[T]) applyPagination(indices []int, ctx *ctxDriver.Column) [
 
 	return indices[offset:end]
 }
-
-func (d *SliceDriver[T]) getRawColumns(columns []driver.IDriverColumn[T]) ([]string, bool) {
-	var rawColumns []string
-	idColumnExists := false
-	for _, c := range columns {
-		if c.GetKey() == "ID" {
-			idColumnExists = true
-		}
-		rawColumns = append(rawColumns, c.GetKey())
-	}
-	if !idColumnExists {
-		rawColumns = append([]string{"ID"}, rawColumns...)
-	}
-	return rawColumns, idColumnExists
-}
-
-func (d *SliceDriver[T]) GetName() string         { return d.name }
-func (d *SliceDriver[T]) SupportsFiltering() bool { return true }
-func (d *SliceDriver[T]) SupportsSearching() bool { return true }
-func (d *SliceDriver[T]) SupportsSorting() bool   { return true }

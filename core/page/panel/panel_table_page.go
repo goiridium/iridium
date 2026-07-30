@@ -71,6 +71,7 @@ func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *
 					Context: context.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
+					return
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
 				return

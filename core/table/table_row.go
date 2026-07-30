@@ -36,12 +36,12 @@ type TableRowInstance[T core.Model] struct {
 	// fully overrides the default row class via RowClass(); the rest is merged
 	// over the row-click attributes (consumer wins on a clash) via
 	// RowAttributesMerged().
-	RowAttributes           templ.Attributes
+	RowAttributes templ.Attributes
 	// RowBackgroundColor is a CSS colour string (e.g. "#ff0000" or "red") set
 	// via RowBackgroundColor / RowBackgroundColorFn. When non-empty,
 	// RowAttributesMerged automatically injects background-color and a
 	// contrasting text color (black or white) into the style attribute.
-	RowBackgroundColor       string
+	RowBackgroundColor      string
 	InfinitePage            int
 	IsInfiniteTrigger       bool
 	InfiniteTriggerURL      string

@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -81,18 +81,21 @@ func InitDB() *gorm.DB {
 
 // NewCityResource constructs the City resource for the E2E panel.
 func NewCityResource() resource.IResource[City] {
-	driver := gormdriver.Get[City]()
+	source := gormdriver.Get[City]().
+		WithFilter("Region", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+			return query.Where("region = ?", filter.Get())
+		})
 	return resource.NewResource[City]("City").
-		Driver(driver).
+		Driver(source).
 		NavigationIcon(icons.Building).
 		NavigationGroup("Resources").
 		Pages(
-			newListPage(driver),
-			newCreatePage(driver),
-			newEditPage(driver),
-			newViewPage(driver),
-			newInfiniteListPage(driver),
-			newLayoutPage(driver),
+			newListPage(source),
+			newCreatePage(source),
+			newEditPage(source),
+			newViewPage(source),
+			newInfiniteListPage(source),
+			newLayoutPage(source),
 			newFlyoutFixturePage(),
 		)
 }
@@ -126,8 +129,8 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Population").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
 		)
 }
 
@@ -136,15 +139,11 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 		InfiniteScroll().
 		Live().
 		Columns(
-			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City, gormdriver.GormSearchQuery[City], gormdriver.GormSortQuery[City]]("Population").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
 		).
 		Filters(
-			tableFilter.NewSelectFilterResolvable[City, gormdriver.GormFilterQuery[City]]("Region").
-				Hidden().
-				Query(func(query *gorm.DB, ctx *ctxTable.FilterQuery) {
-					query.Where("region = ?", ctx.Get())
-				}),
+			tableFilter.NewSelectFilterResolvable[City]("Region").Hidden(),
 		)
 }
 

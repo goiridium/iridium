@@ -16,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -137,16 +138,9 @@ func registerTableResolvers[T core.Model]() {
 			hasRightRowActionsColumn := len(concreteTable.ActionsArr) > 0 ||
 				(concreteTable.GroupedActions != nil && concreteTable.GroupedActionPositionStr != config.GroupedActionsLeft)
 
-			var driverFilters = make([]driver.IDriverFilter[T], 0)
-			for _, filter := range concreteTable.FiltersMap.Values() {
-				driverFilters = append(driverFilters, filter.GetDriverFilter())
-			}
-
 			// Column order and visibility are resolved server-side. Columns are
 			// reordered to the user's preference first; hidden columns are then
-			// neither fetched from the driver nor rendered. Only the visible set
-			// flows into ListQuery and the row instances (keeping cell data and
-			// column order index-aligned).
+			// neither queried nor rendered.
 			allColumns := reorderColumns(concreteTable.GetColumnList(), ctx.TableRequest.ColumnOrder)
 			hiddenKeys := resolveHiddenColumns(ctx.TableRequest, allColumns)
 			visibleColumns := make([]column.IColumnConcrete[T], 0, len(allColumns))
@@ -155,11 +149,6 @@ func registerTableResolvers[T core.Model]() {
 					visibleColumns = append(visibleColumns, c)
 				}
 			}
-			visibleDriverColumns := make([]driver.IDriverColumn[T], len(visibleColumns))
-			for i, c := range visibleColumns {
-				visibleDriverColumns[i] = c
-			}
-
 			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
 			loadedFromPage := refreshWindow.FromPage
 			loadedThroughPage := refreshWindow.ThroughPage
@@ -174,7 +163,12 @@ func registerTableResolvers[T core.Model]() {
 				queryCtx = &queryCtxCopy
 			}
 
-			data, err := d.ListQuery(visibleDriverColumns, driverFilters, queryCtx)
+			query := buildDriverQuery(queryCtx, &concreteTable, visibleColumns)
+			page, err := d.Query(ctx.Request.Context(), query)
+			if err != nil {
+				return &TableInstance[T]{}, err
+			}
+			data, err := projectTableData(page, visibleColumns, ctx, d)
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
@@ -256,15 +250,15 @@ func registerTableResolvers[T core.Model]() {
 					}
 				}
 
-			// Resolve consumer-supplied per-row <tr> attributes from the
-			// model (TableDefinition.RowAttributes / RowAttributesFn). Nil
-			// when unset; merged/spread by the row template.
-			rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
+				// Resolve consumer-supplied per-row <tr> attributes from the
+				// model (TableDefinition.RowAttributes / RowAttributesFn). Nil
+				// when unset; merged/spread by the row template.
+				rowAttrs := v.TableDefinition.RowAttributesObj.Get(tableRowActionContext)
 
-			// Resolve the consumer-supplied row background colour. When non-empty,
-			// RowAttributesMerged automatically injects background-color +
-			// contrasting text colour into the row's style.
-			rowBgColor := v.TableDefinition.RowBackgroundColorObj.Get(tableRowActionContext)
+				// Resolve the consumer-supplied row background colour. When non-empty,
+				// RowAttributesMerged automatically injects background-color +
+				// contrasting text colour into the row's style.
+				rowBgColor := v.TableDefinition.RowBackgroundColorObj.Get(tableRowActionContext)
 
 				// Create row instance
 				infinitePage := 0
@@ -276,6 +270,7 @@ func registerTableResolvers[T core.Model]() {
 				}
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
+					Model:                     rowResult.Model,
 					Columns:                   columnInstances,
 					Actions:                   concreteActions,
 					GroupedActions:            concreteGroupedActions,
@@ -298,7 +293,7 @@ func registerTableResolvers[T core.Model]() {
 			}
 
 			viewHooks := v.TableDefinition.resolveViewHooks(ctx)
-			tableFooter := NewTableFooterConcrete[T](&ctx.TableRequest, data, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
+			tableFooter := NewTableFooterConcrete(&ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
 			tableFooter.ViewHooks = viewHooks
 
 			return &TableInstance[T]{
@@ -346,7 +341,124 @@ func registerTableResolvers[T core.Model]() {
 	)
 }
 
-func duplicateTableRowIDs[T core.Model](rows []driver.ListQueryResultRow[T]) []string {
+type tableQueryData[T core.Model] struct {
+	Rows  []tableQueryRow[T]
+	Count int64
+	Page  int64
+	Limit int
+}
+
+type tableQueryRow[T core.Model] struct {
+	ID    string
+	Data  []string
+	Model T
+}
+
+func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[T], columns []column.IColumnConcrete[T]) driver.Query {
+	fields := make([]driver.Field, 0, len(columns))
+	searchFields := make([]string, 0, len(columns))
+	sortable := make(map[string]struct{}, len(columns))
+	for _, col := range columns {
+		fields = append(fields, driver.Field{
+			Name:         col.GetKey(),
+			Relationship: col.GetRelationshipName(),
+		})
+		if col.IsSearchable() {
+			searchFields = append(searchFields, col.GetKey())
+		}
+		if col.IsSortable() {
+			sortable[col.GetKey()] = struct{}{}
+		}
+	}
+
+	filters := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
+	for _, requested := range ctx.TableRequest.Filters {
+		if _, exists := table.FiltersMap.Get(requested.Name); !exists {
+			continue
+		}
+		filters = append(filters, driver.Filter{
+			Name:   requested.Name,
+			Values: requested.GetAll(),
+		})
+	}
+
+	sorts := make([]driver.Sort, 0, len(ctx.TableRequest.Sort))
+	for _, requested := range ctx.TableRequest.Sort {
+		if _, exists := sortable[requested.Column]; !exists {
+			continue
+		}
+		direction := driver.Direction(requested.Direction.String())
+		if direction != driver.Ascending && direction != driver.Descending {
+			continue
+		}
+		sorts = append(sorts, driver.Sort{
+			Field:     requested.Column,
+			Direction: direction,
+		})
+	}
+
+	offset, limit := ctx.PaginationBounds()
+	return driver.Query{
+		Fields:  fields,
+		Filters: filters,
+		Search: driver.Search{
+			Value:  ctx.TableRequest.Search,
+			Fields: searchFields,
+		},
+		Sorts:  sorts,
+		Offset: offset,
+		Limit:  limit,
+	}
+}
+
+func projectTableData[T core.Model](
+	page *driver.Page[T],
+	columns []column.IColumnConcrete[T],
+	ctx *ctxDriver.Column,
+	modelDriver driver.IDriver[T],
+) (*tableQueryData[T], error) {
+	rows := make([]tableQueryRow[T], 0, len(page.Models))
+	for i := range page.Models {
+		model := page.Models[i]
+		values, err := form.ParseTypeToValues(&model)
+		if err != nil {
+			return nil, err
+		}
+
+		rowData := make([]string, 0, len(columns))
+		for _, col := range columns {
+			cellValue := ""
+			if valuesForColumn := values[col.GetKey()]; len(valuesForColumn) > 0 {
+				cellValue = valuesForColumn[0]
+			}
+			if state := col.GetStateCallback(); state != nil {
+				cellContext := &ctxDriver.TableCell[T]{
+					Column: ctx,
+					Model:  &model,
+					Value:  cellValue,
+					Driver: modelDriver,
+				}
+				cellValue = state(cellValue, cellContext)
+			}
+			rowData = append(rowData, cellValue)
+		}
+
+		rows = append(rows, tableQueryRow[T]{
+			ID:    core.GetID(&model),
+			Data:  rowData,
+			Model: model,
+		})
+	}
+
+	return &tableQueryData[T]{
+		Rows:  rows,
+		Count: page.Total,
+		Page:  int64(ctx.TableRequest.Page),
+		Limit: ctx.TableRequest.PerPage,
+	}, nil
+}
+
+func duplicateTableRowIDs[T core.Model](rows []tableQueryRow[T]) []string {
 	seen := make(map[string]struct{}, len(rows))
 	duplicates := make(map[string]struct{})
 	result := make([]string, 0)
@@ -466,7 +578,7 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.I
 		if present[key] {
 			continue
 		}
-		def := filterDefaultValue(f)
+		def := filterDefaultValue[T](f)
 		if def == "" {
 			continue
 		}

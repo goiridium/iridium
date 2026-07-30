@@ -1,6 +1,7 @@
 package table
 
 import (
+	"context"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -9,7 +10,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/network/request"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 type tableDriverContextModel struct {
@@ -85,16 +91,77 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	}
 }
 
+func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:table-hot-swap?mode=memory&cache=shared"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&tableDriverContextModel{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&[]tableDriverContextModel{
+		{ID: 1, Name: "Gorm match"},
+		{ID: 2, Name: "Gorm ignored"},
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	gormSource := gormdriver.NewGormDriver[tableDriverContextModel](db).
+		WithSearch("Name", func(query *gorm.DB, search driver.Search) *gorm.DB {
+			return query.Where("name = ?", "Gorm "+search.Value)
+		})
+
+	sliceModels := []tableDriverContextModel{
+		{ID: 3, Name: "Slice match"},
+		{ID: 4, Name: "Slice ignored"},
+	}
+	sliceSource := slicedriver.NewSliceDriver(&sliceModels, nil).
+		WithSearch("Name", func(model *tableDriverContextModel, search driver.Search) bool {
+			return model.Name == "Slice "+search.Value
+		})
+
+	definition := NewTable[tableDriverContextModel](nil).
+		FEID("events").
+		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
+		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
+			if ctx.Request.URL.Query().Get("backend") == "gorm" {
+				return gormSource
+			}
+			return sliceSource
+		})
+	resolvable := NewResolvableTable("/events", definition)
+
+	resolve := func(backend string) *TableInstance[tableDriverContextModel] {
+		t.Helper()
+		req := httptest.NewRequest("GET", "/events?backend="+backend+"&events_search=match", nil)
+		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+			httptest.NewRecorder(),
+			req,
+			resolvers.TableResolverList,
+			resolvable,
+		)
+		if err != nil {
+			t.Fatalf("resolve %s source: %v", backend, err)
+		}
+		return instance
+	}
+
+	gormTable := resolve("gorm")
+	sliceTable := resolve("slice")
+	if got := gormTable.TableRowInstances; len(got) != 1 || got[0].Model.Name != "Gorm match" {
+		t.Fatalf("unexpected GORM rows: %#v", got)
+	}
+	if got := sliceTable.TableRowInstances; len(got) != 1 || got[0].Model.Name != "Slice match" {
+		t.Fatalf("unexpected slice rows: %#v", got)
+	}
+}
+
 type tableDriverContextTestDriver struct{}
 
-func (tableDriverContextTestDriver) GetName() string { return "test" }
-
-func (tableDriverContextTestDriver) ListQuery(_ []driver.IDriverColumn[tableDriverContextModel], _ []driver.IDriverFilter[tableDriverContextModel], ctx *ctxDriver.Column) (*driver.ListQueryResult[tableDriverContextModel], error) {
-	return &driver.ListQueryResult[tableDriverContextModel]{
-		Rows:  []driver.ListQueryResultRow[tableDriverContextModel]{{ID: "1", Model: tableDriverContextModel{ID: 1, Name: "Alpha"}}},
-		Count: 1,
-		Page:  int64(ctx.TableRequest.Page),
-		Limit: ctx.TableRequest.PerPage,
+func (tableDriverContextTestDriver) Query(context.Context, driver.Query) (*driver.Page[tableDriverContextModel], error) {
+	return &driver.Page[tableDriverContextModel]{
+		Models: []tableDriverContextModel{{ID: 1, Name: "Alpha"}},
+		Total:  1,
 	}, nil
 }
 
@@ -115,9 +182,3 @@ func (tableDriverContextTestDriver) Upsert(v ...*tableDriverContextModel) ([]*ta
 }
 
 func (tableDriverContextTestDriver) Delete(...*tableDriverContextModel) error { return nil }
-
-func (tableDriverContextTestDriver) SupportsFiltering() bool { return false }
-
-func (tableDriverContextTestDriver) SupportsSearching() bool { return false }
-
-func (tableDriverContextTestDriver) SupportsSorting() bool { return false }

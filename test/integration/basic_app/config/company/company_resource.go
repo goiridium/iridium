@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Company -source=./test/integration/basic_app/config/company/model.go -driver=array
+//go:generate go run github.com/iridiumgo/iridium/cmd/alias -group=resource -type=Company -source=./test/integration/basic_app/config/company/model.go
 package company
 
 import (

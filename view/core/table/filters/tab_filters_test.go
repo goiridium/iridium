@@ -13,7 +13,7 @@ import (
 func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {
 	tabs := collections.NewOrderedMap[string, string]()
 	tabs.Set("", "Placeholder")
-	filter := corefilter.NewTabFilterConcrete[struct{}, any]("status").TabsOrderedMap(tabs)
+	filter := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
 	var rendered bytes.Buffer
 
 	if err := NewTabFilter(filter).Component().Render(context.Background(), &rendered); err != nil {
@@ -28,7 +28,7 @@ func TestTabFilterRendersMultipleSelectionFlag(t *testing.T) {
 	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 		{Key: "draft", Value: "Draft"},
 	})
-	filter := corefilter.NewTabFilterConcrete[struct{}, any]("status").
+	filter := corefilter.NewTabFilterConcrete[struct{}]("status").
 		TabsOrderedMap(tabs).
 		Multiple()
 	var rendered bytes.Buffer

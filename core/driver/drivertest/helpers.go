@@ -4,15 +4,15 @@
 package drivertest
 
 import (
+	stdcontext "context"
+
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/network/request"
 )
-
-// Ensure TestColumn implements IDriverColumn at compile time.
-var _ driver.IDriverColumn[TestModel] = (*TestColumn[TestModel])(nil)
 
 // -----------------------------------------------------------------------
 // Column helper
@@ -20,25 +20,17 @@ var _ driver.IDriverColumn[TestModel] = (*TestColumn[TestModel])(nil)
 
 // TestColumn is a minimal driver.IDriverColumn[T] implementation for tests.
 type TestColumn[T core.Model] struct {
-	Key               string
-	RelationshipName  string
-	Searchable        bool
-	Sortable          bool
-	SearchQueryFn     any
-	SortQueryFn       any
-	CustomSearchQuery bool
-	CustomSortQuery   bool
-	StateCallbackFn   func(val string, ctx *ctxDriver.TableCell[T]) string
+	Key              string
+	RelationshipName string
+	Searchable       bool
+	Sortable         bool
+	StateCallbackFn  func(val string, ctx *ctxDriver.TableCell[T]) string
 }
 
-func (c *TestColumn[T]) GetKey() string               { return c.Key }
-func (c *TestColumn[T]) GetRelationshipName() string  { return c.RelationshipName }
-func (c *TestColumn[T]) IsSearchable() bool           { return c.Searchable }
-func (c *TestColumn[T]) IsSortable() bool             { return c.Sortable }
-func (c *TestColumn[T]) GetSearchQuery() any          { return c.SearchQueryFn }
-func (c *TestColumn[T]) GetSortQuery() any            { return c.SortQueryFn }
-func (c *TestColumn[T]) UsingCustomSearchQuery() bool { return c.CustomSearchQuery }
-func (c *TestColumn[T]) UsingCustomSortQuery() bool   { return c.CustomSortQuery }
+func (c *TestColumn[T]) GetKey() string              { return c.Key }
+func (c *TestColumn[T]) GetRelationshipName() string { return c.RelationshipName }
+func (c *TestColumn[T]) IsSearchable() bool          { return c.Searchable }
+func (c *TestColumn[T]) IsSortable() bool            { return c.Sortable }
 func (c *TestColumn[T]) GetStateCallback() func(val string, ctx *ctxDriver.TableCell[T]) string {
 	return c.StateCallbackFn
 }
@@ -72,39 +64,22 @@ func RelCol[T core.Model](key, relationshipName string) *TestColumn[T] {
 	return &TestColumn[T]{Key: key, RelationshipName: relationshipName}
 }
 
-// Cols converts a variadic list of *TestColumn[T] to []driver.IDriverColumn[T].
-func Cols[T core.Model](cs ...*TestColumn[T]) []driver.IDriverColumn[T] {
-	out := make([]driver.IDriverColumn[T], len(cs))
-	for i, c := range cs {
-		out[i] = c
-	}
-	return out
+func Cols[T core.Model](cs ...*TestColumn[T]) []*TestColumn[T] {
+	return cs
 }
 
 // -----------------------------------------------------------------------
 // Filter helper
 // -----------------------------------------------------------------------
 
-// TestFilter is a minimal driver.IDriverFilter[T] implementation for tests.
 type TestFilter[T core.Model] struct {
-	Key            string
-	DriverName     string
-	Callback       any
-	CustomCallback bool
+	Key string
 }
 
-func (f *TestFilter[T]) GetKey() string                 { return f.Key }
-func (f *TestFilter[T]) GetDriverName() string          { return f.DriverName }
-func (f *TestFilter[T]) GetQueryCallback() any          { return f.Callback }
-func (f *TestFilter[T]) UsingCustomQueryCallback() bool { return f.CustomCallback }
+func (f *TestFilter[T]) GetKey() string { return f.Key }
 
-// Filters converts a variadic list of *TestFilter[T] to []driver.IDriverFilter[T].
-func Filters[T core.Model](fs ...*TestFilter[T]) []driver.IDriverFilter[T] {
-	out := make([]driver.IDriverFilter[T], len(fs))
-	for i, f := range fs {
-		out[i] = f
-	}
-	return out
+func Filters[T core.Model](fs ...*TestFilter[T]) []*TestFilter[T] {
+	return fs
 }
 
 // -----------------------------------------------------------------------
@@ -127,4 +102,102 @@ func DefaultCtx() *ctxDriver.Column {
 		Filters: make([]request.TableFilter, 0),
 		Sort:    make([]request.TableSort, 0),
 	})
+}
+
+type ListQueryResult[T core.Model] struct {
+	Rows  []ListQueryResultRow[T]
+	Count int64
+	Page  int64
+	Limit int
+}
+
+type ListQueryResultRow[T core.Model] struct {
+	ID    string
+	Data  []string
+	Model T
+}
+
+// ListQuery adapts the shared behavioural suite to the backend-neutral driver
+// contract. Row projection remains here only so the suite can assert returned
+// models while table-core projection has its own focused tests.
+func ListQuery[T core.Model](
+	d driver.IDriver[T],
+	columns []*TestColumn[T],
+	availableFilters []*TestFilter[T],
+	ctx *ctxDriver.Column,
+) (*ListQueryResult[T], error) {
+	fields := make([]driver.Field, 0, len(columns))
+	searchFields := make([]string, 0, len(columns))
+	sorts := make([]driver.Sort, 0, len(ctx.TableRequest.Sort))
+	for _, column := range columns {
+		fields = append(fields, driver.Field{Name: column.Key, Relationship: column.RelationshipName})
+		if column.Searchable {
+			searchFields = append(searchFields, column.Key)
+		}
+	}
+	for _, requested := range ctx.TableRequest.Sort {
+		sorts = append(sorts, driver.Sort{
+			Field:     requested.Column,
+			Direction: driver.Direction(requested.Direction.String()),
+		})
+	}
+	filters := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
+	filterKeys := make(map[string]struct{}, len(availableFilters))
+	for _, available := range availableFilters {
+		filterKeys[available.Key] = struct{}{}
+	}
+	for _, requested := range ctx.TableRequest.Filters {
+		if _, exists := filterKeys[requested.Name]; !exists {
+			continue
+		}
+		filters = append(filters, driver.Filter{Name: requested.Name, Values: requested.GetAll()})
+	}
+	offset, limit := ctx.PaginationBounds()
+	page, err := d.Query(stdcontext.Background(), driver.Query{
+		Fields:  fields,
+		Filters: filters,
+		Search:  driver.Search{Value: ctx.TableRequest.Search, Fields: searchFields},
+		Sorts:   sorts,
+		Offset:  offset,
+		Limit:   limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]ListQueryResultRow[T], 0, len(page.Models))
+	for i := range page.Models {
+		model := page.Models[i]
+		values, err := form.ParseTypeToValues(&model)
+		if err != nil {
+			return nil, err
+		}
+		data := make([]string, 0, len(columns))
+		for _, column := range columns {
+			value := ""
+			if candidates := values[column.Key]; len(candidates) > 0 {
+				value = candidates[0]
+			}
+			if column.StateCallbackFn != nil {
+				value = column.StateCallbackFn(value, &ctxDriver.TableCell[T]{
+					Column: ctx,
+					Model:  &model,
+					Value:  value,
+					Driver: d,
+				})
+			}
+			data = append(data, value)
+		}
+		rows = append(rows, ListQueryResultRow[T]{
+			ID:    core.GetID(&model),
+			Data:  data,
+			Model: model,
+		})
+	}
+	return &ListQueryResult[T]{
+		Rows:  rows,
+		Count: page.Total,
+		Page:  int64(ctx.TableRequest.Page),
+		Limit: ctx.TableRequest.PerPage,
+	}, nil
 }

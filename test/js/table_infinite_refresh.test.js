@@ -236,18 +236,18 @@ test('table reload requests show the skeleton without starting the infinite-row 
     assert.equal(loadingStarts, 0);
 });
 
-test('unrelated HTMX requests do not start table loading state', () => {
+test('header action HTMX requests do not start table loading state', () => {
     const table = createTable();
     table.feId = 'events';
     let loadingStarts = 0;
     table.startLoading = () => { loadingStarts++; };
-    const modalTrigger = {
-        id: 'edit-event',
+    const headerActionTrigger = {
+        id: 'test-action',
         hasAttribute: () => false,
-        closest: () => null,
+        closest: selector => selector === '.ir-table-topbar' ? {} : null,
     };
 
-    table.handleTableBeforeRequest({ detail: { elt: modalTrigger } });
+    table.handleTableBeforeRequest({ detail: { elt: headerActionTrigger } });
 
     assert.equal(table.shouldShowSkeleton, false);
     assert.equal(loadingStarts, 0);

@@ -3,65 +3,39 @@ package filter
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
-type UniversalFilter[T core.Model, Query any] struct {
-	Key                          string
-	QueryCallback                Query
-	UsingCustomQueryCallbackBool bool
-	PositionSet                  collections.Set[config.FilterPosition]
-	DriverName                   string
-	HideFromActiveFiltersBool    bool
+type UniversalFilter[T core.Model] struct {
+	Key                       string
+	PositionSet               collections.Set[config.FilterPosition]
+	HideFromActiveFiltersBool bool
 }
 
-func NewUniversalFilter[T core.Model, Query any](name string) *UniversalFilter[T, Query] {
-	return &UniversalFilter[T, Query]{
+func NewUniversalFilter[T core.Model](name string) *UniversalFilter[T] {
+	return &UniversalFilter[T]{
 		Key:         name,
-		DriverName:  "all",
 		PositionSet: collections.SetOf[config.FilterPosition](),
 	}
 }
 
-func (f *UniversalFilter[T, Query]) GetKey() string {
+func (f *UniversalFilter[T]) GetKey() string {
 	return f.Key
 }
 
-func (f *UniversalFilter[T, Query]) GetDriverName() string {
-	return f.DriverName
-}
-
-func (tfc *UniversalFilter[T, Query]) GetDriverFilter() driver.IDriverFilter[T] {
-	return tfc
-}
-
-// Gorm query method
-func (f *UniversalFilter[T, Query]) Query(query Query) {
-	f.QueryCallback = query
-}
-
-func (f *UniversalFilter[T, Query]) GetQueryCallback() any {
-	return f.QueryCallback
-}
-
-func (f *UniversalFilter[T, Query]) UsingCustomQueryCallback() bool {
-	return f.UsingCustomQueryCallbackBool
-}
-
-func (f *UniversalFilter[T, Query]) IsHiddenFromActiveFilters() bool {
+func (f *UniversalFilter[T]) IsHiddenFromActiveFilters() bool {
 	return f.HideFromActiveFiltersBool
 }
 
-func (f *UniversalFilter[T, Query]) IsPinned() bool {
+func (f *UniversalFilter[T]) IsPinned() bool {
 	return f.PositionSet.Contains(config.Pinned)
 }
 
-func (f *UniversalFilter[T, Query]) IsAboveTable() bool {
+func (f *UniversalFilter[T]) IsAboveTable() bool {
 	return f.PositionSet.Contains(config.AboveTable)
 }
 
-func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
+func (f *UniversalFilter[T]) IsInFilterModal() bool {
 	// Default placement: a filter with no explicitly chosen position lives in
 	// the filter modal. Without this a freshly-created filter (no Pinned/
 	// AboveTable/InFilterModal call) would render nowhere and be unusable.
@@ -71,6 +45,6 @@ func (f *UniversalFilter[T, Query]) IsInFilterModal() bool {
 	return f.PositionSet.Contains(config.Modal)
 }
 
-func (swc *UniversalFilter[T, Query]) GetValueArr() []string {
+func (swc *UniversalFilter[T]) GetValueArr() []string {
 	return []string{}
 }

@@ -8,35 +8,35 @@ import (
 )
 
 // SwitchFilterResolvable is the resolvable form of a switch/checkbox filter.
-type SwitchFilterResolvable[T core.Model, Query any] struct {
-	*UniversalFilterResolvable[T, Query]
+type SwitchFilterResolvable[T core.Model] struct {
+	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 
 	CheckboxBool tools.Resolvable[*ctxDriver.Column, bool]
 }
 
-func NewSwitchFilterResolvable[T core.Model, Query any](name string) *SwitchFilterResolvable[T, Query] {
-	return &SwitchFilterResolvable[T, Query]{
-		UniversalFilterResolvable: NewUniversalFilterResolvable[T, Query](name),
+func NewSwitchFilterResolvable[T core.Model](name string) *SwitchFilterResolvable[T] {
+	return &SwitchFilterResolvable[T]{
+		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 	}
 }
 
 // Checkbox renders the switch as a checkbox instead of a toggle.
-func (swc *SwitchFilterResolvable[T, Query]) Checkbox() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Checkbox() *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.CheckboxBool, true)
 	return swc
 }
 
 // CheckboxFn is a callback alias for Checkbox.
-func (swc *SwitchFilterResolvable[T, Query]) CheckboxFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) CheckboxFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.CheckboxBool, fn)
 	return swc
 }
 
 // Resolve assembles the concrete switch filter for this request.
-func (swc *SwitchFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
-	concrete := NewSwitchFilterConcrete[T, Query](swc.GetKey())
+func (swc *SwitchFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+	concrete := NewSwitchFilterConcrete[T](swc.GetKey())
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
 	concrete.CheckboxBool = swc.CheckboxBool.Get(ctx)
@@ -48,116 +48,109 @@ func (swc *SwitchFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITab
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *SwitchFilterResolvable[T, Query]) Label(label string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Label(label string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, label)
 	return swc
 }
 
 // LabelFn is a callback alias for Label
-func (swc *SwitchFilterResolvable[T, Query]) LabelFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SwitchFilterResolvable[T, Query]) Inline() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Inline() *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.InlineBool, true)
 	return swc
 }
 
 // Description specifies the filter component's description (if applicable)
-func (swc *SwitchFilterResolvable[T, Query]) Description(des string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Description(des string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, des)
 	return swc
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *SwitchFilterResolvable[T, Query]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *SwitchFilterResolvable[T, Query]) Tooltip(tip string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Tooltip(tip string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, tip)
 	return swc
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *SwitchFilterResolvable[T, Query]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *SwitchFilterResolvable[T, Query]) Disabled() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Disabled() *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, true)
 	return swc
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *SwitchFilterResolvable[T, Query]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
 
 // Hidden hides the filter for this request.
-func (swc *SwitchFilterResolvable[T, Query]) Hidden() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Hidden() *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, true)
 	return swc
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *SwitchFilterResolvable[T, Query]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *SwitchFilterResolvable[T, Query]) Attributes(attrs map[string]any) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Attributes(attrs map[string]any) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *SwitchFilterResolvable[T, Query]) DefaultValue(value string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) DefaultValue(value string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
 	return swc
 }
 
 // DefaultArrValue specifies the default values for this filter element
-func (swc *SwitchFilterResolvable[T, Query]) DefaultArrValue(value []string) *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) DefaultArrValue(value []string) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, value)
 	return swc
 }
 
-// Query sets the driver-specific filter query callback.
-func (swc *SwitchFilterResolvable[T, Query]) Query(fn Query) *SwitchFilterResolvable[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SwitchFilterResolvable[T, Query]) HideFromActiveFilters() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) HideFromActiveFilters() *SwitchFilterResolvable[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SwitchFilterResolvable[T, Query]) Pinned() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) Pinned() *SwitchFilterResolvable[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SwitchFilterResolvable[T, Query]) AboveTable() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) AboveTable() *SwitchFilterResolvable[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SwitchFilterResolvable[T, Query]) InFilterModal() *SwitchFilterResolvable[T, Query] {
+func (swc *SwitchFilterResolvable[T]) InFilterModal() *SwitchFilterResolvable[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

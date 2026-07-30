@@ -8,13 +8,13 @@ import (
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
-type SelectColumnConcrete[T core.Model, SearchQuery any, SortQuery any] struct {
+type SelectColumnConcrete[T core.Model] struct {
 	column.ColumnConcrete[T]
-	Resolvable *SelectColumnResolvable[T, SearchQuery, SortQuery]
+	Resolvable *SelectColumnResolvable[T]
 }
 
-func (s *SelectColumnConcrete[T, SearchQuery, SortQuery]) Resolve(ctx *ctxDriver.TableCell[T]) column.IColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*SelectColumnConcrete[T, SearchQuery, SortQuery], *SelectColumnInstance[T], *ctxDriver.TableCell[T]](
+func (s *SelectColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) column.IColumnInstance[T] {
+	return bootstrap.MustResolveConcreteWithContext[*SelectColumnConcrete[T], *SelectColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.SelectColumnResolver, s,
 	)
 }

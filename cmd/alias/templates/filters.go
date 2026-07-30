@@ -8,35 +8,32 @@ var FilterAliasTemplate = `
 /*###########*/
 /*# Filters #*/
 /*###########*/
-// Filters narrow the rows shown in a table.  Each filter type comes with
-// its own UI affordance (text input, date picker, tab strip, etc.) and
-// a Query callback that translates the filter's value into a driver-
-// specific predicate.  Pass them to a table via .Filters(...).
+// Filters describe the UI state used to narrow table rows. The active driver
+// translates their names and values into its own query operations.
 
-// TextFilter is a free-form text input - debounced, runs Query on every
-// change. 
-func TextFilter(name string) *filter.TextFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTextFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
+// TextFilter is a free-form text input that updates the table query as it changes.
+func TextFilter(name string) *filter.TextFilterResolvable[{{.QualifiedTypeName}}] {
+	return filter.NewTextFilterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTimeFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TimeFilter(name string) *filter.TimeFilterResolvable[{{.QualifiedTypeName}}] {
+	return filter.NewTimeFilterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewTabFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func TabFilter(name string) *filter.TabFilterResolvable[{{.QualifiedTypeName}}] {
+	return filter.NewTabFilterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewSwitchFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[{{.QualifiedTypeName}}] {
+	return filter.NewSwitchFilterResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}] {
-	return filter.NewSelectFilterResolvable[{{.QualifiedTypeName}}, {{.Option3}}](name)
+func SelectFilter(name string) *filter.SelectFilterResolvable[{{.QualifiedTypeName}}] {
+	return filter.NewSelectFilterResolvable[{{.QualifiedTypeName}}](name)
 }
 `

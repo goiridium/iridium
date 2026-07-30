@@ -263,7 +263,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 			t.Errorf("expected %q, got %q", "Frank v2", second[0].Name)
 		}
 		// Verify only one record exists.
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			DefaultCtx(),
@@ -306,7 +306,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		if err := d.Delete(created...); err != nil {
 			t.Fatalf("Delete (bulk) returned unexpected error: %v", err)
 		}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			DefaultCtx(),
@@ -369,7 +369,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 	t.Run("empty_store_returns_zero_count", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			DefaultCtx(),
@@ -392,7 +392,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name"), Col[TestModel]("Status")),
 			nil,
 			DefaultCtx(),
@@ -421,7 +421,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 2}),
@@ -441,7 +441,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 2, PerPage: 2}),
@@ -460,7 +460,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		seedData(t, d)
 		ctx := NewCtx(request.TableRequest{Page: 1, PerPage: 2})
 		ctx.PaginationWindow = &ctxDriver.PaginationWindow{Offset: 1, Limit: 3}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			ctx,
@@ -487,7 +487,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Score")),
 			nil,
 			NewCtx(request.TableRequest{
@@ -514,7 +514,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		d := factory(t)
 		seedData(t, d)
 		// 5 items, 2 per page → page 3 has 1 item.
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 3, PerPage: 2}),
@@ -531,7 +531,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 99, PerPage: 10}),
@@ -550,7 +550,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: "Alpha"}),
@@ -571,7 +571,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		d := factory(t)
 		seedData(t, d)
 		// "lpha" is only present in "Alpha".
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: "lpha"}),
@@ -588,7 +588,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: "alpha"}),
@@ -605,7 +605,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: "ZZZNOMATCH"}),
@@ -622,7 +622,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{Page: 1, PerPage: 10, Search: ""}),
@@ -641,7 +641,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		seedData(t, d)
 		// "open" only appears in Status (3 records: Alpha, Gamma, Epsilon).
 		// No Name contains "open", so result is 3.
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](
 				SearchableCol[TestModel]("Name"),
 				SearchableCol[TestModel]("Status"),
@@ -663,7 +663,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SortableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{
@@ -693,7 +693,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SortableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{
@@ -723,7 +723,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		seedData(t, d)
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SortableCol[TestModel]("Name")),
 			nil,
 			NewCtx(request.TableRequest{
@@ -751,8 +751,8 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		// Search for "open" (3 hits), then sort by Name ascending.
 		col := &TestColumn[TestModel]{Key: "Name", Searchable: true, Sortable: true}
 		statusCol := &TestColumn[TestModel]{Key: "Status", Searchable: true}
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{col, statusCol},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{col, statusCol},
 			nil,
 			NewCtx(request.TableRequest{
 				Page:    1,
@@ -783,7 +783,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		d := factory(t)
 		seedData(t, d)
 		// Search for "open" (3 hits), page 2 with 2 per page → 1 row.
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](SearchableCol[TestModel]("Status")),
 			nil,
 			NewCtx(request.TableRequest{
@@ -812,7 +812,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name"), Col[TestModel]("Status")),
 			nil,
 			DefaultCtx(),
@@ -925,7 +925,7 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			DefaultCtx(),
@@ -1009,8 +1009,8 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			return strings.ToUpper(val)
 		})
 
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{col},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{col},
 			nil,
 			DefaultCtx(),
 		)
@@ -1044,8 +1044,8 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			return val + "-seen"
 		})
 
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{col},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{col},
 			nil,
 			DefaultCtx(),
 		)
@@ -1084,8 +1084,8 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			return "computed:" + ctx.Model.Name
 		})
 
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{col},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{col},
 			nil,
 			DefaultCtx(),
 		)
@@ -1110,7 +1110,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Status")),
 			nil,
 			DefaultCtx(),
@@ -1136,7 +1136,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("NoSuchField")),
 			nil,
 			DefaultCtx(),
@@ -1170,8 +1170,8 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			return "[" + val + "]"
 		})
 
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{col},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{col},
 			nil,
 			DefaultCtx(),
 		)
@@ -1203,8 +1203,8 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 		})
 		statusCol := Col[TestModel]("Status") // no callback
 
-		res, err := d.ListQuery(
-			[]driver.IDriverColumn[TestModel]{nameCol, statusCol},
+		res, err := ListQuery(d,
+			[]*TestColumn[TestModel]{nameCol, statusCol},
 			nil,
 			DefaultCtx(),
 		)
@@ -1238,7 +1238,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 		}
 		expectedID := fmt.Sprint(created[0].ID)
 
-		res, err := d.ListQuery(
+		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
 			DefaultCtx(),

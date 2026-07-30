@@ -15,15 +15,15 @@ import (
 // TimeFilterResolvable is the resolvable form of a date/time filter. The
 // field-level properties are resolvable; the picker's structural config
 // (mode, increments, icons, ...) is static and applied at Resolve.
-type TimeFilterResolvable[T core.Model, Query any] struct {
-	*UniversalFilterResolvable[T, Query]
+type TimeFilterResolvable[T core.Model] struct {
+	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 	*bfield.TimeBlock
 }
 
-func NewTimeFilterResolvable[T core.Model, Query any](name string) *TimeFilterResolvable[T, Query] {
-	return &TimeFilterResolvable[T, Query]{
-		UniversalFilterResolvable: NewUniversalFilterResolvable[T, Query](name),
+func NewTimeFilterResolvable[T core.Model](name string) *TimeFilterResolvable[T] {
+	return &TimeFilterResolvable[T]{
+		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 		TimeBlock:                 bfield.NewTimeBlock(),
 	}
@@ -31,98 +31,98 @@ func NewTimeFilterResolvable[T core.Model, Query any](name string) *TimeFilterRe
 
 // ---- picker-specific setters (static config) ----
 
-func (dtf *TimeFilterResolvable[T, Query]) Single() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) Single() *TimeFilterResolvable[T] {
 	dtf.ModeConst = config2.ModeSingle
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) Multiple() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) Multiple() *TimeFilterResolvable[T] {
 	dtf.ModeConst = config2.ModeMultiple
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) Range() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) Range() *TimeFilterResolvable[T] {
 	dtf.ModeConst = config2.ModeRange
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) Mode(mode config2.FlatpickrMode) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) Mode(mode config2.FlatpickrMode) *TimeFilterResolvable[T] {
 	dtf.ModeConst = mode
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) CustomConfig(cfg map[string]any) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) CustomConfig(cfg map[string]any) *TimeFilterResolvable[T] {
 	dtf.CustomConfigMap = cfg
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) DisplayFormat(format string) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) DisplayFormat(format string) *TimeFilterResolvable[T] {
 	dtf.DisplayFormatStr = format
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) Time24Hr() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) Time24Hr() *TimeFilterResolvable[T] {
 	dtf.Time24HrBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) HideCalendar() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) HideCalendar() *TimeFilterResolvable[T] {
 	dtf.HideCalendarBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) NativeMobile() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) NativeMobile() *TimeFilterResolvable[T] {
 	dtf.NativeMobileBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) HourIncrement(increment uint) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) HourIncrement(increment uint) *TimeFilterResolvable[T] {
 	dtf.HourIncrementInt = increment
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) MinuteIncrement(increment uint) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) MinuteIncrement(increment uint) *TimeFilterResolvable[T] {
 	dtf.MinuteIncrementInt = increment
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) HasSeconds() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) HasSeconds() *TimeFilterResolvable[T] {
 	dtf.HasSecondsBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) WeekNumbers() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) WeekNumbers() *TimeFilterResolvable[T] {
 	dtf.WeekNumbersBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) HasTime() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) HasTime() *TimeFilterResolvable[T] {
 	dtf.HasTimeBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) DefaultHour(hour uint) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) DefaultHour(hour uint) *TimeFilterResolvable[T] {
 	dtf.DefaultHourInt = hour
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) DefaultMinute(minute uint) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) DefaultMinute(minute uint) *TimeFilterResolvable[T] {
 	dtf.DefaultMinuteInt = minute
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) AllowInput() *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) AllowInput() *TimeFilterResolvable[T] {
 	dtf.AllowInputBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) MaxDate(date time.Time) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) MaxDate(date time.Time) *TimeFilterResolvable[T] {
 	dtf.MaxDateT = &date
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) MinDate(date time.Time) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) MinDate(date time.Time) *TimeFilterResolvable[T] {
 	dtf.MinDateT = &date
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) WhitelistDates(dates ...time.Time) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) WhitelistDates(dates ...time.Time) *TimeFilterResolvable[T] {
 	dtf.WhitelistDatesT = dates
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) PrefixIcon(ic *icon.Icon) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) PrefixIcon(ic *icon.Icon) *TimeFilterResolvable[T] {
 	dtf.PrefixIconObj = ic
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T, Query]) PostfixIcon(ic *icon.Icon) *TimeFilterResolvable[T, Query] {
+func (dtf *TimeFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TimeFilterResolvable[T] {
 	dtf.PostfixIconObj = ic
 	return dtf
 }
 
 // Resolve assembles the concrete time filter for this request.
-func (dtf *TimeFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
-	concrete := NewTimeFilterConcrete[T, Query](dtf.GetKey())
+func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+	concrete := NewTimeFilterConcrete[T](dtf.GetKey())
 	concrete.UniversalFilter = dtf.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = dtf.FilterFieldResolvable.Resolve(ctx)
 	concrete.TimeBlock = dtf.TimeBlock
@@ -134,116 +134,109 @@ func (dtf *TimeFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITable
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *TimeFilterResolvable[T, Query]) Label(label string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Label(label string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, label)
 	return swc
 }
 
 // LabelFn is a callback alias for Label
-func (swc *TimeFilterResolvable[T, Query]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TimeFilterResolvable[T, Query]) Inline() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Inline() *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.InlineBool, true)
 	return swc
 }
 
 // Description specifies the filter component's description (if applicable)
-func (swc *TimeFilterResolvable[T, Query]) Description(des string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Description(des string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, des)
 	return swc
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *TimeFilterResolvable[T, Query]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *TimeFilterResolvable[T, Query]) Tooltip(tip string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Tooltip(tip string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, tip)
 	return swc
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *TimeFilterResolvable[T, Query]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *TimeFilterResolvable[T, Query]) Disabled() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Disabled() *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, true)
 	return swc
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *TimeFilterResolvable[T, Query]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
 
 // Hidden hides the filter for this request.
-func (swc *TimeFilterResolvable[T, Query]) Hidden() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Hidden() *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, true)
 	return swc
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *TimeFilterResolvable[T, Query]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TimeFilterResolvable[T, Query]) Attributes(attrs map[string]any) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Attributes(attrs map[string]any) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *TimeFilterResolvable[T, Query]) DefaultValue(value string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) DefaultValue(value string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
 	return swc
 }
 
 // DefaultArrValue specifies the default values for this filter element
-func (swc *TimeFilterResolvable[T, Query]) DefaultArrValue(value []string) *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) DefaultArrValue(value []string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, value)
 	return swc
 }
 
-// Query sets the driver-specific filter query callback.
-func (swc *TimeFilterResolvable[T, Query]) Query(fn Query) *TimeFilterResolvable[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TimeFilterResolvable[T, Query]) HideFromActiveFilters() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) HideFromActiveFilters() *TimeFilterResolvable[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TimeFilterResolvable[T, Query]) Pinned() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) Pinned() *TimeFilterResolvable[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TimeFilterResolvable[T, Query]) AboveTable() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) AboveTable() *TimeFilterResolvable[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TimeFilterResolvable[T, Query]) InFilterModal() *TimeFilterResolvable[T, Query] {
+func (swc *TimeFilterResolvable[T]) InFilterModal() *TimeFilterResolvable[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

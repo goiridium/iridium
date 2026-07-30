@@ -91,6 +91,7 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(ctxPanel.NewPanelPageContext(r, w)) {
 					next.ServeHTTP(w, r)
+					return
 				}
 				http.Redirect(w, r, "/", http.StatusForbidden)
 			},

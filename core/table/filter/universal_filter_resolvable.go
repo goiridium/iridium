@@ -10,36 +10,29 @@ import (
 // carries the structural bits shared by every filter — key, driver query
 // callback, and layout positions — which are configured at build time and
 // copied through to the concrete filter at resolve time.
-type UniversalFilterResolvable[T core.Model, Query any] struct {
-	Key                          string
-	QueryCallback                Query
-	UsingCustomQueryCallbackBool bool
-	PositionSet                  collections.Set[config.FilterPosition]
-	DriverName                   string
-	HideFromActiveFiltersBool    bool
+type UniversalFilterResolvable[T core.Model] struct {
+	Key                       string
+	PositionSet               collections.Set[config.FilterPosition]
+	HideFromActiveFiltersBool bool
 }
 
-func NewUniversalFilterResolvable[T core.Model, Query any](name string) *UniversalFilterResolvable[T, Query] {
-	return &UniversalFilterResolvable[T, Query]{
+func NewUniversalFilterResolvable[T core.Model](name string) *UniversalFilterResolvable[T] {
+	return &UniversalFilterResolvable[T]{
 		Key:         name,
-		DriverName:  "all",
 		PositionSet: collections.SetOf[config.FilterPosition](),
 	}
 }
 
-func (f *UniversalFilterResolvable[T, Query]) GetKey() string {
+func (f *UniversalFilterResolvable[T]) GetKey() string {
 	return f.Key
 }
 
 // Resolve produces the concrete UniversalFilter. The query callback and layout
 // positions are structural and pass straight through.
-func (f *UniversalFilterResolvable[T, Query]) Resolve() *UniversalFilter[T, Query] {
-	return &UniversalFilter[T, Query]{
-		Key:                          f.Key,
-		QueryCallback:                f.QueryCallback,
-		UsingCustomQueryCallbackBool: f.UsingCustomQueryCallbackBool,
-		PositionSet:                  f.PositionSet,
-		DriverName:                   f.DriverName,
-		HideFromActiveFiltersBool:    f.HideFromActiveFiltersBool,
+func (f *UniversalFilterResolvable[T]) Resolve() *UniversalFilter[T] {
+	return &UniversalFilter[T]{
+		Key:                       f.Key,
+		PositionSet:               f.PositionSet,
+		HideFromActiveFiltersBool: f.HideFromActiveFiltersBool,
 	}
 }

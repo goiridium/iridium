@@ -12,8 +12,8 @@ import (
 // SelectFilterResolvable is the resolvable form of a select filter. Builder
 // methods configure Resolvable fields (static value or per-request callback);
 // Resolve produces the concrete SelectFilterConcrete the renderer/driver use.
-type SelectFilterResolvable[T core.Model, Query any] struct {
-	*UniversalFilterResolvable[T, Query]
+type SelectFilterResolvable[T core.Model] struct {
+	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 
 	OptionsMap       tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
@@ -27,62 +27,62 @@ type SelectFilterResolvable[T core.Model, Query any] struct {
 	PostfixIconObj   tools.Resolvable[*ctxDriver.Column, *icon.Icon]
 }
 
-func NewSelectFilterResolvable[T core.Model, Query any](name string) *SelectFilterResolvable[T, Query] {
-	return &SelectFilterResolvable[T, Query]{
-		UniversalFilterResolvable: NewUniversalFilterResolvable[T, Query](name),
+func NewSelectFilterResolvable[T core.Model](name string) *SelectFilterResolvable[T] {
+	return &SelectFilterResolvable[T]{
+		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 	}
 }
 
 // ---- select-specific setters ----
 
-func (swc *SelectFilterResolvable[T, Query]) Options(options []collections.Pair[string, string]) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Options(options []collections.Pair[string, string]) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.OptionsMap, collections.IOrderedMap[string, string](collections.NewOrderedMapFromPairs(options)))
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) OptionsFn(fn func(ctx *ctxDriver.Column) []collections.Pair[string, string]) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) OptionsFn(fn func(ctx *ctxDriver.Column) []collections.Pair[string, string]) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.OptionsMap, func(ctx *ctxDriver.Column) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) OptionsUnordered(options map[string]string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) OptionsUnordered(options map[string]string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.OptionsMap, collections.IOrderedMap[string, string](collections.NewUnorderedMap(options)))
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) Placeholder(placeholder string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Placeholder(placeholder string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PlaceholderStr, placeholder)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) PlaceholderFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) PlaceholderFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PlaceholderStr, fn)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) NoResults(noResults string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) NoResults(noResults string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NoResultsTextStr, noResults)
 	return swc
 }
 
 // NoResultsFn is the per-request variant of NoResults.
-func (swc *SelectFilterResolvable[T, Query]) NoResultsFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) NoResultsFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NoResultsTextStr, fn)
 	return swc
 }
 
 // Searchable adds a search input at the top of the dropdown that filters the
 // visible options client-side. Mirrors the form select's Searchable().
-func (swc *SelectFilterResolvable[T, Query]) Searchable() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Searchable() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.SearchableBool, true)
 	return swc
 }
 
 // SearchableFn is the per-request variant of Searchable.
-func (swc *SelectFilterResolvable[T, Query]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.SearchableBool, fn)
 	return swc
 }
@@ -90,66 +90,66 @@ func (swc *SelectFilterResolvable[T, Query]) SearchableFn(fn func(ctx *ctxDriver
 // Nullable lets a single-select filter be cleared back to "no value" after an
 // option has been picked, exposing an X button next to the input. Mirrors the
 // form select's Nullable().
-func (swc *SelectFilterResolvable[T, Query]) Nullable() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Nullable() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NullableBool, true)
 	return swc
 }
 
 // NullableFn is the per-request variant of Nullable.
-func (swc *SelectFilterResolvable[T, Query]) NullableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) NullableFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NullableBool, fn)
 	return swc
 }
 
 // PrefixIcon renders an icon before the select input. Mirrors the form select's
 // PrefixIcon().
-func (swc *SelectFilterResolvable[T, Query]) PrefixIcon(i *icon.Icon) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) PrefixIcon(i *icon.Icon) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PrefixIconObj, i)
 	return swc
 }
 
 // PrefixIconFn is the per-request variant of PrefixIcon.
-func (swc *SelectFilterResolvable[T, Query]) PrefixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) PrefixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PrefixIconObj, fn)
 	return swc
 }
 
 // PostfixIcon renders an icon after the select input. Mirrors the form select's
 // PostfixIcon().
-func (swc *SelectFilterResolvable[T, Query]) PostfixIcon(i *icon.Icon) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) PostfixIcon(i *icon.Icon) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PostfixIconObj, i)
 	return swc
 }
 
 // PostfixIconFn is the per-request variant of PostfixIcon.
-func (swc *SelectFilterResolvable[T, Query]) PostfixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) PostfixIconFn(fn func(ctx *ctxDriver.Column) *icon.Icon) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PostfixIconObj, fn)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) Scrollable() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Scrollable() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.ScrollableBool, true)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) NoScroll() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) NoScroll() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.ScrollableBool, false)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) Multiple() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Multiple() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.MultipleBool, true)
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T, Query]) MultipleFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) MultipleFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.MultipleBool, fn)
 	return swc
 }
 
 // Resolve assembles the concrete select filter for this request.
-func (swc *SelectFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
-	concrete := NewSelectFilterConcrete[T, Query](swc.GetKey())
+func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+	concrete := NewSelectFilterConcrete[T](swc.GetKey())
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
 
@@ -172,116 +172,109 @@ func (swc *SelectFilterResolvable[T, Query]) Resolve(ctx *ctxDriver.Column) ITab
 // To regenerate: go generate ./...
 
 // Label specifies the label of the filter element
-func (swc *SelectFilterResolvable[T, Query]) Label(label string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Label(label string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, label)
 	return swc
 }
 
 // LabelFn is a callback alias for Label
-func (swc *SelectFilterResolvable[T, Query]) LabelFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SelectFilterResolvable[T, Query]) Inline() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Inline() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.InlineBool, true)
 	return swc
 }
 
 // Description specifies the filter component's description (if applicable)
-func (swc *SelectFilterResolvable[T, Query]) Description(des string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Description(des string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, des)
 	return swc
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *SelectFilterResolvable[T, Query]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
 
 // Tooltip specifies the tooltip of the filter component
-func (swc *SelectFilterResolvable[T, Query]) Tooltip(tip string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Tooltip(tip string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, tip)
 	return swc
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *SelectFilterResolvable[T, Query]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
 
 // Disabled determines if the filter component should remain visible, yet disabled from user input
-func (swc *SelectFilterResolvable[T, Query]) Disabled() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Disabled() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, true)
 	return swc
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *SelectFilterResolvable[T, Query]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
 
 // Hidden hides the filter for this request.
-func (swc *SelectFilterResolvable[T, Query]) Hidden() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Hidden() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, true)
 	return swc
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *SelectFilterResolvable[T, Query]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *SelectFilterResolvable[T, Query]) Attributes(attrs map[string]any) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Attributes(attrs map[string]any) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc
 }
 
 // DefaultValue specifies the default value for this filter element
-func (swc *SelectFilterResolvable[T, Query]) DefaultValue(value string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) DefaultValue(value string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
 	return swc
 }
 
 // DefaultArrValue specifies the default values for this filter element
-func (swc *SelectFilterResolvable[T, Query]) DefaultArrValue(value []string) *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) DefaultArrValue(value []string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DefaultValueArr, value)
 	return swc
 }
 
-// Query sets the driver-specific filter query callback.
-func (swc *SelectFilterResolvable[T, Query]) Query(fn Query) *SelectFilterResolvable[T, Query] {
-	swc.QueryCallback = fn
-	swc.UsingCustomQueryCallbackBool = true
-	return swc
-}
-
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SelectFilterResolvable[T, Query]) HideFromActiveFilters() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) HideFromActiveFilters() *SelectFilterResolvable[T] {
 	swc.HideFromActiveFiltersBool = true
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SelectFilterResolvable[T, Query]) Pinned() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) Pinned() *SelectFilterResolvable[T] {
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SelectFilterResolvable[T, Query]) AboveTable() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) AboveTable() *SelectFilterResolvable[T] {
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SelectFilterResolvable[T, Query]) InFilterModal() *SelectFilterResolvable[T, Query] {
+func (swc *SelectFilterResolvable[T]) InFilterModal() *SelectFilterResolvable[T] {
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

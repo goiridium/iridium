@@ -4,12 +4,11 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {
-	column := tableComponents.NewTextColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		Tooltip("Current scheduling status").
 		Sortable()
 
@@ -21,7 +20,7 @@ func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {
 
 func TestColumnTooltipFnReceivesColumnContext(t *testing.T) {
 	ctx := &ctxDriver.Column{}
-	column := tableComponents.NewTextColumnResolvable[inlineSelectModel, slicedriver.ArraySearchQuery[inlineSelectModel], slicedriver.ArraySortQuery[inlineSelectModel]]("Status").
+	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		TooltipFn(func(received *ctxDriver.Column) string {
 			if received != ctx {
 				t.Fatal("expected the resolved column context")

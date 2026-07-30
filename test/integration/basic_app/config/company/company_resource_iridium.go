@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -206,36 +205,36 @@ func Table(d ...driver.IDriver[Company]) *table.TableDefinition[Company] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *tableComponents.TextColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewTextColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func TextColumn(name string) *tableComponents.TextColumnResolvable[Company] {
+	return tableComponents.NewTextColumnResolvable[Company](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewBadgeColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func BadgeColumn(name string) *tableComponents.BadgeColumnResolvable[Company] {
+	return tableComponents.NewBadgeColumnResolvable[Company](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewImageColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Company] {
+	return tableComponents.NewImageColumnResolvable[Company](name)
 }
 
 // BadgeColumn will render a new icon column in your table.
 // BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *tableComponents.IconColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewIconColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func IconColumn(name string) *tableComponents.IconColumnResolvable[Company] {
+	return tableComponents.NewIconColumnResolvable[Company](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewCustomColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func CustomColumn(name string) *tableComponents.CustomColumnResolvable[Company] {
+	return tableComponents.NewCustomColumnResolvable[Company](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *tableComponents.SelectColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]] {
-	return tableComponents.NewSelectColumnResolvable[Company, slicedriver.ArraySearchQuery[Company], slicedriver.ArraySortQuery[Company]](name)
+func SelectColumn(name string) *tableComponents.SelectColumnResolvable[Company] {
+	return tableComponents.NewSelectColumnResolvable[Company](name)
 }
 
 // Table Actions
@@ -274,36 +273,34 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[Company
 /*###########*/
 /*# Filters #*/
 /*###########*/
-// Filters narrow the rows shown in a table.  Each filter type comes with
-// its own UI affordance (text input, date picker, tab strip, etc.) and
-// a Query callback that translates the filter's value into a driver-
-// specific predicate.  Pass them to a table via .Filters(...).
+// Filters describe the UI state used to narrow table rows. The active driver
+// translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input - debounced, runs Query on every
 // change.
-func TextFilter(name string) *filter.TextFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]] {
-	return filter.NewTextFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]](name)
+func TextFilter(name string) *filter.TextFilterResolvable[Company] {
+	return filter.NewTextFilterResolvable[Company](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]] {
-	return filter.NewTimeFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]](name)
+func TimeFilter(name string) *filter.TimeFilterResolvable[Company] {
+	return filter.NewTimeFilterResolvable[Company](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]] {
-	return filter.NewTabFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]](name)
+func TabFilter(name string) *filter.TabFilterResolvable[Company] {
+	return filter.NewTabFilterResolvable[Company](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]] {
-	return filter.NewSwitchFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]](name)
+func SwitchFilter(name string) *filter.SwitchFilterResolvable[Company] {
+	return filter.NewSwitchFilterResolvable[Company](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]] {
-	return filter.NewSelectFilterResolvable[Company, slicedriver.ArrayFilterQuery[Company]](name)
+func SelectFilter(name string) *filter.SelectFilterResolvable[Company] {
+	return filter.NewSelectFilterResolvable[Company](name)
 }
 
 /*############*/
@@ -390,6 +387,12 @@ func EditPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordP
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
 func PanelCustomPage(name string) *panel.CustomPanelPage {
 	return panel.NewCustomPanelPage(name, name)
+}
+
+// PanelNavGroup creates a navigation-only group that can be configured before
+// it is registered with a panel.
+func PanelNavGroup(name string) *panel.PanelNavGroup {
+	return panel.NewPanelNavGroup(name)
 }
 
 // PanelTablePage is a table page apart of a panel.

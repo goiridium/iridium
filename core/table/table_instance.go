@@ -233,7 +233,7 @@ func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 func (tc *TableInstance[T]) DefaultFilters() map[string]string {
 	out := make(map[string]string)
 	for _, f := range tc.Filters {
-		if v := filterDefaultValue(f); v != "" {
+		if v := filterDefaultValue[T](f); v != "" {
 			out[f.GetKey()] = v
 		}
 	}
