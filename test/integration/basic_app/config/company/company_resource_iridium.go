@@ -352,7 +352,12 @@ func ViewPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordP
 // CreatePage is a preconfigured "Create" page for a new record.
 func CreatePage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[Company] {
 	if f.FormHooksArr.Action == nil {
-		f.Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
+		f.Action(func(ctx *ctxForm.FormSubmit[Company]) error {
+			model, modelErr := ctx.FormModel()
+			if modelErr != nil {
+				return modelErr
+			}
+
 			_, err := ctx.Driver.Create(model)
 			return err
 		})
@@ -367,7 +372,12 @@ func CreatePage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[
 // EditPage is a preconfigured "Edit" page for a single record.
 func EditPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
 	if f.FormHooksArr.Action == nil {
-		f.Action(func(model *Company, ctx *ctxForm.FormSubmit[Company]) error {
+		f.Action(func(ctx *ctxForm.FormSubmit[Company]) error {
+			model, modelErr := ctx.FormModel()
+			if modelErr != nil {
+				return modelErr
+			}
+
 			_, err := ctx.Driver.Update(model)
 			return err
 		})

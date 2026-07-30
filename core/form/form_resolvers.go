@@ -71,8 +71,12 @@ func registerFormResolver[T core.Model]() {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			model, targetId, _ := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
+			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
+			if err != nil {
+				return nil, err
+			}
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -81,11 +85,12 @@ func registerFormResolver[T core.Model]() {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
+			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
 		},
 	)
 	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
@@ -94,11 +99,12 @@ func registerFormResolver[T core.Model]() {
 			drFn := v.FormDefinition.ModelDriver
 			dr := drFn.Get(ctxDriver.NewResolveContext(w, r))
 			op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
-			model, targetId, err := driver.GetModelFromRequest(r, dr, tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)...)
+			relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
+			model, targetId, err := driver.GetModelFromRequest(r, dr, relationships...)
 			if err != nil {
 				return nil, err
 			}
-			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr), nil
+			return ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, dr, relationships...), nil
 		},
 	)
 

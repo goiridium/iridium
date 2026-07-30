@@ -1,8 +1,13 @@
 package ctxForm
 
 import (
+	"context"
+	"errors"
+	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/driver"
 )
 
 func TestNewFormSubmitContextProvidesWritableData(t *testing.T) {
@@ -67,5 +72,134 @@ func TestGetTypedSupportsNativeIntegerWidths(t *testing.T) {
 	}
 	if nullable != nil {
 		t.Fatalf("expected nil *uint8, got %d", *nullable)
+	}
+}
+
+type formSubmitTestModel struct {
+	ID   uint
+	Name string
+}
+
+type formSubmitTestDriver struct {
+	record    *formSubmitTestModel
+	findCalls int
+}
+
+func (d *formSubmitTestDriver) Query(context.Context, driver.Query) (*driver.Page[formSubmitTestModel], error) {
+	return nil, errors.New("not implemented")
+}
+
+func (d *formSubmitTestDriver) FindByID(string, ...string) (*formSubmitTestModel, error) {
+	d.findCalls++
+	copy := *d.record
+	return &copy, nil
+}
+
+func (d *formSubmitTestDriver) Create(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+	models[0].ID = 1
+	models[0].Name = "created:" + models[0].Name
+	d.record = models[0]
+	return models, nil
+}
+
+func (d *formSubmitTestDriver) Update(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+	models[0].Name = "updated:" + models[0].Name
+	d.record = models[0]
+	return models, nil
+}
+
+func (d *formSubmitTestDriver) Upsert(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+	return models, nil
+}
+
+func (d *formSubmitTestDriver) Delete(...*formSubmitTestModel) error {
+	return nil
+}
+
+func TestFormSubmitRecordCachesAndRefreshes(t *testing.T) {
+	dr := &formSubmitTestDriver{record: &formSubmitTestModel{ID: 7, Name: "first"}}
+	ctx := NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("GET", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		(*formSubmitTestModel)(nil),
+		"edit",
+		"7",
+		dr,
+	)
+
+	first, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dr.record = &formSubmitTestModel{ID: 7, Name: "second"}
+	cached, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cached != first || cached.Name != "first" || dr.findCalls != 1 {
+		t.Fatalf("expected one cached lookup, got record %#v after %d calls", cached, dr.findCalls)
+	}
+
+	refreshed, err := ctx.RefreshRecord()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.Name != "second" || dr.findCalls != 2 {
+		t.Fatalf("expected an explicit refresh, got record %#v after %d calls", refreshed, dr.findCalls)
+	}
+}
+
+func TestFormSubmitSaveCachesAuthoritativeRecord(t *testing.T) {
+	dr := &formSubmitTestDriver{record: &formSubmitTestModel{ID: 7, Name: "old"}}
+	ctx := NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("POST", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		dr.record,
+		"edit",
+		"7",
+		dr,
+	)
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
+		return &formSubmitTestModel{ID: 7, Name: "new"}, nil
+	})
+
+	saved, err := ctx.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Name != "updated:new" {
+		t.Fatalf("expected the driver-mutated model, got %#v", saved)
+	}
+	record, err := ctx.Record()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record != saved {
+		t.Fatal("expected Save to replace the request record cache")
+	}
+}
+
+func TestFormSubmitSaveCreatesRecordlessModel(t *testing.T) {
+	dr := &formSubmitTestDriver{}
+	ctx := NewFormSubmitContext(
+		httptest.NewRequest("POST", "/records/create", nil),
+		httptest.NewRecorder(),
+		(*formSubmitTestModel)(nil),
+		"create",
+		dr,
+	)
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
+		return &formSubmitTestModel{Name: "new"}, nil
+	})
+
+	saved, err := ctx.Save()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.ID != 1 || saved.Name != "created:new" {
+		t.Fatalf("expected the authoritative created model, got %#v", saved)
+	}
+	if ctx.TargetID != "1" {
+		t.Fatalf("expected Save to retain the created record ID, got %q", ctx.TargetID)
 	}
 }

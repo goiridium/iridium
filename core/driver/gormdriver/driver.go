@@ -179,7 +179,14 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 			}
 		}
 
-		result := query.Where(fmt.Sprintf("%s.id = ?", tableName), id).Updates(&cpy)
+		// Update is a full-model operation. Select every writable column so
+		// intentional zero values are persisted, while keeping the primary key
+		// owned by the parameterised record selector.
+		result := query.Select("*")
+		if idFieldName != "" {
+			result = result.Omit(idFieldName)
+		}
+		result = result.Where(fmt.Sprintf("%s.id = ?", tableName), id).Updates(&cpy)
 		if result.Error != nil {
 			return nil, result.Error
 		}
