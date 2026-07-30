@@ -28,16 +28,12 @@ func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T], ctx *ctx
 
 func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) {
 	for _, f := range fields {
-		// FullPath is keyed by the field's DATA path - that's the address
-		// the browser sends when reporting a live change (the HTML form
-		// name lands in Hx-Trigger-Name unchanged). For presentational
-		// layouts with no data contribution, FullPath falls back to the
-		// tree path so the layout still has a unique handle in FlatForm
-		// for tree-walks and Set/Get navigation.
-		fullPath := f.GetDataPathStr()
-		if fullPath == "" {
-			fullPath = f.GetTreePathStr()
-		}
+		// FullPath is keyed by the field's form identifier — the gorilla-
+		// shaped data path for leaf fields and data-shaping layouts, and
+		// the tree path for presentational layouts (which are data-
+		// transparent and would otherwise collide with their data-shaping
+		// ancestor when nested inside a repeater card).
+		fullPath := field.FormIdentifierFor(f)
 		childNode := &FormNode[T]{
 			Id:              f.GetID(),
 			Name:            f.GetName(),

@@ -75,6 +75,43 @@ type IFormFieldRepeaterResolvable[T core.Model] interface {
 	GetCount() int
 }
 
+// IDataShapingLayout marks layouts that reshape the data path of their
+// descendants (e.g. a repeater, whose cards inject a "<Name>[<i>]" segment
+// into every child's gorilla-shaped HTML form name).  Presentational
+// layouts (FormFieldSet, FormCard, FormTabs, FormGrid, FormWizard, …)
+// are transparent to the data path and do NOT implement this interface.
+//
+// Data-shaping layouts cannot currently be nested inside a repeater's
+// Schema because their card-stamping closure captures the original
+// instance and would produce stale parent chains (and therefore wrong
+// data paths) when the repeater deep-copies the template tree for each
+// card.  Presentational layouts are safe to nest because they contribute
+// nothing to the data path.
+type IDataShapingLayout interface {
+	IsDataShapingLayout()
+}
+
+// FormIdentifierFor returns the canonical flat-form lookup key for a
+// resolvable field.  It uses the gorilla-shaped data path for leaf fields
+// and data-shaping layouts, and the tree path for presentational layouts
+// (which are data-transparent and would otherwise shadow their parent's
+// key when nested inside a data-shaping layout like a repeater card).
+//
+// Every site that keys into FlatForm, SchemaMap, or the form definition's
+// FieldsMap should call this so the browser's live-update targets and the
+// server's index stay in lockstep.
+func FormIdentifierFor[T core.Model](f IFormFieldResolvable[T]) string {
+	if _, isDataShaping := f.(IDataShapingLayout); !isDataShaping {
+		if _, isLayout := f.(IFormFieldLayoutResolvable[T]); isLayout {
+			return f.GetTreePathStr()
+		}
+	}
+	if dataPath := f.GetDataPathStr(); dataPath != "" {
+		return dataPath
+	}
+	return f.GetTreePathStr()
+}
+
 // IField is a concrete variant of a form field
 type IField interface {
 	Component() templ.Component

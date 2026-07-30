@@ -21,6 +21,13 @@ import (
 // RepeaterResolvable renders repeating card sub-forms that round-trip into a
 // Go slice or fixed array on the model. Fixed arrays should use FixedCount so
 // the UI cannot add or remove elements the model cannot represent.
+//
+// RepeaterResolvable implements field.IDataShapingLayout: its cards inject a
+// "<Name>[<i>]" segment into descendants' data paths, so it cannot be nested
+// inside another repeater's Schema (the card-stamping closure captures the
+// original instance and would produce stale parent chains when deep-copied).
+// Presentational layouts (FormFieldSet, FormCard, FormTabs, FormGrid,
+// FormWizard, …) are data-transparent and ARE allowed inside a repeater.
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
@@ -162,6 +169,11 @@ func (rr *RepeaterResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
 	}
 }
 
+// IsDataShapingLayout marks the repeater as a data-shaping layout so the
+// nested-layout guard in Schema can distinguish it from presentational
+// layouts. See field.IDataShapingLayout.
+func (rr *RepeaterResolvable[T]) IsDataShapingLayout() {}
+
 func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: rr.BaseFormFieldLayoutResolvable.Copy(),
@@ -185,17 +197,27 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 // copied for each card on every form resolution, with their HTML names
 // rewritten so they round-trip into a slice or fixed array on the model.
 //
-// For v1, schema entries are expected to be terminal field components (Input,
-// Select, Switch, Time, Range, etc.). Nested layouts inside a card are not
-// guaranteed to round-trip correctly because the gorilla decoder uses dotted
-// paths and array indices, not Iridium's "::" delimiter - adding nested
-// layouts is a v2 task.
+// Presentational layouts (FormFieldSet, FormCard, FormTabs, FormGrid,
+// FormWizard, …) are fully supported inside a repeater. Because they are
+// data-transparent (their DataSegmentStr is ""), descendants' data paths
+// pass straight through them, so a child input named "Name" in card 0 of
+// repeater "Items" ends up with HTML name "Items[0].Name" regardless of how
+// many presentational layouts wrap it — exactly what gorilla/form needs to
+// round-trip the slice.
+//
+// Data-shaping layouts (i.e. another repeater) cannot currently be nested
+// inside a Schema. The repeater's card-stamping closure captures the
+// original instance, so a deep-copied nested repeater would stamp cards
+// parented to the original — producing stale parent chains and wrong data
+// paths. This restriction is enforced by the IDataShapingLayout marker.
 func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
-	// Runtime check to ensure no layouts are provided, as per comment above
-	for _, f := range fields {
-		if _, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			panic(fmt.Sprintf("Repeaters cannot contain nested layouts - field '%s' is a layout. This is a future feature that is not quite ready....", f.GetName()))
-		}
+	if name := findNestedDataShapingLayout[T](fields); name != "" {
+		panic(fmt.Sprintf(
+			"Repeaters cannot contain nested data-shaping layouts (e.g. another repeater) - "+
+				"field '%s' is a data-shaping layout. Nested repeaters are not yet supported. "+
+				"Presentational layouts (FormFieldSet, FormCard, FormTabs, FormGrid, FormWizard) ARE allowed.",
+			name,
+		))
 	}
 
 	rg.originalFieldsArr = fields
@@ -475,6 +497,30 @@ func remapRepeaterKey(key, name string, oldIdx, newIdx int) string {
 	from := fmt.Sprintf("%s[%d]", name, oldIdx)
 	to := fmt.Sprintf("%s[%d]", name, newIdx)
 	return strings.Replace(key, from, to, 1)
+}
+
+// findNestedDataShapingLayout recursively walks the given fields (and any
+// presentational layouts they contain) looking for a data-shaping layout
+// (i.e. a layout that implements field.IDataShapingLayout, such as another
+// repeater). It returns the offending field's name, or "" if none is found.
+//
+// Walking is safe even with a nil context because presentational layouts'
+// SchemaArr closure (set by SetSchemaArr) never dereferences the context —
+// it simply returns the original child slice. Data-shaping layouts are
+// caught by the marker check before GetFields is ever called on them, so
+// their context-dependent closure is never invoked here.
+func findNestedDataShapingLayout[T core.Model](fields []field.IFormFieldResolvable[T]) string {
+	for _, f := range fields {
+		if _, ok := f.(field.IDataShapingLayout); ok {
+			return f.GetName()
+		}
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			if name := findNestedDataShapingLayout[T](layout.GetFields(nil)); name != "" {
+				return name
+			}
+		}
+	}
+	return ""
 }
 
 func clamp(v, min, max int) int {

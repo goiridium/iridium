@@ -79,14 +79,11 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 	tools.SetFieldValue(&brfl.SchemaMap, func(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 		var schemaMap = make(map[string]IFormFieldResolvable[T])
 		for _, f := range brfl.SchemaArr.Get(ctx) {
-			// Key on data path (HTML form name) so live updates from the
-			// browser find their target. Layouts with no data segment
-			// fall back to tree path.
-			key := f.GetDataPathStr()
-			if key == "" {
-				key = f.GetTreePathStr()
-			}
-			schemaMap[key] = f
+			// Key on the form identifier so live updates from the
+			// browser find their target. Presentational layouts
+			// (data-transparent) are keyed by tree path to avoid
+			// colliding with their data-shaping ancestor.
+			schemaMap[FormIdentifierFor(f)] = f
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
 				schemaMap = tools.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
 			}
@@ -121,13 +118,33 @@ func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
-	return &BaseFormFieldLayoutResolvable[T]{
+	copied := &BaseFormFieldLayoutResolvable[T]{
 		BaseFormFieldResolvable:      brfl.BaseFormFieldResolvable.Copy(),
-		SchemaArr:                    brfl.SchemaArr,
 		SchemaColumnsArr:             brfl.SchemaColumnsArr,
 		SchemaArrResolutionMutations: brfl.SchemaArrResolutionMutations,
-		SchemaMap:                    brfl.SchemaMap,
-		FieldRelationships:           maps.Clone(brfl.FieldRelationships),
-		schemaChildren:               brfl.schemaChildren,
+		FieldRelationships:           make(map[string]any),
 	}
+
+	// Deep-copy schema children and rewire them under the new copy.
+	//
+	// The original's SchemaArr closure captures the original children
+	// with parent pointers pointing at the original layout instance.
+	// Sharing that closure across a copy (as happens when a repeater
+	// stamps a card and calls Copy on a presentational layout like a
+	// FormFieldSet nested inside the repeater's Schema) would leave the
+	// copy's children parented to the original layout, producing stale
+	// data-path caches and incorrect gorilla-shaped HTML form names.
+	//
+	// By deep-copying each child and re-running SetSchemaArr we give the
+	// copy its own set of children with parent pointers pointing at the
+	// copy, plus a fresh SchemaArr/SchemaMap closure that returns them.
+	if len(brfl.schemaChildren) > 0 {
+		childCopies := make([]IFormFieldResolvable[T], len(brfl.schemaChildren))
+		for i, child := range brfl.schemaChildren {
+			childCopies[i] = child.Copy()
+		}
+		copied.SetSchemaArr(childCopies)
+	}
+
+	return copied
 }
