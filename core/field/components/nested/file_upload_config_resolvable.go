@@ -45,13 +45,16 @@ func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T
 
 func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:           i.MultipleBool,
-		MaxFilenameLengthInt:   i.MaxFilenameLengthInt,
-		MaxFileSizeBytesInt:    i.MaxFileSizeBytesInt,
-		MaxStorageFileCountInt: i.MaxStorageFileCountInt,
-		AllowedMimeTypesArr:    i.AllowedMimeTypesArr,
-		BlockedExtensionsArr:   i.BlockedExtensionsArr,
-		AllowedExtensionsArr:   i.AllowedExtensionsArr,
+		MultipleBool:              i.MultipleBool,
+		MaxFilenameLengthInt:      i.MaxFilenameLengthInt,
+		MaxFileSizeBytesInt:       i.MaxFileSizeBytesInt,
+		MaxStorageFileCountInt:    i.MaxStorageFileCountInt,
+		MaxTempFileCountInt:       i.MaxTempFileCountInt,
+		MaxStorageDirSizeBytesInt: i.MaxStorageDirSizeBytesInt,
+		MaxTempDirBytesInt:        i.MaxTempDirBytesInt,
+		AllowedMimeTypesArr:       i.AllowedMimeTypesArr,
+		BlockedExtensionsArr:      i.BlockedExtensionsArr,
+		AllowedExtensionsArr:      i.AllowedExtensionsArr,
 	}
 }
 

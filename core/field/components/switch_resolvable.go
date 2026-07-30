@@ -60,6 +60,7 @@ func (i *SwitchResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 func (i *SwitchResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return &SwitchResolvable[T, Val]{
 		BaseFormFieldResolvable: i.BaseFormFieldResolvable.Copy(),
+		SwitchBlockResolvable:   i.SwitchBlockResolvable.Clone(),
 	}
 }
 

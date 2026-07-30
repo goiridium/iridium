@@ -127,6 +127,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		SchemaColumnsArr:             brfl.SchemaColumnsArr,
 		SchemaArrResolutionMutations: brfl.SchemaArrResolutionMutations,
 		SchemaMap:                    brfl.SchemaMap,
+		FieldRelationships:           maps.Clone(brfl.FieldRelationships),
 		schemaChildren:               brfl.schemaChildren,
 	}
 }

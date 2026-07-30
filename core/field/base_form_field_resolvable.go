@@ -68,9 +68,9 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		SlugResolver:        bf.SlugResolver,
 		LiveBool:            bf.LiveBool,
 		DebounceMsInt:       bf.DebounceMsInt,
-		// This needs to be manually copied in your component of choice
-		// That way the reference in the callback can be updated properly. Can't just copy the method since
-		// it refers to the previous ptr
+		ModelDriver:         bf.ModelDriver,
+		// Action state must be rebuilt because its callbacks refer to the
+		// resolvable instance being copied.
 		Actionable:    traits.NewActionable(),
 		ActionRouting: *actions.NewActionRouting[*ctxForm.Field[T]](bf.Name),
 	}

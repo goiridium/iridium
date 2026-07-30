@@ -104,7 +104,7 @@ templ navigationTooltipContent(text string) {
 
 templ tooltipContent(text string) {
 	<div
-		x-anchor.bottom-center.offset.8="$refs.tooltipTrigger"
+		x-anchor.top.shift.offset.8="$refs.tooltipTrigger"
 		x-show="open"
 		x-cloak
 		x-transition:enter="transition ease-out duration-200"

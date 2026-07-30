@@ -18,9 +18,9 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-// RepeaterResolvable renders a repeating set of "card" sub-forms that round-trip into a Go slice on the model
-// (e.g. Nested []NestedItem). The user defines the inner schema once and the
-// server stamps it out N times based on the count in the submitted form data
+// RepeaterResolvable renders repeating card sub-forms that round-trip into a
+// Go slice or fixed array on the model. Fixed arrays should use FixedCount so
+// the UI cannot add or remove elements the model cannot represent.
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
@@ -119,6 +119,20 @@ func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T
 	return rg
 }
 
+// FixedCount keeps the repeater at exactly count cards.
+func (rg *RepeaterResolvable[T]) FixedCount(count int) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.MinCardCount, count)
+	tools.SetFieldValue(&rg.MaxCardCount, count)
+	return rg
+}
+
+// FixedCountFn resolves the exact card count for each request.
+func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.MinCardCount, count)
+	tools.SetFieldValue(&rg.MaxCardCount, count)
+	return rg
+}
+
 // Collapsible adds a chevron toggle on each card so users can fold
 // individual cards down to a header summary. Collapsed state is purely
 // client-side - it doesn't survive a re-render of the form.
@@ -169,7 +183,7 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // Schema defines the per-card sub-form. The fields you pass here are deep-
 // copied for each card on every form resolution, with their HTML names
-// rewritten so they round-trip into a slice on the model.
+// rewritten so they round-trip into a slice or fixed array on the model.
 //
 // For v1, schema entries are expected to be terminal field components (Input,
 // Select, Switch, Time, Range, etc.). Nested layouts inside a card are not

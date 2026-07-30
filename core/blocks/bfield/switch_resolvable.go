@@ -12,3 +12,9 @@ type SwitchBlockResolvable[Ctx context.CustomContext] struct {
 func NewSwitchBlockResolvable[Ctx context.CustomContext]() *SwitchBlockResolvable[Ctx] {
 	return &SwitchBlockResolvable[Ctx]{}
 }
+
+func (r *SwitchBlockResolvable[Ctx]) Clone() *SwitchBlockResolvable[Ctx] {
+	return &SwitchBlockResolvable[Ctx]{
+		CheckboxBool: r.CheckboxBool,
+	}
+}

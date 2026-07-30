@@ -17,12 +17,12 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 		{
 			name:      "ordinary tooltip keeps the standard delay",
 			component: Tooltip("Helpful text"),
-			want:      []string{`data-tooltip-delay="500"`, `x-anchor.bottom-center.offset.8`},
+			want:      []string{`data-tooltip-delay="500"`, `x-anchor.top.shift.offset.8`},
 		},
 		{
 			name:      "field tooltip opens immediately",
 			component: FieldTooltip("Field help"),
-			want:      []string{`data-tooltip-delay="0"`, `x-anchor.bottom-center.offset.8`},
+			want:      []string{`data-tooltip-delay="0"`, `x-anchor.top.shift.offset.8`},
 		},
 		{
 			name:      "mini-sidebar tooltip opens immediately on the right",
