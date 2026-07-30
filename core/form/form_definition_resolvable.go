@@ -84,16 +84,11 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
 		for _, f := range fields {
-			// Key on the data path so live-update lookups (which receive
-			// the HTML form name from the browser) hit directly. When
-			// the field is a presentational layout with no data segment
-			// to contribute, fall back to the tree path so the layout
-			// still has a unique handle.
-			key := f.GetDataPathStr()
-			if key == "" {
-				key = f.GetTreePathStr()
-			}
-			fieldMap[key] = f
+			// Key on the form identifier (data path for leaf fields and
+			// data-shaping layouts, tree path for presentational layouts)
+			// so live-update lookups from the browser hit directly and
+			// presentational layouts don't collide with ancestors.
+			fieldMap[field.FormIdentifierFor(f)] = f
 			// Add relationships
 			if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 				fieldMap = tools.MergeMaps(fieldMap, layout.GetFieldMap(ctx))

@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
@@ -733,4 +734,166 @@ func hasNestedAfterCloseBracket(s string) bool {
 		}
 	}
 	return false
+}
+
+// ---------- nested presentational layouts inside a repeater ----------
+//
+// Presentational layouts (FormFieldSet, FormCard, FormTabs, FormGrid,
+// FormWizard, …) are data-transparent: their DataSegmentStr is "" so they
+// contribute nothing to descendants' gorilla-shaped HTML form names. This
+// means a FormFieldSet inside a repeater card produces exactly the same
+// data path ("Nested[0].Whatever") as a bare input — the fieldset vanishes
+// from the path. These tests verify that nesting works, that multiple
+// cards get independent copies, that the data round-trips through the
+// action lifecycle into the model slice, and that data-shaping layouts
+// (nested repeaters) are still rejected.
+
+func TestRepeaterNestedPresentationalLayout(t *testing.T) {
+	t.Run("FormFieldSet inside repeater resolves with gorilla-shaped data paths", func(t *testing.T) {
+		f := basicForm().Schema(
+			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+				Schema(
+					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+						Schema(
+							components.NewInputResolvable[RepeaterTestModel, string]("Whatever"),
+							components.NewInputResolvable[RepeaterTestModel, int]("Count"),
+						),
+				),
+		)
+		ctx := newCtx()
+		data := url.Values{
+			"Nested[0].Whatever": {"a"},
+			"Nested[0].Count":    {"1"},
+			"Nested._Count":      {"1"},
+		}
+		ctx.Data = data
+		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The fieldset is transparent, so the data path passes straight
+		// through it — same key as a bare input.
+		if v := result.FieldsMap["Nested[0].Whatever"]; v == nil {
+			t.Fatal("expected field at data path 'Nested[0].Whatever' in FieldsMap")
+		} else if len(v.GetValue()) == 0 || v.GetValue()[0] != "a" {
+			t.Errorf("expected 'a', got %v", v.GetValue())
+		}
+		if v := result.FieldsMap["Nested[0].Count"]; v == nil {
+			t.Fatal("expected field at data path 'Nested[0].Count' in FieldsMap")
+		} else if len(v.GetValue()) == 0 || v.GetValue()[0] != "1" {
+			t.Errorf("expected '1', got %v", v.GetValue())
+		}
+		// The fieldset concrete should also be present (keyed by tree path
+		// since it has no data path).
+		var foundFieldSet bool
+		for _, resolved := range result.FieldsMap {
+			if _, ok := resolved.(*layout.FieldSetConcrete); ok {
+				foundFieldSet = true
+				break
+			}
+		}
+		if !foundFieldSet {
+			t.Error("expected a resolved FieldSetConcrete in the fields map")
+		}
+	})
+
+	t.Run("multiple cards each get independent fieldset copies with correct paths", func(t *testing.T) {
+		f := basicForm().Schema(
+			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+				Schema(
+					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+						Schema(
+							components.NewInputResolvable[RepeaterTestModel, string]("Whatever"),
+							components.NewInputResolvable[RepeaterTestModel, int]("Count"),
+						),
+				),
+		)
+		ctx := newCtx()
+		data := url.Values{
+			"Nested[0].Whatever": {"a"},
+			"Nested[0].Count":    {"1"},
+			"Nested[1].Whatever": {"b"},
+			"Nested[1].Count":    {"2"},
+			"Nested._Count":      {"2"},
+		}
+		ctx.Data = data
+		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := result.FieldsMap["Nested[0].Whatever"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "a" {
+			t.Errorf("expected card 0 Whatever='a', got %v", val(v))
+		}
+		if v := result.FieldsMap["Nested[1].Whatever"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "b" {
+			t.Errorf("expected card 1 Whatever='b', got %v", val(v))
+		}
+		if v := result.FieldsMap["Nested[0].Count"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "1" {
+			t.Errorf("expected card 0 Count='1', got %v", val(v))
+		}
+		if v := result.FieldsMap["Nested[1].Count"]; v == nil || len(v.GetValue()) == 0 || v.GetValue()[0] != "2" {
+			t.Errorf("expected card 1 Count='2', got %v", val(v))
+		}
+	})
+
+	t.Run("FormFieldSet inside repeater round-trips through action lifecycle", func(t *testing.T) {
+		submitData := url.Values{
+			"Nested[0].Whatever": {"a"},
+			"Nested[0].Count":    {"1"},
+			"Nested[1].Whatever": {"b"},
+			"Nested[1].Count":    {"2"},
+			"Nested._Count":      {"2"},
+		}
+		f := basicForm().Schema(
+			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+				Schema(
+					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+						Schema(
+							components.NewInputResolvable[RepeaterTestModel, string]("Whatever"),
+							components.NewInputResolvable[RepeaterTestModel, int]("Count"),
+						),
+				),
+		)
+		captured, allPassed := runActionAndDecode(t, f, submitData, options.NewIgnoreAllFieldValidation())
+		if !allPassed {
+			t.Fatal("expected validation to pass")
+		}
+		if captured == nil {
+			t.Fatal("expected captured model")
+		}
+		expected := []NestedItem{{Whatever: "a", Count: 1}, {Whatever: "b", Count: 2}}
+		if !reflect.DeepEqual(captured.Nested, expected) {
+			t.Errorf("expected Nested=%+v, got %+v", expected, captured.Nested)
+		}
+	})
+
+	t.Run("nested repeater directly in Schema still panics", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Fatal("expected panic when nesting a repeater directly inside a repeater")
+			}
+		}()
+		repeater.NewRepeaterResolvable[RepeaterTestModel]("Outer").
+			Schema(
+				repeater.NewRepeaterResolvable[RepeaterTestModel]("Inner").
+					Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
+			)
+	})
+
+	t.Run("nested repeater inside fieldset inside repeater still panics", func(t *testing.T) {
+		defer func() {
+			if r := recover(); r == nil {
+				t.Fatal("expected panic when nesting a repeater inside a fieldset inside a repeater")
+			}
+		}()
+		repeater.NewRepeaterResolvable[RepeaterTestModel]("Outer").
+			Schema(
+				layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+					Schema(
+						repeater.NewRepeaterResolvable[RepeaterTestModel]("Inner").
+							Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
+					),
+			)
+	})
 }
