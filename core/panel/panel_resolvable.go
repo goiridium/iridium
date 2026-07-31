@@ -431,6 +431,7 @@ func (a *Panel) RegisterRoutes() {
 func (a *Panel) registerSSE() {
 	if a.SSEBroker != nil {
 		logger.Warn("SSE already registered. Please register it only once per panel :)")
+		return
 	}
 
 	if sse.GlobalBroker == nil {

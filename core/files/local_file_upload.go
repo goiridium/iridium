@@ -234,6 +234,9 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 		if strings.Contains(name, UUID_DELIMITER) {
 			parts := strings.SplitN(name, UUID_DELIMITER, 2)
 			uid := parts[0]
+			if _, err := uuid.Parse(uid); err != nil {
+				continue
+			}
 			info, err := entry.Info()
 			if err != nil {
 				return nil, fmt.Errorf("failed to inspect file %s: %w", name, err)

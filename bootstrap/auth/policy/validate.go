@@ -3,8 +3,10 @@ package policy
 import (
 	"fmt"
 	"reflect"
-	"strings"
 	"unicode"
+
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 // ValidatePolicyMethods checks if a policy has properly named methods
@@ -52,8 +54,8 @@ func PolicyMethodNameGuard(methodName string) error {
 	if !unicode.IsUpper(rune(methodName[0])) {
 		return fmt.Errorf(
 			"policy method '%s' must be exported (start with uppercase letter). Did you mean '%s'?",
-			methodName,
-			strings.Title(methodName),
+		methodName,
+		cases.Title(language.AmericanEnglish).String(methodName),
 		)
 	}
 

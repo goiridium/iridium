@@ -161,17 +161,12 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 	for _, item := range v {
 		id := core.GetID(item)
 
-		var zero T // fresh zero each iteration so GORM cannot pollute the model pointer
+		var zero T
 		query := d.db.Model(&zero)
 		if d.globalQueryFn != nil {
 			query = d.globalQueryFn(query)
 		}
 
-		// Zero the PK on a shallow copy before passing to Updates. GORM emits
-		// any non-zero PK in the struct as an additional AND clause; for string
-		// PKs this is emitted unquoted (raw SQL identifier), which causes a
-		// syntax error in SQLite. The explicit Where clause below is the
-		// authoritative row selector, so the PK on the copy is not needed.
 		cpy := *item
 		if idFieldName != "" {
 			if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
@@ -179,9 +174,6 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 			}
 		}
 
-		// Update is a full-model operation. Select every writable column so
-		// intentional zero values are persisted, while keeping the primary key
-		// owned by the parameterised record selector.
 		result := query.Select("*")
 		if idFieldName != "" {
 			result = result.Omit(idFieldName)
@@ -190,13 +182,28 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 		if result.Error != nil {
 			return nil, result.Error
 		}
+	}
 
-		// Reload the record using a parameterised WHERE so that both uint and
-		// string primary keys are handled safely (db.First(item, rawString)
-		// treats the string as raw SQL, which breaks for non-numeric slugs).
-		if err := d.db.Where(fmt.Sprintf("%s.id = ?", tableName), id).First(item).Error; err != nil {
-			return nil, err
+	ids := make([]string, len(v))
+	for i, item := range v {
+		ids[i] = core.GetID(item)
+	}
+
+	var reloaded []T
+	if err := d.db.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+		return nil, err
+	}
+
+	reloadedByID := make(map[string]*T, len(reloaded))
+	for i := range reloaded {
+		reloadedByID[core.GetID(&reloaded[i])] = &reloaded[i]
+	}
+	for i, item := range v {
+		r, ok := reloadedByID[ids[i]]
+		if !ok {
+			return nil, fmt.Errorf("update: record with id %s not found", ids[i])
 		}
+		*item = *r
 	}
 
 	return v, nil
