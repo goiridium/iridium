@@ -123,7 +123,15 @@ func frontendURL(host string, port string) string {
 	if host == "" || host == "0.0.0.0" || host == "::" {
 		host = "localhost"
 	}
-	return "http://" + net.JoinHostPort(host, port)
+	scheme := "http"
+	if port == "443" {
+		scheme = "https"
+		port = ""
+	}
+	if port == "" {
+		return scheme + "://" + host
+	}
+	return scheme + "://" + net.JoinHostPort(host, port)
 }
 
 func printStartupBanner(frontEndURL string, additionalMsg string) {

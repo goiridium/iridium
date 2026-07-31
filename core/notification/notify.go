@@ -1,6 +1,8 @@
 package notification
 
 import (
+	stdctx "context"
+
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -44,7 +46,11 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 	if ctx != nil {
 		resolved.ResolvedActionsArr = resolveActions(ctx, notification.ActionsArr, "", false, toastID, recipientSessionID)
 	}
-	compStr, err := utils.TemplString(resolved.Component())
+	var renderCtx stdctx.Context = stdctx.Background()
+	if ctx != nil {
+		renderCtx = ctx.GetRequest().Context()
+	}
+	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
 		logger.Error("notification render failed: " + err.Error())
 	}

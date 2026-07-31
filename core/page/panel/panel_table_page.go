@@ -158,7 +158,6 @@ func (cpp *PanelTablePage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable)
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-// TODO - update generate builders method for type here
 func (cpp *PanelTablePage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
 	for _, a := range actions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())

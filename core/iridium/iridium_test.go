@@ -13,6 +13,7 @@ func TestFrontendURL(t *testing.T) {
 		{name: "IPv4 wildcard", host: "0.0.0.0", port: "3333", want: "http://localhost:3333"},
 		{name: "IPv6 wildcard", host: "::", port: "3333", want: "http://localhost:3333"},
 		{name: "IPv6 address", host: "::1", port: "3333", want: "http://[::1]:3333"},
+		{name: "https on port 443", host: "example.com", port: "443", want: "https://example.com"},
 	}
 
 	for _, tt := range tests {

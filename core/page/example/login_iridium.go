@@ -121,9 +121,9 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[User] {
 	return layout.NewFieldSetResolvable[User](name)
 }
 
-// FormRepeater renders a repeating set of "card" sub-forms backed by
-// a slice on the model. Define the per-card schema once via .Schema()
-// and the framework stamps it out N times based on the slice length.
+// FormRepeater renders repeating card sub-forms backed by a slice or fixed
+// array on the model. Define the per-card schema once via .Schema(); fixed
+// arrays should also use .FixedCount() to lock the UI to the model's length.
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[User] {
@@ -276,8 +276,7 @@ func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[User], 
 // Filters describe the UI state used to narrow table rows. The active driver
 // translates their names and values into its own query operations.
 
-// TextFilter is a free-form text input - debounced, runs Query on every
-// change.
+// TextFilter is a free-form text input that updates the table query as it changes.
 func TextFilter(name string) *filter.TextFilterResolvable[User] {
 	return filter.NewTextFilterResolvable[User](name)
 }
@@ -353,12 +352,7 @@ func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage
 func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[User]) error {
-			model, modelErr := ctx.FormModel()
-			if modelErr != nil {
-				return modelErr
-			}
-
-			_, err := ctx.Driver.Create(model)
+			_, err := ctx.Save()
 			return err
 		})
 	}
@@ -373,12 +367,7 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[User]) error {
-			model, modelErr := ctx.FormModel()
-			if modelErr != nil {
-				return modelErr
-			}
-
-			_, err := ctx.Driver.Update(model)
+			_, err := ctx.Save()
 			return err
 		})
 	}

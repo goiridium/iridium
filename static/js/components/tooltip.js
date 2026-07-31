@@ -7,10 +7,15 @@ export default () => ({
         const configuredDelay = Number.parseInt(this.$el.dataset.tooltipDelay ?? '0', 10);
         this.delay = Number.isFinite(configuredDelay) && configuredDelay > 0 ? configuredDelay : 0;
 
-        this.$el.addEventListener('mouseenter', () => this.show());
-        this.$el.addEventListener('mouseleave', () => this.hide());
-        this.$el.addEventListener('focusin', () => this.show());
-        this.$el.addEventListener('focusout', () => this.hide());
+        this._enterHandler = () => this.show();
+        this._leaveHandler = () => this.hide();
+        this._focusInHandler = () => this.show();
+        this._focusOutHandler = () => this.hide();
+
+        this.$el.addEventListener('mouseenter', this._enterHandler);
+        this.$el.addEventListener('mouseleave', this._leaveHandler);
+        this.$el.addEventListener('focusin', this._focusInHandler);
+        this.$el.addEventListener('focusout', this._focusOutHandler);
     },
 
     show() {
@@ -43,5 +48,21 @@ export default () => ({
 
     destroy() {
         this.clearTimer();
+        if (this._enterHandler) {
+            this.$el.removeEventListener('mouseenter', this._enterHandler);
+            this._enterHandler = null;
+        }
+        if (this._leaveHandler) {
+            this.$el.removeEventListener('mouseleave', this._leaveHandler);
+            this._leaveHandler = null;
+        }
+        if (this._focusInHandler) {
+            this.$el.removeEventListener('focusin', this._focusInHandler);
+            this._focusInHandler = null;
+        }
+        if (this._focusOutHandler) {
+            this.$el.removeEventListener('focusout', this._focusOutHandler);
+            this._focusOutHandler = null;
+        }
     },
 });
