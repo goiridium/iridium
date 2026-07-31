@@ -6,29 +6,54 @@ import { closeAllPopovers } from '../utils/popovers.js';
 export default () => ({
     open: false,
     sizeClass: '',
+    _triggerElement: null,
+    _keydownHandler: null,
+    _modalCloseHandler: null,
+    _afterSwapHandler: null,
 
     init() {
-        window.addEventListener('keydown', (e) => {
+        this._keydownHandler = (e) => {
+            if (e.key === 'Tab' && this.open) {
+                const dialog = this.$el.querySelector('.ir-modal-dialog');
+                if (!dialog) return;
+                const focusable = dialog.querySelectorAll(
+                    'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                );
+                if (focusable.length === 0) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+                return;
+            }
             if (e.key !== 'Escape') return;
             if (!this.open) return;
             if (document.querySelector('[data-iridium-dialog][open]')) return;
             e.preventDefault();
             e.stopPropagation();
             this.close();
-        }, true /* capture */);
+        };
+        window.addEventListener('keydown', this._keydownHandler, true);
 
-        document.body.addEventListener('iridium:modal-close', () => {
+        this._modalCloseHandler = () => {
             if (!this.open) return;
             this.close();
-        });
+        };
+        document.body.addEventListener('iridium:modal-close', this._modalCloseHandler);
 
-        document.body.addEventListener('htmx:afterSwap', (event) => {
+        this._afterSwapHandler = (event) => {
             if (event.target?.id !== 'modal-content') return;
 
             const modalForm = event.target.querySelector('[data-form-modal]');
             if (modalForm) {
                 const size = modalForm.dataset.modalSize || '';
                 this.sizeClass = size ? `ir-modal-size-${size}` : '';
+                this._triggerElement = document.activeElement;
                 this.open = true;
             } else if (!this.open) {
                 return;
@@ -36,13 +61,31 @@ export default () => ({
 
             this.scrollToTop();
             this.focusFirstFormControl();
-        });
+        };
+        document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
+    },
+
+    destroy() {
+        if (this._keydownHandler) {
+            window.removeEventListener('keydown', this._keydownHandler, true);
+            this._keydownHandler = null;
+        }
+        if (this._modalCloseHandler) {
+            document.body.removeEventListener('iridium:modal-close', this._modalCloseHandler);
+            this._modalCloseHandler = null;
+        }
+        if (this._afterSwapHandler) {
+            document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
+            this._afterSwapHandler = null;
+        }
+        this._triggerElement = null;
     },
 
     handleOpen(event) {
         const url = event?.detail?.url;
         const size = event?.detail?.size || '';
         this.sizeClass = size ? `ir-modal-size-${size}` : '';
+        this._triggerElement = document.activeElement;
 
         if (url) {
             htmx.ajax('GET', url, {
@@ -59,9 +102,12 @@ export default () => ({
         this.open = false;
         this.sizeClass = '';
 
-        // Modal content is transient. Unmount it so Alpine destroys component
-        // listeners and a closed form cannot keep receiving SSE events.
         document.getElementById('modal-content')?.replaceChildren();
+
+        if (this._triggerElement) {
+            this._triggerElement.focus?.();
+            this._triggerElement = null;
+        }
     },
 
     close() {

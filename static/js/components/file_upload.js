@@ -121,7 +121,6 @@ export default () => ({
         const parentForm = root.closest('form');
 
         if (!input) {
-            console.error('FilePond: input element not found');
             return;
         }
 
@@ -227,7 +226,6 @@ export default () => ({
                     if (request.status >= 200 && request.status < 300) {
                         load(request.responseText);
                     } else {
-                        console.error(request.responseText)
                         error(request.responseText || "Upload failed");
                     }
                 };
@@ -436,7 +434,6 @@ export default () => ({
         try {
             return JSON.parse(str);
         } catch (e) {
-            console.error('FilePond: Failed to parse JSON', str, e);
             return fallback;
         }
     },

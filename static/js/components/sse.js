@@ -76,7 +76,6 @@ export default () => ({
 
             this.connected = true;
             this.reconnectAttempts = 0;
-            console.debug(`[Iridium] SSE Connected`);
         };
 
         this.source.onmessage = (event) => {
@@ -85,7 +84,6 @@ export default () => ({
                 if (!data.type) throw new Error('Missing type');
                 this.handleSseMessage(data);
             } catch (e) {
-                console.error('[Iridium] SSE Parse Error', e);
             }
         };
 
@@ -110,7 +108,6 @@ export default () => ({
                     });
                 }
 
-                console.warn(`[Iridium] Connection lost. Retry ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms`);
                 this.reconnectTimeout = setTimeout(() => this.connect(), delay);
             } else {
                 // Final Failure

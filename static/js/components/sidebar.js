@@ -27,17 +27,19 @@ export default () => ({
         this.recomputeLayout();
         this.loaded = true;
 
-        window.addEventListener('resize', () => this.recomputeLayout(), { passive: true });
+        this._resizeHandler = () => this.recomputeLayout();
+        window.addEventListener('resize', this._resizeHandler, { passive: true });
         this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
 
-        // Keep state sticky across htmx swaps
-        document.body.addEventListener('htmx:beforeSwap', () => {
+        this._beforeSwapHandler = () => {
             this.savePersisted();
-        });
-        document.body.addEventListener('htmx:afterSwap', () => {
+        };
+        document.body.addEventListener('htmx:beforeSwap', this._beforeSwapHandler);
+        this._afterSwapHandler = () => {
             this.recomputeLayout();
-        });
+        };
+        document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
     },
 
     get pageClass() {
@@ -80,9 +82,21 @@ export default () => ({
     },
 
     destroy() {
+        if (this._resizeHandler) {
+            window.removeEventListener('resize', this._resizeHandler);
+            this._resizeHandler = null;
+        }
         if (this.topBarPointerMoveHandler) {
             window.removeEventListener('pointermove', this.topBarPointerMoveHandler);
             this.topBarPointerMoveHandler = null;
+        }
+        if (this._beforeSwapHandler) {
+            document.body.removeEventListener('htmx:beforeSwap', this._beforeSwapHandler);
+            this._beforeSwapHandler = null;
+        }
+        if (this._afterSwapHandler) {
+            document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
+            this._afterSwapHandler = null;
         }
     },
 

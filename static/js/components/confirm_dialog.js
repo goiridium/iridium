@@ -18,24 +18,30 @@ export default () => ({
 
     init() {
         this.dialog = this.$refs.dialog
-        this.dialog.addEventListener('cancel', (e) => {
+
+        this._dialogCancelHandler = (e) => {
             e.preventDefault()
             e.stopPropagation()
             this.cancel()
-        })
-        this.dialog.addEventListener('click', (e) => {
+        };
+        this.dialog.addEventListener('cancel', this._dialogCancelHandler)
+
+        this._dialogClickHandler = (e) => {
             if (e.target !== this.dialog) return
             e.preventDefault()
             e.stopPropagation()
             this.cancel()
-        })
-        this.dialog.addEventListener('keydown', (e) => {
+        };
+        this.dialog.addEventListener('click', this._dialogClickHandler)
+
+        this._dialogKeydownHandler = (e) => {
             if (e.key !== 'Escape') return
             e.stopPropagation()
-        })
+        };
+        this.dialog.addEventListener('keydown', this._dialogKeydownHandler)
 
         // Handle HTMX confirmations (both regular and custom)
-        document.addEventListener('htmx:confirm', (e) => {
+        this._htmxConfirmHandler = (e) => {
             const confirmation = this.resolveConfirmation(e)
             if (!confirmation.message) return
             e.preventDefault()
@@ -49,9 +55,10 @@ export default () => ({
             this.confirmationElement = e.detail.elt
             this.confirmationKind = 'htmx'
             this.dialog.showModal()
-        })
+        };
+        document.addEventListener('htmx:confirm', this._htmxConfirmHandler)
 
-        document.addEventListener('iridium:form-confirmation', (e) => {
+        this._formConfirmationHandler = (e) => {
             const form = e.target?.closest?.('form')
             if (!form || !e.detail?.message) return
 
@@ -68,15 +75,50 @@ export default () => ({
             this.confirmationElement = form
             this.confirmationKind = 'form'
             this.dialog.showModal()
-        })
+        };
+        document.addEventListener('iridium:form-confirmation', this._formConfirmationHandler)
 
-        document.addEventListener(RECORD_CHANGE_WARNING_EVENT, (e) => {
+        this._recordChangeHandler = (e) => {
             this.handleRecordAdvisory('record-change', e.detail)
-        })
+        };
+        document.addEventListener(RECORD_CHANGE_WARNING_EVENT, this._recordChangeHandler)
 
-        document.addEventListener(RECORD_DELETE_WARNING_EVENT, (e) => {
+        this._recordDeleteHandler = (e) => {
             this.handleRecordAdvisory('record-delete', e.detail)
-        })
+        };
+        document.addEventListener(RECORD_DELETE_WARNING_EVENT, this._recordDeleteHandler)
+    },
+
+    destroy() {
+        if (this._dialogCancelHandler) {
+            this.dialog?.removeEventListener('cancel', this._dialogCancelHandler);
+            this._dialogCancelHandler = null;
+        }
+        if (this._dialogClickHandler) {
+            this.dialog?.removeEventListener('click', this._dialogClickHandler);
+            this._dialogClickHandler = null;
+        }
+        if (this._dialogKeydownHandler) {
+            this.dialog?.removeEventListener('keydown', this._dialogKeydownHandler);
+            this._dialogKeydownHandler = null;
+        }
+        if (this._htmxConfirmHandler) {
+            document.removeEventListener('htmx:confirm', this._htmxConfirmHandler);
+            this._htmxConfirmHandler = null;
+        }
+        if (this._formConfirmationHandler) {
+            document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);
+            this._formConfirmationHandler = null;
+        }
+        if (this._recordChangeHandler) {
+            document.removeEventListener(RECORD_CHANGE_WARNING_EVENT, this._recordChangeHandler);
+            this._recordChangeHandler = null;
+        }
+        if (this._recordDeleteHandler) {
+            document.removeEventListener(RECORD_DELETE_WARNING_EVENT, this._recordDeleteHandler);
+            this._recordDeleteHandler = null;
+        }
+        this.dialog = null;
     },
 
     handleRecordAdvisory(kind, detail) {

@@ -22,6 +22,8 @@ templ Modal() {
             class="ir-modal-dialog"
             :class="sizeClass"
             x-on:click.outside="handleClickOutside"
+            role="dialog"
+            aria-modal="true"
         >
 			<button class="ir-modal-close-btn" x-on:click="close" aria-label="Close modal" type="button">
 				<span class="text-xl leading-none">&times;</span>

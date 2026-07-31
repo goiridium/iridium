@@ -31,7 +31,6 @@ export const apex_chart = () => ({
             try {
                 this.chart.destroy();
             } catch (e) {
-                console.warn('Error destroying chart:', e);
             }
             this.chart = null;
         }
@@ -69,7 +68,6 @@ export const apex_chart = () => ({
             try {
                 this.chart.destroy();
             } catch (e) {
-                console.warn('Error destroying chart:', e);
             }
             this.chart = null;
         }

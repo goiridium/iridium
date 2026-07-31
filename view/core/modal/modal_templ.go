@@ -31,7 +31,7 @@ func Modal() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" role=\"dialog\" aria-modal=\"true\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

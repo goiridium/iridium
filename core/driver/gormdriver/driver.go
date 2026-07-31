@@ -217,11 +217,23 @@ func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
 		return nil, err
 	}
 
-	for _, item := range v {
-		// Use a parameterised WHERE clause so that string PKs (e.g. slugs)
-		// are safely quoted rather than emitted as raw SQL identifiers.
-		if err := d.db.Where(fmt.Sprintf("%s.id = ?", tableName), core.GetID(item)).First(item).Error; err != nil {
-			return nil, err
+	ids := make([]string, len(v))
+	for i, item := range v {
+		ids[i] = core.GetID(item)
+	}
+
+	var reloaded []T
+	if err := d.db.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+		return nil, err
+	}
+
+	reloadedByID := make(map[string]*T, len(reloaded))
+	for i := range reloaded {
+		reloadedByID[core.GetID(&reloaded[i])] = &reloaded[i]
+	}
+	for i, item := range v {
+		if r, ok := reloadedByID[ids[i]]; ok {
+			*item = *r
 		}
 	}
 
