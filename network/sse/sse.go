@@ -412,7 +412,11 @@ func (b *Broker) recordEventByFEIDPrefix(
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
+// Safe to call on a nil receiver (e.g. GlobalBroker before NewBroker / when UI SSE is disabled).
 func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName string, payload any) {
+	if b == nil {
+		return
+	}
 	msg := StreamMessage{
 		Type:    eventName,
 		Payload: payload,
