@@ -596,13 +596,13 @@
   .ir-btn-icon-outline,
   .ir-btn-sm-icon-outline,
   .ir-btn-lg-icon-outline {
-    @apply border bg-background shadow-xs dark:bg-input/30 dark:border-input;
-    &:hover,
-    &[aria-pressed="true"] {
-      @apply bg-accent text-accent-foreground dark:bg-accent/50;
-    }
-  }
-  .ir-btn-ghost,
+        @apply border bg-background text-foreground shadow-xs dark:bg-input/30 dark:border-input;
+        &:hover,
+        &[aria-pressed="true"] {
+          @apply bg-accent text-accent-foreground dark:bg-accent/50;
+        }
+      }
+      .ir-btn-ghost,
   .ir-btn-sm-ghost,
   .ir-btn-lg-ghost,
   .ir-btn-icon-ghost,
@@ -1031,7 +1031,7 @@
         @apply flex flex-col gap-2 text-center sm:text-left;
 
         > h2 {
-          @apply text-lg leading-none font-semibold;
+          @apply text-foreground text-lg leading-none font-semibold;
         }
         > p {
           @apply text-muted-foreground text-sm;
@@ -1486,8 +1486,12 @@
     }
 
     &.multi {
-      /* Allow height to grow as badges wrap onto new lines */
-      @apply min-h-9 h-auto items-start;
+      /* Allow height to grow as badges wrap onto new lines. items-center
+         (not items-start) keeps a single row / the empty placeholder
+         vertically aligned with single selects and neighbouring inputs;
+         once badges wrap the content drives the height, so centering and
+         top-aligning are equivalent. */
+      @apply min-h-9 h-auto items-center;
 
       /* Badges wrap inside the content area, pushing the trigger taller */
       [data-select-content] {
