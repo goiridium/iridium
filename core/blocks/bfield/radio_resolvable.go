@@ -12,6 +12,7 @@ type RadioBlockResolvable[Ctx context.CustomContext] struct {
 	OptionAttributes tools.Resolvable[Ctx, map[string]templ.Attributes]
 	DescriptionsArr  tools.Resolvable[Ctx, map[string]string]
 	GroupedBool      tools.Resolvable[Ctx, bool]
+	MultipleBool     tools.Resolvable[Ctx, bool]
 }
 
 func NewRadioBlockResolvable[Ctx context.CustomContext]() *RadioBlockResolvable[Ctx] {
@@ -41,5 +42,6 @@ func (r *RadioBlockResolvable[Ctx]) Clone() *RadioBlockResolvable[Ctx] {
 		OptionAttributes: r.OptionAttributes,
 		DescriptionsArr:  descriptions,
 		GroupedBool:      r.GroupedBool,
+		MultipleBool:     r.MultipleBool,
 	}
 }

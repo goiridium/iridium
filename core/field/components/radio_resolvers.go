@@ -31,6 +31,7 @@ func registerRadioResolver[T core.Model, Val types.Value]() {
 					OptionAttributesMap: i.OptionAttributes.Get(ctx),
 					DescriptionsMap:     i.DescriptionsArr.Get(ctx),
 					GroupedBool:         i.GroupedBool.Get(ctx),
+					MultipleBool:        i.MultipleBool.Get(ctx),
 				},
 			}
 			radioConcrete.Validate(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), radioConcrete.GenerateImplicitRules())

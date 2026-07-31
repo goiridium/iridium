@@ -2,6 +2,7 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "fmt"
+import "slices"
 
 type Radio struct {
 	bfield.IRadioBlock
@@ -15,11 +16,15 @@ func NewRadio(u bfield.IRadioBlock) *Radio {
 
 templ (r *Radio) Component() {
 	{{
-		currentValue := r.GetSingleValue()
+		currentValues := r.GetValue()
 		readOnlyAttrs := templ.Attributes{}
 		if r.IsReadOnly() {
 			readOnlyAttrs["data-readonly"] = "true"
 			readOnlyAttrs["tabindex"] = "-1"
+		}
+		inputType := "radio"
+		if r.IsMultiple() {
+			inputType = "checkbox"
 		}
 	}}
 	<div class="ir-radio-field">
@@ -39,17 +44,17 @@ templ (r *Radio) Component() {
 				<legend class="radio-field-label">{ r.GetLabel() }</legend>
 			}
 			for _, option := range r.GetOptions().Items() {
-				{{ isChecked := option.Key == currentValue }}
+				{{ isChecked := slices.Contains(currentValues, option.Key) }}
 				if r.IsGrouped() {
 					<div class="ir-radio-group-item">
 						<label class="ir-radio-row">
 							<input
-								type="radio"
+								type={ inputType }
 								name={ r.GetName() }
 								value={ option.Key }
 								checked?={ isChecked }
 								:checked={ fmt.Sprintf("%v", isChecked) }
-								required?={ r.IsRequired() }
+								required?={ r.IsRequired() && !r.IsMultiple() }
 								{ r.getOptionAttribute(option.Key)... }
 								{ readOnlyAttrs... }
 							/>
@@ -65,12 +70,12 @@ templ (r *Radio) Component() {
 				} else {
 					<label class="ir-radio-row">
 						<input
-							type="radio"
+							type={ inputType }
 							name={ r.GetName() }
 							value={ option.Key }
 							checked?={ isChecked }
 							:checked={ fmt.Sprintf("%v", isChecked) }
-							required?={ r.IsRequired() }
+							required?={ r.IsRequired() && !r.IsMultiple() }
 							{ r.getOptionAttribute(option.Key)... }
 							{ readOnlyAttrs... }
 						/>

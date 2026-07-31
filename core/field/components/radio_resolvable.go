@@ -85,6 +85,26 @@ func (r *RadioResolvable[T, Val]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[
 	return r
 }
 
+// Multiple turns the radio group into a multi-select (rendered as checkboxes).
+func (r *RadioResolvable[T, Val]) Multiple() *RadioResolvable[T, []string] {
+	tools.SetFieldValue(&r.MultipleBool, true)
+	registerRadio[T, []string]()
+	return cloneRadioResolvable[T, Val, []string](r)
+}
+
+// MultipleFn is a callback wrapper for Multiple.
+func (r *RadioResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
+	tools.SetFieldValue(&r.MultipleBool, fn)
+	return r
+}
+
+func cloneRadioResolvable[T core.Model, From types.Value, To types.Value](r *RadioResolvable[T, From]) *RadioResolvable[T, To] {
+	return &RadioResolvable[T, To]{
+		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
+		RadioBlockResolvable:    r.RadioBlockResolvable.Clone(),
+	}
+}
+
 func (r *RadioResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 	return &RadioResolvable[T, Val]{
 		BaseFormFieldResolvable: r.BaseFormFieldResolvable.Copy(),
