@@ -47,7 +47,9 @@ func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
 		return []rules.IRule{}
 	}
 	outRules := cr.BaseFormFieldConcrete.GenerateImplicitRules()
-	outRules = append(outRules, rules.Single())
+	if !cr.MultipleBool {
+		outRules = append(outRules, rules.Single())
+	}
 	outRules = append(outRules, rules.In(cr.OptionsMap.Keys()))
 
 	return outRules

@@ -13,6 +13,7 @@ type IRadioBlock interface {
 	GetOptionAttributes() map[string]templ.Attributes
 	GetDescriptions() map[string]string
 	IsGrouped() bool
+	IsMultiple() bool
 	BlockComponent(block IRadioBlock) templ.Component
 }
 
@@ -21,6 +22,7 @@ type RadioBlock struct {
 	OptionAttributesMap map[string]templ.Attributes
 	DescriptionsMap     map[string]string
 	GroupedBool         bool
+	MultipleBool        bool
 }
 
 func NewRadioBlock() *RadioBlock {
@@ -45,6 +47,10 @@ func (rb *RadioBlock) GetDescriptions() map[string]string {
 
 func (rb *RadioBlock) IsGrouped() bool {
 	return rb.GroupedBool
+}
+
+func (rb *RadioBlock) IsMultiple() bool {
+	return rb.MultipleBool
 }
 
 func (rb *RadioBlock) BlockComponent(block IRadioBlock) templ.Component {

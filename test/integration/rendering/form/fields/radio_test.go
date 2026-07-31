@@ -596,6 +596,72 @@ func TestFormRadio(t *testing.T) {
 				},
 			},
 		},
+
+		// Multiple
+		{
+			Name: "Multiple renders checkboxes",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Multiple().DefaultValue([]string{"Apple", "Orange"}).OptionsUnordered(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
+					"Banana": "Banana",
+				}),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: "input[value='Apple']",
+					Attributes: map[string]string{
+						"type":     "checkbox",
+						"name":     "Name",
+						"checked":  "",
+						":checked": "true",
+					},
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						"type":     "checkbox",
+						"name":     "Name",
+						"checked":  "",
+						":checked": "true",
+					},
+				},
+				{
+					Selector: "input[value='Banana']",
+					Attributes: map[string]string{
+						"type":     "checkbox",
+						"name":     "Name",
+						":checked": "false",
+					},
+					MissingAttributes: collections.SetOf[string]("checked"),
+				},
+			},
+		},
+		{
+			Name: "Multiple Required does not set required on inputs",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Multiple().Required().OptionsUnordered(map[string]string{
+					"Apple":  "Apple",
+					"Orange": "Orange",
+				}),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: "input[value='Apple']",
+					Attributes: map[string]string{
+						"type": "checkbox",
+					},
+					MissingAttributes: collections.SetOf[string]("required"),
+				},
+				{
+					Selector: "input[value='Orange']",
+					Attributes: map[string]string{
+						"type": "checkbox",
+					},
+					MissingAttributes: collections.SetOf[string]("required"),
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.Name, func(t *testing.T) {
