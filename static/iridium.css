@@ -3301,22 +3301,22 @@
   th:hover .ir-table-col-drag-handle {
     @apply opacity-100;
   }
-  /* Divider bar between every pair of column headers. */
-  .ir-table-col-divider {
-    @apply absolute top-1/2 -right-1 -translate-y-1/2 z-10 flex items-center justify-center h-3/5 w-2 select-none;
+.ir-table-col-divider {
+    @apply absolute top-1/2 right-0 -translate-y-1/2 z-20 flex items-center justify-end h-3/5 w-2 select-none pointer-events-auto;
   }
   .ir-table-col-divider::after {
     content: "";
-    @apply block h-full w-px rounded bg-border transition-all;
+    @apply block h-full w-px bg-border transition-all;
   }
   .dark .ir-table-col-divider::after {
     @apply bg-muted-foreground/40;
   }
-  /* Resizeable columns make the divider interactive: a resize cursor and a
-     highlighted bar on hover/drag. Non-resizeable dividers are purely visual. */
   .ir-table-col-resize-handle {
     @apply cursor-col-resize;
     touch-action: none;
+  }
+  .ir-table-col-resize-handle::after {
+    @apply bg-muted-foreground/40;
   }
   .ir-table-col-resize-handle:hover::after,
   .ir-table-col-resize-handle:active::after {

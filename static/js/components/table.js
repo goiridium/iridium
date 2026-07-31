@@ -335,6 +335,7 @@ export default () => ({
     handleTableAfterSwap(event) {
         if (event.detail?.target?.id === `table-content-${this.feId}`) {
             this.shouldShowSkeleton = false;
+            this.applyColumnWidths();
         }
     },
 
@@ -1675,7 +1676,7 @@ export default () => ({
                 this.columnCells(root, key).forEach(cell => {
                     cell.style.maxWidth = maxWidth + 'px';
                     cell.style.setProperty('--ir-column-max-width', maxWidth + 'px');
-                    cell.dataset.columnCropped = 'true';
+                    if (cell.tagName !== 'TH') cell.dataset.columnCropped = 'true';
                 });
             }
         });
@@ -1764,7 +1765,7 @@ export default () => ({
         this.columnCells(root, key).forEach(cell => {
             cell.style.setProperty('--ir-column-width', width + 'px');
             cell.dataset.columnResized = 'true';
-            cell.dataset.columnCropped = 'true';
+            if (cell.tagName !== 'TH') cell.dataset.columnCropped = 'true';
         });
     },
 

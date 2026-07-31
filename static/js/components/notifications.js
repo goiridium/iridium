@@ -214,7 +214,15 @@ export default () => ({
         // in between.
         moving.forEach(({ el, previous, translatedTransform, targetTransform, targetOpacity, delay }) => {
             el._irToastReflowAnimation?.cancel();
-            el._irToastReflowAnimation = el.animate([
+            // The .ir-toast-item carries a CSS `transition` for the collapsed
+            // stack (which has no WAAPI). The instant we run a FLIP the two
+            // systems would otherwise both animate the same transform/opacity —
+            // doubling compositor work per toast and producing the stutter seen
+            // on large expanded stacks. Disable the CSS transition for the
+            // duration of the FLIP, then restore it so subsequent collapsed
+            // repositioning keeps interpolating.
+            el.style.transition = 'none';
+            const animation = el.animate([
                 {
                     opacity: previous.opacity,
                     transform: translatedTransform,
@@ -226,6 +234,10 @@ export default () => ({
                 easing: SPRING_EASING,
                 fill: 'backwards',
             });
+            const restoreTransition = () => { el.style.transition = ''; };
+            animation.onfinish = restoreTransition;
+            animation.oncancel = restoreTransition;
+            el._irToastReflowAnimation = animation;
         });
     },
 
