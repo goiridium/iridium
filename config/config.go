@@ -255,7 +255,7 @@ func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {
 	}
 	encryptKey, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
 	if err != nil {
-		panic("app_key could not be base64 decoded: " + err.Error())
+		panic("app_encryption_key could not be base64 decoded: " + err.Error())
 	}
 	return appKey, encryptKey
 }

@@ -449,6 +449,9 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 	touched := collections.SetOf[string]()
 
 	for path, node := range flm.FlatForm {
+		if node == nil {
+			continue
+		}
 		touched.Add(path)
 		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
@@ -1017,11 +1020,16 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 			flm.activeValidations.Remove(node.FullPath)
 		}
 		if fctx.ShouldFormatState() {
-			formattedValue, err := node.ResolvableField.GetFormatStateUsing()(resolvedNode.GetValue(), fctx)
-			if err != nil {
-				logger.Error("format state failed for field %s: %v", node.FullPath, err)
+			formatFn := node.ResolvableField.GetFormatStateUsing()
+			if formatFn == nil {
+				logger.Warn("format state requested but no format function set for field %s", node.FullPath)
 			} else {
-				resolvedNode.SetValue(formattedValue)
+				formattedValue, err := formatFn(resolvedNode.GetValue(), fctx)
+				if err != nil {
+					logger.Error("format state failed for field %s: %v", node.FullPath, err)
+				} else {
+					resolvedNode.SetValue(formattedValue)
+				}
 			}
 		}
 

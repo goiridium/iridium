@@ -137,9 +137,12 @@ func ContrastTextColor(hex string) string {
 	if len(h) != 6 {
 		return "#000000"
 	}
-	r, _ := strconv.ParseInt(h[0:2], 16, 64)
-	g, _ := strconv.ParseInt(h[2:4], 16, 64)
-	b, _ := strconv.ParseInt(h[4:6], 16, 64)
+	r, err := strconv.ParseInt(h[0:2], 16, 64)
+	g, err2 := strconv.ParseInt(h[2:4], 16, 64)
+	b, err3 := strconv.ParseInt(h[4:6], 16, 64)
+	if err != nil || err2 != nil || err3 != nil {
+		return "#000000"
+	}
 	luminance := (0.299*float64(r) + 0.587*float64(g) + 0.114*float64(b)) / 255.0
 	if luminance > 0.5 {
 		return "#000000"

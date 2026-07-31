@@ -39,7 +39,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	host := app.Config.AppHost
 	startPort, err := strconv.Atoi(app.Config.AppPort)
 	if err != nil {
-		logger.Error("invalid port: %s\n", app.Config.AppPort)
+		logger.Error("invalid port: %s", app.Config.AppPort)
 		os.Exit(1)
 	}
 
@@ -58,8 +58,8 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	}
 
 	if ln == nil {
-		logger.Error(
-			"no available ports in range %d–%d\n",
+			logger.Error(
+			"no available ports in range %d–%d",
 			startPort,
 			startPort+maxPortAttempts-1,
 		)
@@ -106,7 +106,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	select {
 	case err := <-serveErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("error starting server: %s\n", err)
+			logger.Error("error starting server: %s", err)
 			os.Exit(1)
 		}
 	case <-shutdownCtx.Done():
@@ -114,7 +114,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 		drainCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		if err := server.Shutdown(drainCtx); err != nil {
-			logger.Error("graceful shutdown failed: %s\n", err)
+			logger.Error("graceful shutdown failed: %s", err)
 		}
 	}
 }

@@ -83,7 +83,11 @@ func (a *Context) GetPanelPath() string {
 	if panelPrefix == nil {
 		return ""
 	}
-	return panelPrefix.(string)
+	s, ok := panelPrefix.(string)
+	if !ok {
+		return ""
+	}
+	return s
 }
 
 // joinPanelPath joins the current panel prefix with a panel-relative target,
