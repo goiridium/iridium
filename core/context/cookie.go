@@ -25,7 +25,6 @@ var (
 
 const (
 	maxPasswordLength = 1024
-	sessionMaxAge     = 8 * 60 * 60 // 8 hours
 	bcryptCost        = 14
 )
 
@@ -35,7 +34,7 @@ func init() {
 		bcryptCost,
 	)
 	if err != nil {
-		panic("failed to initialize auth dummy hash")
+		panic("failed to initialize auth dummy hash: " + err.Error())
 	}
 	dummyHash = h
 }
@@ -67,6 +66,9 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	}
 
 	userType := user.UserFactory()
+	if userType == nil {
+		return nil, errors.New("user factory not configured")
+	}
 	user, err := userType.GetByIdentifier(identifier)
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
@@ -85,7 +87,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	session := sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
 	session.Values["user_id"] = user.GetID()
 	session.Values["created_at"] = time.Now().Unix()
-	session.Values["expires_at"] = time.Now().Add(sessionMaxAge * time.Second).Unix()
+	session.Values["expires_at"] = time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix()
 	session.Options = &sessions.Options{
 		MaxAge:   config.Config.GetSessionMaxAge(),
 		HttpOnly: config.Config.GetCookieHTTPOnly(),

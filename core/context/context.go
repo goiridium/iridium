@@ -60,6 +60,9 @@ func (a *Context) User() (user.IUser, bool) {
 		return nil, false
 	}
 	userType := user.UserFactory()
+	if userType == nil {
+		return nil, false
+	}
 	id, ok := userId.(uint)
 	if !ok {
 		return nil, false

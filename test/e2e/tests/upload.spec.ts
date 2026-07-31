@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import * as crypto from 'crypto';
 
 /**
  * File-upload E2E tests.
@@ -72,6 +73,18 @@ async function setFilePondFiles(page: Page, filePaths: string[]) {
 
 function csvUpload(page: Page) {
   return page.locator('[x-data="global_file_upload"][data-name="DataFile"]');
+}
+
+function logoUpload(page: Page) {
+  // The City "Logo" field is configured with .Path("city_logos").
+  return page.locator('[x-data="global_file_upload"][data-name="Logo"]');
+}
+
+// Root of the on-disk file storage used by the E2E server (see server/main.go).
+// The Go server and the Playwright process share the same os.TempDir(), so this
+// lets tests inspect/delete files directly to simulate server-side mutations.
+function e2eFileRoot(): string {
+  return path.join(os.tmpdir(), 'iridium-e2e-files');
 }
 
 // -----------------------------------------------------------------------
@@ -331,5 +344,79 @@ test.describe('File upload - field configuration', () => {
     const container = page.locator('[x-data="global_file_upload"]').first();
     const maxFiles = await container.getAttribute('data-max-files');
     expect(maxFiles).toBe('1');
+  });
+});
+
+// -----------------------------------------------------------------------
+// Backend desync after server-side deletion (hx-preserve bug)
+// -----------------------------------------------------------------------
+//
+// Regression test: FilePond must reflect files the backend still has on disk
+// after a re-render, even though the upload container is preserved across
+// htmx morphs (hx-preserve + data-no-morph keep FilePond's runtime DOM).
+//
+// The file list is emitted on a separate, morphed sibling element
+// (data-initial-files) so the client can reconcile. See
+// view/core/field/components/file_upload.templ + static/js/components/file_upload.js
+// syncFromServer().
+//
+// Scenario (stored-file path, i.e. data-initial-files territory):
+//  1. Seed a file directly in permanent storage (storage/city_logos) so
+//     ListStorageFiles surfaces it and FilePond preloads it.
+//  2. Load the create form; FilePond shows the seeded file.
+//  3. Delete the file from disk (simulates the backend removing it in the
+//     same request lifecycle).
+//  4. Trigger a live morph re-render via the Population field.
+//  5. FilePond should now reconcile to the empty backend truth (0 items).
+test.describe('File upload - backend desync after server-side deletion', () => {
+  test('deleted stored file is removed from FilePond after a live re-render', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    fs.mkdirSync(storageDir, { recursive: true });
+
+    // Seed a stored file so ListStorageFiles (scans storage/city_logos) returns
+    // it and FilePond preloads it as a "local" file via data-initial-files.
+    const fileUid = crypto.randomUUID();
+    const seededName = `${fileUid}_desync-seeded.png`;
+    const seededPath = path.join(storageDir, seededName);
+    fs.writeFileSync(seededPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+
+    await gotoCreateForm(page);
+    const uploader = logoUpload(page);
+
+    // FilePond preloads the seeded stored file (count == 1) after init.
+    await expect(uploader.locator('.filepond--item')).toHaveCount(1, { timeout: 10_000 });
+    // Wait for the preload's server.load (GET) to finish so FilePond holds a
+    // stable reference before we delete the file on disk. Local files settle to
+    // "idle" (loaded from the server) rather than "processing-complete".
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector('.filepond--item');
+        if (!el) return false;
+        const s = el.getAttribute('data-filepond-item-state');
+        return s === 'idle' || s === 'processing-complete';
+      },
+      { timeout: 10_000 },
+    );
+
+    // Delete the stored file on disk to simulate a server-side deletion.
+    fs.unlinkSync(seededPath);
+    expect(fs.existsSync(seededPath)).toBe(false);
+
+    // Trigger an htmx morph re-render via the live Population field. The
+    // preserved FilePond instance must re-sync against the freshly morphed
+    // data-initial-files (now empty) and drop the stale item.
+    await Promise.all([
+      page.waitForResponse(
+        r => r.url().includes('/form/live') && r.request().method() === 'POST',
+        { timeout: 10_000 },
+      ),
+      page.locator('input[name="Population"]').fill('123456'),
+    ]);
+
+    await expect(uploader.locator('.filepond--item')).toHaveCount(0, { timeout: 10_000 });
   });
 });

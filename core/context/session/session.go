@@ -33,6 +33,9 @@ func (a *SessionVars) User() (user.IUser, bool) {
 		return nil, false
 	}
 	userType := user.UserFactory()
+	if userType == nil {
+		return nil, false
+	}
 
 	var uid uint
 	var ok bool
