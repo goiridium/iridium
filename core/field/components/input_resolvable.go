@@ -101,6 +101,7 @@ func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 
 func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
@@ -111,6 +112,7 @@ func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 // NullableInteger casts callback state to *int so an empty value remains nil.
 func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
+	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
 	if ir.ImplicitRulesBool {
 		ir.AddRule(rules.Numeric(), rules.Integer())
 	}
