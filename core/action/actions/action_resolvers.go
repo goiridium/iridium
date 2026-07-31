@@ -161,7 +161,7 @@ func registerTableRowAction[T core.Model]() {
 			d := v.ModelDriver.Get(dCtx)
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
-				return nil, nil
+				return nil, errors.New("row action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, d)
 			if err != nil {
@@ -193,7 +193,7 @@ func registerTableMenuAction[T core.Model]() {
 			d := v.ModelDriver.Get(dCtx)
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
-				return nil, nil
+				return nil, errors.New("table menu action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, d)
 			if err != nil {
@@ -225,7 +225,7 @@ func registerTableBulkAction[T core.Model]() {
 			d := v.ModelDriver.Get(dCtx)
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
-				return nil, nil
+				return nil, errors.New("table bulk action requires a driver")
 			}
 			err := r.ParseForm()
 			if err != nil {
@@ -293,9 +293,9 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 
 			resolver := ar.SlugResolver
 			slug, err := resolver(ac.SlugStr)(ctx)
-			if err != nil {
-				return nil, errors.New(fmt.Sprint("Failed to resolve slug: ", err))
-			}
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve slug: %w", err)
+		}
 
 			var att map[string]any
 			if ar.Registerable != nil {
