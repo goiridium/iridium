@@ -53,12 +53,12 @@ templ (s *Card) Component() {
                             aria-expanded="false"
                         >
                             <span data-form-card-toggle-icon>
-                                <template x-if="expanded">
-                                    @icons.ChevronUp.Size("md").Component()
-                                </template>
-                                <template x-if="!expanded">
-                                    @icons.ChevronDown.Size("md").Component()
-                                </template>
+                                    <span x-show="expanded" x-cloak x-transition.opacity>
+                                        @icons.ChevronUp.Size("md").Component()
+                                    </span>
+                                    <span x-show="!expanded" x-cloak x-transition.opacity>
+                                        @icons.ChevronDown.Size("md").Component()
+                                    </span>
                             </span>
                         </button>
                     }

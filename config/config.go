@@ -85,6 +85,12 @@ type IridiumConfig struct {
 	// https://htmx.org/extensions/preload/
 	HTMXPreload bool
 
+	// AnimationMode controls the amount of motion used by Iridium's UI.
+	// Full enables the normal animations, Reduced shortens them, and None
+	// disables them. A user's prefers-reduced-motion setting always takes
+	// precedence over this value.
+	AnimationMode enum.AnimationMode
+
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
 
@@ -168,12 +174,22 @@ func NewIridiumConfig() *IridiumConfig {
 		MaxMultiPartFormSizeBytes: 32 << 20,
 		EnableInternalAsserts:     true,
 		HTMXPreload:               false,
+		AnimationMode:             enum.AnimationModeFull,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",
 		RootFileTempStoragePath:   "./test_files/tmp",
 		// NotificationPosition:      notification.TopRight,
 	}
+}
+
+// GetAnimationMode returns a supported animation mode, falling back to the
+// normal mode when a zero or invalid value is supplied.
+func (c *IridiumConfig) GetAnimationMode() enum.AnimationMode {
+	if c != nil && c.AnimationMode.IsValid() {
+		return c.AnimationMode
+	}
+	return enum.AnimationModeFull
 }
 
 func SetIridiumConfig(config *IridiumConfig) {

@@ -43,6 +43,59 @@ test('a readonly select cannot change or open', () => {
     assert.equal(component.open, false);
 });
 
+test('select keeps its popover mounted while it leaves', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    let finishLeave;
+    globalThis.setTimeout = callback => {
+        finishLeave = callback;
+        return 1;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+        const component = select();
+        component.open = true;
+        component.rendered = true;
+        component.notifySelectClosed = () => {};
+        component._pointerDistanceCloser = { stop() {} };
+
+        component.closeDropdown();
+
+        assert.equal(component.open, false);
+        assert.equal(component.rendered, true);
+        finishLeave();
+        assert.equal(component.rendered, false);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('select mounts its popover hidden so the enter transition can play', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const component = select();
+    const callbacks = [];
+    component.$nextTick = callback => {
+        callbacks.push(callback);
+        return Promise.resolve();
+    };
+    component._pointerDistanceCloser = { start() {} };
+
+    try {
+        component.openDropdown();
+
+        assert.equal(component.rendered, true);
+        assert.equal(component.open, false);
+
+        callbacks.shift()();
+        assert.equal(component.open, true);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
 test('a disabled option remains visible but cannot be selected', () => {
     const component = select();
     component.disabledKeys = ['archived'];

@@ -1,4 +1,7 @@
 import { closeAllPopovers } from '../utils/popovers.js';
+import { motionIsDisabled } from '../utils/motion.js';
+
+const MODAL_LEAVE_DURATION = 150;
 
 // Global modal Alpine component.
 // Opens for requests targeting #modal-content while retaining the
@@ -102,7 +105,16 @@ export default () => ({
         this.open = false;
         this.sizeClass = '';
 
-        document.getElementById('modal-content')?.replaceChildren();
+        const content = document.getElementById('modal-content');
+        if (content) {
+            if (motionIsDisabled()) {
+                content.replaceChildren();
+            } else {
+                setTimeout(() => {
+                    if (!this.open) content.replaceChildren();
+                }, MODAL_LEAVE_DURATION);
+            }
+        }
 
         if (this._triggerElement) {
             this._triggerElement.focus?.();

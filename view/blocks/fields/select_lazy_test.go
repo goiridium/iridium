@@ -17,9 +17,12 @@ func TestSelectPopoverIsCreatedOnlyWhileOpen(t *testing.T) {
 	}
 
 	markup := output.String()
-	lazy := strings.Index(markup, `<template x-if="open">`)
+	lazy := strings.Index(markup, `<template x-if="rendered">`)
 	teleport := strings.Index(markup, `<template x-teleport="body">`)
 	if lazy == -1 || teleport == -1 || lazy > teleport {
 		t.Fatalf("expected the select teleport to be nested inside a lazy template, got %s", markup)
+	}
+	if !strings.Contains(markup, `x-show="open"`) {
+		t.Fatalf("expected the lazily mounted select popover to have a separate visibility state, got %s", markup)
 	}
 }

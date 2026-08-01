@@ -224,7 +224,7 @@ func TestTableRowActionsShareOneLazyMenuSurface(t *testing.T) {
 	if strings.Count(markup, `x-data="tableRowActionMenu"`) != 1 {
 		t.Fatalf("expected one row action controller, got %s", markup)
 	}
-	if strings.Count(markup, `x-if="menuOpen" data-no-morph`) != 1 {
+	if strings.Count(markup, `x-if="menuRendered" data-no-morph`) != 1 {
 		t.Fatalf("expected one lazy row action menu surface, got %s", markup)
 	}
 	if strings.Count(markup, `class="ir-menu-panel"`) != 1 {

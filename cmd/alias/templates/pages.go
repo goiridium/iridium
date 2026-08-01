@@ -93,6 +93,13 @@ func PanelNavGroup(name string) *panel.PanelNavGroup {
 	return panel.NewPanelNavGroup(name)
 }
 
+// PanelNavLink creates a sidebar link to an arbitrary URL that has no backing
+// page or route of its own. Call FullURL() when the URL must be used verbatim
+// instead of prefixed with the panel path.
+func PanelNavLink(name string, url string) *panel.PanelNavLink {
+	return panel.NewPanelNavLink(name, url)
+}
+
 // PanelTablePage is a table page apart of a panel.
 func PanelTablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTablePage[{{.QualifiedTypeName}}] {
 	return panel.NewPanelTablePage[{{.QualifiedTypeName}}](name, name, t)

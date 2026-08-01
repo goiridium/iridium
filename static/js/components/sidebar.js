@@ -40,6 +40,10 @@ export default () => ({
             this.recomputeLayout();
         };
         document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
+
+        // Once the nav tree has initialized (which auto-expands the branch
+        // containing the current page), bring that highlight into view.
+        Alpine.store('nav').scrollActiveIntoView();
     },
 
     get pageClass() {
