@@ -219,7 +219,7 @@ test('a filter reload waits for an active live refresh and then replaces page on
     }
 });
 
-test('table reload requests show the skeleton without starting the infinite-row loader', () => {
+test('table reload requests defer the skeleton behind the loading delay', () => {
     const table = createTable();
     table.feId = 'events';
     let loadingStarts = 0;
@@ -232,8 +232,35 @@ test('table reload requests show the skeleton without starting the infinite-row 
 
     table.handleTableBeforeRequest({ detail: { elt: trigger } });
 
-    assert.equal(table.shouldShowSkeleton, true);
-    assert.equal(loadingStarts, 0);
+    assert.equal(loadingStarts, 1);
+    assert.equal(table.shouldShowSkeleton, false);
+});
+
+test('startLoading reveals the skeleton only after the delay elapses', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    let fireDelay;
+    globalThis.setTimeout = callback => {
+        fireDelay = callback;
+        return 1;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+        const table = createTable();
+        table.startLoading();
+
+        assert.equal(table.loading, false);
+        assert.equal(table.shouldShowSkeleton, false);
+
+        fireDelay();
+
+        assert.equal(table.loading, true);
+        assert.equal(table.shouldShowSkeleton, true);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
 });
 
 test('header action HTMX requests do not start table loading state', () => {

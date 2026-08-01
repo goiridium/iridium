@@ -26,7 +26,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 @nav.NavTopMenu.Component()
             }
 
-            <div x-show="showLeftContent" x-cloak>
+            <div x-show="showLeftContent" x-transition.opacity x-cloak>
                 @bootstrap.MustResolveStaticView(hooks.NavLeftTop)
             </div>
 
@@ -47,7 +47,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showLeftContent" x-cloak>
+            <div data-sidebar-footer x-show="showLeftContent" x-transition.opacity x-cloak>
                 @bootstrap.MustResolveStaticView(hooks.NavLeftBottom)
                 <footer>
                     if nav.UserMenuObj != nil {
@@ -69,7 +69,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showTopContent" x-cloak>
+            <div data-sidebar-footer x-show="showTopContent" x-transition.opacity x-cloak>
                 <footer>
                     for _, a := range nav.HeaderActionsArr {
                         @a.Component()

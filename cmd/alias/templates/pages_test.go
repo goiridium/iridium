@@ -33,6 +33,9 @@ func TestPageAliasTemplateProducesValidGo(t *testing.T) {
 	if !strings.Contains(source, "func PanelNavGroup(name string) *panel.PanelNavGroup") {
 		t.Fatal("expected PanelNavGroup to retain its fluent builder type")
 	}
+	if !strings.Contains(source, "func PanelNavLink(name string, url string) *panel.PanelNavLink") {
+		t.Fatal("expected PanelNavLink to retain its fluent builder type")
+	}
 	if !strings.Contains(source, "func RecordAction(name string, drivers ...driver.IDriver[event.BroadcastEvent])") {
 		t.Fatal("expected RecordAction to accept an optional driver")
 	}

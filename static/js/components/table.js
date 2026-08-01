@@ -76,7 +76,7 @@ export default () => ({
     isPolling: false,
     loading: false,
     _infiniteObservers: [],
-    loadingDelayMs: 200,
+    loadingDelayMs: 500,
     loadingTimer: null,
     shouldShowSkeleton: false,
     isDragging: false,
@@ -329,12 +329,12 @@ export default () => ({
     },
 
     handleTableBeforeRequest(event) {
-        if (this.isTableReloadTrigger(event.detail?.elt)) this.shouldShowSkeleton = true;
+        if (this.isTableReloadTrigger(event.detail?.elt)) this.startLoading();
     },
 
     handleTableAfterSwap(event) {
         if (event.detail?.target?.id === `table-content-${this.feId}`) {
-            this.shouldShowSkeleton = false;
+            this.stopLoading();
             this.applyColumnWidths();
         }
     },
@@ -361,7 +361,7 @@ export default () => ({
 
     handleTableResponseError(event) {
         if (!this.isTableReloadTrigger(event.detail?.elt)) return;
-        this.shouldShowSkeleton = false;
+        this.stopLoading();
         this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
     },
@@ -1490,6 +1490,7 @@ export default () => ({
         this.loadingTimer = setTimeout(() => {
             this.loadingTimer = null;
             this.loading = true;
+            this.shouldShowSkeleton = true;
         }, this.loadingDelayMs);
     },
     stopLoading() {

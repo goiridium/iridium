@@ -101,16 +101,48 @@ test('a stale anchored-menu callback cannot restart pointer monitoring in contex
         menu.openRowActionMenu('anchored');
         menu.openRowActionMenu('context');
 
+        // The stale anchored open never reveals its menu...
+        await callbacks.shift()();
         await callbacks.shift()();
         assert.equal(watched, 0);
+        assert.equal(menu.menuOpen, false);
 
-        const contextOpen = callbacks.shift()();
+        // ...and its position render never runs.
+        const contextReveal = callbacks.shift()();
+        const contextRender = callbacks.shift()();
         await Promise.resolve();
         assert.equal(watched, 0);
 
         finishPositionRender();
-        await contextOpen;
+        await contextReveal;
+        await contextRender;
         assert.equal(watched, 1);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('row action menu mounts hidden so its enter transition can play', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const menu = createTableRowActionMenu();
+    const callbacks = [];
+    menu.$nextTick = callback => {
+        callbacks.push(callback);
+        return Promise.resolve();
+    };
+    menu.processMenuContent = () => {};
+    menu.clampContextPosition = () => {};
+    menu.stopWatchingPointerForMenuClose = () => {};
+
+    try {
+        menu.openRowActionMenu('context');
+
+        assert.equal(menu.menuRendered, true);
+        assert.equal(menu.menuOpen, false);
+
+        callbacks.shift()();
+        assert.equal(menu.menuOpen, true);
     } finally {
         globalThis.window = previousWindow;
     }

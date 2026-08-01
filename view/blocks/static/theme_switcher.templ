@@ -11,10 +11,10 @@ templ ThemeSwitcher() {
 				@click="toggle"
 				class="ir-btn-ghost p-2"
 			>
-			    <span x-show="$store.darkMode.on">
+			    <span x-show="$store.darkMode.on" x-cloak x-transition.opacity>
                     @icons.Sun.Component()
                 </span>
-                <span x-show="!$store.darkMode.on">
+                <span x-show="!$store.darkMode.on" x-cloak x-transition.opacity>
                     @icons.Moon.Component()
                 </span>
 			</button>

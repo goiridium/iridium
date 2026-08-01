@@ -47,7 +47,11 @@ func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLi
 		if element, ok := navEle.(interface{ GetNavigationDestination() string }); ok {
 			destination = element.GetNavigationDestination()
 		}
-		url = prefix + destination
+		if element, ok := navEle.(interface{ IsFullURL() bool }); ok && element.IsFullURL() {
+			url = destination
+		} else {
+			url = prefix + destination
+		}
 	}
 	return &NavLink{
 		Order:                navEle.GetNavigationOrder(),

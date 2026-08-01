@@ -1,5 +1,8 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { deserializeFieldValue, fieldValuesEqual } from '../utils/field_values.js';
+import { motionIsDisabled } from '../utils/motion.js';
+
+const SELECT_LEAVE_DURATION = 100;
 
 export const select = () => ({
     id: '',
@@ -16,11 +19,13 @@ export const select = () => ({
     tableFilter: false,
     search: '',
     open: false,
+    rendered: false,
     _remoteTimer: null,
     typeahead: '',
     _typeaheadTimer: null,
     _externalClearHandler: null,
     _pointerDistanceCloser: null,
+    _renderTimer: null,
 
     init() {
         const raw = this.$el.dataset.selectConfig;
@@ -179,8 +184,12 @@ export const select = () => ({
         if (this.readOnly) return;
         if (this.open) return;
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
-        this.open = true;
+        this.clearRenderTimer();
+        this.rendered = true;
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
+        this.$nextTick(() => {
+            if (this.rendered) this.open = true;
+        });
         this.$nextTick(() => this._pointerDistanceCloser?.start());
     },
     closeDropdown() {
@@ -189,6 +198,22 @@ export const select = () => ({
         this.typeahead = '';
         this._pointerDistanceCloser?.stop();
         this.notifySelectClosed();
+        this.scheduleRenderRemoval();
+    },
+
+    scheduleRenderRemoval() {
+        if (!this.rendered) return;
+        this.clearRenderTimer();
+        this._renderTimer = setTimeout(() => {
+            if (!this.open) this.rendered = false;
+            this._renderTimer = null;
+        }, motionIsDisabled() ? 0 : SELECT_LEAVE_DURATION);
+    },
+
+    clearRenderTimer() {
+        if (this._renderTimer === null) return;
+        clearTimeout(this._renderTimer);
+        this._renderTimer = null;
     },
 
     notifySelectClosed() {
@@ -198,6 +223,7 @@ export const select = () => ({
     destroy() {
         window.clearTimeout(this._typeaheadTimer);
         clearTimeout(this._remoteTimer);
+        this.clearRenderTimer();
         if (this._externalClearHandler) {
             window.removeEventListener('table-filter:clear', this._externalClearHandler);
             this._externalClearHandler = null;

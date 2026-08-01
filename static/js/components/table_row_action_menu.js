@@ -1,9 +1,13 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { motionIsDisabled } from '../utils/motion.js';
+
+const ROW_MENU_LEAVE_DURATION = 100;
 
 export default () => ({
     menuId: Math.random().toString(36).slice(2),
     menuOpen: false,
+    menuRendered: false,
     menuMode: '',
     menuX: 0,
     menuY: 0,
@@ -13,6 +17,7 @@ export default () => ({
     pointerDistanceCloser: null,
     stopPositioning: null,
     openRequestId: 0,
+    renderTimer: null,
 
     toggleAnchoredRowMenu(event) {
         const anchor = event.currentTarget;
@@ -37,12 +42,17 @@ export default () => ({
 
     openRowActionMenu(mode) {
         const requestId = ++this.openRequestId;
+        this.clearRenderTimer();
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;
         announcePopoverOpen({ id: this.menuId, type: mode === 'context' ? 'context-menu' : 'menu', origin: this.$el });
         this.menuMode = mode;
-        this.menuOpen = true;
+        this.menuRendered = true;
+
+        this.$nextTick(() => {
+            if (requestId === this.openRequestId && this.menuRendered) this.menuOpen = true;
+        });
 
         this.$nextTick(async () => {
             if (!this.isCurrentOpenRequest(requestId, mode)) return;
@@ -71,6 +81,22 @@ export default () => ({
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;
+        this.scheduleRenderRemoval();
+    },
+
+    scheduleRenderRemoval() {
+        if (!this.menuRendered) return;
+        this.clearRenderTimer();
+        this.renderTimer = setTimeout(() => {
+            if (!this.menuOpen) this.menuRendered = false;
+            this.renderTimer = null;
+        }, motionIsDisabled() ? 0 : ROW_MENU_LEAVE_DURATION);
+    },
+
+    clearRenderTimer() {
+        if (this.renderTimer === null) return;
+        clearTimeout(this.renderTimer);
+        this.renderTimer = null;
     },
 
     normalizedPlacement(placement) {
@@ -187,5 +213,6 @@ export default () => ({
     destroy() {
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
+        this.clearRenderTimer();
     },
 });

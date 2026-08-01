@@ -12,7 +12,7 @@ import (
 
 templ Root() {
 	<!DOCTYPE html>
-	<html lang={ config.Config.AppLocale } class="dark">
+	<html lang={ config.Config.AppLocale } class="dark" data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }>
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)

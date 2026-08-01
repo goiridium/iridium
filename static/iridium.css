@@ -14,10 +14,19 @@
   --scrollbar-width: 6px;
   --scrollbar-radius: 6px;
   --validation-error: oklch(57.7% 0.245 27.325);
+  --ir-motion-duration-reduced: 100ms;
   --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
   --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
   --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-icon lucide-check"><path d="M20 6 9 17l-5-5"/></svg>'); /* --muted-foreground */
   --topbar-height: 3rem; /* 64px */
+}
+
+html[data-iridium-animation-mode="reduced"] {
+  --ir-motion-duration-reduced: 100ms;
+}
+
+html[data-iridium-animation-mode="none"] {
+  --ir-motion-duration-reduced: 0ms;
 }
 
 .dark {
@@ -1767,6 +1776,44 @@
   [data-no-transition] * {
     transition: none !important;
   }
+
+  /* Apply the animation policy at the document boundary so component and
+     application-provided transitions follow the same setting. The system
+     preference intentionally remains an unconditional override. */
+  html[data-iridium-animation-mode="reduced"] *,
+  html[data-iridium-animation-mode="reduced"] *::before,
+  html[data-iridium-animation-mode="reduced"] *::after {
+    transition-duration: var(--ir-motion-duration-reduced) !important;
+    transition-delay: 0ms !important;
+    animation-duration: var(--ir-motion-duration-reduced) !important;
+    animation-delay: 0ms !important;
+  }
+
+  html[data-iridium-animation-mode="reduced"] {
+    scroll-behavior: auto !important;
+  }
+
+  html[data-iridium-animation-mode="none"],
+  html[data-iridium-animation-mode="none"] *,
+  html[data-iridium-animation-mode="none"] *::before,
+  html[data-iridium-animation-mode="none"] *::after,
+  html[data-iridium-animation-mode="none"] dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html,
+    html *,
+    html *::before,
+    html *::after,
+    html dialog::backdrop {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* Navigation Top Menu */
@@ -1807,6 +1854,10 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+
+  [data-sidebar] {
+    transition: background-color 200ms ease-out;
   }
 
   [data-main] {
@@ -2858,6 +2909,7 @@
 
   .ir-table-context-menu {
     @apply fixed z-99999;
+    transform-origin: top left;
   }
 
   .ir-table tbody tr[data-context-menu-open="true"] {
@@ -2953,6 +3005,26 @@
 
   .ir-table-container-infinite {
     @apply text-card-foreground flex flex-col overflow-hidden;
+  }
+
+  .ir-table-body {
+    animation: ir-table-body-enter 180ms ease-out both;
+  }
+
+  .ir-table-skeleton {
+    animation: ir-table-skeleton-enter 120ms ease-out both;
+  }
+
+  @keyframes ir-table-body-enter {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ir-table-skeleton-enter {
+    from {
+      opacity: 0;
+    }
   }
 
   .ir-table-content-wrapper {
