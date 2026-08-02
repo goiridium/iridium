@@ -157,3 +157,70 @@ test('browser theme colour follows the rendered application background', () => {
     assert.equal(colour, 'rgb(9, 9, 11)');
     assert.equal(content, 'rgb(9, 9, 11)');
 });
+
+test('theme toggle runs inside a view transition with a wipe reveal when supported', async () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    const previousLocalStorage = globalThis.localStorage;
+    globalThis.setTimeout = () => 1;
+    globalThis.clearTimeout = () => {};
+    globalThis.localStorage = { getItem: () => null, setItem() {} };
+
+    const toggled = [];
+    let applyCallback = null;
+    let animated = null;
+    globalThis.window = {
+        innerWidth: 1000,
+        innerHeight: 800,
+        addEventListener() {},
+    };
+    globalThis.document = {
+        body: { addEventListener() {} },
+        documentElement: {
+            classList: {
+                toggle(name, enabled) {
+                    toggled.push(`${name}=${enabled}`);
+                },
+            },
+            animate(keyframes, options) {
+                animated = { keyframes, options };
+            },
+        },
+        startViewTransition(callback) {
+            applyCallback = callback;
+            return { ready: Promise.resolve() };
+        },
+    };
+    let darkMode;
+    const Alpine = {
+        store(name, value) {
+            if (name === 'darkMode') darkMode = value;
+        },
+        data() {},
+    };
+
+    try {
+        registerDarkMode(Alpine);
+        darkMode.on = false;
+        darkMode.toggle();
+
+        assert.equal(animated, null);
+
+        applyCallback();
+        await Promise.resolve();
+
+        assert.deepEqual(toggled, ['dark=true', 'light=false']);
+        assert.ok(animated);
+        assert.equal(animated.keyframes.clipPath[0], 'inset(0 0 100% 0)');
+        assert.equal(animated.keyframes.clipPath[1], 'inset(0 0 0 0)');
+        assert.equal(animated.options.pseudoElement, '::view-transition-new(root)');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+        globalThis.localStorage = previousLocalStorage;
+    }
+});

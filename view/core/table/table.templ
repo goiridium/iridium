@@ -804,7 +804,7 @@ templ (c *Table[T]) TableSkeleton() {
 			columnCount += 1
 		}
 	}}
-    <tbody class="ir-table-skeleton animate-pulse">
+	<tbody class="ir-table-skeleton">
 		for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
 			<tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
 				// Checkbox Column Skeleton

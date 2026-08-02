@@ -1,3 +1,37 @@
+import { motionIsDisabled } from './motion.js';
+
+const THEME_TRANSITION_MS = 200;
+const THEME_REVEAL_DURATION = 550;
+let themeTransitionTimer = null;
+
+function flashThemeTransition() {
+    const root = document.documentElement;
+    root.classList.add('ir-theme-transition');
+    if (themeTransitionTimer) clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = setTimeout(() => {
+        root.classList.remove('ir-theme-transition');
+        themeTransitionTimer = null;
+    }, THEME_TRANSITION_MS);
+}
+
+function themeWipeReveal() {
+    try {
+        document.documentElement.animate(
+            {
+                clipPath: [
+                    'inset(0 0 100% 0)',
+                    'inset(0 0 0 0)',
+                ],
+            },
+            {
+                duration: THEME_REVEAL_DURATION,
+                easing: 'ease-in-out',
+                pseudoElement: '::view-transition-new(root)',
+            },
+        );
+    } catch {}
+}
+
 export function syncBrowserThemeColour(documentRef = document, getStyle = globalThis.getComputedStyle) {
     const meta = documentRef.getElementById?.('iridium-theme-color');
     const source = documentRef.body || documentRef.documentElement;
@@ -30,7 +64,25 @@ export function registerDarkMode(Alpine) {
         toggle() {
             this.on = !this.on;
             localStorage.setItem('theme', this.on ? 'dark' : 'light');
-            this.apply();
+
+            const apply = () => {
+                document.documentElement.classList.toggle('dark', this.on);
+                document.documentElement.classList.toggle('light', !this.on);
+                syncThemeColour();
+            };
+
+            if (typeof document.startViewTransition === 'function') {
+                const transition = document.startViewTransition(apply);
+                if (!motionIsDisabled()) {
+                    transition.ready
+                        .then(() => themeWipeReveal())
+                        .catch(() => {});
+                }
+                return;
+            }
+
+            flashThemeTransition();
+            apply();
         },
 
         apply() {
