@@ -45,11 +45,12 @@ test('closing a modal unmounts its transient form content after the leave transi
         modal.handleClose();
 
         assert.equal(modal.open, false);
-        assert.equal(modal.sizeClass, '');
+        assert.equal(modal.sizeClass, 'ir-modal-size-large');
         assert.equal(content.replaceChildrenCalls, 0);
 
         fireClear();
 
+        assert.equal(modal.sizeClass, '');
         assert.equal(content.replaceChildrenCalls, 1);
     } finally {
         globalThis.document = previousDocument;

@@ -51,6 +51,8 @@ import { registerNativeValidationReveal, validationMessage, validationPopover } 
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { motionIsDisabled } from './utils/motion.js';
 import { registerLoadingBar } from './utils/loading_bar.js';
+import { shakeElement } from './utils/shake.js';
+import { registerBadgePulse } from './utils/badge_pulse.js';
 import { statCount } from './components/stat_count.js';
 
 
@@ -117,6 +119,7 @@ export function init(Alpine, htmx) {
     registerDisabledFormSubmission();
     registerGlobalPopoverCloseEvents();
     registerLoadingBar();
+    registerBadgePulse();
     registerPageNavigationFeedback();
 
     // Alpine Data Loaders
@@ -170,6 +173,16 @@ export function init(Alpine, htmx) {
 
         evt.detail.shouldSwap = true;
         evt.detail.isError = false;
+    });
+
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        if (evt.detail.xhr?.status !== 422) return;
+        if (evt.detail.xhr.getResponseHeader?.('X-Iridium-Validation') !== 'true') return;
+
+        const target = evt.detail.target;
+        const form = target?.closest?.('form') ?? target;
+        const submit = form?.querySelector?.('button[type="submit"]');
+        if (submit) shakeElement(submit);
     });
 
     // HTMX Errors

@@ -1,5 +1,6 @@
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
+const SIDEBAR_RESIZE_MS = 260;
 
 export function parseNavigationSide(raw) {
     let side = raw;
@@ -18,6 +19,7 @@ export default () => ({
     topBarVisibility: 'visible',
     topBarRevealed: false,
     topBarPointerMoveHandler: null,
+    _resizeTimer: null,
 
     init() {
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
@@ -86,6 +88,8 @@ export default () => ({
     },
 
     destroy() {
+        if (this._resizeTimer) clearTimeout(this._resizeTimer);
+        this._resizeTimer = null;
         if (this._resizeHandler) {
             window.removeEventListener('resize', this._resizeHandler);
             this._resizeHandler = null;
@@ -162,6 +166,9 @@ export default () => ({
         if (previousSide !== this.sidebarSide || previousState !== this.sidebarState) {
             this.closeNavigationFlyouts();
         }
+        if (this.loaded && !mobile && previousState !== this.sidebarState) {
+            this.markSidebarResizing();
+        }
         this.syncNavigationLayout();
     },
 
@@ -204,6 +211,7 @@ export default () => ({
     // Desktop-left size controls (persist)
     setMini() {
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.markSidebarResizing();
             this.closeNavigationFlyouts();
             this.sidebarState = 'mini';
             this.lastDesktopState = 'mini';
@@ -213,6 +221,7 @@ export default () => ({
     },
     setFull() {
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.markSidebarResizing();
             this.closeNavigationFlyouts();
             this.sidebarState = 'full';
             this.lastDesktopState = 'full';
@@ -234,7 +243,9 @@ export default () => ({
             this.syncNavigationLayout();
         }
     },
-    toggleDesktopLeftSize() {
+    toggleDesktopLeftSize(event) {
+        if (event?.repeat) return;
+
         if (Alpine.store('pageDim').isMobile()) {
             this.setHidden(this.sidebarState !== 'hidden');
             return;
@@ -242,10 +253,25 @@ export default () => ({
 
         // Desktop behavior: only toggles size when on the left
         if (this.sidebarSide !== 'left') return;
+        this.markSidebarResizing();
         this.closeNavigationFlyouts();
         this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
         this.lastDesktopState = this.sidebarState;
         this.syncNavigationLayout();
         this.savePersisted();
+    },
+
+    // The rail width animates over 200ms between mini and full. Hiding the
+    // text from the layout during the change stops labels from reflowing on
+    // top of each other; the CSS fades them back in once the width settles.
+    markSidebarResizing() {
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        if (!sidebar) return;
+        sidebar.setAttribute('data-sidebar-resizing', 'true');
+        if (this._resizeTimer) clearTimeout(this._resizeTimer);
+        this._resizeTimer = setTimeout(() => {
+            sidebar.removeAttribute('data-sidebar-resizing');
+            this._resizeTimer = null;
+        }, SIDEBAR_RESIZE_MS);
     },
 })
