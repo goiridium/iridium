@@ -49,7 +49,29 @@ import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
 import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
+import { motionIsDisabled } from './utils/motion.js';
+import { registerLoadingBar } from './utils/loading_bar.js';
+import { statCount } from './components/stat_count.js';
 
+
+function registerPageNavigationFeedback() {
+    document.body.addEventListener('htmx:afterSwap', event => {
+        const target = event.detail?.target;
+        if (!target?.matches?.('[data-content]')) return;
+
+        document.querySelector('[data-main]')?.scrollTo?.({
+            top: 0,
+            left: 0,
+            behavior: motionIsDisabled() ? 'auto' : 'smooth',
+        });
+
+        const title = target.querySelector('h1, .ir-panel-page-title');
+        if (title) {
+            title.setAttribute('tabindex', '-1');
+            title.focus({ preventScroll: true });
+        }
+    });
+}
 
 export function init(Alpine, htmx) {
     // HTMX
@@ -94,6 +116,8 @@ export function init(Alpine, htmx) {
     registerFieldBroadcasts();
     registerDisabledFormSubmission();
     registerGlobalPopoverCloseEvents();
+    registerLoadingBar();
+    registerPageNavigationFeedback();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
@@ -127,6 +151,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_form_card', formCard);
     Alpine.data('global_validation_message', validationMessage);
     Alpine.data('global_validation_popover', validationPopover);
+    Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
     // Config
