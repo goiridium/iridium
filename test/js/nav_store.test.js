@@ -5,10 +5,13 @@ import assert from 'node:assert/strict';
 // be in place before the module is first imported.
 globalThis.location = globalThis.location || { pathname: '/admin/users' };
 
+let SIDEBAR_SCROLL_PADDING = 16;
+
 async function createNavStore() {
-    const { registerNavStore } = await import('../../static/js/utils/nav.js');
+    const nav = await import('../../static/js/utils/nav.js');
+    SIDEBAR_SCROLL_PADDING = nav.SIDEBAR_SCROLL_PADDING;
     let store;
-    registerNavStore({ store: (_name, value) => { store = value; } });
+    nav.registerNavStore({ store: (_name, value) => { store = value; } });
     return store;
 }
 
@@ -44,7 +47,7 @@ test('scrolling nudges the sidebar up when the active link sits above the visibl
     const store = await createNavStore();
     store.scrollActiveIntoView();
 
-    assert.equal(section.scrollTop, 40 - 100);
+    assert.equal(section.scrollTop, 40 - 100 - SIDEBAR_SCROLL_PADDING);
 });
 
 test('scrolling nudges the sidebar down when the active link sits below the visible section', async () => {
@@ -55,7 +58,7 @@ test('scrolling nudges the sidebar down when the active link sits below the visi
     const store = await createNavStore();
     store.scrollActiveIntoView();
 
-    assert.equal(section.scrollTop, 512 - 400);
+    assert.equal(section.scrollTop, 512 - 400 + SIDEBAR_SCROLL_PADDING);
 });
 
 test('scrolling leaves the sidebar untouched when the active link is already visible', async () => {
@@ -88,7 +91,7 @@ test('setPath schedules a scroll for the new active link', async () => {
     store.setPath('/admin/users/42');
 
     assert.equal(store.path, '/admin/users/42');
-    assert.equal(section.scrollTop, 632 - 400);
+    assert.equal(section.scrollTop, 632 - 400 + SIDEBAR_SCROLL_PADDING);
 });
 
 function captureTimers() {

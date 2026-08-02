@@ -103,22 +103,23 @@ export default () => ({
     handleClose() {
         closeAllPopovers('modal-close');
         this.open = false;
-        this.sizeClass = '';
 
         const content = document.getElementById('modal-content');
-        if (content) {
-            if (motionIsDisabled()) {
-                content.replaceChildren();
-            } else {
-                setTimeout(() => {
-                    if (!this.open) content.replaceChildren();
-                }, MODAL_LEAVE_DURATION);
+        const finishClose = () => {
+            this.sizeClass = '';
+            content?.replaceChildren();
+            if (this._triggerElement) {
+                this._triggerElement.focus?.();
+                this._triggerElement = null;
             }
-        }
+        };
 
-        if (this._triggerElement) {
-            this._triggerElement.focus?.();
-            this._triggerElement = null;
+        if (content && !motionIsDisabled()) {
+            setTimeout(() => {
+                if (!this.open) finishClose();
+            }, MODAL_LEAVE_DURATION);
+        } else {
+            finishClose();
         }
     },
 

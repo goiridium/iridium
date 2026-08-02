@@ -1,3 +1,5 @@
+export const SIDEBAR_SCROLL_PADDING = 16;
+
 // stores/nav.js
 export function registerNavStore(Alpine) {
     Alpine.store('nav', {
@@ -45,10 +47,10 @@ export function registerNavStore(Alpine) {
 
                 const sectionRect = section.getBoundingClientRect();
                 const targetRect = target.getBoundingClientRect();
-                if (targetRect.top < sectionRect.top) {
-                    section.scrollTop += targetRect.top - sectionRect.top;
-                } else if (targetRect.bottom > sectionRect.bottom) {
-                    section.scrollTop += targetRect.bottom - sectionRect.bottom;
+                if (targetRect.top < sectionRect.top + SIDEBAR_SCROLL_PADDING) {
+                    section.scrollTop += targetRect.top - sectionRect.top - SIDEBAR_SCROLL_PADDING;
+                } else if (targetRect.bottom > sectionRect.bottom - SIDEBAR_SCROLL_PADDING) {
+                    section.scrollTop += targetRect.bottom - sectionRect.bottom + SIDEBAR_SCROLL_PADDING;
                 }
             });
         },

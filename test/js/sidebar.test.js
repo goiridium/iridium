@@ -99,3 +99,71 @@ test('fast passes over the reveal edge cannot strand the top bar state', () => {
         globalThis.Alpine = previousAlpine;
     }
 });
+
+test('sidebar marks the rail as resizing during a size change', () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    let fireEnd;
+    globalThis.setTimeout = callback => {
+        fireEnd = callback;
+        return 1;
+    };
+    globalThis.clearTimeout = () => {};
+
+    const attrs = new Set();
+    const rail = {
+        setAttribute: name => attrs.add(name),
+        removeAttribute: name => attrs.delete(name),
+    };
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return { closeFlyout() {}, setLayout() {} };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sidebarSide = 'left';
+        sidebar.$el = { querySelector: () => rail };
+
+        sidebar.toggleDesktopLeftSize();
+
+        assert.equal(attrs.has('data-sidebar-resizing'), true);
+
+        fireEnd();
+        assert.equal(attrs.has('data-sidebar-resizing'), false);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('held escape key repeats do not retrigger the sidebar toggle', () => {
+    const previousAlpine = globalThis.Alpine;
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return { closeFlyout() {}, setLayout() {} };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sidebarSide = 'left';
+        sidebar.sidebarState = 'mini';
+
+        sidebar.toggleDesktopLeftSize({ repeat: true });
+        sidebar.toggleDesktopLeftSize({ repeat: true });
+        assert.equal(sidebar.sidebarState, 'mini');
+
+        sidebar.toggleDesktopLeftSize({ repeat: false });
+        assert.equal(sidebar.sidebarState, 'full');
+    } finally {
+        globalThis.Alpine = previousAlpine;
+    }
+});
