@@ -14,7 +14,8 @@ templ SidebarSwitcher() {
 			SetStyle(config.ButtonStyleGhost).
 			SetTooltip("Move navigation between the sidebar and top bar").
 			SetAttributes(map[string]any{
-				"@click": "toggleNavOrientation();",
+				"@click":              "toggleNavOrientation();",
+				"data-sidebar-switcher": true,
 			})
 	}}
 	<div class="hidden md:flex">

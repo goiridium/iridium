@@ -41,7 +41,8 @@ func SidebarSwitcher() templ.Component {
 			SetStyle(config.ButtonStyleGhost).
 			SetTooltip("Move navigation between the sidebar and top bar").
 			SetAttributes(map[string]any{
-				"@click": "toggleNavOrientation();",
+				"@click":                "toggleNavOrientation();",
+				"data-sidebar-switcher": true,
 			})
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"hidden md:flex\">")
 		if templ_7745c5c3_Err != nil {
