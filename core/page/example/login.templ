@@ -6,6 +6,7 @@ import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/config"
 import "github.com/iridiumgo/iridium/network/routes"
+import "github.com/iridiumgo/iridium/i18n"
 
 
 type Login struct {
@@ -35,16 +36,16 @@ templ (cf *Login) Component() {
 
             <div data-login-card>
                 <div data-login-header>
-                    <h1 data-login-title>Welcome Back</h1>
-                    <p data-login-subtitle>Sign in to continue to your dashboard</p>
+                    <h1 data-login-title>{ i18n.T("ui.example.welcome_back") }</h1>
+                    <p data-login-subtitle>{ i18n.T("ui.example.sign_in_subtitle") }</p>
                 </div>
 
                 <div data-login-form>
                     @cf.FormConcrete.Component()
                    <button class="ir-btn-primary" type="submit" form={cf.FormConcrete.GetFEID()}>
-                       Login
+                       { i18n.T("ui.example.login") }
                    </button>
-                   <a href="/admin/reset-password" class="text-primary hover:underline">Reset your password</a>
+                   <a href="/admin/reset-password" class="text-primary hover:underline">{ i18n.T("ui.example.reset_password") }</a>
                 </div>
             </div>
         </div>
@@ -72,11 +73,11 @@ templ (cf *Login) Form() {
 
         <div data-login-footer>
             <button type="submit" class="ir-btn-primary" data-login-button>
-                Login
+                { i18n.T("ui.example.login") }
             </button>
             <p data-login-footer-text>
-                Don’t have an account?
-                <a href={templ.URL( panelPath + "/register")} class="text-primary hover:underline">Sign up</a>
+                { i18n.T("ui.example.no_account") }
+                <a href={templ.URL( panelPath + "/register")} class="text-primary hover:underline">{ i18n.T("ui.example.sign_up") }</a>
             </p>
         </div>
     </form>

@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "strconv"
 import "strings"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 type IViewMenu interface {
     GetTitle() string
@@ -122,12 +123,13 @@ func (m *Menu) hasAvatarImage() bool {
     return !m.ShouldHideAvatar() && m.GetAvatar() != ""
 }
 
-// label returns the configured user menu label, defaulting to "User".
+// label returns the configured user menu label, defaulting to the translated
+// generic user label.
 func (m *Menu) label() string {
     if l := m.GetLabel(); l != "" {
         return l
     }
-    return "User"
+	return i18n.T("ui.navigation.user")
 }
 
 // avatarInitial returns the upper-cased first letter of the user menu label, used

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
@@ -74,7 +75,7 @@ templ (r *Repeater) Component() {
                     @click="addItem"
                  >
                     @icons.Plus.Size("sm").Component()
-                    <span>Add Item</span>
+                    <span>{ i18n.T("ui.repeater.add_item") }</span>
                  </button>
               </div>
            }

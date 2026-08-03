@@ -164,7 +164,7 @@ templ ValidationMessages(errors []string) {
 }
 
 templ RequiredIcon() {
-	<span class="ir-required-icon" aria-label="Required">
+	<span class="ir-required-icon" aria-label={ i18n.T("ui.required") }>
 		@icons.Asterisk.Size("xs").Component()
 	</span>
 }

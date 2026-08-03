@@ -104,11 +104,11 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			fileUid := r.URL.Query().Get("id")
 
 			if !util.ValidateFilenameOnly(fileUid) {
-				http.Error(w, "Invalid file path", http.StatusBadRequest)
+				i18n.Error(w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
 			if fileUid == "" {
-				http.Error(w, "File ID missing", http.StatusBadRequest)
+				i18n.Error(w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 
@@ -121,11 +121,11 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		case http.MethodDelete:
 			fileUid := r.URL.Query().Get("id")
 			if !util.ValidateFilenameOnly(fileUid) {
-				http.Error(w, "Invalid file path", http.StatusBadRequest)
+				i18n.Error(w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
 			if fileUid == "" {
-				http.Error(w, "File ID missing", http.StatusBadRequest)
+				i18n.Error(w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 			// The client may ask us to delete a file that currently lives in either

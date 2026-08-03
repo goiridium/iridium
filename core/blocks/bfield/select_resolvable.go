@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type SelectBlockResolvable[Ctx context.CustomContext] struct {
@@ -42,10 +43,14 @@ func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvabl
 		OptionsArr:            tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
 		DisabledOptionKeysArr: tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
 		GroupedOptionsArr:     tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
-		PlaceholderStr:        tools.Resolvable[Ctx, string]{StaticValue: constants.SelectPlaceholder, IsStatic: true},
-		NoResultsStr:          tools.Resolvable[Ctx, string]{StaticValue: constants.SelectNoResults, IsStatic: true},
-		MaxCountInt:           tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
-		MinCountInt:           tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
+		PlaceholderStr: tools.Resolvable[Ctx, string]{
+			Resolver: func(_ Ctx) string { return i18n.T("fields.select.placeholder") },
+		},
+		NoResultsStr: tools.Resolvable[Ctx, string]{
+			Resolver: func(_ Ctx) string { return i18n.T("fields.select.no_options") },
+		},
+		MaxCountInt: tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
+		MinCountInt: tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},
 	}
 }
 

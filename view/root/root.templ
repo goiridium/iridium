@@ -1,18 +1,20 @@
 package root
 
 import (
+	"encoding/json"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/security/csp"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/core/notification"
 )
 
 templ Root() {
 	<!DOCTYPE html>
-	<html lang={ config.Config.AppLocale } class="dark">
+	<html lang={ config.Config.AppLocale } dir={ i18n.Direction(config.Config.AppLocale) } class="dark">
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)
@@ -23,6 +25,7 @@ templ Root() {
 				csrf := ctx.Value(ctxkeys.CSRF)
 				csrfStr, _ := csrf.(string)
 				panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
+				clientTranslations, _ := json.Marshal(i18n.ClientCatalog())
 			}}
 			<title>{ config.Config.AppName }</title>
 			<meta charset="UTF-8"/>
@@ -31,6 +34,7 @@ templ Root() {
 			<meta id="iridium-theme-color" name="theme-color" content="#ffffff"/>
 			<meta name="csrf-token" content={ csrfStr }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
+			<meta id="iridium-translations" data-messages={ string(clientTranslations) }/>
 			<script type="module" src={ irScript } nonce={ nonce }></script>
 			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/ir-theme.css" nonce={ nonce }/>

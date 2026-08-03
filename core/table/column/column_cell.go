@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type ColumnCellResolvable[T core.Model] struct {
@@ -49,7 +50,7 @@ func (c *ColumnCellConcrete[T]) CopyAttributes(value string) templ.Attributes {
 		"data-copy-value":             value,
 		"role":                        "button",
 		"tabindex":                    "0",
-		"aria-label":                  "Copy value to clipboard",
+		"aria-label":                  i18n.T("ui.clipboard.copy_value"),
 		"@click.capture.stop.prevent": "copyColumnValue",
 		"@keydown.enter.prevent":      "copyColumnValue",
 		"@keydown.space.prevent":      "copyColumnValue",

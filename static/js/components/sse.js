@@ -1,3 +1,5 @@
+import { t } from '../utils/i18n.js';
+
 export default () => ({
     endpoint: '/events',
     source: null,
@@ -68,8 +70,8 @@ export default () => ({
                 }
                 this.notifyUser({
                     type: 'success',
-                    message: 'Connection Restored',
-                    description: 'Live updates are back online.',
+                    message: t('ui.sse.connection_restored'),
+                    description: t('ui.sse.back_online'),
                     timeoutMs: 3000
                 });
             }
@@ -101,8 +103,8 @@ export default () => ({
                     this.notifyUser({
                         id: this.networkFailureToastId,
                         type: 'warning',
-                        message: 'Connection Lost',
-                        description: 'Attempting to reconnect to the server...',
+                        message: t('ui.sse.connection_lost'),
+                        description: t('ui.sse.reconnect_attempt'),
                         dismissable: false,    // Hide the 'X' button
                         mustBeDismissed: true,
                     });
@@ -116,8 +118,8 @@ export default () => ({
                 }
                 this.notifyUser({
                     type: 'error',
-                    message: 'Connection Failed',
-                    description: 'Could not reconnect after multiple attempts. Please refresh the page.',
+                    message: t('ui.sse.connection_failed'),
+                    description: t('ui.sse.refresh_page'),
                     dismissable: false,
                     mustBeDismissed: true,
                 });

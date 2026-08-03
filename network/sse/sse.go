@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	iridiumid "github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // StreamMessage defines the JSON structure expected by sse.js. It accepts any payload (that json serializable) + a event type.
@@ -142,7 +143,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
+		i18n.Error(w, "errors.streaming_unsupported", http.StatusInternalServerError)
 		return
 	}
 
@@ -166,7 +167,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
-		http.Error(w, "SSE unavailable", http.StatusServiceUnavailable)
+		i18n.Error(w, "errors.sse_unavailable", http.StatusServiceUnavailable)
 		return
 	case <-r.Context().Done():
 		return

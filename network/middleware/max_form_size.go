@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // MaxRequestBodySize We replace the body with a limited version with a cap of MaxMultiPartFormSizeBytes
@@ -12,7 +13,7 @@ func MaxRequestBodySize(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// This check is only for honest users (or non-chunked requests)
 		if r.ContentLength > config.Config.MaxMultiPartFormSizeBytes {
-			http.Error(w, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
+			i18n.Error(w, "errors.request_too_large", http.StatusRequestEntityTooLarge)
 			return
 		}
 

@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -89,13 +90,13 @@ func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http
 		return
 	}
 	if a.definition.CanFn != nil && !a.definition.CanFn(ctx) {
-		http.Error(tracked, "Forbidden", http.StatusForbidden)
+		i18n.Error(tracked, "errors.forbidden", http.StatusForbidden)
 		return
 	}
 	if err := a.definition.CallbackFn(ctx); err != nil {
 		logger.Error("notification action callback failed: %v", err)
 		if !tracked.written {
-			http.Error(tracked, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(tracked, "errors.internal", http.StatusInternalServerError)
 		}
 		return
 	}

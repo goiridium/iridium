@@ -1,5 +1,7 @@
 package attributes
 
+import "github.com/iridiumgo/iridium/i18n"
+
 func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string) map[string]any {
 	var attributes map[string]any
 	attributes = map[string]any{
@@ -9,10 +11,10 @@ func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg st
 	}
 	if requiresConfirmation {
 		if confirmationMsg == "" {
-			confirmationMsg = "Are you sure you want to continue?"
+			confirmationMsg = i18n.T("ui.confirm.message")
 		}
 		if confirmationMsgTitle == "" {
-			confirmationMsgTitle = "Please confirm"
+			confirmationMsgTitle = i18n.T("ui.confirm.title")
 		}
 		attributes["hx-confirm"] = confirmationMsg
 		attributes["hx-confirm-title"] = confirmationMsgTitle
