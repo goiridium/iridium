@@ -365,6 +365,56 @@ test('opt-in forms become dirty after meaningful edits and can be marked clean',
     }
 });
 
+test('a live form morph keeps the original baseline when Alpine reinitializes', () => {
+    const previousWindow = globalThis.window;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const control = { tagName: 'INPUT', type: 'hidden', name: 'destination', value: 'source-a', disabled: false };
+    const listeners = new Map();
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [control],
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener() {},
+        dispatchEvent() {},
+    };
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+    };
+    globalThis.requestAnimationFrame = callback => callback();
+
+    try {
+        const initialComponent = createForm([], {}, true);
+        initialComponent.$el = form;
+        initialComponent.init();
+        assert.equal(initialComponent.isDirty(), false);
+
+        control.value = 'destination-b';
+        listeners.get('change')({ target: control });
+        assert.equal(initialComponent.isDirty(), true);
+
+        // A live response can reinitialize Alpine and reset the server-rendered
+        // dirty attribute while retaining the existing form node.
+        form.dataset.iridiumFormDirty = 'false';
+        const replacementComponent = createForm([], {}, true);
+        replacementComponent.$el = form;
+        replacementComponent.init();
+
+        assert.equal(replacementComponent.isDirty(), true);
+        assert.equal(form.dataset.iridiumFormDirty, 'true');
+
+        replacementComponent.markClean();
+        assert.equal(replacementComponent.isDirty(), false);
+
+        control.value = 'destination-c';
+        listeners.get('change')({ target: control });
+        assert.equal(replacementComponent.isDirty(), true);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+    }
+});
+
 test('dirty opt-in forms block page navigation but not their own HTMX requests', () => {
     const dirtyForm = {
         dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },

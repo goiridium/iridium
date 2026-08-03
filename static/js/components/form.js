@@ -76,6 +76,8 @@ function fileSnapshot(files) {
     }));
 }
 
+const unsavedChangesBaselineKey = Symbol('iridiumUnsavedChangesBaseline');
+
 // Keep the comparison independent of FormData so disabled controls and file
 // metadata can be handled consistently before a request is submitted.
 export function serializeFormState(form) {
@@ -220,6 +222,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     markClean() {
         if (!this.unsavedChangesEnabled) return;
         this.unsavedChangesBaseline = serializeFormState(this.$el);
+        this.$el[unsavedChangesBaselineKey] = this.unsavedChangesBaseline;
         this.unsavedChangesDirty = false;
         if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
     },
@@ -263,7 +266,15 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this.$el.addEventListener('touched', this._touchedHandler, true);
 
         if (this.unsavedChangesEnabled) {
-            this.unsavedChangesBaseline = serializeFormState(this.$el);
+            // Alpine can reinitialize this component while morphing a live
+            // response. Keep the baseline on the form node, which survives the
+            // morph and is discarded naturally when the form is removed.
+            const persistedBaseline = this.$el[unsavedChangesBaselineKey] || '';
+            const hasPersistedBaseline = persistedBaseline !== '';
+            this.unsavedChangesBaseline = hasPersistedBaseline
+                ? persistedBaseline
+                : serializeFormState(this.$el);
+            if (!hasPersistedBaseline) this.$el[unsavedChangesBaselineKey] = this.unsavedChangesBaseline;
             if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
 
             this._inputHandler = () => this.updateDirtyState();
@@ -293,7 +304,11 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             globalThis.window?.addEventListener?.('beforeunload', this._beforeUnloadHandler);
 
             const settleBaseline = () => {
-                if (!this.unsavedChangesDirty) this.markClean();
+                if (hasPersistedBaseline) {
+                    this.updateDirtyState();
+                } else if (!this.unsavedChangesDirty) {
+                    this.markClean();
+                }
             };
             if (typeof requestAnimationFrame === 'function') requestAnimationFrame(settleBaseline);
             else if (typeof queueMicrotask === 'function') queueMicrotask(settleBaseline);

@@ -64,14 +64,14 @@ func NotificationCentre() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></template></div></template><div class=\"ir-toast-details\"><div class=\"ir-toast-header\"><p class=\"ir-toast-message\" x-text=\"toast.message\"></p></div><p x-show=\"toast.description\" x-collapse class=\"ir-toast-description\" x-text=\"toast.description\"></p></div></div></template><template x-if=\"toast.html\"><div x-safe-html=\"toast.html\"></div></template><template x-if=\"!!toast.dismissable\"><button type=\"button\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></template></div></template><div class=\"ir-toast-details\"><div class=\"ir-toast-header\"><p class=\"ir-toast-message\" x-text=\"toast.message\"></p></div><p x-show=\"toast.description\" class=\"ir-toast-description\" x-text=\"toast.description\"></p></div></div></template><template x-if=\"toast.html\"><div x-safe-html=\"toast.html\"></div></template><template x-if=\"!!toast.dismissable\"><button type=\"button\" aria-label=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "ui.notifications.dismiss"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 77, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 76, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
