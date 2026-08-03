@@ -8,6 +8,8 @@ package modal
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/iridiumgo/iridium/i18n"
+
 // Modal renders the global modal shell that lives at the top of the
 // document. The actual content is swapped into #modal-content by HTMX.
 func Modal() templ.Component {
@@ -31,7 +33,20 @@ func Modal() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" role=\"dialog\" aria-modal=\"true\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"Close modal\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" role=\"dialog\" aria-modal=\"true\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var2 string
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T("ui.modal.close"))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/modal/modal.templ`, Line: 30, Col: 94}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" type=\"button\"><span class=\"text-xl leading-none\">&times;</span></button><div id=\"modal-content\" class=\"ir-modal-content\"></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -2,6 +2,7 @@ import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
 import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
+import { loadFilePondLocale, t } from '../utils/i18n.js';
 FilePond.registerPlugin(
     FilePondPluginGetFile,
     FilePondPluginFileValidateSize,
@@ -114,8 +115,9 @@ function csrfToken() {
 
 export default () => ({
     pond: null,
+    _destroyed: false,
 
-    init() {
+    async init() {
         const root = this.$root;
         const input = this.$refs.input;
         const parentForm = root.closest('form');
@@ -140,14 +142,26 @@ export default () => ({
             draggable: root.dataset.draggable === 'true',
             capture: root.dataset.capture === 'true'
         };
+
+        const locale = await loadFilePondLocale();
+        if (this._destroyed) return;
+        const defaults = FilePond.getOptions?.() || {};
+        const label = name => locale[name] || defaults[name] || '';
+
         // Build FilePond options
         const options = {
+            ...locale,
             allowMultiple: config.allowMultiple,
+            allowDrop: config.draggable,
             allowDownloadByUrl: true,
             labelFileProcessingError: function(serverError) {
-                return serverError.body;
+                return serverError.body || label('labelFileProcessingError');
             }
         };
+
+        if (!config.draggable) {
+            options.labelIdle = t('ui.file.click_browse');
+        }
 
         if (config.maxFiles > 0) {
             options.maxFiles = config.maxFiles;
@@ -226,12 +240,12 @@ export default () => ({
                     if (request.status >= 200 && request.status < 300) {
                         load(request.responseText);
                     } else {
-                        error(request.responseText || "Upload failed");
+                        error(request.responseText || label('labelFileProcessingError'));
                     }
                 };
 
                 request.onerror = () => {
-                    error("Network error occurred");
+                    error(t('ui.file.network_error'));
                 };
 
                 request.send(formData);
@@ -267,14 +281,14 @@ export default () => ({
                         'X-CSRF-Token': csrfToken(),
                     },
                     body: formData,
-                })
-                    .then(res => {
-                        const t = res.headers.get('X-CSRF-Token');
-                        if (t) try { window.Alpine.store('security').csrf = t; } catch(_) {}
-                        if (res.ok) load();
-                        else error('Server error');
-                    })
-                    .catch(error);
+				})
+					.then(res => {
+						const responseToken = res.headers.get('X-CSRF-Token');
+						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
+						if (res.ok) load();
+						else error(t('ui.file.server_error'));
+					})
+					.catch(() => error(t('ui.file.network_error')));
             },
 
             // 2. REVERT/DELETE (DELETE)
@@ -299,14 +313,14 @@ export default () => ({
                         'X-CSRF-Token': csrfToken(),
                     },
                     body: formData,
-                })
-                    .then(res => {
-                        const t = res.headers.get('X-CSRF-Token');
-                        if (t) try { window.Alpine.store('security').csrf = t; } catch(_) {}
-                        if (res.ok) load();
-                        else error('Server error');
-                    })
-                    .catch(error);
+				})
+					.then(res => {
+						const responseToken = res.headers.get('X-CSRF-Token');
+						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
+						if (res.ok) load();
+						else error(t('ui.file.server_error'));
+					})
+					.catch(() => error(t('ui.file.network_error')));
             },
 
             // 3. LOAD (GET)
@@ -324,7 +338,10 @@ export default () => ({
                     signal: signal
                 })
                     .then(res => {
-                        if (!res.ok) throw new Error(res.statusText);
+                        if (!res.ok) {
+                            error(t('ui.file.server_error'));
+                            return null;
+                        }
 
                         let headerString = '';
                         res.headers.forEach((value, key) => {
@@ -345,7 +362,9 @@ export default () => ({
                         // 3. Return both blob and filename to the next .then()
                         return Promise.all([res.blob(), filename]);
                     })
-                    .then(([blob, filename]) => {
+                    .then(result => {
+                        if (!result) return;
+                        const [blob, filename] = result;
                         progress(true, blob.size, blob.size);
 
                         const file = new File([blob], filename, { type: blob.type });
@@ -354,7 +373,7 @@ export default () => ({
                     })
                     .catch(err => {
                         if (err.name !== 'AbortError') {
-                            error(err.message);
+                            error(t('ui.file.network_error'));
                         }
                     });
 
@@ -367,20 +386,6 @@ export default () => ({
             },
         };
 
-        // Labels
-        options.labelIdle = config.draggable
-            ? 'Drag & Drop your files or <span class="filepond--label-action">Browse</span>'
-            : 'Click to <span class="filepond--label-action">Browse</span>';
-
-        // options.labelFileProcessing = 'Uploading';
-        // options.labelFileProcessingComplete = 'Upload complete';
-        // options.labelFileProcessingAborted = 'Upload cancelled';
-        // options.labelFileProcessingError = 'Error during upload';
-        // options.labelTapToCancel = 'tap to cancel';
-        // options.labelTapToRetry = 'tap to retry';
-        // options.labelTapToUndo = 'tap to undo';
-
-
         // options.storeAsFile=true;
 
         options.credits = [];
@@ -391,16 +396,6 @@ export default () => ({
         options.onremovefile = (error) => {
             if (!error) this.notifyLiveChangeAfterPaint();
         };
-
-        if (config.maxFileSize) {
-            options.labelMaxFileSizeExceeded = 'File is too large';
-            options.labelMaxFileSize = 'Maximum file size is ' + config.maxFileSize;
-        }
-
-        if (config.maxFiles > 0) {
-            options.labelMaxFilesExceeded = 'Maximum number of files exceeded';
-            options.labelMaxFiles = 'Maximum of ' + config.maxFiles + ' files allowed';
-        }
 
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
@@ -439,6 +434,7 @@ export default () => ({
     },
 
     destroy() {
+        this._destroyed = true;
         if (this.pond) {
             this.pond.destroy();
         }

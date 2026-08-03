@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/view/utils"
 )
@@ -92,13 +93,13 @@ func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {
 			)
 			if err != nil {
 				logger.Error("chart widget resolve failed: " + err.Error())
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
 			}
 			if err := comp.Render(r.Context(), w); err != nil {
 				logger.Error("chart widget render failed: " + err.Error())
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
 			}

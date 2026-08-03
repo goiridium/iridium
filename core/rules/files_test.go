@@ -1,10 +1,10 @@
 package rules
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type testFile struct {
@@ -65,7 +65,7 @@ func TestMaxFileSize(t *testing.T) {
 			testFile{size: 11},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("File size exceeds maximum allowed (%d bytes)", int64(10)))
+		assertRuleMessage(t, err, i18n.T("validation.file_size_max", int64(10)))
 	})
 }
 
@@ -85,7 +85,7 @@ func TestMaxFileCount(t *testing.T) {
 			testFile{}, testFile{}, testFile{},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("Maximum file count exceeded (%d)", 2))
+		assertRuleMessage(t, err, i18n.T("validation.file_count_max", 2))
 	})
 }
 
@@ -107,7 +107,7 @@ func TestMaxDirSizeBytes(t *testing.T) {
 			testFile{size: 1},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("Maximum directory size exceeded (%d bytes)", int64(10)))
+		assertRuleMessage(t, err, i18n.T("validation.directory_size_max", int64(10)))
 	})
 }
 
@@ -142,7 +142,7 @@ func TestAllowedExtensions(t *testing.T) {
 			testFile{ext: ".jpg"},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("File extension of %s not allowed", ".exe"))
+		assertRuleMessage(t, err, i18n.T("validation.file_extension_not_allowed", ".exe"))
 	})
 }
 
@@ -180,7 +180,7 @@ func TestBlockedExtensions(t *testing.T) {
 			testFile{ext: ".exe"},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("File extension of %s not allowed", ".exe"))
+		assertRuleMessage(t, err, i18n.T("validation.file_extension_not_allowed", ".exe"))
 	})
 }
 
@@ -202,7 +202,7 @@ func TestAllowedMimeTypes(t *testing.T) {
 			testFile{mime: "application/octet-stream"},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("File mime type of %s not allowed", "application/octet-stream"))
+		assertRuleMessage(t, err, i18n.T("validation.file_mime_not_allowed", "application/octet-stream"))
 	})
 }
 
@@ -223,6 +223,6 @@ func TestMaxFilenameLength(t *testing.T) {
 			testFile{name: "toolongname.txt"},
 		})
 
-		assertRuleMessage(t, err, fmt.Sprintf("File name exceeds maximum allowed length (%d characters)", 5))
+		assertRuleMessage(t, err, i18n.T("validation.file_name_max_length", 5))
 	})
 }

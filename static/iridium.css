@@ -20,6 +20,135 @@
   --topbar-height: 3rem; /* 64px */
 }
 
+/* RTL layout */
+html[dir="rtl"],
+html[dir="rtl"] body {
+  direction: rtl;
+}
+
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="tel"] {
+  direction: ltr;
+  text-align: right;
+}
+
+/* Physical utility classes are used throughout the public templates. Flip
+   their visual alignment in RTL documents while preserving logical flow. */
+html[dir="rtl"] .text-left {
+  text-align: right;
+}
+
+html[dir="rtl"] .text-right {
+  text-align: left;
+}
+
+  html[dir="rtl"] .ml-auto {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  html[dir="rtl"] .mr-auto {
+    margin-right: 0;
+    margin-left: auto;
+  }
+
+  html[dir="rtl"] [data-sidebar-sublist] {
+    border-left: 0;
+    border-right: 1px solid var(--sidebar-border);
+    padding-left: 0;
+    padding-right: 0.5rem;
+    margin-left: 0;
+    margin-right: 0.875rem;
+  }
+
+  html[dir="rtl"] [data-chevron-toggle] {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  html[dir="rtl"] .ir-dialog > article > button,
+  html[dir="rtl"] .ir-dialog > article > form[method="dialog"] {
+    right: auto;
+    left: 1rem;
+  }
+
+  html[dir="rtl"] .ir-form input[data-icon-left],
+  html[dir="rtl"] .ir-input[data-icon-left] {
+    padding-left: 0.75rem;
+    padding-right: 3rem;
+  }
+
+  html[dir="rtl"] .ir-form input[data-icon-right],
+  html[dir="rtl"] .ir-input[data-icon-right] {
+    padding-left: 3rem;
+    padding-right: 0.75rem;
+  }
+
+  html[dir="rtl"] .ir-input-icon[data-icon-left] {
+    left: auto;
+    right: 0;
+    border-right: 0;
+    border-left: 1px solid var(--input);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+
+  html[dir="rtl"] .ir-input-icon[data-icon-right] {
+    right: auto;
+    left: 0;
+    border-left: 0;
+    border-right: 1px solid var(--input);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+
+  html[dir="rtl"] .ir-input-password-visibility {
+    right: auto;
+    left: 0;
+    border-left: 0;
+    border-right: 1px solid var(--input);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+
+  html[dir="rtl"] .ir-form input::-webkit-calendar-picker-indicator,
+  html[dir="rtl"] .ir-input::-webkit-calendar-picker-indicator {
+    right: auto;
+    left: 0.5rem;
+  }
+
+  html[dir="rtl"] .ir-form select,
+  html[dir="rtl"] select.ir-select,
+  html[dir="rtl"] select.select {
+    padding-left: 2.25rem;
+    padding-right: 0.75rem;
+    background-position: center left 0.75rem;
+  }
+
+  html[dir="rtl"] [data-select-content] {
+    text-align: right;
+  }
+
+  html[dir="rtl"] .flatpickr-calendar {
+    direction: rtl;
+  }
+
+  html[dir="rtl"] .flatpickr-months .flatpickr-prev-month.flatpickr-prev-month {
+    left: auto;
+    right: 0.5rem;
+  }
+
+  html[dir="rtl"] .flatpickr-months .flatpickr-next-month.flatpickr-next-month {
+    right: auto;
+    left: 0.5rem;
+  }
+
+  html[dir="rtl"] .flatpickr-months .flatpickr-prev-month svg,
+  html[dir="rtl"] .flatpickr-months .flatpickr-next-month svg {
+    transform: scaleX(-1);
+  }
+
+html[dir="rtl"] .ir-toast-container {
+  direction: rtl;
+}
+
 .dark {
   --scrollbar-thumb: rgba(255, 255, 255, 0.3);
   --validation-error: oklch(70.4% 0.191 22.216);

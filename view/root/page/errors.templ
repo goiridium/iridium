@@ -45,7 +45,7 @@ templ NotFoundPage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }
@@ -58,7 +58,7 @@ templ InternalServerErrorPage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }
@@ -71,7 +71,7 @@ templ ForbiddenPage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }
@@ -84,7 +84,7 @@ templ UnauthorizedPage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }
@@ -97,7 +97,7 @@ templ BadRequestPage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }
@@ -110,7 +110,7 @@ templ ServiceUnavailablePage() {
 })
 	}}
 	if err != nil {
-		<p>Internal Server Error</p>
+		<p>{ i18n.T("errors.internal") }</p>
 	}
 	@comp
 }

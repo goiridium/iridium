@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
@@ -31,7 +32,7 @@ func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
 func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			i18n.Error(w, "errors.method_not_allowed", http.StatusMethodNotAllowed)
 			return
 		}
 
@@ -52,7 +53,7 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 			TableRequest: tableRequest,
 		})
 		if d == nil {
-			http.Error(w, "Table driver unavailable", http.StatusInternalServerError)
+			i18n.Error(w, "errors.table_unavailable", http.StatusInternalServerError)
 			return
 		}
 		editable.HandleInlineUpdate(w, r, d)
@@ -87,12 +88,12 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table rows resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
 			logger.Error("table rows render failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -110,12 +111,12 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table data resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
 			logger.Error("table data render failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -143,12 +144,12 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
 			logger.Error("table render failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}

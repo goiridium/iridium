@@ -8,6 +8,7 @@ import (
 	"github.com/a-h/templ"
 	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/routes"
 	notificationview "github.com/iridiumgo/iridium/view/core/notification"
 )
@@ -50,12 +51,12 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 	}
 	records, err := a.persistedNotifications.List(userID, notification.DefaultPersistedLimit)
 	if err != nil {
-		http.Error(w, "Unable to load notifications", http.StatusInternalServerError)
+		i18n.Error(w, "errors.notifications_load", http.StatusInternalServerError)
 		return
 	}
 	total, err := a.persistedNotifications.Count(userID)
 	if err != nil {
-		http.Error(w, "Unable to count notifications", http.StatusInternalServerError)
+		i18n.Error(w, "errors.notifications_count", http.StatusInternalServerError)
 		return
 	}
 	ctx := ircontext.NewContext(r, w)
@@ -76,7 +77,7 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 	}
 	count, err := a.persistedNotifications.UnreadCount(userID)
 	if err != nil {
-		http.Error(w, "Unable to count notifications", http.StatusInternalServerError)
+		i18n.Error(w, "errors.notifications_count", http.StatusInternalServerError)
 		return
 	}
 	_ = notificationview.PersistedCount(count).Render(r.Context(), w)
@@ -109,10 +110,10 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 	}
 	if err := mutate(userID); err != nil {
 		if errors.Is(err, notification.ErrPersistedNotificationNotFound) {
-			http.Error(w, "Notification not found", http.StatusNotFound)
+			i18n.Error(w, "errors.notification_not_found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "Unable to update notification", http.StatusInternalServerError)
+		i18n.Error(w, "errors.notifications_update", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("HX-Trigger", "persisted-notifications-changed")
@@ -123,7 +124,7 @@ func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, 
 	ctx := ircontext.NewContext(r, w)
 	account := ctx.UserPtr()
 	if account == nil || account.GetID() == 0 {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		i18n.Error(w, "errors.unauthorized", http.StatusUnauthorized)
 		return 0, false
 	}
 	return account.GetID(), true

@@ -64,7 +64,7 @@ func Decimals(maxDecimalPlaces int) *Rule {
 					continue
 				}
 				if _, err := strconv.ParseFloat(v, 64); err != nil {
-					return NewValidationError(i18n.T("validation.numeric", maxDecimalPlaces))
+					return NewValidationError(i18n.T("validation.numeric"))
 				}
 
 				if dot := strings.IndexByte(v, '.'); dot != -1 {

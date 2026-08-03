@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type ISelectBlock interface {
@@ -65,8 +66,8 @@ func NewSelectBlock() *SelectBlock {
 		GroupedOptionsMap: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](),
 		AlpineKeysArr:     []string{},
 		AlpineLabelsArr:   []string{},
-		PlaceholderStr:    constants.SelectPlaceholder,
-		NoResultsTextStr:  constants.SelectNoResults,
+		PlaceholderStr:    i18n.T("fields.select.placeholder"),
+		NoResultsTextStr:  i18n.T("fields.select.no_options"),
 		MaxCountInt:       constants.SelectMaxCount,
 		MinCountInt:       constants.SelectMinCount,
 	}

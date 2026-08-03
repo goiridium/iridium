@@ -6,6 +6,7 @@ import (
     "log"
 
     "github.com/iridiumgo/iridium/core/widget/chart"
+    "github.com/iridiumgo/iridium/i18n"
 )
 
 type Chart struct{
@@ -18,7 +19,7 @@ type Chart struct{
 func NewChart(u *chart.ChartWidgetConcrete) *Chart {
     title := u.Name
     if title == "" {
-        title = "Chart"
+        title = i18n.T("ui.chart.default_title")
     }
 
     description, _ := u.Data["description"].(string)
