@@ -75,7 +75,7 @@ templ (tc *TabContainer) Component() {
                     }}
 
                     if tab.IsDisabled() == false {
-                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" role="tabpanel" id={"tabpanel-" + tabId} class="ir-tabs-content">
+                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" role="tabpanel" id={"tabpanel-" + tabId} class="ir-tabs-content">
                            @tab.Component()
                        </div>
                     }

@@ -423,6 +423,7 @@ func (a *Panel) RegisterRoutes() {
 	a.registerSSE()
 	a.registerPersistedNotificationRoutes()
 	a.registerNotificationActionRoutes()
+	a.registerNavRoutes()
 
 	// Register all nested actions
 	a.Execute(a.generateStack().Auth)

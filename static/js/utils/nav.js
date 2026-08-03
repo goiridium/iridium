@@ -1,3 +1,6 @@
+export const SIDEBAR_SCROLL_PADDING = 16;
+export const NAV_REFRESH_EVENT = 'iridium-nav-refresh';
+
 // stores/nav.js
 export function registerNavStore(Alpine) {
     Alpine.store('nav', {
@@ -11,12 +14,57 @@ export function registerNavStore(Alpine) {
         _closeTimer: null,
 
         init() {
-            window.addEventListener('popstate', () => { this.path = location.pathname; });
-            document.body.addEventListener('htmx:afterRequest', () => { this.path = location.pathname; });
+            window.addEventListener('popstate', () => {
+                this.path = location.pathname;
+                this.scrollActiveIntoView();
+            });
+            document.body.addEventListener('htmx:afterRequest', () => {
+                this.path = location.pathname;
+                this.scrollActiveIntoView();
+            });
+            document.addEventListener('click', (event) => {
+                if (event.target?.closest?.('[data-sidebar], [data-flyout]')) return;
+                this.closeFlyout();
+            });
         },
 
         setPath(url) {
             this.path = url;
+            this.scrollActiveIntoView();
+        },
+
+        // Asks the server to re-render the sidebar fragment and morphs it in
+        // place. Server code can do the same by broadcasting an
+        // "iridium-nav-refresh" SSE message or returning an
+        // "HX-Trigger: iridium-nav-refresh" header from any response.
+        refreshSidebar() {
+            document.body.dispatchEvent(new CustomEvent(NAV_REFRESH_EVENT, {
+                bubbles: true,
+                composed: true,
+            }));
+        },
+
+        // Keeps the highlighted link visible inside the sidebar's scrollable
+        // section. Runs after the current frame so Alpine has already flushed
+        // the reactive expansion and aria-current updates from the path change.
+        scrollActiveIntoView() {
+            requestAnimationFrame(() => {
+                const sidebar = document.querySelector('[data-sidebar]');
+                if (!sidebar) return;
+                const section = sidebar.querySelector('[data-sidebar-section]');
+                if (!section) return;
+                const active = section.querySelector('[aria-current="page"]');
+                if (!active) return;
+                const target = active.closest('[data-sidebar-link]') || active;
+
+                const sectionRect = section.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
+                if (targetRect.top < sectionRect.top + SIDEBAR_SCROLL_PADDING) {
+                    section.scrollTop += targetRect.top - sectionRect.top - SIDEBAR_SCROLL_PADDING;
+                } else if (targetRect.bottom > sectionRect.bottom - SIDEBAR_SCROLL_PADDING) {
+                    section.scrollTop += targetRect.bottom - sectionRect.bottom + SIDEBAR_SCROLL_PADDING;
+                }
+            });
         },
 
         setLayout(side, state) {
@@ -39,14 +87,40 @@ export function registerNavStore(Alpine) {
             this._closeTimer = setTimeout(() => {
                 this._closeTimer = null;
                 // Moving between cascading flyouts can briefly fire mouseleave
-                // before the destination flyout sees mouseenter. If the pointer
-                // is still inside the sidebar cascade, keep the current menu open.
-                if (document.querySelector('[data-sidebar-item]:hover, [data-flyout]:hover')) {
+                // before the destination flyout sees mouseenter. Keep the menu
+                // open only while the pointer is genuinely inside the open
+                // cascade, and re-arm the check so a missed mouseleave can
+                // never leave a flyout stranded.
+                if (this.isFlyoutStillHovered()) {
+                    this.scheduleFlyoutClose();
                     return;
                 }
                 this.activeFlyoutPath = '';
                 this.activeFlyoutIds = [];
             }, 200);
+        },
+
+        // Only the currently open cascade (its flyouts and the rail item that
+        // spawned it) may hold the menu open. Hovering anything else means the
+        // old cascade is stale and should close.
+        isFlyoutStillHovered() {
+            if (!this.activeFlyoutPath && this.activeFlyoutIds.length === 0) return false;
+
+            const activeIds = new Set(this.activeFlyoutIds);
+
+            const hoveredFlyout = document.querySelector('[data-flyout]:hover');
+            if (hoveredFlyout) {
+                const instance = hoveredFlyout.closest('[data-flyout]')?.dataset?.flyoutInstance;
+                return activeIds.has(instance);
+            }
+
+            const hoveredItem = document.querySelector('[data-sidebar-item]:hover');
+            if (hoveredItem) {
+                const menuUrl = hoveredItem.closest('[data-menu-url]')?.dataset?.menuUrl;
+                return Boolean(menuUrl && this.normalize(menuUrl) === this.normalize(this.activeFlyoutPath));
+            }
+
+            return false;
         },
 
         clearFlyoutClose() {

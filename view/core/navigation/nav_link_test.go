@@ -93,6 +93,24 @@ func TestFlyoutStartsWithItsGroupName(t *testing.T) {
 	}
 }
 
+func TestNavigationGroupExpansionTracksTheActiveBranch(t *testing.T) {
+	group := &coreNav.NavLinkGroup{
+		Link: &coreNav.NavLink{Name: "Events", Key: "/events"},
+		SubGroups: []*coreNav.NavLinkGroup{{
+			Link: &coreNav.NavLink{Name: "Upcoming", URL: "/events/upcoming", Visible: true, Navigable: true},
+		}},
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLinkGroup(group).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render navigation group: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `x-effect="expanded = isActiveBranch()"`) {
+		t.Fatalf("expected the group to mirror the active branch into its expansion state: %s", html)
+	}
+}
+
 func TestNavigationTooltipOnlyRendersForTopLevelLinks(t *testing.T) {
 	tests := []struct {
 		name        string

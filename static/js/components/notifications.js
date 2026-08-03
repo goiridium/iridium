@@ -1,3 +1,5 @@
+import { motionDuration, motionIsDisabled } from '../utils/motion.js';
+
 const COLLAPSED_PREVIEW_COUNT = 3;
 const COLLAPSED_SCALE_STEP = 0.06;
 const COLLAPSED_OFFSET = 16;
@@ -81,7 +83,7 @@ export default () => ({
             child.setAttribute('data-toast-position', 'bottom');
         }
 
-        if (!this.prefersReducedMotion() && child.animate) {
+        if (!motionIsDisabled() && child.animate) {
             child.animate([
                 {
                     opacity: 0,
@@ -89,7 +91,7 @@ export default () => ({
                 },
                 { opacity: 1, transform: 'translateY(0) scale(1)' },
             ], {
-                duration: STACK_ANIMATION_DURATION,
+                duration: motionDuration(STACK_ANIMATION_DURATION),
                 easing: SPRING_EASING,
                 fill: 'backwards',
             });
@@ -161,7 +163,7 @@ export default () => ({
     },
 
     animateToastReflow(previousPositions, stagger = false) {
-        if (this.prefersReducedMotion() || !previousPositions?.size) return;
+        if (motionIsDisabled() || !previousPositions?.size) return;
 
         const activeIndexes = new Map(
             this.toasts
@@ -229,7 +231,7 @@ export default () => ({
                 },
                 { opacity: targetOpacity, transform: targetTransform },
             ], {
-                duration: STACK_ANIMATION_DURATION,
+                duration: motionDuration(STACK_ANIMATION_DURATION),
                 delay,
                 easing: SPRING_EASING,
                 fill: 'backwards',
@@ -303,11 +305,6 @@ export default () => ({
         this.toasts.forEach(toast => this.startToastTimer(toast));
     },
 
-    prefersReducedMotion() {
-        return typeof window !== 'undefined'
-            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    },
-
     setLayout(detail) {
         this.layout = detail.layout;
         this.setExpanded(detail.layout === 'expanded');
@@ -362,7 +359,7 @@ export default () => ({
         if (el) {
             el.style.pointerEvents = 'none';
             const child = el.firstElementChild;
-            if (child && !this.prefersReducedMotion() && child.animate) {
+            if (child && !motionIsDisabled() && child.animate) {
                 const initialTransform = child.style.transform || 'translateY(0) scale(1)';
                 const initialOpacity = child.style.opacity || 1;
                 const exitTransform = direction === 'left'
@@ -377,7 +374,7 @@ export default () => ({
                         transform: exitTransform,
                     },
                 ], {
-                    duration: TOAST_EXIT_DURATION,
+                    duration: motionDuration(TOAST_EXIT_DURATION),
                     easing: 'cubic-bezier(0.4, 0, 1, 1)',
                     fill: 'forwards',
                 });
@@ -396,7 +393,7 @@ export default () => ({
                 this.toasts = this.toasts.filter(t => t.id !== id);
                 this.stackToasts();
             }
-        }, this.prefersReducedMotion() ? 0 : TOAST_EXIT_DURATION);
+        }, motionDuration(TOAST_EXIT_DURATION));
     },
 
     dismissAll() {

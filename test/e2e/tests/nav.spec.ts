@@ -300,6 +300,81 @@ test.describe('Navigation - active link', () => {
 });
 
 // -----------------------------------------------------------------------
+// Navigation - live refresh
+// -----------------------------------------------------------------------
+
+test.describe('Navigation - live refresh', () => {
+  test('sidebar content can be re-swapped in place without a page reload', async ({ page }) => {
+    await gotoApp(page);
+    const nav = page.locator('[data-sidebar] nav');
+    await expect(nav).toBeVisible();
+
+    // Survives only if the swap does not reload the page.
+    await page.evaluate(() => { (window as any).__navMarker = 'alive'; });
+
+    const refreshResponse = page.waitForResponse((r) => r.url().includes('/ir/nav'));
+    await page.evaluate(() => {
+      document.body.dispatchEvent(new CustomEvent('iridium-nav-refresh', {
+        bubbles: true,
+        composed: true,
+      }));
+    });
+    await refreshResponse;
+
+    await expect(nav).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__navMarker)).toBe('alive');
+  });
+});
+
+// -----------------------------------------------------------------------
+// Navigation - orientation
+// -----------------------------------------------------------------------
+
+test.describe('Navigation - orientation', () => {
+  test('switching nav orientation swaps the sidebar without a page reload', async ({ page }) => {
+    await gotoApp(page);
+    await page.evaluate(() => { (window as any).__navMarker = 'alive'; });
+
+    // The switcher lives in the in-page header in left mode and on the top
+    // bar footer in top mode, so scope each click to the visible layout.
+    const headerSwitcher = page.locator('.ir-nav-header-right button[data-sidebar-switcher]');
+    const topbarSwitcher = page.locator(
+      '[data-sidebar][data-side="top"] [data-sidebar-footer] button[data-sidebar-switcher]',
+    );
+    await expect(headerSwitcher).toBeVisible();
+    await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-side', 'left');
+
+    // Left rail slides out, top bar drops in - no full page load.
+    await headerSwitcher.click();
+    await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-side', 'top');
+    await expect(page.locator('[data-topbar-list]')).toBeVisible();
+    // The top bar lands in reserved space: main content is pushed down, not
+    // overlapped.
+    await page.waitForTimeout(700);
+    expect(await page.locator('[data-main]').evaluate((el) => parseFloat(getComputedStyle(el).paddingTop)))
+      .toBeGreaterThan(40);
+    expect(await page.locator('[data-main]').evaluate((el) => parseFloat(getComputedStyle(el).marginLeft)))
+      .toBe(0);
+    expect(await page.locator('.ir-nav-header').evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      borderBottomWidth: getComputedStyle(el).borderBottomWidth,
+    }))).toEqual({ height: 0, borderBottomWidth: '0px' });
+
+    // The switcher lives on the top bar footer in top mode, so it can flip back.
+    await topbarSwitcher.click();
+    await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-side', 'left');
+    // The rail slides in beside the content: main is pushed right, not covered.
+    await page.waitForTimeout(700);
+    expect(await page.locator('[data-main]').evaluate((el) => parseFloat(getComputedStyle(el).marginLeft)))
+      .toBeGreaterThan(200);
+    expect(await page.locator('[data-main]').evaluate((el) => parseFloat(getComputedStyle(el).paddingTop)))
+      .toBe(0);
+
+    expect(await page.evaluate(() => (window as any).__navMarker)).toBe('alive');
+  });
+});
+
+// -----------------------------------------------------------------------
 // Navigation flow
 // -----------------------------------------------------------------------
 

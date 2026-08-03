@@ -33,14 +33,14 @@ func Modal() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" role=\"dialog\" aria-modal=\"true\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"global-modal\" x-data=\"global_modal\" x-cloak class=\"ir-modal-overlay\" :class=\"open ? 'pointer-events-auto' : 'pointer-events-none'\" :aria-hidden=\"!open\" @open-modal.window=\"handleOpen($event)\" @close-modal.window=\"handleClose($event)\"><div x-show=\"open\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0\" x-transition:enter-end=\"opacity-100\" x-transition:leave=\"transition ease-in duration-150\" x-transition:leave-start=\"opacity-100\" x-transition:leave-end=\"opacity-0\" class=\"ir-modal-backdrop\"></div><div x-show=\"open\" x-transition:enter=\"transition ease-out duration-200\" x-transition:enter-start=\"opacity-0 scale-95 translate-y-2\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-150\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 translate-y-2\" class=\"ir-modal-dialog\" :class=\"sizeClass\" x-on:click.outside=\"handleClickOutside\" role=\"dialog\" aria-modal=\"true\"><button class=\"ir-modal-close-btn\" x-on:click=\"close\" aria-label=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "ui.modal.close"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/modal/modal.templ`, Line: 30, Col: 99}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/modal/modal.templ`, Line: 42, Col: 99}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {

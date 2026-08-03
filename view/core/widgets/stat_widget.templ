@@ -19,7 +19,7 @@ templ (sw *StatWidgets) Component() {
 				<div class="ir-stat-widget-header">
 					<div>
 						<p class="ir-stat-widget-title">{ stat.Title }</p>
-						<p class="ir-stat-widget-description">{ stat.Description }</p>
+						<p class="ir-stat-widget-description" x-data="ir_stat_count" data-count-to={ stat.Description } x-text="displayValue">{ stat.Description }</p>
 					</div>
 					<div class="ir-stat-widget-icon">
 						@stat.Icon.Component()

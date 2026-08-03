@@ -83,16 +83,20 @@ templ (s *Select) Component() {
                     }
                     // Build the teleported dropdown only while it is open. A table can
                     // contain hundreds of selects without retaining hundreds of hidden popovers.
-                    <template x-if="open">
+                    <template x-if="rendered">
                         <template x-teleport="body">
                              <div
                                  id={ id + "-popover" }
                                  data-popover
                                  data-scrollable
                                  x-ref="popover"
+                                 x-show="open"
                                  x-transition:enter="transition ease-out duration-150"
                                  x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
                                  x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                                 x-transition:leave="transition ease-in duration-100"
+                                 x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                                 x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                                  x-anchor.top-start.flip.shift="$refs.trigger"
                                  role="dialog"
                                  class="ir-select-popover border-sidebar-border"
@@ -317,11 +321,9 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
         >
             <span class="truncate">{ item.Value }</span>
 
-            <template x-if="selected">
-                <span class="flex shrink-0 items-center justify-center">
-                    @icons.Check.Component()
-                </span>
-            </template>
+            <span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
+                @icons.Check.Component()
+            </span>
         </div>
     }
 }
@@ -344,11 +346,9 @@ templ ClientSelectOptions() {
 		>
 			<span class="truncate" x-text="value"></span>
 
-			<template x-if="selected">
-				<span class="flex shrink-0 items-center justify-center">
-					@icons.Check.Component()
-				</span>
-			</template>
+			<span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
+				@icons.Check.Component()
+			</span>
 		</div>
 	</template>
 }

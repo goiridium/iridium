@@ -50,7 +50,35 @@ import formCard from './components/form_card.js';
 import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { registerI18n, t } from './utils/i18n.js';
+import { motionIsDisabled } from './utils/motion.js';
+import { registerLoadingBar } from './utils/loading_bar.js';
+import { shakeElement } from './utils/shake.js';
+import { registerBadgePulse } from './utils/badge_pulse.js';
+import { statCount } from './components/stat_count.js';
 
+
+function registerPageNavigationFeedback() {
+    document.body.addEventListener('htmx:afterSwap', event => {
+        const target = event.detail?.target;
+        if (!target?.matches?.('[data-content]')) return;
+
+        document.querySelector('[data-main]')?.scrollTo?.({
+            top: 0,
+            left: 0,
+            behavior: motionIsDisabled() ? 'auto' : 'smooth',
+        });
+
+        target.classList.remove('ir-content-load');
+        void target.offsetWidth;
+        target.classList.add('ir-content-load');
+
+        const title = target.querySelector('h1, .ir-panel-page-title');
+        if (title) {
+            title.setAttribute('tabindex', '-1');
+            title.focus({ preventScroll: true });
+        }
+    });
+}
 
 export function init(Alpine, htmx) {
     registerI18n();
@@ -97,6 +125,9 @@ export function init(Alpine, htmx) {
     registerFieldBroadcasts();
     registerDisabledFormSubmission();
     registerGlobalPopoverCloseEvents();
+    registerLoadingBar();
+    registerBadgePulse();
+    registerPageNavigationFeedback();
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
@@ -130,6 +161,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_form_card', formCard);
     Alpine.data('global_validation_message', validationMessage);
     Alpine.data('global_validation_popover', validationPopover);
+    Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
     // Config
@@ -148,6 +180,16 @@ export function init(Alpine, htmx) {
 
         evt.detail.shouldSwap = true;
         evt.detail.isError = false;
+    });
+
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        if (evt.detail.xhr?.status !== 422) return;
+        if (evt.detail.xhr.getResponseHeader?.('X-Iridium-Validation') !== 'true') return;
+
+        const target = evt.detail.target;
+        const form = target?.closest?.('form') ?? target;
+        const submit = form?.querySelector?.('button[type="submit"]');
+        if (submit) shakeElement(submit);
     });
 
     // HTMX Errors
