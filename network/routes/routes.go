@@ -25,4 +25,5 @@ const (
 
 	SSERoute                    string = "/ir/sse"
 	PersistedNotificationsRoute string = "/ir/notifications"
+	NavRoute                    string = "/ir/nav"
 )

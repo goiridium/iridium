@@ -3,12 +3,31 @@ package config
 import (
 	"net/http/httptest"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/enum"
 )
 
 func TestNewIridiumConfigEnablesInternalLogging(t *testing.T) {
 	cfg := NewIridiumConfig()
 	if !cfg.EnableInternalLogging {
 		t.Fatal("expected internal logging to be enabled by default")
+	}
+}
+
+func TestAnimationModeDefaultsToNone(t *testing.T) {
+	cfg := NewIridiumConfig()
+
+	if got := cfg.GetAnimationMode(); got != enum.AnimationModeNone {
+		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeNone)
+	}
+}
+
+func TestAnimationModeFallsBackForInvalidValues(t *testing.T) {
+	cfg := NewIridiumConfig()
+	cfg.AnimationMode = "invalid"
+
+	if got := cfg.GetAnimationMode(); got != enum.AnimationModeNone {
+		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeNone)
 	}
 }
 

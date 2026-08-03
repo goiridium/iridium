@@ -43,3 +43,74 @@ test('panel menu closes when its action confirmation is cancelled', () => {
 
     assert.equal(menu.dropdownOpen, false);
 });
+
+test('panel menu stays mounted during its leave transition', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    let finishLeave;
+    globalThis.setTimeout = callback => {
+        finishLeave = callback;
+        return 1;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+        const menu = createMenu();
+        menu.dropdownOpen = true;
+        menu.menuRendered = true;
+        menu.pointerDistanceCloser = { stop() {} };
+
+        menu.closeMenu();
+
+        assert.equal(menu.dropdownOpen, false);
+        assert.equal(menu.menuRendered, true);
+        finishLeave();
+        assert.equal(menu.menuRendered, false);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('panel menu mounts hidden so its enter transition can play', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const menu = createMenu();
+    const callbacks = [];
+    menu.$nextTick = callback => {
+        callbacks.push(callback);
+        return Promise.resolve();
+    };
+    menu.processMenuContent = () => {};
+
+    try {
+        menu.toggleMenu();
+
+        assert.equal(menu.menuRendered, true);
+        assert.equal(menu.dropdownOpen, false);
+
+        callbacks.shift()();
+        assert.equal(menu.dropdownOpen, true);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('panel menu does not reopen after a close invalidates its pending mount', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const menu = createMenu();
+    const callbacks = [];
+    menu.$nextTick = callback => callbacks.push(callback);
+    menu.processMenuContent = () => {};
+
+    try {
+        menu.toggleMenu();
+        menu.closeMenu();
+        callbacks.forEach(callback => callback());
+
+        assert.equal(menu.dropdownOpen, false);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

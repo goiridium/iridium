@@ -15,7 +15,7 @@ import (
 templ Root() {
 	{{ locale := i18n.Locale(ctx) }}
 	<!DOCTYPE html>
-	<html lang={ locale } dir={ i18n.Direction(locale) } class="dark">
+	<html lang={ locale } dir={ i18n.Direction(locale) } class="dark" data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }>
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)

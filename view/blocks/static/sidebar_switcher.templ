@@ -15,7 +15,8 @@ templ SidebarSwitcher() {
 			SetStyle(config.ButtonStyleGhost).
 			SetTooltip(i18n.T(ctx, "ui.navigation.switcher")).
 			SetAttributes(map[string]any{
-				"@click": "toggleNavOrientation();",
+				"@click":              "toggleNavOrientation();",
+				"data-sidebar-switcher": true,
 			})
 	}}
 	<div class="hidden md:flex">

@@ -16,7 +16,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 		data-menu-url={menuKey}
         data-sub-urls={subLinks}
         data-flyout-name={urlName}
-        x-effect="if (isActiveBranch()) expanded = true"
+        x-effect="expanded = isActiveBranch()"
     >
     if menu.HasSubLinks() {
         <li
@@ -33,7 +33,7 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 			@NavLinkGroupTrigger(menu, url)
             // Full mode: nested accordion, shown when expanded. Each sub-group
             // renders recursively, so depth is unbounded.
-            <ul data-sidebar-sublist x-show="expanded" x-cloak>
+            <ul data-sidebar-sublist x-show="expanded" x-collapse x-cloak>
                 for _, sub := range menu.SubGroups {
                     @sub.Component()
                 }

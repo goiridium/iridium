@@ -1,9 +1,15 @@
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { motionIsDisabled } from '../utils/motion.js';
+
+const MENU_LEAVE_DURATION = 100;
 
 export default () => ({
     dropdownOpen: false,
+    menuRendered: false,
+    openRequestId: 0,
     menuId: '',
     pointerDistanceCloser: null,
+    renderTimer: null,
 
     init() {
         this.menuId = Math.random().toString(36).slice(2);
@@ -19,8 +25,13 @@ export default () => ({
         if (this.dropdownOpen) {
             this.closeMenu();
         } else {
+            const requestId = ++this.openRequestId;
             announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
-            this.dropdownOpen = true;
+            this.clearMenuRemovalTimer();
+            this.menuRendered = true;
+            this.$nextTick(() => {
+                if (requestId === this.openRequestId && this.menuRendered) this.dropdownOpen = true;
+            });
             this.$nextTick(() => {
                 this.processMenuContent();
                 this.pointerDistanceCloser?.start();
@@ -29,8 +40,25 @@ export default () => ({
     },
 
     closeMenu() {
+        this.openRequestId++;
         this.dropdownOpen = false;
         this.pointerDistanceCloser?.stop();
+        this.scheduleMenuRemoval();
+    },
+
+    scheduleMenuRemoval() {
+        if (!this.menuRendered) return;
+        this.clearMenuRemovalTimer();
+        this.renderTimer = setTimeout(() => {
+            if (!this.dropdownOpen) this.menuRendered = false;
+            this.renderTimer = null;
+        }, motionIsDisabled() ? 0 : MENU_LEAVE_DURATION);
+    },
+
+    clearMenuRemovalTimer() {
+        if (this.renderTimer === null) return;
+        clearTimeout(this.renderTimer);
+        this.renderTimer = null;
     },
 
     actionUsesHtmx(action) {
@@ -76,5 +104,6 @@ export default () => ({
 
     destroy() {
         this.pointerDistanceCloser?.stop();
+        this.clearMenuRemovalTimer();
     },
 });

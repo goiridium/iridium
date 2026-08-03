@@ -239,6 +239,12 @@ templ (c *Table[T]) TopBar() {
 						x-anchor.bottom.offset.8="$refs.tooltipTrigger"
 						x-show="open"
 						x-cloak
+						x-transition:enter="transition ease-out duration-150"
+						x-transition:enter-start="opacity-0 scale-95"
+						x-transition:enter-end="opacity-100 scale-100"
+						x-transition:leave="transition ease-in duration-100"
+						x-transition:leave-start="opacity-100 scale-100"
+						x-transition:leave-end="opacity-0 scale-95"
 						class="ir-tooltip"
 					>
 						<span x-text="liveUpdatesEnabled ? iridiumT('ui.table.live_enabled') : (liveUpdatePending ? iridiumT('ui.table.live_paused_waiting') : iridiumT('ui.table.live_paused'))"></span>
@@ -341,7 +347,7 @@ templ (c *Table[T]) ActiveFilters() {
 						:data-required="entry.required"
 					>
 						<span><span x-text="entry.key"></span>: <span x-text="entry.label"></span></span>
-						<span x-show="entry.dismissable">
+						<span x-show="entry.dismissable" x-transition.opacity>
 							@icons.X.Component()
 						</span>
 					</button>
@@ -526,7 +532,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 }
 
 templ (c *Table[T]) TableBody() {
-	<tbody id={ "table-body-" + c.GetFEID() }>
+    <tbody id={ "table-body-" + c.GetFEID() } class="ir-table-body">
 		@c.TableRows()
 	</tbody>
 }
@@ -583,13 +589,13 @@ templ (c *Table[T]) TableHeader() {
 										{ column.GetLabel() }
 									}
 									<span>
-										<span x-show="isAsc">
-											@icons.ChevronUp.Component()
-										</span>
-										<span x-show="isDesc">
+						<span x-show="isAsc" x-cloak x-transition.opacity>
+							@icons.ChevronUp.Component()
+						</span>
+						<span x-show="isDesc" x-cloak x-transition.opacity>
 											@icons.ChevronDown.Component()
 										</span>
-										<span x-show="isNone">
+						<span x-show="isNone" x-cloak x-transition.opacity>
 											@icons.ChevronsUpDown.Component()
 										</span>
 									</span>
@@ -645,6 +651,7 @@ templ (c *Table[T]) FilterPopover() {
 					x-text="popoverActiveFilterCount()"
 					class="ir-filter-popover-badge"
 					x-cloak
+					x-transition.opacity
 				></span>
 			</button>
 			<div
@@ -658,8 +665,12 @@ templ (c *Table[T]) FilterPopover() {
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
 				class="ir-filter-popover-content"
 				x-cloak
-				x-transition:enter.duration.300ms
-				x-transition:leave.duration.200ms
+				x-transition:enter="transition ease-out duration-200"
+				x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+				x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+				x-transition:leave="transition ease-in duration-150"
+				x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+				x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
 			>
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
@@ -707,8 +718,12 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				x-anchor.bottom.flip.shift.offset.8="$refs.popoverButton"
 				class="ir-filter-popover-content ir-col-visibility-popover-content"
 				x-cloak
-				x-transition:enter.duration.300ms
-				x-transition:leave.duration.200ms
+				x-transition:enter="transition ease-out duration-200"
+				x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+				x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+				x-transition:leave="transition ease-in duration-150"
+				x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+				x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
 			>
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
@@ -790,7 +805,7 @@ templ (c *Table[T]) TableSkeleton() {
 			columnCount += 1
 		}
 	}}
-	<tbody class="animate-pulse">
+	<tbody class="ir-table-skeleton">
 		for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
 			<tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
 				// Checkbox Column Skeleton

@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/network/routes"
 )
 
 templ NavBar(nav *coreNav.NavBar) {
@@ -16,9 +17,18 @@ templ NavBar(nav *coreNav.NavBar) {
         :data-sidebar-state="sidebarState"
         aria-hidden="false"
         :aria-hidden="ariaHidden"
-        @keydown.window.escape="!document.querySelector('dialog[open]') && toggleDesktopLeftSize()"
+        @keydown.window.escape="!document.querySelector('dialog[open]') && toggleDesktopLeftSize($event)"
         @click.self="closeMobileSidebar"
     >
+        <div
+            class="hidden"
+            data-nav-refresh
+            hx-get={ nav.URLPrefix + routes.NavRoute }
+            hx-trigger="iridium-nav-refresh from:body"
+            hx-target="#sidebar"
+            hx-swap="morph"
+            hx-ext="alpine-morph"
+        ></div>
         <nav
 			aria-label={ i18n.T(ctx, "ui.navigation.sidebar_navigation") }
             x-data="global_nav_bar"
@@ -27,7 +37,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 @nav.NavTopMenu.Component()
             }
 
-            <div x-show="showLeftContent" x-cloak>
+            <div x-show="showLeftContent" x-transition.opacity x-cloak>
                 @bootstrap.MustResolveStaticView(hooks.NavLeftTop)
             </div>
 
@@ -48,7 +58,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showLeftContent" x-cloak>
+            <div data-sidebar-footer x-show="showLeftContent" x-transition.opacity x-cloak>
                 @bootstrap.MustResolveStaticView(hooks.NavLeftBottom)
                 <footer>
                     if nav.UserMenuObj != nil {
@@ -70,7 +80,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showTopContent" x-cloak>
+            <div data-sidebar-footer x-show="showTopContent" x-transition.opacity x-cloak>
                 <footer>
                     for _, a := range nav.HeaderActionsArr {
                         @a.Component()
