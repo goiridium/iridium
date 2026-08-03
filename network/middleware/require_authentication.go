@@ -34,7 +34,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		panelPath, ok := panelPathVal.(string)
 		if !ok || panelPath == "" {
 			logger.Error("[All] panel path missing or invalid")
-			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
@@ -120,7 +120,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		// Load users from factory.
 		if user.UserFactory == nil {
 			logger.Error("[All] user.UserFactory is not configured")
-			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		userType := user.UserFactory()

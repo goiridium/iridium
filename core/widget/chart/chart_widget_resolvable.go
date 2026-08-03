@@ -93,13 +93,13 @@ func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {
 			)
 			if err != nil {
 				logger.Error("chart widget resolve failed: " + err.Error())
-				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
 			}
 			if err := comp.Render(r.Context(), w); err != nil {
 				logger.Error("chart widget render failed: " + err.Error())
-				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				utils.RenderingError().Render(r.Context(), w)
 				return
 			}

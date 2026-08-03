@@ -75,7 +75,7 @@ templ (r *Repeater) Component() {
                     @click="addItem"
                  >
                     @icons.Plus.Size("sm").Component()
-                    <span>{ i18n.T("ui.repeater.add_item") }</span>
+                    <span>{ i18n.T(ctx, "ui.repeater.add_item") }</span>
                  </button>
               </div>
            }

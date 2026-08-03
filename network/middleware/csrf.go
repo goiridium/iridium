@@ -43,11 +43,11 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 		default:
 			requestToken := r.Header.Get("X-CSRF-Token")
 			if requestToken == "" {
-				i18n.Error(w, "errors.csrf_invalid", http.StatusForbidden)
+				i18n.Error(r.Context(), w, "errors.csrf_invalid", http.StatusForbidden)
 				return
 			}
 			if subtle.ConstantTimeCompare([]byte(requestToken), []byte(token)) != 1 {
-				i18n.Error(w, "errors.csrf_invalid", http.StatusForbidden)
+				i18n.Error(r.Context(), w, "errors.csrf_invalid", http.StatusForbidden)
 				return
 			}
 			if token = rotate(); token == "" {

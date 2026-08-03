@@ -96,7 +96,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 				route,
 				func(ctx RoutingContext) error {
 					if mar.CanFn != nil && !mar.CanFn(ctx) {
-						i18n.Error(ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
+						i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
 						return nil
 					}
 					return mar.CallbackFn(ctx)

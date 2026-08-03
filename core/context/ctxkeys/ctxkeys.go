@@ -4,6 +4,7 @@ const (
 	Panel         = "ir-panel"
 	PanelPath     = "ir-panelPath"
 	User          = "ir-user"
+	Locale        = "ir-locale"
 	CSRF          = "ir-csrf"
 	NonceKey      = "ir-nonce"
 	AuthSessionID = "ir-session"

@@ -1,6 +1,8 @@
 package bfield
 
 import (
+	stdcontext "context"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -60,17 +62,25 @@ type SelectBlock struct {
 	TableFilterBool        bool
 }
 
-func NewSelectBlock() *SelectBlock {
+func NewSelectBlock(contexts ...stdcontext.Context) *SelectBlock {
+	ctx := contextFor(contexts)
 	return &SelectBlock{
 		OptionsMap:        collections.NewOrderedMap[string, string](),
 		GroupedOptionsMap: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](),
 		AlpineKeysArr:     []string{},
 		AlpineLabelsArr:   []string{},
-		PlaceholderStr:    i18n.T("fields.select.placeholder"),
-		NoResultsTextStr:  i18n.T("fields.select.no_options"),
+		PlaceholderStr:    i18n.T(ctx, "fields.select.placeholder"),
+		NoResultsTextStr:  i18n.T(ctx, "fields.select.no_options"),
 		MaxCountInt:       constants.SelectMaxCount,
 		MinCountInt:       constants.SelectMinCount,
 	}
+}
+
+func contextFor(contexts []stdcontext.Context) stdcontext.Context {
+	if len(contexts) == 0 {
+		return nil
+	}
+	return contexts[0]
 }
 
 func (sb *SelectBlock) IsSearchable() bool {

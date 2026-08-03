@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTranslator, loadDatePickerLocale, loadFilePondLocale, registerI18n } from '../../static/js/utils/i18n.js';
+import { createTranslator, loadDatePickerLocale, loadFilePondLocale, registerI18n, setLocale } from '../../static/js/utils/i18n.js';
 
 test('translator resolves indexed placeholders and falls back to keys', () => {
     const translator = createTranslator({
@@ -24,6 +24,34 @@ test('translator reads the compact catalogue from the page metadata', () => {
     });
 
     assert.equal(translator.t('ui.actions.cancel'), 'Annuler');
+});
+
+test('locale changes update document metadata and persist an allowlisted cookie', () => {
+    const events = [];
+    const documentRef = {
+        documentElement: {},
+        cookie: '',
+        defaultView: { location: { reload: () => events.push('reload') } },
+        dispatchEvent: event => events.push(event.detail),
+    };
+
+    assert.equal(setLocale('ar-SA', { documentRef }), 'ar');
+    assert.equal(documentRef.documentElement.lang, 'ar');
+    assert.equal(documentRef.documentElement.dir, 'rtl');
+    assert.match(documentRef.cookie, /^iridium-locale=ar;/);
+    assert.deepEqual(events, [{ locale: 'ar' }, 'reload']);
+});
+
+test('locale changes can update metadata without reloading', () => {
+    const documentRef = {
+        documentElement: {},
+        cookie: '',
+        defaultView: { location: { reload: () => { throw new Error('should not reload'); } } },
+    };
+
+    assert.equal(setLocale('not-a-locale', { documentRef, reload: false }), 'en');
+    assert.equal(documentRef.documentElement.lang, 'en');
+    assert.equal(documentRef.documentElement.dir, 'ltr');
 });
 
 test('date picker uses the installed Flatpickr locale', async () => {

@@ -103,7 +103,7 @@ templ (s *Select) Component() {
                                 if s.IsSearchable() {
                                     <header>
                                         @icons.Search.Component()
-                                        <label for={ id + "-search" } class="sr-only">{ i18n.T("ui.select.search") }</label>
+                                        <label for={ id + "-search" } class="sr-only">{ i18n.T(ctx, "ui.select.search") }</label>
                                         @s.SearchBox()
                                     </header>
                                 }
@@ -174,7 +174,7 @@ templ (s *Select) SelectButton() {
                             type="button"
                             @click.stop="removeAllOptions()"
                             data-select-clear-all
-                            aria-label={ i18n.T("ui.select.clear_all") }
+                            aria-label={ i18n.T(ctx, "ui.select.clear_all") }
                         >
                             @icons.X.Component()
                         </button>
@@ -228,7 +228,7 @@ templ (s *Select) SelectButton() {
                             type="button"
                             @click.stop="removeOption(keys[0])"
                             data-select-clear-all
-                            aria-label={ i18n.T("ui.select.clear") }
+                            aria-label={ i18n.T(ctx, "ui.select.clear") }
                         >
                             @icons.X.Component()
                         </button>
@@ -281,7 +281,7 @@ templ (s *Select) SearchBox() {
         type="text"
         id={ id + "-search" }
         name="q"
-        placeholder={ i18n.T("ui.select.search_placeholder") }
+        placeholder={ i18n.T(ctx, "ui.select.search_placeholder") }
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"

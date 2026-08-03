@@ -366,11 +366,11 @@ func registerFormResolver[T core.Model]() {
 			if requiresConfirmation && !confirmed {
 				title := v.FormDefinition.ConfirmationTitleStr.Get(ctx)
 				if title == "" {
-					title = i18n.T(defaultConfirmationTitleKey)
+					title = i18n.T(ctx, defaultConfirmationTitleKey)
 				}
 				message := v.FormDefinition.ConfirmationMessageStr.Get(ctx)
 				if message == "" {
-					message = i18n.T(defaultConfirmationMessageKey)
+					message = i18n.T(ctx, defaultConfirmationMessageKey)
 				}
 
 				ctx.AppendHXTrigger(confirmationEventName, map[string]string{
@@ -458,10 +458,10 @@ func registerFormResolver[T core.Model]() {
 			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
 			if requiresConfirmation {
 				if confirmationTitle == "" {
-					confirmationTitle = i18n.T(defaultConfirmationTitleKey)
+					confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)
 				}
 				if confirmationMessage == "" {
-					confirmationMessage = i18n.T(defaultConfirmationMessageKey)
+					confirmationMessage = i18n.T(ctx, defaultConfirmationMessageKey)
 				}
 			}
 

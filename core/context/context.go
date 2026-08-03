@@ -132,7 +132,7 @@ func (a *Context) HXRedirectRaw(url string) {
 		"swap":   "innerHTML",
 	})
 	if err != nil {
-		i18n.Error(a.Writer, "errors.internal", http.StatusInternalServerError)
+		i18n.Error(a.Request.Context(), a.Writer, "errors.internal", http.StatusInternalServerError)
 		return
 	}
 	a.Writer.Header().Set("HX-Location", string(payload))

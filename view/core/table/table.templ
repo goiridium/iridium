@@ -279,7 +279,7 @@ templ (c *Table[T]) TopBar() {
 							alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
 						}
 					}}
-					@components.NewInputConcrete("Search").SetLabel(i18n.T("ui.actions.search")).
+					@components.NewInputConcrete("Search").SetLabel(i18n.T(ctx, "ui.actions.search")).
 						SetPrefixIcon(icons.Search).
 						SetInline(true).
 						SetAttributes(map[string]any{
@@ -306,7 +306,7 @@ templ (c *Table[T]) BulkActionSection() {
 				<div class="ir-table-selection-summary">
 					<span x-text="selectedRowCountLabel()"></span>
 					<button type="button" @click="clearAllSelectionsFromTable">
-						{ i18n.T("ui.actions.clear") }
+						{ i18n.T(ctx, "ui.actions.clear") }
 					</button>
 				</div>
 				for _, action := range c.BulkActions {
@@ -323,13 +323,13 @@ templ (c *Table[T]) ActiveFilters() {
 		x-show="hasActiveFilters()"
 	>
 		<div class="ir-active-filters-container">
-			@blocks.TooltipTarget(i18n.T("ui.table.remove_active_filters"), "ir-active-filters-label-tooltip") {
+			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.remove_active_filters"), "ir-active-filters-label-tooltip") {
 				<button
 					type="button"
 					class="ir-badge-destructive ir-active-filters-label"
 					@click="clearAllFilters"
 				>
-					{ i18n.T("ui.table.active_filters") }
+					{ i18n.T(ctx, "ui.table.active_filters") }
 				</button>
 			}
 			<div class="ir-active-filters-list">
@@ -366,12 +366,12 @@ templ (c *Table[T]) ActiveFilters() {
 					</button>
 				</template>
 			</div>
-			@blocks.TooltipTarget(i18n.T("ui.table.clear_all_tooltip"), "ir-active-filters-label-tooltip") {
+			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.clear_all_tooltip"), "ir-active-filters-label-tooltip") {
 				<button
 					@click="clearAllFilters"
 					class="ir-btn-sm-link ir-active-filters-clear"
 				>
-					{ i18n.T("ui.actions.clear_all") }
+					{ i18n.T(ctx, "ui.actions.clear_all") }
 				</button>
 			}
 		</div>
@@ -447,8 +447,8 @@ templ (c *Table[T]) TableContent() {
 					x-transition:leave-end="opacity-0 translate-y-1"
 					class="ir-table-infinite-scroll-top"
 					x-on:click="scrollInfiniteTableToTop()"
-					aria-label={ i18n.T("ui.table.back_to_top") }
-					title={ i18n.T("ui.table.back_to_top_title") }
+					aria-label={ i18n.T(ctx, "ui.table.back_to_top") }
+					title={ i18n.T(ctx, "ui.table.back_to_top_title") }
 					x-cloak
 				>
 					@icons.ChevronUp.Size("sm").Component()
@@ -467,7 +467,7 @@ templ (c *Table[T]) TableContent() {
 					x-cloak
 				>
 					@icons.LoaderCircle.Attributes(templ.Attributes{"class": "animate-spin"}).Component()
-					<span>{ i18n.T("ui.table.loading_rows") }</span>
+					<span>{ i18n.T(ctx, "ui.table.loading_rows") }</span>
 				</div>
 				if c.HasInfiniteScrollingBottomBar {
 					@c.InfiniteScrollingBottomBar(false)
@@ -476,7 +476,7 @@ templ (c *Table[T]) TableContent() {
 						type="button"
 						class="ir-table-infinite-resize-handle"
 						@pointerdown.prevent="startInfiniteTableResize($event)"
-						aria-label={ i18n.T("ui.table.resize") }
+						aria-label={ i18n.T(ctx, "ui.table.resize") }
 					>
 						@icons.GripVertical.Size("sm").Component()
 					</button>
@@ -502,7 +502,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 			for _, component := range c.ViewHooks[table.HookFooterStart] {
 				@component
 			}
-			{ i18n.T("ui.table.total_records", c.TableFooter.LeftText) }
+			{ i18n.T(ctx, "ui.table.total_records", c.TableFooter.LeftText) }
 		</div>
 		<div class="ir-table-footer-center">
 			for _, component := range c.ViewHooks[table.HookFooterCentre] {
@@ -517,7 +517,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 				type="button"
 				class="ir-table-infinite-footer-resize-handle"
 				@pointerdown.prevent="startInfiniteTableResize($event)"
-						aria-label={ i18n.T("ui.table.resize") }
+						aria-label={ i18n.T(ctx, "ui.table.resize") }
 			>
 				@icons.GripVertical.Size("sm").Component()
 			</button>
@@ -604,7 +604,7 @@ templ (c *Table[T]) TableHeader() {
 								}
 							}
 							if c.Reorderable {
-								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label={ i18n.T("ui.table.reorder") }>
+								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label={ i18n.T(ctx, "ui.table.reorder") }>
 									@icons.GripVertical.Size("sm").Component()
 								</span>
 							}
@@ -613,8 +613,8 @@ templ (c *Table[T]) TableHeader() {
 							class={ "ir-table-col-divider", templ.KV("ir-table-col-resize-handle", column.IsResizable()) }
 							if column.IsResizable() {
 								data-col-key={ column.GetKey() }
-								title={ i18n.T("ui.table.resize_tooltip") }
-								aria-label={ i18n.T("ui.table.resize_column", column.GetLabel()) }
+								title={ i18n.T(ctx, "ui.table.resize_tooltip") }
+								aria-label={ i18n.T(ctx, "ui.table.resize_column", column.GetLabel()) }
 								@pointerdown.stop.prevent="startColumnResize"
 								@dblclick.stop.prevent={ "resetColumnWidth('" + column.GetKey() + "')" }
 								@click.stop
@@ -663,13 +663,13 @@ templ (c *Table[T]) FilterPopover() {
 			>
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
-						<h3 class="ir-filter-popover-title">{ i18n.T("ui.table.filters") }</h3>
+						<h3 class="ir-filter-popover-title">{ i18n.T(ctx, "ui.table.filters") }</h3>
 						<button
 							type="button"
 							:data-disabled="noActiveFilters"
 							@click="resetFilters"
 						>
-							{ i18n.T("ui.actions.reset") }
+							{ i18n.T(ctx, "ui.actions.reset") }
 						</button>
 					</div>
 					<div class="ir-filter-popover-list">
@@ -692,7 +692,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 				x-ref="popoverButton"
 				@click="togglePopover('column-visibility')"
 				class="ir-filter-popover-trigger"
-				aria-label={ i18n.T("ui.table.toggle_columns") }
+				aria-label={ i18n.T(ctx, "ui.table.toggle_columns") }
 			>
 				@icons.Columns3.Component()
 			</button>
@@ -712,14 +712,14 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 			>
 				<div class="ir-filter-popover-inner">
 					<div class="ir-filter-popover-header">
-						<h3 class="ir-filter-popover-title">{ i18n.T("ui.table.columns") }</h3>
+						<h3 class="ir-filter-popover-title">{ i18n.T(ctx, "ui.table.columns") }</h3>
 						<div class="ir-col-visibility-actions">
 							if c.Reorderable {
-								@blocks.TeleportedTooltipTarget(i18n.T("ui.table.reset_column_order"), "ir-action-tooltip-wrapper") {
+								@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.table.reset_column_order"), "ir-action-tooltip-wrapper") {
 									<button
 										type="button"
 										class="ir-col-visibility-action"
-										aria-label={ i18n.T("ui.table.reset_column_order") }
+										aria-label={ i18n.T(ctx, "ui.table.reset_column_order") }
 										@click.stop="resetColumnOrder"
 										:data-disabled="columnOrder.length === 0"
 									>
@@ -728,11 +728,11 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 								}
 							}
 							if c.HasResizableColumns() {
-								@blocks.TeleportedTooltipTarget(i18n.T("ui.table.reset_column_widths"), "ir-action-tooltip-wrapper") {
+								@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.table.reset_column_widths"), "ir-action-tooltip-wrapper") {
 									<button
 										type="button"
 										class="ir-col-visibility-action"
-										aria-label={ i18n.T("ui.table.reset_column_widths") }
+										aria-label={ i18n.T(ctx, "ui.table.reset_column_widths") }
 										@click.stop="resetAllColumnWidths"
 										:data-disabled="Object.keys(columnWidths).length === 0"
 									>
@@ -741,11 +741,11 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 								}
 							}
 							if c.HasToggleableColumns() {
-								@blocks.TeleportedTooltipTarget(i18n.T("ui.table.restore_default_columns"), "ir-action-tooltip-wrapper") {
+								@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.table.restore_default_columns"), "ir-action-tooltip-wrapper") {
 									<button
 										type="button"
 										class="ir-col-visibility-action"
-										aria-label={ i18n.T("ui.table.restore_default_columns") }
+										aria-label={ i18n.T(ctx, "ui.table.restore_default_columns") }
 										@click.stop="resetColumnVisibility"
 										:data-disabled="isColumnVisibilityDefault()"
 									>

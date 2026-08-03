@@ -23,7 +23,7 @@ var DefaultConfig = IPRateLimiterConfig{
 	BlockDuration: 15 * time.Minute,
 	MaxEntries:    5000,
 	OnBlocked: func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, i18n.T("errors.too_many_attempts"), http.StatusTooManyRequests)
+		http.Error(w, i18n.T(r.Context(), "errors.too_many_attempts"), http.StatusTooManyRequests)
 	},
 }
 
@@ -139,7 +139,7 @@ func (rl *IPRateLimiter) BasicIPRateLimiter(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
-			http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
+			http.Error(w, i18n.T(r.Context(), "errors.internal"), http.StatusInternalServerError)
 			return
 		}
 		if !rl.isAllowed(ip) {

@@ -7,7 +7,7 @@ import "github.com/iridiumgo/iridium/i18n"
 
 templ ThemeSwitcher() {
 	<div x-data="theme_switcher">
-		@blocks.TeleportedTooltipTarget(i18n.T("ui.navigation.theme"), "ir-action-tooltip-wrapper") {
+		@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.navigation.theme"), "ir-action-tooltip-wrapper") {
 			<button
 				@click="toggle"
 				class="ir-btn-ghost p-2"

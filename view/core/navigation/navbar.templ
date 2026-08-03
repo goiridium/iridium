@@ -20,7 +20,7 @@ templ NavBar(nav *coreNav.NavBar) {
         @click.self="closeMobileSidebar"
     >
         <nav
-			aria-label={ i18n.T("ui.navigation.sidebar_navigation") }
+			aria-label={ i18n.T(ctx, "ui.navigation.sidebar_navigation") }
             x-data="global_nav_bar"
         >
             if !nav.NavTopMenu.HiddenBool {

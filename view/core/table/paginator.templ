@@ -20,15 +20,15 @@ func NewPaginator(u *table.PaginationConcrete) *Paginator {
 
 templ (p *Paginator) Component() {
 	if p.TotalPages > 1 && p.PaginationStyle != config.PaginationStyleNone {
-		<nav role="navigation" aria-label={ i18n.T("ui.pagination.label") } class="ir-paginator-nav">
+		<nav role="navigation" aria-label={ i18n.T(ctx, "ui.pagination.label") } class="ir-paginator-nav">
 			<ul class="ir-paginator-list">
 				<li>
 					if p.HasPrevious {
-						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T("ui.pagination.previous") }>
+						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled aria-label={ i18n.T("ui.pagination.previous") }>
+						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
 						</button>
 					}
@@ -52,11 +52,11 @@ templ (p *Paginator) Component() {
                 }
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T("ui.pagination.next") }>
+						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled aria-label={ i18n.T("ui.pagination.next") }>
+						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					}

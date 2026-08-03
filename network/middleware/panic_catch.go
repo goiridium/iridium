@@ -13,7 +13,7 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 		defer func() {
 			if err := recover(); err != nil {
 				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
-				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			}
 		}()
 		next.ServeHTTP(w, r)

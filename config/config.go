@@ -33,7 +33,7 @@ type IridiumConfig struct {
 	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
-	// AppLocale determines the language used by Iridium.
+	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
 	// AppEnv determines the environment for the application.
 	// Iridium has two modes: 'production' and everything else ('test', 'debug', 'development', etc).

@@ -115,7 +115,7 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
         <button
             type="button"
             data-chevron-toggle
-            aria-label={ i18n.T("ui.navigation.toggle_subpages") }
+            aria-label={ i18n.T(ctx, "ui.navigation.toggle_subpages") }
             :aria-expanded="expanded ? 'true' : 'false'"
             @click.stop.prevent="toggle"
         ></button>

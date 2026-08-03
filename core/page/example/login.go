@@ -55,9 +55,9 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
-				notification.New(i18n.T("ui.example.login_failed")).
+				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
-					Description(i18n.T("ui.example.try_again")).
+					Description(i18n.T(ctx, "ui.example.try_again")).
 					Send(ctx)
 				return nil
 			}

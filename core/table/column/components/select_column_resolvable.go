@@ -160,7 +160,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	r.Body = http.MaxBytesReader(w, r.Body, maxInlineSelectBodyBytes)
 	if err := r.ParseForm(); err != nil {
-		i18n.Error(w, "errors.inline_invalid", http.StatusBadRequest)
+		i18n.Error(r.Context(), w, "errors.inline_invalid", http.StatusBadRequest)
 		return
 	}
 
@@ -177,23 +177,23 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	tableRequest := inlineEditTableRequest(r)
 	inlineCtx := newInlineEditContext(r, w, model, modelDriver, s.GetKey(), state, tableRequest)
 	if s.AuthorizeFn == nil || !s.AuthorizeFn(inlineCtx) {
-		i18n.Error(w, "errors.forbidden", http.StatusForbidden)
+		i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 		return
 	}
 	if s.UpdateFn == nil {
-		i18n.Error(w, "errors.inline_not_configured", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.inline_not_configured", http.StatusInternalServerError)
 		return
 	}
 
 	fieldCtx := newInlineSelectFieldContext(r, w, model, modelDriver, s.GetKey(), state, true)
 	if s.SelectField.HiddenBool.Get(fieldCtx) || s.SelectField.DisabledBool.Get(fieldCtx) || s.SelectField.ReadOnlyBool.Get(fieldCtx) {
-		i18n.Error(w, "errors.forbidden", http.StatusForbidden)
+		i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 		return
 	}
 
 	mutated, err := s.SelectField.GetMutateStateBeforeValidate()(state, fieldCtx)
 	if err != nil {
-		i18n.Error(w, "errors.inline_validate", http.StatusUnprocessableEntity)
+		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
 	fieldCtx.Data.Set(s.GetKey(), "")
@@ -206,7 +206,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	updated, err := s.SelectField.GetAfterStateUpdated()(mutated, fieldCtx)
 	if err != nil {
-		i18n.Error(w, "errors.inline_update", http.StatusUnprocessableEntity)
+		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
 	if len(updated) == 0 {
@@ -220,7 +220,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	}
 	inlineCtx.State = updated
 	if err := s.UpdateFn(updated[0], inlineCtx); err != nil {
-		i18n.Error(w, "errors.inline_save", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.inline_save", http.StatusInternalServerError)
 		return
 	}
 

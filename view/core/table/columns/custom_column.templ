@@ -13,7 +13,7 @@ func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *C
 }
 
 templ (column *CustomColumn[T]) Component() {
-	<td { column.GetCellAttributes()... }>
+	<td { column.GetCellAttributes(ctx)... }>
 		@blocks.OptionalTeleportedTooltipTarget(column.CellTooltipStr, "ir-table-cell-tooltip") {
 			<div
 				class="ir-table-cell-content"

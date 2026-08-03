@@ -26,7 +26,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                { i18n.T("ui.table.total_records", f.LeftText) }
+                { i18n.T(ctx, "ui.table.total_records", f.LeftText) }
             }
         </div>
 

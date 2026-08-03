@@ -1,6 +1,8 @@
 package column
 
 import (
+	stdcontext "context"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 
@@ -41,7 +43,7 @@ type ColumnCellConcrete[T core.Model] struct {
 	ComponentAttributeMap templ.Attributes
 }
 
-func (c *ColumnCellConcrete[T]) CopyAttributes(value string) templ.Attributes {
+func (c *ColumnCellConcrete[T]) CopyAttributes(value string, contexts ...stdcontext.Context) templ.Attributes {
 	if !c.ClickToCopyBool {
 		return nil
 	}
@@ -50,9 +52,16 @@ func (c *ColumnCellConcrete[T]) CopyAttributes(value string) templ.Attributes {
 		"data-copy-value":             value,
 		"role":                        "button",
 		"tabindex":                    "0",
-		"aria-label":                  i18n.T("ui.clipboard.copy_value"),
+		"aria-label":                  i18n.T(contextFor(contexts), "ui.clipboard.copy_value"),
 		"@click.capture.stop.prevent": "copyColumnValue",
 		"@keydown.enter.prevent":      "copyColumnValue",
 		"@keydown.space.prevent":      "copyColumnValue",
 	}
+}
+
+func contextFor(contexts []stdcontext.Context) stdcontext.Context {
+	if len(contexts) == 0 {
+		return nil
+	}
+	return contexts[0]
 }

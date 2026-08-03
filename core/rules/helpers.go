@@ -7,7 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
-func cmpFloatAll(cmp func(float64) bool, msg string) *Rule {
+func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxRules.ICtxRule) string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -17,10 +17,10 @@ func cmpFloatAll(cmp func(float64) bool, msg string) *Rule {
 				}
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 				if !cmp(n) {
-					return NewValidationError(msg)
+					return NewValidationError(msg(ctx))
 				}
 			}
 			return nil

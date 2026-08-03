@@ -37,7 +37,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		formDefinition := v.FormDefinition.Resolve(ctx)
 
 		if formDefinition.DisabledBool {
-			http.Error(w, i18n.T("errors.forbidden"), http.StatusBadRequest)
+			http.Error(w, i18n.T(ctx, "errors.forbidden"), http.StatusBadRequest)
 			return
 		}
 
@@ -45,14 +45,14 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		uploadFieldName := ctx.Request.Header.Get("Upload-File-Name")
 		// Ensure chosen field exists in form definition
 		if _, ok := formDefinition.FieldsMap[uploadFieldName]; !ok {
-			http.Error(w, i18n.T("errors.internal"), http.StatusBadRequest)
+			http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusBadRequest)
 			return
 		}
 
 		// Create lifecycle manager
 		data, err := helpers.GetFormData(ctx.Request)
 		if err != nil {
-			http.Error(w, i18n.T("errors.bad_request"), http.StatusBadRequest)
+			http.Error(w, i18n.T(ctx, "errors.bad_request"), http.StatusBadRequest)
 			return
 		}
 		t := reflect.TypeFor[T]()
@@ -71,11 +71,11 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		// Resolve concrete file uploader
 		concreteFileUploader, err := ResolveTypedTarget[T, *components.FileUploadConcrete](lifecycleManager, uploadFieldName)
 		if err != nil || concreteFileUploader == nil {
-			http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
+			http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 			return
 		}
 		if concreteFileUploader.DisabledBool || concreteFileUploader.ReadOnlyBool {
-			http.Error(w, i18n.T("errors.forbidden"), http.StatusBadRequest)
+			http.Error(w, i18n.T(ctx, "errors.forbidden"), http.StatusBadRequest)
 			return
 		}
 
@@ -88,7 +88,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			if err != nil {
 				logger.Error("file upload failed: " + err.Error())
 				w.WriteHeader(http.StatusBadRequest)
-				_, _ = w.Write([]byte(i18n.T("errors.bad_request")))
+				_, _ = w.Write([]byte(i18n.T(ctx, "errors.bad_request")))
 				return
 			}
 			w.Header().Set("Content-Type", "text/plain")
@@ -104,28 +104,28 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			fileUid := r.URL.Query().Get("id")
 
 			if !util.ValidateFilenameOnly(fileUid) {
-				i18n.Error(w, "errors.file_path_invalid", http.StatusBadRequest)
+				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
 			if fileUid == "" {
-				i18n.Error(w, "errors.file_id_missing", http.StatusBadRequest)
+				i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 
 			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath); err != nil {
 				logger.Error("file load failed: " + err.Error())
-				http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
+				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}
 
 		case http.MethodDelete:
 			fileUid := r.URL.Query().Get("id")
 			if !util.ValidateFilenameOnly(fileUid) {
-				i18n.Error(w, "errors.file_path_invalid", http.StatusBadRequest)
+				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
 			if fileUid == "" {
-				i18n.Error(w, "errors.file_id_missing", http.StatusBadRequest)
+				i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 			// The client may ask us to delete a file that currently lives in either
@@ -136,7 +136,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			revertErr := concreteFileUploader.Driver.Revert(fileUid, targetedPath)
 			if removeErr != nil && revertErr != nil {
 				logger.Error("file remove failed: " + removeErr.Error() + "; revert failed: " + revertErr.Error())
-				http.Error(w, i18n.T("errors.internal"), http.StatusInternalServerError)
+				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}
 			w.WriteHeader(http.StatusOK)

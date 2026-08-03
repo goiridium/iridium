@@ -40,7 +40,7 @@ func SidebarSwitcher() templ.Component {
 			SetIcon(icons.PanelsLeftBottom).
 			IconButton().
 			SetStyle(config.ButtonStyleGhost).
-			SetTooltip(i18n.T("ui.navigation.switcher")).
+			SetTooltip(i18n.T(ctx, "ui.navigation.switcher")).
 			SetAttributes(map[string]any{
 				"@click": "toggleNavOrientation();",
 			})

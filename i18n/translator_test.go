@@ -1,8 +1,11 @@
 package i18n
 
 import (
+	"context"
 	"regexp"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 func TestLocaleCatalogsContainEveryEnglishKey(t *testing.T) {
@@ -86,5 +89,34 @@ func TestTranslatorFormatsGoAndClientPlaceholders(t *testing.T) {
 	}
 	if got := T("ui.table.resize_column", "Name"); got != "Resize Name column" {
 		t.Fatalf("client placeholder formatting = %q", got)
+	}
+}
+
+func TestTranslatorUsesRequestLocaleWithoutMutatingGlobalDefault(t *testing.T) {
+	previous := GlobalTranslator
+	GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
+	t.Cleanup(func() { GlobalTranslator = previous })
+
+	ctx := context.WithValue(context.Background(), ctxkeys.Locale, "fr")
+	if got := T(ctx, "ui.actions.cancel"); got != "Annuler" {
+		t.Fatalf("request translation = %q, want French", got)
+	}
+	if got := T("ui.actions.cancel"); got != "Cancel" {
+		t.Fatalf("default translation = %q, want English", got)
+	}
+	if got := ClientCatalog(ctx)["ui.actions.cancel"]; got != "Annuler" {
+		t.Fatalf("request client translation = %q, want French", got)
+	}
+}
+
+func TestResolveLocaleValidatesAccountPreference(t *testing.T) {
+	if got := ResolveLocale("fr-CA", "de"); got != "fr" {
+		t.Fatalf("ResolveLocale(fr-CA) = %q, want fr", got)
+	}
+	if got := ResolveLocale("not-a-locale", "de"); got != "de" {
+		t.Fatalf("invalid preferred locale fallback = %q, want de", got)
+	}
+	if got := ResolveLocale("pt-BR", "en"); got != "pt-br" {
+		t.Fatalf("regional Portuguese locale = %q, want pt-br", got)
 	}
 }
