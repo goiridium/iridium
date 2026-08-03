@@ -71,17 +71,15 @@ export function registerDarkMode(Alpine) {
                 syncThemeColour();
             };
 
-            if (typeof document.startViewTransition === 'function') {
+            if (typeof document.startViewTransition === 'function' && !motionIsDisabled()) {
                 const transition = document.startViewTransition(apply);
-                if (!motionIsDisabled()) {
-                    transition.ready
-                        .then(() => themeWipeReveal())
-                        .catch(() => {});
-                }
+                transition.ready
+                    .then(() => themeWipeReveal())
+                    .catch(() => {});
                 return;
             }
 
-            flashThemeTransition();
+            if (!motionIsDisabled()) flashThemeTransition();
             apply();
         },
 

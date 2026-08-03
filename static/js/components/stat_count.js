@@ -7,25 +7,29 @@ export const statCount = () => ({
     _animationFrame: null,
 
     init() {
-        const target = Number(this.$el.dataset.countTo ?? '');
-        if (!Number.isFinite(target)) {
+        const rawTarget = String(this.$el.dataset.countTo ?? '').trim();
+        const target = Number(rawTarget);
+        if (!Number.isFinite(target) || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(rawTarget)) {
             this.displayValue = this.$el.textContent ?? '';
             return;
         }
-        this.animateCount(target);
+        this.animateCount(target, rawTarget);
     },
 
-    animateCount(target) {
+    animateCount(target, targetText = String(target)) {
         if (motionIsDisabled()) {
-            this.displayValue = String(target);
+            this.displayValue = targetText;
             return;
         }
 
         const start = performance.now();
+        const decimalPlaces = (targetText.split('.')[1] || '').length;
         const tick = now => {
             const progress = Math.max(0, Math.min(1, (now - start) / COUNT_UP_DURATION));
             const eased = 1 - Math.pow(1 - progress, 3);
-            this.displayValue = String(Math.round(target * eased));
+            this.displayValue = progress === 1
+                ? targetText
+                : (target * eased).toFixed(decimalPlaces);
             if (progress < 1) this._animationFrame = requestAnimationFrame(tick);
         };
         this._animationFrame = requestAnimationFrame(tick);

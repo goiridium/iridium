@@ -6,6 +6,7 @@ const MENU_LEAVE_DURATION = 100;
 export default () => ({
     dropdownOpen: false,
     menuRendered: false,
+    openRequestId: 0,
     menuId: '',
     pointerDistanceCloser: null,
     renderTimer: null,
@@ -24,11 +25,12 @@ export default () => ({
         if (this.dropdownOpen) {
             this.closeMenu();
         } else {
+            const requestId = ++this.openRequestId;
             announcePopoverOpen({ id: this.menuId, type: 'menu', origin: this.$el });
             this.clearMenuRemovalTimer();
             this.menuRendered = true;
             this.$nextTick(() => {
-                if (this.menuRendered) this.dropdownOpen = true;
+                if (requestId === this.openRequestId && this.menuRendered) this.dropdownOpen = true;
             });
             this.$nextTick(() => {
                 this.processMenuContent();
@@ -38,6 +40,7 @@ export default () => ({
     },
 
     closeMenu() {
+        this.openRequestId++;
         this.dropdownOpen = false;
         this.pointerDistanceCloser?.stop();
         this.scheduleMenuRemoval();

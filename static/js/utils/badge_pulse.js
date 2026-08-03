@@ -23,16 +23,28 @@ export function pulseBadge(badge) {
 }
 
 export function registerBadgePulse(root = document) {
-    const count = root.querySelector('.ir-persisted-notifications-count');
-    if (!count) return null;
+    if (typeof root.querySelectorAll !== 'function') return null;
 
-    let previousCount = parseBadgeCount(count);
-    const observer = new MutationObserver(() => {
-        const current = parseBadgeCount(count);
-        const badge = count.querySelector('.ir-persisted-notifications-badge');
-        if (current > previousCount && badge) pulseBadge(badge);
-        previousCount = current;
-    });
-    observer.observe(count, { childList: true, subtree: true, characterData: true });
+    const previousCounts = new Map();
+    const scan = () => {
+        const counts = root.querySelectorAll('.ir-persisted-notifications-count');
+        const currentCounts = new Set(counts);
+
+        counts.forEach(count => {
+            const current = parseBadgeCount(count);
+            const previous = previousCounts.get(count);
+            const badge = count.querySelector('.ir-persisted-notifications-badge');
+            if (previous !== undefined && current > previous && badge) pulseBadge(badge);
+            previousCounts.set(count, current);
+        });
+
+        for (const count of previousCounts.keys()) {
+            if (!currentCounts.has(count)) previousCounts.delete(count);
+        }
+    };
+
+    scan();
+    const observer = new MutationObserver(scan);
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
     return observer;
 }
