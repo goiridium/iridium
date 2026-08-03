@@ -62,14 +62,14 @@ func (p *BasePage) RegisterRoutes(
 		comp, err := getComponent(w, r)
 		if err != nil {
 			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
-			i18n.Error(w, "errors.page_view", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			logger.Error("page %q component render failed: %v", p.SlugStr, err)
-			i18n.Error(w, "errors.page_view", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
 	}))

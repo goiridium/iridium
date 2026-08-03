@@ -24,7 +24,7 @@ func Alpha() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
 				}) != -1 {
-					return NewValidationError(i18n.T("validation.alpha"))
+					return NewValidationError(i18n.T(ctx, "validation.alpha"))
 				}
 			}
 			return nil
@@ -46,7 +46,7 @@ func AlphaNumeric() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
 				}) != -1 {
-					return NewValidationError(i18n.T("validation.alpha_numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.alpha_numeric"))
 				}
 			}
 			return nil
@@ -70,7 +70,7 @@ func AlphaDash() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
 				}) != -1 {
-					return NewValidationError(i18n.T("validation.alpha_dash"))
+					return NewValidationError(i18n.T(ctx, "validation.alpha_dash"))
 				}
 			}
 			return nil
@@ -88,7 +88,7 @@ func Ascii() *Rule {
 			for _, s := range value {
 				for i := 0; i < len(s); i++ {
 					if s[i] > unicode.MaxASCII {
-						return NewValidationError(i18n.T("validation.ascii"))
+						return NewValidationError(i18n.T(ctx, "validation.ascii"))
 					}
 				}
 			}
@@ -106,7 +106,7 @@ func Lowercase() *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToLower(s) {
-					return NewValidationError(i18n.T("validation.lowercase"))
+					return NewValidationError(i18n.T(ctx, "validation.lowercase"))
 				}
 			}
 			return nil
@@ -123,7 +123,7 @@ func Uppercase() *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToUpper(s) {
-					return NewValidationError(i18n.T("validation.uppercase"))
+					return NewValidationError(i18n.T(ctx, "validation.uppercase"))
 				}
 			}
 			return nil
@@ -150,7 +150,7 @@ func StartsWith(prefixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(i18n.T("validation.starts_with", summarizeList(prefixes)))
+					return NewValidationError(i18n.T(ctx, "validation.starts_with", summarizeList(prefixes)))
 				}
 			}
 			return nil
@@ -181,7 +181,7 @@ func DoesntStartWith(prefixes ...string) *Rule {
 				}
 				for _, p := range prefixes {
 					if strings.HasPrefix(s, p) {
-						return NewValidationError(i18n.T("validation.doesnt_start_with", p))
+						return NewValidationError(i18n.T(ctx, "validation.doesnt_start_with", p))
 					}
 				}
 			}
@@ -219,7 +219,7 @@ func EndsWith(suffixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(i18n.T("validation.ends_with", summarizeList(suffixes)))
+					return NewValidationError(i18n.T(ctx, "validation.ends_with", summarizeList(suffixes)))
 				}
 			}
 			return nil
@@ -250,7 +250,7 @@ func DoesntEndWith(suffixes ...string) *Rule {
 				}
 				for _, sf := range suffixes {
 					if strings.HasSuffix(s, sf) {
-						return NewValidationError(i18n.T("validation.doesnt_end_with", sf))
+						return NewValidationError(i18n.T(ctx, "validation.doesnt_end_with", sf))
 					}
 				}
 			}
@@ -281,7 +281,7 @@ func Email() *Rule {
 					continue
 				}
 				if _, err := mail.ParseAddress(s); err != nil {
-					return NewValidationError(i18n.T("validation.email"))
+					return NewValidationError(i18n.T(ctx, "validation.email"))
 				}
 			}
 			return nil
@@ -302,7 +302,7 @@ func In(allowed []string) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return NewValidationError(i18n.T("validation.in", summarizeList(allowed)))
+					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowed)))
 				}
 			}
 			return nil
@@ -326,7 +326,7 @@ func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return NewValidationError(i18n.T("validation.in", summarizeList(allowed)))
+					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowed)))
 				}
 			}
 			return nil
@@ -344,7 +344,7 @@ func NotIn(disallowed []string) *Rule {
 					continue
 				}
 				if set.Contains(v) {
-					return NewValidationError(i18n.T("validation.not_in", summarizeList(disallowed)))
+					return NewValidationError(i18n.T(ctx, "validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return nil
@@ -367,7 +367,7 @@ func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Ru
 					continue
 				}
 				if set.Contains(v) {
-					return NewValidationError(i18n.T("validation.not_in", summarizeList(disallowed)))
+					return NewValidationError(i18n.T(ctx, "validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return nil
@@ -382,14 +382,14 @@ func Same(other string) *Rule {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
 				logger.Error("Same rule error: failed to get other field value", "field", other, "error", err)
-				return NewValidationError(i18n.T("validation.general"))
+				return NewValidationError(i18n.T(ctx, "validation.general"))
 			}
 			if len(ov) != len(value) {
-				return NewValidationError(i18n.T("validation.same", other))
+				return NewValidationError(i18n.T(ctx, "validation.same", other))
 			}
 			for i := range len(ov) {
 				if ov[i] != value[i] {
-					return NewValidationError(i18n.T("validation.same", other))
+					return NewValidationError(i18n.T(ctx, "validation.same", other))
 				}
 			}
 			return nil
@@ -419,7 +419,7 @@ func IPAddress() *Rule {
 					continue
 				}
 				if ip := net.ParseIP(s); ip == nil {
-					return NewValidationError(i18n.T("validation.ip_address"))
+					return NewValidationError(i18n.T(ctx, "validation.ip_address"))
 				}
 			}
 			return nil
@@ -440,7 +440,7 @@ func JSON() *Rule {
 				}
 				var js any
 				if err := json.Unmarshal([]byte(s), &js); err != nil {
-					return NewValidationError(i18n.T("validation.json"))
+					return NewValidationError(i18n.T(ctx, "validation.json"))
 				}
 			}
 			return nil

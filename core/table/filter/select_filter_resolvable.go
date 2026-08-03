@@ -149,7 +149,7 @@ func (swc *SelectFilterResolvable[T]) MultipleFn(fn func(ctx *ctxDriver.Column) 
 
 // Resolve assembles the concrete select filter for this request.
 func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
-	concrete := NewSelectFilterConcrete[T](swc.GetKey())
+	concrete := NewSelectFilterConcrete[T](swc.GetKey(), ctx.GetRequest().Context())
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
 

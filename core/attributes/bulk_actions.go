@@ -1,8 +1,12 @@
 package attributes
 
-import "github.com/iridiumgo/iridium/i18n"
+import (
+	stdcontext "context"
 
-func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string) map[string]any {
+	"github.com/iridiumgo/iridium/i18n"
+)
+
+func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {
 	if postPath == "" {
 		return map[string]any{}
 	}
@@ -19,10 +23,10 @@ func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmati
 	}
 	if requiresConfirmation {
 		if confirmationMsg == "" {
-			confirmationMsg = i18n.T("ui.confirm.message")
+			confirmationMsg = i18n.T(contextFor(contexts), "ui.confirm.message")
 		}
 		if confirmationMsgTitle == "" {
-			confirmationMsgTitle = i18n.T("ui.confirm.title")
+			confirmationMsgTitle = i18n.T(contextFor(contexts), "ui.confirm.title")
 		}
 		attributes["hx-confirm"] = confirmationMsg
 		attributes["hx-confirm-title"] = confirmationMsgTitle

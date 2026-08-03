@@ -27,7 +27,7 @@ templ Modal() {
             role="dialog"
             aria-modal="true"
         >
-			<button class="ir-modal-close-btn" x-on:click="close" aria-label={ i18n.T("ui.modal.close") } type="button">
+			<button class="ir-modal-close-btn" x-on:click="close" aria-label={ i18n.T(ctx, "ui.modal.close") } type="button">
 				<span class="text-xl leading-none">&times;</span>
 			</button>
 

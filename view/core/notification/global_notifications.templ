@@ -73,7 +73,7 @@ templ NotificationCentre() {
                 <template x-if="!!toast.dismissable">
                     <button
                        type="button"
-                       aria-label={ i18n.T("ui.notifications.dismiss") }
+                       aria-label={ i18n.T(ctx, "ui.notifications.dismiss") }
                        @click.stop="dismiss"
                        class="ir-toast-close"
                        :class="closeButtonClass"

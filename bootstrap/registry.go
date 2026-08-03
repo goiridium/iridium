@@ -178,7 +178,7 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			if !ok {
 				msg := fmt.Sprintf("no context factory registered for action type=%s, ctx=%s, path=%q", tType, ctxType, path)
 				logger.Error(msg)
-				i18n.Error(writer, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 				return
 			}
 		}
@@ -189,21 +189,21 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
 		if !ok {
 			logger.Error("action factory signature mismatch")
-			i18n.Error(writer, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
 		ctx, err := builder(tracked, request, v)
 		if err != nil {
 			logger.Error("context factory failed: %v", err)
-			i18n.Error(writer, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
 		if err := fn(ctx); err != nil {
 			logger.Error("action callback failed: %v", err)
 			if !tracked.headersWritten {
-				i18n.Error(writer, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			}
 			return
 		}

@@ -54,7 +54,7 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
 		logger.Error("notification render failed: " + err.Error())
-		compStr = `<div class="notification-error">` + i18n.T("errors.internal") + `</div>`
+		compStr = `<div class="notification-error">` + i18n.T(renderCtx, "errors.internal") + `</div>`
 	}
 	return NotifySSE{
 		ID:              toastID,

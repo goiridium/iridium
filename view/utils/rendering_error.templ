@@ -3,5 +3,5 @@ package utils
 import "github.com/iridiumgo/iridium/i18n"
 
 templ RenderingError() {
-	<p>{ i18n.T("ui.errors.rendering") }</p>
+	<p>{ i18n.T(ctx, "ui.errors.rendering") }</p>
 }

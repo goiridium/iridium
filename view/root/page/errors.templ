@@ -40,12 +40,12 @@ templ ErrorPage(e *ErrorPageData) {
 templ NotFoundPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "404",
-	TitleStr:       i18n.T("errors.not_found"),
-	DescriptionStr: i18n.T("errors.page.not_found_desc"),
+	TitleStr:       i18n.T(ctx, "errors.not_found"),
+	DescriptionStr: i18n.T(ctx, "errors.page.not_found_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }
@@ -53,12 +53,12 @@ templ NotFoundPage() {
 templ InternalServerErrorPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "500",
-	TitleStr:       i18n.T("errors.internal"),
-	DescriptionStr: i18n.T("errors.page.internal_desc"),
+	TitleStr:       i18n.T(ctx, "errors.internal"),
+	DescriptionStr: i18n.T(ctx, "errors.page.internal_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }
@@ -66,12 +66,12 @@ templ InternalServerErrorPage() {
 templ ForbiddenPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "403",
-	TitleStr:       i18n.T("errors.forbidden"),
-	DescriptionStr: i18n.T("errors.page.forbidden_desc"),
+	TitleStr:       i18n.T(ctx, "errors.forbidden"),
+	DescriptionStr: i18n.T(ctx, "errors.page.forbidden_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }
@@ -79,12 +79,12 @@ templ ForbiddenPage() {
 templ UnauthorizedPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
 	StatusCode:     "401",
-	TitleStr:       i18n.T("errors.unauthorized"),
-	DescriptionStr: i18n.T("errors.page.unauthorized_desc"),
+	TitleStr:       i18n.T(ctx, "errors.unauthorized"),
+	DescriptionStr: i18n.T(ctx, "errors.page.unauthorized_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }
@@ -92,12 +92,12 @@ templ UnauthorizedPage() {
 templ BadRequestPage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "400",
-	TitleStr:       i18n.T("errors.bad_request"),
-	DescriptionStr: i18n.T("errors.page.bad_request_desc"),
+	TitleStr:       i18n.T(ctx, "errors.bad_request"),
+	DescriptionStr: i18n.T(ctx, "errors.page.bad_request_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }
@@ -105,12 +105,12 @@ templ BadRequestPage() {
 templ ServiceUnavailablePage() {
 	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "503",
-	TitleStr:       i18n.T("errors.service_unavailable"),
-	DescriptionStr: i18n.T("errors.page.service_unavailable_desc"),
+	TitleStr:       i18n.T(ctx, "errors.service_unavailable"),
+	DescriptionStr: i18n.T(ctx, "errors.page.service_unavailable_desc"),
 })
 	}}
 	if err != nil {
-		<p>{ i18n.T("errors.internal") }</p>
+		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	}
 	@comp
 }

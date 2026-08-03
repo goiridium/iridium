@@ -114,7 +114,7 @@ templ ValidationMessages(errors []string) {
 					@mouseleave="hide"
 				>
 					<p class="ir-validation-message-primary">
-						{ i18n.T("validation.multiple_errors") }
+						{ i18n.T(ctx, "validation.multiple_errors") }
 					</p>
 					<div class="ir-validation-popover-wrapper">
 					<button
@@ -139,7 +139,7 @@ templ ValidationMessages(errors []string) {
 						<div class="ir-validation-popover-content">
 							<div class="ir-validation-popover-header">
 								<span class="ir-validation-popover-title">
-									{ i18n.T("validation.all_errors") } ({ fmt.Sprint(len(errors)) })
+									{ i18n.T(ctx, "validation.all_errors") } ({ fmt.Sprint(len(errors)) })
 								</span>
 							</div>
 							<div class="ir-validation-popover-body">
@@ -164,7 +164,7 @@ templ ValidationMessages(errors []string) {
 }
 
 templ RequiredIcon() {
-	<span class="ir-required-icon" aria-label={ i18n.T("ui.required") }>
+	<span class="ir-required-icon" aria-label={ i18n.T(ctx, "ui.required") }>
 		@icons.Asterisk.Size("xs").Component()
 	</span>
 }

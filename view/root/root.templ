@@ -13,8 +13,9 @@ import (
 )
 
 templ Root() {
+	{{ locale := i18n.Locale(ctx) }}
 	<!DOCTYPE html>
-	<html lang={ config.Config.AppLocale } dir={ i18n.Direction(config.Config.AppLocale) } class="dark">
+	<html lang={ locale } dir={ i18n.Direction(locale) } class="dark">
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)
@@ -25,7 +26,7 @@ templ Root() {
 				csrf := ctx.Value(ctxkeys.CSRF)
 				csrfStr, _ := csrf.(string)
 				panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
-				clientTranslations, _ := json.Marshal(i18n.ClientCatalog())
+				clientTranslations, _ := json.Marshal(i18n.ClientCatalog(ctx))
 			}}
 			<title>{ config.Config.AppName }</title>
 			<meta charset="UTF-8"/>

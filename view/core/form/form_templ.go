@@ -71,7 +71,7 @@ func (cf *Form) Component() templ.Component {
 			recordChangeJSON = string(b)
 		}
 
-		submitLabel := i18n.T("ui.actions.submit")
+		submitLabel := i18n.T(ctx, "ui.actions.submit")
 		if cf.SubmitLabelStr != "" {
 			submitLabel = cf.SubmitLabelStr
 		}

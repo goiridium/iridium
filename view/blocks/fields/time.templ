@@ -73,7 +73,7 @@ templ (dt *Time) Component() {
                     disabled?={dt.IsDisabled()}
                     readonly?={dt.IsReadOnly()}
                     data-name={ dt.GetName() }
-                    placeholder={ i18n.T("ui.select.date_placeholder") }
+                    placeholder={ i18n.T(ctx, "ui.select.date_placeholder") }
                     data-icon-left?={dt.GetPrefixIcon() != nil}
                     data-icon-right?={dt.GetPostfixIcon() != nil}
                     class="ir-input"

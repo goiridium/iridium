@@ -31,15 +31,15 @@ templ (w *Wizard) Component() {
         stepCount := len(steps)
         nextLabel := w.NextLabelStr
         if nextLabel == "" {
-            nextLabel = i18n.T("ui.actions.next")
+            nextLabel = i18n.T(ctx, "ui.actions.next")
         }
         backLabel := w.BackLabelStr
         if backLabel == "" {
-            backLabel = i18n.T("ui.actions.back")
+            backLabel = i18n.T(ctx, "ui.actions.back")
         }
         submitLabel := w.SubmitLabelStr
         if submitLabel == "" {
-            submitLabel = i18n.T("ui.actions.submit")
+            submitLabel = i18n.T(ctx, "ui.actions.submit")
         }
         wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
         nextShow := fmt.Sprintf("active < %d", stepCount-1)
@@ -52,7 +52,7 @@ templ (w *Wizard) Component() {
         data-form-hide-footer-when-wizard
         { w.AttributesMap... }
     >
-        <nav class="ir-wizard-nav" aria-label={ i18n.T("ui.wizard.steps") }>
+        <nav class="ir-wizard-nav" aria-label={ i18n.T(ctx, "ui.wizard.steps") }>
             <ol class="ir-wizard-steps">
                 for i, step := range steps {
                     @w.stepMarker(i, step)

@@ -58,15 +58,15 @@ func (w *Wizard) Component() templ.Component {
 		stepCount := len(steps)
 		nextLabel := w.NextLabelStr
 		if nextLabel == "" {
-			nextLabel = i18n.T("ui.actions.next")
+			nextLabel = i18n.T(ctx, "ui.actions.next")
 		}
 		backLabel := w.BackLabelStr
 		if backLabel == "" {
-			backLabel = i18n.T("ui.actions.back")
+			backLabel = i18n.T(ctx, "ui.actions.back")
 		}
 		submitLabel := w.SubmitLabelStr
 		if submitLabel == "" {
-			submitLabel = i18n.T("ui.actions.submit")
+			submitLabel = i18n.T(ctx, "ui.actions.submit")
 		}
 		wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
 		nextShow := fmt.Sprintf("active < %d", stepCount-1)
@@ -97,9 +97,9 @@ func (w *Wizard) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var3 string
-		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T("ui.wizard.steps"))
+		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "ui.wizard.steps"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/wizard.templ`, Line: 55, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/wizard.templ`, Line: 55, Col: 78}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {

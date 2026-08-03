@@ -71,7 +71,7 @@ func Spa(next http.Handler) http.Handler {
 			}
 			p, ok := panelValue.(*panel.Panel)
 			if !ok {
-				i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}
 
@@ -127,7 +127,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 		rootWithContent := app.AppRoot(p.Resolve(w, r), contentComponent)
 
 		if err := rootWithContent.Render(r.Context(), w); err != nil {
-			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	} else {

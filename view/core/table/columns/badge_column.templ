@@ -15,7 +15,7 @@ func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeCol
 }
 
 templ (bc *BadgeColumn[T]) Component() {
-	<td { bc.GetCellAttributes()... }>
+	<td { bc.GetCellAttributes(ctx)... }>
 		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
 			if bc.ValueStr != "" {
 				<span

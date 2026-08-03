@@ -51,12 +51,12 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 	}
 	records, err := a.persistedNotifications.List(userID, notification.DefaultPersistedLimit)
 	if err != nil {
-		i18n.Error(w, "errors.notifications_load", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.notifications_load", http.StatusInternalServerError)
 		return
 	}
 	total, err := a.persistedNotifications.Count(userID)
 	if err != nil {
-		i18n.Error(w, "errors.notifications_count", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
 	}
 	ctx := ircontext.NewContext(r, w)
@@ -77,7 +77,7 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 	}
 	count, err := a.persistedNotifications.UnreadCount(userID)
 	if err != nil {
-		i18n.Error(w, "errors.notifications_count", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
 	}
 	_ = notificationview.PersistedCount(count).Render(r.Context(), w)
@@ -110,10 +110,10 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 	}
 	if err := mutate(userID); err != nil {
 		if errors.Is(err, notification.ErrPersistedNotificationNotFound) {
-			i18n.Error(w, "errors.notification_not_found", http.StatusNotFound)
+			i18n.Error(r.Context(), w, "errors.notification_not_found", http.StatusNotFound)
 			return
 		}
-		i18n.Error(w, "errors.notifications_update", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.notifications_update", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("HX-Trigger", "persisted-notifications-changed")
@@ -124,7 +124,7 @@ func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, 
 	ctx := ircontext.NewContext(r, w)
 	account := ctx.UserPtr()
 	if account == nil || account.GetID() == 0 {
-		i18n.Error(w, "errors.unauthorized", http.StatusUnauthorized)
+		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
 		return 0, false
 	}
 	return account.GetID(), true

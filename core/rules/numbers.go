@@ -23,7 +23,7 @@ func Numeric() *Rule {
 					continue
 				}
 				if _, err := strconv.ParseFloat(s, 64); err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 			}
 			return nil
@@ -44,7 +44,7 @@ func Integer() *Rule {
 					continue
 				}
 				if _, err := strconv.ParseInt(s, 10, 64); err != nil {
-					return NewValidationError(i18n.T("validation.integer"))
+					return NewValidationError(i18n.T(ctx, "validation.integer"))
 				}
 			}
 			return nil
@@ -64,12 +64,12 @@ func Decimals(maxDecimalPlaces int) *Rule {
 					continue
 				}
 				if _, err := strconv.ParseFloat(v, 64); err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
 				if dot := strings.IndexByte(v, '.'); dot != -1 {
 					if len(v)-dot-1 > maxDecimalPlaces {
-						return NewValidationError(i18n.T("validation.decimal", strconv.Itoa(maxDecimalPlaces)))
+						return NewValidationError(i18n.T(ctx, "validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 					}
 				}
 			}
@@ -102,10 +102,10 @@ func NumberBetween(min, max float64) *Rule {
 				}
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 				if n < min || n > max {
-					return NewValidationError(i18n.T("validation.between_number", fmtFloat(min), fmtFloat(max)))
+					return NewValidationError(i18n.T(ctx, "validation.between_number", fmtFloat(min), fmtFloat(max)))
 				}
 			}
 			return nil
@@ -135,11 +135,11 @@ func Digits(n int) *Rule {
 					continue
 				}
 				if utf8.RuneCountInString(v) != n {
-					return NewValidationError(i18n.T("validation.digits", n))
+					return NewValidationError(i18n.T(ctx, "validation.digits", n))
 				}
 				for _, r := range v {
 					if !unicode.IsDigit(r) {
-						return NewValidationError(i18n.T("validation.digits", n))
+						return NewValidationError(i18n.T(ctx, "validation.digits", n))
 					}
 				}
 			}
@@ -172,10 +172,10 @@ func EqualsInteger(target int64) *Rule {
 				}
 				n, err := strconv.ParseInt(s, 10, 64)
 				if err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 				if err != nil || n != target {
-					return NewValidationError(i18n.T("validation.equals_integer", strconv.FormatInt(target, 10)))
+					return NewValidationError(i18n.T(ctx, "validation.equals_integer", strconv.FormatInt(target, 10)))
 				}
 			}
 			return nil
@@ -206,7 +206,9 @@ func Equals(target float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return math.Abs(n-target) <= e
 		},
-		i18n.T("validation.equals_float", fmtFloat(target)),
+		func(ctx ctxRules.ICtxRule) string {
+			return i18n.T(ctx, "validation.equals_float", fmtFloat(target))
+		},
 	)
 }
 
@@ -227,7 +229,9 @@ func EqualsFn(fn func(ctx ctxRules.ICtxRule) (target float64, run bool)) *Rule {
 func GreaterThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n > threshold },
-		i18n.T("validation.greater_than", fmtFloat(threshold)),
+		func(ctx ctxRules.ICtxRule) string {
+			return i18n.T(ctx, "validation.greater_than", fmtFloat(threshold))
+		},
 	)
 }
 
@@ -254,7 +258,9 @@ func GreaterThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return n > threshold || math.Abs(n-threshold) <= e
 		},
-		i18n.T("validation.greater_than_or_equal", fmtFloat(threshold)),
+		func(ctx ctxRules.ICtxRule) string {
+			return i18n.T(ctx, "validation.greater_than_or_equal", fmtFloat(threshold))
+		},
 	)
 }
 
@@ -275,7 +281,9 @@ func GreaterThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run
 func LessThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n < threshold },
-		i18n.T("validation.less_than", fmtFloat(threshold)),
+		func(ctx ctxRules.ICtxRule) string {
+			return i18n.T(ctx, "validation.less_than", fmtFloat(threshold))
+		},
 	)
 }
 
@@ -302,7 +310,9 @@ func LessThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return n < threshold || math.Abs(n-threshold) <= e
 		},
-		i18n.T("validation.less_than_or_equal", fmtFloat(threshold)),
+		func(ctx ctxRules.ICtxRule) string {
+			return i18n.T(ctx, "validation.less_than_or_equal", fmtFloat(threshold))
+		},
 	)
 }
 
@@ -330,7 +340,7 @@ func Step(step float64, epsilon ...float64) *Rule {
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if step <= 0 {
-				return NewValidationError(i18n.T("validation.step_invalid"))
+				return NewValidationError(i18n.T(ctx, "validation.step_invalid"))
 			}
 
 			for _, s := range value {
@@ -340,12 +350,12 @@ func Step(step float64, epsilon ...float64) *Rule {
 
 				n, err := strconv.ParseFloat(s, 64)
 				if err != nil {
-					return NewValidationError(i18n.T("validation.numeric"))
+					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
 				q := n / step
 				if math.Abs(q-math.Round(q)) > e {
-					return NewValidationError(i18n.T("validation.step", fmtFloat(step)))
+					return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
 				}
 			}
 

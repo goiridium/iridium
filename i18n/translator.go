@@ -1,14 +1,19 @@
 package i18n
 
 import (
+	stdcontext "context"
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/i18n/translations"
 )
 
 type Catalog map[string]map[string]string
+
+const LocaleCookieName = "iridium-locale"
 
 var defaultCatalog = Catalog{
 	"en": translations.En,
@@ -22,7 +27,9 @@ var defaultCatalog = Catalog{
 	"ar": translations.Ar,
 }
 
-var GlobalTranslator = NewTranslator("", "en", defaultCatalog)
+var GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
+
+var translatorMu sync.RWMutex
 
 type Translator struct {
 	Locale        string
@@ -39,25 +46,162 @@ func NewTranslator(locale, defaultLocale string, catalog Catalog) *Translator {
 	}
 }
 
-// SetTranslator sets the global translator
+// SetTranslator sets the application translator. Configure this during
+// application startup; request-specific locales belong in request context.
 func SetTranslator(t *Translator) {
+	translatorMu.Lock()
+	defer translatorMu.Unlock()
 	GlobalTranslator = t
 }
 
-func SetLocale(locale string) {
-	GlobalTranslator.Locale = locale
+// SetDefaultLocale configures the locale used when a request has no resolved
+// account preference. The catalogue remains shared and immutable per request.
+func SetDefaultLocale(locale string) {
+	locale = ResolveLocale(locale, "en")
+	SetTranslator(NewTranslator(locale, locale, defaultCatalog))
 }
 
-func T(key string, args ...any) string {
-	if GlobalTranslator == nil {
-		return key
+// T translates a key using the application default or a request-aware
+// context. The first form is useful for startup and background code:
+//
+//	T("ui.actions.save")
+//
+// Request-rendered code should pass its context first:
+//
+//	T(ctx, "ui.actions.save")
+//
+// The context may be a standard context.Context, *http.Request, or an Iridium
+// context exposing GetRequest(). This keeps translations request-scoped
+// without forcing every existing non-request call site to manufacture one.
+func T(value any, args ...any) string {
+	ctx, key, messageArgs, ok := translationArguments(value, args)
+	if !ok {
+		return ""
 	}
-	if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.Locale, key); ok {
+	return translate(ctx, key, messageArgs...)
+}
+
+// Error writes a translated plain-text response for endpoints that are not
+// rendered through the normal error-page middleware.
+// It accepts either Error(w, key, status, args...) or
+// Error(ctx, w, key, status, args...).
+func Error(value any, args ...any) {
+	ctx := stdcontext.Context(nil)
+	var w http.ResponseWriter
+	var key string
+	var status int
+
+	if requestCtx := requestContext(value); requestCtx != nil {
+		ctx = requestCtx
+		if len(args) < 3 {
+			return
+		}
+		w, _ = args[0].(http.ResponseWriter)
+		key, _ = args[1].(string)
+		status, _ = args[2].(int)
+		args = args[3:]
+	} else {
+		w, _ = value.(http.ResponseWriter)
+		if len(args) < 2 {
+			return
+		}
+		key, _ = args[0].(string)
+		status, _ = args[1].(int)
+		args = args[2:]
+	}
+
+	if w == nil || key == "" {
+		return
+	}
+	http.Error(w, translate(ctx, key, args...), status)
+}
+
+// ClientCatalog returns the user-interface strings needed by the browser.
+// Keeping this separate from validation and server-only messages avoids
+// embedding the full catalogue in every page.
+func ClientCatalog(contexts ...stdcontext.Context) map[string]string {
+	result := make(map[string]string)
+	if currentTranslator() == nil {
+		return result
+	}
+
+	ctx := stdcontext.Context(nil)
+	if len(contexts) > 0 {
+		ctx = contexts[0]
+	}
+	translator := translatorFor(ctx)
+	copyClientMessages(result, localeCatalog(translator.Catalog, translator.FallbackLocal))
+	copyClientMessages(result, localeCatalog(translator.Catalog, translator.Locale))
+	return result
+}
+
+// Locale returns the normalized request locale, or the configured application
+// default when the request has not passed through Lang middleware.
+func Locale(ctx stdcontext.Context) string {
+	if ctx != nil {
+		if locale, ok := ctx.Value(ctxkeys.Locale).(string); ok {
+			if normalized := NormalizeLocale(locale); normalized != "" {
+				return normalized
+			}
+		}
+	}
+	return DefaultLocale()
+}
+
+// DefaultLocale returns the immutable application fallback locale.
+func DefaultLocale() string {
+	translator := currentTranslator()
+	if translator == nil {
+		return "en"
+	}
+	return ResolveLocale(translator.FallbackLocal, "en")
+}
+
+// ResolveLocale returns the first supported locale, falling back to the
+// configured fallback and finally English. Regional tags use their base
+// language unless a supported regional catalogue exists.
+func ResolveLocale(preferred, fallback string) string {
+	if normalized := NormalizeLocale(preferred); normalized != "" {
+		return normalized
+	}
+	if normalized := NormalizeLocale(fallback); normalized != "" {
+		return normalized
+	}
+	return "en"
+}
+
+// NormalizeLocale validates and canonicalizes a user-provided locale before it
+// is stored in request context or used to select client assets.
+func NormalizeLocale(locale string) string {
+	normalized := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(locale, "_", "-")))
+	if normalized == "" {
+		return ""
+	}
+	if supportedLocale(normalized) {
+		return normalized
+	}
+	if separator := strings.IndexByte(normalized, '-'); separator > 0 {
+		base := normalized[:separator]
+		if supportedLocale(base) {
+			return base
+		}
+	}
+	return ""
+}
+
+func supportedLocale(locale string) bool {
+	_, ok := defaultCatalog[locale]
+	return ok || locale == "pt-br" || locale == "zh-tw"
+}
+
+func translate(ctx stdcontext.Context, key string, args ...any) string {
+	translator := translatorFor(ctx)
+	if msg, ok := lookup(translator.Catalog, translator.Locale, key); ok {
 		return format(msg, args...)
 	}
 
-	if GlobalTranslator.FallbackLocal != "" && GlobalTranslator.FallbackLocal != GlobalTranslator.Locale {
-		if msg, ok := lookup(GlobalTranslator.Catalog, GlobalTranslator.FallbackLocal, key); ok {
+	if translator.FallbackLocal != "" && translator.FallbackLocal != translator.Locale {
+		if msg, ok := lookup(translator.Catalog, translator.FallbackLocal, key); ok {
 			return format(msg, args...)
 		}
 	}
@@ -65,23 +209,66 @@ func T(key string, args ...any) string {
 	return key
 }
 
-// Error writes a translated plain-text response for endpoints that are not
-// rendered through the normal error-page middleware.
-func Error(w http.ResponseWriter, key string, status int, args ...any) {
-	http.Error(w, T(key, args...), status)
+func translatorFor(ctx stdcontext.Context) *Translator {
+	translator := currentTranslator()
+	if translator == nil {
+		return NewTranslator("en", "en", defaultCatalog)
+	}
+	if ctx == nil {
+		return translator
+	}
+	return NewTranslator(Locale(ctx), translator.FallbackLocal, translator.Catalog)
 }
 
-// ClientCatalog returns the user-interface strings needed by the browser.
-// Keeping this separate from validation and server-only messages avoids
-// embedding the full catalogue in every page.
-func ClientCatalog() map[string]string {
-	result := make(map[string]string)
-	if GlobalTranslator == nil {
-		return result
+func currentTranslator() *Translator {
+	translatorMu.RLock()
+	defer translatorMu.RUnlock()
+	return GlobalTranslator
+}
+
+func translationArguments(value any, args []any) (stdcontext.Context, string, []any, bool) {
+	if ctx := requestContext(value); ctx != nil {
+		if len(args) == 0 {
+			return nil, "", nil, false
+		}
+		key, ok := args[0].(string)
+		if !ok {
+			return nil, "", nil, false
+		}
+		return ctx, key, args[1:], true
 	}
-	copyClientMessages(result, localeCatalog(GlobalTranslator.Catalog, GlobalTranslator.FallbackLocal))
-	copyClientMessages(result, localeCatalog(GlobalTranslator.Catalog, GlobalTranslator.Locale))
-	return result
+
+	key, ok := value.(string)
+	if ok {
+		return nil, key, args, true
+	}
+	if len(args) > 0 {
+		key, ok := args[0].(string)
+		if ok {
+			return nil, key, args[1:], true
+		}
+	}
+	return nil, "", nil, false
+}
+
+func requestContext(value any) stdcontext.Context {
+	switch value := value.(type) {
+	case stdcontext.Context:
+		return value
+	case *http.Request:
+		if value == nil {
+			return nil
+		}
+		return value.Context()
+	case interface{ GetRequest() *http.Request }:
+		request := value.GetRequest()
+		if request == nil {
+			return nil
+		}
+		return request.Context()
+	default:
+		return nil
+	}
 }
 
 func copyClientMessages(target, source map[string]string) {

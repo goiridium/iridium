@@ -13,7 +13,7 @@ func MaxRequestBodySize(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// This check is only for honest users (or non-chunked requests)
 		if r.ContentLength > config.Config.MaxMultiPartFormSizeBytes {
-			i18n.Error(w, "errors.request_too_large", http.StatusRequestEntityTooLarge)
+			i18n.Error(r.Context(), w, "errors.request_too_large", http.StatusRequestEntityTooLarge)
 			return
 		}
 

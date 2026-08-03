@@ -16,7 +16,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
 		if err != nil {
-			i18n.Error(w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.NonceKey, nonce)

@@ -143,7 +143,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
-		i18n.Error(w, "errors.streaming_unsupported", http.StatusInternalServerError)
+		i18n.Error(r.Context(), w, "errors.streaming_unsupported", http.StatusInternalServerError)
 		return
 	}
 
@@ -167,7 +167,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
-		i18n.Error(w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
 		return
 	case <-r.Context().Done():
 		return

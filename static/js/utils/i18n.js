@@ -1,6 +1,23 @@
 let activeTranslator = createTranslator();
 let activeLocale = 'en';
 
+const supportedLocales = new Set([
+    'en',
+    'fr',
+    'es',
+    'de',
+    'pt',
+    'pt-br',
+    'ja',
+    'ko',
+    'zh',
+    'zh-tw',
+    'ar',
+]);
+
+const rtlLocales = new Set(['ar', 'dv', 'fa', 'he', 'ku', 'ps', 'ur']);
+const localeCookieName = 'iridium-locale';
+
 // Exact dynamic imports keep inactive library locales out of the application entries.
 const filePondLocaleLoaders = {
     ar: () => import('filepond/locale/ar-ar.js').then(module => module.default),
@@ -28,7 +45,13 @@ const flatpickrLocaleLoaders = {
 };
 
 function normaliseLocale(locale) {
-    return typeof locale === 'string' && locale.trim() ? locale.trim() : 'en';
+    if (typeof locale !== 'string' || !locale.trim()) return 'en';
+
+    const normalised = locale.trim().toLowerCase().replace(/_/g, '-');
+    if (supportedLocales.has(normalised)) return normalised;
+
+    const baseLocale = normalised.split('-')[0];
+    return supportedLocales.has(baseLocale) ? baseLocale : 'en';
 }
 
 function localeKey(locale) {
@@ -86,6 +109,29 @@ export function registerI18n(documentRef = globalThis.document) {
 }
 
 export function getLocale() {
+    return activeLocale;
+}
+
+// The server owns the catalogue, so a language change reloads the current page
+// after saving the selected locale for the next request.
+export function setLocale(locale, { documentRef = globalThis.document, reload = true } = {}) {
+    activeLocale = normaliseLocale(locale);
+
+    const root = documentRef?.documentElement;
+    if (root) {
+        root.lang = activeLocale;
+        root.dir = rtlLocales.has(localeKey(activeLocale)) ? 'rtl' : 'ltr';
+    }
+
+    if (documentRef && 'cookie' in documentRef) {
+        documentRef.cookie = `${localeCookieName}=${encodeURIComponent(activeLocale)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    }
+
+    documentRef?.dispatchEvent?.(new CustomEvent('iridium:locale-changed', {
+        detail: { locale: activeLocale },
+    }));
+
+    if (reload) documentRef?.defaultView?.location?.reload?.();
     return activeLocale;
 }
 

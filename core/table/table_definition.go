@@ -110,7 +110,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr: tools.Resolvable[*ctxDriver.Column, string]{
-			Resolver: func(_ *ctxDriver.Column) string { return i18n.T("fields.select.no_options") },
+			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "fields.select.no_options") },
 		},
 		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}

@@ -90,13 +90,13 @@ func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http
 		return
 	}
 	if a.definition.CanFn != nil && !a.definition.CanFn(ctx) {
-		i18n.Error(tracked, "errors.forbidden", http.StatusForbidden)
+		i18n.Error(ctx, tracked, "errors.forbidden", http.StatusForbidden)
 		return
 	}
 	if err := a.definition.CallbackFn(ctx); err != nil {
 		logger.Error("notification action callback failed: %v", err)
 		if !tracked.written {
-			i18n.Error(tracked, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(ctx, tracked, "errors.internal", http.StatusInternalServerError)
 		}
 		return
 	}
