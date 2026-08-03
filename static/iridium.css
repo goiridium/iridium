@@ -253,11 +253,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-content].ir-content-load {
-    animation: ir-content-load 260ms ease-out both;
+    animation: ir-content-load 160ms ease-out both;
   }
 
   @keyframes ir-content-load {
-    from { opacity: 0; }
+    from { opacity: 0.94; }
   }
 
   [data-content]:has(.ir-panel-page[data-vertical-padding="compact"]) {
@@ -1832,6 +1832,11 @@ html[data-iridium-animation-mode="none"] {
 
   html[data-iridium-animation-mode="reduced"] .htmx-request.ir-form-submit-indicator {
     animation: ir-form-indicator-reveal 0s linear 150ms forwards !important;
+  }
+
+  html[data-iridium-animation-mode="reduced"] [data-filepond-item-state*="busy"] .filepond--progress-indicator svg {
+    -webkit-animation: none !important;
+    animation: none !important;
   }
 
   html[data-iridium-animation-mode="reduced"] .ir-loading-bar::after {

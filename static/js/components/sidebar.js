@@ -26,6 +26,7 @@ export default () => ({
     _headerSwapHold: null,
     _headerHeight: 0,
     _navRefreshHold: null,
+    _navRefreshFailureEvents: ['htmx:responseError', 'htmx:sendError', 'htmx:swapError', 'htmx:timeout'],
 
     init() {
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
@@ -35,14 +36,17 @@ export default () => ({
         this.recomputeLayout();
         this.loaded = true;
 
-        this._resizeHandler = () => this.recomputeLayout();
+        this._resizeHandler = () => {
+            this._headerHeight = 0;
+            this.recomputeLayout();
+        };
         window.addEventListener('resize', this._resizeHandler, { passive: true });
         this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
 
         this._beforeSwapHandler = event => {
             this.savePersisted();
-            if (this.isNavRefreshTarget(event)) this.holdNavRefresh();
+            if (this.isNavRefreshTarget(event)) this.holdNavRefresh(event);
         };
         document.body.addEventListener('htmx:beforeSwap', this._beforeSwapHandler);
         this._afterSwapHandler = event => {
@@ -53,6 +57,10 @@ export default () => ({
             else finish();
         };
         document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
+        this._navRefreshFailureHandler = event => this.handleNavRefreshFailure(event);
+        this._navRefreshFailureEvents.forEach(name => {
+            document.body.addEventListener(name, this._navRefreshFailureHandler);
+        });
 
         // Once the nav tree has initialized (which auto-expands the branch
         // containing the current page), bring that highlight into view.
@@ -123,6 +131,12 @@ export default () => ({
             document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
             this._afterSwapHandler = null;
         }
+        if (this._navRefreshFailureHandler) {
+            this._navRefreshFailureEvents.forEach(name => {
+                document.body.removeEventListener(name, this._navRefreshFailureHandler);
+            });
+            this._navRefreshFailureHandler = null;
+        }
         if (this._navRefreshHold) {
             const hold = this._navRefreshHold;
             hold.main.style.marginLeft = hold.marginLeft;
@@ -138,7 +152,7 @@ export default () => ({
         return target?.id === 'sidebar' || target?.matches?.('[data-sidebar]');
     },
 
-    holdNavRefresh() {
+    holdNavRefresh(event = null) {
         if (this._navRefreshHold || this._navOrienting) return;
 
         const main = document.querySelector('[data-main]');
@@ -151,6 +165,8 @@ export default () => ({
             paddingTop: main.style.paddingTop,
             transition: main.style.transition,
             retries: 0,
+            xhr: event?.detail?.xhr,
+            requestConfig: event?.detail?.requestConfig,
         };
         main.style.marginLeft = computed.marginLeft;
         main.style.paddingTop = computed.paddingTop;
@@ -175,6 +191,16 @@ export default () => ({
         hold.main.style.transition = hold.transition;
         this.$el.removeAttribute('data-nav-refreshing');
         this._navRefreshHold = null;
+    },
+
+    handleNavRefreshFailure(event) {
+        const hold = this._navRefreshHold;
+        if (!hold) return;
+
+        const detail = event?.detail || {};
+        const sameRequest = (hold.xhr && detail.xhr === hold.xhr) ||
+            (hold.requestConfig && detail.requestConfig === hold.requestConfig);
+        if (sameRequest || this.isNavRefreshTarget(event)) this.releaseNavRefresh();
     },
 
     get showLeftContent() {
@@ -211,7 +237,9 @@ export default () => ({
             }
             if (payload) {
                 if (payload.sideBarInitSide) this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
-                if (payload.lastDesktopState) this.lastDesktopState = payload.lastDesktopState;
+                if (payload.lastDesktopState === 'mini' || payload.lastDesktopState === 'full') {
+                    this.lastDesktopState = payload.lastDesktopState;
+                }
             }
         } catch {}
     },
@@ -273,6 +301,8 @@ export default () => ({
         if (this.sidebarSide === 'hidden' || this._navOrienting) return;
         const target = this.sideBarInitSide === 'top' ? 'left' : 'top';
         if (target === this.sidebarSide) return;
+
+        this._headerHeight = 0;
 
         const sidebar = document.querySelector('[data-sidebar]');
         const main = document.querySelector('[data-main]');
