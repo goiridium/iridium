@@ -25,6 +25,7 @@ export default () => ({
     _resizeTimer: null,
     _headerSwapHold: null,
     _headerHeight: 0,
+    _navRefreshHold: null,
 
     init() {
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
@@ -39,12 +40,17 @@ export default () => ({
         this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
 
-        this._beforeSwapHandler = () => {
+        this._beforeSwapHandler = event => {
             this.savePersisted();
+            if (this.isNavRefreshTarget(event)) this.holdNavRefresh();
         };
         document.body.addEventListener('htmx:beforeSwap', this._beforeSwapHandler);
-        this._afterSwapHandler = () => {
+        this._afterSwapHandler = event => {
             this.recomputeLayout();
+            if (!this.isNavRefreshTarget(event)) return;
+            const finish = () => requestAnimationFrame(() => this.releaseNavRefresh());
+            if (this.$nextTick) this.$nextTick(finish);
+            else finish();
         };
         document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
 
@@ -117,6 +123,58 @@ export default () => ({
             document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
             this._afterSwapHandler = null;
         }
+        if (this._navRefreshHold) {
+            const hold = this._navRefreshHold;
+            hold.main.style.marginLeft = hold.marginLeft;
+            hold.main.style.paddingTop = hold.paddingTop;
+            hold.main.style.transition = hold.transition;
+            this._navRefreshHold = null;
+        }
+        this.$el?.removeAttribute?.('data-nav-refreshing');
+    },
+
+    isNavRefreshTarget(event) {
+        const target = event?.detail?.target;
+        return target?.id === 'sidebar' || target?.matches?.('[data-sidebar]');
+    },
+
+    holdNavRefresh() {
+        if (this._navRefreshHold || this._navOrienting) return;
+
+        const main = document.querySelector('[data-main]');
+        if (!main) return;
+
+        const computed = getComputedStyle(main);
+        this._navRefreshHold = {
+            main,
+            marginLeft: main.style.marginLeft,
+            paddingTop: main.style.paddingTop,
+            transition: main.style.transition,
+            retries: 0,
+        };
+        main.style.marginLeft = computed.marginLeft;
+        main.style.paddingTop = computed.paddingTop;
+        main.style.transition = 'none';
+        this.$el.setAttribute('data-nav-refreshing', 'true');
+    },
+
+    releaseNavRefresh() {
+        const hold = this._navRefreshHold;
+        if (!hold) return;
+
+        const sidebar = document.querySelector('[data-sidebar]');
+        if ((!sidebar?.hasAttribute('data-side') ||
+            !sidebar.hasAttribute('data-sidebar-state')) && hold.retries < 8) {
+            hold.retries++;
+            requestAnimationFrame(() => this.releaseNavRefresh());
+            return;
+        }
+
+        hold.main.style.marginLeft = hold.marginLeft;
+        hold.main.style.paddingTop = hold.paddingTop;
+        hold.main.style.transition = hold.transition;
+        this.$el.removeAttribute('data-nav-refreshing');
+        this._navRefreshHold = null;
     },
 
     get showLeftContent() {
@@ -230,9 +288,17 @@ export default () => ({
         }
 
         const headerVisible = this.showSidebarHeader && headerEl;
+        const targetHeaderVisible = target === 'left' && this.topBarVisibility !== 'hidden' &&
+            (this.topBarVisibility !== 'revealable' || this.topBarRevealed);
         this._navOrienting = true;
         sidebar.setAttribute('data-nav-orienting', 'true');
         const timing = { duration: NAV_ORIENTATION_PART_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const activeAnimations = [];
+        const startAnimation = (element, keyframes) => {
+            const animation = element.animate(keyframes, timing);
+            activeAnimations.push(animation);
+            return animation;
+        };
         try {
             if (target === 'top') {
                 // ---- left → top ----
@@ -241,21 +307,18 @@ export default () => ({
                 const headerHeight = headerVisible ? headerEl.getBoundingClientRect().height : 0;
                 if (headerVisible) {
                     this._headerHeight = headerHeight;
-                    await headerEl.animate(
+                    await startAnimation(headerEl,
                         [{ transform: 'translateY(0)' }, { transform: `translateY(-${headerHeight}px)` }],
-                        timing,
                     ).finished;
                 }
                 // 2. The left rail slides out of frame; the space above the
                 //    content keeps its height (held by the header footprint).
                 const outMain = getComputedStyle(main);
-                const navOutAnim = navEl.animate(
+                const navOutAnim = startAnimation(navEl,
                     [{ transform: 'translateX(0)' }, { transform: 'translateX(-101%)' }],
-                    timing,
                 );
-                const mainOutAnim = main.animate(
+                const mainOutAnim = startAnimation(main,
                     [{ marginLeft: outMain.marginLeft }, { marginLeft: '0px' }],
-                    timing,
                 );
                 await Promise.all([
                     navOutAnim.finished,
@@ -281,18 +344,15 @@ export default () => ({
                 }
                 void main.offsetWidth;
                 await Promise.all([
-                    navEl.animate(
+                    startAnimation(navEl,
                         [{ transform: 'translateY(-101%)' }, { transform: 'translateY(0)' }],
-                        timing,
                     ).finished,
-                    main.animate(
+                    startAnimation(main,
                         [{ paddingTop: '0px' }, { paddingTop: toPadding }],
-                        timing,
                     ).finished,
                     headerVisible
-                        ? headerEl.animate(
+                        ? startAnimation(headerEl,
                             [{ height: `${headerHeight}px` }, { height: '0px' }],
-                            timing,
                         ).finished
                         : Promise.resolve(),
                 ]);
@@ -303,9 +363,8 @@ export default () => ({
                 // 1. The top bar slides up out of view; the padding keeps
                 //    holding the height, so the content doesn't move.
                 const p0 = parseFloat(getComputedStyle(main).paddingTop) || 0;
-                const navOutAnim = navEl.animate(
+                const navOutAnim = startAnimation(navEl,
                     [{ transform: 'translateY(0)' }, { transform: 'translateY(-101%)' }],
-                    timing,
                 );
                 await navOutAnim.finished;
                 // 2. Reveal the left header while the main area still spans
@@ -316,76 +375,82 @@ export default () => ({
                 // a rail, so its height cannot flash into the viewport.
                 navOutAnim.cancel();
                 navEl.style.transform = 'translateX(-101%)';
-                this._headerSwapHold = 'shown';
-                this.switchTo(target);
-                if (this.$nextTick) await this.$nextTick();
-                const toMargin = getComputedStyle(main).marginLeft;
+                this._headerSwapHold = targetHeaderVisible ? 'shown' : 'hidden';
+                // Install both holds before Alpine changes the layout. This
+                // prevents the left-side CSS margin and header collapse from
+                // painting a full-width frame between the two orientations.
                 main.style.marginLeft = '0px';
                 if (p0) main.style.paddingTop = `${p0}px`;
+                this.switchTo(target);
+                if (this.$nextTick) await this.$nextTick();
+                // Read the target margin without yielding a frame, then put
+                // the horizontal hold back before the scripted rail entry.
+                main.style.marginLeft = '';
+                const toMargin = getComputedStyle(main).marginLeft;
+                main.style.marginLeft = '0px';
                 void main.offsetWidth;
-                const headerShown = this.showSidebarHeader && headerEl;
+                const headerShown = targetHeaderVisible && headerEl;
                 if (headerShown) {
                     const h0 = this.measureHeaderHeight(headerEl);
                     if (h0 > 0) {
                         headerEl.style.transform = `translateY(-${h0 + p0}px)`;
                         void main.offsetWidth;
                         await Promise.all([
-                            headerEl.animate(
+                            startAnimation(headerEl,
                                 [{ transform: `translateY(-${h0 + p0}px)` }, { transform: 'translateY(0)' }],
-                                timing,
                             ).finished,
-                            main.animate(
+                            startAnimation(main,
                                 [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                                timing,
                             ).finished,
                         ]);
                         headerEl.style.transform = '';
                     } else {
-                        await main.animate(
+                        await startAnimation(main,
                             [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                            timing,
                         ).finished;
                     }
                 } else {
-                    await main.animate(
+                    await startAnimation(main,
                         [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                        timing,
                     ).finished;
                 }
                 // 3. Once the header has settled, slide the rail in and let
                 //    the main column narrow to its final left-side width.
                 this._headerSwapHold = null;
                 await Promise.all([
-                    navEl.animate(
+                    startAnimation(navEl,
                         [{ transform: 'translateX(-101%)' }, { transform: 'translateX(0)' }],
-                        timing,
                     ).finished,
-                    main.animate(
+                    startAnimation(main,
                         [{ marginLeft: '0px' }, { marginLeft: toMargin }],
-                        timing,
                     ).finished,
                 ]);
                 main.style.marginLeft = '';
                 main.style.paddingTop = '';
             }
         } finally {
-            sidebar.removeAttribute('data-nav-orienting');
-            this._navOrienting = false;
-            this._headerSwapHold = null;
-            main.style.marginLeft = '';
-            main.style.paddingTop = '';
             // Release any fill-forwards holds so the next swap (or a resize)
             // measures the real CSS layout instead of the last animation's
             // final values. The header's held shrink would otherwise keep the
             // in-main header at height 0 and override the x-collapse growth.
-            navEl?.getAnimations?.().forEach((animation) => animation.cancel());
-            main?.getAnimations?.().forEach((animation) => animation.cancel());
-            headerEl?.getAnimations?.().forEach((animation) => animation.cancel());
+            // Keep the orientation lock until every inline value is cleared;
+            // otherwise the normal CSS transitions animate the cleanup itself.
+            activeAnimations.forEach((animation) => animation.cancel());
             navEl.style.transform = '';
-            if (headerVisible && headerEl) {
+            main.style.marginLeft = '';
+            main.style.paddingTop = '';
+            if (headerEl) {
+                // x-collapse can leave a one-pixel visible shell after the
+                // scripted top-bar exit. Align its final hidden state before
+                // releasing the orientation lock so the old border cannot
+                // flash back into the layout.
+                headerEl.hidden = target === 'top' || !targetHeaderVisible;
                 headerEl.style.transform = '';
                 headerEl.style.overflow = '';
             }
+            this._headerSwapHold = null;
+            sidebar.removeAttribute('data-nav-orienting');
+            this._navOrienting = false;
         }
     },
 

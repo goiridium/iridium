@@ -168,6 +168,63 @@ test('held escape key repeats do not retrigger the sidebar toggle', () => {
     }
 });
 
+test('HTMX nav refresh holds the current page geometry until Alpine restores layout state', () => {
+    const previousDocument = globalThis.document;
+    const previousComputed = globalThis.getComputedStyle;
+    const attributes = new Set(['data-side', 'data-sidebar-state']);
+    const appAttributes = new Set();
+    const fakeMain = { style: { marginLeft: '', paddingTop: '', transition: 'none' } };
+    const fakeSidebar = {
+        id: 'sidebar',
+        matches: selector => selector === '[data-sidebar]',
+        hasAttribute: name => attributes.has(name),
+    };
+    const fakeApp = {
+        setAttribute: name => appAttributes.add(name),
+        removeAttribute: name => appAttributes.delete(name),
+    };
+    globalThis.document = {
+        querySelector: selector => {
+            if (selector === '[data-main]') return fakeMain;
+            if (selector === '[data-sidebar]') return fakeSidebar;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({ marginLeft: '288px', paddingTop: '0px' });
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.$el = fakeApp;
+
+        assert.equal(sidebar.isNavRefreshTarget({ detail: { target: fakeSidebar } }), true);
+        sidebar.holdNavRefresh();
+
+        assert.equal(fakeMain.style.marginLeft, '288px');
+        assert.equal(fakeMain.style.paddingTop, '0px');
+        assert.equal(fakeMain.style.transition, 'none');
+        assert.equal(appAttributes.has('data-nav-refreshing'), true);
+
+        attributes.clear();
+        let retry;
+        const previousAnimationFrame = globalThis.requestAnimationFrame;
+        globalThis.requestAnimationFrame = callback => { retry = callback; };
+        sidebar.releaseNavRefresh();
+        assert.equal(appAttributes.has('data-nav-refreshing'), true);
+        attributes.add('data-side');
+        attributes.add('data-sidebar-state');
+        retry();
+
+        assert.equal(fakeMain.style.marginLeft, '');
+        assert.equal(fakeMain.style.paddingTop, '');
+        assert.equal(fakeMain.style.transition, 'none');
+        assert.equal(appAttributes.has('data-nav-refreshing'), false);
+        globalThis.requestAnimationFrame = previousAnimationFrame;
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousComputed;
+    }
+});
+
 test('switching nav orientation flips the layout without reloading the page', async () => {
     const previousAlpine = globalThis.Alpine;
     const previousDocument = globalThis.document;
@@ -285,6 +342,7 @@ test('switching to the top bar runs three sequential parts', async () => {
     const animations = [];
     let layoutTransformAtSwitch;
     const fakeHeader = {
+        hidden: false,
         style: {},
         getBoundingClientRect: () => ({ height: 57 }),
         animate(keyframes) {
@@ -356,6 +414,7 @@ test('switching to the top bar runs three sequential parts', async () => {
             keyframes: [{ height: '57px' }, { height: '0px' }],
         });
         assert.equal(fakeHeader.style.height, '0px');
+        assert.equal(fakeHeader.hidden, true);
         assert.equal(layoutTransformAtSwitch, 'translateY(-101%)');
         assert.equal(fakeNav.style.transform, '');
         assert.equal(sidebar._headerSwapHold, null);
@@ -373,6 +432,10 @@ test('switching back to the rail runs three sequential parts', async () => {
     const previousComputed = globalThis.getComputedStyle;
     const animations = [];
     let layoutTransformAtSwitch;
+    let layoutSide = 'top';
+    let mainMarginAtSwitch;
+    let mainPaddingAtSwitch;
+    let navTransformAtUnlock;
     const fakeHeader = {
         style: {},
         cloneNode: () => ({
@@ -403,7 +466,9 @@ test('switching back to the rail runs three sequential parts', async () => {
     };
     const fakeSidebar = {
         setAttribute() {},
-        removeAttribute() {},
+        removeAttribute(name) {
+            if (name === 'data-nav-orienting') navTransformAtUnlock = fakeNav.style.transform;
+        },
         querySelector: () => fakeNav,
     };
     globalThis.document = {
@@ -414,14 +479,22 @@ test('switching back to the rail runs three sequential parts', async () => {
             return null;
         },
     };
-    globalThis.getComputedStyle = () => ({ marginLeft: '0px', paddingTop: '64px' });
+    globalThis.getComputedStyle = () => ({
+        marginLeft: layoutSide === 'left' ? '288px' : '0px',
+        paddingTop: '64px',
+    });
     globalThis.Alpine = {
         store(name) {
             if (name === 'pageDim') return { isMobile: () => false };
             if (name === 'nav') return {
                 closeFlyout() {},
                 setLayout(side) {
-                    if (side === 'left') layoutTransformAtSwitch = fakeNav.style.transform;
+                    layoutSide = side;
+                    if (side === 'left') {
+                        layoutTransformAtSwitch = fakeNav.style.transform;
+                        mainMarginAtSwitch = fakeMain.style.marginLeft;
+                        mainPaddingAtSwitch = fakeMain.style.paddingTop;
+                    }
                 },
             };
             return null;
@@ -451,10 +524,13 @@ test('switching back to the rail runs three sequential parts', async () => {
         assert.match(animations[3].keyframes[1].transform, /translateX/);
         assert.deepEqual(animations[4], {
             el: 'main',
-            keyframes: [{ marginLeft: '0px' }, { marginLeft: '0px' }],
+            keyframes: [{ marginLeft: '0px' }, { marginLeft: '288px' }],
         });
         assert.equal(layoutTransformAtSwitch, 'translateX(-101%)');
+        assert.equal(mainMarginAtSwitch, '0px');
+        assert.equal(mainPaddingAtSwitch, '64px');
         assert.equal(fakeNav.style.transform, '');
+        assert.equal(navTransformAtUnlock, '');
         assert.equal(sidebar._headerSwapHold, null);
     } finally {
         globalThis.Alpine = previousAlpine;

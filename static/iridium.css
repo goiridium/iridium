@@ -1896,6 +1896,24 @@ html[data-iridium-animation-mode="none"] {
     transition: none !important;
   }
 
+  [data-sidebar][data-nav-orienting] + [data-main] {
+    /* The orientation choreography owns the margin. A CSS transition here
+       would make the target measurement read as an in-between value. */
+    transition: none !important;
+  }
+
+  [data-sidebar][data-nav-orienting][data-side="top"] + [data-main] .ir-nav-header {
+    /* The old in-page header is only a held footprint while the top bar enters. */
+    border-bottom-width: 0 !important;
+    transition: none !important;
+  }
+
+  [data-app][data-nav-refreshing] [data-sidebar]:not([data-side]),
+  [data-app][data-nav-refreshing] [data-sidebar]:not([data-sidebar-state]) {
+    /* Do not paint the morph before Alpine restores its layout bindings. */
+    visibility: hidden;
+  }
+
   [data-main] {
     transition: none; /* default no transition on ctxPage load */
     height: 100%;
