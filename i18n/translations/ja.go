@@ -236,6 +236,8 @@ var Ja = map[string]string{
 	"ui.confirm.record_deleted_message": "編集中のレコードが別の場所で削除されました。このフォームは安全に保存できません。",
 	"ui.confirm.record_changed":         "レコードが変更されました",
 	"ui.confirm.record_changed_message": "開いた後にレコードが別の場所で変更されました。最新の値を使うにはフォームを再読み込みしてください。",
+	"ui.form.unsaved_changes_title":     "未保存の変更",
+	"ui.form.unsaved_changes_message":   "未保存の変更があります。保存せずに移動しますか？",
 	"ui.file.network_error":             "ネットワークエラーが発生しました",
 	"ui.file.server_error":              "サーバーエラー",
 	"ui.file.click_browse":              "クリックして<span class=\"filepond--label-action\">参照</span>",

@@ -72,8 +72,12 @@ templ (cf *Form) Component() {
       hx-indicator="find .ir-form-submit-indicator"
       hx-disinherit="hx-indicator"
       enctype="multipart/form-data"
-      x-data={ fmt.Sprintf("global_form(%s, %s)", touchedJSON, recordChangeJSON) }
+      x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
       data-syncable
+      if cf.WarnOnUnsavedChangesBool {
+        data-iridium-unsaved-changes="true"
+        data-iridium-form-dirty="false"
+      }
     >
         <!-- SSE Sync handler -->
         <div

@@ -25,6 +25,7 @@ type FormDefinitonConcrete[T any] struct {
 	RequiresConfirmationBool    bool
 	ConfirmationTitleStr        string
 	ConfirmationMessageStr      string
+	WarnOnUnsavedChangesBool    bool
 }
 
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.

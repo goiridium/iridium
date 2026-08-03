@@ -91,6 +91,10 @@ type IridiumConfig struct {
 	// this value.
 	AnimationMode enum.AnimationMode
 
+	// WarnOnUnsavedChanges enables unsaved-change protection for every form by
+	// default. Individual forms can override this with WarnOnUnsavedChanges(false).
+	WarnOnUnsavedChanges bool
+
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
 
@@ -175,6 +179,7 @@ func NewIridiumConfig() *IridiumConfig {
 		EnableInternalAsserts:     true,
 		HTMXPreload:               false,
 		AnimationMode:             enum.AnimationModeNone,
+		WarnOnUnsavedChanges:      false,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",

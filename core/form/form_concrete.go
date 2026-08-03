@@ -27,6 +27,7 @@ type FormConcrete struct {
 	RequiresConfirmationBool bool
 	ConfirmationTitleStr     string
 	ConfirmationMessageStr   string
+	WarnOnUnsavedChangesBool bool
 	WarnOnRecordChangeBool   bool
 	RecordIDStr              string
 	RecordObservedAtInt      int64

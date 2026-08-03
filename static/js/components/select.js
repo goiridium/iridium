@@ -147,6 +147,7 @@ export const select = () => ({
     },
     removeAllOptions() {
         if (this.readOnly) return;
+        if (this.keys.length === 0 && this.values.length === 0) return;
         this.keys = [];
         this.values = [];
     },

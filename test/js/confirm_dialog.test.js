@@ -21,6 +21,8 @@ registerI18n({
                 'ui.confirm.record_deleted_message': 'This record was deleted elsewhere.',
                 'ui.confirm.title': 'Please confirm',
                 'ui.confirm.message': 'Are you sure?',
+                'ui.form.unsaved_changes_title': 'Unsaved changes',
+                'ui.form.unsaved_changes_message': 'You have unsaved changes. Leave without saving?',
             }),
         };
     },
@@ -91,6 +93,133 @@ test('a form confirmation resubmits the originating form once confirmed', () => 
     assert.equal(submissions, 1);
 
     delete globalThis.document;
+});
+
+test('a dirty modal close uses the shared confirmation dialog', () => {
+    const previousDocument = globalThis.document;
+    const listeners = new Map();
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener() {},
+    };
+
+    try {
+        const form = {
+            dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+            isConnected: true,
+        };
+        let proceeded = 0;
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        const request = {
+            detail: {
+                form,
+                handled: false,
+                proceed() { proceeded++; },
+            },
+        };
+        listeners.get('iridium:unsaved-changes-request')(request);
+
+        assert.equal(request.detail.handled, true);
+        assert.equal(confirm.title, 'Unsaved changes');
+        assert.equal(dialog.showModalCalls, 1);
+
+        confirm.proceed();
+        assert.equal(proceeded, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('a dirty form guards an HTMX navigation link', () => {
+    const previousDocument = globalThis.document;
+    const listeners = new Map();
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+        isConnected: true,
+    };
+    const link = {
+        tagName: 'A',
+        closest() { return null; },
+        getAttribute() { return null; },
+        matches(selector) { return selector === 'a[hx-get]'; },
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        querySelectorAll() { return [form]; },
+    };
+
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        let prevented = false;
+        const event = {
+            preventDefault() { prevented = true; },
+            detail: {
+                elt: link,
+                target: { id: 'content' },
+                issueRequest() {},
+            },
+        };
+        listeners.get('htmx:confirm')(event);
+
+        assert.equal(prevented, true);
+        assert.equal(confirm.confirmationKind, 'unsaved-changes');
+        assert.equal(dialog.showModalCalls, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('a dirty form keeps a navigation confirmation and the unsaved warning', () => {
+    const previousDocument = globalThis.document;
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+    };
+    const link = {
+        tagName: 'A',
+        closest() { return null; },
+        getAttribute(name) { return name === 'hx-confirm-title' ? 'Delete record' : null; },
+        matches(selector) { return selector === 'a[hx-get]'; },
+    };
+    globalThis.document = {
+        querySelectorAll() { return [form]; },
+    };
+
+    try {
+        const confirm = createConfirmDialog();
+        const result = confirm.resolveConfirmation({
+            detail: {
+                elt: link,
+                target: { id: 'content' },
+                question: 'Delete this record?',
+            },
+        });
+
+        assert.equal(result.title, 'Delete record');
+        assert.equal(result.message, 'Delete this record?\n\nYou have unsaved changes. Leave without saving?');
+        assert.equal(result.kind, 'unsaved-changes');
+    } finally {
+        globalThis.document = previousDocument;
+    }
 });
 
 test('an action confirmation resumes HTMX before closing its dialog', () => {

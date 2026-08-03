@@ -190,6 +190,12 @@ func (a *Context) HardRedirectRaw(url string) {
 	http.Redirect(a.Writer, a.Request, url, http.StatusSeeOther)
 }
 
+// RefreshNavigation asks the current client to re-render its sidebar.
+// Use an SSE broadcast when navigation must refresh independently of a request.
+func (a *Context) RefreshNavigation() {
+	a.AppendHXTrigger("iridium-nav-refresh", nil)
+}
+
 // AppendHXTrigger appends a trigger to the HX-Trigger header.
 func (a *Context) AppendHXTrigger(key string, value any) {
 	header := a.Writer.Header()

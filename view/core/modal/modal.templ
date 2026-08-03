@@ -13,7 +13,7 @@ templ Modal() {
 		:class="open ? 'pointer-events-auto' : 'pointer-events-none'"
 		:aria-hidden="!open"
 		@open-modal.window="handleOpen($event)"
-		@close-modal.window="handleClose($event)"
+		@close-modal.window="close($event)"
 	>
 		<div
 			x-show="open"

@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -23,24 +24,26 @@ import (
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIDable
-	OperationStr                tools.Resolvable[*context.Context, string]
-	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
-	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
-	FieldRelationships          map[string]any
-	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
-	GridColumnsMap              tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
-	FormHooksArr                *FormLifecycleHooks[T]
-	ModelDriver                 tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
-	DisabledBool                tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	HideFooterBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	ReloadAfterSubmitBool       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	WarnOnRecordChangeBool      bool
-	HasExplicitFEIDBool         bool
-	SuccessNotificationObj      *notification.Notification
-	SuccessNotificationDisabled bool
-	RequiresConfirmationBool    tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	ConfirmationTitleStr        tools.Resolvable[*ctxForm.FormSubmit[T], string]
-	ConfirmationMessageStr      tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	OperationStr                       tools.Resolvable[*context.Context, string]
+	FieldsArr                          tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
+	FieldsMap                          tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
+	FieldRelationships                 map[string]any
+	FieldArrResolutionMutations        []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
+	GridColumnsMap                     tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
+	FormHooksArr                       *FormLifecycleHooks[T]
+	ModelDriver                        tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	DisabledBool                       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	WarnOnRecordChangeBool             bool
+	HasExplicitFEIDBool                bool
+	SuccessNotificationObj             *notification.Notification
+	SuccessNotificationDisabled        bool
+	RequiresConfirmationBool           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	ConfirmationTitleStr               tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	ConfirmationMessageStr             tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	WarnOnUnsavedChangesBool           bool
+	WarnOnUnsavedChangesConfiguredBool bool
 }
 
 const (
@@ -163,6 +166,26 @@ func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvab
 func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResolvable[T] {
 	fd.WarnOnRecordChangeBool = true
 	return fd
+}
+
+// WarnOnUnsavedChanges asks the browser to protect edits made in this form
+// before navigation, unload, or modal close. Passing false explicitly opts the
+// form out when the application-wide default is enabled.
+func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(enabled ...bool) *FormDefinitionResolvable[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	fd.WarnOnUnsavedChangesBool = on
+	fd.WarnOnUnsavedChangesConfiguredBool = true
+	return fd
+}
+
+func (fd *FormDefinitionResolvable[T]) warnOnUnsavedChangesEnabled() bool {
+	if fd.WarnOnUnsavedChangesConfiguredBool {
+		return fd.WarnOnUnsavedChangesBool
+	}
+	return config.Config != nil && config.Config.WarnOnUnsavedChanges
 }
 
 // FEIDPrefix sets the form's front-end id to the given prefix plus a short
@@ -390,26 +413,28 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return &FormDefinitionResolvable[T]{
-		OperationStr:                fd.OperationStr,
-		FEIDable:                    fd.FEIDable,
-		Actionable:                  fd.Actionable,
-		DisabledBool:                fd.DisabledBool,
-		FieldsArr:                   fd.FieldsArr,
-		FieldsMap:                   fd.FieldsMap,
-		FieldRelationships:          fd.FieldRelationships,
-		FieldArrResolutionMutations: fd.FieldArrResolutionMutations,
-		FormHooksArr:                fd.FormHooksArr,
-		GridColumnsMap:              fd.GridColumnsMap,
-		ModelDriver:                 fd.ModelDriver,
-		HideFooterBool:              fd.HideFooterBool,
-		ReloadAfterSubmitBool:       fd.ReloadAfterSubmitBool,
-		WarnOnRecordChangeBool:      fd.WarnOnRecordChangeBool,
-		HasExplicitFEIDBool:         fd.HasExplicitFEIDBool,
-		SuccessNotificationObj:      fd.SuccessNotificationObj,
-		SuccessNotificationDisabled: fd.SuccessNotificationDisabled,
-		RequiresConfirmationBool:    fd.RequiresConfirmationBool,
-		ConfirmationMessageStr:      fd.ConfirmationMessageStr,
-		ConfirmationTitleStr:        fd.ConfirmationTitleStr,
+		OperationStr:                       fd.OperationStr,
+		FEIDable:                           fd.FEIDable,
+		Actionable:                         fd.Actionable,
+		DisabledBool:                       fd.DisabledBool,
+		FieldsArr:                          fd.FieldsArr,
+		FieldsMap:                          fd.FieldsMap,
+		FieldRelationships:                 fd.FieldRelationships,
+		FieldArrResolutionMutations:        fd.FieldArrResolutionMutations,
+		FormHooksArr:                       fd.FormHooksArr,
+		GridColumnsMap:                     fd.GridColumnsMap,
+		ModelDriver:                        fd.ModelDriver,
+		HideFooterBool:                     fd.HideFooterBool,
+		ReloadAfterSubmitBool:              fd.ReloadAfterSubmitBool,
+		WarnOnRecordChangeBool:             fd.WarnOnRecordChangeBool,
+		HasExplicitFEIDBool:                fd.HasExplicitFEIDBool,
+		SuccessNotificationObj:             fd.SuccessNotificationObj,
+		SuccessNotificationDisabled:        fd.SuccessNotificationDisabled,
+		RequiresConfirmationBool:           fd.RequiresConfirmationBool,
+		ConfirmationMessageStr:             fd.ConfirmationMessageStr,
+		ConfirmationTitleStr:               fd.ConfirmationTitleStr,
+		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
+		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
 	}
 }
 
