@@ -96,6 +96,26 @@ test('select mounts its popover hidden so the enter transition can play', () => 
     }
 });
 
+test('select does not reopen after a close invalidates its pending mount', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const component = select();
+    const callbacks = [];
+    component.$nextTick = callback => callbacks.push(callback);
+    component._pointerDistanceCloser = { start() {}, stop() {} };
+    component.notifySelectClosed = () => {};
+
+    try {
+        component.openDropdown();
+        component.closeDropdown();
+        callbacks.forEach(callback => callback());
+
+        assert.equal(component.open, false);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
 test('a disabled option remains visible but cannot be selected', () => {
     const component = select();
     component.disabledKeys = ['archived'];

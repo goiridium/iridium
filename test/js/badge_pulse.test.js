@@ -66,9 +66,10 @@ test('badge pulses only when the count increases', () => {
         },
     };
     const count = { querySelector: () => badge };
+    const root = { querySelectorAll: () => [count] };
 
     try {
-        registerBadgePulse({ querySelector: () => count });
+        registerBadgePulse(root);
 
         badge.textContent = '2';
         observerCallback();

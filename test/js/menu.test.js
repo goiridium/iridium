@@ -95,3 +95,22 @@ test('panel menu mounts hidden so its enter transition can play', () => {
         globalThis.window = previousWindow;
     }
 });
+
+test('panel menu does not reopen after a close invalidates its pending mount', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { dispatchEvent() {} };
+    const menu = createMenu();
+    const callbacks = [];
+    menu.$nextTick = callback => callbacks.push(callback);
+    menu.processMenuContent = () => {};
+
+    try {
+        menu.toggleMenu();
+        menu.closeMenu();
+        callbacks.forEach(callback => callback());
+
+        assert.equal(menu.dropdownOpen, false);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

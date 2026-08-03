@@ -20,6 +20,7 @@ export const select = () => ({
     search: '',
     open: false,
     rendered: false,
+    openRequestId: 0,
     _remoteTimer: null,
     typeahead: '',
     _typeaheadTimer: null,
@@ -183,21 +184,24 @@ export const select = () => ({
     openDropdown() {
         if (this.readOnly) return;
         if (this.open) return;
+        const requestId = ++this.openRequestId;
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
         this.clearRenderTimer();
         this.rendered = true;
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
         this.$nextTick(() => {
-            if (this.rendered) this.open = true;
+            if (requestId === this.openRequestId && this.rendered) this.open = true;
         });
         this.$nextTick(() => this._pointerDistanceCloser?.start());
     },
     closeDropdown() {
-        if (!this.open) return;
+        const wasOpen = this.open;
+        if (!wasOpen && !this.rendered) return;
+        this.openRequestId++;
         this.open = false;
         this.typeahead = '';
         this._pointerDistanceCloser?.stop();
-        this.notifySelectClosed();
+        if (wasOpen) this.notifySelectClosed();
         this.scheduleRenderRemoval();
     },
 

@@ -67,6 +67,10 @@ function registerPageNavigationFeedback() {
             behavior: motionIsDisabled() ? 'auto' : 'smooth',
         });
 
+        target.classList.remove('ir-content-load');
+        void target.offsetWidth;
+        target.classList.add('ir-content-load');
+
         const title = target.querySelector('h1, .ir-panel-page-title');
         if (title) {
             title.setAttribute('tabindex', '-1');

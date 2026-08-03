@@ -53,6 +53,23 @@ test('non-numeric stat values render as-is', () => {
     assert.equal(component.displayValue, '$12k');
 });
 
+test('decimal stat values preserve precision at the end of the count-up', () => {
+    const stub = frameStub();
+
+    try {
+        const component = statCount();
+        component.$el = { dataset: { countTo: '12.50' }, textContent: '12.50' };
+        component.init();
+
+        const base = performance.now();
+        stub.frames.shift()(base + 10_000);
+
+        assert.equal(component.displayValue, '12.50');
+    } finally {
+        stub.restore();
+    }
+});
+
 test('stat count stays at zero when an animation frame arrives early', () => {
     const stub = frameStub();
 

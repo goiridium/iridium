@@ -250,6 +250,9 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   [data-content] {
     @apply p-5;
+  }
+
+  [data-content].ir-content-load {
     animation: ir-content-load 260ms ease-out both;
   }
 
@@ -1816,6 +1819,24 @@ html[data-iridium-animation-mode="none"] {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Continuous effects are removed in reduced mode instead of being sped up
+     by the short duration applied to finite transitions. */
+  html[data-iridium-animation-mode="reduced"] .htmx-request .htmx-indicator,
+  html[data-iridium-animation-mode="reduced"] .htmx-request.htmx-indicator,
+  html[data-iridium-animation-mode="reduced"] .ir-loading-bar::after,
+  html[data-iridium-animation-mode="reduced"] .ir-table-skeleton td > div {
+    animation: none !important;
+  }
+
+  html[data-iridium-animation-mode="reduced"] .htmx-request.ir-form-submit-indicator {
+    animation: ir-form-indicator-reveal 0s linear 150ms forwards !important;
+  }
+
+  html[data-iridium-animation-mode="reduced"] .ir-loading-bar::after {
+    transform: translateX(0);
+    width: 100%;
   }
 
   @media (prefers-reduced-motion: reduce) {

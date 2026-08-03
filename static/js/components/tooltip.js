@@ -5,6 +5,7 @@ const TOOLTIP_LEAVE_DURATION = 150;
 export default () => ({
     open: false,
     rendered: false,
+    openRequestId: 0,
     delay: 0,
     timer: null,
     hideTimer: null,
@@ -44,6 +45,7 @@ export default () => ({
 
     hide() {
         this.clearTimer();
+        this.openRequestId++;
         this.open = false;
         if (!this.rendered) return;
 
@@ -55,10 +57,11 @@ export default () => ({
     },
 
     openTooltip() {
+        const requestId = ++this.openRequestId;
         this.rendered = true;
         if (typeof this.$nextTick === 'function') {
             this.$nextTick(() => {
-                if (this.rendered) this.open = true;
+                if (requestId === this.openRequestId && this.rendered) this.open = true;
             });
         } else {
             this.open = true;

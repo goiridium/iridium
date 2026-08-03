@@ -58,3 +58,15 @@ test('teleported tooltip stays mounted until its leave transition finishes', () 
         globalThis.clearTimeout = previousClearTimeout;
     }
 });
+
+test('tooltip does not reopen after hide invalidates its pending mount', () => {
+    const tooltip = navigationTooltip('left', 'mini');
+    const callbacks = [];
+    tooltip.$nextTick = callback => callbacks.push(callback);
+
+    tooltip.show();
+    tooltip.hide();
+    callbacks.forEach(callback => callback());
+
+    assert.equal(tooltip.open, false);
+});
