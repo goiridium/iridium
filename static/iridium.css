@@ -1765,7 +1765,10 @@ html[data-iridium-animation-mode="none"] {
 /* Navigation Header */
 @layer components {
   .ir-nav-header {
-    @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50 border-b;
+    @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50;
+  }
+  .ir-nav-header:not([hidden]) {
+    @apply border-b;
   }
   .ir-nav-header-actions {
     @apply flex h-14 w-full items-center gap-2 px-4;
@@ -1879,6 +1882,18 @@ html[data-iridium-animation-mode="none"] {
 
   [data-sidebar] {
     transition: background-color 200ms ease-out;
+  }
+
+  /* Orientation swaps are scripted (WAAPI); block stray pointer input while
+     the sidebar is between the two layouts. The nav keeps its CSS width
+     transition otherwise, which would morph the top bar to the rail (or vice
+     versa) mid-slide; snap it instead. */
+  [data-sidebar][data-nav-orienting] {
+    pointer-events: none;
+  }
+
+  [data-sidebar][data-nav-orienting] nav {
+    transition: none !important;
   }
 
   [data-main] {

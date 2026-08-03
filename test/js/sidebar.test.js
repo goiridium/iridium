@@ -167,3 +167,298 @@ test('held escape key repeats do not retrigger the sidebar toggle', () => {
         globalThis.Alpine = previousAlpine;
     }
 });
+
+test('switching nav orientation flips the layout without reloading the page', async () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousDocument = globalThis.document;
+    const previousLocation = globalThis.location;
+    let reloads = 0;
+    let layouts = [];
+    globalThis.location = { reload: () => { reloads++; } };
+    globalThis.document = { querySelector: () => null };
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return {
+                closeFlyout() {},
+                setLayout(side, state) { layouts.push({ side, state }); },
+            };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sideBarInitSide = 'left';
+        sidebar.sidebarSide = 'left';
+        sidebar.sidebarState = 'full';
+
+        await sidebar.toggleNavOrientation();
+        assert.equal(sidebar.sideBarInitSide, 'top');
+        assert.equal(sidebar.sidebarSide, 'top');
+
+        await sidebar.toggleNavOrientation();
+        assert.equal(sidebar.sideBarInitSide, 'left');
+        assert.equal(sidebar.sidebarSide, 'left');
+
+        assert.equal(reloads, 0);
+        assert.equal(layouts.length, 2);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.document = previousDocument;
+        globalThis.location = previousLocation;
+    }
+});
+
+test('animated nav orientation swap slides out, flips, then slides in', async () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousDocument = globalThis.document;
+    const previousComputed = globalThis.getComputedStyle;
+    const animations = [];
+    const orientingFlags = [];
+    const fakeNav = {
+        style: {},
+        animate(keyframes) {
+            animations.push({ el: 'nav', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeMain = {
+        offsetWidth: 0,
+        style: {},
+        querySelector: () => null,
+        animate(keyframes) {
+            animations.push({ el: 'main', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeSidebar = {
+        setAttribute(name) { orientingFlags.push(`set:${name}`); },
+        removeAttribute(name) { orientingFlags.push(`remove:${name}`); },
+        querySelector: () => fakeNav,
+    };
+    globalThis.document = {
+        querySelector: (selector) => {
+            if (selector === '[data-sidebar]') return fakeSidebar;
+            if (selector === '[data-main]') return fakeMain;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({ marginLeft: '0px', paddingTop: '0px' });
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return { closeFlyout() {}, setLayout() {} };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sideBarInitSide = 'left';
+        sidebar.sidebarSide = 'left';
+        sidebar.sidebarState = 'full';
+
+        await sidebar.toggleNavOrientation();
+
+        assert.equal(sidebar.sideBarInitSide, 'top');
+        // Part 2: rail slides left off-screen; part 3: top bar drops in.
+        const railExit = animations.find((animation) =>
+            animation.el === 'nav' && animation.keyframes[0].transform === 'translateX(0)');
+        const topbarEntry = animations.find((animation) =>
+            animation.el === 'nav' && animation.keyframes[0].transform === 'translateY(-101%)');
+        assert.match(railExit.keyframes[1].transform, /translateX/);
+        assert.match(topbarEntry.keyframes[1].transform, /translateY/);
+        assert.deepEqual(orientingFlags, ['set:data-nav-orienting', 'remove:data-nav-orienting']);
+        assert.equal(animations.length, 4);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousComputed;
+    }
+});
+
+test('switching to the top bar runs three sequential parts', async () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousDocument = globalThis.document;
+    const previousComputed = globalThis.getComputedStyle;
+    const animations = [];
+    let layoutTransformAtSwitch;
+    const fakeHeader = {
+        style: {},
+        getBoundingClientRect: () => ({ height: 57 }),
+        animate(keyframes) {
+            animations.push({ el: 'header', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeNav = {
+        style: {},
+        animate(keyframes) {
+            animations.push({ el: 'nav', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeMain = {
+        offsetWidth: 0,
+        style: {},
+        querySelector: (selector) => (selector === '.ir-nav-header' ? fakeHeader : null),
+        animate(keyframes) {
+            animations.push({ el: 'main', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeSidebar = {
+        setAttribute() {},
+        removeAttribute() {},
+        querySelector: () => fakeNav,
+    };
+    globalThis.document = {
+        body: { appendChild() {} },
+        querySelector: (selector) => {
+            if (selector === '[data-sidebar]') return fakeSidebar;
+            if (selector === '[data-main]') return fakeMain;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({ marginLeft: '0px', paddingTop: '0px' });
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return {
+                closeFlyout() {},
+                setLayout(side) {
+                    if (side === 'top') layoutTransformAtSwitch = fakeNav.style.transform;
+                },
+            };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sideBarInitSide = 'left';
+        sidebar.sidebarSide = 'left';
+        sidebar.sidebarState = 'full';
+
+        await sidebar.toggleNavOrientation();
+
+        assert.equal(sidebar.sideBarInitSide, 'top');
+        // 1. header slides up (part 1)  2. rail out (nav + main, part 2)
+        // 3. top bar in (nav + main padding + header shrink, part 3)
+        assert.equal(animations.length, 6);
+        assert.deepEqual(animations[0], {
+            el: 'header',
+            keyframes: [{ transform: 'translateY(0)' }, { transform: 'translateY(-57px)' }],
+        });
+        assert.deepEqual(animations[5], {
+            el: 'header',
+            keyframes: [{ height: '57px' }, { height: '0px' }],
+        });
+        assert.equal(fakeHeader.style.height, '0px');
+        assert.equal(layoutTransformAtSwitch, 'translateY(-101%)');
+        assert.equal(fakeNav.style.transform, '');
+        assert.equal(sidebar._headerSwapHold, null);
+        assert.equal(sidebar._headerHeight, 57);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousComputed;
+    }
+});
+
+test('switching back to the rail runs three sequential parts', async () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousDocument = globalThis.document;
+    const previousComputed = globalThis.getComputedStyle;
+    const animations = [];
+    let layoutTransformAtSwitch;
+    const fakeHeader = {
+        style: {},
+        cloneNode: () => ({
+            style: {},
+            getBoundingClientRect: () => ({ height: 57 }),
+            remove() {},
+        }),
+        animate(keyframes) {
+            animations.push({ el: 'header', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeNav = {
+        style: {},
+        animate(keyframes) {
+            animations.push({ el: 'nav', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeMain = {
+        offsetWidth: 0,
+        style: {},
+        querySelector: (selector) => (selector === '.ir-nav-header' ? fakeHeader : null),
+        animate(keyframes) {
+            animations.push({ el: 'main', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const fakeSidebar = {
+        setAttribute() {},
+        removeAttribute() {},
+        querySelector: () => fakeNav,
+    };
+    globalThis.document = {
+        body: { appendChild() {} },
+        querySelector: (selector) => {
+            if (selector === '[data-sidebar]') return fakeSidebar;
+            if (selector === '[data-main]') return fakeMain;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({ marginLeft: '0px', paddingTop: '64px' });
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return {
+                closeFlyout() {},
+                setLayout(side) {
+                    if (side === 'left') layoutTransformAtSwitch = fakeNav.style.transform;
+                },
+            };
+            return null;
+        },
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.sideBarInitSide = 'top';
+        sidebar.sidebarSide = 'top';
+        sidebar.sidebarState = 'full';
+
+        await sidebar.toggleNavOrientation();
+
+        assert.equal(sidebar.sideBarInitSide, 'left');
+        // 1. top bar slides up  2. header drops in  3. rail slides in.
+        assert.equal(animations.length, 5);
+        assert.match(animations[0].keyframes[1].transform, /translateY/);
+        assert.deepEqual(animations[1], {
+            el: 'header',
+            keyframes: [{ transform: 'translateY(-121px)' }, { transform: 'translateY(0)' }],
+        });
+        assert.deepEqual(animations[2], {
+            el: 'main',
+            keyframes: [{ paddingTop: '64px' }, { paddingTop: '0px' }],
+        });
+        assert.match(animations[3].keyframes[1].transform, /translateX/);
+        assert.deepEqual(animations[4], {
+            el: 'main',
+            keyframes: [{ marginLeft: '0px' }, { marginLeft: '0px' }],
+        });
+        assert.equal(layoutTransformAtSwitch, 'translateX(-101%)');
+        assert.equal(fakeNav.style.transform, '');
+        assert.equal(sidebar._headerSwapHold, null);
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousComputed;
+    }
+});

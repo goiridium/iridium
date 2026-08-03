@@ -1,4 +1,5 @@
 export const SIDEBAR_SCROLL_PADDING = 16;
+export const NAV_REFRESH_EVENT = 'iridium-nav-refresh';
 
 // stores/nav.js
 export function registerNavStore(Alpine) {
@@ -30,6 +31,17 @@ export function registerNavStore(Alpine) {
         setPath(url) {
             this.path = url;
             this.scrollActiveIntoView();
+        },
+
+        // Asks the server to re-render the sidebar fragment and morphs it in
+        // place. Server code can do the same by broadcasting an
+        // "iridium-nav-refresh" SSE message or returning an
+        // "HX-Trigger: iridium-nav-refresh" header from any response.
+        refreshSidebar() {
+            document.body.dispatchEvent(new CustomEvent(NAV_REFRESH_EVENT, {
+                bubbles: true,
+                composed: true,
+            }));
         },
 
         // Keeps the highlighted link visible inside the sidebar's scrollable

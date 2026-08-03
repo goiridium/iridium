@@ -4,6 +4,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/iridiumgo/iridium/network/routes"
 )
 
 templ NavBar(nav *coreNav.NavBar) {
@@ -18,6 +19,15 @@ templ NavBar(nav *coreNav.NavBar) {
         @keydown.window.escape="!document.querySelector('dialog[open]') && toggleDesktopLeftSize($event)"
         @click.self="closeMobileSidebar"
     >
+        <div
+            class="hidden"
+            data-nav-refresh
+            hx-get={ nav.URLPrefix + routes.NavRoute }
+            hx-trigger="iridium-nav-refresh from:body"
+            hx-target="#sidebar"
+            hx-swap="morph"
+            hx-ext="alpine-morph"
+        ></div>
         <nav
             aria-label="Sidebar navigation"
             x-data="global_nav_bar"
