@@ -16,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // ---------------------------------------------------------------------------
@@ -71,8 +72,8 @@ func TestRecoveryMiddleware_PanicReturns500(t *testing.T) {
 	}
 
 	got := body(t, rec)
-	if !strings.Contains(got, "Internal Server Error") {
-		t.Errorf("expected body to contain 'Internal Server Error', got %q", got)
+	if !strings.Contains(got, i18n.T("errors.internal")) {
+		t.Errorf("expected body to contain %q, got %q", i18n.T("errors.internal"), got)
 	}
 }
 
@@ -346,8 +347,8 @@ func TestMaxRequestBodySize(t *testing.T) {
 		if rec.Code != http.StatusRequestEntityTooLarge {
 			t.Errorf("expected status 413, got %d", rec.Code)
 		}
-		if !strings.Contains(body(t, rec), "Request Entity Too Large") {
-			t.Errorf("expected body to contain 'Request Entity Too Large', got %q", rec.Body.String())
+		if !strings.Contains(body(t, rec), i18n.T("errors.request_too_large")) {
+			t.Errorf("expected body to contain %q, got %q", i18n.T("errors.request_too_large"), rec.Body.String())
 		}
 	})
 

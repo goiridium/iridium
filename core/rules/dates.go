@@ -32,7 +32,7 @@ func DateTime() *Rule {
 					continue
 				}
 				if _, err := parseDateTime(ctx, s); err != nil {
-					return NewValidationError(i18n.T("validation.datetime"))
+					return NewValidationError(i18n.T(ctx, "validation.datetime"))
 				}
 			}
 			return nil
@@ -52,7 +52,7 @@ func Date() *Rule {
 					continue
 				}
 				if _, err := time.Parse("2006-01-02", s); err != nil {
-					return NewValidationError(i18n.T("validation.date"))
+					return NewValidationError(i18n.T(ctx, "validation.date"))
 				}
 			}
 			return nil
@@ -72,7 +72,7 @@ func Time() *Rule {
 					continue
 				}
 				if _, err := time.Parse("15:04:05", s); err != nil {
-					return NewValidationError(i18n.T("validation.time"))
+					return NewValidationError(i18n.T(ctx, "validation.time"))
 				}
 			}
 			return nil
@@ -92,7 +92,7 @@ func TimeAfter(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(min) }) {
-					return NewValidationError(i18n.T("validation.after", min))
+					return NewValidationError(i18n.T(ctx, "validation.after", min))
 				}
 			}
 			return nil
@@ -123,7 +123,7 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(min) }) {
-					return NewValidationError(i18n.T("validation.after_or_equal", min))
+					return NewValidationError(i18n.T(ctx, "validation.after_or_equal", min))
 				}
 			}
 			return nil
@@ -153,7 +153,7 @@ func TimeBefore(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(max) }) {
-					return NewValidationError(i18n.T("validation.before", max))
+					return NewValidationError(i18n.T(ctx, "validation.before", max))
 				}
 			}
 			return nil
@@ -184,7 +184,7 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(max) }) {
-					return NewValidationError(i18n.T("validation.before_or_equal", max))
+					return NewValidationError(i18n.T(ctx, "validation.before_or_equal", max))
 				}
 			}
 			return nil
@@ -215,7 +215,7 @@ func TimeEquals(exact time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(exact) }) {
-					return NewValidationError(i18n.T("validation.date_equals", exact))
+					return NewValidationError(i18n.T(ctx, "validation.date_equals", exact))
 				}
 			}
 			return nil
@@ -261,10 +261,10 @@ func TimeInDates(allowed []time.Time) *Rule {
 				}
 				parsed, err := parseDateTime(ctx, s)
 				if err != nil {
-					return NewValidationError(i18n.T("validation.datetime"))
+					return NewValidationError(i18n.T(ctx, "validation.datetime"))
 				}
 				if _, ok := allowedDates[parsed.Format("2006-01-02")]; !ok {
-					return NewValidationError(i18n.T("validation.in", summarizeList(allowedLabels)))
+					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowedLabels)))
 				}
 			}
 			return nil
@@ -298,7 +298,7 @@ func HourIncrement(increment uint) *Rule {
 				}
 				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Hour())%increment != 0 {
-					return NewValidationError(i18n.T("validation.hour_increment", increment))
+					return NewValidationError(i18n.T(ctx, "validation.hour_increment", increment))
 				}
 			}
 			return nil
@@ -332,7 +332,7 @@ func MinuteIncrement(increment uint) *Rule {
 				}
 				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Minute())%increment != 0 {
-					return NewValidationError(i18n.T("validation.minute_increment", increment))
+					return NewValidationError(i18n.T(ctx, "validation.minute_increment", increment))
 				}
 			}
 			return nil

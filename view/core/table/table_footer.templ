@@ -3,6 +3,7 @@ package table
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 type Footer struct {
     *table.TableFooterConcrete
@@ -25,7 +26,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                Total: { f.LeftText } records
+                { i18n.T(ctx, "ui.table.total_records", f.LeftText) }
             }
         </div>
 

@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/utils"
 )
 
@@ -53,7 +54,7 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
 		logger.Error("notification render failed: " + err.Error())
-		compStr = `<div class="notification-error">Notification unavailable</div>`
+		compStr = `<div class="notification-error">` + i18n.T(renderCtx, "errors.internal") + `</div>`
 	}
 	return NotifySSE{
 		ID:              toastID,

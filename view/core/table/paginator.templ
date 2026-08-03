@@ -4,6 +4,7 @@ import "strconv"
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core/table/config"
 import	"github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/i18n"
 
 
 type Paginator struct {
@@ -19,19 +20,16 @@ func NewPaginator(u *table.PaginationConcrete) *Paginator {
 
 templ (p *Paginator) Component() {
 	if p.TotalPages > 1 && p.PaginationStyle != config.PaginationStyleNone {
-		<nav role="navigation" aria-label="pagination" class="ir-paginator-nav">
+		<nav role="navigation" aria-label={ i18n.T(ctx, "ui.pagination.label") } class="ir-paginator-nav">
 			<ul class="ir-paginator-list">
-				// Previous button
 				<li>
 					if p.HasPrevious {
-						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev">
+						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
-							//<span class="ir-paginator-btn-text">Previous</span>
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled>
+						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
-							//<span class="ir-paginator-btn-text">Previous</span>
 						</button>
 					}
 				</li>
@@ -52,16 +50,13 @@ templ (p *Paginator) Component() {
                         </li>
                     }
                 }
-				// Next button
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next">
-							//<span class="ir-paginator-btn-text">Next</span>
+						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled>
-							//<span class="ir-paginator-btn-text">Next</span>
+						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					}

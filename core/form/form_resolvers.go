@@ -24,6 +24,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/helpers"
 	"github.com/iridiumgo/iridium/network/sse"
 )
@@ -365,11 +366,11 @@ func registerFormResolver[T core.Model]() {
 			if requiresConfirmation && !confirmed {
 				title := v.FormDefinition.ConfirmationTitleStr.Get(ctx)
 				if title == "" {
-					title = defaultConfirmationTitle
+					title = i18n.T(ctx, defaultConfirmationTitleKey)
 				}
 				message := v.FormDefinition.ConfirmationMessageStr.Get(ctx)
 				if message == "" {
-					message = defaultConfirmationMessage
+					message = i18n.T(ctx, defaultConfirmationMessageKey)
 				}
 
 				ctx.AppendHXTrigger(confirmationEventName, map[string]string{
@@ -457,10 +458,10 @@ func registerFormResolver[T core.Model]() {
 			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
 			if requiresConfirmation {
 				if confirmationTitle == "" {
-					confirmationTitle = defaultConfirmationTitle
+					confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)
 				}
 				if confirmationMessage == "" {
-					confirmationMessage = defaultConfirmationMessage
+					confirmationMessage = i18n.T(ctx, defaultConfirmationMessageKey)
 				}
 			}
 

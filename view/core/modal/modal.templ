@@ -1,5 +1,7 @@
 package modal
 
+import "github.com/iridiumgo/iridium/i18n"
+
 // Modal renders the global modal shell that lives at the top of the
 // document. The actual content is swapped into #modal-content by HTMX.
 templ Modal() {
@@ -25,7 +27,7 @@ templ Modal() {
             role="dialog"
             aria-modal="true"
         >
-			<button class="ir-modal-close-btn" x-on:click="close" aria-label="Close modal" type="button">
+			<button class="ir-modal-close-btn" x-on:click="close" aria-label={ i18n.T(ctx, "ui.modal.close") } type="button">
 				<span class="text-xl leading-none">&times;</span>
 			</button>
 

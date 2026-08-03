@@ -1,12 +1,14 @@
 package notification
 
 import (
+	"context"
 	"fmt"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	corenotification "github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/blocks"
 )
 
@@ -21,12 +23,12 @@ type PersistedListItem struct {
 }
 
 templ PersistedTrigger(data PersistedTriggerData) {
-	@blocks.TeleportedTooltipTarget("Notifications", "ir-action-tooltip-wrapper") {
+	@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.notifications.title"), "ir-action-tooltip-wrapper") {
 		<button
 			type="button"
 			class="ir-btn-icon-ghost ir-persisted-notifications-trigger"
 			@click="$dispatch('iridium:persisted-notifications-open')"
-			aria-label="Open notifications"
+			aria-label={ i18n.T(ctx, "ui.notifications.open") }
 			aria-haspopup="dialog"
 			aria-controls="ir-persisted-notifications-panel"
 		>
@@ -71,12 +73,12 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 			>
 				<header class="ir-persisted-notifications-header">
 					<div>
-						<h2 id="ir-persisted-notifications-title">Notifications</h2>
-						<p id="ir-persisted-notifications-summary" aria-live="polite">Loading notifications…</p>
+						<h2 id="ir-persisted-notifications-title">{ i18n.T(ctx, "ui.notifications.title") }</h2>
+						<p id="ir-persisted-notifications-summary" aria-live="polite">{ i18n.T(ctx, "ui.notifications.loading") }</p>
 					</div>
 					<div class="ir-persisted-notifications-header-actions">
 						@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions)
-						<button type="button" class="ir-persisted-notifications-close" @click="closePanel" aria-label="Close notifications">
+						<button type="button" class="ir-persisted-notifications-close" @click="closePanel" aria-label={ i18n.T(ctx, "ui.notifications.close") }>
 							@icons.X.Component()
 						</button>
 					</div>
@@ -89,7 +91,7 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 					hx-trigger="persisted-notifications-opened from:body, persisted-notifications-changed from:body"
 					hx-swap="innerHTML"
 				>
-					<div class="ir-persisted-notifications-loading">Loading notifications…</div>
+					<div class="ir-persisted-notifications-loading">{ i18n.T(ctx, "ui.notifications.loading") }</div>
 				</div>
 				@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter)
 			</aside>
@@ -99,7 +101,7 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 
 templ PersistedCount(count int64) {
 	if count > 0 {
-		<span class="ir-persisted-notifications-badge" aria-label={ fmt.Sprintf("%d unread notifications", count) }>
+		<span class="ir-persisted-notifications-badge" aria-label={ i18n.T(ctx, "ui.notifications.unread_count", count) }>
 			if count > 99 {
 				99+
 			} else {
@@ -111,18 +113,18 @@ templ PersistedCount(count int64) {
 
 templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 	<p id="ir-persisted-notifications-summary" hx-swap-oob="true" aria-live="polite">
-		{ persistedNotificationCountLabel(total) }
+		{ persistedNotificationCountLabel(ctx, total) }
 	</p>
 	<div class="ir-persisted-notifications-list-content">
 		if len(items) > 0 {
 			<div class="ir-persisted-notifications-toolbar">
 				<button type="button" hx-post={ baseURL + "/read-all" } hx-swap="none">
 					@icons.CheckCheck.Component()
-					<span>Mark all read</span>
+					<span>{ i18n.T(ctx, "ui.actions.mark_all_read") }</span>
 				</button>
 				<button type="button" hx-post={ baseURL + "/delete-all" } hx-swap="none">
 					@icons.Trash2.Component()
-					<span>Clear all</span>
+					<span>{ i18n.T(ctx, "ui.actions.clear_all") }</span>
 				</button>
 			</div>
 			<ul class="ir-persisted-notifications-items">
@@ -135,11 +137,11 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 					>
 						<div class="ir-persisted-notification-swipe-action ir-persisted-notification-swipe-read" aria-hidden="true">
 							@icons.MailOpen.Component()
-							<span>Mark read</span>
+							<span>{ i18n.T(ctx, "ui.actions.mark_read") }</span>
 						</div>
 						<div class="ir-persisted-notification-swipe-action ir-persisted-notification-swipe-delete" aria-hidden="true">
 							@icons.Trash2.Component()
-							<span>Delete</span>
+							<span>{ i18n.T(ctx, "ui.actions.delete") }</span>
 						</div>
 						<div
 							x-ref="swipeContent"
@@ -157,14 +159,14 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 								<div class="ir-persisted-notification-heading">
 									<p>{ record.GetNotificationTitle() }</p>
 									if record.GetNotificationReadAt() == nil {
-										<span class="ir-persisted-notification-unread" aria-label="Unread"></span>
+										<span class="ir-persisted-notification-unread" aria-label={ i18n.T(ctx, "ui.notifications.unread") }></span>
 									}
 								</div>
 								if record.GetNotificationDescription() != "" {
 									<p class="ir-persisted-notification-description">{ record.GetNotificationDescription() }</p>
 								}
 								<time datetime={ record.GetNotificationCreatedAt().Format("2006-01-02T15:04:05Z07:00") }>
-									{ record.GetNotificationCreatedAt().Local().Format("Jan 2, 2006 at 3:04 PM") }
+									{ record.GetNotificationCreatedAt().Local().Format("2006-01-02 15:04") }
 								</time>
 								if len(item.Actions) > 0 {
 									<div class="ir-notification-action-buttons">
@@ -176,11 +178,11 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 							</div>
 							<div class="ir-persisted-notification-actions">
 								if record.GetNotificationReadAt() == nil {
-									<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" aria-label="Mark notification as read">
+									<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" aria-label={ i18n.T(ctx, "ui.notifications.mark_read_aria") }>
 										@icons.MailOpen.Component()
 									</button>
 								}
-								<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" aria-label="Clear notification">
+								<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" aria-label={ i18n.T(ctx, "ui.notifications.clear_aria") }>
 									@icons.X.Component()
 								</button>
 							</div>
@@ -191,18 +193,18 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 		} else {
 			<div class="ir-persisted-notifications-empty">
 				@icons.Inbox.Component()
-				<h3>No notifications</h3>
-				<p>You’re all caught up.</p>
+				<h3>{ i18n.T(ctx, "ui.notifications.empty") }</h3>
+				<p>{ i18n.T(ctx, "ui.notifications.caught_up") }</p>
 			</div>
 		}
 	</div>
 }
 
-func persistedNotificationCountLabel(count int64) string {
+func persistedNotificationCountLabel(ctx context.Context, count int64) string {
 	if count == 1 {
-		return "1 notification"
+		return i18n.T(ctx, "ui.notifications.count_one")
 	}
-	return fmt.Sprintf("%d notifications", count)
+	return i18n.T(ctx, "ui.notifications.count_many", count)
 }
 
 templ persistedTypeIcon(notificationType string) {

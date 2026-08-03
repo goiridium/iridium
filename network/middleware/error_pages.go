@@ -48,7 +48,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusNotFound:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorNotFoundView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -56,7 +56,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusForbidden:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorForbiddenPageView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -64,7 +64,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusUnauthorized:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorUnauthorizedView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -72,7 +72,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusBadRequest:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorBadRequestView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -80,7 +80,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusServiceUnavailable:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorServiceUnavailableView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -88,7 +88,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			case http.StatusInternalServerError:
 				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -99,7 +99,7 @@ func ErrorPages(next http.Handler) http.Handler {
 			if captured.status > 400 {
 				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
 				if err != nil {
-					http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 					return
 				}
 				handleErrorPage(w, r, captured.status, comp)
@@ -140,8 +140,8 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 			descKey = "errors.page.default_desc"
 		}
 
-		title := i18n.T(titleKey)
-		desc := i18n.T(descKey, statusCode)
+		title := i18n.T(r.Context(), titleKey)
+		desc := i18n.T(r.Context(), descKey, statusCode)
 
 		ctx := context2.NewContext(r, w)
 		notification.New(title).

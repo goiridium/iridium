@@ -1,5 +1,6 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { createFieldValuePayload } from '../utils/field_values.js';
+import { loadDatePickerLocale } from '../utils/i18n.js';
 
 export const date_picker = () => ({
     fp: null,
@@ -12,8 +13,9 @@ export const date_picker = () => ({
     _pointerDistanceCloser: null,
     _config: {},
     _defaultDate: null,
+    _destroyed: false,
 
-    init() {
+    async init() {
         // Read config from data attributes (CSP-safe, no function args)
         const rawConfig = this.$el.dataset.pickerConfig;
         const rawDefault = this.$el.dataset.pickerDefault;
@@ -24,12 +26,13 @@ export const date_picker = () => ({
             try { this._defaultDate = JSON.parse(rawDefault); } catch { this._defaultDate = rawDefault; }
         }
 
-        this.setup();
+        await this.setup();
+        if (this._destroyed) return;
         this.setupPopoverListeners();
         this.listenForExternalClear()
     },
 
-    setup() {
+    async setup() {
         const config = this._config;
         const defaultDate = this._defaultDate;
 
@@ -45,8 +48,12 @@ export const date_picker = () => ({
 
         if (this.fp) this.fp.destroy();
 
+        const locale = config.locale || await loadDatePickerLocale();
+        if (this._destroyed) return;
+
         this.fp = window.flatpickr(inputEl, {
             ...config,
+            locale,
             defaultDate: this.transformDefaultDate(defaultDate),
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: false,
@@ -146,6 +153,7 @@ export const date_picker = () => ({
     },
 
     destroy() {
+        this._destroyed = true;
         if (this._popoverCloseAllHandler) {
             window.removeEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
         }

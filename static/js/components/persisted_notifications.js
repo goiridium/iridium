@@ -1,3 +1,5 @@
+import { t } from '../utils/i18n.js';
+
 export default () => ({
     slideOverOpen: false,
 
@@ -117,7 +119,9 @@ export const persistedNotificationItem = () => ({
     },
 
     commitSwipe(direction, content, width) {
-        const buttonLabel = direction === 'left' ? 'Clear notification' : 'Mark notification as read';
+        const buttonLabel = direction === 'left'
+            ? t('ui.notifications.clear_aria')
+            : t('ui.notifications.mark_read_aria');
         const action = this.$el.querySelector(`button[aria-label="${buttonLabel}"]`);
         if (!action) {
             this.restoreSwipePosition(content);

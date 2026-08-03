@@ -1,6 +1,7 @@
 package column
 
 import (
+	stdcontext "context"
 	"maps"
 	"strconv"
 
@@ -14,9 +15,9 @@ type ColumnInstance[T core.Model] struct {
 	ValueStr string
 }
 
-func (c *ColumnInstance[T]) GetCellAttributes() templ.Attributes {
+func (c *ColumnInstance[T]) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
 	var attributes templ.Attributes
-	copyCellAttributes := c.ColumnCellConcrete.CopyAttributes(c.ValueStr)
+	copyCellAttributes := c.ColumnCellConcrete.CopyAttributes(c.ValueStr, contexts...)
 	if c.ClickToCopyBool {
 		attributes = make(templ.Attributes, len(copyCellAttributes)+len(c.CellAttributesMap)+3)
 	} else {

@@ -3,12 +3,13 @@ import {
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
 } from './form.js';
+import { t } from '../utils/i18n.js';
 
 export default () => ({
-    title: 'Please confirm',
-    message: 'Are you sure you want to continue?',
-    cancelLabel: 'Cancel',
-    proceedLabel: 'Continue',
+    title: t('ui.confirm.title'),
+    message: t('ui.confirm.message'),
+    cancelLabel: t('ui.actions.cancel'),
+    proceedLabel: t('ui.actions.continue'),
     issueRequest: null,
     customCallback: null,
     confirmationElement: null,
@@ -46,10 +47,10 @@ export default () => ({
             if (!confirmation.message) return
             e.preventDefault()
 
-            this.title = confirmation.title || 'Please confirm'
+            this.title = confirmation.title || t('ui.confirm.title')
             this.message = confirmation.message
-            this.cancelLabel = 'Cancel'
-            this.proceedLabel = 'Continue'
+            this.cancelLabel = t('ui.actions.cancel')
+            this.proceedLabel = t('ui.actions.continue')
             this.issueRequest = e.detail.issueRequest
             this.customCallback = null
             this.confirmationElement = e.detail.elt
@@ -62,10 +63,10 @@ export default () => ({
             const form = e.target?.closest?.('form')
             if (!form || !e.detail?.message) return
 
-            this.title = e.detail.title || 'Please confirm'
+            this.title = e.detail.title || t('ui.confirm.title')
             this.message = e.detail.message
-            this.cancelLabel = 'Cancel'
-            this.proceedLabel = 'Continue'
+            this.cancelLabel = t('ui.actions.cancel')
+            this.proceedLabel = t('ui.actions.continue')
             this.issueRequest = null
             this.customCallback = (confirmed) => {
                 if (!confirmed || !form.isConnected) return
@@ -154,10 +155,10 @@ export default () => ({
 
         if (kind === 'record-delete') {
             const isModalForm = Boolean(form.closest?.('#modal-content'))
-            this.title = 'Record deleted'
-            this.message = 'This record was deleted elsewhere while you were editing it. This form can no longer be saved safely.'
-            this.cancelLabel = 'Keep open'
-            this.proceedLabel = isModalForm ? 'Close form' : 'Reload page'
+            this.title = t('ui.confirm.record_deleted')
+            this.message = t('ui.confirm.record_deleted_message')
+            this.cancelLabel = t('ui.actions.keep_open')
+            this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
             this.customCallback = (leave) => {
                 if (!leave || !form.isConnected) return
                 if (isModalForm) {
@@ -170,10 +171,10 @@ export default () => ({
                 window.location.reload()
             }
         } else {
-            this.title = 'Record changed'
-            this.message = 'This record was changed elsewhere after you opened it. Reload the form to use the latest values.'
-            this.cancelLabel = 'Keep editing'
-            this.proceedLabel = 'Reload form'
+            this.title = t('ui.confirm.record_changed')
+            this.message = t('ui.confirm.record_changed_message')
+            this.cancelLabel = t('ui.actions.keep_editing')
+            this.proceedLabel = t('ui.actions.reload_form')
             this.customCallback = (reload) => {
                 if (!reload || !form.isConnected) return
                 document.body.dispatchEvent(new CustomEvent(`sync-${form.id}`, {

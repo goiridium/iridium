@@ -1,6 +1,8 @@
 package filter
 
 import (
+	stdcontext "context"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
@@ -14,8 +16,8 @@ type SelectFilterConcrete[T core.Model] struct {
 	*bfield.SelectBlock
 }
 
-func NewSelectFilterConcrete[T core.Model](name string) *SelectFilterConcrete[T] {
-	selectBlock := bfield.NewSelectBlock()
+func NewSelectFilterConcrete[T core.Model](name string, contexts ...stdcontext.Context) *SelectFilterConcrete[T] {
+	selectBlock := bfield.NewSelectBlock(contexts...)
 	selectBlock.TableFilterBool = true
 	selectBlock.MorphBool = true
 	return &SelectFilterConcrete[T]{

@@ -18,7 +18,7 @@ func ArrayContains(needle string) *Rule {
 					return nil
 				}
 			}
-			return NewValidationError(i18n.T("validation.array_contains", needle))
+			return NewValidationError(i18n.T(ctx, "validation.array_contains", needle))
 		},
 	}
 }
@@ -43,7 +43,7 @@ func ArrayDoesntContain(needle string) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == needle {
-					return NewValidationError(i18n.T("validation.array_doesnt_contain", needle))
+					return NewValidationError(i18n.T(ctx, "validation.array_doesnt_contain", needle))
 				}
 			}
 			return nil
@@ -76,7 +76,7 @@ func ArrayDistinct() *Rule {
 					continue
 				}
 				if _, exists := seen[k]; exists {
-					return NewValidationError(i18n.T("validation.distinct"))
+					return NewValidationError(i18n.T(ctx, "validation.distinct"))
 				}
 				seen[k] = struct{}{}
 			}
@@ -96,7 +96,7 @@ func ArrayCount(count int) *Rule {
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if len(value) != count {
-				return NewValidationError(i18n.T("validation.count", strconv.Itoa(count)))
+				return NewValidationError(i18n.T(ctx, "validation.count", strconv.Itoa(count)))
 			}
 			return nil
 		},
@@ -128,7 +128,7 @@ func ArrayMinCount(min int) *Rule {
 				}
 			}
 			if count < min {
-				return NewValidationError(i18n.T("validation.min_count", strconv.Itoa(min)))
+				return NewValidationError(i18n.T(ctx, "validation.min_count", strconv.Itoa(min)))
 			}
 			return nil
 		},
@@ -160,7 +160,7 @@ func ArrayMaxCount(max int) *Rule {
 				}
 			}
 			if count > max {
-				return NewValidationError(i18n.T("validation.max_count", strconv.Itoa(max)))
+				return NewValidationError(i18n.T(ctx, "validation.max_count", strconv.Itoa(max)))
 			}
 			return nil
 		},
@@ -192,7 +192,7 @@ func ArrayCountBetween(min int, max int) *Rule {
 				}
 			}
 			if count < min || count > max {
-				return NewValidationError(i18n.T("validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
+				return NewValidationError(i18n.T(ctx, "validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
 			}
 			return nil
 		},

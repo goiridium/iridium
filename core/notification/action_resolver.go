@@ -70,6 +70,7 @@ func registerNotificationActionResolvers[T any]() {
 				button.ConfirmationMessageStr,
 				button.ConfirmationTitleStr,
 				ctx.GetPanelPath(),
+				ctx.GetRequest().Context(),
 			)
 			merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
 			maps.Copy(merged, button.AttributesMap)

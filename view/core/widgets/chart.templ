@@ -6,6 +6,7 @@ import (
     "log"
 
     "github.com/iridiumgo/iridium/core/widget/chart"
+    "github.com/iridiumgo/iridium/i18n"
 )
 
 type Chart struct{
@@ -17,9 +18,6 @@ type Chart struct{
 
 func NewChart(u *chart.ChartWidgetConcrete) *Chart {
     title := u.Name
-    if title == "" {
-        title = "Chart"
-    }
 
     description, _ := u.Data["description"].(string)
 
@@ -53,6 +51,11 @@ templ (c *Chart) Component() {
             chartType = "area"
         }
 
+        title := c.Title
+        if title == "" {
+            title = i18n.T(ctx, "ui.chart.default_title")
+        }
+
         categoriesJSON, err := json.Marshal(categories)
         if err != nil {
             log.Printf("Error marshalling categories: %v", err)
@@ -68,7 +71,7 @@ templ (c *Chart) Component() {
 
     <div class="ir-card" data-slim>
         <header class="border-b">
-            <h2>{ c.Title }</h2>
+            <h2>{ title }</h2>
             if c.Description != "" {
                 <p>{ c.Description }</p>
             }

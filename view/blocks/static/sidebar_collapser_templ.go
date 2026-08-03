@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/blocks"
 import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/i18n"
 
 func SidebarCollapser() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -37,7 +38,7 @@ func SidebarCollapser() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).SetTooltip("Collapse or expand the sidebar").IconButton().SetStyle(config.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.NewButton(i18n.T(ctx, "ui.navigation.sidebar")).SetIcon(icons.PanelLeft).SetTooltip(i18n.T(ctx, "ui.navigation.collapse_sidebar")).IconButton().SetStyle(config.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

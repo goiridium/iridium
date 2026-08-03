@@ -1,4 +1,5 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
+import { t } from '../utils/i18n.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -1288,16 +1289,16 @@ export default () => ({
             window.dispatchEvent(new CustomEvent('notify', {
                 detail: {
                     type: 'success',
-                    message: 'Copied',
-                    description: 'Value copied to clipboard.',
+                    message: t('ui.clipboard.copied'),
+                    description: t('ui.clipboard.value_copied'),
                 }
             }));
         } catch {
             window.dispatchEvent(new CustomEvent('notify', {
                 detail: {
                     type: 'error',
-                    message: 'Copy failed',
-                    description: 'The value could not be copied to the clipboard.',
+                    message: t('ui.clipboard.copy_failed'),
+                    description: t('ui.clipboard.value_copy_failed'),
                 }
             }));
         }
@@ -1471,7 +1472,7 @@ export default () => ({
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
     selectedRowCountLabel() {
-        return `${this.selectedRowCount} ${this.selectedRowCount === 1 ? 'row' : 'rows'} selected`;
+        return t('ui.table.selected_count', this.selectedRowCount);
     },
 
     isSuccessfulHtmxRequest(event) {
@@ -1530,7 +1531,7 @@ export default () => ({
                 col,
                 dir,
                 label: this.columnLabels[col] || col,
-                dirLabel: dir === 'asc' ? 'ascending' : 'descending',
+                dirLabel: dir === 'asc' ? t('ui.table.ascending') : t('ui.table.descending'),
             }));
     },
     activeFilterCount() {

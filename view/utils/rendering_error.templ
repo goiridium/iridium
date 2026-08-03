@@ -1,5 +1,7 @@
 package utils
 
+import "github.com/iridiumgo/iridium/i18n"
+
 templ RenderingError() {
-	<p>We encountered an error rendering this component.</p>
+	<p>{ i18n.T(ctx, "ui.errors.rendering") }</p>
 }

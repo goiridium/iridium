@@ -4,6 +4,18 @@ import assert from 'node:assert/strict';
 import persistedNotifications, {
     persistedNotificationItem,
 } from '../../static/js/components/persisted_notifications.js';
+import { registerI18n } from '../../static/js/utils/i18n.js';
+
+registerI18n({
+    getElementById() {
+        return {
+            getAttribute: () => JSON.stringify({
+                'ui.notifications.clear_aria': 'Clear notification',
+                'ui.notifications.mark_read_aria': 'Mark notification as read',
+            }),
+        };
+    },
+});
 
 function createSwipeItem({ read = false, width = 320 } = {}) {
     const clicked = [];

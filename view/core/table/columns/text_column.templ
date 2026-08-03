@@ -15,7 +15,7 @@ func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *Te
 }
 
 templ (tc *TextColumn[T]) Component() {
-	<td { tc.GetCellAttributes()... } >
+	<td { tc.GetCellAttributes(ctx)... } >
 		@blocks.OptionalTeleportedTooltipTarget(tc.CellTooltipStr, "ir-table-cell-tooltip") {
 			<span
 				class="ir-table-cell-content"

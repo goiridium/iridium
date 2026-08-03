@@ -82,7 +82,7 @@ func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 
 	appKey, encryptKey := app.Config.GetBase64Keys()
 	auth.Store = sessions.NewCookieStore(appKey, encryptKey)
-	i18n.SetLocale(app.Config.AppLocale)
+	i18n.SetDefaultLocale(app.Config.AppLocale)
 	InitRoutes(mux, app)
 	app.initialized = true
 	return app

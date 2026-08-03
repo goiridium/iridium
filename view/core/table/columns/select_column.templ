@@ -15,7 +15,7 @@ func NewSelectColumn[T core.Model](column components.SelectColumnInstance[T]) *S
 }
 
 templ (sc *SelectColumn[T]) Component() {
-	<td { sc.GetCellAttributes()... } >
+	<td { sc.GetCellAttributes(ctx)... } >
 		@blocks.OptionalTeleportedTooltipTarget(sc.CellTooltipStr, "ir-table-cell-tooltip") {
 			if sc.Select != nil {
 				@sc.Select.Component()

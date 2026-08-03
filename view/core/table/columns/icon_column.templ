@@ -20,7 +20,7 @@ templ (ic *IconColumn[T]) Component() {
 			ic.IconObj.Copy().Attributes(ic.ComponentAttributeMap)
 		}
 	}}
-	<td { ic.GetCellAttributes()... } >
+	<td { ic.GetCellAttributes(ctx)... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
 			@ic.IconObj.Component()
 		}

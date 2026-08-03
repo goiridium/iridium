@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -95,7 +96,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 				route,
 				func(ctx RoutingContext) error {
 					if mar.CanFn != nil && !mar.CanFn(ctx) {
-						http.Error(ctx.GetWriter(), "Forbidden", http.StatusForbidden)
+						i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
 						return nil
 					}
 					return mar.CallbackFn(ctx)

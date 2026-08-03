@@ -49,9 +49,12 @@ import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
 import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
+import { registerI18n, t } from './utils/i18n.js';
 
 
 export function init(Alpine, htmx) {
+    registerI18n();
+
     // HTMX
     window.htmx = htmx;
     window.flatpickr = flatpickr;
@@ -151,7 +154,7 @@ export function init(Alpine, htmx) {
     document.body.addEventListener('htmx:responseError', function(evt) {
         if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') === 'true') return;
 
-        let errorMessage = "An error occurred while processing your request.";
+        let errorMessage = t('ui.request.processing');
 
         if (evt.detail.xhr.responseText) {
             errorMessage = evt.detail.xhr.responseText;
@@ -162,7 +165,7 @@ export function init(Alpine, htmx) {
             detail: {
                 type: 'error',
                 description: errorMessage,
-                message: "Request Error",
+                message: t('ui.request.error'),
             }
         }));
     });
@@ -171,8 +174,8 @@ export function init(Alpine, htmx) {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',
-                description: "Network error. Please check your connection.",
-                message: "Request Failed",
+                description: t('ui.request.network_error'),
+                message: t('ui.request.failed'),
             }
         }));
     });

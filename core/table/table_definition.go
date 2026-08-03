@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/request"
 	routes2 "github.com/iridiumgo/iridium/network/routes"
 )
@@ -108,8 +109,10 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ModelDriver:              drFn,
 		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
-		EmptyMessageStr:          tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: "No results found"},
-		ViewHooksMap:             make(map[TableViewHook][]tableViewHookResolvable),
+		EmptyMessageStr: tools.Resolvable[*ctxDriver.Column, string]{
+			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "fields.select.no_options") },
+		},
+		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}
 }
 
@@ -189,7 +192,7 @@ func (rt *TableDefinition[T]) Mini() *TableDefinition[T] {
 
 // EmptyMessage sets the message shown centered in the table body when there are
 // no rows to display (empty dataset or a search/filter that matched nothing).
-// Defaults to "No results found".
+// Defaults to the translated empty-state message.
 func (rt *TableDefinition[T]) EmptyMessage(message string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.EmptyMessageStr, message)
 	return rt
