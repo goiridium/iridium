@@ -236,6 +236,8 @@ var De = map[string]string{
 	"ui.confirm.record_deleted_message": "Dieser Datensatz wurde während Ihrer Bearbeitung an anderer Stelle gelöscht. Das Formular kann nicht mehr sicher gespeichert werden.",
 	"ui.confirm.record_changed":         "Datensatz geändert",
 	"ui.confirm.record_changed_message": "Dieser Datensatz wurde nach dem Öffnen an anderer Stelle geändert. Laden Sie das Formular neu, um die aktuellen Werte zu verwenden.",
+	"ui.form.unsaved_changes_title":     "Ungespeicherte Änderungen",
+	"ui.form.unsaved_changes_message":   "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
 	"ui.file.network_error":             "Netzwerkfehler",
 	"ui.file.server_error":              "Serverfehler",
 	"ui.file.click_browse":              "Klicken zum <span class=\"filepond--label-action\">Durchsuchen</span>",

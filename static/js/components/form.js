@@ -53,6 +53,113 @@ export function appendFormConfirmation(form, formData) {
     delete form.dataset.iridiumConfirmation;
 }
 
+export const UNSAVED_CHANGES_REQUEST_EVENT = 'iridium:unsaved-changes-request';
+
+const internalFormFieldNames = new Set([
+    '_touched',
+    '_iridium_confirmation',
+    '_iridium_record_observed_at',
+    '_iridium_record_instance',
+]);
+
+function formControls(form) {
+    if (form?.elements) return Array.from(form.elements);
+    return Array.from(form?.querySelectorAll?.('input[name], select[name], textarea[name]') || []);
+}
+
+function fileSnapshot(files) {
+    return Array.from(files || []).map(file => ({
+        name: file?.name || '',
+        size: Number(file?.size || 0),
+        lastModified: Number(file?.lastModified || 0),
+        type: file?.type || '',
+    }));
+}
+
+// Keep the comparison independent of FormData so disabled controls and file
+// metadata can be handled consistently before a request is submitted.
+export function serializeFormState(form) {
+    const values = [];
+
+    formControls(form).forEach(control => {
+        const name = control?.name;
+        if (!name || internalFormFieldNames.has(name) || control.disabled) return;
+
+        const tag = String(control.tagName || '').toLowerCase();
+        const type = String(control.type || '').toLowerCase();
+        if (!['input', 'select', 'textarea'].includes(tag)) return;
+        if (['button', 'submit', 'reset', 'image'].includes(type)) return;
+        if (type === 'radio' || type === 'checkbox') {
+            if (!control.checked) return;
+            values.push([name, control.value || (type === 'checkbox' ? 'true' : 'on')]);
+            return;
+        }
+        if (type === 'file') {
+            values.push([name, fileSnapshot(control.files)]);
+            return;
+        }
+        if (tag === 'select' && control.multiple) {
+            const options = control.selectedOptions || Array.from(control.options || []).filter(option => option.selected);
+            values.push([name, Array.from(options).map(option => option.value)]);
+            return;
+        }
+        values.push([name, control.value ?? '']);
+    });
+
+    return JSON.stringify(values);
+}
+
+export function isFormDirty(form) {
+    return form?.dataset?.iridiumUnsavedChanges === 'true' &&
+        form?.dataset?.iridiumFormDirty === 'true';
+}
+
+export function getDirtyForms(root = globalThis.document) {
+    if (!root) return [];
+    const forms = [];
+    if (root.matches?.('form[data-iridium-unsaved-changes="true"][data-iridium-form-dirty="true"]')) {
+        forms.push(root);
+    }
+    forms.push(...Array.from(root.querySelectorAll?.(
+        'form[data-iridium-unsaved-changes="true"][data-iridium-form-dirty="true"]',
+    ) || []));
+    return forms;
+}
+
+function requestTargetSelector(element) {
+    return element?.getAttribute?.('hx-target') || element?.closest?.('[hx-target]')?.getAttribute?.('hx-target') || '';
+}
+
+export function isHtmxNavigationRequest(detail = {}) {
+    const element = detail.elt;
+    if (!element) return false;
+    const containingForm = element.closest?.('form');
+    const triggeringEvent = detail.triggeringEvent;
+    if (containingForm?.dataset?.iridiumConfirmation === 'confirmed') return false;
+    if (containingForm && (
+        element === containingForm ||
+        triggeringEvent?.type === 'submit' ||
+        triggeringEvent?.submitter === element
+    )) return false;
+
+    const target = detail.target;
+    const targetSelector = requestTargetSelector(element);
+    if (target?.id === 'modal-content' || targetSelector === '#modal-content') return false;
+    if (target?.id === 'sidebar' || targetSelector === '#sidebar') return false;
+    if (target?.id === 'content' || target?.matches?.('[data-content]') || targetSelector === '#content') return true;
+
+    const pushURL = element.getAttribute?.('hx-push-url') || element.closest?.('[hx-push-url]')?.getAttribute?.('hx-push-url');
+    if (pushURL && pushURL !== 'false') return true;
+
+    if (element.matches?.('a[hx-get], a[hx-boost], [hx-boost="true"]')) return true;
+    return element.matches?.('a') && Boolean(element.closest?.('[hx-boost="true"]'));
+}
+
+export function findUnsavedFormForRequest(detail = {}, root = globalThis.document) {
+    if (!isHtmxNavigationRequest(detail)) return null;
+    return getDirtyForms(root)[0] || null;
+}
+
 // The form data will keep track of the fields the user has touched.
 // We can't rely on just afterStateUpdated chains to know what validation errors to display.
 // If a user fails another field, then goes elsewhere to update another field, that validation error
@@ -60,11 +167,24 @@ export function appendFormConfirmation(form, formData) {
 export const RECORD_CHANGE_WARNING_EVENT = 'iridium:record-change-warning';
 export const RECORD_DELETE_WARNING_EVENT = 'iridium:record-delete-warning';
 
-export default (touchedFields = [], recordChange = {}) => ({
+export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = false) => ({
     touched: new Set(),
     recordChangeHandler: null,
     recordDeleteHandler: null,
     lastRecordEventAt: 0,
+    unsavedChangesEnabled: Boolean(warnOnUnsavedChanges),
+    unsavedChangesBaseline: '',
+    unsavedChangesDirty: false,
+    _beforeUnloadHandler: null,
+    _focusoutHandler: null,
+    _inputHandler: null,
+    _changeHandler: null,
+    _fileUploadHandler: null,
+    _touchedHandler: null,
+    _beforeOnLoadHandler: null,
+    _afterRequestHandler: null,
+    _afterSettleHandler: null,
+    _resetHandler: null,
 
     markTouched(name) {
         if (!name) return;
@@ -75,23 +195,109 @@ export default (touchedFields = [], recordChange = {}) => ({
         return this.touched.has(name);
     },
 
+    isDirty() {
+        return this.unsavedChangesEnabled && this.unsavedChangesDirty;
+    },
+
+    updateDirtyState() {
+        if (!this.unsavedChangesEnabled) return;
+        const dirty = serializeFormState(this.$el) !== this.unsavedChangesBaseline;
+        if (dirty === this.unsavedChangesDirty) {
+            // HTMX morphs can reset the server-rendered marker without changing
+            // the client-side dirty state.
+            if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = dirty ? 'true' : 'false';
+            return;
+        }
+
+        this.unsavedChangesDirty = dirty;
+        if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = dirty ? 'true' : 'false';
+        this.$el.dispatchEvent?.(new CustomEvent('iridium:form-dirty-change', {
+            bubbles: true,
+            detail: { form: this.$el, dirty },
+        }));
+    },
+
+    markClean() {
+        if (!this.unsavedChangesEnabled) return;
+        this.unsavedChangesBaseline = serializeFormState(this.$el);
+        this.unsavedChangesDirty = false;
+        if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
+    },
+
+    handleAfterRequest(event) {
+        if (!this.unsavedChangesEnabled) return;
+        const source = event.detail?.elt;
+        const triggeringEvent = event.detail?.triggeringEvent || event.detail?.requestConfig?.triggeringEvent;
+        // A live-field refresh can target the form itself, but it does not save the user's edits.
+        // Only an explicitly submitted form is allowed to replace the initial baseline.
+        const isFormSubmit = source === this.$el && triggeringEvent?.type === 'submit';
+        if (!isFormSubmit) return;
+        const xhr = event.detail?.xhr;
+        const status = Number(xhr?.status || 0);
+        const reswap = xhr?.getResponseHeader?.('HX-Reswap');
+        const successful = event.detail?.successful === true || (status >= 200 && status < 400);
+        if (successful && status !== 422 && reswap !== 'none') this.markClean();
+    },
+
     init() {
         touchedFields.forEach(name => this.markTouched(name));
 
-        this.$el.addEventListener('focusout', (e) => {
+        this._focusoutHandler = (e) => {
             const name = e.target.dataset?.name || e.target.name;
             this.markTouched(name);
-        }, true);
+        };
+        this.$el.addEventListener('focusout', this._focusoutHandler, true);
 
-        this.$el.addEventListener('change', (e) => {
-            const name = e.target.dataset?.name || e.target.name;
+        this._changeHandler = event => {
+            const name = event.target?.dataset?.name || event.target?.name;
             this.markTouched(name);
-        }, true);
+            if (this.unsavedChangesEnabled) this.updateDirtyState();
+        };
+        this.$el.addEventListener('change', this._changeHandler, true);
 
         // Listen for custom touched events (for components like date picker)
-        this.$el.addEventListener('touched', (e) => {
+        this._touchedHandler = (e) => {
             this.markTouched(e.detail?.name);
-        }, true);
+            if (this.unsavedChangesEnabled) this.updateDirtyState();
+        };
+        this.$el.addEventListener('touched', this._touchedHandler, true);
+
+        if (this.unsavedChangesEnabled) {
+            this.unsavedChangesBaseline = serializeFormState(this.$el);
+            if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
+
+            this._inputHandler = () => this.updateDirtyState();
+            this._fileUploadHandler = () => this.updateDirtyState();
+            this.$el.addEventListener('input', this._inputHandler, true);
+            this.$el.addEventListener('iridium:file-upload-complete', this._fileUploadHandler, true);
+
+            this._beforeOnLoadHandler = event => this.handleAfterRequest(event);
+            this.$el.addEventListener('htmx:beforeOnLoad', this._beforeOnLoadHandler);
+            this._afterRequestHandler = event => this.handleAfterRequest(event);
+            this.$el.addEventListener('htmx:afterRequest', this._afterRequestHandler);
+            // Morph responses re-apply server-rendered data attributes. Reconcile
+            // the client dirty marker after the live response has settled.
+            this._afterSettleHandler = () => this.updateDirtyState();
+            this.$el.addEventListener('htmx:afterSettle', this._afterSettleHandler);
+            this._resetHandler = () => {
+                if (typeof queueMicrotask === 'function') queueMicrotask(() => this.markClean());
+                else setTimeout(() => this.markClean(), 0);
+            };
+            this.$el.addEventListener('reset', this._resetHandler);
+
+            this._beforeUnloadHandler = event => {
+                if (!this.isDirty()) return;
+                event.preventDefault();
+                event.returnValue = '';
+            };
+            globalThis.window?.addEventListener?.('beforeunload', this._beforeUnloadHandler);
+
+            const settleBaseline = () => {
+                if (!this.unsavedChangesDirty) this.markClean();
+            };
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(settleBaseline);
+            else if (typeof queueMicrotask === 'function') queueMicrotask(settleBaseline);
+        }
 
         if (recordChange.enabled && recordChange.recordId && this.$el.id) {
             this.recordChangeHandler = event => this.handleRecordEvent(event.detail, RECORD_CHANGE_WARNING_EVENT);
@@ -123,11 +329,32 @@ export default (touchedFields = [], recordChange = {}) => ({
     },
 
     destroy() {
-        if (!this.recordChangeHandler || !this.$el.id) return;
-        document.body.removeEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
-        document.body.removeEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
+        if (this.recordChangeHandler && this.$el.id) {
+            document.body.removeEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
+            document.body.removeEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
+        }
+        if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
+        if (this._inputHandler) this.$el.removeEventListener?.('input', this._inputHandler, true);
+        if (this._changeHandler) this.$el.removeEventListener?.('change', this._changeHandler, true);
+        if (this._fileUploadHandler) this.$el.removeEventListener?.('iridium:file-upload-complete', this._fileUploadHandler, true);
+        if (this._touchedHandler) this.$el.removeEventListener?.('touched', this._touchedHandler, true);
+        if (this._beforeOnLoadHandler) this.$el.removeEventListener?.('htmx:beforeOnLoad', this._beforeOnLoadHandler);
+        if (this._afterRequestHandler) this.$el.removeEventListener?.('htmx:afterRequest', this._afterRequestHandler);
+        if (this._afterSettleHandler) this.$el.removeEventListener?.('htmx:afterSettle', this._afterSettleHandler);
+        if (this._resetHandler) this.$el.removeEventListener?.('reset', this._resetHandler);
+        if (this._beforeUnloadHandler) globalThis.window?.removeEventListener?.('beforeunload', this._beforeUnloadHandler);
         this.recordChangeHandler = null;
         this.recordDeleteHandler = null;
+        this._focusoutHandler = null;
+        this._inputHandler = null;
+        this._changeHandler = null;
+        this._fileUploadHandler = null;
+        this._touchedHandler = null;
+        this._beforeOnLoadHandler = null;
+        this._afterRequestHandler = null;
+        this._afterSettleHandler = null;
+        this._resetHandler = null;
+        this._beforeUnloadHandler = null;
     },
 
     getTouchedFields() {

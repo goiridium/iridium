@@ -236,6 +236,8 @@ var Es = map[string]string{
 	"ui.confirm.record_deleted_message": "Este registro se eliminó en otro lugar mientras lo editaba. El formulario ya no se puede guardar de forma segura.",
 	"ui.confirm.record_changed":         "Registro cambiado",
 	"ui.confirm.record_changed_message": "Este registro cambió en otro lugar después de abrirlo. Vuelva a cargar el formulario para usar los valores más recientes.",
+	"ui.form.unsaved_changes_title":     "Cambios sin guardar",
+	"ui.form.unsaved_changes_message":   "Tiene cambios sin guardar. ¿Salir sin guardar?",
 	"ui.file.network_error":             "Se produjo un error de red",
 	"ui.file.server_error":              "Error del servidor",
 	"ui.file.click_browse":              "Haga clic para <span class=\"filepond--label-action\">examinar</span>",

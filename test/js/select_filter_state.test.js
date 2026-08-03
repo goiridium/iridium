@@ -27,6 +27,28 @@ test('a nullable single select can clear its current option', () => {
     assert.deepEqual(component.values, []);
 });
 
+test('select changes reuse the hidden input change event', () => {
+    const previousHtmx = globalThis.htmx;
+    const input = {};
+    let triggered;
+    globalThis.htmx = {
+        trigger(element, eventName) {
+            triggered = { element, eventName };
+        },
+    };
+
+    try {
+        const component = select();
+        component.$refs = { hiddenInput: input };
+
+        component.triggerLiveSearch();
+
+        assert.deepEqual(triggered, { element: input, eventName: 'change' });
+    } finally {
+        globalThis.htmx = previousHtmx;
+    }
+});
+
 test('a readonly select cannot change or open', () => {
     const component = select();
     component.readOnly = true;

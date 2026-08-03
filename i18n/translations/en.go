@@ -240,6 +240,8 @@ var En = map[string]string{
 	"ui.confirm.record_deleted_message": "This record was deleted elsewhere while you were editing it. This form can no longer be saved safely.",
 	"ui.confirm.record_changed":         "Record changed",
 	"ui.confirm.record_changed_message": "This record was changed elsewhere after you opened it. Reload the form to use the latest values.",
+	"ui.form.unsaved_changes_title":     "Unsaved changes",
+	"ui.form.unsaved_changes_message":   "You have unsaved changes. Leave without saving?",
 	"ui.file.network_error":             "Network error occurred",
 	"ui.file.server_error":              "Server error",
 	"ui.file.click_browse":              "Click to <span class=\"filepond--label-action\">Browse</span>",

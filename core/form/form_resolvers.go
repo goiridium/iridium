@@ -178,6 +178,7 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+				WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
 			}, recordMetadata), nil
 		},
 	)
@@ -276,6 +277,7 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+				WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
 			}, recordMetadata), nil
 		},
 	)
@@ -358,6 +360,7 @@ func registerFormResolver[T core.Model]() {
 					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+					WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
 				}, recordMetadata)
 				return concrete, nil
 			}
@@ -484,6 +487,7 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool:    requiresConfirmation,
 				ConfirmationTitleStr:        confirmationTitle,
 				ConfirmationMessageStr:      confirmationMessage,
+				WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {

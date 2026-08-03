@@ -236,6 +236,8 @@ var Fr = map[string]string{
 	"ui.confirm.record_deleted_message": "Cet enregistrement a été supprimé ailleurs pendant sa modification. Ce formulaire ne peut plus être enregistré en toute sécurité.",
 	"ui.confirm.record_changed":         "Enregistrement modifié",
 	"ui.confirm.record_changed_message": "Cet enregistrement a été modifié ailleurs après son ouverture. Rechargez le formulaire pour utiliser les dernières valeurs.",
+	"ui.form.unsaved_changes_title":     "Modifications non enregistrées",
+	"ui.form.unsaved_changes_message":   "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
 	"ui.file.network_error":             "Une erreur réseau est survenue",
 	"ui.file.server_error":              "Erreur du serveur",
 	"ui.file.click_browse":              "Cliquez pour <span class=\"filepond--label-action\">parcourir</span>",

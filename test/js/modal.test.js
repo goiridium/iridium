@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createModal from '../../static/js/components/modal.js';
+import createForm, { isFormDirty } from '../../static/js/components/form.js';
 
 test('closing a modal unmounts its transient form content after the leave transition', () => {
     const previousDocument = globalThis.document;
@@ -58,5 +59,143 @@ test('closing a modal unmounts its transient form content after the leave transi
         globalThis.CustomEvent = previousCustomEvent;
         globalThis.setTimeout = previousSetTimeout;
         globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('closing a dirty modal form requests confirmation before unmounting', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const events = [];
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+    };
+    const content = {
+        querySelectorAll() { return [form]; },
+        replaceChildren() {},
+    };
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            dispatchEvent() {},
+        },
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+        dispatchEvent(event) {
+            events.push(event);
+            event.detail.handled = true;
+        },
+    };
+
+    try {
+        const modal = createModal();
+        modal.open = true;
+        modal.close();
+
+        assert.equal(events.length, 1);
+        assert.equal(events[0].type, 'iridium:unsaved-changes-request');
+        assert.equal(events[0].detail.form, form);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a dirty modal stays open when no confirmation handler is mounted', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    let replacements = 0;
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+    };
+    const content = {
+        querySelectorAll() { return [form]; },
+        replaceChildren() { replacements++; },
+    };
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+        dispatchEvent() {},
+    };
+
+    try {
+        const modal = createModal();
+        modal.open = true;
+        modal.close();
+
+        assert.equal(modal.open, true);
+        assert.equal(replacements, 0);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a modal form remains guarded after a live select response', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const listeners = new Map();
+    const events = [];
+    const control = { tagName: 'INPUT', type: 'hidden', name: 'status', value: 'draft', disabled: false };
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [control],
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener(name) { listeners.delete(name); },
+        dispatchEvent() {},
+    };
+    const content = {
+        querySelectorAll() { return [form]; },
+    };
+
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+    };
+    globalThis.document = {
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+        dispatchEvent(event) {
+            events.push(event);
+            event.detail.handled = true;
+        },
+    };
+
+    try {
+        const formComponent = createForm([], {}, true);
+        formComponent.$el = form;
+        formComponent.init();
+
+        control.value = 'published';
+        listeners.get('input')({ target: control });
+        listeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: { name: 'status' },
+                target: form,
+                triggeringEvent: { type: 'change' },
+                successful: true,
+                xhr: { status: 200, getResponseHeader() { return null; } },
+            },
+        });
+
+        assert.equal(isFormDirty(form), true);
+
+        const modal = createModal();
+        modal.open = true;
+        modal.close();
+
+        assert.equal(events.length, 1);
+        assert.equal(events[0].type, 'iridium:unsaved-changes-request');
+        assert.equal(events[0].detail.form, form);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
     }
 });

@@ -2,6 +2,9 @@ import { CONFIRMATION_CANCELLED_EVENT } from '../utils/popovers.js';
 import {
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
+    UNSAVED_CHANGES_REQUEST_EVENT,
+    findUnsavedFormForRequest,
+    isFormDirty,
 } from './form.js';
 import { t } from '../utils/i18n.js';
 
@@ -54,10 +57,36 @@ export default () => ({
             this.issueRequest = e.detail.issueRequest
             this.customCallback = null
             this.confirmationElement = e.detail.elt
-            this.confirmationKind = 'htmx'
+            this.confirmationKind = confirmation.kind || 'htmx'
             this.dialog.showModal()
         };
         document.addEventListener('htmx:confirm', this._htmxConfirmHandler)
+
+        this._unsavedChangesHandler = (e) => {
+            const form = e.detail?.form
+            if (!isFormDirty(form)) return
+
+            // Keep the existing confirmation in control if another dialog is
+            // already open. The caller can retry the close after it is settled.
+            if (this.dialog.open) {
+                e.detail.handled = true
+                return
+            }
+
+            e.detail.handled = true
+            this.title = t('ui.form.unsaved_changes_title')
+            this.message = t('ui.form.unsaved_changes_message')
+            this.cancelLabel = t('ui.actions.cancel')
+            this.proceedLabel = t('ui.actions.continue')
+            this.issueRequest = null
+            this.customCallback = (confirmed) => {
+                if (confirmed && form.isConnected) e.detail.proceed?.()
+            }
+            this.confirmationElement = form
+            this.confirmationKind = 'unsaved-changes'
+            this.dialog.showModal()
+        };
+        document.addEventListener(UNSAVED_CHANGES_REQUEST_EVENT, this._unsavedChangesHandler)
 
         this._formConfirmationHandler = (e) => {
             const form = e.target?.closest?.('form')
@@ -110,6 +139,10 @@ export default () => ({
         if (this._formConfirmationHandler) {
             document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);
             this._formConfirmationHandler = null;
+        }
+        if (this._unsavedChangesHandler) {
+            document.removeEventListener(UNSAVED_CHANGES_REQUEST_EVENT, this._unsavedChangesHandler);
+            this._unsavedChangesHandler = null;
         }
         if (this._recordChangeHandler) {
             document.removeEventListener(RECORD_CHANGE_WARNING_EVENT, this._recordChangeHandler);
@@ -165,6 +198,7 @@ export default () => ({
                     document.body.dispatchEvent(new CustomEvent('iridium:modal-close', {
                         bubbles: true,
                         composed: true,
+                        detail: { skipUnsaved: true },
                     }))
                     return
                 }
@@ -199,6 +233,18 @@ export default () => ({
         const element = e.detail.elt
         const triggeringEvent = e.detail.triggeringEvent
         let submitter = triggeringEvent?.submitter
+
+        const unsavedForm = findUnsavedFormForRequest(e.detail)
+        if (unsavedForm) {
+            const unsavedMessage = t('ui.form.unsaved_changes_message')
+            return {
+                message: e.detail.question
+                    ? `${e.detail.question}\n\n${unsavedMessage}`
+                    : unsavedMessage,
+                title: element.getAttribute?.('hx-confirm-title') || t('ui.form.unsaved_changes_title'),
+                kind: 'unsaved-changes',
+            }
+        }
 
         if (e.detail.question) {
             return {

@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 
 import createForm, {
     appendFormConfirmation,
+    findUnsavedFormForRequest,
+    isFormDirty,
+    isHtmxNavigationRequest,
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
+    serializeFormState,
 } from '../../static/js/components/form.js';
 
 test('confirmed form submissions carry a one-shot confirmation marker', () => {
@@ -214,4 +218,250 @@ test('a disconnected modal form unregisters before handling a record event', () 
         globalThis.document = previousDocument;
         globalThis.CustomEvent = previousCustomEvent;
     }
+});
+
+test('change events still mark fields touched when unsaved warnings are disabled', () => {
+    const listeners = new Map();
+    const component = createForm();
+    component.$el = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener() {},
+    };
+    component.init();
+
+    listeners.get('change')({ target: { name: 'status' } });
+
+    assert.equal(component.isTouched('status'), true);
+});
+
+test('opt-in forms become dirty after meaningful edits and can be marked clean', () => {
+    const previousWindow = globalThis.window;
+    const listeners = new Map();
+    globalThis.window = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener(name) { listeners.delete(name); },
+    };
+
+    const control = { tagName: 'INPUT', type: 'text', name: 'name', value: 'Before', disabled: false };
+    const formListeners = new Map();
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [control],
+        isConnected: true,
+        addEventListener(name, callback) { formListeners.set(name, callback); },
+        removeEventListener(name) { formListeners.delete(name); },
+        dispatchEvent() {},
+    };
+
+    try {
+        const component = createForm([], {}, true);
+        component.$el = form;
+        component.init();
+
+        assert.equal(component.isDirty(), false);
+        control.value = 'After';
+        formListeners.get('input')({ target: control });
+        assert.equal(component.isDirty(), true);
+        assert.equal(isFormDirty(form), true);
+
+        formListeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: form,
+                target: form,
+                successful: true,
+                xhr: { status: 200, getResponseHeader() { return null; } },
+            },
+        });
+        assert.equal(component.isDirty(), true);
+
+        form.dataset.iridiumFormDirty = 'false';
+        formListeners.get('htmx:afterSettle')({ detail: { target: form } });
+        assert.equal(component.isDirty(), true);
+        assert.equal(isFormDirty(form), true);
+
+        component.markClean();
+        control.value = 'Changed by custom select';
+        formListeners.get('change')({ target: control });
+        assert.equal(component.isDirty(), true);
+        assert.equal(component.isTouched('name'), true);
+
+        component.markClean();
+        control.value = 'uploaded-file-id';
+        formListeners.get('iridium:file-upload-complete')({});
+        assert.equal(component.isDirty(), true);
+
+        const dirtyUnload = {
+            prevented: false,
+            preventDefault() { this.prevented = true; },
+            returnValue: 'unchanged',
+        };
+        listeners.get('beforeunload')(dirtyUnload);
+        assert.equal(dirtyUnload.prevented, true);
+        assert.equal(dirtyUnload.returnValue, '');
+
+        formListeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: form,
+                target: form,
+                triggeringEvent: { type: 'submit' },
+                successful: true,
+                xhr: { status: 200, getResponseHeader() { return null; } },
+            },
+        });
+        assert.equal(component.isDirty(), false);
+
+        control.value = 'Rejected';
+        formListeners.get('input')({ target: control });
+        formListeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: form,
+                target: form,
+                successful: false,
+                xhr: { status: 422, getResponseHeader() { return null; } },
+            },
+        });
+        assert.equal(component.isDirty(), true);
+
+        formListeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: { name: 'status' },
+                target: form,
+                triggeringEvent: { type: 'change' },
+                successful: true,
+                xhr: { status: 200, getResponseHeader() { return null; } },
+            },
+        });
+        assert.equal(component.isDirty(), true);
+
+        control.value = 'Preflight';
+        formListeners.get('input')({ target: control });
+        formListeners.get('htmx:beforeOnLoad')({
+            detail: {
+                elt: form,
+                target: form,
+                successful: true,
+                xhr: { status: 200, getResponseHeader(name) { return name === 'HX-Reswap' ? 'none' : null; } },
+            },
+        });
+        assert.equal(component.isDirty(), true);
+
+        component.markClean();
+        assert.equal(component.isDirty(), false);
+        assert.equal(serializeFormState(form), component.unsavedChangesBaseline);
+
+        const cleanUnload = {
+            prevented: false,
+            preventDefault() { this.prevented = true; },
+            returnValue: 'unchanged',
+        };
+        listeners.get('beforeunload')(cleanUnload);
+        assert.equal(cleanUnload.prevented, false);
+        assert.equal(cleanUnload.returnValue, 'unchanged');
+
+        component.destroy();
+        assert.equal(listeners.has('beforeunload'), false);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('dirty opt-in forms block page navigation but not their own HTMX requests', () => {
+    const dirtyForm = {
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },
+        closest() { return this; },
+    };
+    const root = { querySelectorAll: () => [dirtyForm] };
+    const navigation = {
+        tagName: 'A',
+        getAttribute(name) {
+            return name === 'hx-target' ? '#content' : null;
+        },
+        closest() { return null; },
+        matches(selector) { return selector === 'a[hx-get]' || selector === 'a[hx-boost]'; },
+    };
+    const formRequest = {
+        closest() { return dirtyForm; },
+        getAttribute(name) { return name === 'hx-target' ? '#content' : null; },
+        matches() { return false; },
+    };
+    const submitter = {
+        closest() { return dirtyForm; },
+        getAttribute(name) { return name === 'hx-target' ? '#content' : null; },
+        matches() { return false; },
+    };
+    const confirmedForm = {
+        dataset: { iridiumConfirmation: 'confirmed' },
+    };
+    const confirmedSubmitter = {
+        closest() { return confirmedForm; },
+        getAttribute() { return null; },
+        matches() { return false; },
+    };
+    const boostedNavigation = {
+        tagName: 'A',
+        getAttribute() { return null; },
+        closest(selector) { return selector === '[hx-boost="true"]' ? {} : null; },
+        matches(selector) { return selector === 'a'; },
+    };
+
+    assert.equal(isHtmxNavigationRequest({ elt: navigation, target: { id: 'content' } }), true);
+    assert.equal(findUnsavedFormForRequest({ elt: navigation, target: { id: 'content' } }, root), dirtyForm);
+    assert.equal(isHtmxNavigationRequest({ elt: boostedNavigation }), true);
+    assert.equal(isHtmxNavigationRequest({ elt: formRequest, target: { id: 'content' } }), true);
+    assert.equal(isHtmxNavigationRequest({
+        elt: submitter,
+        target: { id: 'content' },
+        triggeringEvent: { type: 'submit', submitter },
+    }), false);
+    assert.equal(isHtmxNavigationRequest({
+        elt: confirmedSubmitter,
+        target: { id: 'content' },
+    }), false);
+    assert.equal(isHtmxNavigationRequest({ elt: dirtyForm, target: { id: 'content' } }), false);
+});
+
+test('form state preserves repeated values from multiple fields', () => {
+    const form = {
+        elements: [
+            { tagName: 'INPUT', type: 'hidden', name: 'statuses', value: 'draft', disabled: false },
+            { tagName: 'INPUT', type: 'hidden', name: 'statuses', value: 'published', disabled: false },
+        ],
+    };
+
+    assert.equal(serializeFormState(form), JSON.stringify([
+        ['statuses', 'draft'],
+        ['statuses', 'published'],
+    ]));
+});
+
+test('form state captures file metadata and native multiple selections', () => {
+    const form = {
+        elements: [
+            {
+                tagName: 'INPUT',
+                type: 'file',
+                name: 'documents',
+                files: [
+                    { name: 'brief.pdf', size: 12, lastModified: 100, type: 'application/pdf' },
+                    { name: 'notes.txt', size: 8, lastModified: 200, type: 'text/plain' },
+                ],
+                disabled: false,
+            },
+            {
+                tagName: 'SELECT',
+                name: 'statuses',
+                multiple: true,
+                selectedOptions: [{ value: 'draft' }, { value: 'published' }],
+                disabled: false,
+            },
+        ],
+    };
+
+    assert.equal(serializeFormState(form), JSON.stringify([
+        ['documents', [
+            { name: 'brief.pdf', size: 12, lastModified: 100, type: 'application/pdf' },
+            { name: 'notes.txt', size: 8, lastModified: 200, type: 'text/plain' },
+        ]],
+        ['statuses', ['draft', 'published']],
+    ]));
 });

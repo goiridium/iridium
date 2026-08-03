@@ -31,6 +31,13 @@ func TestAnimationModeFallsBackForInvalidValues(t *testing.T) {
 	}
 }
 
+func TestUnsavedChangesWarningDefaultsToDisabled(t *testing.T) {
+	cfg := NewIridiumConfig()
+	if cfg.WarnOnUnsavedChanges {
+		t.Fatal("expected unsaved-change protection to be disabled by default")
+	}
+}
+
 func TestCookieSecureForRequest(t *testing.T) {
 	boolPtr := func(value bool) *bool {
 		return &value

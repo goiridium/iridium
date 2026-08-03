@@ -236,6 +236,8 @@ var Ar = map[string]string{
 	"ui.confirm.record_deleted_message": "تم حذف هذا السجل في مكان آخر أثناء تعديله. لم يعد من الآمن حفظ هذا النموذج.",
 	"ui.confirm.record_changed":         "تم تغيير السجل",
 	"ui.confirm.record_changed_message": "تم تغيير هذا السجل في مكان آخر بعد فتحه. أعد تحميل النموذج لاستخدام أحدث القيم.",
+	"ui.form.unsaved_changes_title":     "تغييرات غير محفوظة",
+	"ui.form.unsaved_changes_message":   "لديك تغييرات غير محفوظة. هل تريد المغادرة دون حفظ؟",
 	"ui.file.network_error":             "حدث خطأ في الشبكة",
 	"ui.file.server_error":              "خطأ في الخادم",
 	"ui.file.click_browse":              "انقر لـ <span class=\"filepond--label-action\">استعراض</span>",

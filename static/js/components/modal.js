@@ -1,5 +1,9 @@
 import { closeAllPopovers } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import {
+    UNSAVED_CHANGES_REQUEST_EVENT,
+    getDirtyForms,
+} from './form.js';
 
 const MODAL_LEAVE_DURATION = 150;
 
@@ -43,9 +47,9 @@ export default () => ({
         };
         window.addEventListener('keydown', this._keydownHandler, true);
 
-        this._modalCloseHandler = () => {
+        this._modalCloseHandler = (event) => {
             if (!this.open) return;
-            this.close();
+            this.close({ skipUnsaved: event.detail?.skipUnsaved === true });
         };
         document.body.addEventListener('iridium:modal-close', this._modalCloseHandler);
 
@@ -123,7 +127,21 @@ export default () => ({
         }
     },
 
-    close() {
+    close(options = {}) {
+        const skipUnsaved = options.skipUnsaved === true || options.detail?.skipUnsaved === true;
+        if (!skipUnsaved) {
+            const form = getDirtyForms(document.getElementById('modal-content'))[0];
+            if (form) {
+                const detail = {
+                    form,
+                    source: 'modal',
+                    handled: false,
+                    proceed: () => this.handleClose(),
+                };
+                document.dispatchEvent(new CustomEvent(UNSAVED_CHANGES_REQUEST_EVENT, { detail }));
+                return;
+            }
+        }
         this.handleClose();
     },
 
