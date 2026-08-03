@@ -32,7 +32,7 @@ func Accepted() *Rule {
 					continue
 				}
 				if _, ok := trueBools[s]; !ok {
-					return NewValidationError(i18n.T("validation.accepted"))
+					return NewValidationError(i18n.T(ctx, "validation.accepted"))
 				}
 			}
 			return nil
@@ -54,7 +54,7 @@ func Boolean() *Rule {
 					continue
 				}
 				if _, ok := bools[s]; !ok {
-					return NewValidationError(i18n.T("validation.boolean"))
+					return NewValidationError(i18n.T(ctx, "validation.boolean"))
 				}
 			}
 			return nil
@@ -77,7 +77,7 @@ func Declined() *Rule {
 					continue
 				}
 				if _, ok := falseBools[s]; !ok {
-					return NewValidationError(i18n.T("validation.declined"))
+					return NewValidationError(i18n.T(ctx, "validation.declined"))
 				}
 			}
 			return nil

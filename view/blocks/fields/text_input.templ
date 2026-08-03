@@ -91,7 +91,7 @@ templ inputField(i *Input) {
                 class="ir-input-password-visibility"
                 x-on:click="show = !show"
 				:aria-pressed="show"
-				:aria-label="show ? 'Hide value' : 'Show value'"
+				:aria-label="show ? iridiumT('ui.input.hide') : iridiumT('ui.input.show')"
 				aria-controls={ i.GetID() }
             >
                 <template x-if="show">

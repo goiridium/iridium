@@ -5,6 +5,7 @@ import (
 	"runtime/debug"
 
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 func RecoveryMiddleware(next http.Handler) http.Handler {
@@ -12,7 +13,7 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 		defer func() {
 			if err := recover(); err != nil {
 				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			}
 		}()
 		next.ServeHTTP(w, r)

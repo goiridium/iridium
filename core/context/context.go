@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type Context struct {
@@ -134,7 +135,7 @@ func (a *Context) HXRedirectRaw(url string) {
 		"swap":   "innerHTML",
 	})
 	if err != nil {
-		http.Error(a.Writer, "Internal Server Error", http.StatusInternalServerError)
+		i18n.Error(a.Request.Context(), a.Writer, "errors.internal", http.StatusInternalServerError)
 		return
 	}
 	a.Writer.Header().Set("HX-Location", string(payload))

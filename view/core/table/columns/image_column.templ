@@ -15,7 +15,7 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 }
 
 templ (ic *ImageColumn[T]) Component() {
-	<td { ic.GetCellAttributes()... } >
+	<td { ic.GetCellAttributes(ctx)... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
 			<img
 				class="ir-image-column"

@@ -1,6 +1,7 @@
 package notification
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/i18n"
 
 templ NotificationCentre() {
     <ul
@@ -72,7 +73,7 @@ templ NotificationCentre() {
                 <template x-if="!!toast.dismissable">
                     <button
                        type="button"
-                       aria-label="Dismiss notification"
+                       aria-label={ i18n.T(ctx, "ui.notifications.dismiss") }
                        @click.stop="dismiss"
                        class="ir-toast-close"
                        :class="closeButtonClass"

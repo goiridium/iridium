@@ -1,6 +1,8 @@
 package components
 
 import (
+	stdcontext "context"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -17,10 +19,10 @@ type SelectConcrete struct {
 	HasCustomKeyValidation bool
 }
 
-func NewSelectConcrete(name string) *SelectConcrete {
+func NewSelectConcrete(name string, contexts ...stdcontext.Context) *SelectConcrete {
 	return &SelectConcrete{
 		BaseFormFieldConcrete: field.NewBaseFormFieldConcrete(name),
-		SelectBlock:           bfield.NewSelectBlock(),
+		SelectBlock:           bfield.NewSelectBlock(contexts...),
 	}
 }
 

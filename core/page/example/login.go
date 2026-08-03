@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type User struct {
@@ -54,9 +55,9 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
-				notification.New("Login Failed").
+				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
-					Description("Please try again...").
+					Description(i18n.T(ctx, "ui.example.try_again")).
 					Send(ctx)
 				return nil
 			}

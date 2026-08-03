@@ -2,6 +2,7 @@ package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout/wizard"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the
 // DOM at once; only the active step is x-show'd.  Back / Next / Submit
@@ -30,15 +31,15 @@ templ (w *Wizard) Component() {
         stepCount := len(steps)
         nextLabel := w.NextLabelStr
         if nextLabel == "" {
-            nextLabel = "Next"
+            nextLabel = i18n.T(ctx, "ui.actions.next")
         }
         backLabel := w.BackLabelStr
         if backLabel == "" {
-            backLabel = "Back"
+            backLabel = i18n.T(ctx, "ui.actions.back")
         }
         submitLabel := w.SubmitLabelStr
         if submitLabel == "" {
-            submitLabel = "Submit"
+            submitLabel = i18n.T(ctx, "ui.actions.submit")
         }
         wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
         nextShow := fmt.Sprintf("active < %d", stepCount-1)
@@ -51,7 +52,7 @@ templ (w *Wizard) Component() {
         data-form-hide-footer-when-wizard
         { w.AttributesMap... }
     >
-        <nav class="ir-wizard-nav" aria-label="Wizard steps">
+        <nav class="ir-wizard-nav" aria-label={ i18n.T(ctx, "ui.wizard.steps") }>
             <ol class="ir-wizard-steps">
                 for i, step := range steps {
                     @w.stepMarker(i, step)

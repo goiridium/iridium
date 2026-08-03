@@ -10,6 +10,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/i18n"
 
 func ThemeSwitcher() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -70,7 +71,7 @@ func ThemeSwitcher() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = blocks.TeleportedTooltipTarget("Switch between light and dark mode", "ir-action-tooltip-wrapper").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.navigation.theme"), "ir-action-tooltip-wrapper").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

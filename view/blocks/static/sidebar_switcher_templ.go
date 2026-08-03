@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/blocks"
 import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/i18n"
 
 // The window.location.reload() is a kludge here. We can do this without a full reload
 func SidebarSwitcher() templ.Component {
@@ -39,7 +40,7 @@ func SidebarSwitcher() templ.Component {
 			SetIcon(icons.PanelsLeftBottom).
 			IconButton().
 			SetStyle(config.ButtonStyleGhost).
-			SetTooltip("Move navigation between the sidebar and top bar").
+			SetTooltip(i18n.T(ctx, "ui.navigation.switcher")).
 			SetAttributes(map[string]any{
 				"@click": "toggleNavOrientation();",
 			})

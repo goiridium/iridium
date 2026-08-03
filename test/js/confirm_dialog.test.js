@@ -2,6 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createConfirmDialog from '../../static/js/components/confirm_dialog.js';
+import { registerI18n } from '../../static/js/utils/i18n.js';
+
+registerI18n({
+    getElementById() {
+        return {
+            getAttribute: () => JSON.stringify({
+                'ui.actions.cancel': 'Cancel',
+                'ui.actions.close_form': 'Close form',
+                'ui.actions.continue': 'Continue',
+                'ui.actions.keep_editing': 'Keep editing',
+                'ui.actions.keep_open': 'Keep open',
+                'ui.actions.reload_form': 'Reload form',
+                'ui.actions.reload_page': 'Reload page',
+                'ui.confirm.record_changed': 'Record changed',
+                'ui.confirm.record_changed_message': 'This record changed elsewhere.',
+                'ui.confirm.record_deleted': 'Record deleted',
+                'ui.confirm.record_deleted_message': 'This record was deleted elsewhere.',
+                'ui.confirm.title': 'Please confirm',
+                'ui.confirm.message': 'Are you sure?',
+            }),
+        };
+    },
+});
 
 test('cancelling confirmation reports its originating element', () => {
     const dispatched = [];

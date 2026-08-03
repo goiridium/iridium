@@ -22,7 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/network/request"
 )
 
-type AttributeStrategy[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] = func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
+type AttributeStrategy[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
 
 func RegisterActionResolvers[T core.Model]() {
 	// General
@@ -175,8 +175,8 @@ func registerTableRowAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel)
+	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
 	})
 }
 
@@ -207,8 +207,8 @@ func registerTableMenuAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel)
+	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
 	})
 }
 
@@ -251,13 +251,14 @@ func registerTableBulkAction[T core.Model]() {
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](
-		func(slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) map[string]any {
+		func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) map[string]any {
 			return attributes.BulkActionAttributes(
 				ar.GetPostPath(""),
 				actionConcrete.ButtonObj.RequiresConfirmationBool,
 				actionConcrete.ButtonObj.ConfirmationMessageStr,
 				actionConcrete.ButtonObj.ConfirmationTitleStr,
 				panel,
+				ctx.GetRequest().Context(),
 			)
 		},
 	)
@@ -308,9 +309,10 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 				if attrStrat == nil {
 					att = attributes.ActionAttributes(slug, requiresConfirmation,
 						confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
+						ctx.GetRequest().Context(),
 					)
 				} else {
-					att = attrStrat(slug, ctx.GetPanelPath(), ac, ar)
+					att = attrStrat(ctx, slug, ctx.GetPanelPath(), ac, ar)
 				}
 			}
 

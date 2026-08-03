@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
@@ -33,7 +34,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		panelPath, ok := panelPathVal.(string)
 		if !ok || panelPath == "" {
 			logger.Error("[All] panel path missing or invalid")
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
@@ -119,7 +120,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		// Load users from factory.
 		if user.UserFactory == nil {
 			logger.Error("[All] user.UserFactory is not configured")
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		userType := user.UserFactory()

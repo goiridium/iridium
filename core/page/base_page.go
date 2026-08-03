@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -61,14 +62,14 @@ func (p *BasePage) RegisterRoutes(
 		comp, err := getComponent(w, r)
 		if err != nil {
 			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
-			http.Error(w, "Could not view page", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			logger.Error("page %q component render failed: %v", p.SlugStr, err)
-			http.Error(w, "Could not view page", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
 	}))

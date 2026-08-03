@@ -20,7 +20,7 @@ func Single() *Rule {
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if len(value) > 1 {
-				return NewValidationError(i18n.T("validation.single"))
+				return NewValidationError(i18n.T(ctx, "validation.single"))
 			}
 			return nil
 		},
@@ -36,11 +36,11 @@ func Required() *Rule {
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if len(value) == 0 {
-				return NewValidationError(i18n.T("validation.required"))
+				return NewValidationError(i18n.T(ctx, "validation.required"))
 			}
 			for _, v := range value {
 				if strings.TrimSpace(v) == "" {
-					return NewValidationError(i18n.T("validation.required"))
+					return NewValidationError(i18n.T(ctx, "validation.required"))
 				}
 			}
 			return nil
@@ -56,7 +56,7 @@ func Prohibited() *Rule {
 			if len(value) > 0 {
 				for _, s := range value {
 					if strings.TrimSpace(s) != "" {
-						return NewValidationError(i18n.T("validation.prohibited"))
+						return NewValidationError(i18n.T(ctx, "validation.prohibited"))
 					}
 				}
 			}
@@ -87,7 +87,7 @@ func Prohibits(other string) *Rule {
 			if ov, err := ctx.GetArr(other); err == nil {
 				for _, s := range ov {
 					if strings.TrimSpace(s) != "" {
-						return NewValidationError(i18n.T("validation.prohibits", other))
+						return NewValidationError(i18n.T(ctx, "validation.prohibits", other))
 					}
 				}
 			}
@@ -119,7 +119,7 @@ func MaxLength(length int) *Rule {
 				}
 				return utf8.RuneCountInString(s) > length
 			}) {
-				return NewValidationError(i18n.T("validation.max_length", length))
+				return NewValidationError(i18n.T(ctx, "validation.max_length", length))
 			}
 			return nil
 		},
@@ -149,7 +149,7 @@ func MinLength(length int) *Rule {
 				}
 				return utf8.RuneCountInString(s) < length
 			}) {
-				return NewValidationError(i18n.T("validation.min_length", length))
+				return NewValidationError(i18n.T(ctx, "validation.min_length", length))
 			}
 			return nil
 		},
@@ -178,7 +178,7 @@ func ExactLength(length int) *Rule {
 					continue
 				}
 				if utf8.RuneCountInString(s) != length {
-					return NewValidationError(i18n.T("validation.exact_length", length))
+					return NewValidationError(i18n.T(ctx, "validation.exact_length", length))
 				}
 			}
 			return nil
@@ -208,7 +208,7 @@ func LengthBetween(min, max int) *Rule {
 					continue
 				}
 				if utf8.RuneCountInString(s) < min || utf8.RuneCountInString(s) > max {
-					return NewValidationError(i18n.T("validation.length_between", min, max))
+					return NewValidationError(i18n.T(ctx, "validation.length_between", min, max))
 				}
 			}
 			return nil
@@ -249,11 +249,11 @@ func Is(expected []string) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if len(value) != len(expected) {
-				return NewValidationError(i18n.T("validation.readonly_modified"))
+				return NewValidationError(i18n.T(ctx, "validation.readonly_modified"))
 			}
 			for i := range len(value) {
 				if value[i] != expected[i] {
-					return NewValidationError(i18n.T("validation.readonly_modified"))
+					return NewValidationError(i18n.T(ctx, "validation.readonly_modified"))
 				}
 			}
 			return nil

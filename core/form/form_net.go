@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -55,18 +56,18 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 		// rendering a partially-constructed form is worse than a 500.
 		if err != nil {
 			logger.Error("form fill resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if comp == nil {
 			logger.Error("form fill resolve returned nil component")
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			logger.Error("form fill render failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -84,18 +85,18 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 		)
 		if err != nil {
 			logger.Error("form live resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if comp == nil {
 			logger.Error("form live resolve returned nil component")
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		err = comp.Render(r.Context(), w)
 		if err != nil {
 			logger.Error("form live render failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -113,14 +114,14 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 		)
 		if err != nil {
 			logger.Error("form action resolve failed: " + err.Error())
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		if comp != nil {
 			err = comp.Render(r.Context(), w)
 			if err != nil {
 				logger.Error("form action render failed: " + err.Error())
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}
 		}

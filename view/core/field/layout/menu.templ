@@ -2,9 +2,11 @@ package layout
 
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "context"
 import "strconv"
 import "strings"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 type IViewMenu interface {
     GetTitle() string
@@ -99,11 +101,11 @@ templ (m *Menu) UserMenuComponent() {
                 // width when the panel opts out of an avatar image. Falls back to
                 // a circle with the first letter of the user's label.
                 <span class="ir-menu-button-avatar ir-menu-button-avatar-fallback" aria-hidden="true">
-                    { m.avatarInitial() }
+                    { m.avatarInitial(ctx) }
                 </span>
             }
             <span class="ir-menu-button-text">
-                <span class="ir-menu-button-username">{ m.label() }</span>
+                <span class="ir-menu-button-username">{ m.label(ctx) }</span>
                 if m.GetDescription() != "" {
                     <span class="ir-menu-button-handle">{ m.GetDescription() }</span>
                 }
@@ -122,19 +124,20 @@ func (m *Menu) hasAvatarImage() bool {
     return !m.ShouldHideAvatar() && m.GetAvatar() != ""
 }
 
-// label returns the configured user menu label, defaulting to "User".
-func (m *Menu) label() string {
+// label returns the configured user menu label, defaulting to the translated
+// generic user label.
+func (m *Menu) label(ctx context.Context) string {
     if l := m.GetLabel(); l != "" {
         return l
     }
-    return "User"
+	return i18n.T(ctx, "ui.navigation.user")
 }
 
 // avatarInitial returns the upper-cased first letter of the user menu label, used
 // for the no-image avatar fallback circle. Defaults to "U" when the label is
 // empty/whitespace.
-func (m *Menu) avatarInitial() string {
-    for _, r := range strings.TrimSpace(m.label()) {
+func (m *Menu) avatarInitial(ctx context.Context) string {
+    for _, r := range strings.TrimSpace(m.label(ctx)) {
         return strings.ToUpper(string(r))
     }
     return "U"

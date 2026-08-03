@@ -14,6 +14,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/utils"
 )
 
@@ -177,7 +178,7 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			if !ok {
 				msg := fmt.Sprintf("no context factory registered for action type=%s, ctx=%s, path=%q", tType, ctxType, path)
 				logger.Error(msg)
-				http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 				return
 			}
 		}
@@ -188,21 +189,21 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
 		if !ok {
 			logger.Error("action factory signature mismatch")
-			http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
 		ctx, err := builder(tracked, request, v)
 		if err != nil {
 			logger.Error("context factory failed: %v", err)
-			http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
+			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 
 		if err := fn(ctx); err != nil {
 			logger.Error("action callback failed: %v", err)
 			if !tracked.headersWritten {
-				http.Error(writer, "Internal Server Error", http.StatusInternalServerError)
+				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
 			}
 			return
 		}

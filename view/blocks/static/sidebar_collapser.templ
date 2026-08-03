@@ -3,12 +3,13 @@ package static
 import "github.com/iridiumgo/iridium/core/blocks"
 import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/iridiumgo/iridium/i18n"
 
 templ SidebarCollapser() {
    <div
    		@click="toggleDesktopLeftSize()"
    		class="mr-auto size-7 -ml-1.5"
    	>
-		@blocks.NewButton("Sidebar").SetIcon(icons.PanelLeft).SetTooltip("Collapse or expand the sidebar").IconButton().SetStyle(config.ButtonStyleOutline).Component()
+		@blocks.NewButton(i18n.T(ctx, "ui.navigation.sidebar")).SetIcon(icons.PanelLeft).SetTooltip(i18n.T(ctx, "ui.navigation.collapse_sidebar")).IconButton().SetStyle(config.ButtonStyleOutline).Component()
    	</div>
 }

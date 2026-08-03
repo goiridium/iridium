@@ -238,7 +238,7 @@ func (s *SelectResolvable[T, Val]) ValidateKey(fn func(ctx *ctxForm.Field[T], va
 					continue
 				}
 				if !fn(ctx, x) {
-					return rules.NewValidationError(i18n.T("validation.general"))
+					return rules.NewValidationError(i18n.T(ctx, "validation.general"))
 				}
 			}
 			return nil
