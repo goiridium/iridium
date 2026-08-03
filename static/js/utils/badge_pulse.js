@@ -26,6 +26,17 @@ export function registerBadgePulse(root = document) {
     if (typeof root.querySelectorAll !== 'function') return null;
 
     const previousCounts = new Map();
+    const isBadgeCountNode = node => node?.nodeType === 1 && (
+        node.matches?.('.ir-persisted-notifications-count') ||
+        node.querySelector?.('.ir-persisted-notifications-count')
+    );
+    const mutationAffectsBadgeCount = mutation => {
+        if (
+            mutation.target?.closest?.('.ir-persisted-notifications-count') ||
+            mutation.target?.parentElement?.closest?.('.ir-persisted-notifications-count')
+        ) return true;
+        return [...(mutation.addedNodes || []), ...(mutation.removedNodes || [])].some(isBadgeCountNode);
+    };
     const scan = () => {
         const counts = root.querySelectorAll('.ir-persisted-notifications-count');
         const currentCounts = new Set(counts);
@@ -44,7 +55,9 @@ export function registerBadgePulse(root = document) {
     };
 
     scan();
-    const observer = new MutationObserver(scan);
+    const observer = new MutationObserver(mutations => {
+        if (mutations.some(mutationAffectsBadgeCount)) scan();
+    });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
     return observer;
 }

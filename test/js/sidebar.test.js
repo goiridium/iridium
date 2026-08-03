@@ -11,6 +11,30 @@ test('fresh browsers default missing navigation state to the left sidebar', () =
     assert.equal(parseNavigationSide('"top"'), 'top');
 });
 
+test('invalid persisted desktop state falls back to full', () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousStorage = globalThis.localStorage;
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'navLayout') return null;
+            return null;
+        },
+    };
+    globalThis.localStorage = {
+        getItem: () => JSON.stringify({ lastDesktopState: 'corrupt' }),
+    };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.loadPersisted();
+
+        assert.equal(sidebar.lastDesktopState, 'full');
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.localStorage = previousStorage;
+    }
+});
+
 test('toggling sidebar size closes active flyouts before changing layout', () => {
     const previousAlpine = globalThis.Alpine;
     let closeCount = 0;
@@ -219,6 +243,51 @@ test('HTMX nav refresh holds the current page geometry until Alpine restores lay
         assert.equal(fakeMain.style.transition, 'none');
         assert.equal(appAttributes.has('data-nav-refreshing'), false);
         globalThis.requestAnimationFrame = previousAnimationFrame;
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousComputed;
+    }
+});
+
+test('failed HTMX nav refresh releases the held page geometry', () => {
+    const previousDocument = globalThis.document;
+    const previousComputed = globalThis.getComputedStyle;
+    const attributes = new Set(['data-side', 'data-sidebar-state']);
+    const appAttributes = new Set();
+    const fakeMain = { style: { marginLeft: '', paddingTop: '', transition: 'none' } };
+    const fakeSidebar = {
+        id: 'sidebar',
+        matches: selector => selector === '[data-sidebar]',
+        hasAttribute: name => attributes.has(name),
+    };
+    const fakeApp = {
+        setAttribute: name => appAttributes.add(name),
+        removeAttribute: name => appAttributes.delete(name),
+    };
+    globalThis.document = {
+        querySelector: selector => {
+            if (selector === '[data-main]') return fakeMain;
+            if (selector === '[data-sidebar]') return fakeSidebar;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({ marginLeft: '288px', paddingTop: '0px' });
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.$el = fakeApp;
+        const xhr = {};
+        const requestConfig = {};
+        sidebar.holdNavRefresh({ detail: { xhr, requestConfig } });
+        assert.equal(appAttributes.has('data-nav-refreshing'), true);
+
+        sidebar.handleNavRefreshFailure({ detail: { xhr, requestConfig } });
+
+        assert.equal(sidebar._navRefreshHold, null);
+        assert.equal(appAttributes.has('data-nav-refreshing'), false);
+        assert.equal(fakeMain.style.marginLeft, '');
+        assert.equal(fakeMain.style.paddingTop, '');
+        assert.equal(fakeMain.style.transition, 'none');
     } finally {
         globalThis.document = previousDocument;
         globalThis.getComputedStyle = previousComputed;

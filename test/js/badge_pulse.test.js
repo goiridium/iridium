@@ -65,27 +65,58 @@ test('badge pulses only when the count increases', () => {
             remove: c => classes.delete(c),
         },
     };
-    const count = { querySelector: () => badge };
+    const count = {
+        querySelector: () => badge,
+        closest: () => count,
+    };
     const root = { querySelectorAll: () => [count] };
 
     try {
         registerBadgePulse(root);
 
         badge.textContent = '2';
-        observerCallback();
+        observerCallback([{ target: count, addedNodes: [], removedNodes: [] }]);
         assert.equal(classes.has('ir-badge-pulse'), true);
 
         badge.textContent = '1';
         classes.delete('ir-badge-pulse');
-        observerCallback();
+        observerCallback([{ target: count, addedNodes: [], removedNodes: [] }]);
         assert.equal(classes.has('ir-badge-pulse'), false);
 
         badge.textContent = '3';
-        observerCallback();
+        observerCallback([{ target: count, addedNodes: [], removedNodes: [] }]);
         assert.equal(classes.has('ir-badge-pulse'), true);
     } finally {
         globalThis.setTimeout = previousSetTimeout;
         globalThis.clearTimeout = previousClearTimeout;
+        globalThis.MutationObserver = previousMutationObserver;
+    }
+});
+
+test('badge observer ignores unrelated mutations', () => {
+    const previousMutationObserver = globalThis.MutationObserver;
+    let observerCallback = null;
+    globalThis.MutationObserver = class {
+        constructor(callback) {
+            observerCallback = callback;
+        }
+        observe() {}
+    };
+
+    let scans = 0;
+    const root = {
+        querySelectorAll: selector => {
+            assert.equal(selector, '.ir-persisted-notifications-count');
+            scans += 1;
+            return [];
+        },
+    };
+
+    try {
+        registerBadgePulse(root);
+        observerCallback([{ target: { closest: () => null }, addedNodes: [], removedNodes: [] }]);
+        assert.equal(scans, 1);
+    } finally {
         globalThis.MutationObserver = previousMutationObserver;
     }
 });
