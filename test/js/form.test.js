@@ -162,12 +162,22 @@ test('matching record invalidations warn the open form with the redirect url', (
         invalid({ detail: { recordId: '41', changedAt: 200, url: '/customers/41' } });
         invalid({ detail: { recordId: '42', changedAt: 99, url: '/customers/42' } });
         invalid({ detail: { recordId: '42', changedAt: 200, originInstance: 'origin-a' } });
-        invalid({ detail: { recordId: '42', changedAt: 200, url: '/customers/42' } });
+        invalid({
+            detail: {
+                recordId: '42',
+                changedAt: 200,
+                url: '/customers/42',
+                title: 'Record out of stock',
+                message: 'The import job marked this record invalid.',
+            },
+        });
 
         assert.equal(warnings.length, 1);
         assert.equal(warnings[0].type, RECORD_INVALID_WARNING_EVENT);
         assert.equal(warnings[0].detail.form, element);
         assert.equal(warnings[0].detail.url, '/customers/42');
+        assert.equal(warnings[0].detail.title, 'Record out of stock');
+        assert.equal(warnings[0].detail.message, 'The import job marked this record invalid.');
 
         component.destroy();
         assert.equal(bodyListeners.has('record-invalid-customer-form'), false);

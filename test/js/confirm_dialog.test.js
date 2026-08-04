@@ -338,10 +338,17 @@ test('a record invalidation offers a single option and force-closes the modal', 
         confirm.init();
 
         listeners.get('iridium:record-invalid-warning')({
-            detail: { form, changedAt: 200, url: '' },
+            detail: {
+                form,
+                changedAt: 200,
+                url: '',
+                title: 'Record out of stock',
+                message: 'The import job marked this record invalid.',
+            },
         });
 
-        assert.equal(confirm.title, 'Record invalid');
+        assert.equal(confirm.title, 'Record out of stock');
+        assert.equal(confirm.message, 'The import job marked this record invalid.');
         assert.equal(confirm.proceedLabel, 'Close form');
         assert.equal(confirm.singleOption, true);
         assert.equal(dialog.showModalCalls, 1);
@@ -458,6 +465,54 @@ test('a record invalidation replaces an active change warning', () => {
 
         assert.equal(bodyEvents.length, 1);
         assert.equal(bodyEvents[0].type, 'iridium:modal-close');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a record change shows the advisory title and message when provided', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent() {},
+        },
+    };
+
+    try {
+        const form = { id: 'customer-form', isConnected: true };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-change-warning')({
+            detail: {
+                form,
+                changedAt: 200,
+                title: 'Price changed',
+                message: 'The price was updated by an import job.',
+            },
+        });
+
+        assert.equal(confirm.title, 'Price changed');
+        assert.equal(confirm.message, 'The price was updated by an import job.');
     } finally {
         globalThis.document = previousDocument;
         globalThis.CustomEvent = previousCustomEvent;

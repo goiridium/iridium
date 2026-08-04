@@ -344,6 +344,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
                 form: this.$el,
                 changedAt,
                 url: detail.url,
+                title: detail.title,
+                message: detail.message,
             },
         }));
     },
