@@ -72,6 +72,6 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		// Action state must be rebuilt because its callbacks refer to the
 		// resolvable instance being copied.
 		Actionable:    traits.NewActionable(),
-		ActionRouting: *actions.NewActionRouting[*ctxForm.Field[T]](bf.Name),
+		ActionRouting: *bf.ActionRouting.DeepCopy(),
 	}
 }
