@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./flatpickr.css";
 @import "./filepond.css";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -658,7 +659,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-btn-lg-icon-ghost,
   .ir-btn-lg-icon-link,
   .ir-btn-lg-icon-destructive {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
   }
   .ir-btn,
   .ir-btn-primary,
@@ -850,8 +851,7 @@ html[data-iridium-animation-mode="none"] {
     background: var(--color-popover);
     border: 1px solid var(--color-border);
     color: var(--color-popover-foreground);
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1),
-      0 4px 6px -4px rgb(0 0 0 / 0.1);
+    @apply shadow-lg;
   }
 
   .apexcharts-tooltip:is(.apexcharts-theme-light, .apexcharts-theme-dark)
@@ -864,7 +864,7 @@ html[data-iridium-animation-mode="none"] {
 /* Card */
 @layer components {
   .ir-card {
-    @apply bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm transition-shadow hover:shadow-md;
+    @apply bg-card text-card-foreground flex flex-col gap-6 rounded-xl border border-border/70 py-6 shadow-sm transition-shadow hover:shadow-md;
 
     > header {
       @apply @container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6;
@@ -911,7 +911,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-repeater-item {
-    @apply bg-card text-card-foreground rounded-xl border shadow-sm transition-all hover:shadow-md relative mb-4;
+    @apply bg-card text-card-foreground rounded-xl border border-border/70 shadow-sm transition-[box-shadow,transform,opacity,border-color] hover:shadow-md relative mb-4;
 
     /* Sortable ghost state */
     &.sortable-ghost {
@@ -965,7 +965,7 @@ html[data-iridium-animation-mode="none"] {
    houses Back / Next / Submit. */
 @layer components {
   .ir-wizard {
-    @apply flex flex-col gap-6 rounded-xl border bg-card text-card-foreground p-6 shadow-sm;
+    @apply flex flex-col gap-6 rounded-xl border border-border/70 bg-card text-card-foreground p-6 shadow-sm;
   }
 
   .ir-wizard-nav {
@@ -1131,7 +1131,7 @@ html[data-iridium-animation-mode="none"] {
   details {
     &::details-content {
       block-size: 0;
-      @apply block opacity-0 transition-discrete transition-all;
+      @apply block opacity-0 transition-discrete transition-[block-size,opacity];
     }
     &[open]::details-content {
       block-size: auto;
@@ -1150,7 +1150,7 @@ html[data-iridium-animation-mode="none"] {
 /* Dialog */
 @layer components {
   .ir-dialog {
-    @apply inset-y-0 opacity-0 transition-all transition-discrete;
+    @apply inset-y-0 opacity-0 transition-[opacity] transition-discrete;
 
     &:is([open], :popover-open) {
       @apply opacity-100;
@@ -1174,11 +1174,11 @@ html[data-iridium-animation-mode="none"] {
       }
     }
     &::backdrop {
-      @apply bg-black/60 backdrop-blur-sm opacity-0 transition-all transition-discrete;
+      @apply bg-black/60 backdrop-blur-sm opacity-0 transition-[opacity,background-color,backdrop-filter] transition-discrete;
     }
     > article {
-      @apply bg-background fixed top-[50%] left-[50%] z-50 flex flex-col w-full max-w-[calc(100%_-_2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg max-h-[calc(100%_-_2rem)];
-      @apply transition-all scale-95;
+      @apply bg-background fixed top-[50%] left-[50%] z-50 flex flex-col w-full max-w-[calc(100%_-_2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border/70 p-6 shadow-lg sm:max-w-lg max-h-[calc(100%_-_2rem)];
+      @apply transition-[opacity,transform] scale-95;
 
       > header {
         @apply flex flex-col gap-2 text-center sm:text-left;
@@ -1202,7 +1202,7 @@ html[data-iridium-animation-mode="none"] {
       }
       > button,
       > form[method="dialog"] > button {
-        @apply ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground  rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+        @apply ring-offset-background focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
       }
     }
   }
@@ -1369,7 +1369,7 @@ html[data-iridium-animation-mode="none"] {
 /* Popover */
 @layer components {
   [data-popover] {
-    @apply absolute bg-popover text-popover-foreground overflow-x-hidden overflow-y-auto rounded-md border shadow-md z-50 visible opacity-100 scale-100 min-w-full w-max transition-all;
+    @apply absolute bg-popover text-popover-foreground overflow-x-hidden overflow-y-auto rounded-md border border-border/70 shadow-md z-50 visible opacity-100 scale-100 min-w-full w-max transition-[opacity,transform,visibility];
 
     &[aria-hidden="true"] {
       @apply invisible opacity-0 scale-95;
@@ -1741,7 +1741,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-select-popover {
     @apply transition-[visibility];
 
-    @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md outline-none;
+    @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border/70 bg-popover text-popover-foreground shadow-md outline-none;
     max-width: calc(100dvw - 16px);
     max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
 
@@ -2668,7 +2668,7 @@ html[data-iridium-animation-mode="none"] {
     @apply absolute right-5 top-5;
     @apply inline-flex h-7 w-7 items-center justify-center;
     @apply rounded-md opacity-60 hover:opacity-100;
-    @apply ring-offset-background transition-all;
+    @apply ring-offset-background transition-[background-color,color,opacity];
     @apply hover:bg-accent hover:text-accent-foreground;
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
@@ -2761,12 +2761,12 @@ html[data-iridium-animation-mode="none"] {
 
     /* Toast content */
     .ir-toast-content {
-      @apply relative flex w-full flex-col items-start border border-border/70 shadow-[0_5px_15px_-3px_rgb(0_0_0_/_0.08)] transition-[box-shadow,border-color] duration-200 ease-out sm:max-w-xs sm:rounded-md;
+      @apply relative flex w-full flex-col items-start border border-border/70 shadow-md transition-[box-shadow,border-color] duration-200 ease-out sm:max-w-xs sm:rounded-md;
       @apply bg-card text-card-foreground;
     }
 
     .ir-toast-content:hover {
-      @apply border-border shadow-[0_8px_24px_-6px_rgb(0_0_0_/_0.14)];
+      @apply border-border shadow-lg;
     }
 
     /* Padding Variants using data attribute */
@@ -2834,7 +2834,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-close {
-      @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground;
+      @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
     }
 
     .ir-toast-close-centered {
@@ -2858,7 +2858,7 @@ html[data-iridium-animation-mode="none"] {
 
     .ir-clear-all-btn {
       @apply flex items-center space-x-1 px-2.5 py-1 rounded-full border bg-background/80 backdrop-blur-sm shadow-sm;
-      @apply text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-all;
+      @apply text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-[background-color,color,border-color];
       @apply hover:bg-accent hover:text-accent-foreground hover:border-accent-foreground/20;
     }
 
@@ -3047,7 +3047,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notification-actions button {
-    @apply inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-all;
+    @apply inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-[background-color,color,opacity];
     @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
 
@@ -3218,7 +3218,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-submenu-panel {
-    @apply z-50 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover p-1 shadow-md w-40 text-popover-foreground;
+    @apply z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/70 bg-popover p-1 shadow-md w-40 text-popover-foreground;
   }
 }
 
@@ -3640,7 +3640,7 @@ html[data-iridium-animation-mode="none"] {
   }
   .ir-table-col-divider::after {
     content: "";
-    @apply block h-full w-px bg-border transition-all;
+    @apply block h-full w-px bg-border transition-colors;
   }
   .dark .ir-table-col-divider::after {
     @apply bg-muted-foreground/40;
@@ -3787,7 +3787,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-paginator-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
     &:hover:not(:disabled),
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -3817,11 +3817,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-paginator-page-current {
-    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-all shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
   }
 
   .ir-paginator-page-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -4450,7 +4450,7 @@ html[data-iridium-animation-mode="none"] {
     @apply relative;
 
     &:before {
-      @apply absolute content-[attr(data-tooltip)] bg-primary text-primary-foreground z-[60] truncate max-w-xs w-fit rounded-md px-3 py-1.5 text-xs invisible opacity-0 scale-95 transition-all pointer-events-none;
+      @apply absolute content-[attr(data-tooltip)] bg-primary text-primary-foreground z-[60] truncate max-w-xs w-fit rounded-md px-3 py-1.5 text-xs invisible opacity-0 scale-95 transition-[opacity,transform,visibility] pointer-events-none;
     }
     &:hover:before {
       @apply visible opacity-100 scale-100;
