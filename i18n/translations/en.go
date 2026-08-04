@@ -152,7 +152,6 @@ var En = map[string]string{
 	"ui.actions.search":                 "Search",
 	"ui.actions.reset":                  "Reset",
 	"ui.actions.browse":                 "Browse",
-	"ui.actions.keep_open":              "Keep open",
 	"ui.actions.keep_editing":           "Keep editing",
 	"ui.actions.close_form":             "Close form",
 	"ui.actions.reload_form":            "Reload form",

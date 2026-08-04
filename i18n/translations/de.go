@@ -148,7 +148,6 @@ var De = map[string]string{
 	"ui.actions.search":                 "Suchen",
 	"ui.actions.reset":                  "Zurücksetzen",
 	"ui.actions.browse":                 "Durchsuchen",
-	"ui.actions.keep_open":              "Geöffnet lassen",
 	"ui.actions.keep_editing":           "Weiter bearbeiten",
 	"ui.actions.close_form":             "Formular schließen",
 	"ui.actions.reload_form":            "Formular neu laden",

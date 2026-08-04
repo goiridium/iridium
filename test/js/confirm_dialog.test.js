@@ -12,7 +12,6 @@ registerI18n({
                 'ui.actions.close_form': 'Close form',
                 'ui.actions.continue': 'Continue',
                 'ui.actions.keep_editing': 'Keep editing',
-                'ui.actions.keep_open': 'Keep open',
                 'ui.actions.reload_form': 'Reload form',
                 'ui.actions.reload_page': 'Reload page',
                 'ui.confirm.record_changed': 'Record changed',
@@ -563,14 +562,119 @@ test('a record deletion replaces an active change warning without another dialog
         listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 400 } });
 
         assert.equal(confirm.title, 'Record deleted');
-        assert.equal(confirm.cancelLabel, 'Keep open');
+        assert.equal(confirm.cancelLabel, '');
         assert.equal(confirm.proceedLabel, 'Close form');
+        assert.equal(confirm.singleOption, true);
         assert.equal(dialog.showModalCalls, 1);
 
         confirm.proceed();
 
         assert.equal(bodyEvents.length, 1);
         assert.equal(bodyEvents[0].type, 'iridium:modal-close');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a non-modal record deletion force-reloads the page', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    let reloads = 0;
+    globalThis.window = { location: { reload() { reloads++; } } };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent() {},
+        },
+    };
+
+    try {
+        const form = { id: 'customer-form', isConnected: true, closest() { return null; } };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 200 } });
+
+        assert.equal(confirm.proceedLabel, 'Reload page');
+        assert.equal(confirm.singleOption, true);
+
+        confirm.cancel();
+
+        assert.equal(reloads, 1);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a record deletion redirects when a url is provided', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModal() {},
+        close() {},
+        open: false,
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.window = { location: {} };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = {
+            id: 'customer-form',
+            isConnected: true,
+            closest(selector) {
+                return selector === '#modal-content' ? {} : null;
+            },
+        };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-delete-warning')({
+            detail: { form, changedAt: 200, url: '/customers' },
+        });
+
+        confirm.proceed();
+
+        assert.equal(bodyEvents.length, 1);
+        assert.equal(bodyEvents[0].type, 'iridium:modal-close');
+        assert.equal(globalThis.window.location.href, '/customers');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;

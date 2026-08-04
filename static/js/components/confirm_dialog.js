@@ -205,20 +205,23 @@ export default () => ({
             const isModalForm = Boolean(form.closest?.('#modal-content'))
             this.title = detail.title || t('ui.confirm.record_deleted')
             this.message = detail.message || t('ui.confirm.record_deleted_message')
-            this.cancelLabel = t('ui.actions.keep_open')
+            this.cancelLabel = ''
             this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
-            this.singleOption = false
-            this.customCallback = (leave) => {
-                if (!leave || !form.isConnected) return
+            this.singleOption = true
+            this.customCallback = (close) => {
+                if (!close || !form.isConnected) return
                 if (isModalForm) {
                     document.body.dispatchEvent(new CustomEvent('iridium:modal-close', {
                         bubbles: true,
                         composed: true,
                         detail: { skipUnsaved: true },
                     }))
-                    return
                 }
-                window.location.reload()
+                if (detail.url) {
+                    window.location.href = detail.url
+                } else if (!isModalForm) {
+                    window.location.reload()
+                }
             }
         } else if (kind === 'record-invalid') {
             const isModalForm = Boolean(form.closest?.('#modal-content'))

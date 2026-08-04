@@ -148,7 +148,6 @@ var Ja = map[string]string{
 	"ui.actions.search":                 "検索",
 	"ui.actions.reset":                  "リセット",
 	"ui.actions.browse":                 "参照",
-	"ui.actions.keep_open":              "開いたままにする",
 	"ui.actions.keep_editing":           "編集を続ける",
 	"ui.actions.close_form":             "フォームを閉じる",
 	"ui.actions.reload_form":            "フォームを再読み込み",

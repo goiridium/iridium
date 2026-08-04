@@ -148,7 +148,6 @@ var Zh = map[string]string{
 	"ui.actions.search":                 "搜索",
 	"ui.actions.reset":                  "重置",
 	"ui.actions.browse":                 "浏览",
-	"ui.actions.keep_open":              "保持打开",
 	"ui.actions.keep_editing":           "继续编辑",
 	"ui.actions.close_form":             "关闭表单",
 	"ui.actions.reload_form":            "重新加载表单",
