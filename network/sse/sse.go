@@ -253,6 +253,10 @@ type RecordEventPayload struct {
 	// Url is an optional destination editors are redirected to after an
 	// advisory (e.g. record-invalid) is dismissed.
 	Url string `json:"url,omitempty"`
+	// Title and Message carry optional human-readable details explaining why
+	// the advisory was raised. The client falls back to translated defaults.
+	Title   string `json:"title,omitempty"`
+	Message string `json:"message,omitempty"`
 }
 
 // UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
@@ -314,117 +318,140 @@ func (b *Broker) SendEventToSessionByFeIDPrefix(sessionID string, prefix string,
 	b.SendToSession(sessionID, feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
 }
 
+// RecordAdvisory carries optional human-readable details explaining why a
+// record advisory was raised. Every field is optional; the client falls back
+// to its translated defaults when a field is left empty.
+type RecordAdvisory struct {
+	// Title replaces the default dialog title.
+	Title string
+	// Message replaces the default dialog body text.
+	Message string
+	// Url is an optional destination editors are redirected to after an
+	// advisory (e.g. record-invalid) is dismissed.
+	Url string
+}
+
+func firstAdvisory(opts []RecordAdvisory) RecordAdvisory {
+	if len(opts) > 0 {
+		return opts[0]
+	}
+	return RecordAdvisory{}
+}
+
 // RecordChanged warns every open form with the matching FEID and record ID.
 // It is intended for background processes and other writes outside a form.
-func (b *Broker) RecordChanged(feID string, recordID string) {
-	b.recordChanged(feID, recordID, "")
+func (b *Broker) RecordChanged(feID string, recordID string, opts ...RecordAdvisory) {
+	b.recordChanged(feID, recordID, "", opts...)
 }
 
 // RecordChangedFromForm is the form-originated variant. Matching clients use
 // originInstance to avoid warning the form that performed the update.
-func (b *Broker) RecordChangedFromForm(feID string, recordID string, originInstance string) {
-	b.recordChanged(feID, recordID, iridiumid.SanitizeFEID(originInstance))
+func (b *Broker) RecordChangedFromForm(feID string, recordID string, originInstance string, opts ...RecordAdvisory) {
+	b.recordChanged(feID, recordID, iridiumid.SanitizeFEID(originInstance), opts...)
 }
 
 // RecordInvalid warns every open form with the matching FEID that the record
 // it is editing is no longer valid. Editors are forced to dismiss the form;
-// url is an optional destination to redirect them to afterwards.
-func (b *Broker) RecordInvalid(feID string, recordID string, url string) {
-	b.recordInvalidEvent(feID, recordID, url, false)
+// the advisory Url is an optional destination to redirect them to afterwards.
+func (b *Broker) RecordInvalid(feID string, recordID string, opts ...RecordAdvisory) {
+	b.recordInvalidEvent(feID, recordID, false, opts...)
 }
 
 // RecordChangedByFEIDPrefix warns matching prefixed forms editing this record.
-func (b *Broker) RecordChangedByFEIDPrefix(prefix string, recordID string) {
-	b.recordEventByFEIDPrefix("record-changed", prefix, recordID, "", "", false)
+func (b *Broker) RecordChangedByFEIDPrefix(prefix string, recordID string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-changed", prefix, recordID, "", false, opts...)
 }
 
 // RecordInvalidByFEIDPrefix warns matching prefixed forms that the record is invalid.
-func (b *Broker) RecordInvalidByFEIDPrefix(prefix string, recordID string, url string) {
-	b.recordEventByFEIDPrefix("record-invalid", prefix, recordID, url, "", false)
+func (b *Broker) RecordInvalidByFEIDPrefix(prefix string, recordID string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-invalid", prefix, recordID, "", false, opts...)
 }
 
 // RecordChangedFromFormByFEIDPrefix is the form-originated prefix variant.
-func (b *Broker) RecordChangedFromFormByFEIDPrefix(prefix string, recordID string, originInstance string) {
+func (b *Broker) RecordChangedFromFormByFEIDPrefix(prefix string, recordID string, originInstance string, opts ...RecordAdvisory) {
 	b.recordEventByFEIDPrefix(
 		"record-changed",
 		prefix,
 		recordID,
-		"",
 		iridiumid.SanitizeFEID(originInstance),
 		false,
+		opts...,
 	)
 }
 
 // MassRecordsChanged warns every open form addressed by this FEID regardless
 // of which record it is editing.
-func (b *Broker) MassRecordsChanged(feID string) {
-	b.recordEvent(recordChangedEventPrefix, feID, "", "", "", true)
+func (b *Broker) MassRecordsChanged(feID string, opts ...RecordAdvisory) {
+	b.recordEvent(recordChangedEventPrefix, feID, "", "", true, opts...)
 }
 
 // MassRecordsChangedByFEIDPrefix is the prefixed form variant.
-func (b *Broker) MassRecordsChangedByFEIDPrefix(prefix string) {
-	b.recordEventByFEIDPrefix("record-changed", prefix, "", "", "", true)
+func (b *Broker) MassRecordsChangedByFEIDPrefix(prefix string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-changed", prefix, "", "", true, opts...)
 }
 
 // MassRecordsInvalid warns every open form addressed by this FEID that its
 // backing data is invalid, regardless of which record it is editing.
-func (b *Broker) MassRecordsInvalid(feID string, url string) {
-	b.recordInvalidEvent(feID, "", url, true)
+func (b *Broker) MassRecordsInvalid(feID string, opts ...RecordAdvisory) {
+	b.recordInvalidEvent(feID, "", true, opts...)
 }
 
 // MassRecordsInvalidByFEIDPrefix is the prefixed form variant.
-func (b *Broker) MassRecordsInvalidByFEIDPrefix(prefix string, url string) {
-	b.recordEventByFEIDPrefix("record-invalid", prefix, "", url, "", true)
+func (b *Broker) MassRecordsInvalidByFEIDPrefix(prefix string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-invalid", prefix, "", "", true, opts...)
 }
 
-func (b *Broker) recordChanged(feID string, recordID string, originInstance string) {
-	b.recordEvent(recordChangedEventPrefix, feID, recordID, "", originInstance, false)
+func (b *Broker) recordChanged(feID string, recordID string, originInstance string, opts ...RecordAdvisory) {
+	b.recordEvent(recordChangedEventPrefix, feID, recordID, originInstance, false, opts...)
 }
 
-func (b *Broker) recordInvalidEvent(feID string, recordID string, url string, allRecords bool) {
-	b.recordEvent(recordInvalidEventPrefix, feID, recordID, url, "", allRecords)
+func (b *Broker) recordInvalidEvent(feID string, recordID string, allRecords bool, opts ...RecordAdvisory) {
+	b.recordEvent(recordInvalidEventPrefix, feID, recordID, "", allRecords, opts...)
 }
 
 // RecordDeleted warns every open form with the matching FEID and record ID
 // that its backing record no longer exists.
-func (b *Broker) RecordDeleted(feID string, recordID string) {
-	b.recordEvent(recordDeletedEventPrefix, feID, recordID, "", "", false)
+func (b *Broker) RecordDeleted(feID string, recordID string, opts ...RecordAdvisory) {
+	b.recordEvent(recordDeletedEventPrefix, feID, recordID, "", false, opts...)
 }
 
 // RecordDeletedByFEIDPrefix warns matching prefixed forms editing this record.
-func (b *Broker) RecordDeletedByFEIDPrefix(prefix string, recordID string) {
-	b.recordEventByFEIDPrefix("record-deleted", prefix, recordID, "", "", false)
+func (b *Broker) RecordDeletedByFEIDPrefix(prefix string, recordID string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-deleted", prefix, recordID, "", false, opts...)
 }
 
 // MassRecordsDeleted warns every open form addressed by this FEID regardless
 // of which record it is editing.
-func (b *Broker) MassRecordsDeleted(feID string) {
-	b.recordEvent(recordDeletedEventPrefix, feID, "", "", "", true)
+func (b *Broker) MassRecordsDeleted(feID string, opts ...RecordAdvisory) {
+	b.recordEvent(recordDeletedEventPrefix, feID, "", "", true, opts...)
 }
 
 // MassRecordsDeletedByFEIDPrefix is the prefixed form variant.
-func (b *Broker) MassRecordsDeletedByFEIDPrefix(prefix string) {
-	b.recordEventByFEIDPrefix("record-deleted", prefix, "", "", "", true)
+func (b *Broker) MassRecordsDeletedByFEIDPrefix(prefix string, opts ...RecordAdvisory) {
+	b.recordEventByFEIDPrefix("record-deleted", prefix, "", "", true, opts...)
 }
 
 func (b *Broker) recordEvent(
 	eventPrefix string,
 	feID string,
 	recordID string,
-	url string,
 	originInstance string,
 	allRecords bool,
+	opts ...RecordAdvisory,
 ) {
 	feID = iridiumid.SanitizeFEID(feID)
 	if b == nil || feID == "" || (recordID == "" && !allRecords) {
 		return
 	}
+	advisory := firstAdvisory(opts)
 	b.Broadcast(eventPrefix+feID, RecordEventPayload{
 		RecordID:       recordID,
 		ChangedAt:      time.Now().UnixMicro(),
 		OriginInstance: originInstance,
 		AllRecords:     allRecords,
-		Url:            url,
+		Url:            advisory.Url,
+		Title:          advisory.Title,
+		Message:        advisory.Message,
 	})
 }
 
@@ -432,19 +459,22 @@ func (b *Broker) recordEventByFEIDPrefix(
 	eventName string,
 	prefix string,
 	recordID string,
-	url string,
 	originInstance string,
 	allRecords bool,
+	opts ...RecordAdvisory,
 ) {
 	if b == nil || prefix == "" || (recordID == "" && !allRecords) {
 		return
 	}
+	advisory := firstAdvisory(opts)
 	b.BroadcastEventByFeIDPrefix(prefix, eventName, RecordEventPayload{
 		RecordID:       recordID,
 		ChangedAt:      time.Now().UnixMicro(),
 		OriginInstance: originInstance,
 		AllRecords:     allRecords,
-		Url:            url,
+		Url:            advisory.Url,
+		Title:          advisory.Title,
+		Message:        advisory.Message,
 	})
 }
 

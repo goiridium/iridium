@@ -203,8 +203,8 @@ export default () => ({
 
         if (kind === 'record-delete') {
             const isModalForm = Boolean(form.closest?.('#modal-content'))
-            this.title = t('ui.confirm.record_deleted')
-            this.message = t('ui.confirm.record_deleted_message')
+            this.title = detail.title || t('ui.confirm.record_deleted')
+            this.message = detail.message || t('ui.confirm.record_deleted_message')
             this.cancelLabel = t('ui.actions.keep_open')
             this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
             this.singleOption = false
@@ -241,8 +241,8 @@ export default () => ({
                 }
             }
         } else {
-            this.title = t('ui.confirm.record_changed')
-            this.message = t('ui.confirm.record_changed_message')
+            this.title = detail.title || t('ui.confirm.record_changed')
+            this.message = detail.message || t('ui.confirm.record_changed_message')
             this.cancelLabel = t('ui.actions.keep_editing')
             this.proceedLabel = t('ui.actions.reload_form')
             this.singleOption = false

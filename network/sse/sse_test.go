@@ -353,7 +353,7 @@ func TestRecordInvalidBroadcastsAdvisoryFormEvent(t *testing.T) {
 	ch := addFakeClient(b, 0, "sess")
 	defer removeFakeClient(b, ch)
 
-	b.RecordInvalid("customer-form", "42", "/customers/42")
+	b.RecordInvalid("customer-form", "42", RecordAdvisory{Url: "/customers/42"})
 
 	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
 	if !ok {
@@ -388,7 +388,7 @@ func TestRecordInvalidOmitsEmptyRedirectURL(t *testing.T) {
 	ch := addFakeClient(b, 0, "sess")
 	defer removeFakeClient(b, ch)
 
-	b.RecordInvalid("customer-form", "42", "")
+	b.RecordInvalid("customer-form", "42")
 
 	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
 	if !ok {
@@ -401,6 +401,55 @@ func TestRecordInvalidOmitsEmptyRedirectURL(t *testing.T) {
 	payload := sm.Payload.(map[string]any)
 	if _, exists := payload["url"]; exists {
 		t.Fatalf("empty url should be omitted: %#v", payload)
+	}
+}
+
+func TestRecordAdvisoryCarriesTitleAndMessage(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordChanged("customer-form", "42", RecordAdvisory{
+		Title:   "Price changed",
+		Message: "The price was updated by an import job.",
+	})
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record changed broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	payload := sm.Payload.(map[string]any)
+	if payload["title"] != "Price changed" || payload["message"] != "The price was updated by an import job." {
+		t.Fatalf("expected advisory title/message in payload, got %#v", payload)
+	}
+}
+
+func TestRecordAdvisoryOmitsEmptyTitleAndMessage(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordChanged("customer-form", "42")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record changed broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	payload := sm.Payload.(map[string]any)
+	for _, key := range []string{"title", "message", "url"} {
+		if _, exists := payload[key]; exists {
+			t.Fatalf("empty %q should be omitted, got %#v", key, payload)
+		}
 	}
 }
 
@@ -423,7 +472,7 @@ func TestMassRecordEventsBroadcastWithoutARecordID(t *testing.T) {
 		{
 			name:      "invalid",
 			eventType: "record-invalid-customer-form",
-			broadcast: func(b *Broker) { b.MassRecordsInvalid("customer-form", "/customers") },
+			broadcast: func(b *Broker) { b.MassRecordsInvalid("customer-form", RecordAdvisory{Url: "/customers"}) },
 		},
 	}
 
@@ -507,7 +556,7 @@ func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
 			name:      "single invalid",
 			eventName: "record-invalid",
 			broadcast: func(b *Broker) {
-				b.RecordInvalidByFEIDPrefix("customer-form-", "42", "/customers/42")
+				b.RecordInvalidByFEIDPrefix("customer-form-", "42", RecordAdvisory{Url: "/customers/42"})
 			},
 		},
 		{
@@ -515,7 +564,7 @@ func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
 			eventName:  "record-invalid",
 			allRecords: true,
 			broadcast: func(b *Broker) {
-				b.MassRecordsInvalidByFEIDPrefix("customer-form-", "/customers")
+				b.MassRecordsInvalidByFEIDPrefix("customer-form-", RecordAdvisory{Url: "/customers"})
 			},
 		},
 	}
