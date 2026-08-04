@@ -35,7 +35,7 @@ templ (cf *Form) Component() {
         }
 
         recordChangeJSON := "{}"
-        if cf.WarnOnRecordChangeBool {
+        if cf.RecordIDStr != "" {
             b, _ := json.Marshal(map[string]any{
                 "enabled": true,
                 "recordId": cf.RecordIDStr,
@@ -89,7 +89,7 @@ templ (cf *Form) Component() {
           hidden
         ></div>
       <input data-no-morph type="hidden" name="_touched" :value="getTouchedFields()" />
-      if cf.WarnOnRecordChangeBool {
+      if cf.RecordIDStr != "" {
           <input type="hidden" name="_iridium_record_observed_at" value={ fmt.Sprint(cf.RecordObservedAtInt) } />
           <input type="hidden" name="_iridium_record_instance" value={ cf.RecordInstanceIDStr } />
       }

@@ -236,6 +236,8 @@ var Pt = map[string]string{
 	"ui.confirm.record_deleted_message": "Este registro foi excluído em outro local enquanto você o editava. O formulário não pode mais ser salvo com segurança.",
 	"ui.confirm.record_changed":         "Registro alterado",
 	"ui.confirm.record_changed_message": "Este registro foi alterado em outro local depois que você o abriu. Recarregue o formulário para usar os valores mais recentes.",
+	"ui.confirm.record_invalid":         "Registro inválido",
+	"ui.confirm.record_invalid_message": "Este registro não é mais válido e não pode mais ser editado. O formulário será fechado.",
 	"ui.form.unsaved_changes_title":     "Alterações não salvas",
 	"ui.form.unsaved_changes_message":   "Você tem alterações não salvas. Sair sem salvar?",
 	"ui.file.network_error":             "Ocorreu um erro de rede",

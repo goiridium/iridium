@@ -136,7 +136,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
-			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data)
+			recordMetadata := resolveRecordChangeMetadata(ctx, data)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data, ctx, options.NewIgnoreAllFieldValidation(),
@@ -220,7 +220,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
-			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data.Values)
+			recordMetadata := resolveRecordChangeMetadata(ctx, data.Values)
 
 			changedFieldName := ctx.Request.Header.Get("Hx-Trigger-Name")
 			if changedFieldName == "" {
@@ -322,7 +322,7 @@ func registerFormResolver[T core.Model]() {
 			// Resolve the feid once and stash it before the lifecycle runs so the
 			// fields' live routes echo the same id (see resolveAndStashFEID).
 			feIDable := resolveAndStashFEID(ctx, v)
-			recordMetadata := resolveRecordChangeMetadata(ctx, formDefinition.WarnOnRecordChangeBool, data.Values)
+			recordMetadata := resolveRecordChangeMetadata(ctx, data.Values)
 
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, data.Values, ctx, options.NewIncludeAllFieldValidation(),

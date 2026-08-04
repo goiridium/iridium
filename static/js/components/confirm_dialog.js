@@ -2,6 +2,7 @@ import { CONFIRMATION_CANCELLED_EVENT } from '../utils/popovers.js';
 import {
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
+    RECORD_INVALID_WARNING_EVENT,
     UNSAVED_CHANGES_REQUEST_EVENT,
     findUnsavedFormForRequest,
     isFormDirty,
@@ -13,6 +14,7 @@ export default () => ({
     message: t('ui.confirm.message'),
     cancelLabel: t('ui.actions.cancel'),
     proceedLabel: t('ui.actions.continue'),
+    singleOption: false,
     issueRequest: null,
     customCallback: null,
     confirmationElement: null,
@@ -54,6 +56,7 @@ export default () => ({
             this.message = confirmation.message
             this.cancelLabel = t('ui.actions.cancel')
             this.proceedLabel = t('ui.actions.continue')
+            this.singleOption = false
             this.issueRequest = e.detail.issueRequest
             this.customCallback = null
             this.confirmationElement = e.detail.elt
@@ -78,6 +81,7 @@ export default () => ({
             this.message = t('ui.form.unsaved_changes_message')
             this.cancelLabel = t('ui.actions.cancel')
             this.proceedLabel = t('ui.actions.continue')
+            this.singleOption = false
             this.issueRequest = null
             this.customCallback = (confirmed) => {
                 if (confirmed && form.isConnected) e.detail.proceed?.()
@@ -96,6 +100,7 @@ export default () => ({
             this.message = e.detail.message
             this.cancelLabel = t('ui.actions.cancel')
             this.proceedLabel = t('ui.actions.continue')
+            this.singleOption = false
             this.issueRequest = null
             this.customCallback = (confirmed) => {
                 if (!confirmed || !form.isConnected) return
@@ -117,6 +122,11 @@ export default () => ({
             this.handleRecordAdvisory('record-delete', e.detail)
         };
         document.addEventListener(RECORD_DELETE_WARNING_EVENT, this._recordDeleteHandler)
+
+        this._recordInvalidHandler = (e) => {
+            this.handleRecordAdvisory('record-invalid', e.detail)
+        };
+        document.addEventListener(RECORD_INVALID_WARNING_EVENT, this._recordInvalidHandler)
     },
 
     destroy() {
@@ -152,23 +162,28 @@ export default () => ({
             document.removeEventListener(RECORD_DELETE_WARNING_EVENT, this._recordDeleteHandler);
             this._recordDeleteHandler = null;
         }
+        if (this._recordInvalidHandler) {
+            document.removeEventListener(RECORD_INVALID_WARNING_EVENT, this._recordInvalidHandler);
+            this._recordInvalidHandler = null;
+        }
         this.dialog = null;
     },
 
     handleRecordAdvisory(kind, detail) {
         if (!detail?.form?.id || detail.form.isConnected === false) return
-        if (this.confirmationKind === 'record-delete') return
+        const terminal = kind === 'record-delete' || kind === 'record-invalid'
+        if (this.confirmationKind === 'record-delete' || this.confirmationKind === 'record-invalid') return
 
-        // Deletion is terminal, so it replaces a less severe change warning
-        // without opening a second dialog.
-        if (kind === 'record-delete' && this.confirmationKind === 'record-change') {
+        // Deletion and invalidation are terminal, so they replace a less severe
+        // change warning without opening a second dialog.
+        if (terminal && this.confirmationKind === 'record-change') {
             this.showRecordAdvisory(kind, detail, false)
             return
         }
         if (this.confirmationKind === 'record-change') return
 
         if (this.queuedRecordAdvisory) {
-            if (kind === 'record-delete') {
+            if (terminal) {
                 this.queuedRecordAdvisory = { kind, detail }
             }
             return
@@ -192,6 +207,7 @@ export default () => ({
             this.message = t('ui.confirm.record_deleted_message')
             this.cancelLabel = t('ui.actions.keep_open')
             this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
+            this.singleOption = false
             this.customCallback = (leave) => {
                 if (!leave || !form.isConnected) return
                 if (isModalForm) {
@@ -204,11 +220,32 @@ export default () => ({
                 }
                 window.location.reload()
             }
+        } else if (kind === 'record-invalid') {
+            const isModalForm = Boolean(form.closest?.('#modal-content'))
+            this.title = detail.title || t('ui.confirm.record_invalid')
+            this.message = detail.message || t('ui.confirm.record_invalid_message')
+            this.cancelLabel = ''
+            this.proceedLabel = t('ui.actions.close_form')
+            this.singleOption = true
+            this.customCallback = (close) => {
+                if (!close || !form.isConnected) return
+                if (isModalForm) {
+                    document.body.dispatchEvent(new CustomEvent('iridium:modal-close', {
+                        bubbles: true,
+                        composed: true,
+                        detail: { skipUnsaved: true },
+                    }))
+                }
+                if (detail.url) {
+                    window.location.href = detail.url
+                }
+            }
         } else {
             this.title = t('ui.confirm.record_changed')
             this.message = t('ui.confirm.record_changed_message')
             this.cancelLabel = t('ui.actions.keep_editing')
             this.proceedLabel = t('ui.actions.reload_form')
+            this.singleOption = false
             this.customCallback = (reload) => {
                 if (!reload || !form.isConnected) return
                 document.body.dispatchEvent(new CustomEvent(`sync-${form.id}`, {
@@ -294,6 +331,13 @@ export default () => ({
     },
 
     cancel() {
+        // A single-option confirmation is mandatory: Escape and backdrop
+        // clicks resolve it exactly like the proceed button.
+        if (this.singleOption) {
+            this.proceed()
+            return
+        }
+
         const customCallback = this.customCallback
         const confirmationElement = this.confirmationElement
         this.dialog.close()
@@ -314,5 +358,6 @@ export default () => ({
         this.customCallback = null
         this.confirmationElement = null
         this.confirmationKind = null
+        this.singleOption = false
     }
 })
