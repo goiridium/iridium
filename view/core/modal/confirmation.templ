@@ -9,7 +9,7 @@ templ ConfirmDialog() {
 					<p id="confirm-message" x-text="message" class="text-sm text-foreground mt-2 whitespace-pre-line"></p>
 				</header>
 				<footer class="flex justify-end space-x-2">
-					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel"></button>
+					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel" x-show="!singleOption"></button>
 					<button type="button" class="ir-btn-primary" @click.stop="proceed" x-text="proceedLabel"></button>
 				</footer>
 			</article>

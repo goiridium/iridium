@@ -8,6 +8,7 @@ import createForm, {
     isHtmxNavigationRequest,
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
+    RECORD_INVALID_WARNING_EVENT,
     serializeFormState,
 } from '../../static/js/components/form.js';
 
@@ -117,6 +118,59 @@ test('matching record deletions warn the open form', () => {
         assert.equal(warnings.length, 1);
         assert.equal(warnings[0].type, RECORD_DELETE_WARNING_EVENT);
         assert.equal(warnings[0].detail.form, element);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('matching record invalidations warn the open form with the redirect url', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const warnings = [];
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        dispatchEvent(event) { warnings.push(event); },
+    };
+
+    try {
+        const element = {
+            id: 'customer-form',
+            addEventListener() {},
+        };
+        const component = createForm([], {
+            enabled: true,
+            recordId: '42',
+            observedAt: 100,
+            instanceId: 'origin-a',
+        });
+        component.$el = element;
+        component.init();
+
+        const invalid = bodyListeners.get('record-invalid-customer-form');
+        invalid({ detail: { recordId: '41', changedAt: 200, url: '/customers/41' } });
+        invalid({ detail: { recordId: '42', changedAt: 99, url: '/customers/42' } });
+        invalid({ detail: { recordId: '42', changedAt: 200, originInstance: 'origin-a' } });
+        invalid({ detail: { recordId: '42', changedAt: 200, url: '/customers/42' } });
+
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0].type, RECORD_INVALID_WARNING_EVENT);
+        assert.equal(warnings[0].detail.form, element);
+        assert.equal(warnings[0].detail.url, '/customers/42');
+
+        component.destroy();
+        assert.equal(bodyListeners.has('record-invalid-customer-form'), false);
     } finally {
         globalThis.document = previousDocument;
         globalThis.CustomEvent = previousCustomEvent;

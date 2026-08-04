@@ -236,6 +236,8 @@ var Zh = map[string]string{
 	"ui.confirm.record_deleted_message": "记录已成功删除。",
 	"ui.confirm.record_changed":         "记录已更改",
 	"ui.confirm.record_changed_message": "此记录已在其他位置更改。要加载最新数据吗？",
+	"ui.confirm.record_invalid":         "记录无效",
+	"ui.confirm.record_invalid_message": "此记录已失效，无法再编辑。表单将被关闭。",
 	"ui.form.unsaved_changes_title":     "未保存的更改",
 	"ui.form.unsaved_changes_message":   "您有未保存的更改。要不保存就离开吗？",
 	"ui.file.network_error":             "发生网络错误",

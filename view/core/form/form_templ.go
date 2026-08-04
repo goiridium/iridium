@@ -61,7 +61,7 @@ func (cf *Form) Component() templ.Component {
 		}
 
 		recordChangeJSON := "{}"
-		if cf.WarnOnRecordChangeBool {
+		if cf.RecordIDStr != "" {
 			b, _ := json.Marshal(map[string]any{
 				"enabled":    true,
 				"recordId":   cf.RecordIDStr,
@@ -196,7 +196,7 @@ func (cf *Form) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if cf.WarnOnRecordChangeBool {
+		if cf.RecordIDStr != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<input type=\"hidden\" name=\"_iridium_record_observed_at\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

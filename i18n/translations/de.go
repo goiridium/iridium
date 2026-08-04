@@ -236,6 +236,8 @@ var De = map[string]string{
 	"ui.confirm.record_deleted_message": "Dieser Datensatz wurde während Ihrer Bearbeitung an anderer Stelle gelöscht. Das Formular kann nicht mehr sicher gespeichert werden.",
 	"ui.confirm.record_changed":         "Datensatz geändert",
 	"ui.confirm.record_changed_message": "Dieser Datensatz wurde nach dem Öffnen an anderer Stelle geändert. Laden Sie das Formular neu, um die aktuellen Werte zu verwenden.",
+	"ui.confirm.record_invalid":         "Datensatz ungültig",
+	"ui.confirm.record_invalid_message": "Dieser Datensatz ist nicht mehr gültig und kann nicht mehr bearbeitet werden. Das Formular wird geschlossen.",
 	"ui.form.unsaved_changes_title":     "Ungespeicherte Änderungen",
 	"ui.form.unsaved_changes_message":   "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
 	"ui.file.network_error":             "Netzwerkfehler",

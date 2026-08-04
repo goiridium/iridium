@@ -168,11 +168,13 @@ export function findUnsavedFormForRequest(detail = {}, root = globalThis.documen
 // will disappear on the original field. This implicitly indicates there is no longer an error with that field, which is untrue.
 export const RECORD_CHANGE_WARNING_EVENT = 'iridium:record-change-warning';
 export const RECORD_DELETE_WARNING_EVENT = 'iridium:record-delete-warning';
+export const RECORD_INVALID_WARNING_EVENT = 'iridium:record-invalid-warning';
 
 export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = false) => ({
     touched: new Set(),
     recordChangeHandler: null,
     recordDeleteHandler: null,
+    recordInvalidHandler: null,
     lastRecordEventAt: 0,
     unsavedChangesEnabled: Boolean(warnOnUnsavedChanges),
     unsavedChangesBaseline: '',
@@ -317,8 +319,10 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (recordChange.enabled && recordChange.recordId && this.$el.id) {
             this.recordChangeHandler = event => this.handleRecordEvent(event.detail, RECORD_CHANGE_WARNING_EVENT);
             this.recordDeleteHandler = event => this.handleRecordEvent(event.detail, RECORD_DELETE_WARNING_EVENT);
+            this.recordInvalidHandler = event => this.handleRecordEvent(event.detail, RECORD_INVALID_WARNING_EVENT);
             document.body.addEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
             document.body.addEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
+            document.body.addEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
     },
 
@@ -339,6 +343,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             detail: {
                 form: this.$el,
                 changedAt,
+                url: detail.url,
             },
         }));
     },
@@ -347,6 +352,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (this.recordChangeHandler && this.$el.id) {
             document.body.removeEventListener(`record-changed-${this.$el.id}`, this.recordChangeHandler);
             document.body.removeEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
+            document.body.removeEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
         if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
         if (this._inputHandler) this.$el.removeEventListener?.('input', this._inputHandler, true);

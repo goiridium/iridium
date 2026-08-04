@@ -347,6 +347,63 @@ func TestRecordDeletedBroadcastsAdvisoryFormEvent(t *testing.T) {
 	}
 }
 
+func TestRecordInvalidBroadcastsAdvisoryFormEvent(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordInvalid("customer-form", "42", "/customers/42")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record invalid broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if sm.Type != "record-invalid-customer-form" {
+		t.Fatalf("unexpected event type %q", sm.Type)
+	}
+
+	payload, ok := sm.Payload.(map[string]any)
+	if !ok {
+		t.Fatalf("expected object payload, got %T", sm.Payload)
+	}
+	if payload["recordId"] != "42" {
+		t.Fatalf("unexpected record id: %#v", payload)
+	}
+	if payload["url"] != "/customers/42" {
+		t.Fatalf("expected redirect url in payload, got %#v", payload)
+	}
+	if changedAt, ok := payload["changedAt"].(float64); !ok || changedAt <= 0 {
+		t.Fatalf("expected a positive changedAt value, got %#v", payload["changedAt"])
+	}
+}
+
+func TestRecordInvalidOmitsEmptyRedirectURL(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordInvalid("customer-form", "42", "")
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record invalid broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	payload := sm.Payload.(map[string]any)
+	if _, exists := payload["url"]; exists {
+		t.Fatalf("empty url should be omitted: %#v", payload)
+	}
+}
+
 func TestMassRecordEventsBroadcastWithoutARecordID(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -362,6 +419,11 @@ func TestMassRecordEventsBroadcastWithoutARecordID(t *testing.T) {
 			name:      "deleted",
 			eventType: "record-deleted-customer-form",
 			broadcast: func(b *Broker) { b.MassRecordsDeleted("customer-form") },
+		},
+		{
+			name:      "invalid",
+			eventType: "record-invalid-customer-form",
+			broadcast: func(b *Broker) { b.MassRecordsInvalid("customer-form", "/customers") },
 		},
 	}
 
@@ -439,6 +501,21 @@ func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
 			allRecords: true,
 			broadcast: func(b *Broker) {
 				b.MassRecordsDeletedByFEIDPrefix("customer-form-")
+			},
+		},
+		{
+			name:      "single invalid",
+			eventName: "record-invalid",
+			broadcast: func(b *Broker) {
+				b.RecordInvalidByFEIDPrefix("customer-form-", "42", "/customers/42")
+			},
+		},
+		{
+			name:       "mass invalid",
+			eventName:  "record-invalid",
+			allRecords: true,
+			broadcast: func(b *Broker) {
+				b.MassRecordsInvalidByFEIDPrefix("customer-form-", "/customers")
 			},
 		},
 	}

@@ -21,8 +21,8 @@ type recordChangeMetadata struct {
 	instanceID string
 }
 
-func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T], enabled bool, data url.Values) recordChangeMetadata {
-	if !enabled || ctx == nil || ctx.TargetID == "" {
+func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T], data url.Values) recordChangeMetadata {
+	if ctx == nil || ctx.TargetID == "" {
 		return recordChangeMetadata{}
 	}
 

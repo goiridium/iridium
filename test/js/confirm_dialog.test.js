@@ -19,6 +19,8 @@ registerI18n({
                 'ui.confirm.record_changed_message': 'This record changed elsewhere.',
                 'ui.confirm.record_deleted': 'Record deleted',
                 'ui.confirm.record_deleted_message': 'This record was deleted elsewhere.',
+                'ui.confirm.record_invalid': 'Record invalid',
+                'ui.confirm.record_invalid_message': 'This record is no longer valid. The form will be closed.',
                 'ui.confirm.title': 'Please confirm',
                 'ui.confirm.message': 'Are you sure?',
                 'ui.form.unsaved_changes_title': 'Unsaved changes',
@@ -290,6 +292,172 @@ test('a record change offers to reload only the affected form', () => {
         assert.equal(bodyEvents.length, 1);
         assert.equal(bodyEvents[0].type, 'sync-customer-form');
         assert.deepEqual(bodyEvents[0].detail, { recordChanged: true });
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a record invalidation offers a single option and force-closes the modal', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        closeCalls: 0,
+        close() { this.closeCalls++; },
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = {
+            id: 'customer-form',
+            isConnected: true,
+            closest(selector) {
+                return selector === '#modal-content' ? {} : null;
+            },
+        };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-invalid-warning')({
+            detail: { form, changedAt: 200, url: '' },
+        });
+
+        assert.equal(confirm.title, 'Record invalid');
+        assert.equal(confirm.proceedLabel, 'Close form');
+        assert.equal(confirm.singleOption, true);
+        assert.equal(dialog.showModalCalls, 1);
+
+        confirm.cancel();
+
+        assert.equal(bodyEvents.length, 1);
+        assert.equal(bodyEvents[0].type, 'iridium:modal-close');
+        assert.deepEqual(bodyEvents[0].detail, { skipUnsaved: true });
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a record invalidation redirects when a url is provided', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModal() {},
+        close() {},
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.window = { location: {} };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = {
+            id: 'customer-form',
+            isConnected: true,
+            closest() { return null; },
+        };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-invalid-warning')({
+            detail: { form, changedAt: 200, url: '/customers/42' },
+        });
+        assert.equal(confirm.singleOption, true);
+
+        confirm.proceed();
+
+        assert.equal(globalThis.window.location.href, '/customers/42');
+        assert.equal(bodyEvents.length, 0);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('a record invalidation replaces an active change warning', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const listeners = new Map();
+    const bodyEvents = [];
+    const dialog = {
+        addEventListener() {},
+        showModalCalls: 0,
+        close() {},
+        showModal() { this.showModalCalls++; },
+        open: false,
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        body: {
+            dispatchEvent(event) { bodyEvents.push(event); },
+        },
+    };
+
+    try {
+        const form = {
+            id: 'customer-form',
+            isConnected: true,
+            closest(selector) {
+                return selector === '#modal-content' ? {} : null;
+            },
+        };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        listeners.get('iridium:record-change-warning')({ detail: { form, changedAt: 200 } });
+        listeners.get('iridium:record-invalid-warning')({ detail: { form, changedAt: 300, url: '' } });
+
+        assert.equal(confirm.title, 'Record invalid');
+        assert.equal(confirm.singleOption, true);
+        assert.equal(dialog.showModalCalls, 1);
+
+        confirm.proceed();
+
+        assert.equal(bodyEvents.length, 1);
+        assert.equal(bodyEvents[0].type, 'iridium:modal-close');
     } finally {
         globalThis.document = previousDocument;
         globalThis.CustomEvent = previousCustomEvent;

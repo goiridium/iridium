@@ -236,6 +236,8 @@ var Ko = map[string]string{
 	"ui.confirm.record_deleted_message": "레코드가 성공적으로 삭제되었습니다.",
 	"ui.confirm.record_changed":         "레코드가 변경되었습니다",
 	"ui.confirm.record_changed_message": "이 레코드는 다른 곳에서 변경되었습니다. 최신 데이터를 불러오시겠습니까?",
+	"ui.confirm.record_invalid":         "레코드가 유효하지 않음",
+	"ui.confirm.record_invalid_message": "이 레코드는 더 이상 유효하지 않으며 편집할 수 없습니다. 양식이 닫힙니다.",
 	"ui.form.unsaved_changes_title":     "저장하지 않은 변경 사항",
 	"ui.form.unsaved_changes_message":   "저장하지 않은 변경 사항이 있습니다. 저장하지 않고 나가시겠습니까?",
 	"ui.file.network_error":             "네트워크 오류가 발생했습니다",
