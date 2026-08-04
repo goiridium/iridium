@@ -468,11 +468,12 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
+			fields, fieldsMap := v.resolveFieldsAndMap(ctx)
 			r := &FormDefinitonConcrete[T]{
 				Actionable:     v.Actionable,
 				OperationStr:   v.OperationStr.Get(&ctx.Context),
-				FieldsArr:      v.FieldsArr.Get(ctx),
-				FieldsMap:      v.FieldsMap.Get(ctx),
+				FieldsArr:      fields,
+				FieldsMap:      fieldsMap,
 				GridColumnsMap: v.GridColumnsMap.Get(ctx),
 				FormHooksArr:   v.FormHooksArr,
 				ModelDriver: v.ModelDriver.Get(&ctxDriver.Resolve{

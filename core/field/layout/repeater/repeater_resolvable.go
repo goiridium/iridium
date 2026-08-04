@@ -175,7 +175,7 @@ func (rr *RepeaterResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
 func (rr *RepeaterResolvable[T]) IsDataShapingLayout() {}
 
 func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
-	return &RepeaterResolvable[T]{
+	copied := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: rr.BaseFormFieldLayoutResolvable.Copy(),
 		ReorderableBool:               rr.ReorderableBool,
 		DeletableBool:                 rr.DeletableBool,
@@ -185,6 +185,12 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		MinCardCount:                  rr.MinCardCount,
 		originalFieldsArr:             rr.originalFieldsArr,
 	}
+	// Rebuild the dynamic schema closure so card generation is bound to the
+	// request-scoped repeater copy rather than the registered definition.
+	if rr.originalFieldsArr != nil {
+		copied.Schema(rr.originalFieldsArr...)
+	}
+	return copied
 }
 
 func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {

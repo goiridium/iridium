@@ -27,6 +27,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	OperationStr                       tools.Resolvable[*context.Context, string]
 	FieldsArr                          tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                          tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
+	schemaFields                       []field.IFormFieldResolvable[T]
 	FieldRelationships                 map[string]any
 	FieldArrResolutionMutations        []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	GridColumnsMap                     tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
@@ -75,31 +76,11 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 // You need to supply a list of different form fields and layouts here
 // to construct your form's definition.
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
-		for _, f := range fields {
-			for _, x := range fd.FieldArrResolutionMutations {
-				f = x(f)
-			}
-		}
-		return fields
+	fd.schemaFields = make([]field.IFormFieldResolvable[T], len(fields))
+	copy(fd.schemaFields, fields)
+	fd.setSchemaResolvers()
 
-	})
-	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
-		var fieldMap = make(map[string]field.IFormFieldResolvable[T], 0)
-		for _, f := range fields {
-			// Key on the form identifier (data path for leaf fields and
-			// data-shaping layouts, tree path for presentational layouts)
-			// so live-update lookups from the browser hit directly and
-			// presentational layouts don't collide with ancestors.
-			fieldMap[field.FormIdentifierFor(f)] = f
-			// Add relationships
-			if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-				fieldMap = tools.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
-			}
-		}
-		return fieldMap
-	})
-	// Apply the model driver to all fields
+	// Apply the model driver to all fields.
 	fd.FieldArrResolutionMutations = append(fd.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
 		resolvable.ISetModelDriver(fd.ModelDriver)
 		return resolvable
@@ -112,6 +93,52 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		maps.Copy(fd.FieldRelationships, f.GetFieldRelationship())
 	}
 	return fd
+}
+
+// setSchemaResolvers keeps the registered schema immutable. Each resolver gets
+// a fresh field graph so request-scoped mutations cannot leak into later
+// renders or concurrent requests.
+func (fd *FormDefinitionResolvable[T]) setSchemaResolvers() {
+	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+		return fd.resolveFields(ctx)
+	})
+	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
+		return fd.resolveFieldMap(ctx, fd.resolveFields(ctx))
+	})
+}
+
+func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+	fields := make([]field.IFormFieldResolvable[T], len(fd.schemaFields))
+	for i, base := range fd.schemaFields {
+		resolved := base.Copy()
+		for _, mutation := range fd.FieldArrResolutionMutations {
+			resolved = mutation(resolved)
+		}
+		fields[i] = resolved
+	}
+	return fields
+}
+
+func (fd *FormDefinitionResolvable[T]) resolveFieldMap(ctx *ctxForm.FormSubmit[T], fields []field.IFormFieldResolvable[T]) map[string]field.IFormFieldResolvable[T] {
+	fieldMap := make(map[string]field.IFormFieldResolvable[T], len(fields))
+	for _, f := range fields {
+		// Key on the form identifier (data path for leaf fields and tree path
+		// for presentational layouts) so live-update lookups from the browser
+		// hit directly and presentational layouts don't collide with ancestors.
+		fieldMap[field.FormIdentifierFor(f)] = f
+		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
+			fieldMap = tools.MergeMaps(fieldMap, layout.GetFieldMap(ctx))
+		}
+	}
+	return fieldMap
+}
+
+func (fd *FormDefinitionResolvable[T]) resolveFieldsAndMap(ctx *ctxForm.FormSubmit[T]) ([]field.IFormFieldResolvable[T], map[string]field.IFormFieldResolvable[T]) {
+	if fd.schemaFields == nil {
+		return fd.FieldsArr.Get(ctx), fd.FieldsMap.Get(ctx)
+	}
+	fields := fd.resolveFields(ctx)
+	return fields, fd.resolveFieldMap(ctx, fields)
 }
 
 // SchemaColumns sets a per-breakpoint grid column count for the form.  Keys are
@@ -367,7 +394,6 @@ func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
 // some users (e.g. read-only roles) and not others.
 func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, disabled)
-	fd.Actionable = traits2.NewActionable()
 	return fd
 }
 
@@ -412,15 +438,18 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.
 
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
-	return &FormDefinitionResolvable[T]{
+	schemaFields := make([]field.IFormFieldResolvable[T], len(fd.schemaFields))
+	copy(schemaFields, fd.schemaFields)
+	copied := &FormDefinitionResolvable[T]{
 		OperationStr:                       fd.OperationStr,
 		FEIDable:                           fd.FEIDable,
 		Actionable:                         fd.Actionable,
 		DisabledBool:                       fd.DisabledBool,
 		FieldsArr:                          fd.FieldsArr,
 		FieldsMap:                          fd.FieldsMap,
+		schemaFields:                       schemaFields,
 		FieldRelationships:                 fd.FieldRelationships,
-		FieldArrResolutionMutations:        fd.FieldArrResolutionMutations,
+		FieldArrResolutionMutations:        append([]func(field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T](nil), fd.FieldArrResolutionMutations...),
 		FormHooksArr:                       fd.FormHooksArr,
 		GridColumnsMap:                     fd.GridColumnsMap,
 		ModelDriver:                        fd.ModelDriver,
@@ -436,6 +465,10 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
 		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
 	}
+	if copied.schemaFields != nil {
+		copied.setSchemaResolvers()
+	}
+	return copied
 }
 
 func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitonConcrete[T] {
