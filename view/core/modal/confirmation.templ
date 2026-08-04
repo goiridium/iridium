@@ -6,7 +6,7 @@ templ ConfirmDialog() {
 			<article>
 				<header>
 					<h2 id="confirm-title" x-text="title" class="text-lg font-semibold"></h2>
-					<p id="confirm-message" x-text="message" class="text-sm text-foreground mt-2"></p>
+					<p id="confirm-message" x-text="message" class="text-sm text-foreground mt-2 whitespace-pre-line"></p>
 				</header>
 				<footer class="flex justify-end space-x-2">
 					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel"></button>

@@ -20,3 +20,15 @@ func TestFormSubmitIndicatorDoesNotReserveSpaceWhileIdle(t *testing.T) {
 		t.Fatal("idle form submit indicator must not reserve button space")
 	}
 }
+
+func TestConfirmationMessagePreservesLineBreaks(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`\.whitespace-pre-line\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "white-space:pre-line") {
+		t.Fatal("confirmation messages must preserve newline characters")
+	}
+}
