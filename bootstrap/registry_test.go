@@ -15,6 +15,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/auth/user"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -45,6 +46,15 @@ func (m *MockCtx) GetPanelPath() string {
 
 func (m *MockCtx) GetRouteValue(name string) string {
 	return m.GetRequest().PathValue(name)
+}
+
+func (m *MockCtx) Param(name string) string {
+	return m.GetRouteValue(name)
+}
+
+func (m *MockCtx) IntParam(name string, minValue, maxValue int) (int, error) {
+	ctx := iridiumContext.NewContext(m.GetRequest(), m.GetWriter())
+	return ctx.IntParam(name, minValue, maxValue)
 }
 
 func (m *MockCtx) User() (user.IUser, bool) {

@@ -3,9 +3,10 @@ package ctxPanel
 import (
 	"net/http"
 
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/internal/routeparam"
 )
-import "github.com/iridiumgo/iridium/core"
 
 type PanelPage struct {
 	context.Context
@@ -47,4 +48,14 @@ func (p *PanelPageRecord[T]) GetRouteValue(name string) string {
 		return p.GetRecordID()
 	}
 	return p.Context.GetRouteValue(name)
+}
+
+// Param returns a route value, including the page's configured record target.
+func (p *PanelPageRecord[T]) Param(name string) string {
+	return p.GetRouteValue(name)
+}
+
+// IntParam validates a bounded integer route value.
+func (p *PanelPageRecord[T]) IntParam(name string, minValue, maxValue int) (int, error) {
+	return routeparam.IntValue(name, p.Param(name), minValue, maxValue)
 }

@@ -49,17 +49,22 @@ index or tenant boundary before selecting backing data, and return the error.
 
 ```go
 func resolveRoomDriver(ctx *ctxDriver.Resolve) (driver.IDriver[Room], error) {
-	campusID, err := routes.IntParam(ctx.Request, "campus", 1, maxCampuses)
+	campusID, err := ctx.IntParam("campus", 1, maxCampuses)
 	if err != nil {
 		return nil, err
 	}
-	buildingID, err := routes.IntParam(ctx.Request, "building", 1, maxBuildings)
+	buildingID, err := ctx.IntParam("building", 1, maxBuildings)
 	if err != nil {
 		return nil, err
 	}
 	return roomsFor(campusID, buildingID), nil
 }
 ```
+
+Every Iridium callback context provides `Param(name)` for the raw route value
+and `IntParam(name, min, max)` for bounded integer values. Record-aware form,
+page, and table-row contexts also resolve their configured record parameter,
+including values supplied by the current form or row lifecycle.
 
 The same error-returning `DriverFn` contract is used by forms, tables, actions,
 and resources. Invalid route parameters and unavailable records resolve as 404

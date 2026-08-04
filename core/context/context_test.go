@@ -40,6 +40,42 @@ func TestJoinPanelPath(t *testing.T) {
 	}
 }
 
+func TestRouteParameterAccess(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.SetPathValue("headend", "3")
+	ctx := NewContext(request, httptest.NewRecorder())
+
+	if got := ctx.Param("headend"); got != "3" {
+		t.Fatalf("Param() = %q, want 3", got)
+	}
+	value, err := ctx.IntParam("headend", 0, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value != 3 {
+		t.Fatalf("IntParam() = %d, want 3", value)
+	}
+
+	_, err = ctx.IntParam("headend", 4, 7)
+	if err == nil {
+		t.Fatal("expected an out-of-range parameter error")
+	}
+	statusError, ok := err.(interface{ HTTPStatus() int })
+	if !ok || statusError.HTTPStatus() != http.StatusNotFound {
+		t.Fatalf("expected a 404-compatible parameter error, got %v", err)
+	}
+}
+
+func TestRouteParameterAccessHandlesNilRequest(t *testing.T) {
+	ctx := NewContext(nil, nil)
+	if got := ctx.Param("headend"); got != "" {
+		t.Fatalf("Param() = %q, want an empty value", got)
+	}
+	if _, err := ctx.IntParam("headend", 0, 7); err == nil {
+		t.Fatal("expected a missing integer parameter error")
+	}
+}
+
 func TestRefreshNavigationAppendsHXTrigger(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/admin/action", nil)
 	response := httptest.NewRecorder()

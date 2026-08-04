@@ -14,4 +14,6 @@ type CustomContext interface {
 	UserPtr() user.IUser
 	GetAnonSession() string
 	GetRouteValue(name string) string
+	Param(name string) string
+	IntParam(name string, minValue, maxValue int) (int, error)
 }

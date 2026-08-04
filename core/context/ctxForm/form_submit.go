@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/internal/routeparam"
 )
 
 // FormSubmit is the context for a form submission.
@@ -48,6 +49,16 @@ func (fs *FormSubmit[M]) GetRouteValue(name string) string {
 		return fs.TargetID
 	}
 	return fs.Context.GetRouteValue(name)
+}
+
+// Param returns a route value, including the form's configured record target.
+func (fs *FormSubmit[M]) Param(name string) string {
+	return fs.GetRouteValue(name)
+}
+
+// IntParam validates a bounded integer route value.
+func (fs *FormSubmit[M]) IntParam(name string, minValue, maxValue int) (int, error) {
+	return routeparam.IntValue(name, fs.Param(name), minValue, maxValue)
 }
 
 // ReplaceData swaps the form request data being used by the current lifecycle.

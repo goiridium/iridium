@@ -3,6 +3,7 @@ package ctxTable
 import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/internal/routeparam"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -20,6 +21,16 @@ func (a *TableRowAction[T]) GetRouteValue(name string) string {
 		return core.GetID[T](a.Model)
 	}
 	return a.Context.GetRouteValue(name)
+}
+
+// Param returns a route value, including the current row's record ID.
+func (a *TableRowAction[T]) Param(name string) string {
+	return a.GetRouteValue(name)
+}
+
+// IntParam validates a bounded integer route value.
+func (a *TableRowAction[T]) IntParam(name string, minValue, maxValue int) (int, error) {
+	return routeparam.IntValue(name, a.Param(name), minValue, maxValue)
 }
 
 func (a *TableRowAction[T]) RefreshTable() {

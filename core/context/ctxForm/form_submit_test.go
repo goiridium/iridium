@@ -30,6 +30,27 @@ func TestNewFormSubmitContextWithTargetIDProvidesWritableData(t *testing.T) {
 	}
 }
 
+func TestFormRouteParametersUseConfiguredTargetID(t *testing.T) {
+	request := httptest.NewRequest("GET", "/", nil)
+	request.SetPathValue("campus", "2")
+	ctx := NewFormSubmitContextWithTargetID[struct{}](request, nil, nil, "edit", "7", nil)
+	ctx.RecordParamStr = "room"
+
+	if got := ctx.Param("campus"); got != "2" {
+		t.Fatalf("Param(campus) = %q, want 2", got)
+	}
+	if got := ctx.Param("room"); got != "7" {
+		t.Fatalf("Param(room) = %q, want 7", got)
+	}
+	room, err := ctx.IntParam("room", 1, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if room != 7 {
+		t.Fatalf("IntParam(room) = %d, want 7", room)
+	}
+}
+
 func TestReplaceDataNormalisesNilValues(t *testing.T) {
 	ctx := NewFormSubmitContext[struct{}](nil, nil, nil, "create", nil)
 	var replaced url.Values
