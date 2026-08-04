@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -31,7 +32,8 @@ type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecord[T]
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormRecordPageContext[T], T]
-	Driver tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	Driver         driver.Resolvable[*ctxDriver.Resolve, T]
+	RecordParamStr string
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
@@ -47,10 +49,10 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 		FormPage:            NewFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T], T](name, slug, f.Actionable),
 		Driver:              dd,
+		RecordParamStr:      "id",
 	}
 	// Make pages with route parameters invisible in the sidebar.
 	pfrp.NavigationVisibleBool = false
-	pfrp.FormPage.Form.SlugResolver(routes.IDSlugResolver)
 	return pfrp
 }
 
@@ -58,15 +60,10 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := ptp.GetPageMux(mux)
 
 	form.RegisterRoutes[T](ptp.Form, scopedMux)
-	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
+	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
 	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
-	// Sub-pages are nested under this page via slug composition (see SubPages),
-	// so they register on the same scoped mux and their composed slugs carry the
-	// full path.
-	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(scopedMux)
-	}
-	ptp.RegisterCarrier(mux)
+	ptp.registerChildren(scopedMux)
+	ptp.RegisterCarrier(scopedMux)
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -80,8 +77,12 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				dCtx := ctxDriver.NewResolveContext(w, r)
-				dr := fp.Driver.Get(dCtx)
-				model, _, err := driver.GetModelFromRequest[T](r, dr)
+				dr, err := fp.Driver.Resolve(dCtx)
+				if err != nil {
+					http.Redirect(w, r, "/", http.StatusInternalServerError)
+					return
+				}
+				model, _, err := driver.GetModelFromRequest[T](r, fp.RecordParamStr, dr)
 				if err != nil {
 					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
 					http.Redirect(w, r, "/", http.StatusInternalServerError)
@@ -102,7 +103,59 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
-	ptp.NavigationSlugStr = slug
+	ptp.NavigationSlugStr = ptp.BasePage.SlugStr
+}
+
+// Route overrides the conventional record route generated from the page name.
+func (ptp *PanelFormRecordPage[T]) Route(pattern string) *PanelFormRecordPage[T] {
+	ptp.Slug(pattern)
+	return ptp
+}
+
+// RecordParam names the route parameter that identifies this page's record.
+// The conventional {id} placeholder is rewritten automatically.
+func (ptp *PanelFormRecordPage[T]) RecordParam(name string) *PanelFormRecordPage[T] {
+	name = strings.TrimSpace(name)
+	if name == "" || strings.ContainsAny(name, "{} /") {
+		panic("record parameter must be a non-empty route parameter name")
+	}
+	oldPlaceholder := "{" + ptp.RecordParamStr + "}"
+	newPlaceholder := "{" + name + "}"
+	pattern := strings.Replace(ptp.BasePage.GetRoutePattern(), oldPlaceholder, newPlaceholder, 1)
+	ptp.RecordParamStr = name
+	ptp.Form.SetRecordParam(name)
+	ptp.Slug(pattern)
+	return ptp
+}
+
+// GetRecordParam returns the route parameter used to identify this page's
+// backing record.
+func (ptp *PanelFormRecordPage[T]) GetRecordParam() string {
+	return ptp.RecordParamStr
+}
+
+// CompileRoute mounts this page and its descendants beneath parent.
+func (ptp *PanelFormRecordPage[T]) CompileRoute(parent string) {
+	pattern := ptp.BasePage.GetRoutePattern()
+	if !strings.Contains(pattern, "{"+ptp.RecordParamStr+"}") {
+		panic(fmt.Sprintf("record page route %q must contain {%s}", pattern, ptp.RecordParamStr))
+	}
+	fullRoute := ptp.BasePage.CompileRoute(parent)
+	ptp.Form.SetSlug(fullRoute)
+	ptp.NavigationSlugStr = fullRoute
+	if parent != "" {
+		ptp.Carrier.Prefix(parent)
+	}
+	ptp.configureRecordActions()
+	ptp.compileChildren(fullRoute)
+}
+
+func (ptp *PanelFormRecordPage[T]) configureRecordActions() {
+	for _, action := range ptp.HeaderActionsArr {
+		if configurable, ok := action.(interface{ SetRecordParam(string) }); ok {
+			configurable.SetRecordParam(ptp.RecordParamStr)
+		}
+	}
 }
 
 // Operation tags the form with one of the FormOperation values
@@ -299,21 +352,18 @@ func (cpp *PanelFormRecordPage[T]) HidePageTabShortcut() *PanelFormRecordPage[T]
 	return cpp
 }
 
-// SubPages accepts a list of sub pages to be displayed in the page.
+// SubPages groups pages that belong to the same resource. The pages share a
+// tab strip and each route is composed beneath this page.
 func (cpp *PanelFormRecordPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFormRecordPage[T] {
-	// Nest each sub-page (and its descendants) under this page's slug via slug
-	// composition — the same mechanism resources use — so server routes and
-	// client URLs stay in sync. nestUnder only prefixes the sub-page's own
-	// segments (not this page's Carrier), so there is no double registration.
-	for _, p := range pages {
-		nestUnder(cpp.SlugStr, p)
-	}
-	cpp.PanelPageResolvable.SubPages = pages
-	cpp.PanelPageResolvable.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
-	for _, page := range pages {
-		cpp.PanelPageResolvable.NavigationChildren = append(cpp.PanelPageResolvable.NavigationChildren, page)
-	}
-	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
+	cpp.PanelPageResolvable.setSubPages(pages)
+	return cpp
+}
+
+// NestedPages mounts child-resource pages beneath segment. Nested pages keep
+// their own navigation and tabs, so relationship drill-downs remain isolated
+// from the parent resource's SubPages.
+func (cpp *PanelFormRecordPage[T]) NestedPages(segment string, pages ...IPanel.IPanelPage) *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.addNestedPages(segment, pages)
 	return cpp
 }
 

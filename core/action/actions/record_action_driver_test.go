@@ -29,13 +29,17 @@ func TestRecordActionDriverIsOptionalAtConstruction(t *testing.T) {
 
 	models := []recordActionDriverModel{{ID: 1}}
 	expected := slicedriver.NewSliceDriver(&models, nil)
-	action.DriverFn(func(*ctxDriver.Resolve) driver.IDriver[recordActionDriverModel] {
-		return expected
+	action.DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[recordActionDriverModel], error) {
+		return expected, nil
 	})
 
 	req := httptest.NewRequest("GET", "/record-actions/1", nil)
 	ctx := ctxDriver.NewResolveContext(httptest.NewRecorder(), req)
-	if actual := requiredRecordActionDriver(ctx, action); actual != expected {
+	actual, err := requiredRecordActionDriver(ctx, action)
+	if err != nil {
+		t.Fatalf("resolve driver: %v", err)
+	}
+	if actual != expected {
 		t.Fatal("expected DriverFn to provide the record action driver")
 	}
 }
@@ -57,26 +61,21 @@ func TestRecordActionRejectsMultipleConstructorDrivers(t *testing.T) {
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions", d, d)
 }
 
-func TestRecordActionMissingDriverPanicExplainsConfiguration(t *testing.T) {
+func TestRecordActionMissingDriverErrorExplainsConfiguration(t *testing.T) {
 	action := NewRecordActionResolvableDisparate[
 		*ctxPanel.PanelPageRecord[recordActionDriverModel],
 		*ctxPanel.PanelPageRecord[recordActionDriverModel],
 		recordActionDriverModel,
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions")
 
-	defer func() {
-		recovered := recover()
-		message, ok := recovered.(string)
-		if !ok {
-			t.Fatalf("expected string panic, got %T", recovered)
-		}
-		for _, expected := range []string{"RecordAction(...)", ".Driver(...)", ".DriverFn(...)"} {
-			if !strings.Contains(message, expected) {
-				t.Fatalf("expected panic to mention %s, got %q", expected, message)
-			}
-		}
-	}()
-
 	req := httptest.NewRequest("GET", "/record-actions/1", nil)
-	requiredRecordActionDriver(ctxDriver.NewResolveContext(httptest.NewRecorder(), req), action)
+	_, err := requiredRecordActionDriver(ctxDriver.NewResolveContext(httptest.NewRecorder(), req), action)
+	if err == nil {
+		t.Fatal("expected missing driver error")
+	}
+	for _, expected := range []string{"RecordAction(...)", ".Driver(...)", ".DriverFn(...)"} {
+		if !strings.Contains(err.Error(), expected) {
+			t.Fatalf("expected error to mention %s, got %q", expected, err)
+		}
+	}
 }

@@ -403,8 +403,12 @@ func (a *Panel) registerPanelItems() {
 	stack := a.generateStack()
 	for _, item := range a.panelItems {
 		if panelPage, ok := item.(IPanel.IPanelPage); ok {
+			panelPage.CompileRoute("")
 			panelPage.RegisterRoutes(stack.MuxFor(panelPage))
 			continue
+		}
+		if group, ok := item.(IPanel.IPanelNavGroup); ok {
+			group.NestUnder("")
 		}
 		item.RegisterRoutes(stack.Auth)
 	}

@@ -68,6 +68,10 @@ func (l *PanelNavLink) GetNavigationDestination() string {
 // externally) and registers nothing itself.
 func (l *PanelNavLink) RegisterRoutes(mux wrapper.IMux) {}
 
+// IsPanelGroupChild allows navigation links to organize beneath navigation-only
+// groups without implying that the link owns a page or route.
+func (l *PanelNavLink) IsPanelGroupChild() {}
+
 func (l *PanelNavLink) NavigationLabel(value string) *PanelNavLink {
 	l.NavigationLabelStr = value
 	return l

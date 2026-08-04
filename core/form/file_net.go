@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/files/util"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
@@ -26,12 +27,21 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 
 		// Resolve driver
 		dCtx := ctxDriver.NewResolveContext(w, r)
-		d := v.FormDefinition.ModelDriver.Get(dCtx)
+		d, err := v.FormDefinition.ModelDriver.Resolve(dCtx)
+		if err != nil {
+			http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
+			return
+		}
 		op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 
 		// create context
-		model, targetId, _ := driver.GetModelFromRequest(r, d)
+		model, targetId, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
+		if err != nil {
+			http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
+			return
+		}
 		ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, d)
+		ctx.RecordParamStr = v.RecordParamStr
 
 		// Resolve form
 		formDefinition := v.FormDefinition.Resolve(ctx)

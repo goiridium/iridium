@@ -30,6 +30,14 @@ func (a *Context) GetRequest() *http.Request {
 	return a.Request
 }
 
+// GetRouteValue returns a named value captured by the active route.
+func (a *Context) GetRouteValue(name string) string {
+	if a.Request == nil {
+		return ""
+	}
+	return a.Request.PathValue(name)
+}
+
 // GetWriter returns the current response writer for the ongoing request
 func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
@@ -224,8 +232,4 @@ func (a *Context) AppendHXTrigger(key string, value any) {
 	}
 
 	header.Set("HX-Trigger", string(data))
-}
-
-func (a *Context) GetSlugID() string {
-	return "0"
 }

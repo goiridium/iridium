@@ -2,6 +2,7 @@ package IPanel
 
 import (
 	"hash/fnv"
+	"net/http"
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/action/traits"
@@ -20,9 +21,19 @@ type IPanelPage interface {
 	GetFooterWidgets() []widget.IWidgetResolvable
 	GetCarrier() *traits.Actionable
 	GetSubPages() []IPanelPage
+	GetNestedPageGroups() []NestedPageGroup
+	CompileRoute(parent string)
+	URL(r *http.Request, values ...routes.Value) (string, error)
 	GetPageTabs() []IPanelPageTab
 	SetPageTabs([]IPanelPageTab)
 	IsPanelGroupChild()
+}
+
+// NestedPageGroup mounts child-resource pages beneath a stable collection
+// segment. Unlike SubPages, nested pages do not join the parent's page tabs.
+type NestedPageGroup struct {
+	Segment string
+	Pages   []IPanelPage
 }
 
 // IPanelItem is a top-level item that can be registered with a panel. Pages,
@@ -32,8 +43,8 @@ type IPanelItem interface {
 	RegisterRoutes(mux wrapper.IMux)
 }
 
-// IPanelGroupChild limits navigation-group children to content pages and other
-// navigation groups. Resources remain top-level panel items.
+// IPanelGroupChild limits navigation-group children to pages, nested groups,
+// and route-free navigation links. Resources remain top-level panel items.
 type IPanelGroupChild interface {
 	IPanelItem
 	IsPanelGroupChild()

@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -19,6 +20,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
@@ -34,16 +36,26 @@ func registerPageResolvers[T core.Model]() {
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *ctxPanel.PanelPageRecord[T]](
 			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*ctxPanel.PanelPageRecord[T], error) {
 				dCtx := ctxDriver.NewResolveContext(w, r)
-				dr := v.Driver.Get(dCtx)
-				model, _, err := driver.GetModelFromRequest[T](r, dr)
+				dr, err := v.Driver.Resolve(dCtx)
 				if err != nil {
 					return nil, err
+				}
+				if dr == nil {
+					return nil, errors.New("record page requires a driver")
+				}
+				model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, dr)
+				if err != nil {
+					return nil, err
+				}
+				if model == nil {
+					return nil, &driver.RecordLookupError{Param: v.RecordParamStr, Err: errors.New("route value is missing")}
 				}
 				return &ctxPanel.PanelPageRecord[T]{
 					PanelPage: &ctxPanel.PanelPage{
 						Context: context.NewContext(r, w),
 					},
-					Model: model,
+					Model:          model,
+					RecordParamStr: v.RecordParamStr,
 				}, nil
 			},
 		)
@@ -205,7 +217,10 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		}
 	}
 
-	pageTabs := buildPageTabs(ctx, v.PanelPageTab.GetPageTabs())
+	pageTabs, err := buildPageTabs(ctx, v.PanelPageTab.GetPageTabs())
+	if err != nil {
+		return nil, err
+	}
 
 	return &PanelPageConcrete{
 		TitleStr:            v.TitleStr.Get(ctx),
@@ -225,9 +240,9 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 	}, nil
 }
 
-func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) []PageTabConcrete {
+func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]PageTabConcrete, error) {
 	if len(tabs) == 0 {
-		return nil
+		return nil, nil
 	}
 	prefix := ctx.GetPanelPath()
 	currentPath := ""
@@ -243,7 +258,11 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) []Pag
 		if !tab.IsPageTabVisible() {
 			continue
 		}
-		url := prefix + tab.GetSlug()
+		resolved, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
+		if err != nil {
+			return nil, err
+		}
+		url := prefix + resolved
 		logger.Debug("currentPath %s, url %s", currentPath, url)
 		out = append(out, PageTabConcrete{
 			Name:         tab.GetPageTabLabel(),
@@ -254,7 +273,7 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) []Pag
 			IsActive:     currentPath == url,
 		})
 	}
-	return out
+	return out, nil
 }
 
 func sortPageTabs(tabs []IPanel.IPanelPageTab) []IPanel.IPanelPageTab {

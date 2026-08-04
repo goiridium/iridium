@@ -20,7 +20,7 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	SlugResolver  routes.SlugResolver
 	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
 	DebounceMsInt tools.Resolvable[*ctxForm.Field[T], uint]
-	ModelDriver   tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	ModelDriver   driver.Resolvable[*ctxDriver.Resolve, T]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
@@ -58,7 +58,7 @@ func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *ctxForm.Field[T]) 
 	return isLive && !(isDisabled || isReadOnly)
 }
 
-func (bf *BaseFormFieldResolvable[T]) ISetModelDriver(dFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) {
+func (bf *BaseFormFieldResolvable[T]) ISetModelDriver(dFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	bf.ModelDriver = dFn
 }
 

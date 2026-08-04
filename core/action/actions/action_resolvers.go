@@ -103,15 +103,22 @@ func registerPageHeaderRecordAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
-			d := requiredRecordActionDriver(dCtx, v)
-			model, _, err := driver.GetModelFromRequest[T](r, d)
+			d, err := requiredRecordActionDriver(dCtx, v)
+			if err != nil {
+				return nil, err
+			}
+			model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Header Record Action")
 				return nil, err
 			}
+			if model == nil {
+				return nil, &driver.RecordLookupError{Param: v.RecordParamStr, Err: errors.New("route value is missing")}
+			}
 			return &ctxPanel.PanelPageRecord[T]{
-				PanelPage: &ctxPanel.PanelPage{Context: context.NewContext(r, w)},
-				Model:     model,
+				PanelPage:      &ctxPanel.PanelPage{Context: context.NewContext(r, w)},
+				Model:          model,
+				RecordParamStr: v.RecordParamStr,
 			}, nil
 		},
 	)
@@ -121,12 +128,15 @@ func registerPageHeaderRecordAction[T core.Model]() {
 func requiredRecordActionDriver[T core.Model](
 	ctx *ctxDriver.Resolve,
 	action *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T],
-) driver.IDriver[T] {
-	d := action.ModelDriver.Get(ctx)
-	if d == nil {
-		panic("record action requires a driver: pass one to RecordAction(...), call .Driver(...), or configure .DriverFn(...) to return a driver")
+) (driver.IDriver[T], error) {
+	d, err := action.ModelDriver.Resolve(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return d
+	if d == nil {
+		return nil, errors.New("record action requires a driver: pass one to RecordAction(...), call .Driver(...), or configure .DriverFn(...) to return a driver")
+	}
+	return d, nil
 }
 
 func RegisterTableHeaderAction[T core.Model]() {
@@ -158,12 +168,15 @@ func registerTableRowAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
-			d := v.ModelDriver.Get(dCtx)
+			d, err := v.ModelDriver.Resolve(dCtx)
+			if err != nil {
+				return nil, err
+			}
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("row action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, d)
+			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
@@ -190,12 +203,15 @@ func registerTableMenuAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
-			d := v.ModelDriver.Get(dCtx)
+			d, err := v.ModelDriver.Resolve(dCtx)
+			if err != nil {
+				return nil, err
+			}
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("table menu action requires a driver")
 			}
-			model, _, err := driver.GetModelFromRequest[T](r, d)
+			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
 				logger.Assert("Could not bind model from request for Row Action")
 				return nil, err
@@ -222,12 +238,15 @@ func registerTableBulkAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
-			d := v.ModelDriver.Get(dCtx)
+			d, err := v.ModelDriver.Resolve(dCtx)
+			if err != nil {
+				return nil, err
+			}
 			if d == nil {
 				logger.Assert("Driver not set for Row Action")
 				return nil, errors.New("table bulk action requires a driver")
 			}
-			err := r.ParseForm()
+			err = r.ParseForm()
 			if err != nil {
 				return nil, err
 			}
@@ -277,7 +296,7 @@ func uniqueSelectionIDs(ids []string) []string {
 	return unique
 }
 
-func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonContext context.CustomSlugContext, T core.Model](
+func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
 	attrStrat AttributeStrategy[RoutingContext, ButtonContext, T],
 ) {
 	blocks.RegisterButtonResolversWithContext[ButtonContext]()
@@ -294,9 +313,9 @@ func registerConcreteResolver[RoutingContext context.CustomSlugContext, ButtonCo
 
 			resolver := ar.SlugResolver
 			slug, err := resolver(ac.SlugStr)(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to resolve slug: %w", err)
-		}
+			if err != nil {
+				return nil, fmt.Errorf("failed to resolve slug: %w", err)
+			}
 
 			var att map[string]any
 			if ar.Registerable != nil {

@@ -53,15 +53,10 @@ func (ptp *PanelFormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := ptp.GetPageMux(mux)
 
 	form.RegisterRoutes[T](ptp.Form, scopedMux)
-	ptp.BasePage.RegisterRoutes(scopedMux, ptp.GetComponent)
+	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
 	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
-	// Sub-pages are nested under this page via slug composition (see SubPages),
-	// so they register on the same scoped mux and their composed slugs carry the
-	// full path.
-	for _, a := range ptp.GetSubPages() {
-		a.RegisterRoutes(scopedMux)
-	}
-	ptp.RegisterCarrier(mux)
+	ptp.registerChildren(scopedMux)
+	ptp.RegisterCarrier(scopedMux)
 }
 
 func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
@@ -129,7 +124,24 @@ func (ptp *PanelFormPage[T]) Operation(operation string) *PanelFormPage[T] {
 
 func (ptp *PanelFormPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
-	ptp.NavigationSlugStr = slug
+	ptp.NavigationSlugStr = ptp.BasePage.SlugStr
+}
+
+// Route overrides the conventional route generated from the page name.
+func (ptp *PanelFormPage[T]) Route(pattern string) *PanelFormPage[T] {
+	ptp.Slug(pattern)
+	return ptp
+}
+
+// CompileRoute mounts this page and its descendants beneath parent.
+func (ptp *PanelFormPage[T]) CompileRoute(parent string) {
+	fullRoute := ptp.BasePage.CompileRoute(parent)
+	ptp.Form.SetSlug(fullRoute)
+	ptp.NavigationSlugStr = fullRoute
+	if parent != "" {
+		ptp.Carrier.Prefix(parent)
+	}
+	ptp.compileChildren(fullRoute)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -317,21 +329,18 @@ func (cpp *PanelFormPage[T]) HidePageTabShortcut() *PanelFormPage[T] {
 	return cpp
 }
 
-// SubPages accepts a list of sub pages to be displayed in the page.
+// SubPages groups pages that belong to the same resource. The pages share a
+// tab strip and each route is composed beneath this page.
 func (cpp *PanelFormPage[T]) SubPages(pages ...IPanel.IPanelPage) *PanelFormPage[T] {
-	// Nest each sub-page (and its descendants) under this page's slug via slug
-	// composition — the same mechanism resources use — so server routes and
-	// client URLs stay in sync. nestUnder only prefixes the sub-page's own
-	// segments (not this page's Carrier), so there is no double registration.
-	for _, p := range pages {
-		nestUnder(cpp.SlugStr, p)
-	}
-	cpp.PanelPageResolvable.SubPages = pages
-	cpp.PanelPageResolvable.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
-	for _, page := range pages {
-		cpp.PanelPageResolvable.NavigationChildren = append(cpp.PanelPageResolvable.NavigationChildren, page)
-	}
-	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
+	cpp.PanelPageResolvable.setSubPages(pages)
+	return cpp
+}
+
+// NestedPages mounts child-resource pages beneath segment. Nested pages keep
+// their own navigation and tabs, so relationship drill-downs remain isolated
+// from the parent resource's SubPages.
+func (cpp *PanelFormPage[T]) NestedPages(segment string, pages ...IPanel.IPanelPage) *PanelFormPage[T] {
+	cpp.PanelPageResolvable.addNestedPages(segment, pages)
 	return cpp
 }
 

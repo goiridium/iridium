@@ -1,0 +1,35 @@
+package net
+
+import (
+	"errors"
+	"net/http"
+)
+
+// HTTPStatusError lets request-resolution errors select a safe HTTP response
+// without exposing their internal message to the client.
+type HTTPStatusError interface {
+	error
+	HTTPStatus() int
+}
+
+// ErrorStatus returns an error's declared HTTP status or 500. Invalid custom
+// statuses also fall back to 500.
+func ErrorStatus(err error) int {
+	var statusError HTTPStatusError
+	if errors.As(err, &statusError) {
+		status := statusError.HTTPStatus()
+		if status >= http.StatusBadRequest && status <= 599 {
+			return status
+		}
+	}
+	return http.StatusInternalServerError
+}
+
+// ErrorTranslationKey returns the public message for ErrorStatus. Detailed
+// error text remains server-side.
+func ErrorTranslationKey(err error) string {
+	if ErrorStatus(err) == http.StatusNotFound {
+		return "errors.not_found"
+	}
+	return "errors.internal"
+}

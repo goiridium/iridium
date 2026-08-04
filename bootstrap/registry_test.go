@@ -43,6 +43,10 @@ func (m *MockCtx) GetPanelPath() string {
 	return "/admin"
 }
 
+func (m *MockCtx) GetRouteValue(name string) string {
+	return m.GetRequest().PathValue(name)
+}
+
 func (m *MockCtx) User() (user.IUser, bool) {
 	return &User{}, true
 }

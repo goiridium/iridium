@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -12,6 +13,7 @@ import (
 
 type IPage interface {
 	Slug(string)
+	GetRoutePattern() string
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
 	GetCustomMiddleware() []func(http.Handler) http.Handler
@@ -22,6 +24,7 @@ type IPage interface {
 
 type BasePage struct {
 	NameStr             string
+	RoutePatternStr     string
 	SlugStr             string
 	CustomMiddlewareArr []func(http.Handler) http.Handler
 	AuthMiddlewareArr   []func(http.Handler) http.Handler
@@ -33,10 +36,11 @@ type BasePage struct {
 func NewBasePage(name string, slug string) BasePage {
 	slug = routes.Slugify(slug)
 	return BasePage{
-		NameStr:       name,
-		SlugStr:       slug,
-		SkipPanelBool: false,
-		SkipAuthBool:  false,
+		NameStr:         name,
+		RoutePatternStr: slug,
+		SlugStr:         slug,
+		SkipPanelBool:   false,
+		SkipAuthBool:    false,
 	}
 }
 
@@ -62,7 +66,7 @@ func (p *BasePage) RegisterRoutes(
 		comp, err := getComponent(w, r)
 		if err != nil {
 			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
-			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
@@ -104,7 +108,20 @@ func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
 }
 
 func (p *BasePage) ISetSlug(value string) {
-	p.SlugStr = value
+	p.RoutePatternStr = routes.Slugify(value)
+	p.SlugStr = p.RoutePatternStr
+}
+
+// GetRoutePattern returns this page's route relative to its owning resource or
+// parent page. It remains stable when the page is nested.
+func (p *BasePage) GetRoutePattern() string { return p.RoutePatternStr }
+
+// CompileRoute applies a parent route to this page without changing its local
+// route pattern. Recompiling is safe and prevents repeated nesting from
+// duplicating prefixes.
+func (p *BasePage) CompileRoute(parent string) string {
+	p.SlugStr = routes.Join(parent, p.RoutePatternStr)
+	return p.SlugStr
 }
 
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {

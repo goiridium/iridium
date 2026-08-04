@@ -18,6 +18,7 @@ func (c dummyCtx) GetAnonSession() string {
 func (dummyCtx) GetWriter() http.ResponseWriter { return nil }
 func (dummyCtx) GetRequest() *http.Request      { return nil }
 func (dummyCtx) GetPanelPath() string           { return "" }
+func (dummyCtx) GetRouteValue(string) string    { return "" }
 func (dummyCtx) User() (user.IUser, bool)       { return nil, false }
 func (dummyCtx) UserPtr() user.IUser            { return nil }
 

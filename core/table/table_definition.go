@@ -44,6 +44,7 @@ type TableDefinition[T core.Model] struct {
 	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Column, bool]
 	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Column, bool]
 	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
+	ClickRecordPageTarget          coreRoutes.RecordURLTarget
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
@@ -52,7 +53,7 @@ type TableDefinition[T core.Model] struct {
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
 	rowClickAction           *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	ModelDriver              tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]
+	ModelDriver              driver.Resolvable[*ctxDriver.TableResolve, T]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
 	GroupedActionPositionStr tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]
@@ -91,7 +92,7 @@ type TableDefinition[T core.Model] struct {
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
-	drFn := tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	drFn := driver.Static[*ctxDriver.TableResolve, T](d)
 	return &TableDefinition[T]{
 		FEIDable:                 id.NewFEIDable(),
 		PaginationPerPageArr:     tools.Resolvable[*ctxDriver.Column, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
@@ -331,7 +332,7 @@ func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[
 
 // Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
-	dFn := tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	dFn := driver.Static[*ctxDriver.TableResolve, T](d)
 	rt.ModelDriver = dFn
 	return rt
 }
@@ -339,27 +340,26 @@ func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
 // DriverFn is the per-request variant of Driver. The table resolver passes a
 // TableResolve context with the current TableRequest; table action routes adapt
 // this back to the base Resolve context that action driver wiring expects.
-func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) driver.IDriver[T]) *TableDefinition[T] {
-	rt.ModelDriver = tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) (driver.IDriver[T], error)) *TableDefinition[T] {
+	rt.ModelDriver = driver.Dynamic[*ctxDriver.TableResolve, T](fn)
 	return rt
 }
 
 // actionModelDriver adapts the table driver resolver to the base Resolve
 // context that actions still expect. Go's generic types are invariant, so the
 // table-specific resolver cannot be passed directly.
-func (rt *TableDefinition[T]) actionModelDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
+func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
 	if rt.ModelDriver.IsStatic {
-		return tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: rt.ModelDriver.StaticValue}
+		return driver.Static[*ctxDriver.Resolve, T](rt.ModelDriver.StaticValue)
 	}
-	return tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{
-		IsStatic: false,
-		Resolver: func(ctx *ctxDriver.Resolve) driver.IDriver[T] {
-			return rt.ModelDriver.Get(&ctxDriver.TableResolve{
+	return driver.Dynamic[*ctxDriver.Resolve, T](
+		func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
+			return rt.ModelDriver.Resolve(&ctxDriver.TableResolve{
 				Context:      ctx.Context,
 				TableRequest: request.NewTableRequestForTable(ctx.GetRequest(), ""),
 			})
 		},
-	}
+	)
 }
 
 // Attributes adds custom attributes to the table's root element.
@@ -436,7 +436,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.ISetDriver(rt.actionModelDriver())
-		menuAction.SetSlugResolver(coreRoutes.IDSlugResolver)
+		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
 		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
 	}
 	return rt
@@ -567,6 +567,21 @@ func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) str
 		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
 	}
 	tools.SetFieldValue(&rt.ClickURLStr, fn)
+	rt.setClick = true
+	return rt
+}
+
+// ClickRecordPage navigates a clicked row to a record page. Ancestor route
+// parameters come from the active request and the row ID fills the page's named
+// record parameter.
+func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget) *TableDefinition[T] {
+	if rt.setClick {
+		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+	}
+	if target == nil {
+		panic("ClickRecordPage requires a record page")
+	}
+	rt.ClickRecordPageTarget = target
 	rt.setClick = true
 	return rt
 }
@@ -734,7 +749,7 @@ func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilterResolvable[T]
 	return rt.FiltersMap.Values()
 }
 
-func (rt *TableDefinition[T]) GetDriver() tools.Resolvable[*ctxDriver.TableResolve, driver.IDriver[T]] {
+func (rt *TableDefinition[T]) GetDriver() driver.Resolvable[*ctxDriver.TableResolve, T] {
 	return rt.ModelDriver
 }
 

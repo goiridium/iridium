@@ -95,8 +95,8 @@ func (fp *FormPage[T]) ActionCallback(fn func(ctx *ctxForm.FormSubmit[T]) error)
 }
 
 func (ptp *FormPage[T]) Slug(slug string) {
-	ptp.SlugStr = slug
-	ptp.Form.SetSlug(slug)
+	ptp.BasePage.ISetSlug(slug)
+	ptp.Form.SetSlug(ptp.SlugStr)
 }
 
 func (ptp *FormPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *FormPage[T] {

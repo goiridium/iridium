@@ -23,6 +23,7 @@ func (p *trackingPanelPage) RegisterRoutes(wrapper.IMux) {
 func TestPanelNavGroupNestsAndRegistersPagesWithoutItsOwnRoute(t *testing.T) {
 	child := &trackingPanelPage{CustomPanelPage: NewCustomPanelPage("Audit Log", "/audit-log")}
 	group := NewPanelNavGroup("Settings").Children(child)
+	group.NestUnder("")
 
 	if group.IsNavigable() {
 		t.Fatal("navigation group must not expose a page link")
@@ -84,7 +85,11 @@ func TestPanelNavGroupPagesShareSiblingPageTabs(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodGet, "/events/upcoming", nil)
 	ctx := ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
-	tabs := buildPageTabs(ctx, upcoming.GetPageTabs())
+	group.NestUnder("")
+	tabs, err := buildPageTabs(ctx, upcoming.GetPageTabs())
+	if err != nil {
+		t.Fatalf("build tabs: %v", err)
+	}
 	if len(tabs) != 2 {
 		t.Fatalf("rendered %d tabs, want 2 visible tabs", len(tabs))
 	}
@@ -109,6 +114,7 @@ func TestPanelNavGroupsCanNestPagesAndGroupsTogether(t *testing.T) {
 	audit := NewCustomPanelPage("Audit", "/audit")
 	history := NewPanelNavGroup("History").Children(asRun, audit)
 	events := NewPanelNavGroup("Events").Children(upcoming, history, onAir)
+	events.NestUnder("")
 
 	if got, want := history.GetSlug(), "/events/history"; got != want {
 		t.Fatalf("nested group slug = %q, want %q", got, want)
@@ -140,12 +146,33 @@ func TestPanelNavGroupRegistersPagesThroughNestedGroups(t *testing.T) {
 	}
 }
 
+func TestPanelNavGroupAcceptsRouteFreeNavigationLinks(t *testing.T) {
+	link := NewPanelNavLink("Building 7", "/campuses/2/buildings/7/edit")
+	group := NewPanelNavGroup("Buildings").Children(link)
+	group.NestUnder("")
+
+	children := group.GetNavigationChildren()
+	if len(children) != 1 || children[0] != link {
+		t.Fatal("expected the navigation link to remain in the group")
+	}
+	if got, want := link.GetNavigationDestination(), "/campuses/2/buildings/7/edit"; got != want {
+		t.Fatalf("link destination = %q, want %q", got, want)
+	}
+
+	mux := &recordingMux{}
+	group.RegisterRoutes(mux)
+	if len(mux.patterns) != 0 {
+		t.Fatalf("navigation link registered %d routes, want none", len(mux.patterns))
+	}
+}
+
 func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing.T) {
 	later := NewCustomPanelPage("Later", "/later").NavigationOrder(20)
 	first := NewCustomPanelPage("First", "/first").NavigationOrder(10)
 	group := NewPanelNavGroup("Events").
 		NavigateToFirstChild().
 		Children(later, first)
+	group.NestUnder("")
 
 	navGroup := navigation.NewNavLinkGroup("/admin", group)
 	navGroup.Sort()
@@ -165,6 +192,7 @@ func TestPanelNavGroupNavigatesThroughFirstOrderedNestedGroup(t *testing.T) {
 	group := NewPanelNavGroup("Events").
 		NavigateToFirstChild().
 		Children(direct, nested)
+	group.NestUnder("")
 
 	navGroup := navigation.NewNavLinkGroup("/admin", group)
 	navGroup.Sort()

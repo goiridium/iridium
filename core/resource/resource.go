@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -23,7 +22,7 @@ type BaseResource[T core.Model] struct {
 	icon     *icon.Icon
 	table    table.TableResolvable[T]
 	form     form.FormDefinitionResolvable[T]
-	driver   tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	driver   driver.Resolvable[*ctxDriver.Resolve, T]
 	subPages []IPanel.IPanelPage
 }
 
@@ -44,7 +43,7 @@ func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
 
 func (r *BaseResource[T]) GetNavigationDestination() string {
 	if len(r.subPages) > 0 {
-		return r.subPages[0].GetSlug()
+		return routes.Join(r.slug, r.subPages[0].GetRoutePattern())
 	}
 	return r.GetSlug()
 }
@@ -63,11 +62,6 @@ func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.
 // and actions defined on the sub-page are wired into the resource's action
 // tree with the same prefix.
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
-	// Register sub pages with prefixed slugs
-	for _, p := range pages {
-		p.Slug(r.slug + p.GetSlug())
-		r.Actionable.PrefixedSubActionable(r.slug, p.GetCarrier())
-	}
 	r.subPages = pages
 	r.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
 	for _, page := range pages {
@@ -80,22 +74,23 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 // the driver for table listing, form load/save, and navigation badge counts.
 // See driver.IDriver for the contract implementations must honour.
 func (r *BaseResource[T]) Driver(d driver.IDriver[T]) *BaseResource[T] {
-	r.driver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	r.driver = driver.Static[*ctxDriver.Resolve, T](d)
 	return r
 }
 
 // DriverFn is a callback alias for Driver
-func (r *BaseResource[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *BaseResource[T] {
-	r.driver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+func (r *BaseResource[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *BaseResource[T] {
+	r.driver = driver.Dynamic[*ctxDriver.Resolve, T](fn)
 	return r
 }
 
-func (r *BaseResource[T]) GetDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
+func (r *BaseResource[T]) GetDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
 	return r.driver
 }
 
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, p := range r.GetSubPages() {
+		p.CompileRoute(r.slug)
 		p.RegisterRoutes(mux)
 	}
 }

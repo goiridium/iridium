@@ -73,8 +73,7 @@ func (cpp *{{.Name}}) FooterWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-{{if not .Option3}}// TODO - update generate builders method for type here
-{{end}}{{if .Option3}}func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
+{{if .Option3}}func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	headerActions := make([]actions.IActionResolvable[{{.Option2}}], 0, len(recordActions))
 	for _, a := range recordActions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
@@ -199,21 +198,18 @@ func (cpp *{{.Name}}) HidePageTabShortcut() *{{.Name}} {
 	return cpp
 }
 
-// SubPages accepts a list of sub pages to be displayed in the page.
+// SubPages groups pages that belong to the same resource. The pages share a
+// tab strip and each route is composed beneath this page.
 func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
-	// Nest each sub-page (and its descendants) under this page's slug via slug
-	// composition — the same mechanism resources use — so server routes and
-	// client URLs stay in sync. nestUnder only prefixes the sub-page's own
-	// segments (not this page's Carrier), so there is no double registration.
-	for _, p := range pages {
-		nestUnder(cpp.SlugStr, p)
-	}
-	cpp.PanelPageResolvable.SubPages = pages
-	cpp.PanelPageResolvable.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
-	for _, page := range pages {
-		cpp.PanelPageResolvable.NavigationChildren = append(cpp.PanelPageResolvable.NavigationChildren, page)
-	}
-	cpp.PanelPageResolvable.shareTabsWithSubPages(pages)
+	cpp.PanelPageResolvable.setSubPages(pages)
+	return cpp
+}
+
+// NestedPages mounts child-resource pages beneath segment. Nested pages keep
+// their own navigation and tabs, so relationship drill-downs remain isolated
+// from the parent resource's SubPages.
+func (cpp *{{.Name}}) NestedPages(segment string, pages ...IPanel.IPanelPage) *{{.Name}} {
+	cpp.PanelPageResolvable.addNestedPages(segment, pages)
 	return cpp
 }
 

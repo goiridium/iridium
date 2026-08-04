@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
@@ -48,11 +49,15 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		}
 
 		tableRequest := tableRequestFromInlineUpdate(r)
-		d := t.TableDefinition.ModelDriver.Get(&ctxDriver.TableResolve{
+		d, err := t.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
 			Context:      context2.NewContext(r, w),
 			TableRequest: tableRequest,
 		})
-		if d == nil {
+		if err != nil || d == nil {
+			if err != nil {
+				i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+				return
+			}
 			i18n.Error(r.Context(), w, "errors.table_unavailable", http.StatusInternalServerError)
 			return
 		}
@@ -88,7 +93,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table rows resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
@@ -111,7 +116,7 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table data resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
@@ -144,7 +149,7 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
