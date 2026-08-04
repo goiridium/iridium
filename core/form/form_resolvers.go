@@ -64,22 +64,25 @@ func newFormSubmitContext[T core.Model](
 	r *http.Request,
 	v *FormResolvable[T],
 ) (*ctxForm.FormSubmit[T], error) {
-	dr := v.FormDefinition.ModelDriver.Get(ctxDriver.NewResolveContext(w, r))
+	dr, err := v.FormDefinition.ModelDriver.Resolve(ctxDriver.NewResolveContext(w, r))
+	if err != nil {
+		return nil, err
+	}
 	op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 	relationships := tools.MapStrKeysArr(v.FormDefinition.FieldRelationships)
-	targetID := r.PathValue("id")
+	targetID := r.PathValue(v.RecordParamStr)
 
 	var model *T
-	var err error
 	fillModel := v.FormDefinition.FormHooksArr.FillModel
 	if fillModel == nil {
-		model, targetID, err = driver.GetModelFromRequest(r, dr, relationships...)
+		model, targetID, err = driver.GetModelFromRequest(r, v.RecordParamStr, dr, relationships...)
 		if err != nil {
 			return nil, err
 		}
 	}
 
 	ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
+	ctx.RecordParamStr = v.RecordParamStr
 	if fillModel != nil {
 		ctx.SetRecordResolver(func() (*T, error) {
 			return fillModel(ctx)
@@ -154,7 +157,10 @@ func registerFormResolver[T core.Model]() {
 
 			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 
-			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+			actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
+			if err != nil {
+				return nil, err
+			}
 
 			// Get Slugs
 
@@ -246,7 +252,10 @@ func registerFormResolver[T core.Model]() {
 
 			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
 
-			actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+			actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
+			if err != nil {
+				return nil, err
+			}
 
 			// Bound the field's columns to the grid's max columns
 			for _, field := range results.Fields {
@@ -338,7 +347,10 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			if halted || !results.AllValidationPassed {
-				actionRoute, liveRoute, dataRoute := v.ResolveSlugs(ctx)
+				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
+				if err != nil {
+					return nil, err
+				}
 
 				markValidationResponse(ctx)
 
@@ -469,16 +481,18 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			fields, fieldsMap := v.resolveFieldsAndMap(ctx)
+			modelDriver, err := v.ModelDriver.Resolve(&ctxDriver.Resolve{Context: ctx.Context})
+			if err != nil {
+				return nil, err
+			}
 			r := &FormDefinitonConcrete[T]{
-				Actionable:     v.Actionable,
-				OperationStr:   v.OperationStr.Get(&ctx.Context),
-				FieldsArr:      fields,
-				FieldsMap:      fieldsMap,
-				GridColumnsMap: v.GridColumnsMap.Get(ctx),
-				FormHooksArr:   v.FormHooksArr,
-				ModelDriver: v.ModelDriver.Get(&ctxDriver.Resolve{
-					Context: ctx.Context,
-				}),
+				Actionable:                  v.Actionable,
+				OperationStr:                v.OperationStr.Get(&ctx.Context),
+				FieldsArr:                   fields,
+				FieldsMap:                   fieldsMap,
+				GridColumnsMap:              v.GridColumnsMap.Get(ctx),
+				FormHooksArr:                v.FormHooksArr,
+				ModelDriver:                 modelDriver,
 				DisabledBool:                v.DisabledBool.Get(ctx),
 				HideFooterBool:              v.HideFooterBool.Get(ctx),
 				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),

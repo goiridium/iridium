@@ -14,6 +14,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/utils"
 )
@@ -196,14 +197,14 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 		ctx, err := builder(tracked, request, v)
 		if err != nil {
 			logger.Error("context factory failed: %v", err)
-			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
+			i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 
 		if err := fn(ctx); err != nil {
 			logger.Error("action callback failed: %v", err)
 			if !tracked.headersWritten {
-				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
+				i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			}
 			return
 		}

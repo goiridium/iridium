@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -12,11 +13,25 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/routes"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/network/request"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
+
+type tableRecordPageTarget struct {
+	pattern     string
+	recordParam string
+}
+
+func (p tableRecordPageTarget) URL(r *http.Request, values ...routes.Value) (string, error) {
+	return routes.Resolve(p.pattern, r, values...)
+}
+
+func (p tableRecordPageTarget) GetRecordParam() string {
+	return p.recordParam
+}
 
 type tableDriverContextModel struct {
 	ID   uint
@@ -30,10 +45,10 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 
 	definition := NewTable[tableDriverContextModel](modelDriver).
 		FEID("events").
-		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			seen = ctx.TableRequest
 			seenRequest = true
-			return modelDriver
+			return modelDriver, nil
 		})
 	tableResolvable := NewResolvableTable("/events", definition)
 	req := httptest.NewRequest("GET", "/events?events_search=alpha&events_filter%5Bstatus%5D=unvalidated", nil)
@@ -74,8 +89,8 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	definition := NewTable[tableDriverContextModel](nil).
 		FEID("events").
-		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
-			return modelDriver
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
+			return modelDriver, nil
 		})
 	tableResolvable := NewResolvableTable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
@@ -88,6 +103,33 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	)
 	if err != nil {
 		t.Fatalf("expected DriverFn table driver to resolve, got %v", err)
+	}
+}
+
+func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
+	target := tableRecordPageTarget{
+		pattern:     "/campuses/{campus}/buildings/{building}/rooms/{room}/edit",
+		recordParam: "room",
+	}
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+		FEID("rooms").
+		ClickRecordPage(target)
+	resolvable := NewResolvableTable("/campuses/{campus}/buildings/{building}/rooms", definition)
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.SetPathValue("campus", "2")
+	request.SetPathValue("building", "8")
+
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		request,
+		resolvers.TableResolverList,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatalf("resolve table: %v", err)
+	}
+	if got, want := instance.TableRowInstances[0].ClickURL, "/campuses/2/buildings/8/rooms/1/edit"; got != want {
+		t.Fatalf("click URL = %q, want %q", got, want)
 	}
 }
 
@@ -123,11 +165,11 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 	definition := NewTable[tableDriverContextModel](nil).
 		FEID("events").
 		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
-		DriverFn(func(ctx *ctxDriver.TableResolve) driver.IDriver[tableDriverContextModel] {
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			if ctx.Request.URL.Query().Get("backend") == "gorm" {
-				return gormSource
+				return gormSource, nil
 			}
-			return sliceSource
+			return sliceSource, nil
 		})
 	resolvable := NewResolvableTable("/events", definition)
 

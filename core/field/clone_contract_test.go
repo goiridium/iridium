@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/layout/tabs"
 	"github.com/iridiumgo/iridium/core/field/layout/wizard"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type cloneContractModel struct{}
@@ -55,10 +54,9 @@ func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T
 
 func TestBaseFieldCopiesPreserveDriverAndRelationshipConfiguration(t *testing.T) {
 	baseField := field.NewBaseFormFieldResolvable[cloneContractModel]("Input")
-	tools.SetFieldValue(
-		&baseField.ModelDriver,
-		func(*ctxDriver.Resolve) driver.IDriver[cloneContractModel] { return nil },
-	)
+	baseField.ModelDriver = driver.Dynamic(func(*ctxDriver.Resolve) (driver.IDriver[cloneContractModel], error) {
+		return nil, nil
+	})
 	if baseField.Copy().ModelDriver.Resolver == nil {
 		t.Fatal("ModelDriver resolver was not copied")
 	}

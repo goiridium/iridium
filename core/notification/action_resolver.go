@@ -84,8 +84,8 @@ func registerNotificationActionResolvers[T any]() {
 	)
 }
 
-func notificationActionSlugResolver(slug string) func(context.CustomSlugContext) (string, error) {
-	return func(value context.CustomSlugContext) (string, error) {
+func notificationActionSlugResolver(slug string) func(context.CustomContext) (string, error) {
+	return func(value context.CustomContext) (string, error) {
 		routeValues, ok := value.(interface {
 			GetNotificationActionRouteValues() (string, string, string)
 		})

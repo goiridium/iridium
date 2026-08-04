@@ -16,11 +16,12 @@ import (
 // This does not occur on the create page (for example), as the model is not yet created, and hence a null check is required by the end user.
 type FormSubmit[M core.Model] struct {
 	context.Context
-	Model     *M
-	Operation string
-	TargetID  string
-	Driver    driver.IDriver[M]
-	Data      url.Values
+	Model          *M
+	Operation      string
+	TargetID       string
+	RecordParamStr string
+	Driver         driver.IDriver[M]
+	Data           url.Values
 
 	recordLoaded        bool
 	recordErr           error
@@ -38,6 +39,15 @@ type FormSubmit[M core.Model] struct {
 	// created outside the lifecycle (e.g. in tests); Halt falls back to a plain
 	// error in that case.
 	HaltFn func(msg string) error
+}
+
+// GetRouteValue returns the form's target record for its configured parameter
+// and otherwise delegates to the request path.
+func (fs *FormSubmit[M]) GetRouteValue(name string) string {
+	if name == fs.RecordParamStr && fs.TargetID != "" {
+		return fs.TargetID
+	}
+	return fs.Context.GetRouteValue(name)
 }
 
 // ReplaceData swaps the form request data being used by the current lifecycle.
@@ -192,6 +202,7 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 		Context:             context.NewContext(request, writer),
 		Model:               model,
 		Operation:           string(operation),
+		RecordParamStr:      "id",
 		Driver:              dr,
 		Data:                make(url.Values),
 		recordLoaded:        model != nil,
@@ -204,17 +215,10 @@ func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *
 		Model:               model,
 		Operation:           string(operation),
 		TargetID:            targetId,
+		RecordParamStr:      "id",
 		Driver:              dr,
 		Data:                make(url.Values),
 		recordLoaded:        model != nil || targetId == "",
 		recordRelationships: append([]string(nil), relationships...),
 	}
-}
-
-// GetSlugID returns the target record ID so that IDSlugResolver correctly
-// substitutes {id} in form action / live routes for record-level forms
-// (edit, view). Without this override the embedded context.Context always
-// returns "0", resulting in broken hx-post attributes on edit forms.
-func (fs *FormSubmit[M]) GetSlugID() string {
-	return fs.TargetID
 }

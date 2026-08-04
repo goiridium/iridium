@@ -1,6 +1,9 @@
 package panel
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -37,10 +40,17 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	HeaderAttributesObj templ.Attributes
 	HeaderComponentsArr []templ.Component
 	SubPages            []IPanel.IPanelPage
+	NestedPageGroups    []IPanel.NestedPageGroup
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
 	return ppr.PanelNavElement.GetSlug()
+}
+
+// URL resolves this page's compiled route for a request. Explicit values
+// override inherited path parameters, which is useful for previous/next links.
+func (ppr *PanelPageResolvable[PageContext, T]) URL(r *http.Request, values ...routes.Value) (string, error) {
+	return routes.Resolve(ppr.GetSlug(), r, values...)
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) IsPanelGroupChild() {}
@@ -71,6 +81,26 @@ func (ppr *PanelPageResolvable[PageContext, T]) GetFooterWidgets() []widget.IWid
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable {
 	return ppr.Carrier
+}
+
+func (ppr *PanelPageResolvable[PageContext, T]) setSubPages(pages []IPanel.IPanelPage) {
+	ppr.SubPages = pages
+	ppr.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
+	for _, child := range pages {
+		ppr.NavigationChildren = append(ppr.NavigationChildren, child)
+	}
+	ppr.shareTabsWithSubPages(pages)
+}
+
+func (ppr *PanelPageResolvable[PageContext, T]) addNestedPages(segment string, pages []IPanel.IPanelPage) {
+	segment = strings.Trim(routes.Slugify(segment), "/")
+	if segment == "" || strings.ContainsAny(segment, "{}") {
+		panic("nested page segment must be a non-empty static path segment")
+	}
+	ppr.NestedPageGroups = append(ppr.NestedPageGroups, IPanel.NestedPageGroup{
+		Segment: segment,
+		Pages:   pages,
+	})
 }
 
 // shareTabsWithSubPages publishes the tab list (parent + each sub-page) onto
@@ -124,27 +154,35 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux
 	}
 }
 
-// nestUnder rewrites a sub-page (and all of its descendants) to live under the
-// given parent slug, mirroring how resources nest their pages (see
-// resource.Pages). Nesting is done by baking the parent slug into each page's
-// slug and header-action route segments — the same data the server registers
-// and the client renders from — so both stay in sync at any depth. Widgets are
-// handled separately at registration time (RegisterWidgets) once the page slug
-// is fully composed.
-func nestUnder(parentSlug string, p IPanel.IPanelPage) {
-	p.Slug(parentSlug + p.GetSlug())
-	p.GetCarrier().Prefix(parentSlug)
-	// Use p's now-updated slug (not the original parentSlug) so that
-	// grandchildren accumulate the full ancestry:
-	// A → nestUnder("/a", B) → B.slug="/a/b" → nestUnder("/a/b", C) → C.slug="/a/b/c"
-	// Previously passing parentSlug gave C "/a/c" instead of "/a/b/c".
-	for _, child := range p.GetSubPages() {
-		nestUnder(p.GetSlug(), child)
+func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {
+	return cpp.SubPages
+}
+
+func (cpp *PanelPageResolvable[PageContext, T]) GetNestedPageGroups() []IPanel.NestedPageGroup {
+	return cpp.NestedPageGroups
+}
+
+func (cpp *PanelPageResolvable[PageContext, T]) compileChildren(parent string) {
+	for _, child := range cpp.SubPages {
+		child.CompileRoute(parent)
+	}
+	for _, group := range cpp.NestedPageGroups {
+		groupParent := routes.Join(parent, group.Segment)
+		for _, child := range group.Pages {
+			child.CompileRoute(groupParent)
+		}
 	}
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {
-	return cpp.SubPages
+func (cpp *PanelPageResolvable[PageContext, T]) registerChildren(mux wrapper.IMux) {
+	for _, child := range cpp.SubPages {
+		child.RegisterRoutes(mux)
+	}
+	for _, group := range cpp.NestedPageGroups {
+		for _, child := range group.Pages {
+			child.RegisterRoutes(mux)
+		}
+	}
 }
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.

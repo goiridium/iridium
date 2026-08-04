@@ -32,7 +32,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	FieldArrResolutionMutations        []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	GridColumnsMap                     tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
 	FormHooksArr                       *FormLifecycleHooks[T]
-	ModelDriver                        tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	ModelDriver                        driver.Resolvable[*ctxDriver.Resolve, T]
 	DisabledBool                       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
@@ -57,7 +57,7 @@ const (
 
 func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
-	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](d)
 	return &FormDefinitionResolvable[T]{
 		FEIDable:                    id.NewFEIDable(),
 		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
@@ -263,15 +263,15 @@ func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context)
 // usually share one driver between table + form, but a form can override
 // here.
 func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
-	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: dr}
+	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](dr)
 	fd.ModelDriver = resolvableDriver
 	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
 // DriverFn is a callback alias for Driver
-func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *FormDefinitionResolvable[T] {
-	resolvableDriver := tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *FormDefinitionResolvable[T] {
+	resolvableDriver := driver.Dynamic[*ctxDriver.Resolve, T](fn)
 	fd.ModelDriver = resolvableDriver
 	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
@@ -315,7 +315,7 @@ func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxForm.FormSubmit
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) GetModelDriver() tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]] {
+func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
 	return fd.ModelDriver
 }
 

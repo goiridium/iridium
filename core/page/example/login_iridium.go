@@ -324,9 +324,9 @@ func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPane
 	return page.NewHeaderActionResolvable[User](name)
 }
 
-// RecordAction constructs an action button bound to a single record's
-// page (View / Edit). The action's callback receives a context that
-// has the record loaded.
+// RecordAction constructs an action button bound to a single record page. The
+// callback receives a context with the record loaded. Pass a static driver or
+// use DriverFn when the driver depends on the active route scope.
 func RecordAction(name string, drivers ...driver.IDriver[User]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[User], *ctxPanel.PanelPageRecord[User], User] {
 	return page.NewHeaderRecordActionResolvable[User](name, drivers...)
 }
@@ -393,6 +393,13 @@ func PanelNavGroup(name string) *panel.PanelNavGroup {
 	return panel.NewPanelNavGroup(name)
 }
 
+// PanelNavLink creates a sidebar link with no backing page or route. Links can
+// be used directly or beneath PanelNavGroup. Call FullURL() when the URL must
+// be used verbatim instead of prefixed with the panel path.
+func PanelNavLink(name string, url string) *panel.PanelNavLink {
+	return panel.NewPanelNavLink(name, url)
+}
+
 // PanelTablePage is a table page apart of a panel.
 func PanelTablePage(name string, t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 	return panel.NewPanelTablePage[User](name, name, t)
@@ -404,7 +411,10 @@ func PanelFormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.P
 	return panel.NewPanelFormPage[User](name, name, f)
 }
 
-// PanelFormRecordPage creates a new panel page specifically for a single record that is found through a driver and a url parameter.
+// PanelFormRecordPage creates a conventional /{id}/{name} record page. Use
+// RecordParam to give the record parameter a domain name. Route is only needed
+// to opt into a non-conventional pattern; NestedPages composes child-resource
+// pages beneath this page without joining its SubPages tab strip.
 func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
 	return panel.NewPanelFormRecordPage[User](name, "/{id}/"+name, f)
 }

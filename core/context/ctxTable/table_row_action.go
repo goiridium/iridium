@@ -15,8 +15,11 @@ type TableRowAction[T core.Model] struct {
 	RowIndex int
 }
 
-func (a *TableRowAction[T]) GetSlugID() string {
-	return core.GetID[T](a.Model)
+func (a *TableRowAction[T]) GetRouteValue(name string) string {
+	if name == "id" && a.Model != nil {
+		return core.GetID[T](a.Model)
+	}
+	return a.Context.GetRouteValue(name)
 }
 
 func (a *TableRowAction[T]) RefreshTable() {

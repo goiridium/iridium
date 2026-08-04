@@ -25,6 +25,7 @@ type FormResolvable[T core.Model] struct {
 	*id.FEIDable
 	Slug                   string
 	FormDefinition         *FormDefinitionResolvable[T]
+	RecordParamStr         string
 	FormRoute              string
 	LiveRoute              string
 	ActionRoute            string
@@ -54,23 +55,16 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 		formName = "/" + formName
 	}
 
-	// Determine the callback for resolving slugs. If a slug contains a {id}, we need to capture that
-	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(formName)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormActionRoute)
 	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormLiveRoute)
 	defaultFormDataSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormRoute)
-	if strings.Contains(formName, routes2.DefaultIDRouteParam) {
-		defaultFieldSlugResolver = routes.IDSlugResolver(formName)
-		defaultFormLiveSlugResolver = routes.IDSlugResolver(formName + routes2.FormLiveRoute)
-		defaultFormDataSlugResolver = routes.IDSlugResolver(formName + routes2.FormRoute)
-		defaultFormActionSlugResolver = routes.IDSlugResolver(formName + routes2.FormActionRoute)
-	}
 
 	x := &FormResolvable[T]{
 		FEIDable:               formDefinition.FEIDable,
 		Slug:                   formName,
 		FormDefinition:         formDefinition,
+		RecordParamStr:         "id",
 		FormRoute:              formName + routes2.FormRoute,
 		LiveRoute:              formName + routes2.FormLiveRoute,
 		ActionRoute:            formName + routes2.FormActionRoute,
@@ -115,19 +109,11 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 		slug = "/" + slug
 	}
 
-	// Determine the callback for resolving slugs. If a slug contains a {id}, we need to capture that
-	// otherwise just return this provided slug. This is overridable.
 	defaultFieldSlugResolver := routes.DefaultSlugResolver(slug)
 	defaultFormActionSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormActionRoute)
 	defaultFormLiveSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormLiveRoute)
 	defaultFormDataSlugResolver := routes.DefaultSlugResolver(slug + routes2.FormRoute)
-	if strings.Contains(slug, routes2.DefaultIDRouteParam) {
-		defaultFieldSlugResolver = routes.IDSlugResolver(slug)
-		defaultFormActionSlugResolver = routes.IDSlugResolver(slug + routes2.FormActionRoute)
-		defaultFormLiveSlugResolver = routes.IDSlugResolver(slug + routes2.FormLiveRoute)
-		defaultFormDataSlugResolver = routes.IDSlugResolver(slug + routes2.FormRoute)
-	}
-
+	cf.Slug = slug
 	cf.FormRoute = slug + routes2.FormRoute
 	cf.LiveRoute = slug + routes2.FormLiveRoute
 	cf.ActionRoute = slug + routes2.FormActionRoute
@@ -139,6 +125,12 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 		resolvable.ISetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
+}
+
+// SetRecordParam configures the named route value used to load this form's
+// backing record.
+func (cf *FormResolvable[T]) SetRecordParam(name string) {
+	cf.RecordParamStr = name
 }
 
 // SlugResolver will apply the callback to resolve the slug. It apply its to all fields as well since they need to be
@@ -153,7 +145,9 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 		resolvable.ISetFormRoute(slugResolver)
 		return resolvable
 	})
-	cf.ActionSlugResolverFn = slugResolver
+	cf.ActionSlugResolverFn = fn(cf.ActionRoute)
+	cf.LiveSlugResolverFn = fn(cf.LiveRoute)
+	cf.FormDataSlugResolverFn = fn(cf.FormRoute)
 	return cf
 }
 
@@ -202,20 +196,20 @@ func (cf *FormResolvable[T]) SetModalSize(size string) {
 	cf.FillViewOverride = views.FormViewModal
 }
 
-func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomSlugContext) (actionRoute string, liveRoute string, dataRoute string) {
-	actionRoute, err := cf.ActionSlugResolverFn(ctx)
+func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
+	actionRoute, err = cf.ActionSlugResolverFn(ctx)
 	if err != nil {
-		return "", "", ""
+		return "", "", "", err
 	}
 	liveRoute, err = cf.LiveSlugResolverFn(ctx)
 	if err != nil {
-		return "", "", ""
+		return "", "", "", err
 	}
 	dataRoute, err = cf.FormDataSlugResolverFn(ctx)
 	if err != nil {
-		return "", "", ""
+		return "", "", "", err
 	}
-	return
+	return actionRoute, liveRoute, dataRoute, nil
 }
 
 func (cf *FormResolvable[T]) RegisterRoutes(mux wrapper.IMux) {

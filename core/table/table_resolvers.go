@@ -19,6 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/config"
@@ -50,6 +51,7 @@ func registerTableResolvers[T core.Model]() {
 				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(ctx),
 				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),
 				ClickURLStr:                    rt.TableDefinition.ClickURLStr,
+				ClickRecordPageTarget:          rt.TableDefinition.ClickRecordPageTarget,
 				RowClickActionResolvable:       rt.TableDefinition.RowClickActionResolvable,
 				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
@@ -91,15 +93,22 @@ func registerTableResolvers[T core.Model]() {
 			// instance's id so every consumer agrees on the same value.
 			feID := v.TableDefinition.FEIDable.ResolveFEID(&ctx.Context)
 			ctx.TableFEID = feID
-			ctx.TableInlineUpdateRoute = panelPath + v.InlineUpdateSlug
+			inlineRoute, err := coreRoutes.ResolvePartial(v.InlineUpdateSlug, ctx.Request)
+			if err != nil {
+				return &TableInstance[T]{}, err
+			}
+			ctx.TableInlineUpdateRoute = panelPath + inlineRoute
 			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
 
 			// Resolve the driver only after the request lifecycle so dynamic driver
 			// callbacks observe the same effective state as the rest of the table.
-			d := v.TableDefinition.ModelDriver.Get(&ctxDriver.TableResolve{
+			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
 				Context:      ctx.Context,
 				TableRequest: ctx.TableRequest,
 			})
+			if err != nil {
+				return &TableInstance[T]{}, err
+			}
 			if d == nil {
 				return &TableInstance[T]{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
@@ -133,6 +142,10 @@ func registerTableResolvers[T core.Model]() {
 			// (now possibly defaulted) request so all filter/action callbacks
 			// observe the defaulted state.
 			concreteTable := *v.Resolve(ctx)
+			resolvedTableSlug, err := coreRoutes.Resolve(concreteTable.Slug, ctx.Request)
+			if err != nil {
+				return &TableInstance[T]{}, err
+			}
 			hasLeftGroupedActionsColumn := concreteTable.GroupedActions != nil &&
 				concreteTable.GroupedActionPositionStr == config.GroupedActionsLeft
 			hasRightRowActionsColumn := len(concreteTable.ActionsArr) > 0 ||
@@ -268,6 +281,17 @@ func registerTableResolvers[T core.Model]() {
 						infinitePage = loadedFromPage + index/ctx.TableRequest.PerPage
 					}
 				}
+				clickURL := concreteTable.ClickURLStr.Get(rowContext)
+				if concreteTable.ClickRecordPageTarget != nil {
+					clickURL, err = concreteTable.ClickRecordPageTarget.URL(
+						ctx.Request,
+						coreRoutes.Set(concreteTable.ClickRecordPageTarget.GetRecordParam(), rowResult.ID),
+					)
+					if err != nil {
+						return &TableInstance[T]{}, err
+					}
+				}
+
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
 					Model:                     rowResult.Model,
@@ -279,13 +303,13 @@ func registerTableResolvers[T core.Model]() {
 					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
 					RenderRightActionColumn:   hasRightRowActionsColumn,
 					IsSelectable:              concreteTable.HasABulkAction(),
-					ClickURL:                  concreteTable.ClickURLStr.Get(rowContext),
+					ClickURL:                  clickURL,
 					RowClickAttributes:        rowClickAttrs,
 					RowAttributes:             rowAttrs,
 					RowBackgroundColor:        rowBgColor,
 					InfinitePage:              infinitePage,
 					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && !loadingPreviousPage && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
-					InfiniteTriggerURL:        panelPath + concreteTable.Slug + "/table/row",
+					InfiniteTriggerURL:        panelPath + resolvedTableSlug + "/table/row",
 					InfiniteTriggerNextPage:   int(data.Page + 1),
 					InfiniteRowAttributes:     infiniteRowAttributes,
 				}
@@ -301,7 +325,7 @@ func registerTableResolvers[T core.Model]() {
 				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
 				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
 				FEIDable:         id.StaticFEIDable(feID),
-				BaseSlug:         v.RootSlug,
+				BaseSlug:         resolvedTableSlug,
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
 				// still gets the full set via this same slice.
@@ -327,7 +351,7 @@ func registerTableResolvers[T core.Model]() {
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
 				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
-				TableContentURL:               panelPath + concreteTable.Slug + "/table/data",
+				TableContentURL:               panelPath + resolvedTableSlug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
 				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
 				Attributes:                    tableAttributes,

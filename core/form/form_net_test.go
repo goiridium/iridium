@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,8 +10,11 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	coreDriver "github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -30,9 +34,65 @@ func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
 		nil,
 	)
 
-	_, _, dataRoute := resolvable.ResolveSlugs(ctx)
+	_, _, dataRoute, err := resolvable.ResolveSlugs(ctx)
+	if err != nil {
+		t.Fatalf("resolve form routes: %v", err)
+	}
 	if dataRoute != "/records/42/form" {
 		t.Fatalf("expected record form data route, got %q", dataRoute)
+	}
+}
+
+func TestResolvableFormRoutesIncludeAncestorAndNamedRecordParameters(t *testing.T) {
+	definition := form.NewForm[formRouteTestModel](nil)
+	resolvable := form.NewResolvableForm("campuses/{campus}/buildings/{building}/rooms/{room}/edit", definition)
+	resolvable.SetRecordParam("room")
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.SetPathValue("campus", "2")
+	request.SetPathValue("building", "8")
+	ctx := ctxForm.NewFormSubmitContextWithTargetID[formRouteTestModel](
+		request,
+		httptest.NewRecorder(),
+		nil,
+		"edit",
+		"5",
+		nil,
+	)
+	ctx.RecordParamStr = "room"
+
+	actionRoute, liveRoute, dataRoute, err := resolvable.ResolveSlugs(ctx)
+	if err != nil {
+		t.Fatalf("resolve form routes: %v", err)
+	}
+	if want := "/campuses/2/buildings/8/rooms/5/edit/form/action"; actionRoute != want {
+		t.Fatalf("action route = %q, want %q", actionRoute, want)
+	}
+	if want := "/campuses/2/buildings/8/rooms/5/edit/form/live"; liveRoute != want {
+		t.Fatalf("live route = %q, want %q", liveRoute, want)
+	}
+	if want := "/campuses/2/buildings/8/rooms/5/edit/form"; dataRoute != want {
+		t.Fatalf("data route = %q, want %q", dataRoute, want)
+	}
+}
+
+func TestFormRouteReturnsNotFoundForInvalidRelationshipScope(t *testing.T) {
+	batch.RegisterUserType[formRouteTestModel]()
+	viewdefaults.RegisterDefaultViews()
+	definition := form.NewForm[formRouteTestModel](nil).
+		DriverFn(func(*ctxDriver.Resolve) (coreDriver.IDriver[formRouteTestModel], error) {
+			return nil, &routes.ParameterError{Name: "campus", Err: errors.New("value is missing")}
+		})
+	resolvable := form.NewResolvableForm("campuses/{campus}/rooms/{room}/edit", definition)
+	resolvable.SetRecordParam("room")
+	request := httptest.NewRequest(http.MethodGet, "/campuses/9/rooms/4/edit/form", nil)
+	request.SetPathValue("campus", "9")
+	request.SetPathValue("room", "4")
+	response := httptest.NewRecorder()
+
+	form.RunRoute(resolvable).ServeHTTP(response, request)
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusNotFound)
 	}
 }
 

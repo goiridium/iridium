@@ -11,6 +11,7 @@ import (
 // group scopes its child routes but does not register a route of its own.
 type PanelNavGroup struct {
 	*IPanel.PanelNavElement
+	RoutePatternStr          string
 	ChildrenArr              []IPanel.IPanelGroupChild
 	NavigateToFirstChildBool bool
 }
@@ -18,6 +19,7 @@ type PanelNavGroup struct {
 func NewPanelNavGroup(name string) *PanelNavGroup {
 	group := &PanelNavGroup{
 		PanelNavElement: IPanel.NewPanelNavElement(name, routes.Slugify(name)),
+		RoutePatternStr: routes.Slugify(name),
 	}
 	group.Navigable = false
 	return group
@@ -25,8 +27,9 @@ func NewPanelNavGroup(name string) *PanelNavGroup {
 
 func (g *PanelNavGroup) IsPanelGroupChild() {}
 
-// Children replaces the pages and navigation groups beneath this group. Direct
-// page children share a page-tab strip; nested groups own their own tab sets.
+// Children replaces the pages, links, and navigation groups beneath this
+// group. Direct page children share a page-tab strip; nested groups own their
+// own tab sets.
 func (g *PanelNavGroup) Children(children ...IPanel.IPanelGroupChild) *PanelNavGroup {
 	for _, child := range g.ChildrenArr {
 		if page, ok := child.(IPanel.IPanelPage); ok {
@@ -37,7 +40,6 @@ func (g *PanelNavGroup) Children(children ...IPanel.IPanelGroupChild) *PanelNavG
 	directPages := make([]IPanel.IPanelPage, 0, len(children))
 	g.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(children))
 	for _, child := range children {
-		nestGroupChildUnder(g.GetSlug(), child)
 		g.NavigationChildren = append(g.NavigationChildren, child)
 		if page, ok := child.(IPanel.IPanelPage); ok {
 			directPages = append(directPages, page)
@@ -60,16 +62,16 @@ func (g *PanelNavGroup) Children(children ...IPanel.IPanelGroupChild) *PanelNavG
 
 // NestUnder prefixes this group's navigation path and every route below it.
 func (g *PanelNavGroup) NestUnder(parentSlug string) {
-	g.NavigationSlugStr = parentSlug + g.GetSlug()
+	g.NavigationSlugStr = routes.Join(parentSlug, g.RoutePatternStr)
 	for _, child := range g.ChildrenArr {
-		nestGroupChildUnder(parentSlug, child)
+		nestGroupChildUnder(g.GetSlug(), child)
 	}
 }
 
 func nestGroupChildUnder(parentSlug string, child IPanel.IPanelGroupChild) {
 	switch item := child.(type) {
 	case IPanel.IPanelPage:
-		nestUnder(parentSlug, item)
+		item.CompileRoute(parentSlug)
 	case IPanel.IPanelNavGroup:
 		item.NestUnder(parentSlug)
 	}
@@ -82,7 +84,8 @@ func (g *PanelNavGroup) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (g *PanelNavGroup) Slug(value string) *PanelNavGroup {
-	g.NavigationSlugStr = routes.Slugify(value)
+	g.RoutePatternStr = routes.Slugify(value)
+	g.NavigationSlugStr = g.RoutePatternStr
 	return g
 }
 

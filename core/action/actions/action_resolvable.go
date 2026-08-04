@@ -33,7 +33,8 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	ButtonObj        blocks.ButtonResolvable[ButtonContext]
 	routeprefix      string
 	SlugResolver     routes.SlugResolverConfig
-	ModelDriver      tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]
+	ModelDriver      driver.Resolvable[*ctxDriver.Resolve, T]
+	RecordParamStr   string
 	Resolver         string
 	Registerable     net.NetRegisterable
 	modalTitle       string
@@ -57,12 +58,13 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 ) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	RegisterGeneralAction()
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
-		ActionRouting: *NewActionRouting[RoutingContext](name),
-		ButtonObj:     *blocks.NewButtonResolvable[ButtonContext](name),
-		Actionable:    traits.NewActionable(),
-		SlugResolver:  routes.DefaultSlugResolver,
-		Resolver:      resolvers.BaseActionResolver,
-		routeprefix:   routeprefix,
+		ActionRouting:  *NewActionRouting[RoutingContext](name),
+		ButtonObj:      *blocks.NewButtonResolvable[ButtonContext](name),
+		Actionable:     traits.NewActionable(),
+		SlugResolver:   routes.DefaultSlugResolver,
+		Resolver:       resolvers.BaseActionResolver,
+		routeprefix:    routeprefix,
+		RecordParamStr: "id",
 	}
 }
 
@@ -77,9 +79,8 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 	}
 
 	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
-	x.SlugResolver = routes.IDSlugResolver
 	if len(drivers) == 1 {
-		x.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: drivers[0]}
+		x.ModelDriver = driver.Static[*ctxDriver.Resolve, T](drivers[0])
 	}
 	return x
 }
@@ -130,7 +131,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx R
 }
 
 // ISetDriver is a method that allows the driver to be set at runtime. Not for end user use.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(drFn tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]) {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	mar.ModelDriver = drFn
 }
 
@@ -154,6 +155,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRoutePrefix(pr
 	return mar
 }
 
+// SetRecordParam configures the named route value used by a record action.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(name string) {
+	mar.RecordParamStr = name
+}
+
 func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
 	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
@@ -163,13 +169,13 @@ func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWri
 // Driver sets the driver for this particular action. Drivers are required if the action is model aware, and needs to for example, fetch a model before supplying
 // it in the Callback method. General actions like header actions that aren't on record pages don't require a driver.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Driver(d driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: true, StaticValue: d}
+	mar.ModelDriver = driver.Static[*ctxDriver.Resolve, T](d)
 	return mar
 }
 
 // DriverFn is a callback alias for Driver
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DriverFn(fn func(ctx *ctxDriver.Resolve) driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.ModelDriver = tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]]{IsStatic: false, Resolver: fn}
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.ModelDriver = driver.Dynamic[*ctxDriver.Resolve, T](fn)
 	return mar
 }
 
@@ -521,6 +527,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		routeprefix:      mar.routeprefix,
 		SlugResolver:     mar.SlugResolver,
 		ModelDriver:      mar.ModelDriver,
+		RecordParamStr:   mar.RecordParamStr,
 		Resolver:         mar.Resolver,
 		Registerable:     mar.Registerable,
 		modalTitle:       mar.modalTitle,

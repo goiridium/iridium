@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/enum"
+	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/config"
@@ -45,6 +46,7 @@ type TableConcrete[T core.Model] struct {
 	InfiniteScrollBool             bool
 	InfiniteScrollingBottomBarBool bool
 	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
+	ClickRecordPageTarget          coreRoutes.RecordURLTarget
 	// RowClickActionResolvable, when non-nil, is resolved per-row to
 	// produce the attributes that drive the row's click behaviour.
 	// See TableDefinition.RowClickAction for the user-facing API.

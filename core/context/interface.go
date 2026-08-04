@@ -13,9 +13,5 @@ type CustomContext interface {
 	User() (user.IUser, bool)
 	UserPtr() user.IUser
 	GetAnonSession() string
-}
-
-type CustomSlugContext interface {
-	CustomContext
-	GetSlugID() string
+	GetRouteValue(name string) string
 }

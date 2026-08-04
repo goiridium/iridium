@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/tools"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -52,7 +51,7 @@ type IFormFieldResolvable[T core.Model] interface {
 	Resolve(context *ctxForm.Field[T]) IField
 	ISetFormRoute(fn routes.SlugResolver)
 	IDisable()
-	ISetModelDriver(driver tools.Resolvable[*ctxDriver.Resolve, driver.IDriver[T]])
+	ISetModelDriver(driver driver.Resolvable[*ctxDriver.Resolve, T])
 	CanRunLiveCallback(context *ctxForm.Field[T]) bool
 	GetFieldRelationship() map[string]any
 }
