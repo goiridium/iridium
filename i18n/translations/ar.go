@@ -148,7 +148,6 @@ var Ar = map[string]string{
 	"ui.actions.search":                 "بحث",
 	"ui.actions.reset":                  "إعادة تعيين",
 	"ui.actions.browse":                 "استعراض",
-	"ui.actions.keep_open":              "إبقاء مفتوحًا",
 	"ui.actions.keep_editing":           "متابعة التعديل",
 	"ui.actions.close_form":             "إغلاق النموذج",
 	"ui.actions.reload_form":            "إعادة تحميل النموذج",

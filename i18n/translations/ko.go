@@ -148,7 +148,6 @@ var Ko = map[string]string{
 	"ui.actions.search":                 "검색",
 	"ui.actions.reset":                  "초기화",
 	"ui.actions.browse":                 "찾아보기",
-	"ui.actions.keep_open":              "열어 두기",
 	"ui.actions.keep_editing":           "계속 편집",
 	"ui.actions.close_form":             "양식 닫기",
 	"ui.actions.reload_form":            "양식 새로 고침",

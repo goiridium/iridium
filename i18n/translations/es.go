@@ -148,7 +148,6 @@ var Es = map[string]string{
 	"ui.actions.search":                 "Buscar",
 	"ui.actions.reset":                  "Restablecer",
 	"ui.actions.browse":                 "Examinar",
-	"ui.actions.keep_open":              "Mantener abierto",
 	"ui.actions.keep_editing":           "Seguir editando",
 	"ui.actions.close_form":             "Cerrar formulario",
 	"ui.actions.reload_form":            "Volver a cargar el formulario",

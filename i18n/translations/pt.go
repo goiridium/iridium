@@ -148,7 +148,6 @@ var Pt = map[string]string{
 	"ui.actions.search":                 "Pesquisar",
 	"ui.actions.reset":                  "Redefinir",
 	"ui.actions.browse":                 "Procurar",
-	"ui.actions.keep_open":              "Manter aberto",
 	"ui.actions.keep_editing":           "Continuar editando",
 	"ui.actions.close_form":             "Fechar formulário",
 	"ui.actions.reload_form":            "Recarregar formulário",

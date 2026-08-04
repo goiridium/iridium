@@ -148,7 +148,6 @@ var Fr = map[string]string{
 	"ui.actions.search":                 "Rechercher",
 	"ui.actions.reset":                  "Réinitialiser",
 	"ui.actions.browse":                 "Parcourir",
-	"ui.actions.keep_open":              "Garder ouvert",
 	"ui.actions.keep_editing":           "Continuer la modification",
 	"ui.actions.close_form":             "Fermer le formulaire",
 	"ui.actions.reload_form":            "Recharger le formulaire",
