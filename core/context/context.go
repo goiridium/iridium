@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/internal/routeparam"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
@@ -32,10 +33,21 @@ func (a *Context) GetRequest() *http.Request {
 
 // GetRouteValue returns a named value captured by the active route.
 func (a *Context) GetRouteValue(name string) string {
-	if a.Request == nil {
+	if a == nil || a.Request == nil {
 		return ""
 	}
 	return a.Request.PathValue(name)
+}
+
+// Param returns a named value captured by the active route.
+func (a *Context) Param(name string) string {
+	return a.GetRouteValue(name)
+}
+
+// IntParam returns a bounded integer captured by the active route. Missing,
+// malformed, and out-of-range values return a 404-compatible parameter error.
+func (a *Context) IntParam(name string, minValue, maxValue int) (int, error) {
+	return routeparam.IntValue(name, a.Param(name), minValue, maxValue)
 }
 
 // GetWriter returns the current response writer for the ongoing request
