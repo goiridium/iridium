@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -116,6 +117,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 		ClickRecordPage(target)
 	resolvable := NewResolvableTable("/campuses/{campus}/buildings/{building}/rooms", definition)
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
 	request.SetPathValue("campus", "2")
 	request.SetPathValue("building", "8")
 
@@ -128,7 +130,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
 	}
-	if got, want := instance.TableRowInstances[0].ClickURL, "/campuses/2/buildings/8/rooms/1/edit"; got != want {
+	if got, want := instance.TableRowInstances[0].ClickURL, "/admin/campuses/2/buildings/8/rooms/1/edit"; got != want {
 		t.Fatalf("click URL = %q, want %q", got, want)
 	}
 }
