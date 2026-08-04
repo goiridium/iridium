@@ -571,9 +571,9 @@ func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) str
 	return rt
 }
 
-// ClickRecordPage navigates a clicked row to a record page. Ancestor route
-// parameters come from the active request and the row ID fills the page's named
-// record parameter.
+// ClickRecordPage navigates a clicked row to a record page in the active panel.
+// Ancestor route parameters come from the request and the row ID fills the
+// page's named record parameter.
 func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")

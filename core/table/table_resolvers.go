@@ -290,6 +290,7 @@ func registerTableResolvers[T core.Model]() {
 					if err != nil {
 						return &TableInstance[T]{}, err
 					}
+					clickURL = strings.TrimRight(panelPath, "/") + "/" + strings.TrimLeft(clickURL, "/")
 				}
 
 				tr := TableRowInstance[T]{
