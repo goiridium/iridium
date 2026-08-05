@@ -142,7 +142,9 @@ func (dfc *TimeFilterConcrete[T]) Component() templ.Component {
 	if dfc.AttributesMap == nil {
 		dfc.AttributesMap = map[string]any{}
 	}
-	dfc.AttributesMap["data-table-filter-broadcast"] = "true"
+	if _, ok := dfc.AttributesMap["data-table-filter-broadcast"]; !ok {
+		dfc.AttributesMap["data-table-filter-broadcast"] = "true"
+	}
 
 	return dfc.TimeBlock.BlockComponent(dfc)
 }

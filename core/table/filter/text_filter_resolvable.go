@@ -110,6 +110,58 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 	return tfc
 }
 
+// Float forces a numeric input that accepts decimal values. Mirrors the form
+// input's Float(); the default step of 0.01 keeps decimals valid.
+func (tfc *TextFilterResolvable[T]) Float() *TextFilterResolvable[T] {
+	tfc.TypeStr = config2.NumberInputType.String()
+	return tfc
+}
+
+// Integer forces a numeric input that only accepts whole numbers by stepping
+// in increments of 1. Mirrors the form input's Integer().
+func (tfc *TextFilterResolvable[T]) Integer() *TextFilterResolvable[T] {
+	tfc.TypeStr = config2.NumberInputType.String()
+	tfc.NumericStepFlt = 1.0
+	return tfc
+}
+
+// MinValue sets the min attribute on numeric filter inputs.
+func (tfc *TextFilterResolvable[T]) MinValue(val float64) *TextFilterResolvable[T] {
+	tfc.MinValueFlt = val
+	return tfc
+}
+
+// MaxValue sets the max attribute on numeric filter inputs.
+func (tfc *TextFilterResolvable[T]) MaxValue(val float64) *TextFilterResolvable[T] {
+	tfc.MaxValueFlt = val
+	return tfc
+}
+
+// Length sets both min and max lengths to the same value.
+func (tfc *TextFilterResolvable[T]) Length(length int) *TextFilterResolvable[T] {
+	tfc.MinLengthInt = length
+	tfc.MaxLengthInt = length
+	return tfc
+}
+
+// MinLength sets the minlength attribute on text filter inputs.
+func (tfc *TextFilterResolvable[T]) MinLength(length int) *TextFilterResolvable[T] {
+	tfc.MinLengthInt = length
+	return tfc
+}
+
+// MaxLength sets the maxlength attribute on text filter inputs.
+func (tfc *TextFilterResolvable[T]) MaxLength(length int) *TextFilterResolvable[T] {
+	tfc.MaxLengthInt = length
+	return tfc
+}
+
+// Placeholder sets the greyed-out hint text shown when the filter is empty.
+func (tfc *TextFilterResolvable[T]) Placeholder(placeholder string) *TextFilterResolvable[T] {
+	tfc.PlaceholderStr = placeholder
+	return tfc
+}
+
 // Resolve assembles the concrete text filter for this request.
 func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
 	concrete := NewTextFilterConcrete[T](tfc.GetKey())

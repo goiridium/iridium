@@ -126,6 +126,58 @@ func (tfc *TextFilterConcrete[T]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete
 	return tfc
 }
 
+// Float forces a numeric input that accepts decimal values. Mirrors the form
+// input's Float(); the default step of 0.01 keeps decimals valid.
+func (tfc *TextFilterConcrete[T]) Float() *TextFilterConcrete[T] {
+	tfc.TypeStr = config2.NumberInputType.String()
+	return tfc
+}
+
+// Integer forces a numeric input that only accepts whole numbers by stepping
+// in increments of 1. Mirrors the form input's Integer().
+func (tfc *TextFilterConcrete[T]) Integer() *TextFilterConcrete[T] {
+	tfc.TypeStr = config2.NumberInputType.String()
+	tfc.NumericStepFlt = 1.0
+	return tfc
+}
+
+// MinValue sets the min attribute on numeric filter inputs.
+func (tfc *TextFilterConcrete[T]) MinValue(val float64) *TextFilterConcrete[T] {
+	tfc.MinValueFlt = val
+	return tfc
+}
+
+// MaxValue sets the max attribute on numeric filter inputs.
+func (tfc *TextFilterConcrete[T]) MaxValue(val float64) *TextFilterConcrete[T] {
+	tfc.MaxValueFlt = val
+	return tfc
+}
+
+// Length sets both min and max lengths to the same value.
+func (tfc *TextFilterConcrete[T]) Length(length int) *TextFilterConcrete[T] {
+	tfc.MinLengthInt = length
+	tfc.MaxLengthInt = length
+	return tfc
+}
+
+// MinLength sets the minlength attribute on text filter inputs.
+func (tfc *TextFilterConcrete[T]) MinLength(length int) *TextFilterConcrete[T] {
+	tfc.MinLengthInt = length
+	return tfc
+}
+
+// MaxLength sets the maxlength attribute on text filter inputs.
+func (tfc *TextFilterConcrete[T]) MaxLength(length int) *TextFilterConcrete[T] {
+	tfc.MaxLengthInt = length
+	return tfc
+}
+
+// Placeholder sets the greyed-out hint text shown when the filter is empty.
+func (tfc *TextFilterConcrete[T]) Placeholder(placeholder string) *TextFilterConcrete[T] {
+	tfc.PlaceholderStr = placeholder
+	return tfc
+}
+
 // View Interfaces
 
 func (tfc *TextFilterConcrete[T]) GetPrefixIcon() *icon.Icon {
@@ -183,9 +235,14 @@ func (tfc *TextFilterConcrete[T]) Component() templ.Component {
 	if tfc.HiddenBool {
 		return templ.NopComponent
 	}
-	tfc.AttributesMap = map[string]any{
-		"@input.debounce": "setFilter('" + tfc.Key + "', $event.target.value)",
-		"x-model":         "filters." + tfc.Key,
+	if tfc.AttributesMap == nil {
+		tfc.AttributesMap = map[string]any{}
+	}
+	if _, ok := tfc.AttributesMap["@input.debounce"]; !ok {
+		tfc.AttributesMap["@input.debounce"] = "setFilter('" + tfc.Key + "', $event.target.value)"
+	}
+	if _, ok := tfc.AttributesMap["x-model"]; !ok {
+		tfc.AttributesMap["x-model"] = "filters." + tfc.Key
 	}
 	return tfc.TextInputBlock.BlockComponent(tfc)
 }

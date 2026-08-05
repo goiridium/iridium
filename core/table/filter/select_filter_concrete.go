@@ -63,6 +63,13 @@ func (swc *SelectFilterConcrete[T]) Multiple() *SelectFilterConcrete[T] {
 	return swc
 }
 
+// DisabledOptions keeps the supplied option keys visible while preventing them
+// from being selected. The keys must also be present in Options.
+func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilterConcrete[T] {
+	swc.DisabledOptionKeysArr = keys
+	return swc
+}
+
 // GetValueLabels implements filter.IFilterLabels: maps each option key to its
 // label so the active-filters bar shows the chosen label rather than the raw
 // stored option key.
@@ -81,15 +88,19 @@ func (swc *SelectFilterConcrete[T]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent
 	}
-	changeValue := "$event.target.value"
-	swc.AttributesMap = map[string]any{
-		"x-model": "filters." + swc.Key,
+	if swc.AttributesMap == nil {
+		swc.AttributesMap = map[string]any{}
 	}
-	if swc.MultipleBool {
-		changeValue = "keys"
-		delete(swc.AttributesMap, "x-model")
+	if _, ok := swc.AttributesMap["x-model"]; !ok && !swc.MultipleBool {
+		swc.AttributesMap["x-model"] = "filters." + swc.Key
 	}
-	swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', " + changeValue + ")"
+	if _, ok := swc.AttributesMap["@change"]; !ok {
+		if swc.MultipleBool {
+			swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', keys)"
+		} else {
+			swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', $event.target.value)"
+		}
+	}
 	return swc.SelectBlock.BlockComponent(swc)
 }
 
