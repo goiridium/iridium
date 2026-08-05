@@ -382,6 +382,98 @@ func TestTextFilter(t *testing.T) {
 			t.Errorf("DefaultArrValue: expected [a b], got %v", got)
 		}
 	})
+
+	t.Run("Float allows decimals, Integer forces whole numbers", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("price").Float()
+		if tf.GetType() != "number" {
+			t.Errorf("Float: expected type 'number', got %q", tf.GetType())
+		}
+		// Default step is 0.01 (constants.TextNumericStep), so decimals pass.
+		if tf.GetNumericStep() == 1.0 {
+			t.Error("Float: expected decimal-allowing step, got 1.0")
+		}
+
+		ti := filter.NewTextFilterConcrete[FilterModel]("qty").Integer()
+		if ti.GetType() != "number" {
+			t.Errorf("Integer: expected type 'number', got %q", ti.GetType())
+		}
+		if ti.GetNumericStep() != 1.0 {
+			t.Errorf("Integer: expected step 1.0, got %v", ti.GetNumericStep())
+		}
+	})
+
+	t.Run("Placeholder / MinValue / MaxValue / Length setters propagate", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
+			Placeholder("Search names").
+			MinValue(1).
+			MaxValue(100).
+			MinLength(2).
+			MaxLength(50)
+		if tf.PlaceholderStr != "Search names" {
+			t.Errorf("Placeholder: %q", tf.PlaceholderStr)
+		}
+		if tf.MinValueFlt != 1 || tf.MaxValueFlt != 100 {
+			t.Errorf("MinValue/MaxValue: expected 1/100, got %v/%v", tf.MinValueFlt, tf.MaxValueFlt)
+		}
+		if tf.MinLengthInt != 2 || tf.MaxLengthInt != 50 {
+			t.Errorf("MinLength/MaxLength: expected 2/50, got %v/%v", tf.MinLengthInt, tf.MaxLengthInt)
+		}
+
+		te := filter.NewTextFilterConcrete[FilterModel]("code").Length(8)
+		if te.MinLengthInt != 8 || te.MaxLengthInt != 8 {
+			t.Errorf("Length: expected 8/8, got %v/%v", te.MinLengthInt, te.MaxLengthInt)
+		}
+	})
+
+	t.Run("input config propagates through the resolvable", func(t *testing.T) {
+		ctx := ctxDriver.NewColumnContext(
+			httptest.NewRequest("GET", "/", nil),
+			httptest.NewRecorder(),
+			request.TableRequest{},
+		)
+		concrete := filter.NewTextFilterResolvable[FilterModel]("price").
+			Float().
+			Placeholder("Min price").
+			MinValue(0).
+			MaxValue(1000).
+			Resolve(ctx).(*filter.TextFilterConcrete[FilterModel])
+		if concrete.GetType() != "number" {
+			t.Errorf("expected type 'number', got %q", concrete.GetType())
+		}
+		if concrete.PlaceholderStr != "Min price" {
+			t.Errorf("Placeholder: %q", concrete.PlaceholderStr)
+		}
+		if concrete.MinValueFlt != 0 || concrete.MaxValueFlt != 1000 {
+			t.Errorf("MinValue/MaxValue: expected 0/1000, got %v/%v", concrete.MinValueFlt, concrete.MaxValueFlt)
+		}
+	})
+
+	t.Run("custom attributes survive Component()", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
+			Attributes(map[string]any{"data-testid": "name-filter"})
+		tf.Component()
+		if got := tf.AttributesMap["data-testid"]; got != "name-filter" {
+			t.Errorf("expected custom attribute to survive Component(), got %v", got)
+		}
+		if tf.AttributesMap["@input.debounce"] == nil {
+			t.Error("expected the Alpine input binding to still be applied")
+		}
+	})
+
+	t.Run("custom attributes override the internal bindings", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").
+			Attributes(map[string]any{
+				"@input.debounce": "myCustomDebounce($event)",
+				"x-model":         "myState",
+			})
+		tf.Component()
+		if got := tf.AttributesMap["@input.debounce"]; got != "myCustomDebounce($event)" {
+			t.Errorf("expected the user's @input.debounce to win, got %v", got)
+		}
+		if got := tf.AttributesMap["x-model"]; got != "myState" {
+			t.Errorf("expected the user's x-model to win, got %v", got)
+		}
+	})
 }
 
 // ---------- SelectFilter ----------
@@ -453,6 +545,61 @@ func TestSelectFilter(t *testing.T) {
 			t.Errorf("NoResults: %q", sf.NoResultsTextStr)
 		}
 	})
+
+	t.Run("DisabledOptions marks keys disabled for the block", func(t *testing.T) {
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status").
+			DisabledOptions([]string{"archived"})
+		if !sf.IsOptionDisabled("archived") {
+			t.Error("expected 'archived' to be disabled")
+		}
+		if sf.IsOptionDisabled("active") {
+			t.Error("expected 'active' to remain selectable")
+		}
+	})
+
+	t.Run("DisabledOptions resolves through the resolvable", func(t *testing.T) {
+		ctx := ctxDriver.NewColumnContext(
+			httptest.NewRequest("GET", "/", nil),
+			httptest.NewRecorder(),
+			request.TableRequest{},
+		)
+		concrete := filter.NewSelectFilterResolvable[FilterModel]("status").
+			DisabledOptions([]string{"archived"}).
+			Resolve(ctx).(*filter.SelectFilterConcrete[FilterModel])
+		if !concrete.IsOptionDisabled("archived") {
+			t.Error("expected 'archived' to be disabled after resolve")
+		}
+		if concrete.IsOptionDisabled("active") {
+			t.Error("expected 'active' to remain selectable after resolve")
+		}
+	})
+
+	t.Run("custom attributes survive Component()", func(t *testing.T) {
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status").
+			Attributes(map[string]any{"data-testid": "status-filter"})
+		sf.Component()
+		if got := sf.AttributesMap["data-testid"]; got != "status-filter" {
+			t.Errorf("expected custom attribute to survive Component(), got %v", got)
+		}
+		if sf.AttributesMap["@change"] == nil {
+			t.Error("expected the Alpine change binding to still be applied")
+		}
+	})
+
+	t.Run("custom attributes override the internal bindings", func(t *testing.T) {
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status").
+			Attributes(map[string]any{
+				"@change": "myCustomHandler($event)",
+				"x-model": "myState",
+			})
+		sf.Component()
+		if got := sf.AttributesMap["@change"]; got != "myCustomHandler($event)" {
+			t.Errorf("expected the user's @change to win, got %v", got)
+		}
+		if got := sf.AttributesMap["x-model"]; got != "myState" {
+			t.Errorf("expected the user's x-model to win, got %v", got)
+		}
+	})
 }
 
 // ---------- SwitchFilter ----------
@@ -501,6 +648,33 @@ func TestSwitchFilter(t *testing.T) {
 		sf := filter.NewSwitchFilterConcrete[FilterModel]("active")
 		if sf.IsSwitched() {
 			t.Errorf("expected fresh switch to be off")
+		}
+	})
+
+	t.Run("custom attributes survive Component()", func(t *testing.T) {
+		sf := filter.NewSwitchFilterConcrete[FilterModel]("active").
+			Attributes(map[string]any{"data-testid": "active-filter"})
+		sf.Component()
+		if got := sf.AttributesMap["data-testid"]; got != "active-filter" {
+			t.Errorf("expected custom attribute to survive Component(), got %v", got)
+		}
+		if sf.AttributesMap["@change"] == nil {
+			t.Error("expected the Alpine change binding to still be applied")
+		}
+	})
+
+	t.Run("custom attributes override the internal bindings", func(t *testing.T) {
+		sf := filter.NewSwitchFilterConcrete[FilterModel]("active").
+			Attributes(map[string]any{
+				"@change":  "myCustomHandler($event)",
+				":checked": "myState",
+			})
+		sf.Component()
+		if got := sf.AttributesMap["@change"]; got != "myCustomHandler($event)" {
+			t.Errorf("expected the user's @change to win, got %v", got)
+		}
+		if got := sf.AttributesMap[":checked"]; got != "myState" {
+			t.Errorf("expected the user's :checked to win, got %v", got)
 		}
 	})
 }

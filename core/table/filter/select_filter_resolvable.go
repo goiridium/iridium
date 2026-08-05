@@ -25,6 +25,7 @@ type SelectFilterResolvable[T core.Model] struct {
 	NullableBool     tools.Resolvable[*ctxDriver.Column, bool]
 	PrefixIconObj    tools.Resolvable[*ctxDriver.Column, *icon.Icon]
 	PostfixIconObj   tools.Resolvable[*ctxDriver.Column, *icon.Icon]
+	DisabledKeys     tools.Resolvable[*ctxDriver.Column, []string]
 }
 
 func NewSelectFilterResolvable[T core.Model](name string) *SelectFilterResolvable[T] {
@@ -147,6 +148,20 @@ func (swc *SelectFilterResolvable[T]) MultipleFn(fn func(ctx *ctxDriver.Column) 
 	return swc
 }
 
+// DisabledOptions keeps the supplied option keys visible while preventing them
+// from being selected. The keys must also be present in Options. Mirrors the
+// form select's DisabledOptions().
+func (swc *SelectFilterResolvable[T]) DisabledOptions(keys []string) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledKeys, keys)
+	return swc
+}
+
+// DisabledOptionsFn is the per-request variant of DisabledOptions.
+func (swc *SelectFilterResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxDriver.Column) []string) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledKeys, fn)
+	return swc
+}
+
 // Resolve assembles the concrete select filter for this request.
 func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
 	concrete := NewSelectFilterConcrete[T](swc.GetKey(), ctx.GetRequest().Context())
@@ -164,6 +179,7 @@ func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilte
 	concrete.NullableSingleBool = swc.NullableBool.Get(ctx)
 	concrete.PrefixIconObj = swc.PrefixIconObj.Get(ctx)
 	concrete.PostfixIconObj = swc.PostfixIconObj.Get(ctx)
+	concrete.DisabledOptionKeysArr = swc.DisabledKeys.Get(ctx)
 	return concrete
 }
 

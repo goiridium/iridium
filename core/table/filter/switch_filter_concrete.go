@@ -32,9 +32,14 @@ func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
 	if swc.HiddenBool {
 		return templ.NopComponent
 	}
-	swc.AttributesMap = map[string]any{
-		":checked": "filters." + swc.Key + " || false",
-		"@change":  "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')",
+	if swc.AttributesMap == nil {
+		swc.AttributesMap = map[string]any{}
+	}
+	if _, ok := swc.AttributesMap[":checked"]; !ok {
+		swc.AttributesMap[":checked"] = "filters." + swc.Key + " || false"
+	}
+	if _, ok := swc.AttributesMap["@change"]; !ok {
+		swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')"
 	}
 
 	return swc.SwitchBlock.BlockComponent(swc)
