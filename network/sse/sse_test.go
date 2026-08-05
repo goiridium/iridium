@@ -16,6 +16,16 @@ func drainWithTimeout(ch chan string, d time.Duration) (string, bool) {
 	}
 }
 
+// fakeAdvisorySource is a minimal FormAdvisorySource for tests.
+type fakeAdvisorySource struct {
+	recordID   string
+	instanceID string
+}
+
+func (f fakeAdvisorySource) GetRecordID() string { return f.recordID }
+
+func (f fakeAdvisorySource) RecordInstanceID() string { return f.instanceID }
+
 // -----------------------------------------------------------------------
 // NewBroker / NoAuth
 // -----------------------------------------------------------------------
@@ -315,6 +325,34 @@ func TestRecordChangedFromFormIncludesSanitizedOrigin(t *testing.T) {
 	}
 }
 
+func TestRecordInvalidFromFormIncludesSanitizedOrigin(t *testing.T) {
+	b := startedBroker(t)
+
+	ch := addFakeClient(b, 0, "sess")
+	defer removeFakeClient(b, ch)
+
+	b.RecordInvalidFromForm(fakeAdvisorySource{recordID: "42", instanceID: "instance<script>"}, "customer-form", RecordAdvisory{Url: "/customers/42"})
+
+	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
+	if !ok {
+		t.Fatal("expected record invalid broadcast, got none")
+	}
+	var sm StreamMessage
+	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if sm.Type != "record-invalid-customer-form" {
+		t.Fatalf("unexpected event type %q", sm.Type)
+	}
+	payload := sm.Payload.(map[string]any)
+	if payload["originInstance"] != "instancescript" {
+		t.Fatalf("unexpected sanitized origin: %#v", payload["originInstance"])
+	}
+	if payload["url"] != "/customers/42" {
+		t.Fatalf("expected redirect url in payload, got %#v", payload)
+	}
+}
+
 func TestRecordDeletedBroadcastsAdvisoryFormEvent(t *testing.T) {
 	b := startedBroker(t)
 
@@ -379,6 +417,9 @@ func TestRecordInvalidBroadcastsAdvisoryFormEvent(t *testing.T) {
 	}
 	if changedAt, ok := payload["changedAt"].(float64); !ok || changedAt <= 0 {
 		t.Fatalf("expected a positive changedAt value, got %#v", payload["changedAt"])
+	}
+	if _, exists := payload["originInstance"]; exists {
+		t.Fatalf("background record invalid should omit the origin: %#v", payload)
 	}
 }
 
@@ -557,6 +598,14 @@ func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
 			eventName: "record-invalid",
 			broadcast: func(b *Broker) {
 				b.RecordInvalidByFEIDPrefix("customer-form-", "42", RecordAdvisory{Url: "/customers/42"})
+			},
+		},
+		{
+			name:      "form invalid",
+			eventName: "record-invalid",
+			origin:    "instance-a",
+			broadcast: func(b *Broker) {
+				b.RecordInvalidFromFormByFEIDPrefix(fakeAdvisorySource{recordID: "42", instanceID: "instance-a"}, "customer-form-", RecordAdvisory{Url: "/customers/42"})
 			},
 		},
 		{

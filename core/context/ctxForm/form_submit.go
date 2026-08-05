@@ -17,12 +17,22 @@ import (
 // This does not occur on the create page (for example), as the model is not yet created, and hence a null check is required by the end user.
 type FormSubmit[M core.Model] struct {
 	context.Context
+	// TODO - Model should be removed in favour of our methods
 	Model          *M
 	Operation      string
 	TargetID       string
 	RecordParamStr string
 	Driver         driver.IDriver[M]
 	Data           url.Values
+
+	// RecordInstanceIDStr identifies the rendered copy of the form that
+	// submitted this request. It mirrors the _iridium_record_instance hidden
+	// field the browser sent back and is populated by the form resolver before
+	// callbacks run. Callers use it to stamp record advisory broadcasts
+	// (e.g. form.RecordInvalidFromFormSubmit) with the originating form so the
+	// submitting client ignores its own save's echo. Empty on recordless
+	// (create) submissions.
+	RecordInstanceIDStr string
 
 	recordLoaded        bool
 	recordErr           error
@@ -40,6 +50,23 @@ type FormSubmit[M core.Model] struct {
 	// created outside the lifecycle (e.g. in tests); Halt falls back to a plain
 	// error in that case.
 	HaltFn func(msg string) error
+}
+
+// GetRecordID returns the ID of the record this form request is editing, or an
+// empty string for recordless (create) submissions. Prefer this over TargetID
+// when reading the record identity, and note it is distinct from
+// RecordInstanceIDStr (the form copy's identifier, not the record's).
+func (fs *FormSubmit[M]) GetRecordID() string {
+	return fs.TargetID
+}
+
+// RecordInstanceID returns the identifier of the form copy that submitted this
+// request (see RecordInstanceIDStr), or an empty string when there is no
+// originating form. Together with GetRecordID it satisfies
+// sse.FormAdvisorySource, allowing callers to pass the context directly to
+// form-originated record advisories such as sse.RecordInvalidFromForm.
+func (fs *FormSubmit[M]) RecordInstanceID() string {
+	return fs.RecordInstanceIDStr
 }
 
 // GetRouteValue returns the form's target record for its configured parameter

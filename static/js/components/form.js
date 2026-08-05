@@ -176,6 +176,9 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     recordDeleteHandler: null,
     recordInvalidHandler: null,
     lastRecordEventAt: 0,
+    _submitInFlight: false,
+    _submitBeforeRequestHandler: null,
+    _submitAfterRequestHandler: null,
     unsavedChangesEnabled: Boolean(warnOnUnsavedChanges),
     unsavedChangesBaseline: '',
     unsavedChangesDirty: false,
@@ -244,8 +247,29 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (successful && status !== 422 && reswap !== 'none') this.markClean();
     },
 
+    isSubmitRequest(event) {
+        const source = event.detail?.elt;
+        const triggeringEvent = event.detail?.triggeringEvent || event.detail?.requestConfig?.triggeringEvent;
+        return source === this.$el && triggeringEvent?.type === 'submit';
+    },
+
+    setSubmitInFlight(event) {
+        if (!this.isSubmitRequest(event)) return;
+        this._submitInFlight = true;
+    },
+
+    clearSubmitInFlight(event) {
+        if (!this.isSubmitRequest(event)) return;
+        this._submitInFlight = false;
+    },
+
     init() {
         touchedFields.forEach(name => this.markTouched(name));
+
+        this._submitBeforeRequestHandler = event => this.setSubmitInFlight(event);
+        this._submitAfterRequestHandler = event => this.clearSubmitInFlight(event);
+        this.$el.addEventListener('htmx:beforeRequest', this._submitBeforeRequestHandler);
+        this.$el.addEventListener('htmx:afterRequest', this._submitAfterRequestHandler);
 
         this._focusoutHandler = (e) => {
             const name = e.target.dataset?.name || e.target.name;
@@ -331,6 +355,12 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             this.destroy();
             return;
         }
+        // A submit is in flight: the save handler itself broadcasts
+        // record-change/record-invalid/record-delete events as it works, and
+        // the SSE stream can deliver them before the submit's 200 response
+        // arrives. The response re-renders or closes the form anyway, so any
+        // advisory landing in that window is a false echo of our own save.
+        if (this._submitInFlight) return;
         if (!detail.allRecords && String(detail.recordId ?? '') !== String(recordChange.recordId ?? '')) return;
         if (detail.originInstance && detail.originInstance === recordChange.instanceId) return;
 
@@ -357,6 +387,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             document.body.removeEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
         if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
+        if (this._submitBeforeRequestHandler) this.$el.removeEventListener?.('htmx:beforeRequest', this._submitBeforeRequestHandler);
+        if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:afterRequest', this._submitAfterRequestHandler);
         if (this._inputHandler) this.$el.removeEventListener?.('input', this._inputHandler, true);
         if (this._changeHandler) this.$el.removeEventListener?.('change', this._changeHandler, true);
         if (this._fileUploadHandler) this.$el.removeEventListener?.('iridium:file-upload-complete', this._fileUploadHandler, true);
@@ -368,6 +400,10 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (this._beforeUnloadHandler) globalThis.window?.removeEventListener?.('beforeunload', this._beforeUnloadHandler);
         this.recordChangeHandler = null;
         this.recordDeleteHandler = null;
+        this.recordInvalidHandler = null;
+        this._submitInFlight = false;
+        this._submitBeforeRequestHandler = null;
+        this._submitAfterRequestHandler = null;
         this._focusoutHandler = null;
         this._inputHandler = null;
         this._changeHandler = null;

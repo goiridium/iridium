@@ -35,6 +35,7 @@ func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T], data 
 	if instanceID == "" {
 		instanceID = id.GetRandCmpID()
 	}
+	ctx.RecordInstanceIDStr = instanceID
 
 	return recordChangeMetadata{
 		recordID:   ctx.TargetID,
