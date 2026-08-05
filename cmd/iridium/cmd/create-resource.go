@@ -8,6 +8,8 @@ import (
 	"text/template"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 var CreateResourceCmd = &cobra.Command{
@@ -48,7 +50,7 @@ var CreateResourceCmd = &cobra.Command{
 				"ModelName":    modelName,
 				"ModelPath":    modelPath,
 				"ResourceName": resourceName,
-				"TitleName":    strings.Title(resourceName),
+				"TitleName":    cases.Title(language.English).String(resourceName),
 			}); err != nil {
 				return err
 			}

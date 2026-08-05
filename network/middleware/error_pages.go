@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"bytes"
-	"context"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -158,7 +157,7 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	w.WriteHeader(statusCode)
 
 	rootComponent := root.ExternalRoot(errorPage)
-	if err := rootComponent.Render(context.Background(), w); err != nil {
+	if err := rootComponent.Render(r.Context(), w); err != nil {
 		logger.Error("error_pages: failed to render error page: " + err.Error())
 	}
 }
