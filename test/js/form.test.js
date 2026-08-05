@@ -187,6 +187,119 @@ test('matching record invalidations warn the open form with the redirect url', (
     }
 });
 
+test('record advisories are suppressed while a form submit is in flight', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const elementListeners = new Map();
+    const warnings = [];
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        dispatchEvent(event) { warnings.push(event); },
+    };
+
+    try {
+        const element = {
+            id: 'customer-form',
+            isConnected: true,
+            addEventListener(name, callback) { elementListeners.set(name, callback); },
+            removeEventListener(name) { elementListeners.delete(name); },
+        };
+        const component = createForm([], {
+            enabled: true,
+            recordId: '42',
+            observedAt: 100,
+            instanceId: 'origin-a',
+        });
+        component.$el = element;
+        component.init();
+
+        const invalid = bodyListeners.get('record-invalid-customer-form');
+
+        elementListeners.get('htmx:beforeRequest')({
+            detail: { elt: element, triggeringEvent: { type: 'submit' } },
+        });
+        invalid({ detail: { recordId: '42', changedAt: 200, url: '/customers/42' } });
+        invalid({ detail: { recordId: '42', changedAt: 300, url: '/customers/42' } });
+
+        assert.equal(warnings.length, 0);
+
+        elementListeners.get('htmx:afterRequest')({
+            detail: { elt: element, triggeringEvent: { type: 'submit' } },
+        });
+        invalid({ detail: { recordId: '42', changedAt: 400, url: '/customers/42' } });
+
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0].type, RECORD_INVALID_WARNING_EVENT);
+        assert.equal(warnings[0].detail.form, element);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+test('non-submit htmx requests do not suppress record advisories', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const elementListeners = new Map();
+    const warnings = [];
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        dispatchEvent(event) { warnings.push(event); },
+    };
+
+    try {
+        const element = {
+            id: 'customer-form',
+            isConnected: true,
+            addEventListener(name, callback) { elementListeners.set(name, callback); },
+            removeEventListener(name) { elementListeners.delete(name); },
+        };
+        const component = createForm([], {
+            enabled: true,
+            recordId: '42',
+            observedAt: 100,
+            instanceId: 'origin-a',
+        });
+        component.$el = element;
+        component.init();
+
+        const changed = bodyListeners.get('record-changed-customer-form');
+
+        elementListeners.get('htmx:beforeRequest')({
+            detail: { elt: element, triggeringEvent: { type: 'input' } },
+        });
+        changed({ detail: { recordId: '42', changedAt: 200 } });
+
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0].type, RECORD_CHANGE_WARNING_EVENT);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('mass record events warn regardless of the open record id', () => {
     const previousDocument = globalThis.document;
     const previousCustomEvent = globalThis.CustomEvent;

@@ -70,6 +70,77 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 	}
 }
 
+func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	previousBroker := sse.GlobalBroker
+	t.Cleanup(func() {
+		sse.GlobalBroker = previousBroker
+	})
+	broker := sse.NewBroker()
+	sse.GlobalBroker = broker
+
+	records := []TestForm{{Id: 42, Name: "Original"}}
+	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	definition := form.NewForm[TestForm](recordDriver).
+		FEID("customer-form").
+		WarnOnRecordChange().
+		DisableSuccessNotification().
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			var _ sse.FormAdvisorySource = ctx
+			if ctx.RecordInstanceIDStr != "instance-a" {
+				t.Fatalf("expected stashed instance id on the context, got %q", ctx.RecordInstanceIDStr)
+			}
+			if ctx.GetRecordID() != "42" {
+				t.Fatalf("expected record id 42 from the context, got %q", ctx.GetRecordID())
+			}
+			sse.GlobalBroker.RecordInvalidFromForm(ctx, "customer-form",
+				sse.RecordAdvisory{Title: "This event has changed", Message: "No longer editable."})
+			return nil
+		})
+	resolvable := form.NewResolvableForm[TestForm]("customers/{id}", definition)
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(
+		"POST",
+		"/customers/42/action?feid=customer-form",
+		strings.NewReader("_iridium_record_observed_at=100&_iridium_record_instance=instance-a"),
+	)
+	request.SetPathValue("id", "42")
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	_, err := bootstrap.ResolveConcreteWithRequest[
+		*form.FormResolvable[TestForm],
+		*form.FormConcrete,
+		*ctxForm.FormSubmit[TestForm],
+	](recorder, request, resolvers.FormResolverAction, resolvable)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var sawInvalid bool
+	for {
+		select {
+		case msg := <-broker.Notifier:
+			if !strings.Contains(msg.Content, "record-invalid-customer-form") {
+				continue
+			}
+			sawInvalid = true
+			if !strings.Contains(msg.Content, `"originInstance":"instance-a"`) {
+				t.Fatalf("expected origin instance in broadcast, got %s", msg.Content)
+			}
+			if !strings.Contains(msg.Content, "This event has changed") || !strings.Contains(msg.Content, "No longer editable.") {
+				t.Fatalf("expected advisory details in broadcast, got %s", msg.Content)
+			}
+		default:
+			if !sawInvalid {
+				t.Fatal("expected a record-invalid broadcast from the submit action")
+			}
+			return
+		}
+	}
+}
+
 func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 

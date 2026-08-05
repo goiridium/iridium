@@ -338,6 +338,18 @@ func firstAdvisory(opts []RecordAdvisory) RecordAdvisory {
 	return RecordAdvisory{}
 }
 
+// FormAdvisorySource identifies the record being edited and the form copy that
+// originated a record advisory. Form request contexts (e.g. ctxForm.FormSubmit)
+// implement it so form-originated advisories can exempt the submitting client
+// without the sse package depending on the form framework.
+type FormAdvisorySource interface {
+	// GetRecordID returns the id of the record the form is editing.
+	GetRecordID() string
+	// RecordInstanceID returns the identifier of the originating form copy,
+	// or an empty string when the request did not originate from a form.
+	RecordInstanceID() string
+}
+
 // RecordChanged warns every open form with the matching FEID and record ID.
 // It is intended for background processes and other writes outside a form.
 func (b *Broker) RecordChanged(feID string, recordID string, opts ...RecordAdvisory) {
@@ -354,7 +366,25 @@ func (b *Broker) RecordChangedFromForm(feID string, recordID string, originInsta
 // it is editing is no longer valid. Editors are forced to dismiss the form;
 // the advisory Url is an optional destination to redirect them to afterwards.
 func (b *Broker) RecordInvalid(feID string, recordID string, opts ...RecordAdvisory) {
-	b.recordInvalidEvent(feID, recordID, false, opts...)
+	b.recordInvalidEvent(feID, recordID, "", false, opts...)
+}
+
+// RecordInvalidFromForm is the form-originated variant of RecordInvalid. The
+// record id and originating form instance id are read from ctx (a
+// FormAdvisorySource such as ctxForm.FormSubmit), so callers only supply the
+// FEID and any optional advisory details:
+//
+//	sse.GlobalBroker.RecordInvalidFromForm(ctx, "event-form",
+//		sse.RecordAdvisory{Title: "This event has changed", Message: "..."})
+//
+// Matching clients use the origin instance to avoid warning the form whose own
+// save triggered the invalidation (e.g. a save that moves the record into a
+// state where it can no longer be edited).
+func (b *Broker) RecordInvalidFromForm(ctx FormAdvisorySource, feID string, opts ...RecordAdvisory) {
+	if ctx == nil || feID == "" {
+		return
+	}
+	b.recordInvalidEvent(feID, ctx.GetRecordID(), iridiumid.SanitizeFEID(ctx.RecordInstanceID()), false, opts...)
 }
 
 // RecordChangedByFEIDPrefix warns matching prefixed forms editing this record.
@@ -365,6 +395,21 @@ func (b *Broker) RecordChangedByFEIDPrefix(prefix string, recordID string, opts 
 // RecordInvalidByFEIDPrefix warns matching prefixed forms that the record is invalid.
 func (b *Broker) RecordInvalidByFEIDPrefix(prefix string, recordID string, opts ...RecordAdvisory) {
 	b.recordEventByFEIDPrefix("record-invalid", prefix, recordID, "", false, opts...)
+}
+
+// RecordInvalidFromFormByFEIDPrefix is the prefixed form-originated variant.
+func (b *Broker) RecordInvalidFromFormByFEIDPrefix(ctx FormAdvisorySource, prefix string, opts ...RecordAdvisory) {
+	if ctx == nil || prefix == "" {
+		return
+	}
+	b.recordEventByFEIDPrefix(
+		"record-invalid",
+		prefix,
+		ctx.GetRecordID(),
+		iridiumid.SanitizeFEID(ctx.RecordInstanceID()),
+		false,
+		opts...,
+	)
 }
 
 // RecordChangedFromFormByFEIDPrefix is the form-originated prefix variant.
@@ -393,7 +438,7 @@ func (b *Broker) MassRecordsChangedByFEIDPrefix(prefix string, opts ...RecordAdv
 // MassRecordsInvalid warns every open form addressed by this FEID that its
 // backing data is invalid, regardless of which record it is editing.
 func (b *Broker) MassRecordsInvalid(feID string, opts ...RecordAdvisory) {
-	b.recordInvalidEvent(feID, "", true, opts...)
+	b.recordInvalidEvent(feID, "", "", true, opts...)
 }
 
 // MassRecordsInvalidByFEIDPrefix is the prefixed form variant.
@@ -405,8 +450,8 @@ func (b *Broker) recordChanged(feID string, recordID string, originInstance stri
 	b.recordEvent(recordChangedEventPrefix, feID, recordID, originInstance, false, opts...)
 }
 
-func (b *Broker) recordInvalidEvent(feID string, recordID string, allRecords bool, opts ...RecordAdvisory) {
-	b.recordEvent(recordInvalidEventPrefix, feID, recordID, "", allRecords, opts...)
+func (b *Broker) recordInvalidEvent(feID string, recordID string, originInstance string, allRecords bool, opts ...RecordAdvisory) {
+	b.recordEvent(recordInvalidEventPrefix, feID, recordID, originInstance, allRecords, opts...)
 }
 
 // RecordDeleted warns every open form with the matching FEID and record ID
