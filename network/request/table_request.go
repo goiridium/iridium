@@ -21,6 +21,10 @@ var MaxLength = 255
 // exports but small enough to keep a single query bounded.
 const MaxPerPage = 500
 
+// MaxPage caps the requested page number so a hostile or malformed request
+// cannot push the pagination OFFSET to an unbounded (and expensive) value.
+const MaxPage = 100000
+
 const (
 	maxTableFilters       = 20
 	maxTableSorts         = 20
@@ -319,6 +323,9 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 	// request cannot request negative offsets or arbitrarily large pages.
 	if pageStr := query.Get(prefix + "page"); pageStr != "" {
 		if page, err := strconv.Atoi(pageStr); err == nil && page >= 1 {
+			if page > MaxPage {
+				page = MaxPage
+			}
 			tr.Page = page
 		}
 	}

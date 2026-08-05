@@ -135,8 +135,13 @@ func (b *Broker) listen() {
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Authenticate the current users
 	ctx := context.NewContext(r, w)
+	user := ctx.UserPtr()
+	if b.RequiresAuth && user == nil {
+		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
+		return
+	}
 	var userID uint
-	if user := ctx.UserPtr(); user != nil {
+	if user != nil {
 		userID = user.GetID()
 	}
 	sessionID := ctx.GetAnonSession()

@@ -55,13 +55,22 @@ func DefineTypedGate[Ctx context.CustomContext, User user.IUser, Arg any](name s
 
 		// Check provided user matches globally defined user type
 		var zero User
-		if reflect.TypeOf(zero) != reflect.TypeOf(user.UserFactory()) {
+		factory := user.UserFactory
+		if factory == nil {
+			logger.Assert("No user type registered... Please call user.RegisterType in your app.")
+			return false
+		}
+		if reflect.TypeOf(zero) != reflect.TypeOf(factory()) {
 			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
 			return false
 		}
 
 		// cast user
 		user, ok := ctx.UserPtr().(User)
+		if !ok {
+			logger.Assert("User type mismatch... Please check your gate definition.")
+			return false
+		}
 
 		//cast ctx
 		targetCtx, ok := ctx.(Ctx)
@@ -84,6 +93,10 @@ func DefineSimpleTypedGate[Ctx context.CustomContext, User user.IUser](name stri
 
 		// cast user
 		user, ok := ctx.UserPtr().(User)
+		if !ok {
+			logger.Assert("User type mismatch... Please check your gate definition.")
+			return false
+		}
 
 		//cast ctx
 		targetCtx, ok := ctx.(Ctx)
