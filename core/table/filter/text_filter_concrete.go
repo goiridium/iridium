@@ -1,8 +1,12 @@
 package filter
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	config2 "github.com/iridiumgo/iridium/core/field/components/config"
@@ -15,6 +19,10 @@ type TextFilterConcrete[T core.Model] struct {
 	*UniversalFilter[T]
 	*FilterField
 	*bfield.TextInputBlock
+	// DebounceMs is the Alpine debounce applied to the input's model and change
+	// bindings. It matches the global form-input default (500ms) and prevents a
+	// server refresh per keystroke.
+	DebounceMsInt uint
 }
 
 func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
@@ -22,6 +30,7 @@ func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		TextInputBlock:  bfield.NewTextInputBlock(),
+		DebounceMsInt:   irconfig.Config.GetInputDebounceMs(),
 	}
 }
 
@@ -123,6 +132,13 @@ func (tfc *TextFilterConcrete[T]) PrefixIcon(ic *icon.Icon) *TextFilterConcrete[
 
 func (tfc *TextFilterConcrete[T]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete[T] {
 	tfc.PostfixIconObj = ic
+	return tfc
+}
+
+// DebounceMs sets the debounce (in milliseconds) applied between keystrokes
+// and the table refresh. Defaults to the global 500ms input debounce rate.
+func (tfc *TextFilterConcrete[T]) DebounceMs(debounce uint) *TextFilterConcrete[T] {
+	tfc.DebounceMsInt = debounce
 	return tfc
 }
 
@@ -238,11 +254,23 @@ func (tfc *TextFilterConcrete[T]) Component() templ.Component {
 	if tfc.AttributesMap == nil {
 		tfc.AttributesMap = map[string]any{}
 	}
-	if _, ok := tfc.AttributesMap["@input.debounce"]; !ok {
-		tfc.AttributesMap["@input.debounce"] = "setFilter('" + tfc.Key + "', $event.target.value)"
+	debounce := ""
+	if tfc.DebounceMsInt > 0 {
+		debounce = ".debounce." + strconv.FormatUint(uint64(tfc.DebounceMsInt), 10) + "ms"
 	}
-	if _, ok := tfc.AttributesMap["x-model"]; !ok {
-		tfc.AttributesMap["x-model"] = "filters." + tfc.Key
+	hasBinding := func(prefix string) bool {
+		for key := range tfc.AttributesMap {
+			if key == prefix || strings.HasPrefix(key, prefix+".") {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasBinding("@input") {
+		tfc.AttributesMap["@input"+debounce] = "setFilter('" + tfc.Key + "', $event.target.value)"
+	}
+	if !hasBinding("x-model") {
+		tfc.AttributesMap["x-model"+debounce] = "filters." + tfc.Key
 	}
 	return tfc.TextInputBlock.BlockComponent(tfc)
 }

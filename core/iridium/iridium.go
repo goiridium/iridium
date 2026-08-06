@@ -58,7 +58,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	}
 
 	if ln == nil {
-			logger.Error(
+		logger.Error(
 			"no available ports in range %d–%d",
 			startPort,
 			startPort+maxPortAttempts-1,

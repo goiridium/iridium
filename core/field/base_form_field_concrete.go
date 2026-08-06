@@ -1,6 +1,9 @@
 package field
 
-import "github.com/iridiumgo/iridium/core/routes"
+import (
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/routes"
+)
 
 type BaseFormFieldConcrete struct {
 	*BaseFieldConcrete
@@ -12,7 +15,7 @@ type BaseFormFieldConcrete struct {
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {
 	return &BaseFormFieldConcrete{
 		BaseFieldConcrete: NewBaseFieldConcrete(name),
-		DebounceMsInt:     500,
+		DebounceMsInt:     config.Config.GetInputDebounceMs(),
 	}
 }
 
