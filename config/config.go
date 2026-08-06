@@ -186,7 +186,7 @@ func NewIridiumConfig() *IridiumConfig {
 		MaxMultiPartFormSizeBytes: 32 << 20,
 		EnableInternalAsserts:     true,
 		HTMXPreload:               false,
-		AnimationMode:             enum.AnimationModeNone,
+		AnimationMode:             enum.AnimationModeFull,
 		WarnOnUnsavedChanges:      false,
 		InputDebounceMs:           500,
 		ShowStartupBanner:         true,
@@ -198,12 +198,12 @@ func NewIridiumConfig() *IridiumConfig {
 }
 
 // GetAnimationMode returns a supported animation mode, falling back to the
-// opt-in default when a zero or invalid value is supplied.
+// default when a zero or invalid value is supplied.
 func (c *IridiumConfig) GetAnimationMode() enum.AnimationMode {
 	if c != nil && c.AnimationMode.IsValid() {
 		return c.AnimationMode
 	}
-	return enum.AnimationModeNone
+	return enum.AnimationModeFull
 }
 
 // GetInputDebounceMs returns the global input debounce rate. A value of 0

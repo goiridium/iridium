@@ -14,11 +14,11 @@ func TestNewIridiumConfigEnablesInternalLogging(t *testing.T) {
 	}
 }
 
-func TestAnimationModeDefaultsToNone(t *testing.T) {
+func TestAnimationModeDefaultsToFull(t *testing.T) {
 	cfg := NewIridiumConfig()
 
-	if got := cfg.GetAnimationMode(); got != enum.AnimationModeNone {
-		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeNone)
+	if got := cfg.GetAnimationMode(); got != enum.AnimationModeFull {
+		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeFull)
 	}
 }
 
@@ -26,8 +26,8 @@ func TestAnimationModeFallsBackForInvalidValues(t *testing.T) {
 	cfg := NewIridiumConfig()
 	cfg.AnimationMode = "invalid"
 
-	if got := cfg.GetAnimationMode(); got != enum.AnimationModeNone {
-		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeNone)
+	if got := cfg.GetAnimationMode(); got != enum.AnimationModeFull {
+		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeFull)
 	}
 }
 
