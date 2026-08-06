@@ -183,6 +183,7 @@ var Es = map[string]string{
 	"ui.select.date_placeholder":        "Seleccionar fecha...",
 	"ui.input.hide":                     "Ocultar valor",
 	"ui.input.show":                     "Mostrar valor",
+	"ui.input.clear":                    "Limpiar valor",
 	"ui.required":                       "Obligatorio",
 	"ui.pagination.label":               "Paginación",
 	"ui.pagination.previous":            "Anterior",

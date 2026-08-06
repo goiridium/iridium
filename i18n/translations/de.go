@@ -183,6 +183,7 @@ var De = map[string]string{
 	"ui.select.date_placeholder":        "Datum auswählen...",
 	"ui.input.hide":                     "Wert ausblenden",
 	"ui.input.show":                     "Wert anzeigen",
+	"ui.input.clear":                    "Wert löschen",
 	"ui.required":                       "Erforderlich",
 	"ui.pagination.label":               "Seitennavigation",
 	"ui.pagination.previous":            "Zurück",

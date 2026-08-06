@@ -76,6 +76,18 @@ func (i *InputConcrete) SetLabel(label string) *InputConcrete {
 	return i
 }
 
+func (i *InputConcrete) SetPlaceholder(placeholder string) *InputConcrete {
+	i.PlaceholderStr = placeholder
+	return i
+}
+
+// Clearable renders a clear (X) control at the input's far right that empties
+// the input via Alpine when clicked.
+func (i *InputConcrete) Clearable() *InputConcrete {
+	i.ClearableBool = true
+	return i
+}
+
 func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.ImplicitRulesBool == false {
 		return []rules.IRule{}

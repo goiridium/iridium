@@ -183,6 +183,7 @@ var Ar = map[string]string{
 	"ui.select.date_placeholder":        "اختر تاريخًا...",
 	"ui.input.hide":                     "إخفاء القيمة",
 	"ui.input.show":                     "إظهار القيمة",
+	"ui.input.clear":                    "مسح القيمة",
 	"ui.required":                       "مطلوب",
 	"ui.pagination.label":               "ترقيم الصفحات",
 	"ui.pagination.previous":            "السابق",

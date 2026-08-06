@@ -42,6 +42,20 @@ test.describe('Table - rendering', () => {
     await gotoTable(page);
     await expect(page.locator('h1, [data-page-title]').first()).toContainText('Cities');
   });
+
+  test('clearable text inputs show and use the clear control', async ({ page }) => {
+    await gotoTable(page);
+
+    const filter = page.locator('input[name="Region"]');
+    const clear = filter.locator('xpath=ancestor::div[contains(@class, "ir-input-wrapper")]').locator('.ir-input-clear');
+
+    await filter.fill('Edmonton');
+    await expect(clear).toBeVisible();
+
+    await clear.click();
+    await expect(filter).toHaveValue('');
+    await expect(clear).toBeHidden();
+  });
 });
 
 // -----------------------------------------------------------------------

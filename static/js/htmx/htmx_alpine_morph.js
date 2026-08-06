@@ -1,5 +1,7 @@
 // LICENSE for morph extension: https://github.com/bigskysoftware/htmx-extensions/blob/main/src/alpine-morph/LICENSE
 // Adapted for IridiumGo
+import { INPUT_VALUE_SYNC_EVENT } from '../components/input.js';
+
 function syncServerControlledFormValue(el, toEl) {
     if (el === document.activeElement) return;
     if (!(el instanceof HTMLElement) || !(toEl instanceof HTMLElement)) return;
@@ -26,7 +28,11 @@ function syncServerControlledFormValue(el, toEl) {
     }
 
     if (tag === 'INPUT') {
+        const previousValue = el.value;
         el.value = toEl.value;
+        if (el.value !== previousValue) {
+            el.dispatchEvent(new CustomEvent(INPUT_VALUE_SYNC_EVENT, { bubbles: true }));
+        }
     }
 }
 

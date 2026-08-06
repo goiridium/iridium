@@ -516,6 +516,17 @@ func TestTextFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("text filters are clearable by default", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name")
+		if !tf.IsClearable() {
+			t.Error("expected text filters to be clearable by default")
+		}
+		resolvable := filter.NewTextFilterResolvable[FilterModel]("name")
+		if !resolvable.TextInputBlock.IsClearable() {
+			t.Error("expected the resolvable's block to be clearable by default")
+		}
+	})
+
 	t.Run("custom attributes override the internal bindings", func(t *testing.T) {
 		tf := filter.NewTextFilterConcrete[FilterModel]("name").
 			Attributes(map[string]any{

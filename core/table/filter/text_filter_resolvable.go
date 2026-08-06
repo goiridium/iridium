@@ -25,12 +25,14 @@ type TextFilterResolvable[T core.Model] struct {
 }
 
 func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T] {
-	return &TextFilterResolvable[T]{
+	resolvable := &TextFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 		TextInputBlock:            bfield.NewTextInputBlock(),
 		DebounceMsInt:             irconfig.Config.GetInputDebounceMs(),
 	}
+	resolvable.ClearableBool = true
+	return resolvable
 }
 
 // ---- input-specific setters (static config) ----
@@ -120,6 +122,13 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 // and the table refresh. Defaults to the global 500ms input debounce rate.
 func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolvable[T] {
 	tfc.DebounceMsInt = debounce
+	return tfc
+}
+
+// Clearable renders a clear (X) control at the filter input's far right that
+// empties the input via Alpine when clicked. On by default for text filters.
+func (tfc *TextFilterResolvable[T]) Clearable() *TextFilterResolvable[T] {
+	tfc.ClearableBool = true
 	return tfc
 }
 

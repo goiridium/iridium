@@ -183,6 +183,7 @@ var Ja = map[string]string{
 	"ui.select.date_placeholder":        "日付を選択...",
 	"ui.input.hide":                     "値を隠す",
 	"ui.input.show":                     "値を表示",
+	"ui.input.clear":                    "値をクリア",
 	"ui.required":                       "必須",
 	"ui.pagination.label":               "ページネーション",
 	"ui.pagination.previous":            "前へ",

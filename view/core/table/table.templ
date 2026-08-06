@@ -285,9 +285,10 @@ templ (c *Table[T]) TopBar() {
 							alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
 						}
 					}}
-					@components.NewInputConcrete("Search").SetLabel(i18n.T(ctx, "ui.actions.search")).
+					@components.NewInputConcrete("Search").SetPlaceholder(i18n.T(ctx, "ui.actions.search")).
 						SetPrefixIcon(icons.Search).
 						SetInline(true).
+						Clearable().
 						SetAttributes(map[string]any{
 							alpineModel:        "search",
 							alpineInput:        "setSearch($event.target.value)",

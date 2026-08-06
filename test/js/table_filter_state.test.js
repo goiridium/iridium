@@ -39,3 +39,32 @@ test('active filter labels include every selected option', () => {
 
     assert.equal(table.filterDisplayValue('Status', ['draft', 'published']), 'Draft, Published');
 });
+
+test('empty string filter values are swept from state and never surface as chips', () => {
+    const table = createTable();
+    let refreshes = 0;
+    table.$nextTick = callback => callback();
+    table.updateAndRefresh = () => { refreshes++; };
+
+    // Simulates a text-filter x-model write landing after setFilter deleted
+    // the key: filters keeps an empty string the same way typing-then-clearing
+    // does today.
+    table.filters = { Name: '', Status: 'active' };
+    assert.equal(table.hasActiveFilters(), true);
+    assert.equal(table.activeFilterCount(), 1);
+    assert.deepEqual(table.activeFilterEntries().map(entry => entry.key), ['Status']);
+
+    const swept = table.sweepEmptyFilters();
+    assert.equal(swept, true);
+    assert.equal(Object.hasOwn(table.filters, 'Name'), false);
+    assert.deepEqual(table.filters, { Status: 'active' });
+    assert.equal(table.visibleFilterKeys().includes('Name'), false);
+});
+
+test('sweepEmptyFilters is a no-op on clean state', () => {
+    const table = createTable();
+    table.$nextTick = callback => callback();
+    table.filters = { Status: ['draft'] };
+    assert.equal(table.sweepEmptyFilters(), false);
+    assert.deepEqual(table.filters, { Status: ['draft'] });
+});

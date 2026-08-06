@@ -28,6 +28,7 @@ func registerInputResolver[T core.Model, Val types.Value]() {
 					NumericStepFlt:     i.NumericStepFlt.Get(ctx),
 					AutocompleteBool:   i.AutocompleteBool.Get(ctx),
 					VisualPasswordBool: i.VisualPasswordBool.Get(ctx),
+					ClearableBool:      i.ClearableBool.Get(ctx),
 					PlaceholderStr:     i.PlaceholderStr.Get(ctx),
 					PrefixIconObj:      i.PrefixIconObj.Get(ctx),
 					PostfixIconObj:     i.PostfixIconObj.Get(ctx),

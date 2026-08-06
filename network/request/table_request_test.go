@@ -258,6 +258,34 @@ func TestNewTableRequest_Filters(t *testing.T) {
 		}
 	})
 
+	t.Run("empty filter values are skipped", func(t *testing.T) {
+		t.Parallel()
+		queries := []string{
+			"/table?filter[title]=",
+			"/table?filter[title]=[]",
+			"/table?" + url.Values{"filter[title]": {`["",""]`}}.Encode(),
+		}
+		for _, query := range queries {
+			tr := request.NewTableRequest(httptest.NewRequest("GET", query, nil))
+			if len(tr.Filters) != 0 {
+				t.Errorf("query %q: expected no filters, got %v", query, tr.Filters)
+			}
+		}
+	})
+
+	t.Run("mixed empty and populated values keep only the populated ones", func(t *testing.T) {
+		t.Parallel()
+		query := url.Values{"filter[title]": {`["","foo",""]`}}.Encode()
+		r := httptest.NewRequest("GET", "/table?"+query, nil)
+		tr := request.NewTableRequest(r)
+		if len(tr.Filters) != 1 {
+			t.Fatalf("expected 1 filter, got %d", len(tr.Filters))
+		}
+		if !reflect.DeepEqual(tr.Filters[0].Values, []string{"foo"}) {
+			t.Errorf("filter Values: got %v, want [foo]", tr.Filters[0].Values)
+		}
+	})
+
 	t.Run("filter key clamped at MaxLength", func(t *testing.T) {
 		t.Parallel()
 		longKey := strings.Repeat("x", request.MaxLength+10)

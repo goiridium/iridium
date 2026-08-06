@@ -35,6 +35,58 @@ func TestRenderTextInput(t *testing.T) {
 			},
 		},
 		{
+			Name: "Clearable renders a value-aware control",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Clearable().DefaultValue("Apple"),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: ".ir-input-wrapper",
+					Attributes: map[string]string{
+						"x-data": "global_input",
+					},
+				},
+				{
+					Selector: ".ir-input-clear",
+					Attributes: map[string]string{
+						"type":             "button",
+						"data-input-clear": "",
+						"x-show":           "hasValue",
+					},
+				},
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"data-icon-right": "",
+					},
+				},
+			},
+		},
+		{
+			Name: "Clearable does not override disabled state",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Clearable().Disabled(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: ".ir-input-clear",
+					Missing:  true,
+				},
+			},
+		},
+		{
+			Name: "Clearable does not override read-only state",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Clearable().ReadOnly(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: ".ir-input-clear",
+					Missing:  true,
+				},
+			},
+		},
+		{
 			Name: "Password uses browser credential semantics",
 			Form: Form("name", d).Schema(
 				FormInput("Name").Password(),
