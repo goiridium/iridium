@@ -3,6 +3,7 @@ package table
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
@@ -108,7 +109,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		GroupedActionPositionStr: tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
 		DensityStr:               tools.Resolvable[*ctxDriver.Column, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
 		ModelDriver:              drFn,
-		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: 500},
+		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: int(irconfig.Config.GetInputDebounceMs())},
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr: tools.Resolvable[*ctxDriver.Column, string]{
 			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "fields.select.no_options") },

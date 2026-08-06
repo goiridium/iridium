@@ -446,6 +446,23 @@ func TestTextFilter(t *testing.T) {
 		if concrete.MinValueFlt != 0 || concrete.MaxValueFlt != 1000 {
 			t.Errorf("MinValue/MaxValue: expected 0/1000, got %v/%v", concrete.MinValueFlt, concrete.MaxValueFlt)
 		}
+		if concrete.DebounceMsInt != 500 {
+			t.Errorf("expected the default 500ms debounce to resolve, got %d", concrete.DebounceMsInt)
+		}
+	})
+
+	t.Run("DebounceMs propagates through the resolvable", func(t *testing.T) {
+		ctx := ctxDriver.NewColumnContext(
+			httptest.NewRequest("GET", "/", nil),
+			httptest.NewRecorder(),
+			request.TableRequest{},
+		)
+		concrete := filter.NewTextFilterResolvable[FilterModel]("price").
+			DebounceMs(250).
+			Resolve(ctx).(*filter.TextFilterConcrete[FilterModel])
+		if concrete.DebounceMsInt != 250 {
+			t.Errorf("expected DebounceMsInt 250, got %d", concrete.DebounceMsInt)
+		}
 	})
 
 	t.Run("custom attributes survive Component()", func(t *testing.T) {
@@ -455,8 +472,47 @@ func TestTextFilter(t *testing.T) {
 		if got := tf.AttributesMap["data-testid"]; got != "name-filter" {
 			t.Errorf("expected custom attribute to survive Component(), got %v", got)
 		}
-		if tf.AttributesMap["@input.debounce"] == nil {
+		if tf.AttributesMap["@input.debounce.500ms"] == nil {
 			t.Error("expected the Alpine input binding to still be applied")
+		}
+		if tf.AttributesMap["x-model.debounce.500ms"] == nil {
+			t.Error("expected the Alpine model binding to still be applied")
+		}
+	})
+
+	t.Run("default debounce matches the global 500ms input rate", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name")
+		if tf.DebounceMsInt != 500 {
+			t.Errorf("expected default DebounceMsInt of 500, got %d", tf.DebounceMsInt)
+		}
+		tf.Component()
+		if tf.AttributesMap["@input.debounce.500ms"] == nil {
+			t.Error("expected @input.debounce.500ms binding")
+		}
+		if tf.AttributesMap["x-model.debounce.500ms"] == nil {
+			t.Error("expected x-model.debounce.500ms binding")
+		}
+	})
+
+	t.Run("DebounceMs overrides the global rate", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").DebounceMs(300)
+		tf.Component()
+		if tf.AttributesMap["@input.debounce.300ms"] == nil {
+			t.Error("expected @input.debounce.300ms binding")
+		}
+		if tf.AttributesMap["x-model.debounce.300ms"] == nil {
+			t.Error("expected x-model.debounce.300ms binding")
+		}
+	})
+
+	t.Run("DebounceMs(0) emits undebounced bindings", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").DebounceMs(0)
+		tf.Component()
+		if tf.AttributesMap["@input"] == nil {
+			t.Error("expected plain @input binding")
+		}
+		if tf.AttributesMap["x-model"] == nil {
+			t.Error("expected plain x-model binding")
 		}
 	})
 
@@ -472,6 +528,9 @@ func TestTextFilter(t *testing.T) {
 		}
 		if got := tf.AttributesMap["x-model"]; got != "myState" {
 			t.Errorf("expected the user's x-model to win, got %v", got)
+		}
+		if tf.AttributesMap["@input.debounce.500ms"] != nil || tf.AttributesMap["x-model.debounce.500ms"] != nil {
+			t.Error("expected no internal debounced bindings alongside custom ones")
 		}
 	})
 }

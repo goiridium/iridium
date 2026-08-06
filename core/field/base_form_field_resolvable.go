@@ -3,6 +3,7 @@ package field
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
@@ -30,7 +31,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 		SlugResolver:        routes.DefaultSlugResolver(name),
 		Actionable:          traits.NewActionable(),
 		ActionRouting:       *actions.NewActionRouting[*ctxForm.Field[T]](name),
-		DebounceMsInt:       tools.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: 500},
+		DebounceMsInt:       tools.Resolvable[*ctxForm.Field[T], uint]{IsStatic: true, StaticValue: config.Config.GetInputDebounceMs()},
 	}
 }
 

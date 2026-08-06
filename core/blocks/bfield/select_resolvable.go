@@ -2,6 +2,7 @@ package bfield
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -36,7 +37,7 @@ type SelectBlockResolvable[Ctx context.CustomContext] struct {
 func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 
-		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: 500, IsStatic: true},
+		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: config.Config.GetInputDebounceMs(), IsStatic: true},
 		OptionLabelFromValueCallback: func(ctx Ctx, value string) (string, error) {
 			return value, nil
 		},

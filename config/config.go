@@ -95,6 +95,14 @@ type IridiumConfig struct {
 	// default. Individual forms can override this with WarnOnUnsavedChanges(false).
 	WarnOnUnsavedChanges bool
 
+	// InputDebounceMs is the global debounce rate (in milliseconds) applied to
+	// inputs that refresh the server as the user types: live form fields, the
+	// table search input, remote-select search, and table text filters. Defaults
+	// to 500ms. Set to 0 to disable debouncing entirely. Individual
+	// fields/filters/tables can still override this with their own DebounceMs
+	// setting.
+	InputDebounceMs uint
+
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
 	ShowStartupBanner bool
 
@@ -180,6 +188,7 @@ func NewIridiumConfig() *IridiumConfig {
 		HTMXPreload:               false,
 		AnimationMode:             enum.AnimationModeNone,
 		WarnOnUnsavedChanges:      false,
+		InputDebounceMs:           500,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./test_files/storage",
@@ -195,6 +204,15 @@ func (c *IridiumConfig) GetAnimationMode() enum.AnimationMode {
 		return c.AnimationMode
 	}
 	return enum.AnimationModeNone
+}
+
+// GetInputDebounceMs returns the global input debounce rate. A value of 0
+// means no debounce is applied.
+func (c *IridiumConfig) GetInputDebounceMs() uint {
+	if c == nil {
+		return 0
+	}
+	return c.InputDebounceMs
 }
 
 func SetIridiumConfig(config *IridiumConfig) {

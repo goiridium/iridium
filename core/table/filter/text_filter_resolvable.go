@@ -2,6 +2,7 @@ package filter
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
+	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -17,6 +18,10 @@ type TextFilterResolvable[T core.Model] struct {
 	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 	*bfield.TextInputBlock
+	// DebounceMs is the Alpine debounce applied to the input's model and change
+	// bindings. It matches the global form-input default (500ms) and prevents a
+	// server refresh per keystroke.
+	DebounceMsInt uint
 }
 
 func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T] {
@@ -24,6 +29,7 @@ func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T]
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 		TextInputBlock:            bfield.NewTextInputBlock(),
+		DebounceMsInt:             irconfig.Config.GetInputDebounceMs(),
 	}
 }
 
@@ -110,6 +116,13 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 	return tfc
 }
 
+// DebounceMs sets the debounce (in milliseconds) applied between keystrokes
+// and the table refresh. Defaults to the global 500ms input debounce rate.
+func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolvable[T] {
+	tfc.DebounceMsInt = debounce
+	return tfc
+}
+
 // Float forces a numeric input that accepts decimal values. Mirrors the form
 // input's Float(); the default step of 0.01 keeps decimals valid.
 func (tfc *TextFilterResolvable[T]) Float() *TextFilterResolvable[T] {
@@ -168,6 +181,7 @@ func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
 	concrete.TextInputBlock = tfc.TextInputBlock
+	concrete.DebounceMsInt = tfc.DebounceMsInt
 	return concrete
 }
 

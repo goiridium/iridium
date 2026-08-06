@@ -38,6 +38,29 @@ func TestUnsavedChangesWarningDefaultsToDisabled(t *testing.T) {
 	}
 }
 
+func TestInputDebounceDefaultsTo500ms(t *testing.T) {
+	cfg := NewIridiumConfig()
+	if got := cfg.GetInputDebounceMs(); got != 500 {
+		t.Fatalf("GetInputDebounceMs() = %d, want 500", got)
+	}
+}
+
+func TestInputDebounceUsesConfiguredValue(t *testing.T) {
+	cfg := NewIridiumConfig()
+	cfg.InputDebounceMs = 750
+	if got := cfg.GetInputDebounceMs(); got != 750 {
+		t.Fatalf("GetInputDebounceMs() = %d, want 750", got)
+	}
+}
+
+func TestInputDebounceZeroDisablesDebounce(t *testing.T) {
+	cfg := NewIridiumConfig()
+	cfg.InputDebounceMs = 0
+	if got := cfg.GetInputDebounceMs(); got != 0 {
+		t.Fatalf("GetInputDebounceMs() = %d, want 0 (no debounce)", got)
+	}
+}
+
 func TestCookieSecureForRequest(t *testing.T) {
 	boolPtr := func(value bool) *bool {
 		return &value
