@@ -49,6 +49,33 @@ templ (p *PanelPage) Component() {
 				</nav>
 			</div>
 		}
+		if len(p.BreadcrumbsArr) > 0 {
+			<nav class="ir-breadcrumbs" aria-label="Breadcrumb">
+				<ol class="ir-breadcrumbs-list">
+					for i, crumb := range p.BreadcrumbsArr {
+						<li class="ir-breadcrumbs-item">
+							if crumb.IconObj != nil {
+								@crumb.IconObj.Component()
+							}
+							if i == len(p.BreadcrumbsArr)-1 || crumb.URL == "" {
+								<span class="ir-breadcrumbs-current" aria-current="page">
+									{ crumb.Name }
+								</span>
+							} else {
+								<a
+									class="ir-breadcrumbs-link"
+									href={ templ.URL(crumb.URL) }
+									hx-boost="true"
+									hx-push-url="true"
+								>
+									{ crumb.Name }
+								</a>
+							}
+						</li>
+					}
+				</ol>
+			</nav>
+		}
 		<header class="ir-panel-page-header" data-has-heading?={ hasHeading } { p.HeaderAttributesObj... }>
 			if hasHeading {
 				<div class="ir-panel-page-header-content">

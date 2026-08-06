@@ -29,6 +29,7 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	TitleStr            tools.Resolvable[PageContext, string]
 	DescriptionStr      tools.Resolvable[PageContext, string]
 	HasBreadcrumbsBool  tools.Resolvable[PageContext, bool]
+	Breadcrumbs         tools.Resolvable[PageContext, []Breadcrumb]
 	HeaderActionsArr    []actions.IActionResolvable[T]
 	HeaderWidgetsArr    []widget.IWidgetResolvable
 	FooterWidgetsArr    []widget.IWidgetResolvable
@@ -196,6 +197,7 @@ type PanelPageConcrete struct {
 	TitleStr            string
 	DescriptionStr      string
 	HasBreadcrumbsBool  bool
+	BreadcrumbsArr      []Breadcrumb
 	HeaderActionsArr    []actions.IActionConcrete
 	HeaderWidgetsArr    []widget.IWidgetConcrete
 	FooterWidgetsArr    []widget.IWidgetConcrete

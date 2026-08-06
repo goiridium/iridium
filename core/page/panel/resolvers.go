@@ -10,16 +10,19 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/widget"
 )
@@ -222,10 +225,16 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 		return nil, err
 	}
 
+	breadcrumbs, err := buildBreadcrumbs(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+
 	return &PanelPageConcrete{
 		TitleStr:            v.TitleStr.Get(ctx),
 		DescriptionStr:      v.DescriptionStr.Get(ctx),
 		HasBreadcrumbsBool:  v.HasBreadcrumbsBool.Get(ctx),
+		BreadcrumbsArr:      breadcrumbs,
 		HeaderActionsArr:    headerActions,
 		HeaderWidgetsArr:    headerWidgets,
 		FooterWidgetsArr:    footerWidgets,
@@ -291,4 +300,141 @@ func sortPageTabs(tabs []IPanel.IPanelPageTab) []IPanel.IPanelPageTab {
 		return strings.ToLower(orderedChildren[i].GetPageTabLabel()) < strings.ToLower(orderedChildren[j].GetPageTabLabel())
 	})
 	return append([]IPanel.IPanelPageTab{tabs[0]}, orderedChildren...)
+}
+
+// buildBreadcrumbs resolves a page's breadcrumb trail. Explicit crumbs set via
+// Breadcrumbs(...) / BreadcrumbsFn(...) always win; otherwise the per-page
+// HasBreadcrumbs / NoBreadcrumbs flag decides, and when it's unset the global
+// config.DefaultHasBreadcrumbs applies. Enabled pages get a trail derived from
+// the page's owning resource (or parent page-tab) followed by the page title.
+func buildBreadcrumbs[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) ([]Breadcrumb, error) {
+	if crumbs := v.Breadcrumbs.Get(ctx); len(crumbs) > 0 {
+		return crumbs, nil
+	}
+	show := false
+	if cfg := config.Config; cfg != nil {
+		show = cfg.DefaultHasBreadcrumbs
+	}
+	// A per-page flag (HasBreadcrumbs / HasBreadcrumbsFn / NoBreadcrumbs)
+	// overrides the global default. The zero Resolvable cannot express an
+	// explicit "false", so explicit presence is detected via IsStatic/Resolver.
+	if v.HasBreadcrumbsBool.IsStatic || v.HasBreadcrumbsBool.Resolver != nil {
+		show = v.HasBreadcrumbsBool.Get(ctx)
+	}
+	if !show {
+		return nil, nil
+	}
+	return deriveBreadcrumbs(ctx, v), nil
+}
+
+// deriveBreadcrumbs builds a default trail for a page with breadcrumbs
+// enabled: a home crumb for the panel, the page's owning resource (matched by
+// request path and page slug) or its parent page-tab when it has one, and the
+// page itself as the trailing crumb.
+func deriveBreadcrumbs[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) []Breadcrumb {
+	crumbs := make([]Breadcrumb, 0, 3)
+	if home, ok := panelHomeBreadcrumb(ctx); ok {
+		crumbs = append(crumbs, home)
+	}
+	if parent, ok := resourceParentBreadcrumb(ctx, v); ok {
+		crumbs = append(crumbs, parent)
+	} else if parent, ok := tabParentBreadcrumb(ctx, v); ok {
+		crumbs = append(crumbs, parent)
+	}
+	name := v.TitleStr.Get(ctx)
+	if name == "" {
+		name = v.PanelNavElement.GetNavigationLabel()
+	}
+	if name != "" && !crumbsHaveLast(crumbs, name) {
+		crumbs = append(crumbs, Breadcrumb{Name: name})
+	}
+	return crumbs
+}
+
+// panelHomeBreadcrumb builds the leading crumb linking to the panel root. The
+// label prefers the panel's configured ID ("admin" → "Admin") and falls back
+// to "Home".
+func panelHomeBreadcrumb(ctx context.CustomContext) (Breadcrumb, bool) {
+	path := ctx.GetPanelPath()
+	if path == "" {
+		path = "/"
+	}
+	name := "Home"
+	if pnl, ok := ctx.GetRequest().Context().Value(ctxkeys.Panel).(breadcrumbPanel); ok {
+		if id := strings.TrimSpace(pnl.GetID()); id != "" {
+			name = strings.ToUpper(id[:1]) + id[1:]
+		}
+	}
+	return Breadcrumb{Name: name, URL: path}, true
+}
+
+// breadcrumbPanel is the subset of *core/panel.Panel that breadcrumb
+// resolution needs. It stays an interface so this package doesn't import the
+// panel package (whose internal tests import this one).
+type breadcrumbPanel interface {
+	GetID() string
+	GetPath() string
+	GetResources() []resource.INavigableResource
+}
+
+// resourceParentBreadcrumb matches the page against its owning resource by
+// request path prefix and page slug, and returns a crumb for the resource
+// linked to its navigation destination.
+func resourceParentBreadcrumb[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (Breadcrumb, bool) {
+	pnl, ok := ctx.GetRequest().Context().Value(ctxkeys.Panel).(breadcrumbPanel)
+	if !ok {
+		return Breadcrumb{}, false
+	}
+	reqPath := strings.Trim(strings.TrimPrefix(ctx.GetRequest().URL.Path, ctx.GetPanelPath()), "/")
+	for _, res := range pnl.GetResources() {
+		slug := strings.Trim(res.GetSlug(), "/")
+		if slug == "" || !isPathPrefix(reqPath, slug) {
+			continue
+		}
+		subs, ok := res.(interface{ GetSubPages() []IPanel.IPanelPage })
+		if !ok {
+			continue
+		}
+		for _, sp := range subs.GetSubPages() {
+			if sp.GetSlug() != v.GetSlug() {
+				continue
+			}
+			url := ""
+			if dest, ok := res.(interface{ GetNavigationDestination() string }); ok {
+				url = routes.Join(ctx.GetPanelPath(), dest.GetNavigationDestination())
+			}
+			return Breadcrumb{Name: res.GetNavigationLabel(), URL: url}, true
+		}
+	}
+	return Breadcrumb{}, false
+}
+
+// tabParentBreadcrumb returns a crumb for the page's parent page-tab. The tab
+// strip (when present) always anchors on the content-bearing parent first, so
+// a page with siblings above it can link back to that parent.
+func tabParentBreadcrumb[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (Breadcrumb, bool) {
+	tabs := v.PanelPageTab.GetPageTabs()
+	if len(tabs) < 2 || tabs[0].GetSlug() == v.GetSlug() {
+		// No tab strip, or the first tab is this page itself (no parent above).
+		return Breadcrumb{}, false
+	}
+	resolved, err := routes.Resolve(tabs[0].GetSlug(), ctx.GetRequest())
+	if err != nil {
+		return Breadcrumb{}, false
+	}
+	return Breadcrumb{Name: tabs[0].GetPageTabLabel(), URL: ctx.GetPanelPath() + resolved}, true
+}
+
+// isPathPrefix reports whether path starts with a whole segment prefix.
+func isPathPrefix(path, prefix string) bool {
+	if path == prefix {
+		return true
+	}
+	return strings.HasPrefix(path, prefix+"/")
+}
+
+// crumbsHaveLast reports whether the final crumb already carries name, so the
+// derived trail doesn't repeat it (e.g. a list page titled like its resource).
+func crumbsHaveLast(crumbs []Breadcrumb, name string) bool {
+	return len(crumbs) > 0 && crumbs[len(crumbs)-1].Name == name
 }

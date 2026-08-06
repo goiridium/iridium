@@ -66,3 +66,65 @@ func TestPanelPageRendersNativeCustomPageExtensions(t *testing.T) {
 		t.Fatalf("header component should render before page content: %s", html)
 	}
 }
+
+func TestPanelPageRendersBreadcrumbs(t *testing.T) {
+	instance := &panel.PanelPageInstance{
+		PanelPageConcrete: &panel.PanelPageConcrete{
+			TitleStr: "View Appointment",
+			BreadcrumbsArr: []panel.Breadcrumb{
+				{Name: "Admin", URL: "/admin"},
+				{Name: "Appointments", URL: "/admin/appointments"},
+				{Name: "View Appointment"},
+			},
+		},
+		BasePageInstance: &corepage.BasePageInstance{
+			ContentObj: templ.Raw(`<div data-custom-content>Content</div>`),
+		},
+	}
+
+	var out bytes.Buffer
+	if err := NewPanelPage(instance).Component().Render(context.Background(), &out); err != nil {
+		t.Fatalf("render panel page: %v", err)
+	}
+	html := out.String()
+
+	for _, expected := range []string{
+		`class="ir-breadcrumbs"`,
+		`aria-label="Breadcrumb"`,
+		`href="/admin"`,
+		`href="/admin/appointments"`,
+		`class="ir-breadcrumbs-current"`,
+		`aria-current="page"`,
+		`>View Appointment<`,
+	} {
+		if !strings.Contains(html, expected) {
+			t.Fatalf("expected %q in %s", expected, html)
+		}
+	}
+
+	// The current page must render as plain text, not a link.
+	if strings.Contains(html, `href="/admin/appointments"`) == false {
+		t.Fatalf("expected linked crumbs in %s", html)
+	}
+	linkCount := strings.Count(html, `class="ir-breadcrumbs-link"`)
+	if linkCount != 2 {
+		t.Fatalf("expected 2 linked crumbs, got %d in %s", linkCount, html)
+	}
+}
+
+func TestPanelPageOmitsBreadcrumbsWhenNoneResolved(t *testing.T) {
+	instance := &panel.PanelPageInstance{
+		PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Dashboard"},
+		BasePageInstance: &corepage.BasePageInstance{
+			ContentObj: templ.Raw(`<div data-custom-content>Content</div>`),
+		},
+	}
+
+	var out bytes.Buffer
+	if err := NewPanelPage(instance).Component().Render(context.Background(), &out); err != nil {
+		t.Fatalf("render panel page: %v", err)
+	}
+	if strings.Contains(out.String(), `ir-breadcrumbs`) {
+		t.Fatalf("expected no breadcrumbs markup, got %s", out.String())
+	}
+}

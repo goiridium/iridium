@@ -156,6 +156,33 @@ func (cpp *CustomPanelPage) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bo
 	return cpp
 }
 
+// NoBreadcrumbs opts this page out of breadcrumbs entirely, overriding the
+// global config.DefaultHasBreadcrumbs default. It is the inverse of
+// HasBreadcrumbs.
+func (cpp *CustomPanelPage) NoBreadcrumbs() *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, false)
+	return cpp
+}
+
+// Breadcrumbs sets the breadcrumb trail rendered above the page header. The
+// last crumb represents the current page; earlier crumbs link to their URLs.
+func (cpp *CustomPanelPage) Breadcrumbs(crumbs ...*Breadcrumb) *CustomPanelPage {
+	concrete := make([]Breadcrumb, len(crumbs))
+	for i, crumb := range crumbs {
+		if crumb != nil {
+			concrete[i] = *crumb
+		}
+	}
+	tools.SetFieldValue(&cpp.PanelPageResolvable.Breadcrumbs, concrete)
+	return cpp
+}
+
+// BreadcrumbsFn is a callback alias for Breadcrumbs.
+func (cpp *CustomPanelPage) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) []Breadcrumb) *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.Breadcrumbs, fn)
+	return cpp
+}
+
 // Attributes adds attributes to the native panel-page root.
 func (cpp *CustomPanelPage) Attributes(attributes templ.Attributes) *CustomPanelPage {
 	cpp.PanelPageResolvable.AttributesObj = attributes

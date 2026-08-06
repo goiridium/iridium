@@ -95,6 +95,11 @@ type IridiumConfig struct {
 	// default. Individual forms can override this with WarnOnUnsavedChanges(false).
 	WarnOnUnsavedChanges bool
 
+	// DefaultHasBreadcrumbs enables breadcrumbs for every panel page by
+	// default. Individual pages can override this with HasBreadcrumbs() /
+	// HasBreadcrumbsFn() or opt out entirely with NoBreadcrumbs().
+	DefaultHasBreadcrumbs bool
+
 	// InputDebounceMs is the global debounce rate (in milliseconds) applied to
 	// inputs that refresh the server as the user types: live form fields, the
 	// table search input, remote-select search, and table text filters. Defaults

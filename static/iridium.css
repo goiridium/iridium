@@ -4288,6 +4288,34 @@ html[data-iridium-animation-mode="none"] {
   .ir-panel-page-tabs {
     @apply mt-4 mb-4;
   }
+
+  /* Breadcrumbs render above the page header. The trail wraps instead of
+     truncating so deep resources stay readable, and the "/" separators are
+     drawn in CSS so each crumb (icon + label) remains a single unit. */
+  .ir-breadcrumbs {
+    @apply mt-4 mb-2;
+
+    .ir-breadcrumbs-list {
+      @apply flex flex-wrap items-center gap-x-1 gap-y-1 text-sm;
+    }
+
+    .ir-breadcrumbs-item {
+      @apply inline-flex items-center gap-1.5 text-muted-foreground;
+    }
+
+    .ir-breadcrumbs-link {
+      @apply no-underline text-muted-foreground transition-colors hover:text-foreground hover:underline;
+    }
+
+    .ir-breadcrumbs-current {
+      @apply font-medium text-foreground;
+    }
+
+    .ir-breadcrumbs-item + .ir-breadcrumbs-item::before {
+      @apply mx-1 text-muted-foreground/40;
+      content: "/";
+    }
+  }
 }
 
 /* Textarea */
