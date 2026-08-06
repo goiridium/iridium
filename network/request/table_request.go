@@ -283,11 +283,22 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 				var multipleValues []string
 				multiple := strings.HasPrefix(value, "[") && json.Unmarshal([]byte(value), &multipleValues) == nil
 				if multiple {
-					for i := range multipleValues {
-						multipleValues[i] = clamp(multipleValues[i])
+					// Drop empty entries so an empty or all-blank array cannot
+					// register a filter that matches nothing.
+					filtered := multipleValues[:0]
+					for _, v := range multipleValues {
+						if v = clamp(v); v != "" {
+							filtered = append(filtered, v)
+						}
 					}
+					multipleValues = filtered
 				} else if value != "" {
 					multipleValues = []string{value}
+				}
+				if len(multipleValues) == 0 {
+					// An empty filter value means "no filter" — skip it so the
+					// server never applies (or re-renders) a blank filter.
+					continue
 				}
 				tr.Filters = append(
 					tr.Filters, TableFilter{

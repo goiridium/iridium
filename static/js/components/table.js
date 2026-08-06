@@ -209,6 +209,11 @@ export default () => ({
         });
         this.filters = seededFilters;
 
+        // Drop any empty-string filter values that arrived from the URL, local
+        // storage, or the server-rendered config before watchers attach, so
+        // they never surface as blank chips on first paint.
+        this.sweepEmptyFilters();
+
         // Reflect any newly-seeded defaults in the browser URL so a reload or a
         // shared/bookmarked link carries the same filter state the server just
         // rendered with. updateBrowserURL only rewrites the URL (replaceState);
@@ -219,10 +224,18 @@ export default () => ({
         if (didSeedDefault) this.updateBrowserURL();
 
         // Add all watchers.
-        const watchList = ['search', 'page', 'filters', 'sorts'];
+        const watchList = ['search', 'page', 'sorts'];
         watchList.forEach(key => this.$watch(key, () => {
             if (!this._suppressTableRefresh) this.updateAndRefresh();
         }));
+        // Filters refresh through a dedicated watcher so empty-string values
+        // (written directly by text-filter x-model bindings) are swept from
+        // state before the refresh and never surface as blank filter chips.
+        this.$watch('filters', () => {
+            if (this._suppressTableRefresh) return;
+            this.sweepEmptyFilters();
+            this.updateAndRefresh();
+        });
         this.$watch('perPage', () => {
             if (this._suppressTableRefresh) return;
             this.mutateAndRefresh(() => {
@@ -479,8 +492,12 @@ export default () => ({
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
             this.perPage = Math.min(500, Math.max(1, Number.parseInt(state.perPage, 10) || 10));
+            // Empty-string / empty-array filter values are "no filter" and are
+            // never restored (a prior session's stray blank text filter would
+            // otherwise re-surface as a blank chip on every load).
             this.filters = cleanMap(state.filters, allowedFilters, value =>
-                typeof value === 'string' || (Array.isArray(value) && value.every(item => typeof item === 'string')));
+                (typeof value === 'string' && value !== '')
+                || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
             this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
             this.hiddenColumns = cleanColumns(state.hiddenColumns)
                 .filter(key => this.allToggleableColumnKeys.includes(key));
@@ -1508,13 +1525,37 @@ export default () => ({
     },
 
     // Table helpers
+    // Empty string / empty-array filter values mean "no filter". They must
+    // never surface in the active-filters bar or get sent to the server.
+    isEmptyFilterValue(value) {
+        return value === '' || value == null || (Array.isArray(value) && value.length === 0);
+    },
+    // Removes empty filter values from state. Text filters write straight into
+    // `filters` via x-model (bypassing setFilter's empty-value handling), so
+    // this sweeps those stray "" values before anything reads state.
+    sweepEmptyFilters() {
+        let changed = false;
+        for (const [key, value] of Object.entries(this.filters)) {
+            if (this.isEmptyFilterValue(value)) {
+                delete this.filters[key];
+                changed = true;
+            }
+        }
+        if (changed) {
+            this._suppressTableRefresh = true;
+            this.filters = { ...this.filters };
+            this.$nextTick(() => { this._suppressTableRefresh = false; });
+        }
+        return changed;
+    },
     isFilterHiddenFromActive(key) {
         return this.hiddenActiveFilters.includes(key);
     },
     // Keys of filters that ARE surfaced in the active-filters bar (excludes the
-    // hidden/self-managed ones like sticky tab filters).
+    // hidden/self-managed ones like sticky tab filters and any empty values).
     visibleFilterKeys() {
-        return Object.keys(this.filters).filter(k => !this.isFilterHiddenFromActive(k));
+        return Object.keys(this.filters).filter(k => !this.isFilterHiddenFromActive(k))
+            .filter(k => !this.isEmptyFilterValue(this.filters[k]));
     },
     hasActiveFilters() {
         return this.visibleFilterKeys().length > 0
@@ -1559,8 +1600,9 @@ export default () => ({
     activeFilterEntries() {
         return Object.entries(this.filters)
             // Filters with their own control (sticky tab filters, etc.) are not
-            // shown as chips here.
+            // shown as chips here, and empty values are not filters.
             .filter(([key]) => !this.isFilterHiddenFromActive(key))
+            .filter(([, value]) => !this.isEmptyFilterValue(value))
             .map(([key, value]) => ({
                 key,
                 value,

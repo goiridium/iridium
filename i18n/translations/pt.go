@@ -183,6 +183,7 @@ var Pt = map[string]string{
 	"ui.select.date_placeholder":        "Selecionar data...",
 	"ui.input.hide":                     "Ocultar valor",
 	"ui.input.show":                     "Mostrar valor",
+	"ui.input.clear":                    "Limpar valor",
 	"ui.required":                       "Obrigatório",
 	"ui.pagination.label":               "Paginação",
 	"ui.pagination.previous":            "Anterior",

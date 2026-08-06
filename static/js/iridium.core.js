@@ -22,6 +22,7 @@ import modal from "./components/modal.js"
 import menu from "./components/menu.js"
 
 import table from "./components/table.js"
+import inputComponent from "./components/input.js"
 import tableSort from "./components/table_sort.js"
 import tableRowCheck from "./components/table_row_check.js"
 import tableRowActionMenu from "./components/table_row_action_menu.js"
@@ -131,6 +132,7 @@ export function init(Alpine, htmx) {
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
+    Alpine.data('global_input', inputComponent);
     Alpine.data('global_menu', menu);
     Alpine.data('global_table_sort', tableSort);
     Alpine.data('global_table_row_check', tableRowCheck);

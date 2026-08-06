@@ -163,6 +163,19 @@ func (ir *InputResolvable[T, Val]) AutocompleteFn(value func(ctx *ctxForm.Field[
 	return ir
 }
 
+// Clearable renders a clear (X) control at the input's far right that empties
+// the input via Alpine when clicked.
+func (ir *InputResolvable[T, Val]) Clearable() *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.ClearableBool, true)
+	return ir
+}
+
+// ClearableFn is the per-request variant of Clearable.
+func (ir *InputResolvable[T, Val]) ClearableFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.ClearableBool, value)
+	return ir
+}
+
 // Telephone sets the html input type to 'tel'
 func (ir *InputResolvable[T, Val]) Telephone() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.TelephoneInputType.String())

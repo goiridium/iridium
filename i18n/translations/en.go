@@ -187,6 +187,7 @@ var En = map[string]string{
 	"ui.select.date_placeholder":        "Select date...",
 	"ui.input.hide":                     "Hide value",
 	"ui.input.show":                     "Show value",
+	"ui.input.clear":                    "Clear value",
 	"ui.required":                       "Required",
 	"ui.pagination.label":               "Pagination",
 	"ui.pagination.previous":            "Previous",

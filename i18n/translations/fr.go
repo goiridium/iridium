@@ -183,6 +183,7 @@ var Fr = map[string]string{
 	"ui.select.date_placeholder":        "Sélectionner une date...",
 	"ui.input.hide":                     "Masquer la valeur",
 	"ui.input.show":                     "Afficher la valeur",
+	"ui.input.clear":                    "Effacer la valeur",
 	"ui.required":                       "Obligatoire",
 	"ui.pagination.label":               "Pagination",
 	"ui.pagination.previous":            "Précédent",

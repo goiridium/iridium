@@ -183,6 +183,7 @@ var Ko = map[string]string{
 	"ui.select.date_placeholder":        "날짜 선택...",
 	"ui.input.hide":                     "값 숨기기",
 	"ui.input.show":                     "값 표시",
+	"ui.input.clear":                    "값 지우기",
 	"ui.required":                       "필수",
 	"ui.pagination.label":               "페이지 탐색",
 	"ui.pagination.previous":            "이전",

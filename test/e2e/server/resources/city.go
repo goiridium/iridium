@@ -129,8 +129,11 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
 			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
+		).
+		Filters(
+			tableFilter.NewTextFilterResolvable[City]("Region").AboveTable(),
 		)
 }
 

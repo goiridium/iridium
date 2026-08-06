@@ -86,6 +86,24 @@ html[dir="rtl"] .text-right {
     padding-right: 0.75rem;
   }
 
+  html[dir="rtl"] .ir-form input[data-icon-right-double],
+  html[dir="rtl"] .ir-input[data-icon-right-double] {
+    padding-left: 5rem;
+    padding-right: 0.75rem;
+  }
+
+  html[dir="rtl"] .ir-form input[data-icon-left][data-icon-right],
+  html[dir="rtl"] .ir-input[data-icon-left][data-icon-right] {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+
+  html[dir="rtl"] .ir-form input[data-icon-left][data-icon-right-double],
+  html[dir="rtl"] .ir-input[data-icon-left][data-icon-right-double] {
+    padding-left: 5rem;
+    padding-right: 3rem;
+  }
+
   html[dir="rtl"] .ir-input-icon[data-icon-left] {
     left: auto;
     right: 0;
@@ -1288,6 +1306,12 @@ html[data-iridium-animation-mode="none"] {
     &[data-icon-left][data-icon-right] {
       @apply pl-12 pr-12;
     }
+    &[data-icon-right-double] {
+      @apply pr-20;
+    }
+    &[data-icon-left][data-icon-right-double] {
+      @apply pl-12 pr-20;
+    }
     &:not([data-icon-left]):not([data-icon-right]) {
       @apply px-3;
     }
@@ -1337,6 +1361,28 @@ html[data-iridium-animation-mode="none"] {
         text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
         border-l border-input bg-muted/50 rounded-r-md
         transition-colors cursor-pointer;
+
+    svg {
+      @apply size-4;
+    }
+  }
+
+  /* Clear (X) control for text inputs — floats over the input's right side
+     with no background or border. Sits at the far right, or to the left of a
+     postfix icon / password reveal when one is present. */
+  .ir-input-clear {
+    @apply absolute inset-y-0 flex shrink-0 items-center justify-center w-9
+        text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+        transition-colors cursor-pointer;
+    inset-inline-end: 0;
+
+    &[data-icon-right] {
+      inset-inline-end: 0;
+    }
+
+    &[data-icon-shift] {
+      inset-inline-end: 2.25rem;
+    }
 
     svg {
       @apply size-4;

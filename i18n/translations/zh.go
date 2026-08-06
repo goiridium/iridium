@@ -183,6 +183,7 @@ var Zh = map[string]string{
 	"ui.select.date_placeholder":        "选择日期...",
 	"ui.input.hide":                     "隐藏值",
 	"ui.input.show":                     "显示值",
+	"ui.input.clear":                    "清除值",
 	"ui.required":                       "必填",
 	"ui.pagination.label":               "分页",
 	"ui.pagination.previous":            "上一页",

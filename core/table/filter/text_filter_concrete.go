@@ -26,12 +26,14 @@ type TextFilterConcrete[T core.Model] struct {
 }
 
 func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
-	return &TextFilterConcrete[T]{
+	concrete := &TextFilterConcrete[T]{
 		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		TextInputBlock:  bfield.NewTextInputBlock(),
 		DebounceMsInt:   irconfig.Config.GetInputDebounceMs(),
 	}
+	concrete.ClearableBool = true
+	return concrete
 }
 
 // Local
@@ -139,6 +141,13 @@ func (tfc *TextFilterConcrete[T]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete
 // and the table refresh. Defaults to the global 500ms input debounce rate.
 func (tfc *TextFilterConcrete[T]) DebounceMs(debounce uint) *TextFilterConcrete[T] {
 	tfc.DebounceMsInt = debounce
+	return tfc
+}
+
+// Clearable renders a clear (X) control at the filter input's far right that
+// empties the input via Alpine when clicked. On by default for text filters.
+func (tfc *TextFilterConcrete[T]) Clearable() *TextFilterConcrete[T] {
+	tfc.ClearableBool = true
 	return tfc
 }
 
