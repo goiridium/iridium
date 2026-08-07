@@ -503,11 +503,11 @@ func (c *Table[T]) TopBar() templ.Component {
 				if c.SearchDebounceMs > 0 {
 					alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
 				}
-				templ_7745c5c3_Err = components.NewInputConcrete("Search").SetPlaceholder(i18n.T(ctx, "ui.actions.search")).
-					SetPrefixIcon(icons.Search).
-					SetInline(true).
+				templ_7745c5c3_Err = components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+					PrefixIcon(icons.Search).
+					Inline().
 					Clearable().
-					SetAttributes(map[string]any{
+					Attributes(map[string]any{
 						alpineModel:         "search",
 						alpineInput:         "setSearch($event.target.value)",
 						"data-table-search": true,
