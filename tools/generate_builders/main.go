@@ -24,6 +24,10 @@ type FieldConfig struct {
 	Option3      string
 	RuleGroups   []string // e.g., []string{"general", "bool"}
 	ExcludeRules []string // e.g., []string{"AcceptedIf"}
+	// ExcludeBuilders omits specific shared builders from the concrete form
+	// field block. Use it when a component hand-writes a richer variant of a
+	// generated builder (e.g. Select's DefaultValue resolves option labels).
+	ExcludeBuilders []string
 	// RuleTypeParams overrides the default [T,Val] receiver used by rule
 	// templates. Inline field columns carry driver query type parameters too.
 	RuleTypeParams string
@@ -32,10 +36,23 @@ type FieldConfig struct {
 	RuleFieldPrefix string
 }
 
+// ExcludedBuilder reports whether the named shared builder method should be
+// omitted from a concrete component's generated block. Usable directly from
+// templates: {{if not .ExcludedBuilder "DefaultValue"}}.
+func (c FieldConfig) ExcludedBuilder(name string) bool {
+	for _, e := range c.ExcludeBuilders {
+		if e == name {
+			return true
+		}
+	}
+	return false
+}
+
 // templates map holds all parsed templates, keyed by their constant.
 var templateMap = map[string]*template.Template{
 	TemplateResolvableFormFields:   template.Must(template.New("resolvable_form_fields").Parse(templates.ResolvableFormFieldsTemplate)),
 	TemplateConcreteFormFields:     template.Must(template.New("concrete_form_fields").Parse(templates.ConcreteFormFieldsTemplate)),
+	TemplateConcreteFormBuilders:   template.Must(template.New("concrete_form_builders").Parse(templates.ConcreteFormFieldsBuildersTemplate)),
 	TemplateResolvableFormLayouts:  template.Must(template.New("resolvable_form_layouts").Parse(templates.ResolvableFormLayoutsTemplate)),
 	TemplateResolvableTableColumns: template.Must(template.New("resolvable_table_columns").Parse(templates.ResolvableTableColumnsTemplate)),
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
@@ -47,6 +64,7 @@ var templateMap = map[string]*template.Template{
 const (
 	TemplateResolvableFormFields   = "resolvable_form_fields"
 	TemplateConcreteFormFields     = "concrete_form_fields"
+	TemplateConcreteFormBuilders   = "concrete_form_builders"
 	TemplateResolvableFormLayouts  = "resolvable_form_layouts"
 	TemplateResolvableTableColumns = "resolvable_table_columns"
 	TemplatePanelPages             = "template_panel_pages"
@@ -88,6 +106,22 @@ func main() {
 		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}},
 		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "bool"}},
 		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
+
+		// ── Concrete Form Fields ───────────────────────────────────────────
+		// Shared base builders (Label, Disabled, ColumnSpan, etc.) for the
+		// resolved components. Component-specific builders (Placeholder,
+		// options, icons, etc.) are hand-written next to the generated block.
+		{Name: "Input", FilePath: "core/field/components/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Select", FilePath: "core/field/components/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
+		{Name: "SelectNative", FilePath: "core/field/components/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Switch", FilePath: "core/field/components/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Radio", FilePath: "core/field/components/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Range", FilePath: "core/field/components/range_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Color", FilePath: "core/field/components/color_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Time", FilePath: "core/field/components/time_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "TextArea", FilePath: "core/field/components/text_area_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Custom", FilePath: "core/field/components/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 
 		// Resolvable Layouts
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
