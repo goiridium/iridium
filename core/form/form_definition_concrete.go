@@ -17,6 +17,7 @@ type FormDefinitonConcrete[T any] struct {
 	FormHooksArr                *FormLifecycleHooks[T]
 	ModelDriver                 driver.IDriver[T]
 	DisabledBool                bool
+	CardBool                    bool
 	HideFooterBool              bool
 	ReloadAfterSubmitBool       bool
 	WarnOnRecordChangeBool      bool

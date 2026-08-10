@@ -34,6 +34,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	FormHooksArr                       *FormLifecycleHooks[T]
 	ModelDriver                        driver.Resolvable[*ctxDriver.Resolve, T]
 	DisabledBool                       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	CardBool                           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	WarnOnRecordChangeBool             bool
@@ -397,6 +398,18 @@ func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.For
 	return fd
 }
 
+// Card places the form inside the standard bordered card surface.
+func (fd *FormDefinitionResolvable[T]) Card() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.CardBool, true)
+	return fd
+}
+
+// CardFn is the per-request variant of Card.
+func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.CardBool, card)
+	return fd
+}
+
 // HideFooter suppresses the form's footer (submit button + any registered
 // footer slots).  Useful for view-style pages where the form is rendered
 // for display only — pair with Disabled() to make that intent explicit.
@@ -445,6 +458,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		FEIDable:                           fd.FEIDable,
 		Actionable:                         fd.Actionable,
 		DisabledBool:                       fd.DisabledBool,
+		CardBool:                           fd.CardBool,
 		FieldsArr:                          fd.FieldsArr,
 		FieldsMap:                          fd.FieldsMap,
 		schemaFields:                       schemaFields,

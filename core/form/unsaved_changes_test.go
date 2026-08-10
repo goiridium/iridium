@@ -5,6 +5,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
@@ -19,6 +20,25 @@ func TestWarnOnUnsavedChangesIsOptInAndSurvivesCopy(t *testing.T) {
 	concrete := definition.Copy().Resolve(basicEmptyCtx())
 	if !concrete.WarnOnUnsavedChangesBool {
 		t.Fatal("expected copied form to retain unsaved-change protection")
+	}
+}
+
+func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).Card()
+	if !definition.Resolve(basicEmptyCtx()).CardBool {
+		t.Fatal("expected Card to enable the card surface")
+	}
+	if !definition.Copy().Resolve(basicEmptyCtx()).CardBool {
+		t.Fatal("expected copied form to retain the card surface")
+	}
+
+	dynamic := form.NewForm[TestForm](driver).CardFn(func(*ctxForm.FormSubmit[TestForm]) bool {
+		return true
+	})
+	if !dynamic.Resolve(basicEmptyCtx()).CardBool {
+		t.Fatal("expected CardFn to enable the card surface")
 	}
 }
 

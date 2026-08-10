@@ -57,3 +57,24 @@ func TestSubmitButtonConfiguration(t *testing.T) {
 		t.Errorf("expected submit tooltip to be configured, got %q", form.SubmitTooltipStr)
 	}
 }
+
+func TestCardWrapsFormOutsideHTMXTarget(t *testing.T) {
+	var output strings.Builder
+	component := formview.NewForm(&coreform.FormConcrete{
+		FEIDable: id.StaticFEIDable("card-form"),
+		CardBool: true,
+	})
+
+	if err := component.Component().Render(context.Background(), &output); err != nil {
+		t.Fatalf("render card form: %v", err)
+	}
+
+	html := output.String()
+	wrapper := `<div class="ir-card" data-form-card-wrapper>`
+	if !strings.Contains(html, wrapper) {
+		t.Fatalf("expected card form wrapper %q, got %s", wrapper, html)
+	}
+	if strings.Index(html, wrapper) > strings.Index(html, "<form") {
+		t.Fatal("card wrapper must remain outside the form morph target")
+	}
+}

@@ -17,8 +17,12 @@ func NewFormWidget(u *form.FormWidgetInstance) *FormWidget {
 
 templ (fw *FormWidget) Component() {
 	<div>
-		<div class="bg-card text-card-foreground rounded-xl border shadow-sm">
+		if fw.Form.CardBool {
 			@fw.Form.Component()
-		</div>
+		} else {
+			<div data-form-widget-surface>
+				@fw.Form.Component()
+			</div>
+		}
 	</div>
 }

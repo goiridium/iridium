@@ -61,6 +61,26 @@ templ (cf *Form) Component() {
             feidQuery = "?feid=" + url.QueryEscape(feID)
         }
     }}
+    if cf.CardBool {
+        <div class="ir-card" data-form-card-wrapper>
+            <section>
+                @formElement(cf, panelPath, feID, feidQuery, touchedJSON, recordChangeJSON, submitLabel)
+            </section>
+        </div>
+    } else {
+        @formElement(cf, panelPath, feID, feidQuery, touchedJSON, recordChangeJSON, submitLabel)
+    }
+}
+
+templ formElement(
+    cf *Form,
+    panelPath string,
+    feID string,
+    feidQuery string,
+    touchedJSON string,
+    recordChangeJSON string,
+    submitLabel string,
+) {
     <form
       id={feID}
       class={ fmt.Sprintf("ir-form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }

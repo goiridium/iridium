@@ -21,6 +21,30 @@ func TestFormSubmitIndicatorDoesNotReserveSpaceWhileIdle(t *testing.T) {
 	}
 }
 
+func TestFormCardWrapperLayoutIsInEmbeddedStylesheet(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`\[data-form-card-wrapper\]\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "grid-column:1/-1") {
+		t.Fatal("form card wrapper layout must be defined by the stylesheet")
+	}
+}
+
+func TestFormWidgetSurfaceIsInEmbeddedStylesheet(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`\[data-form-widget-surface\]\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "background-color:var(--color-card)") {
+		t.Fatal("form widget surface styles must be defined by the stylesheet")
+	}
+}
+
 func TestConfirmationMessagePreservesLineBreaks(t *testing.T) {
 	css, err := FS.ReadFile("assets/css/iridium.css")
 	if err != nil {

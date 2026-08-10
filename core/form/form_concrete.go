@@ -20,6 +20,7 @@ type FormConcrete struct {
 	DataRouteStr             string
 	SubmitVisibleBool        bool
 	DisabledBool             bool
+	CardBool                 bool
 	TouchedFields            []string
 	HideFooterBool           bool
 	SubmitLabelStr           string
