@@ -5,7 +5,9 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/routes"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -23,23 +25,64 @@ type NavLinkGroup struct {
 	SubGroups []*NavLinkGroup
 }
 
-func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement) *NavLinkGroup {
-	return newNavLinkGroup(prefix, navEle, 0)
+// NewNavLinkGroup builds a nav subtree. Pass a panel page context to resolve
+// request-aware metadata; omitting it preserves the legacy static behavior.
+func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLinkGroup {
+	var ctx *ctxPanel.PanelPage
+	if len(contexts) > 0 {
+		ctx = contexts[0]
+	}
+	return newNavLinkGroup(prefix, navEle, 0, ctx)
 }
 
-func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLinkGroup {
+// newNavLinkGroup is the recursive tree builder used by NewNavLinkGroup.
+func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLinkGroup {
+	concrete := IPanel.ResolveNavElementConcrete(navEle, ctx)
+	return newNavLinkGroupWithConcrete(prefix, navEle, depth, ctx, concrete)
+}
+
+func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLinkGroup {
 	subGroups := make([]*NavLinkGroup, 0)
-	for _, sub := range navEle.GetNavigationChildren() {
-		if sub != nil && sub.IsNavigationVisible() {
+	firstAccessibleURL := ""
+	children := navEle.GetNavigationChildren()
+	_, isResource := navEle.(interface{ IsPanelResource() })
+	for _, sub := range children {
+		if sub == nil {
+			continue
+		}
+		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
+		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, subConcrete)
+		if firstAccessibleURL == "" && subLink.Navigable && !subLink.Locked {
+			firstAccessibleURL = subLink.URL
+			if isResource {
+				if page, ok := sub.(interface{ GetRoutePattern() string }); ok {
+					firstAccessibleURL = prefix + routes.Join(navEle.GetSlug(), page.GetRoutePattern())
+				}
+			}
+		}
+		if subConcrete.Visible {
 			// Recurse through pages and navigation-only groups at any depth.
-			subGroups = append(subGroups, newNavLinkGroup(prefix, sub, depth+1))
+			subGroups = append(subGroups, newNavLinkGroupWithConcrete(prefix, sub, depth+1, ctx, subConcrete))
+		}
+	}
+
+	link := newNavLinkWithConcrete(prefix, navEle, depth, concrete)
+	if isResource && len(children) > 0 {
+		// Resources link to their first sub-page. Skip denied children so the
+		// resource cannot point at a page whose route middleware will reject it.
+		if firstAccessibleURL != "" {
+			link.URL = firstAccessibleURL
+			link.Navigable = true
+		} else {
+			link.URL = ""
+			link.Navigable = false
 		}
 	}
 
 	return &NavLinkGroup{
-		Group:     navEle.GetNavigationGroup(),
-		Order:     navEle.GetNavigationOrder(),
-		Link:      newNavLink(prefix, navEle, depth),
+		Group:     concrete.Group,
+		Order:     concrete.Order,
+		Link:      link,
 		SubGroups: subGroups,
 	}
 }
@@ -89,7 +132,7 @@ func (ml *NavLinkGroup) Sort() {
 
 func (ml *NavLinkGroup) firstNavigableURL() string {
 	for _, sub := range ml.SubGroups {
-		if sub.Link.Navigable {
+		if sub.Link.Navigable && !sub.Link.Locked {
 			return sub.Link.URL
 		}
 		if destination := sub.firstNavigableURL(); destination != "" {

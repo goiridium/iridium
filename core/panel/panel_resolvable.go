@@ -134,17 +134,30 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navTopMenu.IsAction = true
 	}
 
+	// The nav bar is resolved once per request, alongside the header actions
+	// and user menu it renders. Resolve runs only on shell-rendering paths
+	// (full page loads and the nav-refresh fragment).
+	navElements := make([]IPanel.IPanelNavElement, 0, len(a.panelItems))
+	for _, item := range a.panelItems {
+		navElements = append(navElements, item)
+	}
+	navBar := navigation.NewNavBarWithContext(
+		a.path,
+		navElements,
+		ctxPanel.NewPanelPageContext(r, w),
+		concreteMenu,
+		concreteActions,
+		headerComponents,
+		persistedTrigger,
+		navTopMenu,
+		a.navGroupOrder,
+	)
+
 	return &PanelConcrete{
 		id:                           a.id,
 		path:                         a.path,
-		resources:                    a.resources,
-		pages:                        a.panelPages,
-		items:                        a.panelItems,
-		widgets:                      a.widgets,
 		ThemePath:                    a.themePath,
 		navStyle:                     a.navStyle,
-		middleWare:                   a.middleware,
-		authMiddleware:               a.authMiddleware,
 		HeaderActionsArr:             concreteActions,
 		HeaderTemplComponents:        headerComponents,
 		PersistedNotificationTrigger: persistedTrigger,
@@ -153,7 +166,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		HideCollapser:                a.hideCollapser,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
-		navGroupOrder:                a.navGroupOrder,
+		navBarObj:                    navBar,
 	}
 }
 

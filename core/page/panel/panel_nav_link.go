@@ -4,8 +4,10 @@ import (
 	"strings"
 
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -73,7 +75,7 @@ func (l *PanelNavLink) RegisterRoutes(mux wrapper.IMux) {}
 func (l *PanelNavLink) IsPanelGroupChild() {}
 
 func (l *PanelNavLink) NavigationLabel(value string) *PanelNavLink {
-	l.NavigationLabelStr = value
+	tools.SetFieldValue(&l.NavigationLabelStr, value)
 	return l
 }
 
@@ -83,21 +85,59 @@ func (l *PanelNavLink) NavigationTooltip(value string) *PanelNavLink {
 }
 
 func (l *PanelNavLink) NavigationGroup(value string) *PanelNavLink {
-	l.NavigationGroupStr = value
+	tools.SetFieldValue(&l.NavigationGroupStr, value)
 	return l
 }
 
 func (l *PanelNavLink) NavigationIcon(value *icon.Icon) *PanelNavLink {
-	l.NavigationIconObj = value
+	tools.SetFieldValue(&l.NavigationIconObj, value)
 	return l
 }
 
 func (l *PanelNavLink) NavigationOrder(value int) *PanelNavLink {
-	l.NavigationOrderInt = value
+	tools.SetFieldValue(&l.NavigationOrderInt, value)
 	return l
 }
 
 func (l *PanelNavLink) NavigationHidden() *PanelNavLink {
-	l.NavigationVisibleBool = false
+	tools.SetFieldValue(&l.NavigationVisibleBool, false)
+	return l
+}
+
+// NavigationLabelFn is a callback alias for NavigationLabel. It is evaluated
+// each time the navigation bar is (re)built for a request, e.g. on a full page
+// load or an explicit navigation refresh swap.
+func (l *PanelNavLink) NavigationLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationLabelStr, fn)
+	return l
+}
+
+// NavigationTooltipFn is a callback alias for NavigationTooltip.
+func (l *PanelNavLink) NavigationTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationTooltipStr, fn)
+	return l
+}
+
+// NavigationGroupFn is a callback alias for NavigationGroup.
+func (l *PanelNavLink) NavigationGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationGroupStr, fn)
+	return l
+}
+
+// NavigationIconFn is a callback alias for NavigationIcon.
+func (l *PanelNavLink) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationIconObj, fn)
+	return l
+}
+
+// NavigationOrderFn is a callback alias for NavigationOrder.
+func (l *PanelNavLink) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationOrderInt, fn)
+	return l
+}
+
+// NavigationHiddenFn is a callback alias for NavigationHidden.
+func (l *PanelNavLink) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return l
 }

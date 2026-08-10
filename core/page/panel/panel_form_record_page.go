@@ -52,7 +52,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 		RecordParamStr:      "id",
 	}
 	// Make pages with route parameters invisible in the sidebar.
-	pfrp.NavigationVisibleBool = false
+	tools.SetFieldValue(&pfrp.NavigationVisibleBool, false)
 	return pfrp
 }
 
@@ -73,6 +73,9 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 }
 
 func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
+	// A sidebar request has no record to authorize. Keep record-aware access
+	// checks on the route middleware instead of invoking fn with a nil model
+	// while resolving navigation metadata.
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
@@ -276,7 +279,15 @@ func (cpp *PanelFormRecordPage[T]) FooterColumnsFixed(columns int) *PanelFormRec
 
 // NavigationLabel sets the page label in the sidebar.
 func (cpp *PanelFormRecordPage[T]) NavigationLabel(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavigationLabelStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, value)
+	return cpp
+}
+
+// NavigationLabelFn is a callback alias for NavigationLabel. It is evaluated
+// each time the navigation bar is (re)built for a request, e.g. on a full page
+// load or an explicit navigation refresh swap.
+func (cpp *PanelFormRecordPage[T]) NavigationLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
 
@@ -286,21 +297,45 @@ func (cpp *PanelFormRecordPage[T]) NavigationTooltip(value string) *PanelFormRec
 	return cpp
 }
 
+// NavigationTooltipFn is a callback alias for NavigationTooltip.
+func (cpp *PanelFormRecordPage[T]) NavigationTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
+	return cpp
+}
+
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationGroup(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavigationGroupStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, value)
+	return cpp
+}
+
+// NavigationGroupFn is a callback alias for NavigationGroup.
+func (cpp *PanelFormRecordPage[T]) NavigationGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
 
 // NavigationIcon sets the icon of the page in the navigation bar.
 func (cpp *PanelFormRecordPage[T]) NavigationIcon(value *icon.Icon) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavigationIconObj = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, value)
+	return cpp
+}
+
+// NavigationIconFn is a callback alias for NavigationIcon.
+func (cpp *PanelFormRecordPage[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
 
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *PanelFormRecordPage[T]) NavigationOrder(value int) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavigationOrderInt = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
+	return cpp
+}
+
+// NavigationOrderFn is a callback alias for NavigationOrder.
+func (cpp *PanelFormRecordPage[T]) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
 
@@ -308,25 +343,52 @@ func (cpp *PanelFormRecordPage[T]) NavigationOrder(value int) *PanelFormRecordPa
 // sidebar). It remains reachable and still appears in the page-tab strip;
 // use PageTabHidden to hide it from the tabs instead.
 func (cpp *PanelFormRecordPage[T]) NavigationHidden() *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.NavigationVisibleBool = false
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, false)
+	return cpp
+}
+
+// NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
+// each time the navigation bar is (re)built for a request, so a page can hide
+// itself per user (e.g. when CanAccess denies access you may prefer hiding over
+// the default locked, greyed-out entry).
+func (cpp *PanelFormRecordPage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 
 // PageTabLabel sets the label shown in the shared page-tab strip.
 func (cpp *PanelFormRecordPage[T]) PageTabLabel(value string) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.PageTabLabelStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
+	return cpp
+}
+
+// PageTabLabelFn is a callback alias for PageTabLabel.
+func (cpp *PanelFormRecordPage[T]) PageTabLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
 
 // PageTabIcon sets the icon shown in the shared page-tab strip.
 func (cpp *PanelFormRecordPage[T]) PageTabIcon(value *icon.Icon) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.PageTabIconObj = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, value)
+	return cpp
+}
+
+// PageTabIconFn is a callback alias for PageTabIcon.
+func (cpp *PanelFormRecordPage[T]) PageTabIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
 
 // PageTabOrder sets the page's order among sibling page tabs.
 func (cpp *PanelFormRecordPage[T]) PageTabOrder(value int) *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.PageTabOrderInt = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
+	return cpp
+}
+
+// PageTabOrderFn is a callback alias for PageTabOrder.
+func (cpp *PanelFormRecordPage[T]) PageTabOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
 
@@ -334,7 +396,13 @@ func (cpp *PanelFormRecordPage[T]) PageTabOrder(value int) *PanelFormRecordPage[
 // it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
 func (cpp *PanelFormRecordPage[T]) PageTabHidden() *PanelFormRecordPage[T] {
-	cpp.PanelPageResolvable.PageTabVisibleBool = false
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, false)
+	return cpp
+}
+
+// PageTabHiddenFn is a callback alias for PageTabHidden.
+func (cpp *PanelFormRecordPage[T]) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 

@@ -73,12 +73,12 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
 }
 
 templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
-	if !menu.Link.Navigable {
+	if !menu.Link.Navigable || menu.Link.Locked {
 		<button
 			type="button"
 			data-sidebar-link
 			data-has-chevron
-			class="flex items-center gap-2"
+			data-sidebar-locked?={ menu.Link.Locked }
 			:data-has-active-child="activeChildAttr"
 			:aria-expanded="expanded ? 'true' : 'false'"
 			@click.stop.prevent="toggle"
@@ -145,23 +145,37 @@ templ NavLink(config *coreNav.NavLink) {
 }
 
 templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
-    <a
-        data-sidebar-link
-        class="flex items-center"
-        href={ url }
-        hx-get={ url }
-        hx-boost="true"
-        hx-push-url="true"
-        hx-target="#content"
-        hx-swap="innerHTML"
-        :aria-current="currentPage"
-        @click="handleClick"
-    >
-        if config.Icon != nil {
-            @config.Icon.Component()
-        }
-        <span data-sidebar-label>{ config.Name }</span>
-    </a>
+	if config.Locked {
+		<span
+			data-sidebar-link
+			data-sidebar-locked
+			class="flex items-center"
+			aria-disabled="true"
+		>
+			if config.Icon != nil {
+				@config.Icon.Component()
+			}
+			<span data-sidebar-label>{ config.Name }</span>
+		</span>
+	} else {
+	<a
+		data-sidebar-link
+		class="flex items-center"
+		href={ url }
+		hx-get={ url }
+		hx-boost="true"
+		hx-push-url="true"
+		hx-target="#content"
+		hx-swap="innerHTML"
+		:aria-current="currentPage"
+		@click="handleClick"
+	>
+		if config.Icon != nil {
+			@config.Icon.Component()
+		}
+		<span data-sidebar-label>{ config.Name }</span>
+	</a>
+	}
 }
 
 func subUrlList(menu *coreNav.NavLinkGroup) string {

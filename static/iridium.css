@@ -2368,6 +2368,14 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-sidebar-accent text-sidebar-accent-foreground;
   }
 
+  /* Locked (access-denied) entries stay visible in the sidebar but are greyed
+     out and not clickable. Set automatically when a page's CanAccess resolves
+     false; hide such entries entirely with NavigationHidden instead. */
+  [data-sidebar-link][data-sidebar-locked] {
+    @apply cursor-not-allowed text-muted-foreground opacity-60
+        hover:bg-transparent hover:text-muted-foreground;
+  }
+
   /* ====================
        COLLAPSIBLE SUBMENUS
        ==================== */

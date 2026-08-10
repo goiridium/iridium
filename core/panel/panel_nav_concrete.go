@@ -2,16 +2,19 @@ package panel
 
 import (
 	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
 
+// GetNavBar returns the sidebar tree that was resolved with this concrete.
+// Panel.Resolve builds it once per request using the request's panel page
+// context, so per-request navigation metadata (labels, icons, CanAccess
+// locks) is evaluated exactly once per shell render.
+func (a *PanelConcrete) GetNavBar() *navigation.NavBar {
+	return a.navBarObj
+}
+
+// CreateNavBar preserves the legacy accessor name. The navigation tree is
+// already resolved when PanelConcrete is created, so this returns that same
+// request-scoped tree rather than rebuilding it.
 func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
-	panelPrefix := a.path
-
-	navigationElements := make([]IPanel.IPanelNavElement, 0, len(a.items))
-	for _, item := range a.items {
-		navigationElements = append(navigationElements, item)
-	}
-
-	return navigation.NewNavBar(panelPrefix, navigationElements, a.UserMenuObj, a.HeaderActionsArr, a.HeaderTemplComponents, a.PersistedNotificationTrigger, a.NavTopMenu, a.navGroupOrder)
+	return a.GetNavBar()
 }

@@ -66,6 +66,10 @@ const (
 	TablePanelPageResolver = "page::resolver:panel:table:new"
 	FormPageResolverNew    = "page::resolver:new:form"
 
+	// Navigation
+	PanelNavElementResolver = "page::resolver:nav:element"
+	PageTabResolver         = "page::resolver:nav:tab"
+
 	// Form
 	FormDefinitionResolver = "form::resolver:definition"
 	FormTreeRootResolver   = "form::resolver:tree:root"

@@ -8,19 +8,30 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndLabel(t *testing.T) {
+	IPanel.RegisterNavResolvers()
 	parent := NewCustomPanelPage("Parent", "/parent").PageTabOrder(999)
 	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
 	beta := NewCustomPanelPage("Beta", "/beta").PageTabOrder(10)
 	gamma := NewCustomPanelPage("Gamma", "/gamma").PageTabOrder(10)
 
-	got := sortPageTabs([]IPanel.IPanelPageTab{parent, alpha, gamma, beta})
+	ctx := ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/parent", nil),
+		httptest.NewRecorder(),
+	)
+
+	var tabs []*IPanel.PageTabConcrete
+	for _, tab := range []IPanel.IPanelPageTab{parent, alpha, gamma, beta} {
+		tabs = append(tabs, IPanel.ResolvePageTabConcrete(tab, ctx))
+	}
+	got := sortPageTabs(tabs)
 	want := []string{"Parent", "Beta", "Gamma", "Alpha"}
 	for i, name := range want {
-		if got[i].GetPageTabLabel() != name {
-			t.Fatalf("tab %d = %q, want %q", i, got[i].GetPageTabLabel(), name)
+		if got[i].Name != name {
+			t.Fatalf("tab %d = %q, want %q", i, got[i].Name, name)
 		}
 	}
 }
@@ -29,7 +40,7 @@ func TestPanelPageTabNavigationShortcut(t *testing.T) {
 	tab := IPanel.NewPanelPageTab("Details")
 	tab.SetPageTabShortcut("Ctrl+Shift+D")
 
-	shortcut := tab.GetPageTabShortcut()
+	shortcut := tab.PageTabShortcutObj
 	if shortcut == nil || !shortcut.Ctrl || !shortcut.Shift || shortcut.Key != "D" {
 		t.Fatalf("unexpected shortcut: %#v", shortcut)
 	}
@@ -40,15 +51,16 @@ func TestPanelPageTabCanHideShortcutHint(t *testing.T) {
 	tab.SetPageTabShortcut("Ctrl+D")
 	tab.HidePageTabShortcutBool = true
 
-	if !tab.IsPageTabShortcutHidden() {
+	if !tab.HidePageTabShortcutBool {
 		t.Fatal("expected page-tab shortcut hint to be hidden")
 	}
-	if tab.GetPageTabShortcut() == nil {
+	if tab.PageTabShortcutObj == nil {
 		t.Fatal("hiding the hint must not disable the shortcut")
 	}
 }
 
 func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
+	IPanel.RegisterNavResolvers()
 	navigationIcon := &icon.Icon{}
 	tabIcon := &icon.Icon{}
 	page := NewCustomPanelPage("Reports", "/reports").
@@ -58,18 +70,97 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 		PageTabLabel("Overview").
 		PageTabIcon(tabIcon).
 		PageTabOrder(5)
+	ctx := ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/reports", nil),
+		httptest.NewRecorder(),
+	)
 
-	if got := page.GetNavigationLabel(); got != "Sidebar reports" {
+	nav := page.ResolveNavElement(ctx)
+	tab := page.ResolvePageTab(ctx)
+
+	if got := nav.Label; got != "Sidebar reports" {
 		t.Fatalf("navigation label = %q", got)
 	}
-	if got := page.GetPageTabLabel(); got != "Overview" {
+	if got := tab.Name; got != "Overview" {
 		t.Fatalf("tab label = %q", got)
 	}
-	if page.GetNavigationIcon() != navigationIcon || page.GetPageTabIcon() != tabIcon {
+	if nav.Icon != navigationIcon || tab.IconObj != tabIcon {
 		t.Fatal("navigation and tab icons were not stored independently")
 	}
-	if page.GetNavigationOrder() != 40 || page.GetPageTabOrder() != 5 {
+	if nav.Order != 40 || tab.Order != 5 {
 		t.Fatal("navigation and tab orders were not stored independently")
+	}
+}
+
+func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
+	IPanel.RegisterNavResolvers()
+	ctx := ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/parent", nil),
+		httptest.NewRecorder(),
+	)
+
+	parent := NewCustomPanelPage("Parent", "/parent")
+	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
+	hidden := NewCustomPanelPage("Hidden", "/parent/{id}/hidden").PageTabOrder(30)
+
+	parent.SetPageTabs([]IPanel.IPanelPageTab{parent, alpha, hidden})
+
+	tools.SetFieldValue(&alpha.PageTabLabelStr, func(ctx *ctxPanel.PanelPage) string {
+		return "Renamed"
+	})
+	tools.SetFieldValue(&alpha.PageTabOrderInt, func(ctx *ctxPanel.PanelPage) int {
+		return 5
+	})
+	tools.SetFieldValue(&hidden.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+		return false
+	})
+
+	tabs, err := buildPageTabs(ctx, parent.GetPageTabs())
+	if err != nil {
+		t.Fatalf("build page tabs: %v", err)
+	}
+	if len(tabs) != 2 {
+		t.Fatalf("tabs = %d, want 2 (hidden tab pruned)", len(tabs))
+	}
+	if tabs[0].Name != "Parent" {
+		t.Errorf("first tab = %q, want parent first", tabs[0].Name)
+	}
+	if tabs[1].Name != "Renamed" {
+		t.Errorf("second tab = %q, want resolved label %q", tabs[1].Name, "Renamed")
+	}
+}
+
+func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
+	IPanel.RegisterNavResolvers()
+	ctx := ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/events", nil),
+		httptest.NewRecorder(),
+	)
+
+	page := NewCustomPanelPage("Events", "/events").
+		NavigationLabelFn(func(*ctxPanel.PanelPage) string { return "Upcoming events" }).
+		NavigationOrderFn(func(*ctxPanel.PanelPage) int { return 3 }).
+		PageTabLabelFn(func(*ctxPanel.PanelPage) string { return "Live" }).
+		NavigationHiddenFn(func(*ctxPanel.PanelPage) bool { return false })
+
+	nav := page.ResolveNavElement(ctx)
+	if nav.Label != "Upcoming events" {
+		t.Errorf("resolved label = %q, want %q", nav.Label, "Upcoming events")
+	}
+	if nav.Order != 3 {
+		t.Errorf("resolved order = %d, want 3", nav.Order)
+	}
+	if !nav.Visible {
+		t.Error("NavigationHiddenFn returning false must keep the page visible")
+	}
+	if tab := page.ResolvePageTab(ctx); tab.Name != "Live" {
+		t.Errorf("resolved tab label = %q, want %q", tab.Name, "Live")
+	}
+
+	hidden := NewCustomPanelPage("Hidden", "/hidden").
+		NavigationHiddenFn(func(*ctxPanel.PanelPage) bool { return true })
+	if hidden.ResolveNavElement(ctx).Visible {
+		t.Error("NavigationHiddenFn returning true must hide the page")
 	}
 }
 

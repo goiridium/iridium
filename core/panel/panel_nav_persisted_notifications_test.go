@@ -4,14 +4,17 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/layout/navigation"
 )
 
 func TestNotificationTriggerIsAvailableWhenNavigationMovesToTheTop(t *testing.T) {
 	concrete := &PanelConcrete{
-		navStyle:                     NavLeft,
-		PersistedNotificationTrigger: templ.NopComponent,
+		navStyle: NavLeft,
+		navBarObj: &navigation.NavBar{
+			PersistedNotificationTrigger: templ.NopComponent,
+		},
 	}
-	if concrete.CreateNavBar().PersistedNotificationTrigger == nil {
+	if concrete.GetNavBar().PersistedNotificationTrigger == nil {
 		t.Fatal("expected top navigation to retain the notification trigger")
 	}
 }

@@ -3,12 +3,17 @@ package IPanel
 import (
 	"hash/fnv"
 	"net/http"
+	"sync"
 
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -69,6 +74,14 @@ type IPanelNavElement interface {
 	GetNavigationChildren() []IPanelNavElement
 }
 
+// IResolvableNavElement is the optional request-aware navigation contract.
+// Built-in elements implement it through PanelNavElement; legacy custom
+// elements can continue to provide static navigation metadata through
+// IPanelNavElement.
+type IResolvableNavElement interface {
+	ResolveNavElement(ctx *ctxPanel.PanelPage) *PanelNavElementConcrete
+}
+
 // IPanelPageTab describes how a panel page appears in its shared page-tab strip.
 // It is deliberately separate from sidebar navigation so either surface can be
 // configured without changing the other.
@@ -82,32 +95,44 @@ type IPanelPageTab interface {
 	IsPageTabShortcutHidden() bool
 }
 
+// IResolvablePageTab is the optional request-aware page-tab contract. Built-in
+// page tabs implement it through PanelPageTab; legacy custom tabs continue to
+// work with their static metadata methods.
+type IResolvablePageTab interface {
+	ResolvePageTab(ctx *ctxPanel.PanelPage) *PageTabConcrete
+}
+
 type PanelNavElement struct {
-	NavigationVisibleBool bool
+	NavigationVisibleBool tools.Resolvable[*ctxPanel.PanelPage, bool]
 	Navigable             bool
-	NavigationGroupStr    string
-	NavigationOrderInt    int
+	NavigationGroupStr    tools.Resolvable[*ctxPanel.PanelPage, string]
+	NavigationOrderInt    tools.Resolvable[*ctxPanel.PanelPage, int]
 	NavigationSlugStr     string
-	NavigationLabelStr    string
-	NavigationIconObj     *icon.Icon
-	NavigationTooltipStr  string
-	NavigationTooltipSet  bool
+	NavigationLabelStr    tools.Resolvable[*ctxPanel.PanelPage, string]
+	NavigationIconObj     tools.Resolvable[*ctxPanel.PanelPage, *icon.Icon]
+	NavigationTooltipStr  tools.Resolvable[*ctxPanel.PanelPage, string]
 	NavigationChildren    []IPanelNavElement
+	// NavigationAccessBool resolves whether the current user may access this
+	// element. When it resolves false the element stays in the sidebar but is
+	// rendered locked (greyed out, not clickable). It is wired automatically by
+	// CanAccess on panel pages; the default is allowed.
+	NavigationAccessBool tools.Resolvable[*ctxPanel.PanelPage, bool]
 }
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
 	return &PanelNavElement{
-		NavigationLabelStr:    name,
+		NavigationLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 		NavigationSlugStr:     slug,
-		NavigationOrderInt:    hashNameToOrder(name),
+		NavigationOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: hashNameToOrder(name), IsStatic: true},
 		NavigationChildren:    make([]IPanelNavElement, 0),
-		NavigationVisibleBool: true,
+		NavigationVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		NavigationAccessBool:  tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
 		Navigable:             true,
 	}
 }
 
 func (n *PanelNavElement) GetNavigationLabel() string {
-	return n.NavigationLabelStr
+	return n.NavigationLabelStr.GetStatic()
 }
 
 func (n *PanelNavElement) GetSlug() string {
@@ -115,32 +140,77 @@ func (n *PanelNavElement) GetSlug() string {
 }
 
 func (n *PanelNavElement) GetNavigationOrder() int {
-	return n.NavigationOrderInt
+	return n.NavigationOrderInt.GetStatic()
 }
 
 func (n *PanelNavElement) GetNavigationIcon() *icon.Icon {
-	return n.NavigationIconObj
+	return n.NavigationIconObj.GetStatic()
 }
 
 func (n *PanelNavElement) GetNavigationGroup() string {
-	return n.NavigationGroupStr
+	return n.NavigationGroupStr.GetStatic()
 }
 
 func (n *PanelNavElement) GetNavigationTooltip() string {
-	return n.NavigationTooltipStr
+	return n.NavigationTooltipStr.GetStatic()
 }
 
 func (n *PanelNavElement) HasNavigationTooltip() bool {
-	return n.NavigationTooltipSet
-}
-
-func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
-	n.NavigationTooltipStr = tooltip
-	n.NavigationTooltipSet = true
+	return n.NavigationTooltipStr.IsStatic || n.NavigationTooltipStr.Resolver != nil
 }
 
 func (n *PanelNavElement) IsNavigationVisible() bool {
-	return n.NavigationVisibleBool
+	return n.NavigationVisibleBool.GetStatic()
+}
+
+func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
+	tools.SetFieldValue(&n.NavigationTooltipStr, tooltip)
+}
+
+// ResolveNavElement resolves this element's per-request navigation metadata
+// (label, icon, tooltip, group, order, visibility, access lock) through the
+// registered PanelNavElement resolver. Every nav build happens inside a
+// request (full page loads and the nav-refresh fragment), so ctx is always
+// available.
+func (n *PanelNavElement) ResolveNavElement(ctx *ctxPanel.PanelPage) *PanelNavElementConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+		ctx, resolvers.PanelNavElementResolver, n,
+	)
+}
+
+// PanelNavElementConcrete is the per-request resolved form of a nav element's
+// metadata. The navigation bar is built from these values, so dynamic
+// Navigation*Fn configurations are evaluated exactly once per (re)build.
+type PanelNavElementConcrete struct {
+	Label      string
+	Icon       *icon.Icon
+	Tooltip    string
+	HasTooltip bool
+	Group      string
+	Order      int
+	Visible    bool
+	// Locked marks an element whose access gate (CanAccess) resolved false.
+	// It stays visible but renders greyed out and cannot be navigated to.
+	Locked bool
+}
+
+// ResolveNavElementConcrete resolves request-aware metadata when available and
+// falls back to the legacy static navigation contract for custom elements.
+func ResolveNavElementConcrete(element IPanelNavElement, ctx *ctxPanel.PanelPage) *PanelNavElementConcrete {
+	if ctx != nil {
+		if resolver, ok := element.(IResolvableNavElement); ok {
+			return resolver.ResolveNavElement(ctx)
+		}
+	}
+	return &PanelNavElementConcrete{
+		Label:      element.GetNavigationLabel(),
+		Icon:       element.GetNavigationIcon(),
+		Tooltip:    element.GetNavigationTooltip(),
+		HasTooltip: element.HasNavigationTooltip(),
+		Group:      element.GetNavigationGroup(),
+		Order:      element.GetNavigationOrder(),
+		Visible:    element.IsNavigationVisible(),
+	}
 }
 
 func (n *PanelNavElement) IsNavigable() bool {
@@ -152,10 +222,10 @@ func (n *PanelNavElement) GetNavigationChildren() []IPanelNavElement {
 }
 
 type PanelPageTab struct {
-	PageTabVisibleBool      bool
-	PageTabOrderInt         int
-	PageTabLabelStr         string
-	PageTabIconObj          *icon.Icon
+	PageTabVisibleBool      tools.Resolvable[*ctxPanel.PanelPage, bool]
+	PageTabOrderInt         tools.Resolvable[*ctxPanel.PanelPage, int]
+	PageTabLabelStr         tools.Resolvable[*ctxPanel.PanelPage, string]
+	PageTabIconObj          tools.Resolvable[*ctxPanel.PanelPage, *icon.Icon]
 	PageTabShortcutObj      *shortcuts.Shortcut
 	HidePageTabShortcutBool bool
 	PageTabs                []IPanelPageTab
@@ -163,38 +233,79 @@ type PanelPageTab struct {
 
 func NewPanelPageTab(name string) *PanelPageTab {
 	return &PanelPageTab{
-		PageTabVisibleBool: true,
-		PageTabOrderInt:    hashNameToOrder(name),
-		PageTabLabelStr:    name,
+		PageTabVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		PageTabOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: hashNameToOrder(name), IsStatic: true},
+		PageTabLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 	}
 }
 
 func (t *PanelPageTab) GetPageTabLabel() string {
-	return t.PageTabLabelStr
+	return t.PageTabLabelStr.GetStatic()
 }
 
 func (t *PanelPageTab) GetPageTabOrder() int {
-	return t.PageTabOrderInt
+	return t.PageTabOrderInt.GetStatic()
 }
 
 func (t *PanelPageTab) GetPageTabIcon() *icon.Icon {
-	return t.PageTabIconObj
+	return t.PageTabIconObj.GetStatic()
 }
 
 func (t *PanelPageTab) IsPageTabVisible() bool {
-	return t.PageTabVisibleBool
+	return t.PageTabVisibleBool.GetStatic()
 }
 
 func (t *PanelPageTab) GetPageTabShortcut() *shortcuts.Shortcut {
 	return t.PageTabShortcutObj
 }
 
-func (t *PanelPageTab) SetPageTabShortcut(shortcut string) {
-	t.PageTabShortcutObj = shortcuts.NewShortcut(shortcut)
-}
-
 func (t *PanelPageTab) IsPageTabShortcutHidden() bool {
 	return t.HidePageTabShortcutBool
+}
+
+// ResolvePageTab resolves this tab's per-request metadata (label, icon,
+// order, visibility, shortcut) through the registered PageTab resolver.
+func (t *PanelPageTab) ResolvePageTab(ctx *ctxPanel.PanelPage) *PageTabConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+		ctx, resolvers.PageTabResolver, t,
+	)
+}
+
+// ResolvePageTabConcrete resolves request-aware metadata when available and
+// falls back to the legacy static page-tab contract for custom tabs.
+func ResolvePageTabConcrete(tab IPanelPageTab, ctx *ctxPanel.PanelPage) *PageTabConcrete {
+	if ctx != nil {
+		if resolver, ok := tab.(IResolvablePageTab); ok {
+			return resolver.ResolvePageTab(ctx)
+		}
+	}
+	return &PageTabConcrete{
+		Name:         tab.GetPageTabLabel(),
+		IconObj:      tab.GetPageTabIcon(),
+		Shortcut:     tab.GetPageTabShortcut(),
+		HideShortcut: tab.IsPageTabShortcutHidden(),
+		Order:        tab.GetPageTabOrder(),
+		Visible:      tab.IsPageTabVisible(),
+	}
+}
+
+// PageTabConcrete is a single tab rendered above a panel page. It links to
+// either the parent page or one of its sub-pages, with IsActive set when the
+// current request is for that tab's URL. Order and Visible are resolved per
+// request too, so tab strips can reorder or hide themselves dynamically.
+type PageTabConcrete struct {
+	Name         string
+	URL          string
+	IconObj      *icon.Icon
+	Shortcut     *shortcuts.Shortcut
+	HideShortcut bool
+	IsActive     bool
+	Order        int
+	Visible      bool
+}
+
+func (t *PanelPageTab) SetPageTabShortcut(shortcut string) {
+	t.PageTabShortcutObj = shortcuts.NewShortcut(shortcut)
 }
 
 func (t *PanelPageTab) GetPageTabs() []IPanelPageTab {
@@ -216,4 +327,43 @@ func hashNameToOrder(name string) int {
 	}
 	// Produces a stable number between 1000 and 1999
 	return 1000 + int(h.Sum32()%1000)
+}
+
+// RegisterNavResolvers registers the resolvers that turn PanelNavElement and
+// PanelPageTab into their per-request concrete forms (PanelNavElementConcrete
+// and PageTabConcrete). It is called automatically by the panel page
+// registration and is safe to call repeatedly.
+var registerNavResolversOnce sync.Once
+
+func RegisterNavResolvers() {
+	registerNavResolversOnce.Do(func() {
+		bootstrap.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+			resolvers.PanelNavElementResolver,
+			func(ctx *ctxPanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
+				return &PanelNavElementConcrete{
+					Label:      v.NavigationLabelStr.Get(ctx),
+					Icon:       v.NavigationIconObj.Get(ctx),
+					Tooltip:    v.NavigationTooltipStr.Get(ctx),
+					HasTooltip: v.NavigationTooltipStr.IsStatic || v.NavigationTooltipStr.Resolver != nil,
+					Group:      v.NavigationGroupStr.Get(ctx),
+					Order:      v.NavigationOrderInt.Get(ctx),
+					Visible:    v.NavigationVisibleBool.Get(ctx),
+					Locked:     !v.NavigationAccessBool.Get(ctx),
+				}, nil
+			},
+		)
+		bootstrap.RegisterContextResolver[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+			resolvers.PageTabResolver,
+			func(ctx *ctxPanel.PanelPage, v *PanelPageTab) (*PageTabConcrete, error) {
+				return &PageTabConcrete{
+					Name:         v.PageTabLabelStr.Get(ctx),
+					IconObj:      v.PageTabIconObj.Get(ctx),
+					Shortcut:     v.PageTabShortcutObj,
+					HideShortcut: v.HidePageTabShortcutBool,
+					Order:        v.PageTabOrderInt.Get(ctx),
+					Visible:      v.PageTabVisibleBool.Get(ctx),
+				}, nil
+			},
+		)
+	})
 }
