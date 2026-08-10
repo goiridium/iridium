@@ -34,6 +34,11 @@ type FieldConfig struct {
 	// RuleFieldPrefix forwards generated rule storage to a composed field while
 	// keeping the outer builder's fluent return type.
 	RuleFieldPrefix string
+	// NavContext is the user-facing context type of the generated Navigation*/
+	// PageTab* Fn variants. Navigation metadata is resolved per user (not per
+	// record), so this is always *ctxPanel.PanelPage even for record pages,
+	// whose other Fn variants (TitleFn etc.) use their natural Option1 context.
+	NavContext string
 }
 
 // ExcludedBuilder reports whether the named shared builder method should be
@@ -140,10 +145,10 @@ func main() {
 		{Name: "SelectColumn", FilePath: "core/table/column/components/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
 
 		// Pages
-		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any"},
-		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T"},
-		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T"},
-		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]"},
+		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]", NavContext: "*ctxPanel.PanelPage"},
 
 		// Filters: shared resolvable methods generated onto the *Resolvable types.
 		// (Tab is hand-written because it has no bfield block.)

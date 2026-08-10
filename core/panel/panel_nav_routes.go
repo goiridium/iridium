@@ -18,5 +18,5 @@ func (a *Panel) registerNavRoutes() {
 
 func (a *Panel) navFragment(w http.ResponseWriter, r *http.Request) {
 	concrete := a.Resolve(w, r)
-	_ = concrete.CreateNavBar().Component().Render(r.Context(), w)
+	_ = concrete.GetNavBar().Component().Render(r.Context(), w)
 }

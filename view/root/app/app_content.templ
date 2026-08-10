@@ -28,7 +28,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			:class="pageClass"
 			x-cloak
 		>
-			@p.CreateNavBar().Component()
+			@p.GetNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
 				@bootstrap.MustResolveStaticView(hooks.MainTop)
 				@SideBarHeader(p.HideCollapser) {

@@ -16,6 +16,16 @@ type trackingPanelPage struct {
 	registered bool
 }
 
+// navTestCtx builds a request-scoped panel page context for nav tests and
+// ensures the nav element resolvers are registered.
+func navTestCtx() *ctxPanel.PanelPage {
+	IPanel.RegisterNavResolvers()
+	return ctxPanel.NewPanelPageContext(
+		httptest.NewRequest("GET", "/admin", nil),
+		httptest.NewRecorder(),
+	)
+}
+
 func (p *trackingPanelPage) RegisterRoutes(wrapper.IMux) {
 	p.registered = true
 }
@@ -52,17 +62,18 @@ func TestPanelNavGroupNavigationMetadata(t *testing.T) {
 	if got, want := group.GetSlug(), "/configuration"; got != want {
 		t.Fatalf("slug = %q, want %q", got, want)
 	}
-	if got, want := group.GetNavigationLabel(), "Configuration"; got != want {
+	concrete := group.ResolveNavElement(navTestCtx())
+	if got, want := concrete.Label, "Configuration"; got != want {
 		t.Fatalf("label = %q, want %q", got, want)
 	}
-	if got, want := group.GetNavigationGroup(), "Administration"; got != want {
+	if got, want := concrete.Group, "Administration"; got != want {
 		t.Fatalf("navigation group = %q, want %q", got, want)
 	}
-	if got, want := group.GetNavigationOrder(), 12; got != want {
+	if got, want := concrete.Order, 12; got != want {
 		t.Fatalf("navigation order = %d, want %d", got, want)
 	}
-	if !group.HasNavigationTooltip() || group.GetNavigationTooltip() != "Application configuration" {
-		t.Fatalf("unexpected tooltip: %q", group.GetNavigationTooltip())
+	if !concrete.HasTooltip || concrete.Tooltip != "Application configuration" {
+		t.Fatalf("unexpected tooltip: %q", concrete.Tooltip)
 	}
 }
 
@@ -72,19 +83,20 @@ func TestPanelNavGroupPagesShareSiblingPageTabs(t *testing.T) {
 	asRun := NewCustomPanelPage("As Run", "/as-run").PageTabHidden()
 	group := NewPanelNavGroup("Events").Children(upcoming, onAir, asRun)
 
+	ctx := navTestCtx()
 	for _, child := range group.ChildrenArr {
 		page := child.(IPanel.IPanelPage)
 		tabs := page.GetPageTabs()
 		if len(tabs) != 3 {
-			t.Fatalf("%q received %d tabs, want 3", page.GetPageTabLabel(), len(tabs))
+			t.Fatalf("%q received %d tabs, want 3", IPanel.ResolvePageTabConcrete(tabs[0], ctx).Name, len(tabs))
 		}
 		if tabs[0] != upcoming || tabs[1] != onAir || tabs[2] != asRun {
-			t.Fatalf("%q received an unexpected sibling tab set", page.GetPageTabLabel())
+			t.Fatalf("%q received an unexpected sibling tab set", IPanel.ResolvePageTabConcrete(tabs[0], ctx).Name)
 		}
 	}
 
 	request := httptest.NewRequest(http.MethodGet, "/events/upcoming", nil)
-	ctx := ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
+	ctx = ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
 	group.NestUnder("")
 	tabs, err := buildPageTabs(ctx, upcoming.GetPageTabs())
 	if err != nil {
@@ -174,13 +186,31 @@ func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing
 		Children(later, first)
 	group.NestUnder("")
 
-	navGroup := navigation.NewNavLinkGroup("/admin", group)
+	navGroup := navigation.NewNavLinkGroup("/admin", group, navTestCtx())
 	navGroup.Sort()
 
 	if !navGroup.Link.Navigable {
 		t.Fatal("expected the opted-in navigation group to render as a link")
 	}
 	if got, want := navGroup.Link.URL, "/admin/events/first"; got != want {
+		t.Fatalf("group destination = %q, want %q", got, want)
+	}
+}
+
+func TestPanelNavGroupSkipsLockedFirstChild(t *testing.T) {
+	locked := NewCustomPanelPage("Locked", "/locked").
+		NavigationOrder(10).
+		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
+	allowed := NewCustomPanelPage("Allowed", "/allowed").NavigationOrder(20)
+	group := NewPanelNavGroup("Events").
+		NavigateToFirstChild().
+		Children(locked, allowed)
+	group.NestUnder("")
+
+	navGroup := navigation.NewNavLinkGroup("/admin", group, navTestCtx())
+	navGroup.Sort()
+
+	if got, want := navGroup.Link.URL, "/admin/events/allowed"; got != want {
 		t.Fatalf("group destination = %q, want %q", got, want)
 	}
 }
@@ -194,7 +224,7 @@ func TestPanelNavGroupNavigatesThroughFirstOrderedNestedGroup(t *testing.T) {
 		Children(direct, nested)
 	group.NestUnder("")
 
-	navGroup := navigation.NewNavLinkGroup("/admin", group)
+	navGroup := navigation.NewNavLinkGroup("/admin", group, navTestCtx())
 	navGroup.Sort()
 
 	if got, want := navGroup.Link.URL, "/admin/events/earlier/nested"; got != want {

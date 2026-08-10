@@ -5,11 +5,13 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -111,7 +113,15 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 // detail page reached from another resource's row action) where having
 // them in the navbar would be noise.
 func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
-	r.PanelNavElement.NavigationVisibleBool = false
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, false)
+	return r
+}
+
+// NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
+// each time the navigation bar is (re)built for a request, e.g. on a full page
+// load or an explicit navigation refresh swap.
+func (r *BaseResource[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return r
 }
 
@@ -120,7 +130,13 @@ func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
 // back to insertion order, so set this when you want a deterministic
 // arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
-	r.PanelNavElement.NavigationOrderInt = o
+	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, o)
+	return r
+}
+
+// NavigationOrderFn is a callback alias for NavigationOrder.
+func (r *BaseResource[T]) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, fn)
 	return r
 }
 
@@ -129,7 +145,13 @@ func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
 // the same group string appear together under one heading.  Empty group
 // = top-level (no heading).
 func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
-	r.PanelNavElement.NavigationGroupStr = group
+	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, group)
+	return r
+}
+
+// NavigationGroupFn is a callback alias for NavigationGroup.
+func (r *BaseResource[T]) NavigationGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, fn)
 	return r
 }
 
@@ -138,7 +160,13 @@ func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
 // (e.g. icons.Briefcase).
 func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
-	r.PanelNavElement.NavigationIconObj = icon
+	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, icon)
+	return r
+}
+
+// NavigationIconFn is a callback alias for NavigationIcon.
+func (r *BaseResource[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, fn)
 	return r
 }
 
@@ -147,12 +175,24 @@ func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
 // when you want the URL/code name to differ from what the user sees
 // (e.g. internal name "User" → label "Team Members").
 func (r *BaseResource[T]) NavigationLabel(label string) *BaseResource[T] {
-	r.PanelNavElement.NavigationLabelStr = label
+	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, label)
+	return r
+}
+
+// NavigationLabelFn is a callback alias for NavigationLabel.
+func (r *BaseResource[T]) NavigationLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, fn)
 	return r
 }
 
 // NavigationTooltip shows supporting text when the navigation item is hovered.
 func (r *BaseResource[T]) NavigationTooltip(tooltip string) *BaseResource[T] {
 	r.PanelNavElement.SetNavigationTooltip(tooltip)
+	return r
+}
+
+// NavigationTooltipFn is a callback alias for NavigationTooltip.
+func (r *BaseResource[T]) NavigationTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationTooltipStr, fn)
 	return r
 }

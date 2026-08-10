@@ -122,7 +122,15 @@ func (cpp *{{.Name}}) FooterColumnsFixed(columns int) *{{.Name}} {
 
 // NavigationLabel sets the page label in the sidebar.
 func (cpp *{{.Name}}) NavigationLabel(value string) *{{.Name}} {
-	cpp.PanelPageResolvable.NavigationLabelStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, value)
+	return cpp
+}
+
+// NavigationLabelFn is a callback alias for NavigationLabel. It is evaluated
+// each time the navigation bar is (re)built for a request, e.g. on a full page
+// load or an explicit navigation refresh swap.
+func (cpp *{{.Name}}) NavigationLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
 
@@ -132,21 +140,45 @@ func (cpp *{{.Name}}) NavigationTooltip(value string) *{{.Name}} {
 	return cpp
 }
 
+// NavigationTooltipFn is a callback alias for NavigationTooltip.
+func (cpp *{{.Name}}) NavigationTooltipFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
+	return cpp
+}
+
 // NavigationGroup sets the group of the page in the navigation bar.
 func (cpp *{{.Name}}) NavigationGroup(value string) *{{.Name}} {
-	cpp.PanelPageResolvable.NavigationGroupStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, value)
+	return cpp
+}
+
+// NavigationGroupFn is a callback alias for NavigationGroup.
+func (cpp *{{.Name}}) NavigationGroupFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
 
 // NavigationIcon sets the icon of the page in the navigation bar.
 func (cpp *{{.Name}}) NavigationIcon(value *icon.Icon) *{{.Name}} {
-	cpp.PanelPageResolvable.NavigationIconObj = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, value)
+	return cpp
+}
+
+// NavigationIconFn is a callback alias for NavigationIcon.
+func (cpp *{{.Name}}) NavigationIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
 
 // NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
 func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
-	cpp.PanelPageResolvable.NavigationOrderInt = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
+	return cpp
+}
+
+// NavigationOrderFn is a callback alias for NavigationOrder.
+func (cpp *{{.Name}}) NavigationOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
 
@@ -154,25 +186,52 @@ func (cpp *{{.Name}}) NavigationOrder(value int) *{{.Name}} {
 // sidebar). It remains reachable and still appears in the page-tab strip;
 // use PageTabHidden to hide it from the tabs instead.
 func (cpp *{{.Name}}) NavigationHidden() *{{.Name}} {
-	cpp.PanelPageResolvable.NavigationVisibleBool = false
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, false)
+	return cpp
+}
+
+// NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
+// each time the navigation bar is (re)built for a request, so a page can hide
+// itself per user (e.g. when CanAccess denies access you may prefer hiding over
+// the default locked, greyed-out entry).
+func (cpp *{{.Name}}) NavigationHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
 	return cpp
 }
 
 // PageTabLabel sets the label shown in the shared page-tab strip.
 func (cpp *{{.Name}}) PageTabLabel(value string) *{{.Name}} {
-	cpp.PanelPageResolvable.PageTabLabelStr = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
+	return cpp
+}
+
+// PageTabLabelFn is a callback alias for PageTabLabel.
+func (cpp *{{.Name}}) PageTabLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
 
 // PageTabIcon sets the icon shown in the shared page-tab strip.
 func (cpp *{{.Name}}) PageTabIcon(value *icon.Icon) *{{.Name}} {
-	cpp.PanelPageResolvable.PageTabIconObj = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, value)
+	return cpp
+}
+
+// PageTabIconFn is a callback alias for PageTabIcon.
+func (cpp *{{.Name}}) PageTabIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
 
 // PageTabOrder sets the page's order among sibling page tabs.
 func (cpp *{{.Name}}) PageTabOrder(value int) *{{.Name}} {
-	cpp.PanelPageResolvable.PageTabOrderInt = value
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
+	return cpp
+}
+
+// PageTabOrderFn is a callback alias for PageTabOrder.
+func (cpp *{{.Name}}) PageTabOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
 
@@ -180,7 +239,13 @@ func (cpp *{{.Name}}) PageTabOrder(value int) *{{.Name}} {
 // it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
 func (cpp *{{.Name}}) PageTabHidden() *{{.Name}} {
-	cpp.PanelPageResolvable.PageTabVisibleBool = false
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, false)
+	return cpp
+}
+
+// PageTabHiddenFn is a callback alias for PageTabHidden.
+func (cpp *{{.Name}}) PageTabHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
 	return cpp
 }
 

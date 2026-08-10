@@ -1,0 +1,167 @@
+package navigation
+
+import (
+	"net/http/httptest"
+	"testing"
+
+	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/tools"
+)
+
+func testNavCtx() *ctxPanel.PanelPage {
+	IPanel.RegisterNavResolvers()
+	return ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
+}
+
+func TestNewNavBarResolvesDynamicMetadata(t *testing.T) {
+	ctx := testNavCtx()
+
+	navEle := IPanel.NewPanelNavElement("static", "events")
+	tools.SetFieldValue(&navEle.NavigationLabelStr, func(ctx *ctxPanel.PanelPage) string {
+		return "dynamic-label"
+	})
+	tools.SetFieldValue(&navEle.NavigationOrderInt, func(ctx *ctxPanel.PanelPage) int {
+		return 42
+	})
+	dynamicIcon := &icon.Icon{}
+	tools.SetFieldValue(&navEle.NavigationIconObj, func(ctx *ctxPanel.PanelPage) *icon.Icon {
+		return dynamicIcon
+	})
+	tools.SetFieldValue(&navEle.NavigationGroupStr, func(ctx *ctxPanel.PanelPage) string {
+		return "dynamic-group"
+	})
+	tools.SetFieldValue(&navEle.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+		return true
+	})
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{navEle}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 {
+		t.Fatalf("links = %d, want 1", len(navBar.Links))
+	}
+	link := navBar.Links[0].Link
+	if link.Name != "dynamic-label" {
+		t.Errorf("label = %q, want %q", link.Name, "dynamic-label")
+	}
+	if link.Icon != dynamicIcon {
+		t.Error("icon was not resolved")
+	}
+	if link.Order != 42 {
+		t.Errorf("order = %d, want 42", link.Order)
+	}
+	if navBar.Links[0].Group != "dynamic-group" {
+		t.Errorf("group = %q, want %q", navBar.Links[0].Group, "dynamic-group")
+	}
+}
+
+func TestNewNavBarResolvesEachElementOnce(t *testing.T) {
+	ctx := testNavCtx()
+	calls := 0
+	navEle := IPanel.NewPanelNavElement("static", "events")
+	tools.SetFieldValue(&navEle.NavigationLabelStr, func(*ctxPanel.PanelPage) string {
+		calls++
+		return "dynamic-label"
+	})
+
+	NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{navEle}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if calls != 1 {
+		t.Fatalf("navigation label resolver calls = %d, want 1", calls)
+	}
+}
+
+func TestNewNavBarResolvesStaticMetadataWithRequest(t *testing.T) {
+	// A request-less build is impossible now: every nav build happens inside a
+	// request. Elements without resolvers must resolve unchanged.
+	ctx := testNavCtx()
+	static := IPanel.NewPanelNavElement("static", "events")
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{static}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 {
+		t.Fatalf("links = %d, want 1", len(navBar.Links))
+	}
+	if navBar.Links[0].Link.Name != "static" {
+		t.Errorf("label = %q, want static %q", navBar.Links[0].Link.Name, "static")
+	}
+}
+
+func TestNavigationHiddenFnPrunesFromNavBar(t *testing.T) {
+	ctx := testNavCtx()
+
+	hidden := IPanel.NewPanelNavElement("hidden", "secret")
+	tools.SetFieldValue(&hidden.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+		return false
+	})
+	visible := IPanel.NewPanelNavElement("visible", "home")
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{hidden, visible}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 {
+		t.Fatalf("links = %d, want 1 (only the visible element)", len(navBar.Links))
+	}
+	if navBar.Links[0].Link.Name != "visible" {
+		t.Errorf("surviving link = %q, want %q", navBar.Links[0].Link.Name, "visible")
+	}
+}
+
+func TestLockedElementStaysVisibleButLocked(t *testing.T) {
+	ctx := testNavCtx()
+
+	denied := IPanel.NewPanelNavElement("denied", "admin-only")
+	tools.SetFieldValue(&denied.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+		return false
+	})
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{denied}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 {
+		t.Fatalf("locked element must stay in the nav bar, got %d links", len(navBar.Links))
+	}
+	if !navBar.Links[0].Link.Locked {
+		t.Error("expected link to be locked")
+	}
+	if !navBar.Links[0].Link.Visible {
+		t.Error("expected locked link to remain visible")
+	}
+}
+
+func TestLockedParentKeepsUsableChildren(t *testing.T) {
+	ctx := testNavCtx()
+
+	parent := IPanel.NewPanelNavElement("parent", "parent")
+	tools.SetFieldValue(&parent.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+		return false
+	})
+	child := IPanel.NewPanelNavElement("child", "child")
+	parent.NavigationChildren = []IPanel.IPanelNavElement{child}
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{parent}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 {
+		t.Fatalf("links = %d, want 1", len(navBar.Links))
+	}
+	group := navBar.Links[0]
+	if !group.Link.Locked {
+		t.Error("expected parent to be locked")
+	}
+	if len(group.SubGroups) != 1 || group.SubGroups[0].Link.Locked || group.SubGroups[0].Link.Name != "child" {
+		t.Errorf("expected usable child under locked parent, got %#v", group.SubGroups)
+	}
+}
+
+func TestHiddenFnOnChildPrunesChildNotParent(t *testing.T) {
+	ctx := testNavCtx()
+
+	parent := IPanel.NewPanelNavElement("parent", "parent")
+	child := IPanel.NewPanelNavElement("child", "child")
+	tools.SetFieldValue(&child.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+		return false
+	})
+	other := IPanel.NewPanelNavElement("other", "other")
+	parent.NavigationChildren = []IPanel.IPanelNavElement{child, other}
+
+	group := newNavLinkGroup("/admin", parent, 0, ctx)
+	if len(group.SubGroups) != 1 {
+		t.Fatalf("subgroups = %d, want 1 (only the non-hidden child)", len(group.SubGroups))
+	}
+	if group.SubGroups[0].Link.Name != "other" {
+		t.Errorf("surviving child = %q, want %q", group.SubGroups[0].Link.Name, "other")
+	}
+}

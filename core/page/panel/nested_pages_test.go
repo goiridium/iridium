@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
 	corePage "github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -93,7 +94,7 @@ func TestNestedPagesDoNotJoinParentSubPageTabs(t *testing.T) {
 	parent.SubPages(settings).NestedPages("rooms", room)
 	parent.CompileRoute("")
 
-	if tabs := parent.GetPageTabs(); len(tabs) != 2 || tabs[0].GetPageTabLabel() != "Overview" || tabs[1] != settings {
+	if tabs := parent.GetPageTabs(); len(tabs) != 2 || IPanel.ResolvePageTabConcrete(tabs[0], navTestCtx()).Name != "Overview" || tabs[1] != settings {
 		t.Fatalf("parent tabs = %#v, want only the parent resource pages", tabs)
 	}
 	if tabs := settings.GetPageTabs(); len(tabs) != 2 {

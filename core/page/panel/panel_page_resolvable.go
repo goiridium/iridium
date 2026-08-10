@@ -5,14 +5,12 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
@@ -212,11 +210,4 @@ type PanelPageConcrete struct {
 // PageTabConcrete is a single tab rendered above a panel page. It links to
 // either the parent page or one of its sub-pages, with IsActive set when the
 // current request is for that tab's URL.
-type PageTabConcrete struct {
-	Name         string
-	URL          string
-	IconObj      *icon.Icon
-	Shortcut     *shortcuts.Shortcut
-	HideShortcut bool
-	IsActive     bool
-}
+type PageTabConcrete = IPanel.PageTabConcrete

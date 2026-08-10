@@ -9,7 +9,7 @@ import (
 func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	t.Run("defaults to navigation label", func(t *testing.T) {
 		element := IPanel.NewPanelNavElement("Reports", "reports")
-		link := NewNavLink("/admin/", element)
+		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "Reports" {
 			t.Fatalf("expected label as tooltip, got %q", link.Tooltip)
 		}
@@ -18,7 +18,7 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	t.Run("uses explicit tooltip", func(t *testing.T) {
 		element := IPanel.NewPanelNavElement("Reports", "reports")
 		element.SetNavigationTooltip("Review scheduled reports")
-		link := NewNavLink("/admin/", element)
+		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "Review scheduled reports" {
 			t.Fatalf("expected explicit tooltip, got %q", link.Tooltip)
 		}
@@ -27,7 +27,7 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	t.Run("explicit empty tooltip disables it", func(t *testing.T) {
 		element := IPanel.NewPanelNavElement("Reports", "reports")
 		element.SetNavigationTooltip("")
-		link := NewNavLink("/admin/", element)
+		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "" {
 			t.Fatalf("expected tooltip to be disabled, got %q", link.Tooltip)
 		}
@@ -38,7 +38,7 @@ func TestNewNavLinkKeepsAKeyButOmitsURLForNavigationOnlyGroups(t *testing.T) {
 	element := IPanel.NewPanelNavElement("Settings", "/settings")
 	element.Navigable = false
 
-	link := NewNavLink("/admin", element)
+	link := NewNavLink("/admin", element, testNavCtx())
 	if link.Key != "/admin/settings" {
 		t.Fatalf("key = %q, want %q", link.Key, "/admin/settings")
 	}
@@ -57,7 +57,7 @@ func TestNewNavLinkGroupTracksNavigationDepth(t *testing.T) {
 	child.NavigationChildren = []IPanel.IPanelNavElement{grandchild}
 	root.NavigationChildren = []IPanel.IPanelNavElement{child}
 
-	group := NewNavLinkGroup("/admin/", root)
+	group := NewNavLinkGroup("/admin/", root, testNavCtx())
 	if group.Link.Depth != 0 {
 		t.Fatalf("root depth = %d, want 0", group.Link.Depth)
 	}

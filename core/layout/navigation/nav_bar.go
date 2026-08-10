@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/layout/menu"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
@@ -28,6 +29,8 @@ type NavBar struct {
 	GroupOrder map[string]int
 }
 
+// NewNavBar preserves the original static-construction API. Use
+// NewNavBarWithContext when request-aware metadata must be evaluated.
 func NewNavBar(prefix string,
 	navElements []IPanel.IPanelNavElement,
 	userMenu *menu.MenuConcrete,
@@ -37,15 +40,61 @@ func NewNavBar(prefix string,
 	navTopMenu NavTopMenu,
 	groupOrder map[string]int,
 ) *NavBar {
+	return newNavBar(prefix, navElements, nil, userMenu, actions, templComponents, persistedNotificationTrigger, navTopMenu, groupOrder)
+}
+
+// NewNavBarWithContext builds the sidebar tree for a specific request, so
+// per-request navigation metadata (labels, icons, visibility, CanAccess locks)
+// is evaluated via the provided panel page context. Every request-aware build
+// happens inside a request (full page loads and the nav-refresh fragment).
+func NewNavBarWithContext(prefix string,
+	navElements []IPanel.IPanelNavElement,
+	ctx *ctxPanel.PanelPage,
+	userMenu *menu.MenuConcrete,
+	actions []actions.IActionConcrete,
+	templComponents []templ.Component,
+	persistedNotificationTrigger templ.Component,
+	navTopMenu NavTopMenu,
+	groupOrder map[string]int,
+) *NavBar {
+	return newNavBar(prefix, navElements, ctx, userMenu, actions, templComponents, persistedNotificationTrigger, navTopMenu, groupOrder)
+}
+
+// newNavBar is the shared implementation of NewNavBar. The ctx is threaded
+// through the whole tree so every element's per-request metadata is resolved
+// once.
+func newNavBar(prefix string,
+	navElements []IPanel.IPanelNavElement,
+	ctx *ctxPanel.PanelPage,
+	userMenu *menu.MenuConcrete,
+	actions []actions.IActionConcrete,
+	templComponents []templ.Component,
+	persistedNotificationTrigger templ.Component,
+	navTopMenu NavTopMenu,
+	groupOrder map[string]int,
+) *NavBar {
+	// Every nav build goes through here, so this is the guaranteed place to
+	// register the nav element resolvers — including panels that never
+	// construct a page (e.g. resource- or group-only panels).
+	IPanel.RegisterNavResolvers()
+
 	links := make([]*NavLinkGroup, 0)
 	for _, navEle := range navElements {
-		if navEle != nil && navEle.IsNavigationVisible() {
-			grp := NewNavLinkGroup(prefix, navEle)
-			if !grp.Link.Navigable && !grp.HasSubLinks() {
-				continue
-			}
-			links = append(links, grp)
+		if navEle == nil {
+			continue
 		}
+		concrete := IPanel.ResolveNavElementConcrete(navEle, ctx)
+		if !concrete.Visible {
+			continue
+		}
+		grp := newNavLinkGroupWithConcrete(prefix, navEle, 0, ctx, concrete)
+		// Locked (access-denied) elements stay visible as greyed-out
+		// entries; only elements that are neither navigable nor locked
+		// and carry no children are dropped.
+		if !grp.Link.Navigable && !grp.Link.Locked && !grp.HasSubLinks() {
+			continue
+		}
+		links = append(links, grp)
 	}
 
 	navBar := &NavBar{

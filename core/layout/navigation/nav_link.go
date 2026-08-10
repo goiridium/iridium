@@ -3,6 +3,7 @@ package navigation
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -10,28 +11,37 @@ import (
 )
 
 type NavLink struct {
-	Order                int
-	Name                 string
-	Key                  string
-	URL                  string
-	Icon                 *icon.Icon
-	Tooltip              string
-	Depth                int
-	Visible              bool
-	Navigable            bool
+	Order     int
+	Name      string
+	Key       string
+	URL       string
+	Icon      *icon.Icon
+	Tooltip   string
+	Depth     int
+	Visible   bool
+	Navigable bool
+	// Locked marks a nav element whose access gate (CanAccess) resolved false
+	// for the current request. It stays visible in the sidebar but renders
+	// greyed out and cannot be navigated to.
+	Locked               bool
 	NavigateToFirstChild bool
 }
 
-func NewNavLink(prefix string, navEle IPanel.IPanelNavElement) *NavLink {
-	return newNavLink(prefix, navEle, 0)
+// NewNavLink builds a sidebar leaf. Pass a panel page context to resolve
+// request-aware metadata; omitting it preserves the legacy static behavior.
+func NewNavLink(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLink {
+	var ctx *ctxPanel.PanelPage
+	if len(contexts) > 0 {
+		ctx = contexts[0]
+	}
+	return newNavLink(prefix, navEle, 0, ctx)
 }
 
-func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLink {
-	name := navEle.GetNavigationLabel()
-	tooltip := name
-	if navEle.HasNavigationTooltip() {
-		tooltip = navEle.GetNavigationTooltip()
-	}
+func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
+	return newNavLinkWithConcrete(prefix, navEle, depth, IPanel.ResolveNavElementConcrete(navEle, ctx))
+}
+
+func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, concrete *IPanel.PanelNavElementConcrete) *NavLink {
 	navigable := true
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
@@ -39,6 +49,10 @@ func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLi
 	navigateToFirstChild := false
 	if element, ok := navEle.(interface{ ShouldNavigateToFirstChild() bool }); ok {
 		navigateToFirstChild = element.ShouldNavigateToFirstChild()
+	}
+	tooltip := concrete.Tooltip
+	if !concrete.HasTooltip {
+		tooltip = concrete.Label
 	}
 	url := ""
 	key := prefix + navEle.GetSlug()
@@ -54,15 +68,16 @@ func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int) *NavLi
 		}
 	}
 	return &NavLink{
-		Order:                navEle.GetNavigationOrder(),
-		Name:                 name,
+		Order:                concrete.Order,
+		Name:                 concrete.Label,
 		Key:                  key,
 		URL:                  url,
-		Icon:                 navEle.GetNavigationIcon(),
+		Icon:                 concrete.Icon,
 		Tooltip:              tooltip,
 		Depth:                depth,
-		Visible:              navEle.IsNavigationVisible(),
+		Visible:              concrete.Visible,
 		Navigable:            navigable,
+		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
 	}
 }

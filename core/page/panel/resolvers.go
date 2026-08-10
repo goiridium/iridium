@@ -17,7 +17,6 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -25,6 +24,9 @@ import (
 )
 
 func RegisterPageResolvers[T core.Model]() {
+	// Navigation metadata (PanelNavElement / PanelPageTab) resolves through
+	// registered resolvers; register them once alongside the page resolvers.
+	IPanel.RegisterNavResolvers()
 	registerPageResolverOnce[*PanelPageResolvable[*ctxPanel.PanelPage, T]](func() {
 		registerPageResolvers[T]()
 	})
@@ -249,46 +251,54 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 	if r := ctx.GetRequest(); r != nil && r.URL != nil {
 		currentPath = prefix + r.URL.Path
 	}
-	ordered := sortPageTabs(tabs)
+	navCtx := ctxPanel.NewPanelPageContext(ctx.GetRequest(), ctx.GetWriter())
+
+	resolved := make([]*IPanel.PageTabConcrete, 0, len(tabs))
+	for _, tab := range tabs {
+		concrete := IPanel.ResolvePageTabConcrete(tab, navCtx)
+		if concrete.Visible {
+			// URL and active state derive from the tab's slug, which lives on the
+			// nav element (available through the interface) rather than the tab
+			// metadata resolver. Hidden tabs stay in the resolved slice so the
+			// parent-first ordering remains stable, but do not require route
+			// parameters that are unavailable on the current request.
+			url, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
+			if err != nil {
+				return nil, err
+			}
+			concrete.URL = prefix + url
+			concrete.IsActive = currentPath == concrete.URL
+		}
+		resolved = append(resolved, concrete)
+	}
+
+	ordered := sortPageTabs(resolved)
 
 	out := make([]PageTabConcrete, 0, len(ordered))
 	for _, tab := range ordered {
 		// Allow a page to opt out of the tab strip while still being reachable
 		// (e.g. shown only in the sidebar). See PageTabHidden.
-		if !tab.IsPageTabVisible() {
+		if !tab.Visible {
 			continue
 		}
-		resolved, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
-		if err != nil {
-			return nil, err
-		}
-		url := prefix + resolved
-		logger.Debug("currentPath %s, url %s", currentPath, url)
-		out = append(out, PageTabConcrete{
-			Name:         tab.GetPageTabLabel(),
-			URL:          url,
-			IconObj:      tab.GetPageTabIcon(),
-			Shortcut:     tab.GetPageTabShortcut(),
-			HideShortcut: tab.IsPageTabShortcutHidden(),
-			IsActive:     currentPath == url,
-		})
+		out = append(out, *tab)
 	}
 	return out, nil
 }
 
-func sortPageTabs(tabs []IPanel.IPanelPageTab) []IPanel.IPanelPageTab {
+// sortPageTabs orders resolved tabs. shareTabsWithSubPages always places the
+// content-bearing parent first; that anchor stays stable while the related
+// sub-pages sort by their per-request order beneath it.
+func sortPageTabs(tabs []*IPanel.PageTabConcrete) []*IPanel.PageTabConcrete {
 	if len(tabs) < 2 {
-		return append([]IPanel.IPanelPageTab(nil), tabs...)
+		return tabs
 	}
-
-	// shareTabsWithSubPages always places the content-bearing parent first. Keep
-	// that anchor stable while sorting the related sub-pages beneath it.
-	orderedChildren := append([]IPanel.IPanelPageTab(nil), tabs[1:]...)
+	orderedChildren := append([]*IPanel.PageTabConcrete(nil), tabs[1:]...)
 	sort.SliceStable(orderedChildren, func(i, j int) bool {
-		if orderedChildren[i].GetPageTabOrder() != orderedChildren[j].GetPageTabOrder() {
-			return orderedChildren[i].GetPageTabOrder() < orderedChildren[j].GetPageTabOrder()
+		if orderedChildren[i].Order != orderedChildren[j].Order {
+			return orderedChildren[i].Order < orderedChildren[j].Order
 		}
-		return strings.ToLower(orderedChildren[i].GetPageTabLabel()) < strings.ToLower(orderedChildren[j].GetPageTabLabel())
+		return strings.ToLower(orderedChildren[i].Name) < strings.ToLower(orderedChildren[j].Name)
 	})
-	return append([]IPanel.IPanelPageTab{tabs[0]}, orderedChildren...)
+	return append([]*IPanel.PageTabConcrete{tabs[0]}, orderedChildren...)
 }

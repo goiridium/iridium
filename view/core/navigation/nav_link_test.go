@@ -73,6 +73,64 @@ func TestNavigationLeafRendersCanonicalHref(t *testing.T) {
 	}
 }
 
+func TestLockedLeafRendersGreyedOutWithoutLink(t *testing.T) {
+	link := &coreNav.NavLink{
+		Name:      "Admin Only",
+		URL:       "/admin/admin-only",
+		Visible:   true,
+		Navigable: true,
+		Locked:    true,
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLink(link).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render navigation link: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `data-sidebar-locked`) {
+		t.Fatalf("expected the locked marker, got %s", html)
+	}
+	if !strings.Contains(html, `aria-disabled="true"`) {
+		t.Fatalf("expected aria-disabled, got %s", html)
+	}
+	for _, forbidden := range []string{"href=", "hx-get=", "hx-boost"} {
+		if strings.Contains(html, forbidden) {
+			t.Fatalf("locked link must not be clickable (contains %q): %s", forbidden, html)
+		}
+	}
+}
+
+func TestLockedNavigableGroupTriggerStaysExpandableWithoutLink(t *testing.T) {
+	group := &coreNav.NavLinkGroup{
+		Link: &coreNav.NavLink{
+			Name:      "Events",
+			URL:       "/events/upcoming",
+			Navigable: true,
+			Locked:    true,
+		},
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLinkGroupTrigger(group, templ.SafeURL(group.Link.URL)).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render group trigger: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `<button type="button" data-sidebar-link`) {
+		t.Fatalf("expected a toggle-only button for the locked group, got %s", html)
+	}
+	if !strings.Contains(html, `data-sidebar-locked`) {
+		t.Fatalf("expected the locked marker, got %s", html)
+	}
+	for _, forbidden := range []string{"href=", "hx-get=", "hx-boost"} {
+		if strings.Contains(html, forbidden) {
+			t.Fatalf("locked group must not link anywhere (contains %q): %s", forbidden, html)
+		}
+	}
+	if !strings.Contains(html, `@click.stop.prevent="toggle"`) {
+		t.Fatalf("locked group must keep expanding its children: %s", html)
+	}
+}
+
 func TestFlyoutStartsWithItsGroupName(t *testing.T) {
 	group := &coreNav.NavLinkGroup{
 		Link: &coreNav.NavLink{Name: "Events", Key: "/events"},

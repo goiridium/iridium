@@ -15,7 +15,7 @@ func TestPanelNavLinkBuildsPrefixedURLByDefault(t *testing.T) {
 		t.Fatal("expected the link to render as a navigable nav item")
 	}
 
-	navGroup := navigation.NewNavLinkGroup("/admin", link)
+	navGroup := navigation.NewNavLinkGroup("/admin", link, navTestCtx())
 	if got, want := navGroup.Link.URL, "/admin/reports/live"; got != want {
 		t.Fatalf("link URL = %q, want %q", got, want)
 	}
@@ -27,7 +27,7 @@ func TestPanelNavLinkBuildsPrefixedURLByDefault(t *testing.T) {
 func TestPanelNavLinkFullURLUsesDestinationVerbatim(t *testing.T) {
 	link := NewPanelNavLink("Docs", "https://example.com/docs").FullURL()
 
-	navGroup := navigation.NewNavLinkGroup("/admin", link)
+	navGroup := navigation.NewNavLinkGroup("/admin", link, navTestCtx())
 	if got, want := navGroup.Link.URL, "https://example.com/docs"; got != want {
 		t.Fatalf("link URL = %q, want %q", got, want)
 	}
@@ -36,7 +36,7 @@ func TestPanelNavLinkFullURLUsesDestinationVerbatim(t *testing.T) {
 func TestPanelNavLinkFullURLCoversAbsolutePaths(t *testing.T) {
 	link := NewPanelNavLink("Audit", "/audit").FullURL()
 
-	navGroup := navigation.NewNavLinkGroup("/admin", link)
+	navGroup := navigation.NewNavLinkGroup("/admin", link, navTestCtx())
 	if got, want := navGroup.Link.URL, "/audit"; got != want {
 		t.Fatalf("link URL = %q, want %q", got, want)
 	}
@@ -45,7 +45,7 @@ func TestPanelNavLinkFullURLCoversAbsolutePaths(t *testing.T) {
 func TestPanelNavLinkURLSetterOverridesDestination(t *testing.T) {
 	link := NewPanelNavLink("Reports", "reports/live").URL("reports/archive")
 
-	navGroup := navigation.NewNavLinkGroup("/admin", link)
+	navGroup := navigation.NewNavLinkGroup("/admin", link, navTestCtx())
 	if got, want := navGroup.Link.URL, "/admin/reports/archive"; got != want {
 		t.Fatalf("link URL = %q, want %q", got, want)
 	}
@@ -58,24 +58,25 @@ func TestPanelNavLinkNavigationMetadata(t *testing.T) {
 		NavigationGroup("Reporting").
 		NavigationOrder(7)
 
-	if got, want := link.GetNavigationLabel(), "Live Reports"; got != want {
+	concrete := link.ResolveNavElement(navTestCtx())
+	if got, want := concrete.Label, "Live Reports"; got != want {
 		t.Fatalf("label = %q, want %q", got, want)
 	}
-	if got, want := link.GetNavigationGroup(), "Reporting"; got != want {
+	if got, want := concrete.Group, "Reporting"; got != want {
 		t.Fatalf("navigation group = %q, want %q", got, want)
 	}
-	if got, want := link.GetNavigationOrder(), 7; got != want {
+	if got, want := concrete.Order, 7; got != want {
 		t.Fatalf("navigation order = %d, want %d", got, want)
 	}
-	if !link.HasNavigationTooltip() || link.GetNavigationTooltip() != "Daily report dashboard" {
-		t.Fatalf("unexpected tooltip: %q", link.GetNavigationTooltip())
+	if !concrete.HasTooltip || concrete.Tooltip != "Daily report dashboard" {
+		t.Fatalf("unexpected tooltip: %q", concrete.Tooltip)
 	}
 }
 
 func TestPanelNavLinkNavigationHiddenSuppressesIt(t *testing.T) {
 	link := NewPanelNavLink("Reports", "reports").NavigationHidden()
 
-	if link.IsNavigationVisible() {
+	if link.ResolveNavElement(navTestCtx()).Visible {
 		t.Fatal("expected the hidden link to be suppressed from navigation")
 	}
 }
