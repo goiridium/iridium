@@ -382,6 +382,14 @@ html[data-iridium-animation-mode="none"] {
     @apply grid gap-4;
   }
 
+  [data-form-card-wrapper] {
+    @apply col-span-full;
+  }
+
+  [data-form-widget-surface] {
+    @apply bg-card text-card-foreground rounded-xl border shadow-sm;
+  }
+
   [data-form-footer] {
     @apply mt-6 border-t border-border/50;
   }
