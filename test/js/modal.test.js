@@ -11,6 +11,7 @@ test('closing a modal unmounts its transient form content after the leave transi
     const previousSetTimeout = globalThis.setTimeout;
     const previousClearTimeout = globalThis.clearTimeout;
     const content = {
+        dataset: {},
         replaceChildrenCalls: 0,
         replaceChildren() { this.replaceChildrenCalls++; },
     };
@@ -47,6 +48,7 @@ test('closing a modal unmounts its transient form content after the leave transi
 
         assert.equal(modal.open, false);
         assert.equal(modal.sizeClass, 'ir-modal-size-large');
+        assert.equal(content.dataset.iridiumModalClosing, 'true');
         assert.equal(content.replaceChildrenCalls, 0);
 
         fireClear();
@@ -59,6 +61,51 @@ test('closing a modal unmounts its transient form content after the leave transi
         globalThis.CustomEvent = previousCustomEvent;
         globalThis.setTimeout = previousSetTimeout;
         globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('opening new modal content clears the closing state', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const bodyListeners = new Map();
+    const content = {
+        id: 'modal-content',
+        dataset: { iridiumModalClosing: 'true' },
+        querySelector(selector) {
+            return selector === '[data-form-modal]' ? { dataset: {} } : null;
+        },
+        querySelectorAll() { return []; },
+        scrollTo() {},
+        closest() { return null; },
+    };
+
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+        requestAnimationFrame(callback) { callback(); },
+    };
+    globalThis.document = {
+        activeElement: null,
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+    };
+
+    try {
+        const modal = createModal();
+        modal.$nextTick = callback => callback();
+        modal.init();
+
+        bodyListeners.get('htmx:afterSwap')({ target: content });
+
+        assert.equal(content.dataset.iridiumModalClosing, undefined);
+        assert.equal(modal.open, true);
+        modal.destroy();
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
     }
 });
 

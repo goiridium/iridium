@@ -397,6 +397,57 @@ test('a disconnected modal form unregisters before handling a record event', () 
     }
 });
 
+test('a closing modal form unregisters before handling a record event', () => {
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const warnings = [];
+    const closingModal = {};
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        dispatchEvent(event) { warnings.push(event); },
+    };
+
+    try {
+        const element = {
+            id: 'customer-form',
+            isConnected: true,
+            addEventListener() {},
+            closest(selector) {
+                return selector === '[data-iridium-modal-closing="true"]' ? closingModal : null;
+            },
+        };
+        const component = createForm([], {
+            enabled: true,
+            recordId: '42',
+            observedAt: 100,
+        });
+        component.$el = element;
+        component.init();
+
+        const invalid = bodyListeners.get('record-invalid-customer-form');
+        invalid({ detail: { recordId: '42', changedAt: 200 } });
+
+        assert.equal(warnings.length, 0);
+        assert.equal(bodyListeners.has('record-changed-customer-form'), false);
+        assert.equal(bodyListeners.has('record-deleted-customer-form'), false);
+        assert.equal(bodyListeners.has('record-invalid-customer-form'), false);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('change events still mark fields touched when unsaved warnings are disabled', () => {
     const listeners = new Map();
     const component = createForm();
