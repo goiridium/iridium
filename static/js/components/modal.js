@@ -55,6 +55,7 @@ export default () => ({
 
         this._afterSwapHandler = (event) => {
             if (event.target?.id !== 'modal-content') return;
+            if (event.target.dataset) delete event.target.dataset.iridiumModalClosing;
 
             const modalForm = event.target.querySelector('[data-form-modal]');
             if (modalForm) {
@@ -109,6 +110,7 @@ export default () => ({
         this.open = false;
 
         const content = document.getElementById('modal-content');
+        if (content?.dataset) content.dataset.iridiumModalClosing = 'true';
         const finishClose = () => {
             this.sizeClass = '';
             content?.replaceChildren();

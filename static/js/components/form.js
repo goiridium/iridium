@@ -351,7 +351,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     },
 
     handleRecordEvent(detail = {}, warningEvent) {
-        if (this.$el.isConnected === false) {
+        const closingModal = this.$el.closest?.('[data-iridium-modal-closing="true"]');
+        if (this.$el.isConnected === false || closingModal) {
             this.destroy();
             return;
         }
