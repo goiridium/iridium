@@ -18,7 +18,7 @@ Create dashboards, CRUD panels, and data tables with a developer-friendly, exten
 
 ## Learn More
 
-Visit **[iridiumgo.dev](https://iridiumgo.dev)** to:
+Visit **[goiridium.dev](https://goiridium.dev)** to:
 
 - Explore the documentation  
 - Try the demo  
@@ -30,5 +30,5 @@ Visit **[iridiumgo.dev](https://iridiumgo.dev)** to:
 
 Want to get in touch?
 
-- 📧 [mail@iridiumgo.dev](mailto:mail@iridiumgo.dev)  
+- 📧 [mail@goiridium.dev](mailto:mail@gpiridium.dev)  
 - 💬 [Discord](https://discord.gg/838688888)
