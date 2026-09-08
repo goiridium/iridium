@@ -564,6 +564,18 @@ func (ir *ColorResolvable[T, Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
+// IPAddressWithPort fails if any non-empty value is not a valid IP address with a port.
+func (ir *ColorResolvable[T, Val]) IPAddressWithPort() *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddressWithPort())
+	return ir
+}
+
+// IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
+func (ir *ColorResolvable[T, Val]) IPAddressWithPortFn(fn func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddressWithPort()))
+	return ir
+}
+
 // JSON fails if any non-empty value is not valid JSON.
 func (ir *ColorResolvable[T, Val]) JSON() *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.JSON())

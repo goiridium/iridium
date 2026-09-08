@@ -60,6 +60,7 @@ var Ja = map[string]string{
 	"validation.in":                         "次のいずれかを入力してください: %s",
 	"validation.integer":                    "整数を入力してください",
 	"validation.ip_address":                 "IPアドレスが無効です",
+	"validation.ip_address_with_port":       "IPアドレスとポートが無効です",
 	"validation.json":                       "JSONが無効です",
 	"validation.less_than":                  "%s未満にしてください",
 	"validation.less_than_or_equal":         "%s以下にしてください",

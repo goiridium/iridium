@@ -60,6 +60,7 @@ var Ko = map[string]string{
 	"validation.in":                         "모든 값은 다음 중 하나여야 합니다: %s",
 	"validation.integer":                    "정수여야 합니다",
 	"validation.ip_address":                 "IP 주소가 올바르지 않습니다",
+	"validation.ip_address_with_port":       "IP 주소와 포트가 올바르지 않습니다",
 	"validation.json":                       "JSON이 올바르지 않습니다",
 	"validation.less_than":                  "%s보다 작아야 합니다",
 	"validation.less_than_or_equal":         "최대 %s이어야 합니다",

@@ -60,6 +60,7 @@ var Fr = map[string]string{
 	"validation.in":                         "Toutes les valeurs doivent être parmi : %s",
 	"validation.integer":                    "Doit être un entier",
 	"validation.ip_address":                 "Adresse IP invalide",
+	"validation.ip_address_with_port":       "Adresse IP avec port invalide",
 	"validation.json":                       "JSON invalide",
 	"validation.less_than":                  "Doit être inférieur à %s",
 	"validation.less_than_or_equal":         "Doit être au plus égal à %s",
