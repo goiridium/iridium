@@ -188,6 +188,35 @@ func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
 	return ir
 }
 
+// Pattern adds the HTML pattern attribute and mirrors the same expression in
+// server-side Regex validation. Use a Go/JavaScript-compatible expression and
+// include anchors, such as ^[A-Za-z-]+$, when the complete value must match.
+// An empty pattern removes the browser attribute and skips the automatic rule.
+func (ir *InputResolvable[T, Val]) Pattern(pattern string) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.PatternStr, pattern)
+
+	if ir.ImplicitRulesBool && pattern != "" {
+		ir.AddRule(rules.Regex(pattern))
+	}
+	return ir
+}
+
+// PatternFn resolves the HTML pattern attribute per request and mirrors it in
+// server-side validation. Return an empty pattern to omit both constraints for
+// that request. Keep the expression compatible with Go and JavaScript regex
+// syntax when the browser and server should enforce the same format.
+func (ir *InputResolvable[T, Val]) PatternFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.PatternStr, fn)
+
+	if ir.ImplicitRulesBool {
+		ir.AddRule(rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](func(ctx *ctxForm.Field[T]) (string, bool) {
+			pattern := fn(ctx)
+			return pattern, pattern != ""
+		})))
+	}
+	return ir
+}
+
 // TypeFn is a callback that allows you to programmatically set the html input's type. It accepts any string, but it should match a valid type option for your input.
 // This method overrides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
 func (ir *InputResolvable[T, Val]) TypeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {

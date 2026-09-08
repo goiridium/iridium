@@ -36,6 +36,7 @@ func registerInputResolver[T core.Model, Val types.Value]() {
 					MinValueFlt:        i.MinValueFlt.Get(ctx),
 					MaxLengthInt:       i.MaxLengthInt.Get(ctx),
 					MinLengthInt:       i.MinLengthInt.Get(ctx),
+					PatternStr:         i.PatternStr.Get(ctx),
 				},
 			}
 			inputConcrete.Validate(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())

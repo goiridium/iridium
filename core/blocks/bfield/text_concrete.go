@@ -24,6 +24,7 @@ type ITextInputBlock interface {
 	GetMaxLengthInt() int
 	GetMinLengthInt() int
 	GetPlaceholderStr() string
+	GetPattern() string
 	IsClearable() bool
 }
 
@@ -40,6 +41,7 @@ type TextInputBlock struct {
 	MinValueFlt        float64
 	MaxLengthInt       int
 	MinLengthInt       int
+	PatternStr         string
 	// ClearableBool renders a clear (X) control at the input's far right that
 	// empties the input via Alpine when the user clicks it.
 	ClearableBool bool
@@ -107,6 +109,10 @@ func (tib *TextInputBlock) GetMinLengthInt() int {
 }
 func (tib *TextInputBlock) GetPlaceholderStr() string {
 	return tib.PlaceholderStr
+}
+
+func (tib *TextInputBlock) GetPattern() string {
+	return tib.PatternStr
 }
 
 // IsClearable reports whether the input renders a clear (X) control.

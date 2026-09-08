@@ -35,6 +35,20 @@ func TestRenderTextInput(t *testing.T) {
 			},
 		},
 		{
+			Name: "Pattern renders the browser validation attribute",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Pattern(`^[A-Za-z-]+$`),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"pattern": "^[A-Za-z-]+$",
+					},
+				},
+			},
+		},
+		{
 			Name: "Clearable renders a value-aware control",
 			Form: Form("name", d).Schema(
 				FormInput("Name").Clearable().DefaultValue("Apple"),

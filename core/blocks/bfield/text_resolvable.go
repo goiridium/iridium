@@ -22,6 +22,7 @@ type InputBlockResolvable[Ctx context.CustomContext] struct {
 	MinLengthInt       tools.Resolvable[Ctx, int]
 	MaxLengthInt       tools.Resolvable[Ctx, int]
 	PlaceholderStr     tools.Resolvable[Ctx, string]
+	PatternStr         tools.Resolvable[Ctx, string]
 }
 
 func NewInputBlockResolvable[Ctx context.CustomContext]() *InputBlockResolvable[Ctx] {
@@ -51,5 +52,6 @@ func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
 		MaxLengthInt:       s.MaxLengthInt,
 		MinLengthInt:       s.MinLengthInt,
 		PlaceholderStr:     s.PlaceholderStr,
+		PatternStr:         s.PatternStr,
 	}
 }

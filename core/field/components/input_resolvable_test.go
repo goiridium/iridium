@@ -3,6 +3,7 @@ package components
 import (
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
@@ -41,6 +42,54 @@ func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
 	input.ModeNone()
 	if got := input.ModeStr.Get(ctx); got != "none" {
 		t.Fatalf("expected ModeNone to suppress the virtual keyboard, got %q", got)
+	}
+}
+
+func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	pattern := `^[A-Za-z-]+$`
+	input := NewInputResolvable[inputResolvableModel, string]("Name").
+		Attributes(templ.Attributes{"aria-label": "Name"}).
+		Pattern(pattern)
+
+	if got := input.PatternStr.Get(ctx); got != pattern {
+		t.Fatalf("expected pattern value %q, got %q", pattern, got)
+	}
+	attributes := input.AttributesMap.Get(ctx)
+	if got := attributes["aria-label"]; got != "Name" {
+		t.Fatalf("expected existing attribute to be preserved, got %v", got)
+	}
+	if _, ok := attributes["pattern"]; ok {
+		t.Fatal("expected pattern to be carried by the input property, not custom attributes")
+	}
+	if len(input.ValidationRulesArr) != 1 {
+		t.Fatalf("expected Pattern to add one server rule, got %d", len(input.ValidationRulesArr))
+	}
+	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"alpha-beta"}); err != nil {
+		t.Fatalf("expected matching value to pass server validation: %v", err)
+	}
+	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"alpha_beta"}); err == nil {
+		t.Fatal("expected non-matching value to fail server validation")
+	}
+}
+
+func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	input := NewInputResolvable[inputResolvableModel, string]("Name").PatternFn(
+		func(*ctxForm.Field[inputResolvableModel]) string { return `^[a-z]+$` },
+	)
+
+	if got := input.PatternStr.Get(ctx); got != `^[a-z]+$` {
+		t.Fatalf("expected dynamic pattern value, got %v", got)
+	}
+	if len(input.ValidationRulesArr) != 1 {
+		t.Fatalf("expected PatternFn to add one server rule, got %d", len(input.ValidationRulesArr))
+	}
+	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"lowercase"}); err != nil {
+		t.Fatalf("expected dynamic matching value to pass: %v", err)
+	}
+	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"MixedCase"}); err == nil {
+		t.Fatal("expected dynamic non-matching value to fail")
 	}
 }
 
