@@ -272,7 +272,7 @@ func registerTableBulkAction[T core.Model]() {
 	registerConcreteResolver[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](
 		func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) map[string]any {
 			return attributes.BulkActionAttributes(
-				ar.GetPostPath(""),
+				slug,
 				actionConcrete.ButtonObj.RequiresConfirmationBool,
 				actionConcrete.ButtonObj.ConfirmationMessageStr,
 				actionConcrete.ButtonObj.ConfirmationTitleStr,

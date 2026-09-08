@@ -413,7 +413,7 @@ func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDef
 func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		a.ISetDriver(rt.actionModelDriver())
-		rt.Actionable.PrefixedSubActionable("/bulk-actions/", a.GetActionable())
+		rt.Actionable.SubActionable(a.GetActionable())
 	}
 	rt.BulkActionsArr = actions
 	return rt
