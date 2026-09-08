@@ -61,6 +61,7 @@ var En = map[string]string{
 	"validation.in":                         "All values must be one of: %s",
 	"validation.integer":                    "Must be an integer",
 	"validation.ip_address":                 "Invalid IP address",
+	"validation.ip_address_with_port":       "Invalid IP address with port",
 	"validation.json":                       "Invalid JSON",
 	"validation.less_than":                  "Must be less than %s",
 	"validation.less_than_or_equal":         "Must be at most %s",

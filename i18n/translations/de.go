@@ -60,6 +60,7 @@ var De = map[string]string{
 	"validation.in":                         "Alle Werte müssen einem dieser Werte entsprechen: %s",
 	"validation.integer":                    "Muss eine Ganzzahl sein",
 	"validation.ip_address":                 "Ungültige IP-Adresse",
+	"validation.ip_address_with_port":       "Ungültige IP-Adresse mit Port",
 	"validation.json":                       "Ungültiges JSON",
 	"validation.less_than":                  "Muss kleiner als %s sein",
 	"validation.less_than_or_equal":         "Darf höchstens %s sein",

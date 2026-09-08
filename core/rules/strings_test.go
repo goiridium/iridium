@@ -100,6 +100,23 @@ func TestEmailIPJSON(t *testing.T) {
 	}
 }
 
+func TestIPAddressWithPort(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := IPAddressWithPort()
+
+	for _, value := range []string{"192.168.1.1:8080", "[2001:db8::1]:443"} {
+		if err := rule.ValidationCallback(ctx, []string{value}); err != nil {
+			t.Errorf("expected %q to pass: %v", value, err)
+		}
+	}
+
+	for _, value := range []string{"192.168.1.1", "2001:db8::1", "192.168.1.1:not-a-port", "2001:db8::1:443"} {
+		if err := rule.ValidationCallback(ctx, []string{value}); err == nil {
+			t.Errorf("expected %q to fail", value)
+		}
+	}
+}
+
 func TestCasing(t *testing.T) {
 	ctx := NewFieldContext()
 
@@ -131,5 +148,8 @@ func TestEmptyValues(t *testing.T) {
 	}
 	if err := IPAddress().ValidationCallback(ctx, []string{""}); err != nil {
 		t.Fatal("should skip empty IP")
+	}
+	if err := IPAddressWithPort().ValidationCallback(ctx, []string{""}); err != nil {
+		t.Fatal("should skip empty IP with port")
 	}
 }

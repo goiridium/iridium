@@ -60,6 +60,7 @@ var Pt = map[string]string{
 	"validation.in":                         "Todos os valores devem ser um destes: %s",
 	"validation.integer":                    "Deve ser um número inteiro",
 	"validation.ip_address":                 "Endereço IP inválido",
+	"validation.ip_address_with_port":       "Endereço IP com porta inválido",
 	"validation.json":                       "JSON inválido",
 	"validation.less_than":                  "Deve ser menor que %s",
 	"validation.less_than_or_equal":         "Deve ser no máximo %s",

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/mail"
+	"net/netip"
 	"regexp"
 	"strings"
 	"sync"
@@ -486,6 +487,28 @@ func IPAddress() *Rule {
 
 // IPAddressFn runs IPAddress only when the callback returns true.
 func IPAddressFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, IPAddress()) }
+
+// IPAddressWithPort fails if any non-empty value is not a valid IP address with a port.
+func IPAddressWithPort() *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if _, err := netip.ParseAddrPort(s); err != nil {
+					return NewValidationError(i18n.T(ctx, "validation.ip_address_with_port"))
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
+func IPAddressWithPortFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+	return Conditional(fn, IPAddressWithPort())
+}
 
 // JSON fails if any non-empty value is not valid JSON.
 func JSON() *Rule {

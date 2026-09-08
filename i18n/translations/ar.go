@@ -60,6 +60,7 @@ var Ar = map[string]string{
 	"validation.in":                         "يجب أن تكون جميع القيم إحدى القيم الآتية: %s",
 	"validation.integer":                    "يجب أن يكون عددًا صحيحًا",
 	"validation.ip_address":                 "عنوان IP غير صالح",
+	"validation.ip_address_with_port":       "عنوان IP والمنفذ غير صالحين",
 	"validation.json":                       "JSON غير صالح",
 	"validation.less_than":                  "يجب أن يكون أقل من %s",
 	"validation.less_than_or_equal":         "يجب ألا يزيد عن %s",

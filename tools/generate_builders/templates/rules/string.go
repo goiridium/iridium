@@ -1,20 +1,21 @@
 package rules
 
 var StringRules = map[string]string{
-	"Alpha":           Alpha,
-	"AlphaNumeric":    AlphaNumeric,
-	"AlphaDash":       AlphaDash,
-	"Ascii":           Ascii,
-	"DoesntEndWith":   DoesntEndWith,
-	"DoesntStartWith": DoesntStartWith,
-	"Email":           Email,
-	"EndsWith":        EndsWith,
-	"IPAddress":       IPAddress,
-	"JSON":            JSON,
-	"Lowercase":       Lowercase,
-	"Regex":           Regex,
-	"StartsWith":      StartsWith,
-	"Uppercase":       Uppercase,
+	"Alpha":             Alpha,
+	"AlphaNumeric":      AlphaNumeric,
+	"AlphaDash":         AlphaDash,
+	"Ascii":             Ascii,
+	"DoesntEndWith":     DoesntEndWith,
+	"DoesntStartWith":   DoesntStartWith,
+	"Email":             Email,
+	"EndsWith":          EndsWith,
+	"IPAddress":         IPAddress,
+	"IPAddressWithPort": IPAddressWithPort,
+	"JSON":              JSON,
+	"Lowercase":         Lowercase,
+	"Regex":             Regex,
+	"StartsWith":        StartsWith,
+	"Uppercase":         Uppercase,
 }
 
 var Alpha = `
@@ -196,6 +197,20 @@ func (ir *{{.Name}}Resolvable[T,Val]) IPAddress() *{{.Name}}Resolvable[T,Val] {
 // IPAddressFn runs IPAddress only when the callback returns true.
 func (ir *{{.Name}}Resolvable[T,Val]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
+	return ir
+}
+`
+
+var IPAddressWithPort = `
+// IPAddressWithPort fails if any non-empty value is not a valid IP address with a port.
+func (ir *{{.Name}}Resolvable[T,Val]) IPAddressWithPort() *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IPAddressWithPort())
+	return ir
+}
+
+// IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
+func (ir *{{.Name}}Resolvable[T,Val]) IPAddressWithPortFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddressWithPort()))
 	return ir
 }
 `

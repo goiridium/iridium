@@ -60,6 +60,7 @@ var Zh = map[string]string{
 	"validation.in":                         "所有值必须是以下值之一：%s",
 	"validation.integer":                    "必须是整数",
 	"validation.ip_address":                 "IP 地址无效",
+	"validation.ip_address_with_port":       "IP 地址和端口无效",
 	"validation.json":                       "JSON 无效",
 	"validation.less_than":                  "必须小于 %s",
 	"validation.less_than_or_equal":         "最多为 %s",
