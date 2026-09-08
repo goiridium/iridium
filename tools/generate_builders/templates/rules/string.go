@@ -12,6 +12,7 @@ var StringRules = map[string]string{
 	"IPAddress":       IPAddress,
 	"JSON":            JSON,
 	"Lowercase":       Lowercase,
+	"Regex":           Regex,
 	"StartsWith":      StartsWith,
 	"Uppercase":       Uppercase,
 }
@@ -68,6 +69,21 @@ func (ir *{{.Name}}Resolvable[T,Val]) Ascii() *{{.Name}}Resolvable[T,Val] {
 // AsciiFn runs Ascii only when the callback returns true.
 func (ir *{{.Name}}Resolvable[T,Val]) AsciiFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Ascii()))
+	return ir
+}
+`
+
+var Regex = `
+// Regex fails if any non-empty value does not match the supplied regular expression.
+// Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
+func (ir *{{.Name}}Resolvable[T,Val]) Regex(pattern string) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Regex(pattern))
+	return ir
+}
+
+// RegexFn is the dynamic variant of Regex; resolves the pattern per request.
+func (ir *{{.Name}}Resolvable[T,Val]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 `

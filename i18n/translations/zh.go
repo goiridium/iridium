@@ -23,6 +23,7 @@ var Zh = map[string]string{
 	"validation.alpha_dash":                 "只允许使用字母、短横线和下划线",
 	"validation.alpha_num":                  "只能使用字母和数字",
 	"validation.alpha_numeric":              "所有值只能包含字母和数字",
+	"validation.regex":                      "值与要求的格式不匹配",
 	"validation.array_contains":             "必须包含 %s",
 	"validation.array_doesnt_contain":       "不能包含 %s",
 	"validation.ascii":                      "只能包含可打印的 ASCII 字符",

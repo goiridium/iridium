@@ -18,6 +18,33 @@ func TestAlphaFamily(t *testing.T) {
 	}
 }
 
+func TestRegex(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := Regex(`^[A-Za-z-]+$`)
+
+	if err := rule.ValidationCallback(ctx, []string{"alpha-beta"}); err != nil {
+		t.Fatal("expected matching value to pass")
+	}
+	if err := rule.ValidationCallback(ctx, []string{"alpha_beta"}); err == nil {
+		t.Fatal("expected underscore to fail")
+	}
+	if err := rule.ValidationCallback(ctx, []string{"alpha1"}); err == nil {
+		t.Fatal("expected digit to fail")
+	}
+	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+		t.Fatal("expected empty value to be skipped")
+	}
+}
+
+func TestRegexInvalidPatternFailsWithoutPanicking(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := Regex(`[`)
+
+	if err := rule.ValidationCallback(ctx, []string{"value"}); err == nil {
+		t.Fatal("expected invalid pattern to fail validation")
+	}
+}
+
 func TestAscii(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Ascii()
