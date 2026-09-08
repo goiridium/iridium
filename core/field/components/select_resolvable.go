@@ -1000,6 +1000,19 @@ func (ir *SelectResolvable[T, Val]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) b
 	return ir
 }
 
+// Regex fails if any non-empty value does not match the supplied regular expression.
+// Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
+func (ir *SelectResolvable[T, Val]) Regex(pattern string) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Regex(pattern))
+	return ir
+}
+
+// RegexFn is the dynamic variant of Regex; resolves the pattern per request.
+func (ir *SelectResolvable[T, Val]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *SelectResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
 // StartsWith fails if any non-empty value does not begin with at least one of the given prefixes.
 func (ir *SelectResolvable[T, Val]) StartsWith(prefixes ...string) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))

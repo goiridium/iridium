@@ -23,6 +23,7 @@ var De = map[string]string{
 	"validation.alpha_dash":                 "Nur Buchstaben, Bindestriche und Unterstriche sind zulässig",
 	"validation.alpha_num":                  "Nur Buchstaben und Zahlen",
 	"validation.alpha_numeric":              "Alle Werte dürfen nur Buchstaben und Zahlen enthalten",
+	"validation.regex":                      "Der Wert entspricht nicht dem erforderlichen Format",
 	"validation.array_contains":             "Muss %s enthalten",
 	"validation.array_doesnt_contain":       "Darf %s nicht enthalten",
 	"validation.ascii":                      "Darf nur druckbare ASCII-Zeichen enthalten",

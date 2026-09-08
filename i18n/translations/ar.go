@@ -23,6 +23,7 @@ var Ar = map[string]string{
 	"validation.alpha_dash":                 "يُسمح بالأحرف والشرطات والشرطات السفلية فقط",
 	"validation.alpha_num":                  "يُسمح بالأحرف والأرقام فقط",
 	"validation.alpha_numeric":              "يجب أن تحتوي جميع القيم على أحرف وأرقام فقط",
+	"validation.regex":                      "القيمة لا تطابق التنسيق المطلوب",
 	"validation.array_contains":             "يجب أن يحتوي على %s",
 	"validation.array_doesnt_contain":       "يجب ألا يحتوي على %s",
 	"validation.ascii":                      "يجب أن يحتوي على أحرف ASCII القابلة للطباعة فقط",

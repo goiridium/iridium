@@ -23,6 +23,7 @@ var Pt = map[string]string{
 	"validation.alpha_dash":                 "Apenas letras, hífens e sublinhados são permitidos",
 	"validation.alpha_num":                  "Apenas letras e números",
 	"validation.alpha_numeric":              "Todos os valores devem conter apenas letras e números",
+	"validation.regex":                      "O valor não corresponde ao formato exigido",
 	"validation.array_contains":             "Deve conter %s",
 	"validation.array_doesnt_contain":       "Não deve conter %s",
 	"validation.ascii":                      "Deve conter apenas caracteres ASCII imprimíveis",

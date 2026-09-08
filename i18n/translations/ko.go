@@ -23,6 +23,7 @@ var Ko = map[string]string{
 	"validation.alpha_dash":                 "문자, 대시, 밑줄만 사용할 수 있습니다",
 	"validation.alpha_num":                  "문자와 숫자만 사용할 수 있습니다",
 	"validation.alpha_numeric":              "모든 값은 문자와 숫자만 포함해야 합니다",
+	"validation.regex":                      "값이 필요한 형식과 일치하지 않습니다",
 	"validation.array_contains":             "%s을(를) 포함해야 합니다",
 	"validation.array_doesnt_contain":       "%s을(를) 포함하면 안 됩니다",
 	"validation.ascii":                      "인쇄 가능한 ASCII 문자만 포함해야 합니다",

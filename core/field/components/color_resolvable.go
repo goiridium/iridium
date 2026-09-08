@@ -588,6 +588,19 @@ func (ir *ColorResolvable[T, Val]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
+// Regex fails if any non-empty value does not match the supplied regular expression.
+// Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
+func (ir *ColorResolvable[T, Val]) Regex(pattern string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Regex(pattern))
+	return ir
+}
+
+// RegexFn is the dynamic variant of Regex; resolves the pattern per request.
+func (ir *ColorResolvable[T, Val]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
 // StartsWith fails if any non-empty value does not begin with at least one of the given prefixes.
 func (ir *ColorResolvable[T, Val]) StartsWith(prefixes ...string) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWith(prefixes...))

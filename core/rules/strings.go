@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/mail"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -80,6 +81,38 @@ func AlphaDash() *Rule {
 
 // AlphaDashFn runs AlphaDash only when the callback returns true.
 func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, AlphaDash()) }
+
+// Regex fails if any non-empty value does not match the supplied regular expression.
+// Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
+func Regex(pattern string) *Rule {
+	re, compileErr := regexp.Compile(pattern)
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if compileErr != nil || !re.MatchString(s) {
+					return NewValidationError(i18n.T(ctx, "validation.regex"))
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// RegexFn is the dynamic variant of Regex; resolves the pattern per request.
+func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			pattern, run := fn(ctx)
+			if !run {
+				return nil
+			}
+			return Regex(pattern).ValidationCallback(ctx, value)
+		},
+	}
+}
 
 // Ascii fails if any byte in any value exceeds the ASCII range (> 127).
 func Ascii() *Rule {

@@ -23,6 +23,7 @@ var Es = map[string]string{
 	"validation.alpha_dash":                 "Solo se permiten letras, guiones y guiones bajos",
 	"validation.alpha_num":                  "Solo letras y números",
 	"validation.alpha_numeric":              "Todos los valores deben contener solo letras y números",
+	"validation.regex":                      "El valor no coincide con el formato requerido",
 	"validation.array_contains":             "Debe contener %s",
 	"validation.array_doesnt_contain":       "No debe contener %s",
 	"validation.ascii":                      "Solo puede contener caracteres ASCII imprimibles",
