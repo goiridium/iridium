@@ -6,6 +6,7 @@ import (
 	"net/mail"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/iridiumgo/iridium/core/collections"
@@ -88,30 +89,53 @@ func Regex(pattern string) *Rule {
 	re, compileErr := regexp.Compile(pattern)
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			for _, s := range value {
-				if s == "" {
-					continue
-				}
-				if compileErr != nil || !re.MatchString(s) {
-					return NewValidationError(i18n.T(ctx, "validation.regex"))
-				}
-			}
-			return nil
+			return regexValidation(ctx, value, re, compileErr)
 		},
 	}
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
+// Unlikely to cause issues, we only cache one for users. They can implement their own custom rule callback for more control.
 func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+	var cache struct {
+		sync.Mutex
+		pattern string
+		re      *regexp.Regexp
+		err     error
+		valid   bool
+	}
+
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			pattern, run := fn(ctx)
 			if !run {
 				return nil
 			}
-			return Regex(pattern).ValidationCallback(ctx, value)
+
+			cache.Lock()
+			if !cache.valid || cache.pattern != pattern {
+				cache.pattern = pattern
+				cache.re, cache.err = regexp.Compile(pattern)
+				cache.valid = true
+			}
+			re, compileErr := cache.re, cache.err
+			cache.Unlock()
+
+			return regexValidation(ctx, value, re, compileErr)
 		},
 	}
+}
+
+func regexValidation(ctx ctxRules.ICtxRule, value []string, re *regexp.Regexp, compileErr error) error {
+	for _, s := range value {
+		if s == "" {
+			continue
+		}
+		if compileErr != nil || !re.MatchString(s) {
+			return NewValidationError(i18n.T(ctx, "validation.regex"))
+		}
+	}
+	return nil
 }
 
 // Ascii fails if any byte in any value exceeds the ASCII range (> 127).

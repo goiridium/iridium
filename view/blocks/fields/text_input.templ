@@ -74,6 +74,9 @@ templ inputField(i *Input) {
             if i.GetPlaceholderStr() != "" {
                 placeholder={i.GetPlaceholderStr()}
             }
+            if i.GetPattern() != "" {
+                pattern={i.GetPattern()}
+            }
             if i.IsAutocomplete() {
                 autocomplete="on"
             } else {
