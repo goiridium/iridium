@@ -34,6 +34,8 @@ func registerInputResolver[T core.Model, Val types.Value]() {
 					PostfixIconObj:     i.PostfixIconObj.Get(ctx),
 					MaxValueFlt:        i.MaxValueFlt.Get(ctx),
 					MinValueFlt:        i.MinValueFlt.Get(ctx),
+					MaxValueSetBool:    i.MaxValueSetBool,
+					MinValueSetBool:    i.MinValueSetBool,
 					MaxLengthInt:       i.MaxLengthInt.Get(ctx),
 					MinLengthInt:       i.MinLengthInt.Get(ctx),
 					PatternStr:         i.PatternStr.Get(ctx),

@@ -169,12 +169,14 @@ func (tfc *TextFilterConcrete[T]) Integer() *TextFilterConcrete[T] {
 // MinValue sets the min attribute on numeric filter inputs.
 func (tfc *TextFilterConcrete[T]) MinValue(val float64) *TextFilterConcrete[T] {
 	tfc.MinValueFlt = val
+	tfc.MinValueSetBool = true
 	return tfc
 }
 
 // MaxValue sets the max attribute on numeric filter inputs.
 func (tfc *TextFilterConcrete[T]) MaxValue(val float64) *TextFilterConcrete[T] {
 	tfc.MaxValueFlt = val
+	tfc.MaxValueSetBool = true
 	return tfc
 }
 

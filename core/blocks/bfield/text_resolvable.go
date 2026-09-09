@@ -19,6 +19,8 @@ type InputBlockResolvable[Ctx context.CustomContext] struct {
 	PrefixIconObj      tools.Resolvable[Ctx, *icon.Icon]
 	MaxValueFlt        tools.Resolvable[Ctx, float64]
 	MinValueFlt        tools.Resolvable[Ctx, float64]
+	MaxValueSetBool    bool
+	MinValueSetBool    bool
 	MinLengthInt       tools.Resolvable[Ctx, int]
 	MaxLengthInt       tools.Resolvable[Ctx, int]
 	PlaceholderStr     tools.Resolvable[Ctx, string]
@@ -49,6 +51,8 @@ func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
 		ClearableBool:      s.ClearableBool,
 		MaxValueFlt:        s.MaxValueFlt,
 		MinValueFlt:        s.MinValueFlt,
+		MaxValueSetBool:    s.MaxValueSetBool,
+		MinValueSetBool:    s.MinValueSetBool,
 		MaxLengthInt:       s.MaxLengthInt,
 		MinLengthInt:       s.MinLengthInt,
 		PlaceholderStr:     s.PlaceholderStr,

@@ -150,12 +150,14 @@ func (tfc *TextFilterResolvable[T]) Integer() *TextFilterResolvable[T] {
 // MinValue sets the min attribute on numeric filter inputs.
 func (tfc *TextFilterResolvable[T]) MinValue(val float64) *TextFilterResolvable[T] {
 	tfc.MinValueFlt = val
+	tfc.MinValueSetBool = true
 	return tfc
 }
 
 // MaxValue sets the max attribute on numeric filter inputs.
 func (tfc *TextFilterResolvable[T]) MaxValue(val float64) *TextFilterResolvable[T] {
 	tfc.MaxValueFlt = val
+	tfc.MaxValueSetBool = true
 	return tfc
 }
 
