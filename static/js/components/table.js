@@ -1176,6 +1176,8 @@ export default () => ({
 	},
 
     isTableKeyboardEvent(event) {
+        if (this.hasBlockingKeyboardOverlay()) return false;
+
         const target = event.target;
         if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"]')) {
             return false;
@@ -1193,6 +1195,12 @@ export default () => ({
 
     tableSearchInput() {
         return this.tableRoot?.querySelector?.('[data-table-search]') ?? null;
+    },
+
+    hasBlockingKeyboardOverlay() {
+        return Boolean(document.querySelector?.(
+            '#global-modal[aria-hidden="false"], #global-modal.pointer-events-auto, [data-iridium-dialog][open]'
+        ));
     },
 
     setActiveRow(row, keyboard = false) {
@@ -1220,7 +1228,8 @@ export default () => ({
     },
 
     handleRowNavigationKeydown(event) {
-        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.shiftKey && (event.key.length !== 1 || event.key === ' ')) return;
 
         if (event.key === 'Escape' && this.rowKeyboardNavigationActive && this.activeRowId) {
             this.clearActiveRow();
@@ -1239,15 +1248,19 @@ export default () => ({
 
         if (!this.isTableKeyboardEvent(event)) return;
 
-        if (event.key.length === 1 && event.key !== ' ' && searchInput) {
-            const value = String(searchInput.value ?? '');
-            const start = Number.isInteger(searchInput.selectionStart) ? searchInput.selectionStart : value.length;
-            const end = Number.isInteger(searchInput.selectionEnd) ? searchInput.selectionEnd : start;
+        if (event.key === 'Backspace' && searchInput) {
             event.preventDefault();
             searchInput.focus?.();
-            if (searchInput.setRangeText) searchInput.setRangeText(event.key, start, end, 'end');
-            else searchInput.value = value.slice(0, start) + event.key + value.slice(end);
-            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            const value = String(this.search ?? '');
+            if (!value) return;
+            this.setSearch(value.slice(0, -1));
+            return;
+        }
+
+        if (event.key.length === 1 && event.key !== ' ' && searchInput) {
+            event.preventDefault();
+            searchInput.focus?.();
+            this.setSearch(`${this.search ?? ''}${event.key}`);
             return;
         }
 
