@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/core/security/csp"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -26,8 +27,8 @@ templ NavBar(nav *coreNav.NavBar) {
             hx-get={ nav.URLPrefix + routes.NavRoute }
             hx-trigger="iridium-nav-refresh from:body"
             hx-target="#sidebar"
-            hx-swap="morph"
-            hx-ext="alpine-morph"
+            hx-swap="outerMorph"
+            { csp.HTMXNonceAttrs(ctx)... }
         ></div>
         <nav
 			aria-label={ i18n.T(ctx, "ui.navigation.sidebar_navigation") }

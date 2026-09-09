@@ -40,7 +40,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.url, '/events/table/row');
         assert.equal(request.options.target, '#table-body-events');
         assert.equal(request.options.source, '#table-body-events');
-        assert.equal(request.options.swap, 'morph');
+        assert.equal(request.options.swap, 'outerMorph');
         assert.equal(request.options.push, 'false');
         assert.equal(request.options.values.live_refresh, 'true');
         assert.equal(request.options.values.loaded_from_page, 2);

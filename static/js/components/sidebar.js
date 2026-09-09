@@ -26,7 +26,7 @@ export default () => ({
     _headerSwapHold: null,
     _headerHeight: 0,
     _navRefreshHold: null,
-    _navRefreshFailureEvents: ['htmx:response:error', 'htmx:error', 'htmx:swap:error', 'htmx:timeout'],
+    _navRefreshFailureEvents: ['htmx:response:error', 'htmx:error', 'htmx:swap:error'],
 
     init() {
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);

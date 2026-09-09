@@ -3,6 +3,7 @@ package table
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core"
+import "github.com/iridiumgo/iridium/core/security/csp"
 import "fmt"
 
 type TableRow[T core.Model] struct {
@@ -24,6 +25,12 @@ templ (row *TableRow[T]) Component() {
         hasClickURL := !hasClickAction && row.ClickURL != ""
         hasDoubleClickOperation := row.HasDoubleClickAction()
         hasSeparateActionTargets := hasDoubleClickOperation && !row.ClickToSelect && (hasClickAction || hasClickURL)
+        rowAttributes := row.RowAttributesMergedWithClick(!hasSeparateActionTargets)
+        if !row.ClickToSelect && !hasSeparateActionTargets && (hasClickAction || hasClickURL) {
+            rowAttributes = csp.WithRequiredHTMXNonce(ctx, rowAttributes)
+        } else {
+            rowAttributes = csp.WithHTMXNonce(ctx, rowAttributes)
+        }
     }}
 
     <tr
@@ -66,12 +73,12 @@ templ (row *TableRow[T]) Component() {
         if row.InfinitePage > 0 {
             data-infinite-page={ fmt.Sprint(row.InfinitePage) }
         }
-        { row.RowAttributesMergedWithClick(!hasSeparateActionTargets)... }
+        { rowAttributes... }
         if row.IsInfiniteTrigger {
             data-infinite-trigger
             data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
             data-infinite-url={ infiniteUrl }
-            { row.InfiniteRowAttributes... }
+            { csp.WithHTMXNonce(ctx, row.InfiniteRowAttributes)... }
         }
         if row.IsSelectable {
             @mousedown="handleSelectableRowMouseDown"
@@ -88,7 +95,7 @@ templ (row *TableRow[T]) RowEventTargets() {
     if row.HasDoubleClickAction() {
         <td hidden aria-hidden="true" class="ir-table-row-event-target-cell">
             if !row.ClickToSelect && row.HasRowClickAction() {
-                <button type="button" data-row-click-target hx-trigger="row-click" { row.RowClickAttributes... }></button>
+                <button type="button" data-row-click-target hx-trigger="row-click" { csp.WithRequiredHTMXNonce(ctx, row.RowClickAttributes)... }></button>
             }
             if !row.ClickToSelect && !row.HasRowClickAction() && row.ClickURL != "" {
                 <button
@@ -99,9 +106,10 @@ templ (row *TableRow[T]) RowEventTargets() {
                     hx-push-url="true"
                     hx-target="#content"
                     hx-swap="innerHTML"
+                    { csp.HTMXNonceAttrs(ctx)... }
                 ></button>
             }
-            <button type="button" data-row-double-click-target hx-trigger="row-double-click" { row.DoubleClickAttributes... }></button>
+            <button type="button" data-row-double-click-target hx-trigger="row-double-click" { csp.WithRequiredHTMXNonce(ctx, row.DoubleClickAttributes)... }></button>
         </td>
     }
 }

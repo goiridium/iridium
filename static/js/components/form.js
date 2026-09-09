@@ -133,11 +133,31 @@ function requestTargetSelector(element) {
     return element?.getAttribute?.('hx-target') || element?.closest?.('[hx-target]')?.getAttribute?.('hx-target') || '';
 }
 
+function requestSource(detail = {}) {
+    return detail?.ctx?.sourceElement || detail?.elt;
+}
+
+function requestEvent(detail = {}) {
+    return detail?.ctx?.sourceEvent || detail?.triggeringEvent || detail?.requestConfig?.triggeringEvent;
+}
+
+function requestTarget(detail = {}) {
+    return detail?.ctx?.target || detail?.target;
+}
+
+function requestResponse(detail = {}) {
+    return detail?.ctx?.response || detail?.xhr;
+}
+
+function responseHeader(response, name) {
+    return response?.headers?.get?.(name) ?? response?.getResponseHeader?.(name);
+}
+
 export function isHtmxNavigationRequest(detail = {}) {
-    const element = detail.elt;
+    const element = requestSource(detail);
     if (!element) return false;
     const containingForm = element.closest?.('form');
-    const triggeringEvent = detail.triggeringEvent;
+    const triggeringEvent = requestEvent(detail);
     if (containingForm?.dataset?.iridiumConfirmation === 'confirmed') return false;
     if (containingForm && (
         element === containingForm ||
@@ -145,7 +165,7 @@ export function isHtmxNavigationRequest(detail = {}) {
         triggeringEvent?.submitter === element
     )) return false;
 
-    const target = detail.target;
+    const target = requestTarget(detail);
     const targetSelector = requestTargetSelector(element);
     if (target?.id === 'modal-content' || targetSelector === '#modal-content') return false;
     if (target?.id === 'sidebar' || targetSelector === '#sidebar') return false;
@@ -189,7 +209,6 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     _changeHandler: null,
     _fileUploadHandler: null,
     _touchedHandler: null,
-    _beforeOnLoadHandler: null,
     _afterRequestHandler: null,
     _afterSettleHandler: null,
     _resetHandler: null,
@@ -235,22 +254,22 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
 
     handleAfterRequest(event) {
         if (!this.unsavedChangesEnabled) return;
-        const source = event.detail?.elt;
-        const triggeringEvent = event.detail?.triggeringEvent || event.detail?.requestConfig?.triggeringEvent;
+        const source = requestSource(event.detail);
+        const triggeringEvent = requestEvent(event.detail);
         // A live-field refresh can target the form itself, but it does not save the user's edits.
         // Only an explicitly submitted form is allowed to replace the initial baseline.
         const isFormSubmit = source === this.$el && triggeringEvent?.type === 'submit';
         if (!isFormSubmit) return;
-        const xhr = event.detail?.xhr;
-        const status = Number(xhr?.status || 0);
-        const reswap = xhr?.getResponseHeader?.('HX-Reswap');
+        const response = requestResponse(event.detail);
+        const status = Number(response?.status || 0);
+        const reswap = responseHeader(response, 'HX-Reswap');
         const successful = event.detail?.successful === true || (status >= 200 && status < 400);
         if (successful && status !== 422 && reswap !== 'none') this.markClean();
     },
 
     isSubmitRequest(event) {
-        const source = event.detail?.elt;
-        const triggeringEvent = event.detail?.triggeringEvent || event.detail?.requestConfig?.triggeringEvent;
+        const source = requestSource(event.detail);
+        const triggeringEvent = requestEvent(event.detail);
         return source === this.$el && triggeringEvent?.type === 'submit';
     },
 
@@ -269,8 +288,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
 
         this._submitBeforeRequestHandler = event => this.setSubmitInFlight(event);
         this._submitAfterRequestHandler = event => this.clearSubmitInFlight(event);
-        this.$el.addEventListener('htmx:beforeRequest', this._submitBeforeRequestHandler);
-        this.$el.addEventListener('htmx:afterRequest', this._submitAfterRequestHandler);
+        this.$el.addEventListener('htmx:before:request', this._submitBeforeRequestHandler);
+        this.$el.addEventListener('htmx:after:request', this._submitAfterRequestHandler);
 
         this._focusoutHandler = (e) => {
             const name = e.target.dataset?.name || e.target.name;
@@ -309,14 +328,12 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             this.$el.addEventListener('input', this._inputHandler, true);
             this.$el.addEventListener('iridium:file-upload-complete', this._fileUploadHandler, true);
 
-            this._beforeOnLoadHandler = event => this.handleAfterRequest(event);
-            this.$el.addEventListener('htmx:beforeOnLoad', this._beforeOnLoadHandler);
             this._afterRequestHandler = event => this.handleAfterRequest(event);
-            this.$el.addEventListener('htmx:afterRequest', this._afterRequestHandler);
+            this.$el.addEventListener('htmx:after:request', this._afterRequestHandler);
             // Morph responses re-apply server-rendered data attributes. Reconcile
             // the client dirty marker after the live response has settled.
             this._afterSettleHandler = () => this.updateDirtyState();
-            this.$el.addEventListener('htmx:afterSettle', this._afterSettleHandler);
+            this.$el.addEventListener('htmx:after:settle', this._afterSettleHandler);
             this._resetHandler = () => {
                 if (typeof queueMicrotask === 'function') queueMicrotask(() => this.markClean());
                 else setTimeout(() => this.markClean(), 0);
@@ -389,15 +406,14 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             document.body.removeEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
         if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
-        if (this._submitBeforeRequestHandler) this.$el.removeEventListener?.('htmx:beforeRequest', this._submitBeforeRequestHandler);
-        if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:afterRequest', this._submitAfterRequestHandler);
+        if (this._submitBeforeRequestHandler) this.$el.removeEventListener?.('htmx:before:request', this._submitBeforeRequestHandler);
+        if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:after:request', this._submitAfterRequestHandler);
         if (this._inputHandler) this.$el.removeEventListener?.('input', this._inputHandler, true);
         if (this._changeHandler) this.$el.removeEventListener?.('change', this._changeHandler, true);
         if (this._fileUploadHandler) this.$el.removeEventListener?.('iridium:file-upload-complete', this._fileUploadHandler, true);
         if (this._touchedHandler) this.$el.removeEventListener?.('touched', this._touchedHandler, true);
-        if (this._beforeOnLoadHandler) this.$el.removeEventListener?.('htmx:beforeOnLoad', this._beforeOnLoadHandler);
-        if (this._afterRequestHandler) this.$el.removeEventListener?.('htmx:afterRequest', this._afterRequestHandler);
-        if (this._afterSettleHandler) this.$el.removeEventListener?.('htmx:afterSettle', this._afterSettleHandler);
+        if (this._afterRequestHandler) this.$el.removeEventListener?.('htmx:after:request', this._afterRequestHandler);
+        if (this._afterSettleHandler) this.$el.removeEventListener?.('htmx:after:settle', this._afterSettleHandler);
         if (this._resetHandler) this.$el.removeEventListener?.('reset', this._resetHandler);
         if (this._beforeUnloadHandler) globalThis.window?.removeEventListener?.('beforeunload', this._beforeUnloadHandler);
         this.recordChangeHandler = null;
@@ -411,7 +427,6 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this._changeHandler = null;
         this._fileUploadHandler = null;
         this._touchedHandler = null;
-        this._beforeOnLoadHandler = null;
         this._afterRequestHandler = null;
         this._afterSettleHandler = null;
         this._resetHandler = null;

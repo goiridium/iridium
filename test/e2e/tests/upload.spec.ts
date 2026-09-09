@@ -352,7 +352,7 @@ test.describe('File upload - field configuration', () => {
 //
 // Regression test: FilePond must reflect files the backend still has on disk
 // after a re-render, even though the upload container is preserved across
-// htmx morphs (hx-preserve + data-no-morph keep FilePond's runtime DOM).
+// htmx outerMorph swaps (hx-preserve keeps FilePond's runtime DOM).
 //
 // The file list is emitted on a separate, morphed sibling element
 // (data-initial-files) so the client can reconcile. See
@@ -406,7 +406,7 @@ test.describe('File upload - backend desync after server-side deletion', () => {
     expect(fs.existsSync(seededPath)).toBe(false);
 
     // Trigger an htmx morph re-render via the live Population field. The
-    // preserved FilePond instance must re-sync against the freshly morphed
+// preserved FilePond instance must re-sync against the freshly outerMorphed
     // data-initial-files (now empty) and drop the stale item.
     await Promise.all([
       page.waitForResponse(

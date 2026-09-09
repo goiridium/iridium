@@ -81,6 +81,18 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
 // ── Form rendering ────────────────────────────────────────────────────────────
 
 test.describe('Form - rendering', () => {
+  test('HTMX history cache is enabled for browser back navigation', async ({ page }) => {
+    await gotoCreate(page);
+
+    const historyConfig = await page.evaluate(() => ({
+      enabled: (window as any).htmx?.config?.history,
+      cacheDisabled: (window as any).htmx?.config?.historyCache?.disable,
+    }));
+
+    expect(historyConfig.enabled).toBe(true);
+    expect(historyConfig.cacheDisabled).toBe(false);
+  });
+
   test('create form renders a <form> element', async ({ page }) => {
     await gotoCreate(page);
     await expect(page.locator('form')).toBeVisible();
@@ -92,11 +104,11 @@ test.describe('Form - rendering', () => {
     expect(hxPost).toMatch(ACTION_ROUTE_SUFFIX);
   });
 
-  test('form uses htmx morph swap strategy', async ({ page }) => {
+  test('form uses htmx outerMorph swap strategy', async ({ page }) => {
     await gotoCreate(page);
     const form = page.locator('form');
-    await expect(form).toHaveAttribute('hx-swap', 'morph');
-    await expect(form).toHaveAttribute('hx-target', 'this');
+    await expect(form).toHaveAttribute('hx-swap:inherited', 'outerMorph');
+    await expect(form).toHaveAttribute('hx-target:inherited', 'this');
     await expect(form).not.toHaveAttribute('hx-ext');
   });
 
@@ -150,11 +162,11 @@ test.describe('Form - live callback / reactivity', () => {
     expect(trigger).toMatch(/delay:\d+ms/);
   });
 
-  test('Population live field targets the form for morphing', async ({ page }) => {
+  test('Population live field targets the form for outerMorph', async ({ page }) => {
     await gotoCreate(page);
     const field = page.locator('input[name="Population"]');
     await expect(field).toHaveAttribute('hx-target', 'closest form');
-    await expect(field).toHaveAttribute('hx-swap', 'morph');
+    await expect(field).toHaveAttribute('hx-swap', 'outerMorph');
   });
 
   test('typing in Population fires a POST to the live route', async ({ page }) => {

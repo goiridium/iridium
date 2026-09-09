@@ -733,7 +733,7 @@ export default () => ({
             // refresh the complete data region so headers and table chrome can
             // respond to filters, sorting and authorization changes.
             const liveRefresh = preserveViewport;
-            const swap = liveRefresh ? 'morph' : 'outerHTML';
+            const swap = liveRefresh ? 'outerMorph' : 'outerHTML';
             const target = liveRefresh
                 ? '#table-body-' + this.feId
                 : '#table-content-' + this.feId;
@@ -1760,7 +1760,7 @@ export default () => ({
     },
 
     // Re-applies stored column widths to the header cells. Called on init and
-    // after every table-content swap (htmx morph re-renders the <th> elements).
+    // after every table-content swap (outerMorph re-renders the <th> elements).
     applyColumnWidths() {
         const root = document.getElementById('table-content-' + this.feId);
         if (!root) return;

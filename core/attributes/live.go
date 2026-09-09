@@ -8,7 +8,7 @@ func LiveToggleFieldAttributes(route, field string) map[string]any {
 		"hx-post":                 route,
 		"hx-trigger":              "change",
 		"hx-target":               "closest form",
-		"hx-swap":                 "morph",
+		"hx-swap":                 "outerMorph",
 	}
 }
 
@@ -22,7 +22,7 @@ func LiveFieldAttributes(route, field string, debounceMs uint) map[string]any {
 		"hx-post":                 route,
 		"hx-trigger":              trigger,
 		"hx-target":               "closest form",
-		"hx-swap":                 "morph",
+		"hx-swap":                 "outerMorph",
 	}
 }
 
@@ -32,6 +32,6 @@ func LiveButtonAttributes(route, field string) map[string]any {
 		"hx-post":                 route,
 		"hx-trigger":              "click",
 		"hx-target":               "closest form",
-		"hx-swap":                 "morph",
+		"hx-swap":                 "outerMorph",
 	}
 }

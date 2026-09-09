@@ -1,10 +1,12 @@
 import 'htmx.org/dist/ext/hx-preload';
+import 'htmx.org/dist/ext/hx-alpine-compat';
+import 'htmx.org/dist/ext/hx-history-cache';
+import 'htmx.org/dist/ext/hx-download';
 import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
-import morph from '@alpinejs/morph'
 import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
@@ -15,7 +17,7 @@ import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
 import form, { registerDisabledFormSubmission } from "./components/form"
-import { RegisterHtmxAlpineMorph } from "./htmx/htmx_alpine_morph.js"
+import { RegisterHtmxFormMorph } from "./htmx/htmx_form_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
@@ -59,8 +61,8 @@ import { statCount } from './components/stat_count.js';
 
 
 function registerPageNavigationFeedback() {
-    document.body.addEventListener('htmx:afterSwap', event => {
-        const target = event.detail?.target;
+    document.body.addEventListener('htmx:after:swap', event => {
+        const target = event.detail?.ctx?.target || event.detail?.target;
         if (!target?.matches?.('[data-content]')) return;
 
         document.querySelector('[data-main]')?.scrollTo?.({
@@ -94,10 +96,9 @@ export function init(Alpine, htmx) {
     Alpine.plugin(resize)
     Alpine.plugin(collapse)
     Alpine.plugin(focus)
-    Alpine.plugin(morph)
     Alpine.plugin(persist)
     Alpine.plugin(sort)
-    RegisterHtmxAlpineMorph();
+    RegisterHtmxFormMorph();
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.
     // This is in use for notifications only currently.
@@ -166,8 +167,12 @@ export function init(Alpine, htmx) {
     Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
-    // HTMX 4 reloads history entries instead of caching private DOM snapshots.
-    htmx.config.history = 'reload';
+    // Keep private panel pages in htmx's session history cache. The Alpine
+    // compatibility extension serializes component state before saving and
+    // restores it after the cached DOM is initialized again.
+    htmx.config.history = true;
+    htmx.config.historyCache ??= {};
+    htmx.config.historyCache.disable = false;
     const clientErrorsWithoutValidation = Array.from(
         { length: 100 },
         (_, offset) => 400 + offset,

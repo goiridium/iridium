@@ -276,12 +276,11 @@ test('failed HTMX nav refresh releases the held page geometry', () => {
     try {
         const sidebar = createSidebar();
         sidebar.$el = fakeApp;
-        const xhr = {};
-        const requestConfig = {};
-        sidebar.holdNavRefresh({ detail: { xhr, requestConfig } });
+        const ctx = { request: {} };
+        sidebar.holdNavRefresh({ detail: { ctx } });
         assert.equal(appAttributes.has('data-nav-refreshing'), true);
 
-        sidebar.handleNavRefreshFailure({ detail: { xhr, requestConfig } });
+        sidebar.handleNavRefreshFailure({ detail: { ctx } });
 
         assert.equal(sidebar._navRefreshHold, null);
         assert.equal(appAttributes.has('data-nav-refreshing'), false);

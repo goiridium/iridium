@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/core/security/csp"
 	"github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
@@ -32,7 +33,7 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 templ (r *Repeater) Component() {
     @fields.FieldWrapper(r) {
         <div
-           { r.AttributesMap... }
+           { csp.WithHTMXNonce(ctx, r.AttributesMap)... }
            data-field-repeater
            data-repeater-name={ r.GetName() }
            x-data="global_repeater"
@@ -52,7 +53,8 @@ templ (r *Repeater) Component() {
               hx-trigger="iridium-repeater-update from:body"
               hx-include="closest form"
               hx-target="closest form"
-              hx-swap="morph"
+              hx-swap="outerMorph"
+              { csp.HTMXNonceAttrs(ctx)... }
            />
 
            <div

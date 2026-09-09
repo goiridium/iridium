@@ -29,7 +29,7 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 		"Saves the current schedule",
 		`type="submit"`,
 		"ir-form-submit-tooltip",
-		`hx-indicator="find .ir-form-submit-indicator"`,
+		`hx-indicator:inherited="find .ir-form-submit-indicator"`,
 		"ir-form-submit-indicator",
 	} {
 		if !strings.Contains(html, expected) {
@@ -74,7 +74,7 @@ func TestCardKeepsTheFormAsTheMorphRoot(t *testing.T) {
 	html := output.String()
 	trimmedHTML := strings.TrimSpace(html)
 	if !strings.HasPrefix(trimmedHTML, `<form `) {
-		t.Fatalf("expected the form to remain the morph root, got: %s", html)
+		t.Fatalf("expected the form to remain the outerMorph root, got: %s", html)
 	}
 	if !strings.Contains(html, `class="ir-form `) || !strings.Contains(html, ` ir-form-card"`) {
 		t.Fatalf("expected card form class, got %s", html)

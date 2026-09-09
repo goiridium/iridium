@@ -177,7 +177,7 @@ func (a *Context) Reload() {
 	payload, err := json.Marshal(map[string]string{
 		"path":   currentURL,
 		"target": "#content",
-		"swap":   "morph",
+		"swap":   "outerMorph",
 	})
 	if err != nil {
 		// Plain string fallback is valid for HX-Location

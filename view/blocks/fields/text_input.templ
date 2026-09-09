@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "encoding/json"
@@ -94,7 +96,7 @@ templ inputField(i *Input) {
 			if i.IsRequired() {
 			    required 
 			}
-			{ i.GetAttributes()... }
+			{ csp.WithHTMXNonce(ctx, i.GetAttributes())... }
 			if clearable {
 				x-on:input="syncValue($event)"
 				x-on:change="syncValue($event)"

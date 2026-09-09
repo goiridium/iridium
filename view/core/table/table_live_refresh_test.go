@@ -52,7 +52,7 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 	instance.IsLiveRefresh = true
 	response := renderTableComponent(t, table.RowsResponse())
 	if !strings.HasPrefix(response, `<tbody id="table-body-events"`) {
-		t.Fatalf("expected live response to morph the tbody root, got %s", response)
+		t.Fatalf("expected live response to outerMorph the tbody root, got %s", response)
 	}
 
 	footer := renderTableComponent(t, table.InfiniteScrollingBottomBar(true))
@@ -194,7 +194,7 @@ func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 	markup := renderTableComponent(t, NewTableRow(row).Component())
 
 	if !strings.Contains(markup, `key="event-42"`) {
-		t.Fatalf("expected stable row morph key, got %s", markup)
+		t.Fatalf("expected stable row outerMorph key, got %s", markup)
 	}
 }
 
@@ -292,8 +292,8 @@ func TestTableRowActionsShareOneLazyMenuSurface(t *testing.T) {
 	if strings.Count(markup, `x-data="tableRowActionMenu"`) != 1 {
 		t.Fatalf("expected one row action controller, got %s", markup)
 	}
-	if strings.Count(markup, `x-if="menuRendered" data-no-morph`) != 1 {
-		t.Fatalf("expected one lazy row action menu surface, got %s", markup)
+	if strings.Count(markup, `x-if="menuRendered"`) != 1 {
+		t.Fatalf("expected one lazy row action menu template, got %s", markup)
 	}
 	if strings.Count(markup, `class="ir-menu-panel"`) != 1 {
 		t.Fatalf("expected grouped and context actions to render one panel, got %s", markup)

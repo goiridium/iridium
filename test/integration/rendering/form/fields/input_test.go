@@ -165,7 +165,7 @@ func TestRenderTextInput(t *testing.T) {
 						"type":                    "text",
 						"hx-post":                 "/create/form/live",
 						"hx-trigger":              "input changed delay:500ms",
-						"hx-swap":                 "morph",
+						"hx-swap":                 "outerMorph",
 						"data-iridium-live-field": "Name",
 						"hx-target":               "closest form",
 					},
@@ -187,7 +187,7 @@ func TestRenderTextInput(t *testing.T) {
 						"type":                    "text",
 						"hx-post":                 "/create/form/live",
 						"hx-trigger":              "input changed delay:500ms",
-						"hx-swap":                 "morph",
+						"hx-swap":                 "outerMorph",
 						"data-iridium-live-field": "Name",
 						"hx-target":               "closest form",
 					},
@@ -377,9 +377,9 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "\"Apple\"",
+						"id":    "Name",
+						"type":  "text",
+						"value": "Apple",
 					},
 				},
 			},
@@ -395,9 +395,9 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "\"Apple\"",
+						"id":    "Name",
+						"type":  "text",
+						"value": "Apple",
 					},
 				},
 			},
@@ -413,9 +413,9 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "\"Apple\"",
+						"id":    "Name",
+						"type":  "text",
+						"value": "Apple",
 					},
 				},
 			},
@@ -431,9 +431,9 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "\"Apple\"",
+						"id":    "Name",
+						"type":  "text",
+						"value": "Apple",
 					},
 				},
 			},
@@ -705,9 +705,9 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: selector,
 					Attributes: map[string]string{
-						"id":     "Name",
-						"type":   "text",
-						":value": "\"Apple\"",
+						"id":    "Name",
+						"type":  "text",
+						"value": "Apple",
 					},
 				},
 			},

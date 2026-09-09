@@ -10,6 +10,7 @@ import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Table[T core.Model] struct {
 	*table.TableInstance[T]
@@ -126,7 +127,7 @@ templ (c *Table[T]) Component() {
 		data-table-root
 		data-table-config={ string(config) }
 		data-syncable
-		{ c.Attributes... }
+		{ csp.WithHTMXNonce(ctx, c.Attributes)... }
 	>
 		for _, component := range c.ViewHooks[table.HookBeforeTable] {
 			@component
@@ -504,6 +505,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 		class="ir-table-footer"
 		if oob {
 			hx-swap-oob="outerHTML"
+			{ csp.HTMXNonceAttrs(ctx)... }
 		}
 	>
 		<div class="ir-table-footer-info">
@@ -891,6 +893,7 @@ templ (c *Table[T]) TableFooterRegion(oob bool) {
 		class="contents"
 		if oob {
 			hx-swap-oob="outerHTML"
+			{ csp.HTMXNonceAttrs(ctx)... }
 		}
 	>
 		@c.TableFooter.Component()
