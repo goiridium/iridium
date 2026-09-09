@@ -60,30 +60,15 @@ templ (cf *Form) Component() {
         if feID != "" {
             feidQuery = "?feid=" + url.QueryEscape(feID)
         }
-    }}
-    if cf.CardBool {
-        <div class="ir-card" data-form-card-wrapper>
-            <section>
-                @formElement(cf, panelPath, feID, feidQuery, touchedJSON, recordChangeJSON, submitLabel)
-            </section>
-        </div>
-    } else {
-        @formElement(cf, panelPath, feID, feidQuery, touchedJSON, recordChangeJSON, submitLabel)
-    }
-}
 
-templ formElement(
-    cf *Form,
-    panelPath string,
-    feID string,
-    feidQuery string,
-    touchedJSON string,
-    recordChangeJSON string,
-    submitLabel string,
-) {
+        formClass := fmt.Sprintf("ir-form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap))
+        if cf.CardBool {
+            formClass += " ir-form-card"
+        }
+    }}
     <form
       id={feID}
-      class={ fmt.Sprintf("ir-form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap)) }
+      class={formClass}
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
       hx-target="this"
       hx-ext="alpine-morph"
@@ -94,6 +79,9 @@ templ formElement(
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
       data-syncable
+      if cf.CardBool {
+        data-form-card-surface
+      }
       if cf.WarnOnUnsavedChangesBool {
         data-iridium-unsaved-changes="true"
         data-iridium-form-dirty="false"

@@ -58,7 +58,7 @@ func TestSubmitButtonConfiguration(t *testing.T) {
 	}
 }
 
-func TestCardWrapsFormOutsideHTMXTarget(t *testing.T) {
+func TestCardKeepsTheFormAsTheMorphRoot(t *testing.T) {
 	var output strings.Builder
 	component := formview.NewForm(&coreform.FormConcrete{
 		FEIDable: id.StaticFEIDable("card-form"),
@@ -70,11 +70,17 @@ func TestCardWrapsFormOutsideHTMXTarget(t *testing.T) {
 	}
 
 	html := output.String()
-	wrapper := `<div class="ir-card" data-form-card-wrapper>`
-	if !strings.Contains(html, wrapper) {
-		t.Fatalf("expected card form wrapper %q, got %s", wrapper, html)
+	trimmedHTML := strings.TrimSpace(html)
+	if !strings.HasPrefix(trimmedHTML, `<form `) {
+		t.Fatalf("expected the form to remain the morph root, got: %s", html)
 	}
-	if strings.Index(html, wrapper) > strings.Index(html, "<form") {
-		t.Fatal("card wrapper must remain outside the form morph target")
+	if !strings.Contains(html, `class="ir-form `) || !strings.Contains(html, ` ir-form-card"`) {
+		t.Fatalf("expected card form class, got %s", html)
+	}
+	if !strings.Contains(html, `data-form-card-surface`) {
+		t.Fatalf("expected card form surface marker, got %s", html)
+	}
+	if strings.HasPrefix(html, `<div class="ir-card"`) {
+		t.Fatalf("card form must keep the form as the response root, got %s", html)
 	}
 }
