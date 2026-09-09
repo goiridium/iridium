@@ -68,7 +68,7 @@ func (m *Menu) Menu() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"global_menu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before-swap.window=\"closeMenu\" class=\"ir-menu\"><div @click.stop=\"toggleMenu\" x-ref=\"button\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div x-data=\"global_menu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before:swap.window=\"closeMenu\" class=\"ir-menu\"><div @click.stop=\"toggleMenu\" x-ref=\"button\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -76,7 +76,7 @@ func (m *Menu) Menu() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><template x-if=\"menuRendered\"><template x-teleport=\"body\"><div x-show=\"dropdownOpen\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-1\" @click.away=\"closeMenu\" @htmx:after-request=\"handleActionRequestFinished($event)\" @iridium:confirmation-cancelled.window=\"handleConfirmationCancelled($event)\" x-ref=\"menuPopover\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div><template x-if=\"menuRendered\"><template x-teleport=\"body\"><div x-show=\"dropdownOpen\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-1\" @click.away=\"closeMenu\" @htmx:after:request=\"handleActionRequestFinished($event)\" @iridium:confirmation-cancelled.window=\"handleConfirmationCancelled($event)\" x-ref=\"menuPopover\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

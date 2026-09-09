@@ -477,7 +477,7 @@ func PersistedList(baseURL string, items []PersistedListItem, total int64) templ
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</span></div><div x-ref=\"swipeContent\" @pointerdown=\"startSwipe($event)\" @pointermove.window=\"trackSwipe($event)\" @pointerup.window=\"finishSwipe($event)\" @pointercancel.window=\"cancelSwipe($event)\" @htmx:after-request=\"finishSwipeRequest($event)\" class=\"ir-persisted-notification-content\"><div class=\"ir-persisted-notification-icon\" data-notification-type=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "</span></div><div x-ref=\"swipeContent\" @pointerdown=\"startSwipe($event)\" @pointermove.window=\"trackSwipe($event)\" @pointerup.window=\"finishSwipe($event)\" @pointercancel.window=\"cancelSwipe($event)\" @htmx:after:request=\"finishSwipeRequest($event)\" class=\"ir-persisted-notification-content\"><div class=\"ir-persisted-notification-icon\" data-notification-type=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
