@@ -45,6 +45,18 @@ func TestFormWidgetSurfaceIsInEmbeddedStylesheet(t *testing.T) {
 	}
 }
 
+func TestTopNavigationNestedChevronPointsRight(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`\[data-sidebar\]\[data-side=top\] \[data-chevron-toggle\]::after\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "rotate:-90deg") {
+		t.Fatal("top navigation nested chevrons must point right")
+	}
+}
+
 func TestConfirmationMessagePreservesLineBreaks(t *testing.T) {
 	css, err := FS.ReadFile("assets/css/iridium.css")
 	if err != nil {

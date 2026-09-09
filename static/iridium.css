@@ -2660,6 +2660,10 @@ html[data-iridium-animation-mode="none"] {
     display: none !important;
   }
 
+  [data-sidebar][data-side="top"] [data-chevron-toggle]::after {
+    @apply -rotate-90;
+  }
+
   [data-sidebar][data-side="top"][data-sidebar-state="full"] {
     background: transparent !important;
     @apply max-md:static max-md:bg-transparent;

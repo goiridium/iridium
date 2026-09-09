@@ -230,20 +230,9 @@ test('space selects the active row and enter runs its click operation', () => {
 test('typing while navigating rows moves input into the table search', () => {
     const previousDocument = globalThis.document;
     let focused = false;
-    let inputEvents = 0;
     const searchInput = {
         value: '',
-        selectionStart: 0,
-        selectionEnd: 0,
         focus() { focused = true; },
-        setRangeText(value) {
-            this.value = value;
-            this.selectionStart = value.length;
-            this.selectionEnd = value.length;
-        },
-        dispatchEvent(event) {
-            if (event.type === 'input') inputEvents++;
-        },
     };
     const table = createTable();
     table.tableRoot = {
@@ -261,9 +250,108 @@ test('typing while navigating rows moves input into the table search', () => {
         table.handleRowNavigationKeydown(event);
 
         assert.equal(focused, true);
-        assert.equal(searchInput.value, 'e');
-        assert.equal(inputEvents, 1);
+        assert.equal(table.search, 'e');
         assert.equal(event.defaultPrevented, true);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('shifted typing searches with the resulting uppercase character', () => {
+    const previousDocument = globalThis.document;
+    const searchInput = {
+        value: '',
+        focus() {},
+    };
+    const table = createTable();
+    table.search = '';
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = {
+        querySelector: () => null,
+        querySelectorAll: () => [table.tableRoot],
+    };
+    const event = {
+        key: 'A',
+        shiftKey: true,
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    };
+
+    try {
+        table.handleRowNavigationKeydown(event);
+
+        assert.equal(table.search, 'A');
+        assert.equal(event.defaultPrevented, true);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('backspace removes the previous table search character', () => {
+    const previousDocument = globalThis.document;
+    const searchInput = {
+        value: 'Ab',
+        focus() {},
+    };
+    const table = createTable();
+    table.search = 'Ab';
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = {
+        querySelector: () => null,
+        querySelectorAll: () => [table.tableRoot],
+    };
+    const event = {
+        key: 'Backspace',
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    };
+
+    try {
+        table.handleRowNavigationKeydown(event);
+
+        assert.equal(table.search, 'A');
+        assert.equal(event.defaultPrevented, true);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('table keyboard search is disabled while a modal overlay is open', () => {
+    const previousDocument = globalThis.document;
+    const searchInput = {
+        value: '',
+        selectionStart: 0,
+        selectionEnd: 0,
+        focus() { throw new Error('the hidden table search must not receive focus'); },
+        setRangeText() { throw new Error('the hidden table search must not be edited'); },
+        dispatchEvent() { throw new Error('the hidden table search must not refresh'); },
+    };
+    const table = createTable();
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = {
+        querySelector: selector => selector.includes('#global-modal') ? {} : null,
+        querySelectorAll: () => [table.tableRoot],
+    };
+    const event = {
+        key: 'A',
+        target: {},
+        preventDefault() { this.defaultPrevented = true; },
+    };
+
+    try {
+        table.handleRowNavigationKeydown(event);
+
+        assert.equal(searchInput.value, '');
+        assert.equal(event.defaultPrevented, undefined);
     } finally {
         globalThis.document = previousDocument;
     }
