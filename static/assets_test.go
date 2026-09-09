@@ -45,15 +45,32 @@ func TestFormWidgetSurfaceIsInEmbeddedStylesheet(t *testing.T) {
 	}
 }
 
-func TestTopNavigationNestedChevronPointsRight(t *testing.T) {
+func TestTopNavigationChevronsReflectFlyoutDirection(t *testing.T) {
 	css, err := FS.ReadFile("assets/css/iridium.css")
 	if err != nil {
 		t.Fatalf("read embedded stylesheet: %v", err)
 	}
 
-	rule := regexp.MustCompile(`\[data-sidebar\]\[data-side=top\] \[data-chevron-toggle\]::after\{([^}]*)\}`).FindSubmatch(css)
-	if len(rule) != 2 || !strings.Contains(string(rule[1]), "rotate:-90deg") {
-		t.Fatal("top navigation nested chevrons must point right")
+	topRule := regexp.MustCompile(`\[data-sidebar\]\[data-side=top\] \[data-chevron-toggle\]:{1,2}after\{([^}]*)\}`).FindSubmatch(css)
+	if len(topRule) != 2 || !strings.Contains(string(topRule[1]), "rotate:0deg") {
+		t.Fatal("top-level navigation chevrons must point down")
+	}
+
+	flyoutRule := regexp.MustCompile(`\[data-flyout\]\[data-side=top\] \[data-chevron-toggle\]:{1,2}after\{([^}]*)\}`).FindSubmatch(css)
+	if len(flyoutRule) != 2 || !strings.Contains(string(flyoutRule[1]), "rotate:-90deg") {
+		t.Fatal("top navigation flyout chevrons must point right")
+	}
+}
+
+func TestTableTopBarCentresFilterControls(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`@container ir-table \(min-width:640px\)\{\.ir-table-topbar\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "align-items:center") {
+		t.Fatal("desktop table topbar controls must be vertically centred")
 	}
 }
 
