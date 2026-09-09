@@ -280,21 +280,25 @@ func (ir *InputResolvable[T, Val]) ModeFn(fn func(ctx *ctxForm.Field[T]) string)
 
 func (ir *InputResolvable[T, Val]) MaxValue(val float64) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.MaxValueFlt, val)
+	ir.MaxValueSetBool = true
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MaxValueFn(val func(ctx *ctxForm.Field[T]) float64) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.MaxValueFlt, val)
+	ir.MaxValueSetBool = true
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinValue(val float64) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.MinValueFlt, val)
+	ir.MinValueSetBool = true
 	return ir
 }
 
 func (ir *InputResolvable[T, Val]) MinValueFn(val func(ctx *ctxForm.Field[T]) float64) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.MinValueFlt, val)
+	ir.MinValueSetBool = true
 	return ir
 }
 

@@ -23,7 +23,6 @@ templ (i *Input) Component() {
 
 templ inputField(i *Input) {
     {{
-        value, _ := json.Marshal(i.GetSingleValue())
 		typeJSON, _ := json.Marshal(i.GetType())
 		passwordType := i.GetType() == "password"
 		revealsValue := passwordType || i.IsVisualPassword()
@@ -60,12 +59,16 @@ templ inputField(i *Input) {
 			name={ i.GetName() }
 			id={ i.GetID() }
 			if i.GetSingleValue() !="" {
-                :value={ string(value) }
+				value={ i.GetSingleValue() }
 			}
 
 			if i.GetType() == "number" {
-                min={ i.GetMinValueFlt() }
-                max={ i.GetMaxValueFlt() }
+				if i.HasMinValue() {
+					min={ i.GetMinValueFlt() }
+				}
+				if i.HasMaxValue() {
+					max={ i.GetMaxValueFlt() }
+				}
                 step = {i.GetNumericStep()}
             }else {
                 maxlength={i.GetMaxLengthInt()}

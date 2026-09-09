@@ -185,11 +185,13 @@ func (i *InputConcrete) ModeURL() *InputConcrete {
 
 func (i *InputConcrete) MaxValue(val float64) *InputConcrete {
 	i.MaxValueFlt = val
+	i.MaxValueSetBool = true
 	return i
 }
 
 func (i *InputConcrete) MinValue(val float64) *InputConcrete {
 	i.MinValueFlt = val
+	i.MinValueSetBool = true
 	return i
 }
 

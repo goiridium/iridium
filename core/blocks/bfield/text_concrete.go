@@ -21,6 +21,8 @@ type ITextInputBlock interface {
 	BlockComponent(block ITextInputBlock) templ.Component
 	GetMaxValueFlt() float64
 	GetMinValueFlt() float64
+	HasMaxValue() bool
+	HasMinValue() bool
 	GetMaxLengthInt() int
 	GetMinLengthInt() int
 	GetPlaceholderStr() string
@@ -39,6 +41,8 @@ type TextInputBlock struct {
 	PostfixIconObj     *icon.Icon
 	MaxValueFlt        float64
 	MinValueFlt        float64
+	MaxValueSetBool    bool
+	MinValueSetBool    bool
 	MaxLengthInt       int
 	MinLengthInt       int
 	PatternStr         string
@@ -100,6 +104,14 @@ func (tib *TextInputBlock) GetMaxValueFlt() float64 {
 }
 func (tib *TextInputBlock) GetMinValueFlt() float64 {
 	return tib.MinValueFlt
+}
+
+func (tib *TextInputBlock) HasMaxValue() bool {
+	return tib.MaxValueSetBool
+}
+
+func (tib *TextInputBlock) HasMinValue() bool {
+	return tib.MinValueSetBool
 }
 func (tib *TextInputBlock) GetMaxLengthInt() int {
 	return tib.MaxLengthInt

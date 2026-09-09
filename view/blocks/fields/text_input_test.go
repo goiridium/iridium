@@ -30,3 +30,41 @@ func TestTextInputOnlyRendersExplicitInputMode(t *testing.T) {
 		t.Fatalf("expected explicit input mode to render, got %s", html.String())
 	}
 }
+
+func TestTextInputRendersInitialValueAsHTMLValue(t *testing.T) {
+	input := components.NewInputConcrete("VirtualChannel").Integer()
+	input.SetValue([]string{"213"})
+
+	var html bytes.Buffer
+	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+		t.Fatalf("render numeric input: %v", err)
+	}
+
+	markup := html.String()
+	if !strings.Contains(markup, `value="213"`) {
+		t.Fatalf("expected initial value attribute, got %s", markup)
+	}
+	if strings.Contains(markup, `:value=`) {
+		t.Fatalf("expected initial value not to be Alpine-bound, got %s", markup)
+	}
+	if strings.Contains(markup, ` min=`) || strings.Contains(markup, ` max=`) {
+		t.Fatalf("expected unset numeric bounds to be omitted, got %s", markup)
+	}
+}
+
+func TestTextInputRendersExplicitNumericBounds(t *testing.T) {
+	input := components.NewInputConcrete("VirtualChannel").
+		Integer().
+		MinValue(-1).
+		MaxValue(512)
+
+	var html bytes.Buffer
+	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+		t.Fatalf("render bounded numeric input: %v", err)
+	}
+
+	markup := html.String()
+	if !strings.Contains(markup, `min="-1"`) || !strings.Contains(markup, `max="512"`) {
+		t.Fatalf("expected explicit numeric bounds, got %s", markup)
+	}
+}
