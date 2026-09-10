@@ -15,6 +15,7 @@ templ NotificationCentre() {
        class="ir-toast-container"
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
+       :data-toast-active="hasActiveToasts"
        :data-toast-position="position"
        x-cloak
     >
@@ -22,8 +23,8 @@ templ NotificationCentre() {
           <li
              :id="toast.id"
              x-data="global_toast_item"
-             @mouseover="setToastHovered"
-             @mouseout="clearToastHovered"
+             @pointerenter="setToastHovered"
+             @pointerleave="clearToastHovered"
              @pointerdown="startSwipe"
              @pointermove="trackSwipe"
              @pointerup="finishSwipe"

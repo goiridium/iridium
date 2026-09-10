@@ -32,7 +32,7 @@ func NotificationCentre() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-position=\"position\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @mouseover=\"setToastHovered\" @mouseout=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" :class=\"positionClass\" :data-toast-stacking=\"stackingAttr\" :data-toast-active=\"hasActiveToasts\" :data-toast-position=\"position\" x-cloak><template x-for=\"(toast, index) in toasts\" :key=\"toast.id\"><li :id=\"toast.id\" x-data=\"global_toast_item\" @pointerenter=\"setToastHovered\" @pointerleave=\"clearToastHovered\" @pointerdown=\"startSwipe\" @pointermove=\"trackSwipe\" @pointerup=\"finishSwipe\" @pointercancel=\"cancelSwipe\" class=\"ir-toast-item\"><span class=\"ir-toast-content\" :data-toast-type=\"toast.type\" :data-toast-padding=\"paddingAttr\" :data-has-close=\"!!toast.dismissable\" @click.shift=\"shiftDismiss\"><template x-if=\"!toast.html\"><div class=\"ir-toast-body\"><template x-if=\"toast.type!='default'\"><div class=\"ir-toast-icon\" :data-toast-type=\"toast.type\"><template x-if=\"toast.type=='success'\"><div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -71,7 +71,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "ui.notifications.dismiss"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 76, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 77, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
