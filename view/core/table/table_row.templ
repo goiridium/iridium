@@ -165,7 +165,7 @@ templ (row *TableRow[T]) TableRowContent() {
        </td>
     }
     if row.GroupedActions != nil {
-        <template x-if="menuRendered" data-no-morph>
+        <template x-if="menuRendered">
             <template x-teleport="body">
                 <div
                     @click.away="closeRowActionMenu"
