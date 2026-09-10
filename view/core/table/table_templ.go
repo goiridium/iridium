@@ -843,7 +843,7 @@ func (c *Table[T]) TableContent() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if c.HasBulkActions() {
+		if c.HasSelectionColumn() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<col class=\"ir-table-utility-column\"> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1237,7 +1237,7 @@ func (c *Table[T]) TableHeader() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if c.HasBulkActions() {
+		if c.HasSelectionColumn() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "<th @click.stop class=\"ir-table-header-checkbox-cell\"><div class=\"ir-table-header-checkbox-wrapper\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2015,7 +2015,7 @@ func (c *Table[T]) TableSkeleton() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		columnCount := len(c.Columns) + 1
-		if c.HasBulkActions() {
+		if c.HasSelectionColumn() {
 			columnCount += 1
 		}
 		if c.HasRowActions() {
@@ -2030,7 +2030,7 @@ func (c *Table[T]) TableSkeleton() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if c.HasBulkActions() {
+			if c.HasSelectionColumn() {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 155, "<td class=\"ir-table-row-checkbox-cell\"><div class=\"ir-table-row-checkbox-wrapper\"><div class=\"h-4 w-4 rounded bg-muted\"></div></div></td>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

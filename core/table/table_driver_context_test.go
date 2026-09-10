@@ -10,10 +10,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/routes"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/network/request"
@@ -132,6 +134,88 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 	}
 	if got, want := instance.TableRowInstances[0].ClickURL, "/admin/campuses/2/buildings/8/rooms/1/edit"; got != want {
 		t.Fatalf("click URL = %q, want %q", got, want)
+	}
+}
+
+func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+		FEID("events").
+		ClickToSelect().
+		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
+
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		httptest.NewRequest("GET", "/events", nil),
+		resolvers.TableResolverList,
+		NewResolvableTable("/events", definition),
+	)
+	if err != nil {
+		t.Fatalf("resolve table: %v", err)
+	}
+
+	if !instance.ClickToSelect || !instance.TableRowInstances[0].ClickToSelect {
+		t.Fatal("expected click-to-select mode to reach the resolved table and row")
+	}
+	attrs := instance.TableRowInstances[0].DoubleClickAttributes
+	postPath, ok := attrs[":hx-post"].(string)
+	if !ok || !strings.Contains(postPath, "row-double-click") {
+		t.Fatalf("expected the double-click action route, got %#v", attrs)
+	}
+}
+
+func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+		FEID("events").
+		Click(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil }).
+		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
+
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		httptest.NewRequest("GET", "/events", nil),
+		resolvers.TableResolverList,
+		NewResolvableTable("/events", definition),
+	)
+	if err != nil {
+		t.Fatalf("resolve table: %v", err)
+	}
+
+	row := instance.TableRowInstances[0]
+	clickPath, ok := row.RowClickAttributes[":hx-post"].(string)
+	if !ok || !strings.Contains(clickPath, "row-click") {
+		t.Fatalf("expected the single-click action route, got %#v", row.RowClickAttributes)
+	}
+	doubleClickPath, ok := row.DoubleClickAttributes[":hx-post"].(string)
+	if !ok || !strings.Contains(doubleClickPath, "row-double-click") {
+		t.Fatalf("expected the double-click action route, got %#v", row.DoubleClickAttributes)
+	}
+}
+
+func TestDoubleClickModalFormCanBeCombinedWithClickToSelect(t *testing.T) {
+	modalForm := form.NewForm[tableDriverContextModel](tableDriverContextTestDriver{})
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+		FEID("events").
+		ClickToSelect().
+		DoubleClickModalForm(modalForm)
+
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		httptest.NewRequest("GET", "/events", nil),
+		resolvers.TableResolverList,
+		NewResolvableTable("/events", definition),
+	)
+	if err != nil {
+		t.Fatalf("resolve table: %v", err)
+	}
+
+	row := instance.TableRowInstances[0]
+	if !row.ClickToSelect || !row.HasDoubleClickAction() {
+		t.Fatalf("expected click-to-select and double-click modal behaviour, got %#v", row)
+	}
+	if got, want := row.DoubleClickAttributes["hx-target"], "#modal-content"; got != want {
+		t.Fatalf("double-click modal target = %#v, want %q", got, want)
+	}
+	if got, ok := row.DoubleClickAttributes["hx-get"].(string); !ok || !strings.HasSuffix(got, "/modal/form") {
+		t.Fatalf("expected double-click modal form URL, got %#v", row.DoubleClickAttributes)
 	}
 }
 

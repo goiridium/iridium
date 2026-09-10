@@ -186,6 +186,62 @@ func TestTableRowsExposeStableMorphKeys(t *testing.T) {
 	}
 }
 
+func TestClickToSelectRowsCanHaveAnIndependentDoubleClickOperation(t *testing.T) {
+	row := &coretable.TableRowInstance[struct{}]{
+		ID:            "event-42",
+		IsSelectable:  true,
+		ClickToSelect: true,
+		DoubleClickAttributes: templ.Attributes{
+			":hx-post": "/events/42/double-click",
+		},
+	}
+	markup := renderTableComponent(t, NewTableRow(row).Component())
+
+	if !strings.Contains(markup, `x-on:click="selectTableRow"`) {
+		t.Fatalf("expected single-click selection handler, got %s", markup)
+	}
+	if !strings.Contains(markup, `@dblclick="doubleClickTableRow"`) ||
+		!strings.Contains(markup, `data-row-double-click-target`) {
+		t.Fatalf("expected double-click operation, got %s", markup)
+	}
+	if !strings.Contains(markup, `:hx-post="/events/42/double-click"`) {
+		t.Fatalf("expected the double-click action attributes on the event target, got %s", markup)
+	}
+	if strings.Contains(markup, `x-on:click="clickTableRow"`) {
+		t.Fatalf("expected selection mode not to navigate on single click, got %s", markup)
+	}
+}
+
+func TestRowsCanHaveIndependentSingleAndDoubleClickOperations(t *testing.T) {
+	row := &coretable.TableRowInstance[struct{}]{
+		ID: "event-42",
+		RowClickAttributes: templ.Attributes{
+			":hx-post": "/events/42/click",
+		},
+		DoubleClickAttributes: templ.Attributes{
+			":hx-post": "/events/42/double-click",
+		},
+	}
+	markup := renderTableComponent(t, NewTableRow(row).Component())
+
+	if !strings.Contains(markup, `x-on:click="clickTableRow"`) ||
+		!strings.Contains(markup, `data-row-click-target`) {
+		t.Fatalf("expected a single-click event target, got %s", markup)
+	}
+	if !strings.Contains(markup, `@dblclick="doubleClickTableRow"`) ||
+		!strings.Contains(markup, `data-row-double-click-target`) {
+		t.Fatalf("expected a double-click event target, got %s", markup)
+	}
+	trStart := strings.Index(markup, "<tr")
+	if trStart < 0 {
+		t.Fatalf("expected a table row, got %s", markup)
+	}
+	trEnd := strings.Index(markup[trStart:], ">")
+	if trEnd < 0 || strings.Contains(markup[trStart:trStart+trEnd], `hx-trigger="row-click"`) {
+		t.Fatalf("expected dual operations to use separate event targets, got %s", markup)
+	}
+}
+
 func TestInfiniteTriggerRowRendersIncludedFormSelector(t *testing.T) {
 	row := &coretable.TableRowInstance[struct{}]{
 		ID:                "event-42",

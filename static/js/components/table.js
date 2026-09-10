@@ -89,6 +89,11 @@ export default () => ({
     dragSelectionTarget: true,
     dragSelectionVisitedRows: [],
     suppressNextRowClick: false,
+    pendingRowSelection: null,
+    pendingRowClick: null,
+    rowSelectionToken: 0,
+    rowClickToken: 0,
+    rowDoubleClickDelayMs: 250,
     infiniteTableHeight: null,
     infiniteTableUserHeight: false,
     infiniteTableHeightMeasurementPending: false,
@@ -417,6 +422,8 @@ export default () => ({
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
+        this.clearPendingRowSelection();
+        this.clearPendingRowClick();
         this._configObserver?.disconnect();
         this._configObserver = null;
         this._managedTableSettleTarget = null;
@@ -1286,6 +1293,16 @@ export default () => ({
         }
 
         const triggers = row.getAttribute?.('hx-trigger')?.split(/\s+/) ?? [];
+        if (event.key === 'Enter' && triggers.includes('row-double-click')) {
+            event.preventDefault();
+            this.doubleClickTableRow({
+                currentTarget: row,
+                target: row,
+                preventDefault() {},
+                stopPropagation() {},
+            });
+            return;
+        }
         if (event.key === 'Enter' && triggers.includes('row-click')) {
             event.preventDefault();
             row.click();
@@ -2101,7 +2118,112 @@ export default () => ({
             event.stopImmediatePropagation();
             return;
         }
-        this.$el.dispatchEvent(new Event("row-click"));
+
+        const row = event.currentTarget;
+        if (row?.hasAttribute?.('data-row-double-click')) {
+            this.queueRowClick(row);
+            return;
+        }
+        this.dispatchRowEvent(row, 'row-click', '[data-row-click-target]');
+    },
+
+    rowEventTargetsControl(event) {
+        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
+    },
+
+    clearPendingRowSelection() {
+        if (this.pendingRowSelection?.timer) clearTimeout(this.pendingRowSelection.timer);
+        this.pendingRowSelection = null;
+        this.rowSelectionToken++;
+    },
+
+    clearPendingRowClick() {
+        if (this.pendingRowClick?.timer) clearTimeout(this.pendingRowClick.timer);
+        this.pendingRowClick = null;
+        this.rowClickToken++;
+    },
+
+    dispatchRowEvent(row, eventName, targetSelector) {
+        const target = row?.querySelector?.(targetSelector) ?? row;
+        target?.dispatchEvent?.(new Event(eventName, { bubbles: true }));
+    },
+
+    queueRowClick(row) {
+        const pending = this.pendingRowClick;
+        if (pending) {
+            clearTimeout(pending.timer);
+            if (pending.row !== row) {
+                this.dispatchRowEvent(pending.row, 'row-click', '[data-row-click-target]');
+            }
+        }
+
+        const token = ++this.rowClickToken;
+        const click = { row, token, timer: null };
+        click.timer = setTimeout(() => {
+            if (this.pendingRowClick?.token !== token) return;
+            this.pendingRowClick = null;
+            this.dispatchRowEvent(row, 'row-click', '[data-row-click-target]');
+        }, this.rowDoubleClickDelayMs);
+        this.pendingRowClick = click;
+    },
+
+    queueRowSelection(id) {
+        const rowId = String(id);
+        const pending = this.pendingRowSelection;
+
+        if (pending?.rowId === rowId) {
+            this.clearPendingRowSelection();
+            return;
+        }
+
+        if (pending) {
+            this.clearPendingRowSelection();
+            this.toggleRowSelection(pending.rowId);
+        }
+
+        const token = ++this.rowSelectionToken;
+        const selection = { rowId, token, timer: null };
+        selection.timer = setTimeout(() => {
+            if (this.pendingRowSelection?.token !== token) return;
+            this.pendingRowSelection = null;
+            this.toggleRowSelection(rowId);
+        }, this.rowDoubleClickDelayMs);
+        this.pendingRowSelection = selection;
+    },
+
+    // A row with double-click behaviour must wait before committing a single-click selection.
+    selectTableRow(event) {
+        if (this.suppressNextRowClick) {
+            this.suppressNextRowClick = false;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        if (event.shiftKey || this.rowEventTargetsControl(event)) return;
+
+        const row = event.currentTarget;
+        const rowId = row?.dataset?.rowId;
+        if (!rowId) return;
+
+        if (!row.hasAttribute?.('data-row-double-click')) {
+            this.toggleRowSelection(rowId);
+            return;
+        }
+        this.queueRowSelection(rowId);
+    },
+
+    doubleClickTableRow(event) {
+        if (event.shiftKey || this.rowEventTargetsControl(event)) return;
+
+        const row = event.currentTarget;
+        const rowId = row?.dataset?.rowId;
+        if (!rowId) return;
+
+        this.clearPendingRowClick();
+        this.clearPendingRowSelection();
+        event.preventDefault();
+        event.stopPropagation();
+        this.dispatchRowEvent(row, 'row-double-click', '[data-row-double-click-target]');
     },
 
     clearFilterFromEvent(event) {
@@ -2125,7 +2247,7 @@ export default () => ({
     handleSelectableRowMouseDown(event) {
         if (event.button !== 0) return;
         if (!this.dragSelectRows && !event.shiftKey) return;
-        if (event.target.closest('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell')) return;
+        if (this.rowEventTargetsControl(event)) return;
 
         event.preventDefault();
         event.stopPropagation();

@@ -412,7 +412,7 @@ templ (c *Table[T]) TableContent() {
 			>
 				<table class="ir-table">
 					<colgroup>
-						if c.HasBulkActions() {
+						if c.HasSelectionColumn() {
 							<col class="ir-table-utility-column"/>
 						}
 						if c.HasLeftGroupedActions() {
@@ -546,7 +546,7 @@ templ (c *Table[T]) TableHeader() {
 				x-sort:config="{ handle: '[data-col-drag-handle]' }"
 			}
 		>
-			if c.HasBulkActions() {
+			if c.HasSelectionColumn() {
 				<th @click.stop class="ir-table-header-checkbox-cell">
 					<div class="ir-table-header-checkbox-wrapper">
 						@components.NewSwitchConcrete("id").
@@ -799,7 +799,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 templ (c *Table[T]) TableSkeleton() {
 	{{
 		columnCount := len(c.Columns) + 1
-		if c.HasBulkActions() {
+		if c.HasSelectionColumn() {
 			columnCount += 1
 		}
 		if c.HasRowActions() {
@@ -810,7 +810,7 @@ templ (c *Table[T]) TableSkeleton() {
 		for i := 0; i < int(c.TableFooter.Paginator.PerPage); i++ {
 			<tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
 				// Checkbox Column Skeleton
-				if c.HasBulkActions() {
+				if c.HasSelectionColumn() {
 					<td class="ir-table-row-checkbox-cell">
 						<div class="ir-table-row-checkbox-wrapper">
 							<div class="h-4 w-4 rounded bg-muted"></div>

@@ -47,19 +47,22 @@ type TableConcrete[T core.Model] struct {
 	InfiniteScrollingBottomBarBool bool
 	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
 	ClickRecordPageTarget          coreRoutes.RecordURLTarget
-	// RowClickActionResolvable, when non-nil, is resolved per-row to
-	// produce the attributes that drive the row's click behaviour.
-	// See TableDefinition.RowClickAction for the user-facing API.
-	RowClickActionResolvable  actions.IActionResolvable[T]
-	BulkActionPositionStr     config.BulkActionsPosition
-	ActiveFilterPositionStr   config.ActiveFilterPosition
-	GroupedActionPositionStr  config.GroupedActionsPosition
-	DensityStr                config.TableDensity
-	RightClickContextMenuBool bool
-	DragSelectRowsBool        bool
-	LiveBool                  bool
-	PollMsInt                 int
-	SearchDebounceMsInt       int
+	ClickToSelectBool              bool
+	// RowClickActionResolvable, when non-nil, is resolved per-row to produce
+	// the attributes that drive the row's single-click behaviour.
+	RowClickActionResolvable actions.IActionResolvable[T]
+	// DoubleClickActionResolvable, when non-nil, is resolved per-row to produce
+	// the attributes for the row's independent double-click behaviour.
+	DoubleClickActionResolvable actions.IActionResolvable[T]
+	BulkActionPositionStr       config.BulkActionsPosition
+	ActiveFilterPositionStr     config.ActiveFilterPosition
+	GroupedActionPositionStr    config.GroupedActionsPosition
+	DensityStr                  config.TableDensity
+	RightClickContextMenuBool   bool
+	DragSelectRowsBool          bool
+	LiveBool                    bool
+	PollMsInt                   int
+	SearchDebounceMsInt         int
 }
 
 type Sort struct {
