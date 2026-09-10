@@ -66,7 +66,9 @@ type TableDefinition[T core.Model] struct {
 	DensityStr               tools.Resolvable[*ctxDriver.Column, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted.
-	ShowSortLabelsBool        tools.Resolvable[*ctxDriver.Column, bool]
+	ShowSortLabelsBool tools.Resolvable[*ctxDriver.Column, bool]
+	// MultiSortBool controls whether more than one column can be sorted at once.
+	MultiSortBool             tools.Resolvable[*ctxDriver.Column, bool]
 	LiveBool                  tools.Resolvable[*ctxDriver.Column, bool]
 	PollMsInt                 tools.Resolvable[*ctxDriver.Column, int]
 	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Column, int]
@@ -138,6 +140,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ActionsArr:               make([]actions.IActionResolvable[T], 0),
 		FiltersMap:               collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
 		Sort:                     make([]Sort, 0),
+		MultiSortBool:            tools.Resolvable[*ctxDriver.Column, bool]{IsStatic: true, StaticValue: true},
 		BulkActionPositionStr:    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr:  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 		GroupedActionPositionStr: tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
@@ -277,6 +280,24 @@ func (rt *TableDefinition[T]) ActiveSortingLabels(enabled ...bool) *TableDefinit
 // whether sort chips are shown per request.
 func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ShowSortLabelsBool, fn)
+	return rt
+}
+
+// MultiSort enables or disables sorting by more than one column at a time.
+// It is enabled by default. When disabled, selecting a new column replaces the
+// existing sort and the server accepts only the highest-priority sort.
+func (rt *TableDefinition[T]) MultiSort(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	tools.SetFieldValue(&rt.MultiSortBool, on)
+	return rt
+}
+
+// MultiSortFn resolves whether multiple column sorting is allowed per request.
+func (rt *TableDefinition[T]) MultiSortFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.MultiSortBool, fn)
 	return rt
 }
 

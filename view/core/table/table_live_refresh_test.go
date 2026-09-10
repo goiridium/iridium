@@ -109,6 +109,18 @@ func TestTableRootRendersCustomAttributes(t *testing.T) {
 	}
 }
 
+func TestTableRootRendersMultiSortConfiguration(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{
+		FEIDable:  id.StaticFEIDable("events"),
+		MultiSort: false,
+	}
+	markup := renderTableComponent(t, NewTable(instance).Component())
+
+	if !strings.Contains(markup, `&#34;multiSort&#34;:false`) {
+		t.Fatalf("expected single-sort configuration in table config, got %s", markup)
+	}
+}
+
 func TestTableViewHooksRenderAroundHeaderActions(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{
 		FEIDable: id.StaticFEIDable("events"),

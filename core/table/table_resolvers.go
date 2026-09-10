@@ -44,6 +44,7 @@ func registerTableResolvers[T core.Model]() {
 				ActionsArr:                     rt.TableDefinition.ActionsArr,
 				GroupedActions:                 rt.TableDefinition.GroupedAction,
 				SortArr:                        rt.TableDefinition.Sort,
+				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(ctx),
 				FiltersMap:                     rt.TableDefinition.ResolveFilters(ctx),
 				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(ctx),
 				PaginateBool:                   rt.TableDefinition.PaginateBool,
@@ -361,6 +362,7 @@ func registerTableResolvers[T core.Model]() {
 				ClickToSelect:                 concreteTable.ClickToSelectBool,
 				DragSelectRows:                concreteTable.DragSelectRowsBool,
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
+				MultiSort:                     concreteTable.MultiSortBool,
 				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
 				TableContentURL:               panelPath + resolvedTableSlug + "/table/data",
@@ -431,6 +433,9 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 			Field:     requested.Column,
 			Direction: direction,
 		})
+	}
+	if !table.MultiSortBool && len(sorts) > 1 {
+		sorts = sorts[:1]
 	}
 
 	offset, limit := ctx.PaginationBounds()

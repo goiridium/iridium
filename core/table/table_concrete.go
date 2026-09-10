@@ -39,6 +39,7 @@ type TableConcrete[T core.Model] struct {
 	ActionsArr                     []actions.IActionResolvable[T]
 	GroupedActions                 *action.RowGroupedActionsResolvable[T]
 	SortArr                        []Sort
+	MultiSortBool                  bool
 	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationPerPageArr           []uint
 	PaginateBool                   bool
@@ -83,6 +84,7 @@ func NewConcreteTable[T core.Model](schema ...column.IColumnConcrete[T]) *TableC
 		ActionsArr:              make([]actions.IActionResolvable[T], 0),
 		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
+		MultiSortBool:           true,
 		BulkActionPositionStr:   config.BulkActionsHeader,
 		ActiveFilterPositionStr: config.ActiveFilterHeader,
 	}

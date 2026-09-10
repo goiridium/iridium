@@ -59,6 +59,8 @@ export default () => ({
     // columnLabels: { [colKey]: label } — used to render readable active-sort
     // chips ("Sorted by Name") rather than the raw column key.
     columnLabels: {},
+    // multiSort: when false, selecting a column replaces the existing sort.
+    multiSort: true,
     // columnOrder: [colKey] — user's left-to-right column order. Sent to the
     // server (col_order) which renders columns in this order.
     columnOrder: [],
@@ -155,6 +157,7 @@ export default () => ({
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? false;
+                this.multiSort = config.multiSort ?? true;
                 this.columnLabels = config.columnLabels ?? {};
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
@@ -173,6 +176,7 @@ export default () => ({
                 Object.entries(initialSorts).forEach(([key, value]) => {
                     if (!(key in this.sorts)) this.sorts[key] = value;
                 });
+                this.enforceSortMode();
                 this.hiddenColumns = initial.hiddenColumns ?? this.hiddenColumns;
                 this.columnOrder = initial.columnOrder ?? [];
             } catch { /* ignore parse errors */ }
@@ -461,7 +465,7 @@ export default () => ({
             page: Math.max(1, Number(this.page) || 1),
             perPage: Math.min(500, Math.max(1, Number(this.perPage) || 10)),
             filters: this.filters,
-            sorts: this.sorts,
+            sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
             columnOrder: this.columnOrder,
             columnWidths: this.columnWidths,
@@ -506,6 +510,7 @@ export default () => ({
                 (typeof value === 'string' && value !== '')
                 || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
             this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
+            this.enforceSortMode();
             this.hiddenColumns = cleanColumns(state.hiddenColumns)
                 .filter(key => this.allToggleableColumnKeys.includes(key));
             this.columnOrder = cleanColumns(state.columnOrder);
@@ -572,6 +577,8 @@ export default () => ({
 
         const nextInfinite = config.infinite ?? false;
         this.isLive = config.live ?? false;
+        this.multiSort = config.multiSort ?? true;
+        this.enforceSortMode();
         this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? this.defaultHiddenColumns)];
         if (nextInfinite === this.isInfinite) return;
 
@@ -636,8 +643,9 @@ export default () => ({
         if (this.perPage !== 10) urlParams.set(this.paramKey('per_page'), this.perPage);
 
         Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, serializeFieldValue(v)));
-        Object.entries(this.sorts).forEach(([k, v]) => v && urlParams.set(`${prefix}sort[${k}]`, v));
-        const sortOrder = Object.entries(this.sorts).filter(([, value]) => value).map(([key]) => key);
+        const sorts = this.sortStateForCurrentMode();
+        Object.entries(sorts).forEach(([k, v]) => v && urlParams.set(`${prefix}sort[${k}]`, v));
+        const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) urlParams.set(this.paramKey('sort_order'), sortOrder.join(','));
 
         // Persist column visibility so a reload / shared link keeps the user's
@@ -676,8 +684,9 @@ export default () => ({
         if (this.perPage !== 10) p.per_page = this.perPage;
 
         Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = serializeFieldValue(v)));
-        Object.entries(this.sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
-        const sortOrder = Object.entries(this.sorts).filter(([, value]) => value).map(([key]) => key);
+        const sorts = this.sortStateForCurrentMode();
+        Object.entries(sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
+        const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) p.sort_order = sortOrder.join(',');
         // Always send hidden_cols (even empty) so the server treats the client's
         // column-visibility selection as authoritative rather than re-applying
@@ -1421,8 +1430,10 @@ export default () => ({
             const updated = { ...this.sorts };
             delete updated[col];
             this.sorts = updated;
-        } else {
+        } else if (this.multiSort) {
             this.sorts = { ...this.sorts, [col]: dir };
+        } else {
+            this.sorts = { [col]: dir };
         }
         this.page = 1;
     },
@@ -1442,15 +1453,12 @@ export default () => ({
     toggleSort(col) {
         const dir = this.sorts[col];
         if (dir === 'asc') {
-            this.sorts = { ...this.sorts, [col]: 'desc' };
+            this.setSort(col, 'desc');
         } else if (dir === 'desc') {
-            const updated = { ...this.sorts };
-            delete updated[col];
-            this.sorts = updated;
+            this.setSort(col, null);
         } else {
-            this.sorts = { ...this.sorts, [col]: 'asc' };
+            this.setSort(col, 'asc');
         }
-        this.page = 1;
     },
     // Selection Logic
     clearRowIds() { this.rowIds = []; },
@@ -1531,6 +1539,18 @@ export default () => ({
     // Sort Helpers
     getSortDirection(col) { return this.sorts[col] || null; },
     isSorted(col) { return this.sorts.hasOwnProperty(col); },
+    enforceSortMode() {
+        if (this.multiSort) return;
+        const entries = Object.entries(this.sorts).filter(([, direction]) => !!direction);
+        if (entries.length <= 1) return;
+        const first = entries[0];
+        this.sorts = first ? { [first[0]]: first[1] } : {};
+    },
+    sortStateForCurrentMode() {
+        if (this.multiSort) return this.sorts;
+        const first = Object.entries(this.sorts).find(([, direction]) => !!direction);
+        return first ? { [first[0]]: first[1] } : {};
+    },
 
     // Loading State
     startLoading() {
@@ -1597,7 +1617,7 @@ export default () => ({
     // so an operator can plainly see the table is sorted.
     activeSortEntries() {
         if (!this.showSortLabels) return [];
-        return Object.entries(this.sorts)
+        return Object.entries(this.sortStateForCurrentMode())
             .filter(([, dir]) => !!dir)
             .map(([col, dir]) => ({
                 col,
