@@ -454,12 +454,22 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
-			if formDefinition.ReloadAfterSubmitBool && !hasNavigationResponse(ctx.Writer.Header()) {
+			// Modal forms are hosted by the current page, so reloading #content
+			// would discard the table's scroll position and client-side state.
+			// Refresh the table body instead and let the modal-close trigger hide
+			// the dialog. Explicit redirects still take precedence for workflows
+			// that intentionally leave the current page.
+			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
+			if v.ModalHeaderObj != nil && !navigationResponse {
+				ctx.Writer.Header().Set("HX-Reswap", "none")
+				ctx.AppendHXTrigger("refresh-table", nil)
+			} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
 				ctx.Reload()
 			}
 
-			// TODO - this needs to be placed into an action callback not a resolver.
-			ctx.AppendHXTrigger("iridium:modal-close", nil)
+			// A successful submit has saved the values that made the form dirty. The
+			// modal can close without asking whether those values should be discarded.
+			ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 			return &FormConcrete{
 				FEIDable: feIDable,
 			}, nil

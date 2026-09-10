@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -18,6 +19,29 @@ func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm
 	resolvable := form.NewResolvableForm[TestForm]("reload-action", definition)
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest("POST", "/reload-action/action", strings.NewReader(""))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
+
+	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		request,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return recorder
+}
+
+func submitModalForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
+	t.Helper()
+
+	resolvable := form.NewResolvableForm[TestForm]("reload-modal", definition)
+	resolvable.WithModalChrome("Edit record", "")
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest("POST", "/reload-modal/action", strings.NewReader(""))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
@@ -66,6 +90,37 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 
 	if location := recorder.Header().Get("HX-Location"); location != "" {
 		t.Fatalf("expected the reload to be disabled, got %q", location)
+	}
+}
+
+func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			return nil
+		}))
+
+	if location := recorder.Header().Get("HX-Location"); location != "" {
+		t.Fatalf("modal form should not reload page content, got HX-Location %q", location)
+	}
+	if reswap := recorder.Header().Get("HX-Reswap"); reswap != "none" {
+		t.Fatalf("modal form should suppress its own response swap, got HX-Reswap %q", reswap)
+	}
+	triggers := recorder.Header().Get("HX-Trigger")
+	if !strings.Contains(triggers, `"refresh-table"`) {
+		t.Fatalf("expected modal form success to refresh the table, got HX-Trigger %q", triggers)
+	}
+	var triggerPayload map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(triggers), &triggerPayload); err != nil {
+		t.Fatalf("expected JSON HX-Trigger payload, got %q: %v", triggers, err)
+	}
+	var closeDetail map[string]bool
+	if err := json.Unmarshal(triggerPayload["iridium:modal-close"], &closeDetail); err != nil {
+		t.Fatalf("expected modal-close trigger details, got %q: %v", triggerPayload["iridium:modal-close"], err)
+	}
+	if !closeDetail["skipUnsaved"] {
+		t.Fatal("expected a successful modal form submit to bypass unsaved-change confirmation")
 	}
 }
 
