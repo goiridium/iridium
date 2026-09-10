@@ -151,6 +151,53 @@ test('closing a dirty modal form requests confirmation before unmounting', () =>
     }
 });
 
+test('a successful form submit can close a dirty modal without confirmation', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const bodyListeners = new Map();
+    const content = {
+        dataset: {},
+        querySelectorAll() {
+            return [{ dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' } }];
+        },
+        replaceChildren() {},
+    };
+
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() {},
+    };
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) { bodyListeners.set(name, callback); },
+            removeEventListener(name) { bodyListeners.delete(name); },
+        },
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+    };
+
+    try {
+        const modal = createModal();
+        modal.open = true;
+        modal.init();
+
+        bodyListeners.get('iridium:modal-close')({ detail: { skipUnsaved: true } });
+
+        assert.equal(modal.open, false);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('a dirty modal stays open when no confirmation handler is mounted', () => {
     const previousDocument = globalThis.document;
     const previousCustomEvent = globalThis.CustomEvent;
