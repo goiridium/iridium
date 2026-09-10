@@ -68,3 +68,20 @@ test('sweepEmptyFilters is a no-op on clean state', () => {
     assert.equal(table.sweepEmptyFilters(), false);
     assert.deepEqual(table.filters, { Status: ['draft'] });
 });
+
+test('active sorting is surfaced by default, even without filters or search', () => {
+    const table = createTable();
+    table.sorts = { Name: 'asc' };
+
+    assert.equal(table.hasActiveFilters(), true);
+    assert.deepEqual(table.activeSortEntries().map(entry => entry.col), ['Name']);
+});
+
+test('active sorting labels can be disabled explicitly', () => {
+    const table = createTable();
+    table.showSortLabels = false;
+    table.sorts = { Name: 'asc' };
+
+    assert.equal(table.hasActiveFilters(), false);
+    assert.deepEqual(table.activeSortEntries(), []);
+});
