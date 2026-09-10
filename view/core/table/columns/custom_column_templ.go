@@ -71,7 +71,7 @@ func (column *CustomColumn[T]) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, column.ComponentAttributeMap)
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, column.ComponentAttributeMap))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

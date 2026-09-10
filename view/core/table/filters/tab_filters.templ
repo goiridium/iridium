@@ -2,6 +2,7 @@ package filters
 
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "strconv"
 
@@ -68,7 +69,7 @@ templ (f *TabFilter) Component() {
 					data-default-key={ defaultTabKey }
 					data-multiple={ strconv.FormatBool(multiple) }
 					{ blocks.ShortcutAttrs(shortcut)... }
-					{ attrs... }
+					{ csp.WithHTMXNonce(ctx, attrs)... }
 					:aria-selected="isSelected"
 				>
 					<span>{ tab.Value }</span>

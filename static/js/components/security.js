@@ -53,7 +53,7 @@ export function registerSecurity(Alpine) {
     });
 
     // HTMX history restore also surfaces stale tokens.
-    document.body.addEventListener('htmx:before:history:restore', () => {
+    document.addEventListener('htmx:before:history:restore', () => {
         Alpine.store('security').refreshToken();
     });
 }

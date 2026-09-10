@@ -25,7 +25,7 @@ templ (bc *BadgeColumn[T]) Component() {
 					if bc.CustomColorStr != "" {
 						style={ bc.CustomColorStr }
 					}
-					{ bc.ComponentAttributeMap... }
+					{ csp.WithHTMXNonce(ctx, bc.ComponentAttributeMap)... }
 				>
 					if bc.PrefixIconObj != nil {
 						@bc.PrefixIconObj.Component()

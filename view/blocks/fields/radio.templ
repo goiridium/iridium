@@ -57,7 +57,7 @@ templ (r *Radio) Component() {
 								checked?={ isChecked }
 								:checked={ fmt.Sprintf("%v", isChecked) }
 								required?={ r.IsRequired() && !r.IsMultiple() }
-								{ r.getOptionAttribute(option.Key)... }
+								{ csp.WithHTMXNonce(ctx, r.getOptionAttribute(option.Key))... }
 								{ readOnlyAttrs... }
 							/>
 							<span class="ir-radio-text">
@@ -78,7 +78,7 @@ templ (r *Radio) Component() {
 							checked?={ isChecked }
 							:checked={ fmt.Sprintf("%v", isChecked) }
 							required?={ r.IsRequired() && !r.IsMultiple() }
-							{ r.getOptionAttribute(option.Key)... }
+							{ csp.WithHTMXNonce(ctx, r.getOptionAttribute(option.Key))... }
 							{ readOnlyAttrs... }
 						/>
 						<span class="ir-radio-text">

@@ -21,7 +21,7 @@ templ (tc *TextColumn[T]) Component() {
 		@blocks.OptionalTeleportedTooltipTarget(tc.CellTooltipStr, "ir-table-cell-tooltip") {
 			<span
 				class="ir-table-cell-content"
-				{ tc.ComponentAttributeMap... }
+					{ csp.WithHTMXNonce(ctx, tc.ComponentAttributeMap)... }
 			>
 				{ tc.ValueStr }
 			</span>

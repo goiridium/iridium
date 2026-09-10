@@ -19,7 +19,7 @@ templ (column *CustomColumn[T]) Component() {
 		@blocks.OptionalTeleportedTooltipTarget(column.CellTooltipStr, "ir-table-cell-tooltip") {
 			<div
 				class="ir-table-cell-content"
-				{ column.ComponentAttributeMap... }
+					{ csp.WithHTMXNonce(ctx, column.ComponentAttributeMap)... }
 			>
 				if column.TemplComponent != nil {
 					@column.TemplComponent

@@ -73,7 +73,7 @@ func (tc *TextColumn[T]) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, tc.ComponentAttributeMap)
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, tc.ComponentAttributeMap))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

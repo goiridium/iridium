@@ -2,6 +2,7 @@ import Alpine from "@alpinejs/csp";
 import htmx from 'htmx.org';
 import 'htmx.org/dist/ext/hx-csp';
 import { init } from "./iridium.core.js";
+import { registerCSPHistoryNonceRefresh } from './htmx/csp_history_nonce.js';
 
 // Note: the `safe-html` directive (DOMPurify-sanitized x-html replacement) is
 // registered in the shared init() in iridium.core.js so both this CSP entry and
@@ -9,6 +10,7 @@ import { init } from "./iridium.core.js";
 // HTMX expression features remain available without unsafe-eval through the
 // nonce-backed evaluator supplied by hx-csp.
 htmx.config.safeEval = true;
+registerCSPHistoryNonceRefresh();
 
 init(Alpine, htmx);
 Alpine.start();

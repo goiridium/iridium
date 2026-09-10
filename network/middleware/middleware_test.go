@@ -513,6 +513,12 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 			t.Error("expected Referrer-Policy header to be set")
 		}
 	})
+
+	t.Run("Vary includes HX-Request-Type", func(t *testing.T) {
+		if got := rec.Header().Values("Vary"); !containsHeaderValue(got, "HX-Request-Type") {
+			t.Fatalf("expected Vary to include HX-Request-Type, got %v", got)
+		}
+	})
 }
 
 func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {

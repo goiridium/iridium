@@ -150,7 +150,8 @@ type IridiumConfig struct {
 	//   - Inline Alpine expressions in the Attributes system (e.g. x-init, @click, x-on:*)
 	//     will no longer work. Alpine behaviour must be registered via Alpine.data() in a
 	//     nonce-tagged <script> block.
-	//   - HTMX attributes that use js: expressions are not supported.
+	//   - HTMX evaluated attributes require hx-csp's nonce-backed safe evaluator.
+	//     Iridium enables this automatically in the CSP bundle.
 	CSPMode bool
 
 	// Notifications //

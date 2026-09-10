@@ -6,16 +6,20 @@ import { registerSecurity } from '../../static/js/components/security.js';
 test('htmx 4 requests receive current CSRF and live-field headers', () => {
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
-    const listeners = new Map();
+    const bodyListeners = new Map();
+    const documentListeners = new Map();
     const stores = new Map();
 
     globalThis.document = {
         querySelector() {
             return { getAttribute: () => 'csrf-initial' };
         },
+        addEventListener(name, callback) {
+            documentListeners.set(name, callback);
+        },
         body: {
             addEventListener(name, callback) {
-                listeners.set(name, callback);
+                bodyListeners.set(name, callback);
             },
         },
     };
@@ -31,7 +35,7 @@ test('htmx 4 requests receive current CSRF and live-field headers', () => {
     try {
         registerSecurity(Alpine);
         const headers = {};
-        listeners.get('htmx:config:request')({
+        bodyListeners.get('htmx:config:request')({
             detail: {
                 ctx: {
                     sourceElement: { dataset: { iridiumLiveField: 'Schedule.Start' } },
@@ -43,7 +47,7 @@ test('htmx 4 requests receive current CSRF and live-field headers', () => {
         assert.equal(headers['X-CSRF-Token'], 'csrf-initial');
         assert.equal(headers['X-Iridium-Field'], 'Schedule.Start');
 
-        listeners.get('htmx:after:request')({
+        bodyListeners.get('htmx:after:request')({
             detail: {
                 ctx: {
                     response: { headers: new Headers({ 'X-CSRF-Token': 'csrf-rotated' }) },
@@ -51,6 +55,8 @@ test('htmx 4 requests receive current CSRF and live-field headers', () => {
             },
         });
         assert.equal(stores.get('security').csrf, 'csrf-rotated');
+        assert.equal(documentListeners.has('htmx:before:history:restore'), true);
+        assert.equal(bodyListeners.has('htmx:before:history:restore'), false);
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;

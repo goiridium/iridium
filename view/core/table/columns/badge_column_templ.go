@@ -111,7 +111,7 @@ func (bc *BadgeColumn[T]) Component() templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, bc.ComponentAttributeMap)
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, bc.ComponentAttributeMap))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

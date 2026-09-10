@@ -24,7 +24,7 @@ templ (ic *ImageColumn[T]) Component() {
 				data-image-circle?={ ic.RoundedBool }
 				src={ ic.GetImagePath() }
 				alt={ ic.AltPathStr }
-				{ ic.ComponentAttributeMap... }
+				{ csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap)... }
 			/>
 		}
 	</td>

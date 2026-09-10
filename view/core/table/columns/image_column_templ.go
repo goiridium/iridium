@@ -109,7 +109,7 @@ func (ic *ImageColumn[T]) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, ic.ComponentAttributeMap)
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
