@@ -56,6 +56,10 @@ export default () => ({
         return this.expanded ? 'expanded' : 'default';
     },
 
+    get hasActiveToasts() {
+        return this.toasts.some(toast => !toast.isRemoving);
+    },
+
     setHovered(event) {
         if (event?.pointerType && event.pointerType !== 'mouse') return;
         if (this.toastsHovered) return;
@@ -318,6 +322,10 @@ export default () => ({
                 break;
             }
         }
+        if (!this.hasActiveToasts) {
+            this.toastsHovered = false;
+            this.expanded = false;
+        }
         // Reposition once Alpine has removed the node from the DOM. A single
         // nextTick defers just enough for the x-for to reconcile — no extra
         // rAF layers, which previously delayed the re-stack by 2+ frames.
@@ -385,12 +393,19 @@ export default () => ({
             if (this.expanded) {
                 const previousPositions = this.captureToastPositions();
                 this.toasts = this.toasts.filter(t => t.id !== id);
+                if (!this.hasActiveToasts) {
+                    this.toastsHovered = false;
+                    this.expanded = false;
+                }
                 this.afterLayout(() => {
                     this.positionToasts();
                     this.animateToastReflow(previousPositions, true);
                 });
             } else {
                 this.toasts = this.toasts.filter(t => t.id !== id);
+                if (!this.hasActiveToasts) {
+                    this.toastsHovered = false;
+                }
                 this.stackToasts();
             }
         }, motionDuration(TOAST_EXIT_DURATION));

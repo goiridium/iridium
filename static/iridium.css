@@ -2787,6 +2787,10 @@ html[data-iridium-animation-mode="none"] {
     pointer-events: none;
     background-color: transparent;
 
+    &[data-toast-active="false"] {
+      pointer-events: none !important;
+    }
+
     &[data-toast-position*="top"] {
       top: env(safe-area-inset-top);
     }
@@ -2817,6 +2821,12 @@ html[data-iridium-animation-mode="none"] {
 
     &[data-toast-stacking="expanded"] {
       @apply flex flex-col gap-4;
+      /* Keep the gap inside the hitbox and let a large notification burst
+         scroll instead of growing beyond the viewport. */
+      pointer-events: auto;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
     &[data-toast-stacking="expanded"][data-toast-position*="bottom"] {

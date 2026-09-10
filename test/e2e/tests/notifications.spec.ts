@@ -307,6 +307,10 @@ test.describe('Notifications - multiple toasts', () => {
       document.elementFromPoint(x, y)?.closest('.ir-toast-container') !== null,
     gapPoint)).toBe(true);
 
+    await page.waitForTimeout(500);
+    await toasts.nth(1).hover();
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'expanded');
+
     // Keep the pointer stationary over the stack while another notification arrives.
     await page.evaluate(() => {
       window.dispatchEvent(new CustomEvent('toast-show', {
