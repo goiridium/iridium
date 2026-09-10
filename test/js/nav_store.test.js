@@ -94,6 +94,18 @@ test('setPath schedules a scroll for the new active link', async () => {
     assert.equal(section.scrollTop, 632 - 400 + SIDEBAR_SCROLL_PADDING);
 });
 
+test('unrelated HTMX requests leave the sidebar scroll position alone', async () => {
+    runFramesImmediately();
+    const active = activeLink({ top: 40, bottom: 72 });
+    const section = mockSidebar({ rect: { top: 100, bottom: 400 } }, { active });
+    section.scrollTop = 220;
+
+    const store = await createNavStore();
+    store.syncPathAfterRequest();
+
+    assert.equal(section.scrollTop, 220);
+});
+
 function captureTimers() {
     const previousSetTimeout = globalThis.setTimeout;
     const previousClearTimeout = globalThis.clearTimeout;

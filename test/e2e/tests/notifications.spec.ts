@@ -399,6 +399,28 @@ test.describe('Notifications - SSE transport', () => {
 });
 
 test.describe('Notifications - persisted inbox', () => {
+  test('live notification refresh preserves the sidebar scroll position', async ({ page }) => {
+    await page.request.post('/e2e/persisted-notifications?reset=true');
+    await page.setViewportSize({ width: 1000, height: 260 });
+    await gotoAndWaitForAlpine(page);
+
+    const sidebarSection = page.locator('[data-sidebar] nav > [data-sidebar-section]');
+    const scrollRange = await sidebarSection.evaluate((element) => element.scrollHeight - element.clientHeight);
+    expect(scrollRange).toBeGreaterThan(0);
+
+    const scrollTop = await sidebarSection.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollTop;
+    });
+    expect(scrollTop).toBeGreaterThan(0);
+
+    await page.evaluate(() => {
+      document.body.dispatchEvent(new CustomEvent('persisted-notifications-changed'));
+    });
+
+    await expect.poll(() => sidebarSection.evaluate((element) => element.scrollTop)).toBe(scrollTop);
+  });
+
   test('long unbroken persisted text wraps inside the panel', async ({ page }) => {
     const longWord = 'persistednotification'.repeat(30);
     await page.request.post('/e2e/persisted-notifications?reset=true');
