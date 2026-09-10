@@ -44,7 +44,8 @@ type TableInstance[T core.Model] struct {
 	ClickToSelect                 bool
 	DragSelectRows                bool
 	// ShowSortLabels surfaces active column sort(s) as chips in the
-	// active-filters bar (see TableDefinition.ActiveSortingLabels).
+	// active-filters bar. It is enabled by default; use
+	// TableDefinition.ActiveSortingLabels(false) to disable it.
 	ShowSortLabels bool
 	// MultiSort controls whether the client may keep more than one active sort.
 	MultiSort       bool

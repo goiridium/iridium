@@ -54,8 +54,9 @@ export default () => ({
     // bar AND from Clear All (managed via their own control, e.g. a tab strip).
     hiddenActiveFilters: [],
     // showSortLabels: when true, active column sort(s) are surfaced as chips in
-    // the active-filters bar (TableDefinition.ActiveSortingLabels).
-    showSortLabels: false,
+    // the active-filters bar. Enabled by default; set false to opt out of sort
+    // labels for a specific table.
+    showSortLabels: true,
     // columnLabels: { [colKey]: label } — used to render readable active-sort
     // chips ("Sorted by Name") rather than the raw column key.
     columnLabels: {},
@@ -156,7 +157,7 @@ export default () => ({
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
-                this.showSortLabels = config.showSortLabels ?? false;
+                this.showSortLabels = config.showSortLabels ?? true;
                 this.multiSort = config.multiSort ?? true;
                 this.columnLabels = config.columnLabels ?? {};
                 this.filterKeys = config.filterKeys ?? [];
@@ -1612,9 +1613,9 @@ export default () => ({
             || !!this.search
             || (this.showSortLabels && this.activeSortEntries().length > 0);
     },
-    // Active sort chips for the active-filters bar. Empty unless ActiveSortingLabels
-    // is enabled. Each entry carries the readable column label + a direction word
-    // so an operator can plainly see the table is sorted.
+    // Active sort chips for the active-filters bar. Each entry carries the
+    // readable column label and a direction word so an operator can plainly
+    // see the table is sorted.
     activeSortEntries() {
         if (!this.showSortLabels) return [];
         return Object.entries(this.sortStateForCurrentMode())

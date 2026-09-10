@@ -126,6 +126,28 @@ func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 	if instance.MultiSort {
 		t.Fatal("expected single-sort configuration to reach the resolved instance")
 	}
+	if !instance.ShowSortLabels {
+		t.Fatal("expected active sort labels to be enabled by default")
+	}
+}
+
+func TestTableActiveSortingLabelsCanBeDisabled(t *testing.T) {
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+		FEID("events").
+		ActiveSortingLabels(false)
+
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		httptest.NewRecorder(),
+		httptest.NewRequest("GET", "/events", nil),
+		resolvers.TableResolverList,
+		NewResolvableTable("/events", definition),
+	)
+	if err != nil {
+		t.Fatalf("resolve table: %v", err)
+	}
+	if instance.ShowSortLabels {
+		t.Fatal("expected active sort labels to be disabled explicitly")
+	}
 }
 
 func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {

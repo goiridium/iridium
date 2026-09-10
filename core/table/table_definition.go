@@ -65,7 +65,8 @@ type TableDefinition[T core.Model] struct {
 	GroupedActionPositionStr tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]
 	DensityStr               tools.Resolvable[*ctxDriver.Column, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
-	// active-filters bar, so operators can plainly see a table is sorted.
+	// active-filters bar, so operators can plainly see a table is sorted. It is
+	// enabled by default and can be disabled with ActiveSortingLabels(false).
 	ShowSortLabelsBool tools.Resolvable[*ctxDriver.Column, bool]
 	// MultiSortBool controls whether more than one column can be sorted at once.
 	MultiSortBool             tools.Resolvable[*ctxDriver.Column, bool]
@@ -140,6 +141,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ActionsArr:               make([]actions.IActionResolvable[T], 0),
 		FiltersMap:               collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
 		Sort:                     make([]Sort, 0),
+		ShowSortLabelsBool:       tools.Resolvable[*ctxDriver.Column, bool]{IsStatic: true, StaticValue: true},
 		MultiSortBool:            tools.Resolvable[*ctxDriver.Column, bool]{IsStatic: true, StaticValue: true},
 		BulkActionPositionStr:    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr:  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
@@ -265,7 +267,7 @@ func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxDriver.Column) bool)
 
 // ActiveSortingLabels surfaces the table's active column sort(s) as chips in the
 // active-filters bar — alongside filters and search — so an operator can plainly
-// see the table is sorted (and clear a sort from the chip). Off by default.
+// see the table is sorted (and clear a sort from the chip). Enabled by default.
 // Pass false to disable explicitly.
 func (rt *TableDefinition[T]) ActiveSortingLabels(enabled ...bool) *TableDefinition[T] {
 	on := true
