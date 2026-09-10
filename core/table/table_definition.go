@@ -46,14 +46,19 @@ type TableDefinition[T core.Model] struct {
 	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Column, bool]
 	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
 	ClickRecordPageTarget          coreRoutes.RecordURLTarget
+	ClickToSelectBool              tools.Resolvable[*ctxDriver.Column, bool]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
 	RowClickActionResolvable actions.IActionResolvable[T]
+	// DoubleClickActionResolvable is the optional action that fires when a row
+	// is double-clicked, independently of its single-click behaviour.
+	DoubleClickActionResolvable actions.IActionResolvable[T]
 	// rowClickAction is the internal, table-owned action backing the Click* /
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
 	rowClickAction           *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
+	doubleClickAction        *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
 	ModelDriver              driver.Resolvable[*ctxDriver.TableResolve, T]
 	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Column, config.BulkActionsPosition]
 	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Column, config.ActiveFilterPosition]
@@ -89,6 +94,35 @@ type TableDefinition[T core.Model] struct {
 	ViewHooksMap          map[TableViewHook][]tableViewHookResolvable
 	hasClickAction        bool
 	setClick              bool
+	setDoubleClick        bool
+}
+
+// ClickToSelect makes a selectable row toggle its selection on a single click.
+// It cannot be combined with Click, ClickURL, ClickRecordPage, or a click-modal
+// configuration. Use DoubleClick to add an independent double-click operation.
+func (rt *TableDefinition[T]) ClickToSelect(enabled ...bool) *TableDefinition[T] {
+	on := true
+	if len(enabled) > 0 {
+		on = enabled[0]
+	}
+	if on && (rt.setClick || rt.hasClickAction) {
+		panic("ClickToSelect can not be combined with Click, ClickURL, or ClickModal functions. Choose one single-click behaviour.")
+	}
+	tools.SetFieldValue(&rt.ClickToSelectBool, on)
+	if on {
+		rt.setClick = true
+	}
+	return rt
+}
+
+// ClickToSelectFn resolves the click-to-select behaviour per request.
+func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxDriver.Column) bool) *TableDefinition[T] {
+	if rt.setClick || rt.hasClickAction {
+		panic("ClickToSelectFn can not be combined with Click, ClickURL, or ClickModal functions. Choose one single-click behaviour.")
+	}
+	tools.SetFieldValue(&rt.ClickToSelectBool, fn)
+	rt.setClick = true
+	return rt
 }
 
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
@@ -555,7 +589,7 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 // ClickURL specifies a URL to navigate to when a row is clicked.
 func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
 	tools.SetFieldValue(&rt.ClickURLStr, url)
 	rt.setClick = true
@@ -565,7 +599,7 @@ func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 // ClickURLFn is the per-row variant of ClickURL.
 func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
 	tools.SetFieldValue(&rt.ClickURLStr, fn)
 	rt.setClick = true
@@ -577,7 +611,7 @@ func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) str
 // page's named record parameter.
 func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
 	if target == nil {
 		panic("ClickRecordPage requires a record page")
@@ -602,13 +636,24 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 	return rt.rowClickAction
 }
 
+// ensureDoubleClickAction lazily creates the table-owned double-click action.
+func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
+	if rt.doubleClickAction == nil {
+		a := action.NewRowActionResolvable[T](routes2.TableRowDoubleClick, nil)
+		a.ISetDriver(rt.actionModelDriver())
+		rt.doubleClickAction = a
+		rt.DoubleClickActionResolvable = a
+	}
+	return rt.doubleClickAction
+}
+
 // Click registers a server-side callback that runs when a row is clicked. The
 // callback receives the row's context (Model, RowIndex, and helpers like
 // HXRedirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
 func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click, ClickURL###, or ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
 	rt.ensureClickAction().Callback(fn)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
@@ -616,10 +661,35 @@ func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) err
 	return rt
 }
 
+// DoubleClick registers an independent server-side callback that runs when a
+// row is double-clicked. It can be combined with any single-click behaviour,
+// including ClickToSelect, Click, ClickURL, or ClickRecordPage.
+func (rt *TableDefinition[T]) DoubleClick(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
+	if rt.setDoubleClick {
+		panic("Any DoubleClick or DoubleClickModalForm function can not exist on the same table definition at the same time. Choose one double-click behaviour.")
+	}
+	rt.ensureDoubleClickAction().Callback(fn)
+	rt.Actionable.SubActionable(rt.doubleClickAction.GetActionable())
+	rt.setDoubleClick = true
+	return rt
+}
+
+// DoubleClickModalForm makes a double-click open a modal containing the given
+// form. It is independent of the table's single-click behaviour.
+func (rt *TableDefinition[T]) DoubleClickModalForm(definition net.ModalFormDefinition) *TableDefinition[T] {
+	if rt.setDoubleClick {
+		panic("Any DoubleClick or DoubleClickModalForm function can not exist on the same table definition at the same time. Choose one double-click behaviour.")
+	}
+	rt.ensureDoubleClickAction().ModalForm(definition)
+	rt.Actionable.SubActionable(rt.doubleClickAction.GetActionable())
+	rt.setDoubleClick = true
+	return rt
+}
+
 // ClickModalForm makes a row click open a modal containing the given form.
 func (rt *TableDefinition[T]) ClickModalForm(definition net.ModalFormDefinition) *TableDefinition[T] {
 	if rt.setClick {
-		panic("Any Click### and ClickModal### functions can not exist on the same table definition at the same time. Remove one.")
+		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
 	rt.ensureClickAction().ModalForm(definition)
 	rt.Actionable.SubActionable(rt.rowClickAction.GetActionable())
@@ -673,6 +743,55 @@ func (rt *TableDefinition[T]) ClickModalXl() *TableDefinition[T] {
 
 func (rt *TableDefinition[T]) ClickModalFull() *TableDefinition[T] {
 	rt.ensureClickAction().ModalFull()
+	return rt
+}
+
+// DoubleClickModalTitle sets the title of the double-click modal.
+func (rt *TableDefinition[T]) DoubleClickModalTitle(title string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalTitle(title)
+	return rt
+}
+
+// DoubleClickModalDescription sets the description shown under the double-click modal title.
+func (rt *TableDefinition[T]) DoubleClickModalDescription(description string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalDescription(description)
+	return rt
+}
+
+// DoubleClickModalSubmitLabel overrides the submit-button label of the double-click modal.
+func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalSubmitLabel(label)
+	return rt
+}
+
+// DoubleClickModalSize sets the double-click modal size (see DoubleClickModalSm/Md/Lg/Xl/Full for shorthands).
+func (rt *TableDefinition[T]) DoubleClickModalSize(size string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalSize(size)
+	return rt
+}
+
+func (rt *TableDefinition[T]) DoubleClickModalSm() *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalSm()
+	return rt
+}
+
+func (rt *TableDefinition[T]) DoubleClickModalMd() *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalMd()
+	return rt
+}
+
+func (rt *TableDefinition[T]) DoubleClickModalLg() *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalLg()
+	return rt
+}
+
+func (rt *TableDefinition[T]) DoubleClickModalXl() *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalXl()
+	return rt
+}
+
+func (rt *TableDefinition[T]) DoubleClickModalFull() *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalFull()
 	return rt
 }
 

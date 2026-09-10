@@ -21,6 +21,125 @@ test('select all visible rows does not duplicate existing selections', () => {
     assert.equal(table.selectedRowCount, 3);
 });
 
+test('clicking a selectable row toggles its selection', () => {
+    const table = createTable();
+    const row = {
+        dataset: { rowId: '42' },
+        hasAttribute: () => false,
+    };
+    const event = {
+        currentTarget: row,
+        target: { closest: () => null },
+        shiftKey: false,
+    };
+
+    table.selectTableRow(event);
+    assert.deepEqual(table.selectedRows, ['42']);
+
+    table.selectTableRow(event);
+    assert.deepEqual(table.selectedRows, []);
+});
+
+test('click-to-select waits for a possible double-click before committing selection', async () => {
+    const dispatched = [];
+    const table = createTable();
+    table.rowDoubleClickDelayMs = 10;
+    const row = {
+        dataset: { rowId: '42' },
+        hasAttribute: name => name === 'data-row-double-click' || name === 'data-row-click-to-select',
+        dispatchEvent: event => dispatched.push(event.type),
+    };
+    const click = {
+        currentTarget: row,
+        target: { closest: () => null },
+        shiftKey: false,
+        preventDefault() {},
+        stopImmediatePropagation() {},
+    };
+
+    table.selectTableRow(click);
+    assert.deepEqual(table.selectedRows, []);
+    table.selectTableRow(click);
+    assert.deepEqual(table.selectedRows, []);
+
+    table.doubleClickTableRow({
+        currentTarget: row,
+        target: row,
+        shiftKey: false,
+        preventDefault() {},
+        stopPropagation() {},
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    assert.deepEqual(table.selectedRows, []);
+    assert.deepEqual(dispatched, ['row-double-click']);
+});
+
+test('separate clicks on a row toggle selection back and forth', async () => {
+    const table = createTable();
+    table.rowDoubleClickDelayMs = 10;
+    const row = {
+        dataset: { rowId: '42' },
+        hasAttribute: () => true,
+    };
+    const click = {
+        currentTarget: row,
+        target: { closest: () => null },
+        shiftKey: false,
+    };
+
+    table.selectTableRow(click);
+    assert.deepEqual(table.selectedRows, []);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepEqual(table.selectedRows, ['42']);
+
+    table.selectTableRow(click);
+    assert.deepEqual(table.selectedRows, ['42']);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepEqual(table.selectedRows, []);
+
+    table.selectTableRow(click);
+    assert.deepEqual(table.selectedRows, []);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepEqual(table.selectedRows, ['42']);
+});
+
+test('single and double click operations do not both run on a double-click', async () => {
+    const dispatched = [];
+    const table = createTable();
+    table.rowDoubleClickDelayMs = 10;
+    const row = {
+        dataset: { rowId: '42' },
+        hasAttribute: name => name === 'data-row-double-click',
+        querySelector: selector => selector === '[data-row-click-target]' ? {
+            dispatchEvent: event => dispatched.push(event.type),
+        } : {
+            dispatchEvent: event => dispatched.push(event.type),
+        },
+    };
+    const click = {
+        currentTarget: row,
+        target: { closest: () => null },
+        shiftKey: false,
+        preventDefault() {},
+        stopImmediatePropagation() {},
+    };
+
+    table.clickTableRow(click);
+    assert.deepEqual(dispatched, []);
+
+    table.doubleClickTableRow({
+        currentTarget: row,
+        target: row,
+        shiftKey: false,
+        preventDefault() {},
+        stopPropagation() {},
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    assert.deepEqual(dispatched, ['row-double-click']);
+});
+
 test('deselecting one visible row clears the select all checkbox', () => {
     const selectAll = { checked: true, indeterminate: false };
     const rows = ['1', '2', '3'];

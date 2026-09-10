@@ -52,7 +52,9 @@ func registerTableResolvers[T core.Model]() {
 				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),
 				ClickURLStr:                    rt.TableDefinition.ClickURLStr,
 				ClickRecordPageTarget:          rt.TableDefinition.ClickRecordPageTarget,
+				ClickToSelectBool:              rt.TableDefinition.ClickToSelectBool.Get(ctx),
 				RowClickActionResolvable:       rt.TableDefinition.RowClickActionResolvable,
+				DoubleClickActionResolvable:    rt.TableDefinition.DoubleClickActionResolvable,
 				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(ctx),
 				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
 				GroupedActionPositionStr:       rt.TableDefinition.GroupedActionPositionStr.Get(ctx),
@@ -250,16 +252,22 @@ func registerTableResolvers[T core.Model]() {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
 				}
 
-				// Resolve the optional row-click action down to its
+				// Resolve the optional row actions down to their
 				// concrete attributes — these (hx-post / hx-confirm /
-				// data-modal-url / etc.) are spread onto the <tr> by
-				// the row template so the row click drives the same
-				// machinery as a regular action button.
+				// data-modal-url / etc.) drive the same machinery as a
+				// regular action button.
 				var rowClickAttrs templ.Attributes
 				if concreteTable.RowClickActionResolvable != nil {
 					resolved := concreteTable.RowClickActionResolvable.Copy().Resolve(tableRowActionContext)
 					if resolved != nil {
 						rowClickAttrs = resolved.GetButtonBlock().AttributesMap
+					}
+				}
+				var doubleClickAttrs templ.Attributes
+				if concreteTable.DoubleClickActionResolvable != nil {
+					resolved := concreteTable.DoubleClickActionResolvable.Copy().Resolve(tableRowActionContext)
+					if resolved != nil {
+						doubleClickAttrs = resolved.GetButtonBlock().AttributesMap
 					}
 				}
 
@@ -303,9 +311,11 @@ func registerTableResolvers[T core.Model]() {
 					RightClickContextMenuBool: concreteTable.RightClickContextMenuBool,
 					RenderLeftActionColumn:    hasLeftGroupedActionsColumn,
 					RenderRightActionColumn:   hasRightRowActionsColumn,
-					IsSelectable:              concreteTable.HasABulkAction(),
+					IsSelectable:              concreteTable.HasABulkAction() || concreteTable.ClickToSelectBool,
+					ClickToSelect:             concreteTable.ClickToSelectBool,
 					ClickURL:                  clickURL,
 					RowClickAttributes:        rowClickAttrs,
+					DoubleClickAttributes:     doubleClickAttrs,
 					RowAttributes:             rowAttrs,
 					RowBackgroundColor:        rowBgColor,
 					InfinitePage:              infinitePage,
@@ -348,6 +358,7 @@ func registerTableResolvers[T core.Model]() {
 				ActiveFilterPositionStr:       concreteTable.ActiveFilterPositionStr,
 				GroupedActionPositionStr:      concreteTable.GroupedActionPositionStr,
 				Density:                       concreteTable.DensityStr,
+				ClickToSelect:                 concreteTable.ClickToSelectBool,
 				DragSelectRows:                concreteTable.DragSelectRowsBool,
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
 				IsLive:                        concreteTable.LiveBool,

@@ -9,7 +9,8 @@ const (
 	DefaultTableHeaderActionsPrefix string = "/table/header-actions/"
 	DefaultTableBulkActionPrefix    string = "/table/bulk-actions/"
 
-	TableRowClick = "row-click"
+	TableRowClick       = "row-click"
+	TableRowDoubleClick = "row-double-click"
 
 	DefaultMenuActionPrefix string = "/menu-actions/"
 

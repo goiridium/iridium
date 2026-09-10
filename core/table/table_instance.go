@@ -41,6 +41,7 @@ type TableInstance[T core.Model] struct {
 	ActiveFilterPositionStr       config.ActiveFilterPosition
 	GroupedActionPositionStr      config.GroupedActionsPosition
 	Density                       config.TableDensity
+	ClickToSelect                 bool
 	DragSelectRows                bool
 	// ShowSortLabels surfaces active column sort(s) as chips in the
 	// active-filters bar (see TableDefinition.ActiveSortingLabels).
@@ -116,11 +117,11 @@ func (tc *TableInstance[T]) HasRows() bool {
 }
 
 // ColSpan returns the total number of <th>/<td> columns in a row, including the
-// bulk-select checkbox column and the row-actions column when present. Used to
+// selection checkbox column and the row-actions column when present. Used to
 // span the full table width for the empty-state row.
 func (tc *TableInstance[T]) ColSpan() int {
 	span := len(tc.Columns) + 1
-	if tc.HasBulkActions() {
+	if tc.HasSelectionColumn() {
 		span++
 	}
 	if tc.HasLeftGroupedActions() {
@@ -133,6 +134,11 @@ func (tc *TableInstance[T]) ColSpan() int {
 		span = 1
 	}
 	return span
+}
+
+// HasSelectionColumn reports whether rows expose the selection checkbox.
+func (tc *TableInstance[T]) HasSelectionColumn() bool {
+	return tc.HasBulkActions() || tc.ClickToSelect
 }
 
 // HasResizableColumns reports whether the table exposes any manual column handles.

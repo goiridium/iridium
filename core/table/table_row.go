@@ -26,11 +26,14 @@ type TableRowInstance[T core.Model] struct {
 	RenderLeftActionColumn    bool
 	RenderRightActionColumn   bool
 	IsSelectable              bool
+	ClickToSelect             bool
 	ClickURL                  string
-	// RowClickAttributes are the attributes that drive a whole-row click action
-	// (hx-post / hx-confirm / @click / data-modal-url, ...). They're also the
-	// signal the row template uses to decide it has a click action.
+	// RowClickAttributes are the attributes that drive a whole-row single-click
+	// action (hx-post / hx-confirm / @click / data-modal-url, ...). They're also
+	// the signal the row template uses to decide it has a click action.
 	RowClickAttributes templ.Attributes
+	// DoubleClickAttributes drive the independent whole-row double-click action.
+	DoubleClickAttributes templ.Attributes
 	// RowAttributes are consumer-supplied attributes for the row's <tr>
 	// (from TableDefinition.RowAttributes / RowAttributesFn). A "class" entry
 	// fully overrides the default row class via RowClass(); the rest is merged
@@ -69,6 +72,14 @@ func (tr *TableRowInstance[T]) HasRightClickContextMenu() bool {
 	return tr.RightClickContextMenuBool && tr.GroupedActions != nil
 }
 
+func (tr *TableRowInstance[T]) HasRowClickAction() bool {
+	return len(tr.RowClickAttributes) > 0
+}
+
+func (tr *TableRowInstance[T]) HasDoubleClickAction() bool {
+	return len(tr.DoubleClickAttributes) > 0
+}
+
 func (tr *TableRowInstance[T]) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableRow, tr)
 }
@@ -94,11 +105,22 @@ func (tr *TableRowInstance[T]) RowClass() string {
 // overlaid with the consumer's RowAttributes, so the consumer wins on any clash.
 // "class" is excluded because RowClass handles it separately.
 func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
+	return tr.RowAttributesMergedWithClick(true)
+}
+
+// RowAttributesMergedWithClick builds the row attributes and optionally includes
+// the single-click action attributes. Dual row actions render those attributes
+// on separate hidden HTMX targets so each event can issue its own request.
+func (tr *TableRowInstance[T]) RowAttributesMergedWithClick(includeClick bool) templ.Attributes {
 	bgExtra := 0
 	if tr.RowBackgroundColor != "" {
 		bgExtra = 1
 	}
-	out := make(templ.Attributes, len(tr.RowClickAttributes)+len(tr.RowAttributes)+4+bgExtra)
+	clickAttrs := 0
+	if includeClick {
+		clickAttrs = len(tr.RowClickAttributes)
+	}
+	out := make(templ.Attributes, clickAttrs+len(tr.RowAttributes)+4+bgExtra)
 	out["tabindex"] = "-1"
 	out["@pointerdown"] = "activateTableRowFromEvent"
 	out[":data-keyboard-active"] = "isKeyboardActiveRow($el)"
@@ -106,9 +128,11 @@ func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
 	if tr.IsSelectable {
 		out["data-row-selectable"] = true
 	}
-	for k, v := range tr.RowClickAttributes {
-		if k != "class" {
-			out[k] = v
+	if includeClick {
+		for k, v := range tr.RowClickAttributes {
+			if k != "class" {
+				out[k] = v
+			}
 		}
 	}
 	// Auto-inject background-color and a contrasting text colour BEFORE consumer

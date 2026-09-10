@@ -19,133 +19,90 @@ templ (row *TableRow[T]) Component() {
     {{
         rowId := row.ID
         infiniteUrl := templ.URL(row.InfiniteTriggerURL)
-        // RowClickAttributes wins over ClickURL when both are set —
-        // see TableDefinition.RowClickAction for the rationale.
-        hasClickAction := len(row.RowClickAttributes) > 0
+        // RowClickAttributes wins over ClickURL when both are set.
+        hasClickAction := row.HasRowClickAction()
+        hasClickURL := !hasClickAction && row.ClickURL != ""
+        hasDoubleClickOperation := row.HasDoubleClickAction()
+        hasSeparateActionTargets := hasDoubleClickOperation && !row.ClickToSelect && (hasClickAction || hasClickURL)
     }}
 
-    if row.IsInfiniteTrigger {
-       <tr
-           if hasClickAction {
-               x-on:click="clickTableRow"
-               hx-trigger="row-click"
-           }
-           if row.GroupedActions != nil {
-               x-data="tableRowActionMenu"
-           }
-           if row.HasRightClickContextMenu() {
-               @contextmenu.prevent.stop="openRowContextMenu($event)"
-               :data-context-menu-open="menuOpen && menuMode === 'context'"
-           }
-           if !hasClickAction && row.ClickURL != "" {
-               x-on:click="clickTableRow"
-               hx-trigger="row-click"
-               hx-get={ row.ClickURL }
-               hx-push-url="true"
-               hx-target="#content"
-               hx-swap="innerHTML"
-           }
-           class={ row.RowClass() }
-           key={ rowId }
-           data-row-id={ rowId }
-           if row.InfinitePage > 0 {
-               data-infinite-page={ fmt.Sprint(row.InfinitePage) }
-           }
-           { row.RowAttributesMerged()... }
-           data-infinite-trigger
-           data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
-           data-infinite-url={ infiniteUrl }
-		   { row.InfiniteRowAttributes... }
-           if row.IsSelectable {
-               @mousedown="handleSelectableRowMouseDown"
-               @mouseenter="handleDragEnterEvent"
-               @mouseup="stopDrag"
-           }
-       >
-           @row.TableRowContent()
-       </tr>
-    } else {
-        if hasClickAction {
-            <tr
-                x-on:click="clickTableRow"
+    <tr
+        if row.ClickToSelect {
+            x-on:click="selectTableRow"
+        }
+        if !row.ClickToSelect && hasClickAction {
+            x-on:click="clickTableRow"
+            if !hasSeparateActionTargets {
                 hx-trigger="row-click"
-                if row.GroupedActions != nil {
-                    x-data="tableRowActionMenu"
-                }
-                if row.HasRightClickContextMenu() {
-                    @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="menuOpen && menuMode === 'context'"
-                }
-                class={ row.RowClass() }
-                key={ rowId }
-                data-row-id={ rowId }
-                if row.InfinitePage > 0 {
-                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
-                }
-                { row.RowAttributesMerged()... }
-                if row.IsSelectable {
-                    @mousedown="handleSelectableRowMouseDown"
-                    @mouseenter="handleDragEnterEvent"
-                    @mouseup="stopDrag"
-                }
-            >
-                @row.TableRowContent()
-            </tr>
-        } else if row.ClickURL == "" {
-            <tr
-                if row.GroupedActions != nil {
-                    x-data="tableRowActionMenu"
-                }
-                if row.HasRightClickContextMenu() {
-                    @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="menuOpen && menuMode === 'context'"
-                }
-                class={ row.RowClass() }
-                key={ rowId }
-                data-row-id={ rowId }
-                if row.InfinitePage > 0 {
-                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
-                }
-                { row.RowAttributesMerged()... }
-                if row.IsSelectable {
-                    @mousedown="handleSelectableRowMouseDown"
-                    @mouseenter="handleDragEnterEvent"
-                    @mouseup="stopDrag"
-                }
-            >
-                @row.TableRowContent()
-            </tr>
-        } else {
-            <tr
-                x-on:click="clickTableRow"
+            }
+        }
+        if !row.ClickToSelect && hasClickURL {
+            x-on:click="clickTableRow"
+            if !hasSeparateActionTargets {
                 hx-trigger="row-click"
-                if row.GroupedActions != nil {
-                    x-data="tableRowActionMenu"
-                }
-                if row.HasRightClickContextMenu() {
-                    @contextmenu.prevent.stop="openRowContextMenu($event)"
-                    :data-context-menu-open="menuOpen && menuMode === 'context'"
-                }
                 hx-get={ row.ClickURL }
                 hx-push-url="true"
                 hx-target="#content"
                 hx-swap="innerHTML"
-                class={ row.RowClass() }
-                key={ rowId }
-                data-row-id={ rowId }
-                if row.InfinitePage > 0 {
-                    data-infinite-page={ fmt.Sprint(row.InfinitePage) }
-                }
-                { row.RowAttributesMerged()... }
-                if row.IsSelectable {
-                    @mousedown="handleSelectableRowMouseDown"
-                    @mouseenter="handleDragEnterEvent"
-                    @mouseup="stopDrag"
-                }
-            >
-                @row.TableRowContent()
-            </tr>
+            }
         }
+        if hasDoubleClickOperation {
+            @dblclick="doubleClickTableRow"
+            data-row-double-click
+        }
+        if row.ClickToSelect {
+            data-row-click-to-select
+        }
+        if row.GroupedActions != nil {
+            x-data="tableRowActionMenu"
+        }
+        if row.HasRightClickContextMenu() {
+            @contextmenu.prevent.stop="openRowContextMenu($event)"
+            :data-context-menu-open="menuOpen && menuMode === 'context'"
+        }
+        class={ row.RowClass() }
+        key={ rowId }
+        data-row-id={ rowId }
+        if row.InfinitePage > 0 {
+            data-infinite-page={ fmt.Sprint(row.InfinitePage) }
+        }
+        { row.RowAttributesMergedWithClick(!hasSeparateActionTargets)... }
+        if row.IsInfiniteTrigger {
+            data-infinite-trigger
+            data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
+            data-infinite-url={ infiniteUrl }
+            { row.InfiniteRowAttributes... }
+        }
+        if row.IsSelectable {
+            @mousedown="handleSelectableRowMouseDown"
+            @mouseenter="handleDragEnterEvent"
+            @mouseup="stopDrag"
+        }
+    >
+        @row.TableRowContent()
+        @row.RowEventTargets()
+    </tr>
+}
+
+templ (row *TableRow[T]) RowEventTargets() {
+    if row.HasDoubleClickAction() {
+        <td hidden aria-hidden="true" class="ir-table-row-event-target-cell">
+            if !row.ClickToSelect && row.HasRowClickAction() {
+                <button type="button" data-row-click-target hx-trigger="row-click" { row.RowClickAttributes... }></button>
+            }
+            if !row.ClickToSelect && !row.HasRowClickAction() && row.ClickURL != "" {
+                <button
+                    type="button"
+                    data-row-click-target
+                    hx-trigger="row-click"
+                    hx-get={ row.ClickURL }
+                    hx-push-url="true"
+                    hx-target="#content"
+                    hx-swap="innerHTML"
+                ></button>
+            }
+            <button type="button" data-row-double-click-target hx-trigger="row-double-click" { row.DoubleClickAttributes... }></button>
+        </td>
     }
 }
 
