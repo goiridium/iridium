@@ -56,7 +56,6 @@ func WithRequiredHTMXNonce(ctx context.Context, attrs templ.Attributes) templ.At
 	return withNonce(attrs, nonce)
 }
 
-
 func withNonce(attrs templ.Attributes, nonce string) templ.Attributes {
 	stamped := make(templ.Attributes, len(attrs)+1)
 	for key, value := range attrs {

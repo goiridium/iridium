@@ -5,8 +5,13 @@ function escapeRegExp(value) {
 function cachedPageNonce(head) {
     if (typeof head !== 'string') return '';
 
-    const match = head.match(/\bnonce\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-    return match?.[1] || match?.[2] || match?.[3] || '';
+    const scriptTags = head.match(/<script\b[^>]*>/gi) || [];
+    for (const scriptTag of scriptTags) {
+        const match = scriptTag.match(/(?:^|\s)nonce\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+        const nonce = match?.[1] || match?.[2] || match?.[3] || '';
+        if (nonce) return nonce;
+    }
+    return '';
 }
 
 export function rewriteCachedNonceAttributes(markup, previousNonce, currentNonce) {
@@ -20,7 +25,7 @@ export function rewriteCachedNonceAttributes(markup, previousNonce, currentNonce
 
     return markup
         .replace(quoted, (_match, prefix, quote) => `${prefix}${quote}${currentNonce}${quote}`)
-        .replace(unquoted, `$1${currentNonce}`);
+        .replace(unquoted, (_match, prefix) => `${prefix}${currentNonce}`);
 }
 
 export function refreshCachedHistoryNonces(item, currentNonce) {

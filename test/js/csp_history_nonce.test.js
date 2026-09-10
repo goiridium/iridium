@@ -32,6 +32,17 @@ test('history restoration fails closed without a cached page nonce', () => {
     assert.match(item.content, /hx-nonce="attacker-value"/);
 });
 
+test('history restoration ignores nonce-like data attributes in the cached head', () => {
+    const item = {
+        head: '<head><meta data-nonce="attacker-value"><script nonce="cached-nonce"></script></head>',
+        content: '<button hx-post="/save" hx-nonce="cached-nonce">Save</button>',
+    };
+
+    assert.equal(refreshCachedHistoryNonces(item, 'current-nonce'), true);
+    assert.match(item.content, /hx-nonce="current-nonce"/);
+    assert.doesNotMatch(item.content, /attacker-value/);
+});
+
 test('nonce rewriting leaves unrelated attributes and partial matches unchanged', () => {
     const markup = '<div data-nonce="old" hx-nonce="old-suffix" nonce="old"></div>';
     const rewritten = rewriteCachedNonceAttributes(markup, 'old', 'current');

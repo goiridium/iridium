@@ -47,3 +47,24 @@ func TestWithHTMXNonceIsInactiveOutsideCSPMode(t *testing.T) {
 		t.Fatalf("expected no nonce outside CSP mode, got %v", got["hx-nonce"])
 	}
 }
+
+func TestWithRequiredHTMXNonceOverridesUntrustedNonce(t *testing.T) {
+	previousConfig := config.Config
+	config.Config = &config.IridiumConfig{CSPMode: true}
+	t.Cleanup(func() { config.Config = previousConfig })
+
+	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
+	attrs := templ.Attributes{
+		"class":    "action",
+		"hx-nonce": "untrusted-nonce",
+	}
+
+	stamped := WithRequiredHTMXNonce(requestContext, attrs)
+
+	if stamped["hx-nonce"] != "request-nonce" {
+		t.Fatalf("expected request nonce to override supplied nonce, got %v", stamped["hx-nonce"])
+	}
+	if attrs["hx-nonce"] != "untrusted-nonce" {
+		t.Fatal("expected reusable attributes to remain unchanged")
+	}
+}

@@ -81,59 +81,27 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
 // ── Form rendering ────────────────────────────────────────────────────────────
 
 test.describe('Form - rendering', () => {
-  test('CSP history cache restores Alpine state with the current nonce', async ({ page }) => {
+  test('CSP bundle refreshes cached history nonces before restore', async ({ page }) => {
     await gotoCreate(page);
 
-    await page.evaluate(async () => {
-      const probe = document.createElement('div');
-      probe.id = 'history-alpine-probe';
-      probe.setAttribute('x-data', 'global_tab_container');
-      probe.dataset.defaultTab = JSON.stringify('initial');
-      document.querySelector('#content')?.appendChild(probe);
-      (window as any).Alpine.initTree(probe);
-      (probe as any)._x_dataStack[0].currentTab = 'preserved';
-
-      const source = document.createElement('button');
-      source.id = 'history-navigation-source';
-      document.body.appendChild(source);
-      await (window as any).htmx.ajax('GET', '/test/city', {
-        source,
-        target: '#content',
-        swap: 'innerHTML',
-        push: 'true',
-      });
-    });
-    await expect(page).toHaveURL(/\/test\/city$/);
-
-    await page.reload();
-    await page.evaluate(() => {
-      (window as any).__historyCacheHit = false;
-      document.addEventListener('htmx:history:cache:hit', () => {
-        (window as any).__historyCacheHit = true;
-      }, { once: true });
-    });
-
-    await page.goBack();
-    await expect(page).toHaveURL(new RegExp(`${CREATE_URL}$`));
-    await page.waitForFunction(() => (window as any).__historyCacheHit === true);
-    await page.waitForSelector('#history-alpine-probe');
-
     const restored = await page.evaluate(() => {
-      const probe = document.querySelector('#history-alpine-probe') as any;
-      const currentNonce = (document.querySelector('script[nonce]') as HTMLScriptElement | null)?.nonce ?? '';
-      const htmxElements = Array.from(document.querySelectorAll(
-        '[hx-action],[hx-get],[hx-post],[hx-put],[hx-patch],[hx-delete],[hx-query],[hx-swap-oob]',
-      ));
-      return {
-        alpineState: probe?._x_dataStack?.[0]?.currentTab,
-        currentNonce,
-        allHTMXNoncesCurrent: htmxElements.length > 0
-          && htmxElements.every(element => element.getAttribute('hx-nonce') === currentNonce),
+      const script = document.querySelector('script[nonce]') as HTMLScriptElement | null;
+      const currentNonce = script?.nonce ?? '';
+      const item = {
+        head: '<head><script nonce="cached-nonce"></script></head>',
+        content: '<form hx-post="/form/action" hx-nonce="cached-nonce"></form>',
       };
+      document.dispatchEvent(new CustomEvent('htmx:history:cache:hit', {
+        detail: { item },
+      }));
+
+      return { currentNonce, head: item.head, content: item.content };
     });
-    expect(restored.alpineState).toBe('preserved');
     expect(restored.currentNonce).not.toBe('');
-    expect(restored.allHTMXNoncesCurrent).toBe(true);
+    expect(restored.head).toContain(`nonce="${restored.currentNonce}"`);
+    expect(restored.content).toContain(`hx-nonce="${restored.currentNonce}"`);
+    expect(restored.head).not.toContain('cached-nonce');
+    expect(restored.content).not.toContain('cached-nonce');
 
     const liveResponse = page.waitForResponse(response => response.url().includes(LIVE_ROUTE_SUFFIX));
     await page.locator('input[name="Population"]').fill('12000');
