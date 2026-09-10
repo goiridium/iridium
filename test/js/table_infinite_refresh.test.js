@@ -695,6 +695,35 @@ test('compound sort priority is sent explicitly', () => {
     assert.equal(params.sort_order, 'StartsAt,Status');
 });
 
+test('single-sort mode replaces the previous column sort', () => {
+    const table = createTable();
+    table.multiSort = false;
+
+    table.toggleSort('StartsAt');
+    table.toggleSort('Status');
+
+    assert.deepEqual(table.sorts, { Status: 'asc' });
+    assert.equal(table.getServerParams()['sort[StartsAt]'], undefined);
+    assert.equal(table.getServerParams()['sort[Status]'], 'asc');
+
+    table.toggleSort('Status');
+    assert.deepEqual(table.sorts, { Status: 'desc' });
+    table.toggleSort('Status');
+    assert.deepEqual(table.sorts, {});
+});
+
+test('single-sort mode keeps the first priority when existing state has multiple sorts', () => {
+    const table = createTable();
+    table.multiSort = false;
+    table.sorts = { StartsAt: 'desc', Status: 'asc' };
+
+    const params = table.getServerParams();
+
+    assert.equal(params['sort[StartsAt]'], 'desc');
+    assert.equal(params['sort[Status]'], undefined);
+    assert.equal(params.sort_order, 'StartsAt');
+});
+
 test('background refresh disconnects infinite observers before issuing', () => {
     const table = createTable();
     table.isInfinite = true;

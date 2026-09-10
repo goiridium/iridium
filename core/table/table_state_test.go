@@ -109,6 +109,44 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 	}
 }
 
+func TestApplyTableRequestLifecycleLimitsSortsWhenMultiSortIsDisabled(t *testing.T) {
+	req := httptest.NewRequest("GET", "/table/data?feid=events&sort%5BName%5D=asc&sort%5BStatus%5D=desc&sort_order=Status%2CName", nil)
+	ctx := ctxDriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})
+	definition := NewTable[struct{}](nil).FEID("events").MultiSort(false)
+
+	applyTableRequestLifecycle(ctx, definition, "events")
+
+	if len(ctx.TableRequest.Sort) != 1 {
+		t.Fatalf("expected one sort, got %#v", ctx.TableRequest.Sort)
+	}
+	if got, want := ctx.TableRequest.Sort[0].Column, "Status"; got != want {
+		t.Fatalf("expected the highest-priority sort %q, got %q", want, got)
+	}
+}
+
+func TestApplyTableRequestLifecycleLimitsCallbackSortsWhenMultiSortIsDisabled(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(
+		httptest.NewRequest("GET", "/table/data", nil),
+		httptest.NewRecorder(),
+		request.TableRequest{},
+	)
+	definition := NewTable[struct{}](nil).
+		MultiSort(false).
+		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
+			state.Sort = []request.TableSort{
+				{Column: "Name", Direction: enum.SORTASCENDING},
+				{Column: "Status", Direction: enum.SORTDESCENDING},
+			}
+			return state
+		})
+
+	applyTableRequestLifecycle(ctx, definition, "events")
+
+	if len(ctx.TableRequest.Sort) != 1 || ctx.TableRequest.Sort[0].Column != "Name" {
+		t.Fatalf("expected the callback's first sort to be retained, got %#v", ctx.TableRequest.Sort)
+	}
+}
+
 func TestPersistWithoutHooksUsesClientPersistence(t *testing.T) {
 	ctx := ctxDriver.NewColumnContext(
 		httptest.NewRequest("GET", "/operators", nil),

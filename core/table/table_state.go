@@ -36,6 +36,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 	if definition.OnTableRequestFn != nil {
 		state = request.NormalizeTableRequest(definition.OnTableRequestFn(ctx, state))
 	}
+	state = limitTableSorts(state, definition.MultiSortBool.Get(ctx))
 	ctx.TableRequest = state
 
 	if persist && incomingIsExplicit && (persistedState == nil || !reflect.DeepEqual(*persistedState, state)) {
@@ -47,4 +48,12 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 			logger.Error("Unable to save persisted table state: %v", err)
 		}
 	}
+}
+
+func limitTableSorts(state request.TableRequest, multiSort bool) request.TableRequest {
+	if multiSort || len(state.Sort) <= 1 {
+		return state
+	}
+	state.Sort = state.Sort[:1]
+	return state
 }
