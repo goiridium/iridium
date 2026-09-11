@@ -120,7 +120,7 @@ func (ptp *PanelFormPage[T]) SlugResolver(resolver routes.SlugResolverConfig) *P
 
 // Operation tags the form with one of the FormOperation values
 // (Create / Edit / View). See more in the form.Operation function.
-func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormPage[T] {
+func (ptp *PanelFormPage[T]) Operation(operation string) *PanelFormPage[T] {
 	ptp.FormPage.Form.FormDefinition.Operation(operation)
 	return ptp
 }
