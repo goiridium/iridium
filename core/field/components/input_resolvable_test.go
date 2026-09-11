@@ -109,10 +109,10 @@ func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	selectField := NewSelectResolvable[inputResolvableModel, string]("Status").
-		SearchDebounceMsFn(func(*ctxForm.Field[inputResolvableModel]) uint { return 275 })
+		DebounceMsFn(func(*ctxForm.Field[inputResolvableModel]) uint { return 275 })
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
-		t.Fatalf("expected SearchDebounceMsFn to resolve milliseconds, got %d", got)
+		t.Fatalf("expected DebounceMsFn to resolve milliseconds, got %d", got)
 	}
 }
 

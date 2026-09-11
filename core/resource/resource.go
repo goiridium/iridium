@@ -125,6 +125,19 @@ func (r *BaseResource[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bo
 	return r
 }
 
+// NavigationVisible explicitly shows this resource in the sidebar. Visible is
+// the default; use this to override a shared base resource that hid it.
+func (r *BaseResource[T]) NavigationVisible() *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, true)
+	return r
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (r *BaseResource[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, fn)
+	return r
+}
+
 // NavigationOrder sets the sort order among siblings in the sidebar.
 // Lower numbers appear first. Resources without an explicit order fall
 // back to insertion order, so set this when you want a deterministic

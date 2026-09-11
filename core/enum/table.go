@@ -8,9 +8,9 @@ import (
 type SortIconDirection string
 
 const (
-	SORTASCENDING  SortIconDirection = "asc"
-	SORTDESCENDING SortIconDirection = "desc"
-	SORTNONE       SortIconDirection = ""
+	SortDirectionAscending  SortIconDirection = "asc"
+	SortDirectionDescending SortIconDirection = "desc"
+	SortDirectionNone       SortIconDirection = ""
 )
 
 func (s SortIconDirection) String() string {
@@ -19,28 +19,28 @@ func (s SortIconDirection) String() string {
 
 func SortDirectionFromBool(value bool) SortIconDirection {
 	if value {
-		return SORTASCENDING
+		return SortDirectionAscending
 	} else {
-		return SORTDESCENDING
+		return SortDirectionDescending
 	}
 }
 
 func SortDirectionFromKey(key string) SortIconDirection {
 	switch key {
 	case "asc":
-		return SORTASCENDING
+		return SortDirectionAscending
 	case "desc":
-		return SORTDESCENDING
+		return SortDirectionDescending
 	default:
-		return SORTNONE
+		return SortDirectionNone
 	}
 }
 
 func (s SortIconDirection) GetIcon() *icon.Icon {
 	switch s {
-	case SORTASCENDING:
+	case SortDirectionAscending:
 		return icons.ChevronUp
-	case SORTDESCENDING:
+	case SortDirectionDescending:
 		return icons.ChevronDown
 	default:
 		return icons.ChevronsUpDown

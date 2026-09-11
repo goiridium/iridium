@@ -1,25 +1,25 @@
 package menu
 
-type MenuOffSet string
+type MenuOffset string
 
 const (
-	MenuOffSetBottom      MenuOffSet = "bottom"
-	MenuOffSetBottomStart MenuOffSet = "bottom-start"
-	MenuOffSetBottomEnd   MenuOffSet = "bottom-end"
+	MenuOffsetBottom      MenuOffset = "bottom"
+	MenuOffsetBottomStart MenuOffset = "bottom-start"
+	MenuOffsetBottomEnd   MenuOffset = "bottom-end"
 
-	MenuOffSetTop      MenuOffSet = "top"
-	MenuOffSetTopStart MenuOffSet = "top-start"
-	MenuOffSetTopEnd   MenuOffSet = "top-end"
+	MenuOffsetTop      MenuOffset = "top"
+	MenuOffsetTopStart MenuOffset = "top-start"
+	MenuOffsetTopEnd   MenuOffset = "top-end"
 
-	MenuOffSetLeft      MenuOffSet = "left"
-	MenuOffSetLeftStart MenuOffSet = "start"
-	MenuOffSetLeftEnd   MenuOffSet = "end"
+	MenuOffsetLeft      MenuOffset = "left"
+	MenuOffsetLeftStart MenuOffset = "start"
+	MenuOffsetLeftEnd   MenuOffset = "end"
 
-	MenuOffSetRight      MenuOffSet = "right"
-	MenuOffSetRightStart MenuOffSet = "right-start"
-	MenuOffSetRightEnd   MenuOffSet = "right-end"
+	MenuOffsetRight      MenuOffset = "right"
+	MenuOffsetRightStart MenuOffset = "right-start"
+	MenuOffsetRightEnd   MenuOffset = "right-end"
 )
 
-func (m MenuOffSet) String() string {
+func (m MenuOffset) String() string {
 	return string(m)
 }

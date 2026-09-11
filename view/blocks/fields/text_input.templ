@@ -74,8 +74,8 @@ templ inputField(i *Input) {
                 maxlength={i.GetMaxLengthInt()}
                 minlength={i.GetMinLengthInt()}
             }
-            if i.GetPlaceholderStr() != "" {
-                placeholder={i.GetPlaceholderStr()}
+            if i.GetPlaceholder() != "" {
+                placeholder={i.GetPlaceholder()}
             }
             if i.GetPattern() != "" {
                 pattern={i.GetPattern()}

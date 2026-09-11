@@ -57,8 +57,8 @@ func TestTableRequestHelpers(t *testing.T) {
 			{Name: "Status", Values: []string{"open", "pending"}, Multiple: true},
 		},
 		Sort: []request.TableSort{
-			{Column: "CreatedAt", Direction: enum.SORTDESCENDING},
-			{Column: "Name", Direction: enum.SORTASCENDING},
+			{Column: "CreatedAt", Direction: enum.SortDirectionDescending},
+			{Column: "Name", Direction: enum.SortDirectionAscending},
 		},
 	}
 
@@ -101,7 +101,7 @@ func TestTableRequestHelpers(t *testing.T) {
 		if !ok {
 			t.Fatal("expected Name sort to be found")
 		}
-		if sort.Direction != enum.SORTASCENDING {
+		if sort.Direction != enum.SortDirectionAscending {
 			t.Fatalf("expected Name sort ascending, got %s", sort.Direction)
 		}
 		if !tr.IsSortedBy("CreatedAt") {
@@ -318,7 +318,7 @@ func TestNewTableRequest_Sort(t *testing.T) {
 		if tr.Sort[0].Column != "name" {
 			t.Errorf("sort Column: got %q, want 'name'", tr.Sort[0].Column)
 		}
-		if tr.Sort[0].Direction != enum.SORTASCENDING {
+		if tr.Sort[0].Direction != enum.SortDirectionAscending {
 			t.Errorf("sort Direction: got %q, want 'asc'", tr.Sort[0].Direction)
 		}
 	})
@@ -330,20 +330,20 @@ func TestNewTableRequest_Sort(t *testing.T) {
 		if len(tr.Sort) != 1 {
 			t.Fatalf("expected 1 sort, got %d", len(tr.Sort))
 		}
-		if tr.Sort[0].Direction != enum.SORTDESCENDING {
+		if tr.Sort[0].Direction != enum.SortDirectionDescending {
 			t.Errorf("sort Direction: got %q, want 'desc'", tr.Sort[0].Direction)
 		}
 	})
 
-	t.Run("unknown direction yields SORTNONE", func(t *testing.T) {
+	t.Run("unknown direction yields SortDirectionNone", func(t *testing.T) {
 		t.Parallel()
 		r := httptest.NewRequest("GET", "/table?sort[name]=sideways", nil)
 		tr := request.NewTableRequest(r)
 		if len(tr.Sort) != 1 {
 			t.Fatalf("expected 1 sort entry, got %d", len(tr.Sort))
 		}
-		if tr.Sort[0].Direction != enum.SORTNONE {
-			t.Errorf("expected SORTNONE for unknown direction, got %q", tr.Sort[0].Direction)
+		if tr.Sort[0].Direction != enum.SortDirectionNone {
+			t.Errorf("expected SortDirectionNone for unknown direction, got %q", tr.Sort[0].Direction)
 		}
 	})
 

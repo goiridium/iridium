@@ -31,34 +31,3 @@ type IWidgetResolvable interface {
 	ResolveViaRequest(r *http.Request, w http.ResponseWriter) IWidgetConcrete
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }
-
-type BaseWidget struct {
-	Slug     string
-	Name     string
-	LazyLoad bool
-}
-
-func (bw *BaseWidget) GetName() string {
-	return bw.Name
-}
-
-func (bw *BaseWidget) GetSlug() string {
-	return bw.Slug
-}
-
-// Setters
-
-func (bw *BaseWidget) SetSlug(slug string) *BaseWidget {
-	bw.Slug = slug
-	return bw
-}
-
-func (bw *BaseWidget) SetName(name string) *BaseWidget {
-	bw.Name = name
-	return bw
-}
-
-func (bw *BaseWidget) SetLazyLoad(lazyLoad bool) *BaseWidget {
-	bw.LazyLoad = lazyLoad
-	return bw
-}

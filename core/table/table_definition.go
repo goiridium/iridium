@@ -40,7 +40,6 @@ type TableDefinition[T core.Model] struct {
 	Sort                           []Sort
 	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilterResolvable[T]]
 	PaginationPerPageArr           tools.Resolvable[*ctxDriver.Column, []uint]
-	PaginateBool                   bool
 	PaginationStyleStr             tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]
 	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Column, bool]
 	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Column, bool]
@@ -738,29 +737,29 @@ func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefiniti
 	return rt
 }
 
-// ClickModalSize sets the row-click modal size (see ModalSm/Md/Lg/Xl/Full for shorthands).
+// ClickModalSize sets the row-click modal size (see ModalSM/Md/Lg/Xl/Full for shorthands).
 func (rt *TableDefinition[T]) ClickModalSize(size string) *TableDefinition[T] {
 	rt.ensureClickAction().ModalSize(size)
 	return rt
 }
 
 func (rt *TableDefinition[T]) ClickModalSm() *TableDefinition[T] {
-	rt.ensureClickAction().ModalSm()
+	rt.ensureClickAction().ModalSM()
 	return rt
 }
 
 func (rt *TableDefinition[T]) ClickModalMd() *TableDefinition[T] {
-	rt.ensureClickAction().ModalMd()
+	rt.ensureClickAction().ModalMD()
 	return rt
 }
 
 func (rt *TableDefinition[T]) ClickModalLg() *TableDefinition[T] {
-	rt.ensureClickAction().ModalLg()
+	rt.ensureClickAction().ModalLG()
 	return rt
 }
 
 func (rt *TableDefinition[T]) ClickModalXl() *TableDefinition[T] {
-	rt.ensureClickAction().ModalXl()
+	rt.ensureClickAction().ModalXL()
 	return rt
 }
 
@@ -794,22 +793,22 @@ func (rt *TableDefinition[T]) DoubleClickModalSize(size string) *TableDefinition
 }
 
 func (rt *TableDefinition[T]) DoubleClickModalSm() *TableDefinition[T] {
-	rt.ensureDoubleClickAction().ModalSm()
+	rt.ensureDoubleClickAction().ModalSM()
 	return rt
 }
 
 func (rt *TableDefinition[T]) DoubleClickModalMd() *TableDefinition[T] {
-	rt.ensureDoubleClickAction().ModalMd()
+	rt.ensureDoubleClickAction().ModalMD()
 	return rt
 }
 
 func (rt *TableDefinition[T]) DoubleClickModalLg() *TableDefinition[T] {
-	rt.ensureDoubleClickAction().ModalLg()
+	rt.ensureDoubleClickAction().ModalLG()
 	return rt
 }
 
 func (rt *TableDefinition[T]) DoubleClickModalXl() *TableDefinition[T] {
-	rt.ensureDoubleClickAction().ModalXl()
+	rt.ensureDoubleClickAction().ModalXL()
 	return rt
 }
 

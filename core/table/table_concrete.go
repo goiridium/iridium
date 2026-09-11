@@ -42,7 +42,6 @@ type TableConcrete[T core.Model] struct {
 	MultiSortBool                  bool
 	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilter[T]]
 	PaginationPerPageArr           []uint
-	PaginateBool                   bool
 	PaginationStyleStr             config.PaginationStyle
 	InfiniteScrollBool             bool
 	InfiniteScrollingBottomBarBool bool
@@ -117,12 +116,7 @@ func (t *TableConcrete[T]) SetBulkActions(actions ...actions.IActionConcrete) *T
 }
 
 func (t *TableConcrete[T]) IsPaginated() bool {
-	return t.PaginateBool
-}
-
-func (t *TableConcrete[T]) SetPaginate(paginate bool) *TableConcrete[T] {
-	t.PaginateBool = paginate
-	return t
+	return t.PaginationStyleStr != config.PaginationStyleNone
 }
 
 func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, filter.ITableFilter[T]] {

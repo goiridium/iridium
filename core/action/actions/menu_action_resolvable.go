@@ -5,8 +5,10 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/net"
+	coreroutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/routes"
 )
@@ -16,7 +18,7 @@ type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
 	GroupNameStr tools.Resolvable[Context, string]
 }
 
-func NewResolvableMenuAction[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
+func NewMenuActionResolvable[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
 	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()
@@ -80,8 +82,8 @@ func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Contex
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) Disabled(disabled bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+func (mar *MenuActionResolvable[Context, T]) Disabled() *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
 	return mar
 }
 
@@ -91,8 +93,8 @@ func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Contex
 }
 
 // Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
-func (mar *MenuActionResolvable[Context, T]) Hidden(bV ...bool) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.Hidden(bV...)
+func (mar *MenuActionResolvable[Context, T]) Hidden() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Hidden()
 	return mar
 }
 
@@ -103,8 +105,8 @@ func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool)
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *MenuActionResolvable[Context, T]) HideShortcut(hideShortcut bool) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
+func (mar *MenuActionResolvable[Context, T]) HideShortcut() *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
 	return mar
 }
 
@@ -121,6 +123,96 @@ func (mar *MenuActionResolvable[Context, T]) Attributes(attributes map[string]an
 
 func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+	return mar
+}
+
+// Primary sets the button style to Primary.
+func (mar *MenuActionResolvable[Context, T]) Primary() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Primary()
+	return mar
+}
+
+// Secondary sets the button style to Secondary.
+func (mar *MenuActionResolvable[Context, T]) Secondary() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Secondary()
+	return mar
+}
+
+// Destructive sets the button style to Destructive.
+func (mar *MenuActionResolvable[Context, T]) Destructive() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Destructive()
+	return mar
+}
+
+// Outline sets the button style to Outline.
+func (mar *MenuActionResolvable[Context, T]) Outline() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Outline()
+	return mar
+}
+
+// Ghost sets the button style to Ghost.
+func (mar *MenuActionResolvable[Context, T]) Ghost() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Ghost()
+	return mar
+}
+
+// Link sets the button style to Link.
+func (mar *MenuActionResolvable[Context, T]) Link() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Link()
+	return mar
+}
+
+// Style allows you to supply a config.ButtonStyle to the button.
+func (mar *MenuActionResolvable[Context, T]) Style(style config.ButtonStyle) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Style(style)
+	return mar
+}
+
+// StyleFn is the callback alias for Style.
+func (mar *MenuActionResolvable[Context, T]) StyleFn(style func(ctx Context) config.ButtonStyle) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
+	return mar
+}
+
+// Small sets the button size to Small.
+func (mar *MenuActionResolvable[Context, T]) Small() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Small()
+	return mar
+}
+
+// Medium sets the button size to Medium.
+func (mar *MenuActionResolvable[Context, T]) Medium() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Medium()
+	return mar
+}
+
+// Large sets the button size to Large.
+func (mar *MenuActionResolvable[Context, T]) Large() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Large()
+	return mar
+}
+
+// Size allows you to supply a config.ButtonSize to the button.
+func (mar *MenuActionResolvable[Context, T]) Size(size config.ButtonSize) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Size(size)
+	return mar
+}
+
+// SizeFn is the callback alias for Size.
+func (mar *MenuActionResolvable[Context, T]) SizeFn(size func(ctx Context) config.ButtonSize) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
+	return mar
+}
+
+// SetSlugResolver overrides how this menu action's route slug is resolved.
+func (mar *MenuActionResolvable[Context, T]) SetSlugResolver(resolver coreroutes.SlugResolverConfig) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.SetSlugResolver(resolver)
+	return mar
+}
+
+// SetRoutePrefix overrides the route prefix used to register this menu action.
+func (mar *MenuActionResolvable[Context, T]) SetRoutePrefix(prefix string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.SetRoutePrefix(prefix)
 	return mar
 }
 
@@ -201,23 +293,23 @@ func (mar *MenuActionResolvable[Context, T]) ModalSize(size string) *MenuActionR
 	return mar
 }
 
-// ModalSm sets the size of the modal to be small.
-func (mar *MenuActionResolvable[Context, T]) ModalSm() *MenuActionResolvable[Context, T] {
+// ModalSM sets the size of the modal to be small.
+func (mar *MenuActionResolvable[Context, T]) ModalSM() *MenuActionResolvable[Context, T] {
 	return mar.ModalSize("sm")
 }
 
-// ModalMd sets the size of the modal to be medium.
-func (mar *MenuActionResolvable[Context, T]) ModalMd() *MenuActionResolvable[Context, T] {
+// ModalMD sets the size of the modal to be medium.
+func (mar *MenuActionResolvable[Context, T]) ModalMD() *MenuActionResolvable[Context, T] {
 	return mar.ModalSize("md")
 }
 
-// ModalLg sets the size of the modal to be large.
-func (mar *MenuActionResolvable[Context, T]) ModalLg() *MenuActionResolvable[Context, T] {
+// ModalLG sets the size of the modal to be large.
+func (mar *MenuActionResolvable[Context, T]) ModalLG() *MenuActionResolvable[Context, T] {
 	return mar.ModalSize("lg")
 }
 
-// ModalXl sets the size of the modal to be extra-large.
-func (mar *MenuActionResolvable[Context, T]) ModalXl() *MenuActionResolvable[Context, T] {
+// ModalXL sets the size of the modal to be extra-large.
+func (mar *MenuActionResolvable[Context, T]) ModalXL() *MenuActionResolvable[Context, T] {
 	return mar.ModalSize("xl")
 }
 

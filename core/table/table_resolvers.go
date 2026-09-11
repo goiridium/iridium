@@ -47,7 +47,6 @@ func registerTableResolvers[T core.Model]() {
 				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(ctx),
 				FiltersMap:                     rt.TableDefinition.ResolveFilters(ctx),
 				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(ctx),
-				PaginateBool:                   rt.TableDefinition.PaginateBool,
 				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(ctx),
 				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(ctx),
 				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),

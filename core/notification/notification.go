@@ -131,6 +131,12 @@ func (n *Notification) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.Notification, n)
 }
 
+// Title sets the notification's headline. Equivalent to the title passed to New.
+func (n *Notification) Title(title string) *Notification {
+	n.TitleStr = title
+	return n
+}
+
 func (n *Notification) Description(description string) *Notification {
 	n.DescriptionStr = description
 	return n

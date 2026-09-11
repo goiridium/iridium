@@ -528,8 +528,8 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return copied
 }
 
-func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitonConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
+func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitionConcrete[T] {
+	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormDefinitionResolver, fd,
 	)
 }

@@ -22,7 +22,7 @@ func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 	definition := form.NewForm[TestForm](nil).WarnOnRecordChange()
 	_, err := bootstrap.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
-		*form.FormDefinitonConcrete[TestForm],
+		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err == nil || !strings.Contains(err.Error(), "requires an explicit FEID") {
@@ -40,7 +40,7 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 		WarnOnRecordChange()
 	concrete, err := bootstrap.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
-		*form.FormDefinitonConcrete[TestForm],
+		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err != nil {
@@ -59,7 +59,7 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 		WarnOnRecordChange()
 	concrete, err := bootstrap.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
-		*form.FormDefinitonConcrete[TestForm],
+		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err != nil {

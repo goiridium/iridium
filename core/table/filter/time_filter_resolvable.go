@@ -75,7 +75,7 @@ func (dtf *TimeFilterResolvable[T]) MinuteIncrement(increment uint) *TimeFilterR
 	dtf.MinuteIncrementInt = increment
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) HasSeconds() *TimeFilterResolvable[T] {
+func (dtf *TimeFilterResolvable[T]) ShowSeconds() *TimeFilterResolvable[T] {
 	dtf.HasSecondsBool = true
 	return dtf
 }
@@ -83,7 +83,7 @@ func (dtf *TimeFilterResolvable[T]) WeekNumbers() *TimeFilterResolvable[T] {
 	dtf.WeekNumbersBool = true
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) HasTime() *TimeFilterResolvable[T] {
+func (dtf *TimeFilterResolvable[T]) ShowTime() *TimeFilterResolvable[T] {
 	dtf.HasTimeBool = true
 	return dtf
 }

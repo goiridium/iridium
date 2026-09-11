@@ -254,7 +254,7 @@ func (tfc *TextFilterConcrete[T]) IsAutocompleted() bool {
 func (tfc *TextFilterConcrete[T]) IsDisabled() bool {
 	return tfc.DisabledBool
 }
-func (tfc *TextFilterConcrete[T]) GetPlaceholderStr() string {
+func (tfc *TextFilterConcrete[T]) GetPlaceholder() string {
 	return tfc.PlaceholderStr
 }
 

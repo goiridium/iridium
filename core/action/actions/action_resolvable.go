@@ -222,19 +222,18 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Shortcut(shortcut
 	return mar
 }
 
-// ShortcutFn is a callback alias for Shortcut
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortcut func(ctx ButtonContext) *shortcuts.Shortcut) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, shortcut)
+// ShortcutFn is a callback alias for Shortcut; resolves the shortcut string per request.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortcut func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx ButtonContext) *shortcuts.Shortcut {
+		return shortcuts.NewShortcut(shortcut(ctx))
+	})
 	return mar
 }
 
 // Disabled does a client side disabled of this action. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(dV ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	disabled := true
-	if len(dV) > 0 {
-		disabled = dV[0]
-	}
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
+// Use DisabledFn for a per-request decision.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
 	return mar
 }
 
@@ -245,12 +244,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabl
 }
 
 // Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(bV ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	hidden := true
-	if len(bV) > 0 {
-		hidden = bV[0]
-	}
-	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, hidden)
+// Use HiddenFn for a per-request decision.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
 	return mar
 }
 
@@ -261,8 +257,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut(hideShortcut bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
 	return mar
 }
 
@@ -431,23 +427,23 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size st
 	return mar
 }
 
-// ModalSm sets the size of the modal to be small.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSm() *ActionResolvable[RoutingContext, ButtonContext, T] {
+// ModalSM sets the size of the modal to be small.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSM() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	return mar.ModalSize("sm")
 }
 
-// ModalMd sets the size of the modal to be medium.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalMd() *ActionResolvable[RoutingContext, ButtonContext, T] {
+// ModalMD sets the size of the modal to be medium.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalMD() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	return mar.ModalSize("md")
 }
 
-// ModalLg sets the size of the modal to be large.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalLg() *ActionResolvable[RoutingContext, ButtonContext, T] {
+// ModalLG sets the size of the modal to be large.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalLG() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	return mar.ModalSize("lg")
 }
 
-// ModalXl sets the size of the modal to be extra-large.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalXl() *ActionResolvable[RoutingContext, ButtonContext, T] {
+// ModalXL sets the size of the modal to be extra-large.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalXL() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	return mar.ModalSize("xl")
 }
 

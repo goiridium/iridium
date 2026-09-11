@@ -480,8 +480,8 @@ func registerFormResolver[T core.Model]() {
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitonConcrete[T], *ctxForm.FormSubmit[T]](
-		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitonConcrete[T], error) {
+	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitionConcrete[T], error) {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
 			}
@@ -506,7 +506,7 @@ func registerFormResolver[T core.Model]() {
 			if v.SubmitButtonResolverFn != nil {
 				submitButtonComponent = v.SubmitButtonResolverFn(ctx)
 			}
-			r := &FormDefinitonConcrete[T]{
+			r := &FormDefinitionConcrete[T]{
 				Actionable:                  v.Actionable,
 				OperationStr:                v.OperationStr.Get(&ctx.Context),
 				FieldsArr:                   fields,

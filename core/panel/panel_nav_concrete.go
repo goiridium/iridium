@@ -11,10 +11,3 @@ import (
 func (a *PanelConcrete) GetNavBar() *navigation.NavBar {
 	return a.navBarObj
 }
-
-// CreateNavBar preserves the legacy accessor name. The navigation tree is
-// already resolved when PanelConcrete is created, so this returns that same
-// request-scoped tree rather than rebuilding it.
-func (a *PanelConcrete) CreateNavBar() *navigation.NavBar {
-	return a.GetNavBar()
-}

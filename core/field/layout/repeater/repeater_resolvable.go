@@ -96,6 +96,19 @@ func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxForm.Field[
 	return rg
 }
 
+// Duplicable shows a duplicate button on each card. Duplicating copies the
+// card's current values into a new card.
+func (rg *RepeaterResolvable[T]) Duplicable() *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DuplicableBool, true)
+	return rg
+}
+
+// DuplicableFn is the per-request variant of Duplicable.
+func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DuplicableBool, duplicable)
+	return rg
+}
+
 // MaxCount caps the number of cards. Once reached, the Add button is
 // hidden client-side AND the server clamps card count in
 // normalizeRepeaterData (defence-in-depth - a hand-crafted POST with

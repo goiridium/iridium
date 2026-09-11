@@ -73,7 +73,7 @@ func (i *TextAreaConcrete) GenerateImplicitRules() []rules.IRule {
 		outRules = append(outRules, rules.MinLength(i.MinLengthInt))
 	}
 	if i.MaxLengthInt != -1 {
-		outRules = append(outRules, rules.MinLength(i.MinLengthInt))
+		outRules = append(outRules, rules.MaxLength(i.MaxLengthInt))
 	}
 	outRules = append(outRules, rules.Single())
 	return outRules

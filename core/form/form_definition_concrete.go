@@ -10,7 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/notification"
 )
 
-type FormDefinitonConcrete[T any] struct {
+type FormDefinitionConcrete[T any] struct {
 	*traits2.Actionable
 	OperationStr                string
 	FieldsArr                   []field.IFormFieldResolvable[T]
@@ -37,7 +37,7 @@ type FormDefinitonConcrete[T any] struct {
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.
 // This is to ensure crafty users don't submit forms with additional fields that don't map
 // to the underlying struct in an effort to overwrite fields by guessing the underlying struct's fields.
-func (fd *FormDefinitonConcrete[T]) AcceptedFieldsNames() collections.Set[string] {
+func (fd *FormDefinitionConcrete[T]) AcceptedFieldsNames() collections.Set[string] {
 	set := collections.SetOf[string]()
 	for key, _ := range fd.FieldsMap {
 		set.Add(key)
@@ -45,6 +45,6 @@ func (fd *FormDefinitonConcrete[T]) AcceptedFieldsNames() collections.Set[string
 	return set
 }
 
-func (fd *FormDefinitonConcrete[T]) GetFields() []field.IFormFieldResolvable[T] {
+func (fd *FormDefinitionConcrete[T]) GetFields() []field.IFormFieldResolvable[T] {
 	return fd.FieldsArr
 }

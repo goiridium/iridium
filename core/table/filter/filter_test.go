@@ -138,9 +138,9 @@ func TestTabFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("TabsFromPairs preserves order", func(t *testing.T) {
+	t.Run("Tabs preserves order", func(t *testing.T) {
 		tf := filter.NewTabFilterConcrete[FilterModel]("status").
-			TabsFromPairs([]collections.Pair[string, string]{
+			Tabs([]collections.Pair[string, string]{
 				{Key: "first", Value: "F"},
 				{Key: "second", Value: "S"},
 				{Key: "third", Value: "T"},
@@ -771,19 +771,19 @@ func TestTimeFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("Time24Hr + HasSeconds + HasTime flags propagate", func(t *testing.T) {
+	t.Run("Time24Hr + ShowSeconds + ShowTime flags propagate", func(t *testing.T) {
 		tf := filter.NewTimeFilterConcrete[FilterModel]("date").
 			Time24Hr().
-			HasSeconds().
-			HasTime()
+			ShowSeconds().
+			ShowTime()
 		if !tf.Time24HrBool {
 			t.Errorf("expected Time24Hr() to set Time24HrBool")
 		}
 		if !tf.HasSecondsBool {
-			t.Errorf("expected HasSeconds() to set HasSecondsBool")
+			t.Errorf("expected ShowSeconds() to set HasSecondsBool")
 		}
 		if !tf.HasTimeBool {
-			t.Errorf("expected HasTime() to set HasTimeBool")
+			t.Errorf("expected ShowTime() to set HasTimeBool")
 		}
 	})
 

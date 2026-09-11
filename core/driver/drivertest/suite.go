@@ -492,7 +492,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 			nil,
 			NewCtx(request.TableRequest{
 				Page: 1, PerPage: 10,
-				Sort: []request.TableSort{{Column: "Score", Direction: enum.SORTDESCENDING}},
+				Sort: []request.TableSort{{Column: "Score", Direction: enum.SortDirectionDescending}},
 			}),
 		)
 		if err != nil {
@@ -670,7 +670,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 				Page:    1,
 				PerPage: 10,
 				Sort: []request.TableSort{
-					{Column: "Name", Direction: enum.SORTASCENDING},
+					{Column: "Name", Direction: enum.SortDirectionAscending},
 				},
 			}),
 		)
@@ -700,7 +700,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 				Page:    1,
 				PerPage: 10,
 				Sort: []request.TableSort{
-					{Column: "Name", Direction: enum.SORTDESCENDING},
+					{Column: "Name", Direction: enum.SortDirectionDescending},
 				},
 			}),
 		)
@@ -730,7 +730,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 				Page:    1,
 				PerPage: 10,
 				Sort: []request.TableSort{
-					{Column: "Name", Direction: enum.SORTNONE},
+					{Column: "Name", Direction: enum.SortDirectionNone},
 				},
 			}),
 		)
@@ -758,7 +758,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 				Page:    1,
 				PerPage: 10,
 				Search:  "open",
-				Sort:    []request.TableSort{{Column: "Name", Direction: enum.SORTASCENDING}},
+				Sort:    []request.TableSort{{Column: "Name", Direction: enum.SortDirectionAscending}},
 			}),
 		)
 		if err != nil {

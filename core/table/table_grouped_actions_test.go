@@ -45,7 +45,7 @@ func (m *groupedActionTestMux) WithMiddleware(middleware ...func(http.Handler) h
 func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	actions.RegisterActionResolvers[groupedActionTestModel]()
 
-	menuAction := actions.NewResolvableMenuAction[*ctxTable.TableRowAction[groupedActionTestModel], groupedActionTestModel]("archive").
+	menuAction := actions.NewMenuActionResolvable[*ctxTable.TableRowAction[groupedActionTestModel], groupedActionTestModel]("archive").
 		Callback(func(ctx *ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
 
 	table := NewTable[groupedActionTestModel](nil).

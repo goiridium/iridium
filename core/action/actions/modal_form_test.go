@@ -142,7 +142,7 @@ func TestActionModalSetters(t *testing.T) {
 }
 
 func TestPanelMenuActionRegistersConcreteResolver(t *testing.T) {
-	action := actions.NewResolvableMenuAction[*ctxPanel.PanelMenu, any]("Profile")
+	action := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any]("Profile")
 	concrete := action.Resolve(&ctxPanel.PanelMenu{Context: actionCtx()})
 
 	if concrete == nil || concrete.GetButtonBlock() == nil {
@@ -162,7 +162,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
-			ModalLg().
+			ModalLG().
 			ModalSubmitLabel("Save").
 			ModalForm(def)
 		f := registeredModalTestForm(t, a)
@@ -199,10 +199,10 @@ func TestModalFormRendersChrome(t *testing.T) {
 			set  func(*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any])
 			want string
 		}{
-			{"Sm", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalSm() }, "sm"},
-			{"Md", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalMd() }, "md"},
-			{"Lg", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalLg() }, "lg"},
-			{"Xl", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalXl() }, "xl"},
+			{"Sm", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalSM() }, "sm"},
+			{"Md", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalMD() }, "md"},
+			{"Lg", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalLG() }, "lg"},
+			{"Xl", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalXL() }, "xl"},
 			{"Full", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalFull() }, "full"},
 		}
 		for _, c := range cases {
@@ -326,7 +326,7 @@ func TestActionModalURL(t *testing.T) {
 
 	t.Run("modal size is not duplicated onto the request trigger", func(t *testing.T) {
 		ctx := &ctxAction.Action{Context: actionCtx()}
-		sizedAction := newAction("notify-sized").ModalLg().ModalForm(newModalTestFormDefinition())
+		sizedAction := newAction("notify-sized").ModalLG().ModalForm(newModalTestFormDefinition())
 		sizedConcrete := sizedAction.Resolve(ctx)
 		if _, has := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
 			t.Errorf("expected modal size to live in the response, attrs=%+v", sizedConcrete.GetButtonBlock().AttributesMap)

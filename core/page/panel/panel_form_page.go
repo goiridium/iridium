@@ -120,7 +120,7 @@ func (ptp *PanelFormPage[T]) SlugResolver(resolver routes.SlugResolverConfig) *P
 
 // Operation tags the form with one of the FormOperation values
 // (Create / Edit / View). See more in the form.Operation function.
-func (ptp *PanelFormPage[T]) Operation(operation string) *PanelFormPage[T] {
+func (ptp *PanelFormPage[T]) Operation(operation enum.FormOperation) *PanelFormPage[T] {
 	ptp.FormPage.Form.FormDefinition.Operation(operation)
 	return ptp
 }
@@ -175,14 +175,14 @@ func (cpp *PanelFormPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) stri
 	return cpp
 }
 
-// HasBreadcrumbs enables breadcrumbs for the page.
-func (cpp *PanelFormPage[T]) HasBreadcrumbs() *PanelFormPage[T] {
+// Breadcrumbs enables breadcrumbs for the page.
+func (cpp *PanelFormPage[T]) Breadcrumbs() *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
-func (cpp *PanelFormPage[T]) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
+// BreadcrumbsFn is a callback alias for Breadcrumbs.
+func (cpp *PanelFormPage[T]) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
@@ -333,6 +333,19 @@ func (cpp *PanelFormPage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage)
 	return cpp
 }
 
+// NavigationVisible explicitly shows this page in the sidebar. Visible is the
+// default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *PanelFormPage[T]) NavigationVisible() *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, true)
+	return cpp
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (cpp *PanelFormPage[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
+	return cpp
+}
+
 // PageTabLabel sets the label shown in the shared page-tab strip.
 func (cpp *PanelFormPage[T]) PageTabLabel(value string) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
@@ -380,6 +393,19 @@ func (cpp *PanelFormPage[T]) PageTabHidden() *PanelFormPage[T] {
 // PageTabHiddenFn is a callback alias for PageTabHidden.
 func (cpp *PanelFormPage[T]) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+	return cpp
+}
+
+// PageTabVisible explicitly shows this page in the page-tab strip. Visible is
+// the default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *PanelFormPage[T]) PageTabVisible() *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, true)
+	return cpp
+}
+
+// PageTabVisibleFn is a callback alias for PageTabVisible, evaluated per request.
+func (cpp *PanelFormPage[T]) PageTabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
 
@@ -463,11 +489,6 @@ func (cpp *PanelFormPage[T]) CompactVerticalPadding() *PanelFormPage[T] {
 // NoVerticalPadding removes the vertical spacing around and within the page.
 func (cpp *PanelFormPage[T]) NoVerticalPadding() *PanelFormPage[T] {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
-}
-
-func (cpp *PanelFormPage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
-	return cpp
 }
 
 // SkipPanel will skip applying the panel middleware defined in your panel

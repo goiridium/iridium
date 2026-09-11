@@ -55,10 +55,16 @@ func (i *FileUploadConcrete) Accept(accept []string) *FileUploadConcrete {
 	return i
 }
 
-// NoCapture disables the `capture` api for this file upload.
+// Capture enables the `capture` api for this file upload.
 // that attribute is generally used for mobile to allow users to open their camera.
-func (i *FileUploadConcrete) NoCapture() *FileUploadConcrete {
+func (i *FileUploadConcrete) Capture() *FileUploadConcrete {
 	i.CaptureBool = true
+	return i
+}
+
+// NoCapture disables the `capture` api for this file upload.
+func (i *FileUploadConcrete) NoCapture() *FileUploadConcrete {
+	i.CaptureBool = false
 	return i
 }
 

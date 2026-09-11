@@ -214,14 +214,14 @@ func (r *SwitchResolvable[T, Val]) DehydratedFn(value func(ctx *ctxForm.Field[T]
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *SwitchResolvable[T, Val]) ColumnSpanFixed(spans int) *SwitchResolvable[T, Val] {
-	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *SwitchResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *SwitchResolvable[T, Val] {
 	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return map[string]int{"xs": spans(ctx)}
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }
