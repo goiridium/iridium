@@ -7,6 +7,11 @@ export const apex_chart = () => ({
     chart: null,
     chartId: null,
 
+    // ApexCharts contains circular runtime references and must start fresh after history restoration.
+    toJSON() {
+        return {};
+    },
+
     init() {
         this.chartId = this.$id('chart');
         this.initChart();

@@ -3,6 +3,40 @@ import assert from 'node:assert/strict';
 
 import { createApexChartOptions } from '../../static/js/components/apex_chart_options.js';
 
+test('chart runtime state is excluded from HTMX Alpine history snapshots', async () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const previousCustomEvent = globalThis.CustomEvent;
+
+    globalThis.window = {
+        Alpine: {
+            data() {},
+            initTree() {},
+        },
+    };
+    globalThis.document = {
+        querySelectorAll: () => [],
+        body: { addEventListener() {} },
+        dispatchEvent() {},
+    };
+    globalThis.CustomEvent = class CustomEvent {};
+
+    try {
+        const { apex_chart } = await import('../../static/js/components/apex_chart.js');
+        const state = apex_chart();
+        const runtime = { globals: { tooltip: {} } };
+        runtime.globals.tooltip.w = runtime;
+        state.chart = runtime;
+
+        assert.equal(JSON.stringify(state), '{}');
+        assert.equal(state.chart, runtime);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('chart preview uses the theme palette and data-point positioning', () => {
     const options = createApexChartOptions({
         categories: ['Monday'],
