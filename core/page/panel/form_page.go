@@ -95,12 +95,12 @@ func (fp *FormPage[T]) ActionCallback(fn func(ctx *ctxForm.FormSubmit[T]) error)
 }
 
 func (ptp *FormPage[T]) Slug(slug string) {
-	ptp.BasePage.ISetSlug(slug)
+	ptp.BasePage.SetSlug(slug)
 	ptp.Form.SetSlug(ptp.SlugStr)
 }
 
-func (ptp *FormPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *FormPage[T] {
-	ptp.CustomMiddlewareArr = middleware
+func (ptp *FormPage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *FormPage[T] {
+	ptp.MiddlewareArr = middleware
 	return ptp
 }
 func (p *FormPage[T]) SkipPanel() *FormPage[T] {

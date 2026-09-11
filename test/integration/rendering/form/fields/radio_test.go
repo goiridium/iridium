@@ -260,7 +260,7 @@ func TestFormRadio(t *testing.T) {
 		},
 		// Default Value Arr
 		{
-			Name: "DefaultArrValue",
+			Name: "DefaultValueArr",
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultValue("Apple").OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
@@ -285,7 +285,7 @@ func TestFormRadio(t *testing.T) {
 			},
 		},
 		{
-			Name: "DefaultArrValueFn",
+			Name: "DefaultValueArrFn",
 			Form: Form("name", d).Schema(
 				FormRadio("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
 					return "Apple"

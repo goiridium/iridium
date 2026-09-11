@@ -11,7 +11,7 @@ import (
 )
 
 type FormNode[T core.Model] struct {
-	Id              string
+	ID              string
 	Name            string
 	FullPath        string
 	ParentNode      *FormNode[T]

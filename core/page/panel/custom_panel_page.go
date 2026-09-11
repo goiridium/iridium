@@ -100,7 +100,7 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 }
 
 func (fp *CustomPanelPage) Slug(value string) {
-	fp.BasePage.ISetSlug(value)
+	fp.BasePage.SetSlug(value)
 	fp.NavigationSlugStr = fp.BasePage.SlugStr
 }
 
@@ -392,15 +392,15 @@ func (cpp *CustomPanelPage) CustomRoutes(fn func(mux wrapper.IMux)) *CustomPanel
 	return cpp
 }
 
-// CustomMiddleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
-func (cpp *CustomPanelPage) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *CustomPanelPage {
-	cpp.CustomMiddlewareArr = middleware
+// Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+func (cpp *CustomPanelPage) Middleware(middleware ...func(http.Handler) http.Handler) *CustomPanelPage {
+	cpp.MiddlewareArr = middleware
 	return cpp
 }
 
-// AppendCustomMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
-func (cpp *CustomPanelPage) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *CustomPanelPage {
-	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
+// AppendMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
+func (cpp *CustomPanelPage) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *CustomPanelPage {
+	cpp.MiddlewareArr = append(cpp.MiddlewareArr, middleware...)
 	return cpp
 }
 

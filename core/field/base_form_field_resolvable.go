@@ -45,7 +45,7 @@ func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFi
 	)
 }
 
-func (bf *BaseFormFieldResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
+func (bf *BaseFormFieldResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
 	bf.SlugResolver = fn
 }
 
@@ -59,7 +59,7 @@ func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *ctxForm.Field[T]) 
 	return isLive && !(isDisabled || isReadOnly)
 }
 
-func (bf *BaseFormFieldResolvable[T]) ISetModelDriver(dFn driver.Resolvable[*ctxDriver.Resolve, T]) {
+func (bf *BaseFormFieldResolvable[T]) SetModelDriver(dFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	bf.ModelDriver = dFn
 }
 

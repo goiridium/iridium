@@ -76,7 +76,7 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 
 	// Apply the default slug resolver to all fields
 	x.FormDefinition.FieldArrResolutionMutations = append(x.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.ISetFormRoute(defaultFieldSlugResolver)
+		resolvable.SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 	return x
@@ -122,7 +122,7 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 	cf.LiveSlugResolverFn = defaultFormLiveSlugResolver
 	cf.FormDataSlugResolverFn = defaultFormDataSlugResolver
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.ISetFormRoute(defaultFieldSlugResolver)
+		resolvable.SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 }
@@ -142,7 +142,7 @@ func (cf *FormResolvable[T]) SetRecordParam(name string) {
 func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormResolvable[T] {
 	slugResolver := fn(cf.Slug)
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.ISetFormRoute(slugResolver)
+		resolvable.SetFormRoute(slugResolver)
 		return resolvable
 	})
 	cf.ActionSlugResolverFn = fn(cf.ActionRoute)
@@ -151,16 +151,16 @@ func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormRes
 	return cf
 }
 
-// WithSubmitLabel customizes the text on the form's submit button. Empty
+// SubmitLabel customizes the text on the form's submit button. Empty
 // string = default ("Submit"). Generic enough for any form; the
 // action-modal flow piggy-backs on this for ModalSubmitLabel.
-func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
+func (cf *FormResolvable[T]) SubmitLabel(label string) *FormResolvable[T] {
 	cf.SubmitLabelStr = label
 	return cf
 }
 
 // resolveSubmitLabel returns the effective submit label for a render, giving
-// the route-level override (set by WithSubmitLabel or the action-modal flow's
+// the route-level override (set by SubmitLabel or the action-modal flow's
 // ModalSubmitLabel) precedence over the definition-level value.
 func (cf *FormResolvable[T]) resolveSubmitLabel(definitionLabel string) string {
 	if cf.SubmitLabelStr != "" {
@@ -169,8 +169,8 @@ func (cf *FormResolvable[T]) resolveSubmitLabel(definitionLabel string) string {
 	return definitionLabel
 }
 
-// WithSubmitTooltip adds supporting text to the submit button on hover or focus.
-func (cf *FormResolvable[T]) WithSubmitTooltip(tooltip string) *FormResolvable[T] {
+// SubmitTooltip adds supporting text to the submit button on hover or focus.
+func (cf *FormResolvable[T]) SubmitTooltip(tooltip string) *FormResolvable[T] {
 	cf.SubmitTooltipStr = tooltip
 	return cf
 }

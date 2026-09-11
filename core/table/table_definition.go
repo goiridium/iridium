@@ -450,7 +450,7 @@ func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxDriver.Col
 // callback fires on the table-level driver, not on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.actionModelDriver())
+		a.SetDriver(rt.actionModelDriver())
 		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 	rt.HeaderActionsArr = actions
@@ -469,7 +469,7 @@ func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDef
 // BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
 func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.actionModelDriver())
+		a.SetDriver(rt.actionModelDriver())
 		rt.Actionable.SubActionable(a.GetActionable())
 	}
 	rt.BulkActionsArr = actions
@@ -493,7 +493,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 	rt.GroupedAction = a
 	for _, menuAction := range a.Menu.MenuActions {
-		menuAction.ISetDriver(rt.actionModelDriver())
+		menuAction.SetDriver(rt.actionModelDriver())
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
 		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
 	}
@@ -503,7 +503,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 // RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
-		a.ISetDriver(rt.actionModelDriver())
+		a.SetDriver(rt.actionModelDriver())
 		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
 	}
 	rt.ActionsArr = actions
@@ -651,7 +651,7 @@ func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget)
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
 		a := action.NewRowActionResolvable[T](routes2.TableRowClick, nil)
-		a.ISetDriver(rt.actionModelDriver())
+		a.SetDriver(rt.actionModelDriver())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
 		rt.hasClickAction = true
@@ -663,7 +663,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.doubleClickAction == nil {
 		a := action.NewRowActionResolvable[T](routes2.TableRowDoubleClick, nil)
-		a.ISetDriver(rt.actionModelDriver())
+		a.SetDriver(rt.actionModelDriver())
 		rt.doubleClickAction = a
 		rt.DoubleClickActionResolvable = a
 	}
@@ -904,7 +904,7 @@ func (rt *TableDefinition[T]) FEID(feID string) *TableDefinition[T] {
 // FEIDPrefix sets the table's front-end id to the given prefix plus a short
 // random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many tables should be refreshable as a group via SSE
-// UpdateByFeIDPrefix("events") while still keeping unique DOM ids so they don't
+// UpdateByFEIDPrefix("events") while still keeping unique DOM ids so they don't
 // trip over each other — particularly when the same table is rendered multiple
 // times (e.g. under the layout manager).
 func (rt *TableDefinition[T]) FEIDPrefix(prefix string) *TableDefinition[T] {

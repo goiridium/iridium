@@ -3,7 +3,7 @@ package files
 type FileReadData struct {
 	Name      string
 	Size      int64
-	Mime      string
+	MIME      string
 	Extension string
 }
 
@@ -19,6 +19,6 @@ func (f *FileReadData) GetSize() int64 {
 	return f.Size
 }
 
-func (f *FileReadData) GetMimeType() string {
-	return f.Mime
+func (f *FileReadData) GetMIMEType() string {
+	return f.MIME
 }

@@ -35,12 +35,12 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 		op := v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
 
 		// create context
-		model, targetId, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
+		model, targetID, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
 		if err != nil {
 			http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
 			return
 		}
-		ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetId, d)
+		ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, d)
 		ctx.RecordParamStr = v.RecordParamStr
 
 		// Resolve form
@@ -111,41 +111,41 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			// fails to find the driver located above!
 			// We need to fork the download gitub project, and insert our own button that is
 			// similar to the download button, include the form, and headers, etc.
-			fileUid := r.URL.Query().Get("id")
+			fileUID := r.URL.Query().Get("id")
 
-			if !util.ValidateFilenameOnly(fileUid) {
+			if !util.ValidateFilenameOnly(fileUID) {
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
-			if fileUid == "" {
+			if fileUID == "" {
 				i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 
-			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUid, targetedPath); err != nil {
+			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
 				logger.Error("file load failed: " + err.Error())
 				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}
 
 		case http.MethodDelete:
-			fileUid := r.URL.Query().Get("id")
-			if !util.ValidateFilenameOnly(fileUid) {
+			fileUID := r.URL.Query().Get("id")
+			if !util.ValidateFilenameOnly(fileUID) {
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
-			if fileUid == "" {
+			if fileUID == "" {
 				i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
 			// The client may ask us to delete a file that currently lives in either
-			// the processed-files path (Remove) or the pending-upload path (Revert).
+			// the processed-files path (Delete) or the pending-upload path (Revert).
 			// Attempt both; succeed if either one reports deletion, so the caller
 			// gets a 200 regardless of which side the file ended up on.
-			removeErr := concreteFileUploader.Driver.Remove(fileUid, targetedPath)
-			revertErr := concreteFileUploader.Driver.Revert(fileUid, targetedPath)
-			if removeErr != nil && revertErr != nil {
-				logger.Error("file remove failed: " + removeErr.Error() + "; revert failed: " + revertErr.Error())
+			deleteErr := concreteFileUploader.Driver.Delete(fileUID, targetedPath)
+			revertErr := concreteFileUploader.Driver.Revert(fileUID, targetedPath)
+			if deleteErr != nil && revertErr != nil {
+				logger.Error("file delete failed: " + deleteErr.Error() + "; revert failed: " + revertErr.Error())
 				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}

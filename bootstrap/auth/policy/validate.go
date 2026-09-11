@@ -54,8 +54,8 @@ func PolicyMethodNameGuard(methodName string) error {
 	if !unicode.IsUpper(rune(methodName[0])) {
 		return fmt.Errorf(
 			"policy method '%s' must be exported (start with uppercase letter). Did you mean '%s'?",
-		methodName,
-		cases.Title(language.AmericanEnglish).String(methodName),
+			methodName,
+			cases.Title(language.AmericanEnglish).String(methodName),
 		)
 	}
 

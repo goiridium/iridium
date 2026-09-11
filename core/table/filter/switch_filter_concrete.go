@@ -99,12 +99,12 @@ func (swc *SwitchFilterConcrete[T]) Attributes(attrs map[string]any) *SwitchFilt
 
 // DefaultValue specifies the default value for this filter element
 func (swc *SwitchFilterConcrete[T]) DefaultValue(value string) *SwitchFilterConcrete[T] {
-	swc.DefaultValueArr = []string{value}
+	swc.FilterField.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *SwitchFilterConcrete[T]) DefaultArrValue(value []string) *SwitchFilterConcrete[T] {
-	swc.DefaultValueArr = value
+func (swc *SwitchFilterConcrete[T]) DefaultValueArr(value []string) *SwitchFilterConcrete[T] {
+	swc.FilterField.DefaultValueArr = value
 	return swc
 }
 

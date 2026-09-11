@@ -308,7 +308,7 @@ func TestTextArea(t *testing.T) {
 
 		// Default Value Arr
 		{
-			Name: "DefaultArrValue",
+			Name: "DefaultValueArr",
 			Form: Form("name", d).Schema(
 				FormTextArea("Name").DefaultValue("Apple"),
 			),
@@ -323,7 +323,7 @@ func TestTextArea(t *testing.T) {
 			},
 		},
 		{
-			Name: "DefaultArrValueFn",
+			Name: "DefaultValueArrFn",
 			Form: Form("name", d).Schema(
 				FormTextArea("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
 					return "Apple"

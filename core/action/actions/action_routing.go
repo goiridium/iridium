@@ -9,7 +9,7 @@ import (
 
 type IActionRoute interface {
 	GetName() string
-	ISetSlug(slug string)
+	SetSlug(slug string)
 	GetSlug() string
 	GetPostPath(vars ...string) string
 }
@@ -55,7 +55,7 @@ func NewActionRouting[Context context.CustomContext](name string) *ActionRouting
 	}
 }
 
-func (a *ActionRoute) ISetSlug(value string) {
+func (a *ActionRoute) SetSlug(value string) {
 	a.SlugStr = value
 }
 

@@ -23,7 +23,7 @@ func (tc *TabButtonsConcrete) Options(options collections.IOrderedMap[string, st
 	return tc
 }
 
-func (tc *TabButtonsConcrete) OptionsRandom(options map[string]string) *TabButtonsConcrete {
+func (tc *TabButtonsConcrete) OptionsUnordered(options map[string]string) *TabButtonsConcrete {
 	tc.OptionsMap = collections.NewUnorderedMap(options)
 	return tc
 }

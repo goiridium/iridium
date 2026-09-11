@@ -17,7 +17,7 @@ type testFile struct {
 func (f testFile) GetExtension() string { return f.ext }
 func (f testFile) GetName() string      { return f.name }
 func (f testFile) GetSize() int64       { return f.size }
-func (f testFile) GetMimeType() string  { return f.mime }
+func (f testFile) GetMIMEType() string  { return f.mime }
 
 func runRule(t *testing.T, rule *FileRule, files []FileRuleData) error {
 	t.Helper()
@@ -184,9 +184,9 @@ func TestBlockedExtensions(t *testing.T) {
 	})
 }
 
-func TestAllowedMimeTypes(t *testing.T) {
+func TestAllowedMIMETypes(t *testing.T) {
 	t.Run("ok_when_all_mime_types_allowed", func(t *testing.T) {
-		rule := AllowedMimeTypes([]string{"image/jpeg", "image/png"})
+		rule := AllowedMIMETypes([]string{"image/jpeg", "image/png"})
 		err := runRule(t, rule, []FileRuleData{
 			testFile{mime: "image/jpeg"},
 			testFile{mime: "image/png"},
@@ -196,7 +196,7 @@ func TestAllowedMimeTypes(t *testing.T) {
 	})
 
 	t.Run("fails_on_first_disallowed_mime_type", func(t *testing.T) {
-		rule := AllowedMimeTypes([]string{"image/jpeg"})
+		rule := AllowedMIMETypes([]string{"image/jpeg"})
 		err := runRule(t, rule, []FileRuleData{
 			testFile{mime: "image/jpeg"},
 			testFile{mime: "application/octet-stream"},

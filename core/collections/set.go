@@ -19,8 +19,8 @@ func (s Set[T]) Add(xs ...T) {
 	}
 }
 
-// Remove elements from the set
-func (s Set[T]) Remove(xs ...T) {
+// Delete elements from the set
+func (s Set[T]) Delete(xs ...T) {
 	for _, x := range xs {
 		delete(s, x)
 	}

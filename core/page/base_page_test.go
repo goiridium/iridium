@@ -160,9 +160,9 @@ func TestRegisterRoutes_AuthMiddlewareAppliedToBasePath(t *testing.T) {
 	}
 }
 
-func TestRegisterRoutes_CustomMiddlewareAppliedToBasePath(t *testing.T) {
+func TestRegisterRoutes_MiddlewareAppliedToBasePath(t *testing.T) {
 	bp := page.NewBasePage("Home", "home")
-	bp.CustomMiddlewareArr = []func(http.Handler) http.Handler{makeMiddleware("X-Custom")}
+	bp.MiddlewareArr = []func(http.Handler) http.Handler{makeMiddleware("X-Custom")}
 
 	mux := newMux()
 	bp.RegisterRoutes(mux, nopGetComponent)
@@ -196,7 +196,7 @@ func TestRegisterRoutes_CustomOuterThenAuthMiddleware(t *testing.T) {
 
 	bp := page.NewBasePage("Home", "home")
 	bp.AuthMiddleware(authMw)
-	bp.CustomMiddlewareArr = []func(http.Handler) http.Handler{customMw}
+	bp.MiddlewareArr = []func(http.Handler) http.Handler{customMw}
 
 	mux := newMux()
 	bp.RegisterRoutes(mux, nopGetComponent)
@@ -263,9 +263,9 @@ func TestRegisterRoutes_CustomRoutesHaveAuthMiddleware(t *testing.T) {
 	}
 }
 
-func TestRegisterRoutes_CustomRoutesHaveCustomMiddleware(t *testing.T) {
+func TestRegisterRoutes_CustomRoutesHaveMiddleware(t *testing.T) {
 	bp := page.NewBasePage("Home", "home")
-	bp.CustomMiddlewareArr = []func(http.Handler) http.Handler{makeMiddleware("X-Custom")}
+	bp.MiddlewareArr = []func(http.Handler) http.Handler{makeMiddleware("X-Custom")}
 	bp.CustomRoutesFn = func(mux wrapper.IMux) {
 		mux.HandleFunc("/profile", func(w http.ResponseWriter, r *http.Request) {})
 	}

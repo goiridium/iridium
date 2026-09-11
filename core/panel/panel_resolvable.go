@@ -366,7 +366,7 @@ func (a *Panel) GetNavStyle() NavigationStyle {
 	return a.navStyle
 }
 
-func (a *Panel) GetMiddleWare() []func(next http.Handler) http.Handler {
+func (a *Panel) GetMiddleware() []func(next http.Handler) http.Handler {
 	return a.middleware
 }
 

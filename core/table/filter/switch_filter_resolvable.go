@@ -121,13 +121,13 @@ func (swc *SwitchFilterResolvable[T]) Attributes(attrs map[string]any) *SwitchFi
 
 // DefaultValue specifies the default value for this filter element
 func (swc *SwitchFilterResolvable[T]) DefaultValue(value string) *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, []string{value})
 	return swc
 }
 
-// DefaultArrValue specifies the default values for this filter element
-func (swc *SwitchFilterResolvable[T]) DefaultArrValue(value []string) *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, value)
+// DefaultValueArr specifies the default values for this filter element
+func (swc *SwitchFilterResolvable[T]) DefaultValueArr(value []string) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
 	return swc
 }
 

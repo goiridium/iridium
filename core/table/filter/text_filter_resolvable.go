@@ -274,13 +274,13 @@ func (swc *TextFilterResolvable[T]) Attributes(attrs map[string]any) *TextFilter
 
 // DefaultValue specifies the default value for this filter element
 func (swc *TextFilterResolvable[T]) DefaultValue(value string) *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, []string{value})
 	return swc
 }
 
-// DefaultArrValue specifies the default values for this filter element
-func (swc *TextFilterResolvable[T]) DefaultArrValue(value []string) *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, value)
+// DefaultValueArr specifies the default values for this filter element
+func (swc *TextFilterResolvable[T]) DefaultValueArr(value []string) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
 	return swc
 }
 

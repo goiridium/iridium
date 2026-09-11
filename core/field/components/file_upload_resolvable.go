@@ -31,7 +31,7 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	DraggableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	DeletableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	FilePondDriver      files.FilePondDriver
-	VisibilityFn        func(ctx *ctxForm.Field[T], fileUid string) bool
+	VisibilityFn        func(ctx *ctxForm.Field[T], fileUID string) bool
 	RulesArr            []*rules.FileRule
 	setTempMaxFileCount bool
 	setTempMaxDirSize   bool
@@ -90,13 +90,13 @@ func (i *FileUploadResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T])
 
 // Accept determines the file types that can be uploaded.
 func (i *FileUploadResolvable[T, Val]) Accept(accept []string) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.AllowedMimeTypesArr, accept)
+	tools.SetFieldValue(&i.AllowedMIMETypesArr, accept)
 	return i
 }
 
 // AcceptFn is a callback to determine the state of Accept
 func (i *FileUploadResolvable[T, Val]) AcceptFn(accept func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.AllowedMimeTypesArr, accept)
+	tools.SetFieldValue(&i.AllowedMIMETypesArr, accept)
 	return i
 }
 
@@ -240,13 +240,13 @@ func (i *FileUploadResolvable[T, Val]) AllowedExtensionsFn(extensions func(ctx *
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) AllowedMimeTypes(mimeTypes []string) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.AllowedMimeTypesArr, mimeTypes)
+func (i *FileUploadResolvable[T, Val]) AllowedMIMETypes(mimeTypes []string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.AllowedMIMETypesArr, mimeTypes)
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) AllowedMimeTypesFn(mimeTypes func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.AllowedMimeTypesArr, mimeTypes)
+func (i *FileUploadResolvable[T, Val]) AllowedMIMETypesFn(mimeTypes func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.AllowedMIMETypesArr, mimeTypes)
 	return i
 }
 
@@ -260,7 +260,7 @@ func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver 
 }
 
 // Visibility allows you to define a callback to determine if a user can view/download a file.
-func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxForm.Field[T], fileUid string) bool) *FileUploadResolvable[T, Val] {
+func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxForm.Field[T], fileUID string) bool) *FileUploadResolvable[T, Val] {
 	r.VisibilityFn = fn
 	return r
 }

@@ -117,14 +117,14 @@ func TestTabFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("TabsRandom inserts entries from a plain map", func(t *testing.T) {
+	t.Run("TabsUnordered inserts entries from a plain map", func(t *testing.T) {
 		tf := filter.NewTabFilterConcrete[FilterModel]("status").
-			TabsRandom(map[string]string{
+			TabsUnordered(map[string]string{
 				"a": "Alpha",
 				"b": "Beta",
 			})
 		if tf.GetTabsArr().Len() != 2 {
-			t.Errorf("expected 2 tabs after TabsRandom, got %d", tf.GetTabsArr().Len())
+			t.Errorf("expected 2 tabs after TabsUnordered, got %d", tf.GetTabsArr().Len())
 		}
 	})
 
@@ -371,15 +371,15 @@ func TestTextFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("DefaultValue + DefaultArrValue behave as documented", func(t *testing.T) {
+	t.Run("DefaultValue + DefaultValueArr behave as documented", func(t *testing.T) {
 		tf1 := filter.NewTextFilterConcrete[FilterModel]("name").DefaultValue("Joe")
 		if got := tf1.GetSingleDefaultValue(); got != "Joe" {
 			t.Errorf("DefaultValue single: expected 'Joe', got %q", got)
 		}
 		tf2 := filter.NewTextFilterConcrete[FilterModel]("name").
-			DefaultArrValue([]string{"a", "b"})
+			DefaultValueArr([]string{"a", "b"})
 		if got := tf2.GetDefaultValue(); len(got) != 2 || got[0] != "a" || got[1] != "b" {
-			t.Errorf("DefaultArrValue: expected [a b], got %v", got)
+			t.Errorf("DefaultValueArr: expected [a b], got %v", got)
 		}
 	})
 

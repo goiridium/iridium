@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestLocalFileUploaderListsDetectedMimeType(t *testing.T) {
+func TestLocalFileUploaderListsDetectedMIMEType(t *testing.T) {
 	tempRoot := t.TempDir()
 	uploader := NewLocalFileUploader(tempRoot, t.TempDir(), false)
 	directory := filepath.Join(tempRoot, "logos")
@@ -28,7 +28,7 @@ func TestLocalFileUploaderListsDetectedMimeType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listing uploaded files: %v", err)
 	}
-	if got := listed[uid].Mime; got != "image/png" {
+	if got := listed[uid].MIME; got != "image/png" {
 		t.Fatalf("expected detected MIME image/png, got %q", got)
 	}
 	if err := uploader.Revert(uid, "logos"); err != nil {

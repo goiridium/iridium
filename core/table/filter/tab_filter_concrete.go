@@ -63,11 +63,11 @@ func (tfc *TabFilterConcrete[T]) TabsOrderedMap(tabs collections.IOrderedMap[str
 	return tfc
 }
 
-// TabsRandom takes a plain map and inserts the entries in iteration order.
+// TabsUnordered takes a plain map and inserts the entries in iteration order.
 // Use only when the caller genuinely doesn't care about display order -
 // Go maps don't preserve insertion order, so the resulting tab order is
 // non-deterministic across runs.
-func (tfc *TabFilterConcrete[T]) TabsRandom(tabs map[string]string) *TabFilterConcrete[T] {
+func (tfc *TabFilterConcrete[T]) TabsUnordered(tabs map[string]string) *TabFilterConcrete[T] {
 	for k, v := range tabs {
 		tfc.TabsMap.Set(k, v)
 	}
@@ -239,12 +239,12 @@ func (swc *TabFilterConcrete[T]) Attributes(attrs map[string]any) *TabFilterConc
 
 // DefaultValue specifies the default value for this filter element
 func (swc *TabFilterConcrete[T]) DefaultValue(value string) *TabFilterConcrete[T] {
-	swc.DefaultValueArr = []string{value}
+	swc.FilterField.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *TabFilterConcrete[T]) DefaultArrValue(value []string) *TabFilterConcrete[T] {
-	swc.DefaultValueArr = value
+func (swc *TabFilterConcrete[T]) DefaultValueArr(value []string) *TabFilterConcrete[T] {
+	swc.FilterField.DefaultValueArr = value
 	return swc
 }
 

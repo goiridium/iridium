@@ -261,13 +261,13 @@ func (swc *SelectFilterResolvable[T]) Attributes(attrs map[string]any) *SelectFi
 
 // DefaultValue specifies the default value for this filter element
 func (swc *SelectFilterResolvable[T]) DefaultValue(value string) *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, []string{value})
 	return swc
 }
 
-// DefaultArrValue specifies the default values for this filter element
-func (swc *SelectFilterResolvable[T]) DefaultArrValue(value []string) *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, value)
+// DefaultValueArr specifies the default values for this filter element
+func (swc *SelectFilterResolvable[T]) DefaultValueArr(value []string) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
 	return swc
 }
 

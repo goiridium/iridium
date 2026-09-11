@@ -11,14 +11,14 @@ import (
 // Fields with a suffix of `UnSafe` are specified as so because they get their information from the file's request headers.
 // Users are able to manipulate this meta-data and so it should never be used as an absolute form of file validation.
 // I.E. ExtensionUnSafe is useful for well-meaning users to check file extensions, but you should not rely on honest users for your security profile.
-// Prefer fields like SizeBytes and MimeType which are generated server side by Iridium after opening and inspecting each file.
+// Prefer fields like SizeBytes and MIMEType which are generated server side by Iridium after opening and inspecting each file.
 type FileMetadata struct {
 	// FilenameUnsafe contains the filename provided by the file header apart of the request.
 	FilenameUnsafe string
 	// SizeBytes is validated server size. Prefer this over FileHeader.Size
 	SizeBytes int64
-	// MimeType is validated server size using http.DetectContentType. Prefer this FileHeader.MimeType.
-	MimeType string
+	// MIMEType is validated server size using http.DetectContentType. Prefer this FileHeader.MIMEType.
+	MIMEType string
 	// ExtensionUnSafe is the extension apart of the file header's name
 	ExtensionUnSafe string
 	// FileHeader is the file header apart of the originating request.
@@ -37,8 +37,8 @@ func (f *FileMetadata) GetSize() int64 {
 	return f.SizeBytes
 }
 
-func (f *FileMetadata) GetMimeType() string {
-	return f.MimeType
+func (f *FileMetadata) GetMIMEType() string {
+	return f.MIMEType
 }
 
 // ExtractMetadata will open and inspect files before passing their information deeper into Iridium (like to our validation rules,
@@ -72,7 +72,7 @@ func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
 		meta := &FileMetadata{
 			FilenameUnsafe:  fh.Filename,
 			SizeBytes:       fh.Size,
-			MimeType:        mimeType,
+			MIMEType:        mimeType,
 			ExtensionUnSafe: ext,
 			FileHeader:      fh,
 		}

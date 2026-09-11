@@ -79,7 +79,7 @@ func (bf *BaseFieldResolvable[T]) GetName() string {
 	return bf.Name
 }
 
-func (bf *BaseFieldResolvable[T]) IGetDefaultValue() []string {
+func (bf *BaseFieldResolvable[T]) GetDefaultValue() []string {
 	return []string{}
 }
 
@@ -122,19 +122,19 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 	}
 }
 
-// ISetDataPath overrides the field's HTML form name (the gorilla-shaped
+// SetDataPath overrides the field's HTML form name (the gorilla-shaped
 // path). The repeater uses this when stamping cards to inject the slice
 // index (e.g. "Items[0].Name") that gorilla/form needs for slice decoding.
 // You almost never want to call this from end-user code - the path is
 // otherwise computed automatically by walking the parent layout chain.
-func (r *BaseFieldResolvable[T]) ISetDataPath(path string) {
+func (r *BaseFieldResolvable[T]) SetDataPath(path string) {
 	r.DataPathStr = path
 }
 
-// ISetTreePath overrides the field's tree-unique identifier. The
-// repeater uses this in tandem with ISetDataPath to give each card's
+// SetTreePath overrides the field's tree-unique identifier. The
+// repeater uses this in tandem with SetDataPath to give each card's
 // inner fields a unique TreePath
-func (r *BaseFieldResolvable[T]) ISetTreePath(path string) {
+func (r *BaseFieldResolvable[T]) SetTreePath(path string) {
 	r.TreePathStr = path
 }
 
@@ -168,7 +168,7 @@ func (r *BaseFieldResolvable[T]) GetFieldRelationship() map[string]any {
 	return out
 }
 
-func (r *BaseFieldResolvable[T]) IDisable() {
+func (r *BaseFieldResolvable[T]) Disable() {
 	tools.SetFieldValue(&r.DisabledBool, true)
 }
 
@@ -192,7 +192,7 @@ func (ir *BaseFieldResolvable[T]) GetMutateStateBeforeFill() func(state []string
 	return ir.MutateStateBeforeFillFn
 }
 
-func (br *BaseFieldResolvable[T]) ISetParentLayout(layout *BaseFormFieldLayoutResolvable[T]) {
+func (br *BaseFieldResolvable[T]) SetParentLayout(layout *BaseFormFieldLayoutResolvable[T]) {
 	br.ParentLayout = layout
 }
 

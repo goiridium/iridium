@@ -285,15 +285,15 @@ func (cpp *{{.Name}}) CustomRoutes(fn func(mux wrapper.IMux)) *{{.Name}} {
 	return cpp
 }
 
-// CustomMiddleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
-func (cpp *{{.Name}}) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *{{.Name}} {
-	cpp.CustomMiddlewareArr = middleware
+// Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+func (cpp *{{.Name}}) Middleware(middleware ...func(http.Handler) http.Handler) *{{.Name}} {
+	cpp.MiddlewareArr = middleware
 	return cpp
 }
 
-// AppendCustomMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
-func (cpp *{{.Name}}) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *{{.Name}} {
-	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
+// AppendMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
+func (cpp *{{.Name}}) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *{{.Name}} {
+	cpp.MiddlewareArr = append(cpp.MiddlewareArr, middleware...)
 	return cpp
 }
 

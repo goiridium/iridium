@@ -247,16 +247,16 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 		recordRelationships: append([]string(nil), relationships...),
 	}
 }
-func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetId string, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
+func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetID string, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
 	return &FormSubmit[M]{
 		Context:             context.NewContext(request, writer),
 		Model:               model,
 		Operation:           string(operation),
-		TargetID:            targetId,
+		TargetID:            targetID,
 		RecordParamStr:      "id",
 		Driver:              dr,
 		Data:                make(url.Values),
-		recordLoaded:        model != nil || targetId == "",
+		recordLoaded:        model != nil || targetID == "",
 		recordRelationships: append([]string(nil), relationships...),
 	}
 }
