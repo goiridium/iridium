@@ -12,19 +12,23 @@ import (
 
 type FormConcrete struct {
 	*id.FEIDable
-	FieldsArr                []field.IField
-	FooterActions            []actions.IActionConcrete
-	GridColumnsMap           map[string]int
-	ActionRouteStr           string
-	LiveRouteStr             string
-	DataRouteStr             string
-	SubmitVisibleBool        bool
-	DisabledBool             bool
-	CardBool                 bool
-	TouchedFields            []string
-	HideFooterBool           bool
-	SubmitLabelStr           string
-	SubmitTooltipStr         string
+	FieldsArr         []field.IField
+	FooterActions     []actions.IActionConcrete
+	GridColumnsMap    map[string]int
+	ActionRouteStr    string
+	LiveRouteStr      string
+	DataRouteStr      string
+	SubmitVisibleBool bool
+	DisabledBool      bool
+	CardBool          bool
+	TouchedFields     []string
+	HideFooterBool    bool
+	SubmitLabelStr    string
+	SubmitTooltipStr  string
+	// SubmitButtonComponent, when non-nil, replaces the default submit button
+	// (label + loader indicator). The caller owns the markup and is responsible
+	// for rendering a type="submit" control. Tooltip wrapping is not applied.
+	SubmitButtonComponent    templ.Component
 	RequiresConfirmationBool bool
 	ConfirmationTitleStr     string
 	ConfirmationMessageStr   string
