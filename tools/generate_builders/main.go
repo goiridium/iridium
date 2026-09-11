@@ -104,7 +104,7 @@ func main() {
 		// ── Form Fields ──────────────────────────────────────────────────
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
 		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{""}},
+		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
 		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		{Name: "Color", FilePath: "core/field/components/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength"}},
@@ -135,6 +135,8 @@ func main() {
 		{Name: "Tab", FilePath: "core/field/layout/tabs/tab_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "TabContainer", FilePath: "core/field/layout/tabs/tab_container_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Repeater", FilePath: "core/field/layout/repeater/repeater_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "Wizard", FilePath: "core/field/layout/wizard/wizard_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		{Name: "WizardStep", FilePath: "core/field/layout/wizard/wizard_step_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
 		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},

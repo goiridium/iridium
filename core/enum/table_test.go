@@ -16,9 +16,9 @@ func TestSortIconDirection_String(t *testing.T) {
 		dir  enum.SortIconDirection
 		want string
 	}{
-		{enum.SORTASCENDING, "asc"},
-		{enum.SORTDESCENDING, "desc"},
-		{enum.SORTNONE, ""},
+		{enum.SortDirectionAscending, "asc"},
+		{enum.SortDirectionDescending, "desc"},
+		{enum.SortDirectionNone, ""},
 	}
 	for _, tc := range cases {
 		tc := tc
@@ -40,15 +40,15 @@ func TestSortDirectionFromBool(t *testing.T) {
 
 	t.Run("true yields ascending", func(t *testing.T) {
 		t.Parallel()
-		if got := enum.SortDirectionFromBool(true); got != enum.SORTASCENDING {
-			t.Errorf("got %q, want SORTASCENDING", got)
+		if got := enum.SortDirectionFromBool(true); got != enum.SortDirectionAscending {
+			t.Errorf("got %q, want SortDirectionAscending", got)
 		}
 	})
 
 	t.Run("false yields descending", func(t *testing.T) {
 		t.Parallel()
-		if got := enum.SortDirectionFromBool(false); got != enum.SORTDESCENDING {
-			t.Errorf("got %q, want SORTDESCENDING", got)
+		if got := enum.SortDirectionFromBool(false); got != enum.SortDirectionDescending {
+			t.Errorf("got %q, want SortDirectionDescending", got)
 		}
 	})
 }
@@ -63,12 +63,12 @@ func TestSortDirectionFromKey(t *testing.T) {
 		key  string
 		want enum.SortIconDirection
 	}{
-		{"asc", enum.SORTASCENDING},
-		{"desc", enum.SORTDESCENDING},
-		{"", enum.SORTNONE},
-		{"random", enum.SORTNONE},
-		{"ASC", enum.SORTNONE},  // case-sensitive
-		{"DESC", enum.SORTNONE}, // case-sensitive
+		{"asc", enum.SortDirectionAscending},
+		{"desc", enum.SortDirectionDescending},
+		{"", enum.SortDirectionNone},
+		{"random", enum.SortDirectionNone},
+		{"ASC", enum.SortDirectionNone},  // case-sensitive
+		{"DESC", enum.SortDirectionNone}, // case-sensitive
 	}
 	for _, tc := range cases {
 		tc := tc

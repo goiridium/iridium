@@ -6,12 +6,18 @@ import (
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 )
 
+// UniversalFilter is the shared base embedded by every concrete table filter.
+// It is not a usable filter on its own: only the concrete filter types
+// (SelectFilterConcrete, TextFilterConcrete, ...) implement Component/Resolve.
+// Prefer the filter constructors (TextFilter, SelectFilter, ...).
 type UniversalFilter[T core.Model] struct {
 	Key                       string
 	PositionSet               collections.Set[config.FilterPosition]
 	HideFromActiveFiltersBool bool
 }
 
+// NewUniversalFilter is the base constructor used by the concrete filter
+// types. Prefer the filter constructors (TextFilter, SelectFilter, ...).
 func NewUniversalFilter[T core.Model](name string) *UniversalFilter[T] {
 	return &UniversalFilter[T]{
 		Key:         name,

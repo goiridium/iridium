@@ -111,8 +111,8 @@ func (i *TimeConcrete) MinuteIncrement(increment uint) *TimeConcrete {
 	return i
 }
 
-// HasSeconds includes seconds in the time selection.
-func (i *TimeConcrete) HasSeconds() *TimeConcrete {
+// ShowSeconds includes seconds in the time selection.
+func (i *TimeConcrete) ShowSeconds() *TimeConcrete {
 	i.HasSecondsBool = true
 	return i
 }
@@ -123,8 +123,8 @@ func (i *TimeConcrete) WeekNumbers() *TimeConcrete {
 	return i
 }
 
-// HasTime includes a time picker alongside the calendar.
-func (i *TimeConcrete) HasTime() *TimeConcrete {
+// ShowTime includes a time picker alongside the calendar.
+func (i *TimeConcrete) ShowTime() *TimeConcrete {
 	i.HasTimeBool = true
 	return i
 }

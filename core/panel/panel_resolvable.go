@@ -226,11 +226,13 @@ func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
 	return a
 }
 
-// Pages registers top-level pages served at the panel's Path but *without*
-// the panel chrome (no nav, no header). Use this for login, landing, or any
-// public-facing route that shares the panel's URL prefix and middleware
+// StandalonePages registers top-level pages served at the panel's Path but
+// *without* the panel chrome (no nav, no header). Use this for login, landing,
+// or any public-facing route that shares the panel's URL prefix and middleware
 // but should render as a standalone page.
-func (a *Panel) Pages(pageV ...page.IPage) *Panel {
+//
+// For the pages that appear in the panel's sidebar/navigation, use PanelItems.
+func (a *Panel) StandalonePages(pageV ...page.IPage) *Panel {
 	a.pages = pageV
 	return a
 }
@@ -306,6 +308,24 @@ func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handle
 	return a
 }
 
+// AppendMiddleware appends to the panel-wide middleware list set by Middleware.
+func (a *Panel) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.middleware = append(a.middleware, middleware...)
+	return a
+}
+
+// AppendPanelMiddleware appends to the authenticated panel middleware list set by PanelMiddleware.
+func (a *Panel) AppendPanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.panelMiddleware = append(a.panelMiddleware, middleware...)
+	return a
+}
+
+// AppendAuthMiddleware appends to the auth middleware list set by AuthMiddleware.
+func (a *Panel) AppendAuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
+	a.authMiddleware = append(a.authMiddleware, middleware...)
+	return a
+}
+
 func (a *Panel) ThemePath(path string) *Panel {
 	a.themePath = path
 	return a
@@ -354,12 +374,21 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 	return resourceCallBack
 }
 
-func (a *Panel) GetPages() []IPanel.IPanelPage {
+// GetPanelPages returns the pages registered through PanelItems that make up
+// the panel's sidebar/navigation. For the standalone pages set via
+// StandalonePages, see GetStandalonePages.
+func (a *Panel) GetPanelPages() []IPanel.IPanelPage {
 	var pages []IPanel.IPanelPage
 	for _, p := range a.panelPages {
 		pages = append(pages, p)
 	}
 	return pages
+}
+
+// GetStandalonePages returns the chrome-less pages registered via
+// StandalonePages.
+func (a *Panel) GetStandalonePages() []page.IPage {
+	return a.pages
 }
 
 func (a *Panel) GetNavStyle() NavigationStyle {
@@ -372,6 +401,10 @@ func (a *Panel) GetMiddleware() []func(next http.Handler) http.Handler {
 
 func (a *Panel) GetAuthMiddleware() []func(next http.Handler) http.Handler {
 	return a.authMiddleware
+}
+
+func (a *Panel) GetPanelMiddleware() []func(next http.Handler) http.Handler {
+	return a.panelMiddleware
 }
 
 func (a *Panel) generateStack() *wrapper.PanelMuxStack {

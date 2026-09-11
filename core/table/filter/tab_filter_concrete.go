@@ -51,11 +51,6 @@ func (tfc *TabFilterConcrete[T]) Tabs(tabs []collections.Pair[string, string]) *
 	return tfc
 }
 
-// TabsFromPairs is a deprecated alias for Tabs. Prefer Tabs.
-func (tfc *TabFilterConcrete[T]) TabsFromPairs(tabs []collections.Pair[string, string]) *TabFilterConcrete[T] {
-	return tfc.Tabs(tabs)
-}
-
 // TabsOrderedMap replaces the tab list with an already-built ordered map, for
 // callers that have one on hand and don't want to convert it back into pairs.
 func (tfc *TabFilterConcrete[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T] {

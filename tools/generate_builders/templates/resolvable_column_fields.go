@@ -135,8 +135,22 @@ func (tcr *{{.Name}}Resolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool
 	tools.SetFieldValue(&tcr.HiddenBool, fn)
 	return tcr
 }
-// Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the 
-// GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
+
+// Include makes the column visible after shared configuration has excluded it.
+func (tcr *{{.Name}}Resolvable[T]) Include() *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, false)
+	return tcr
+}
+
+// IncludeFn makes the column visible when the provided callback returns true.
+func (tcr *{{.Name}}Resolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
+		return !fn(ctx)
+	})
+	return tcr
+}
+// Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
+// custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
 func (tcr *{{.Name}}Resolvable[T]) Sortable() *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
@@ -148,8 +162,8 @@ func (tcr *{{.Name}}Resolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) boo
 	return tcr
 }
 
-// Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
-// GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
+// Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
+// custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
 func (tcr *{{.Name}}Resolvable[T]) Searchable() *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr

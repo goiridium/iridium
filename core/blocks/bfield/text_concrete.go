@@ -25,7 +25,6 @@ type ITextInputBlock interface {
 	HasMinValue() bool
 	GetMaxLengthInt() int
 	GetMinLengthInt() int
-	GetPlaceholderStr() string
 	GetPattern() string
 	IsClearable() bool
 }
@@ -118,9 +117,6 @@ func (tib *TextInputBlock) GetMaxLengthInt() int {
 }
 func (tib *TextInputBlock) GetMinLengthInt() int {
 	return tib.MinLengthInt
-}
-func (tib *TextInputBlock) GetPlaceholderStr() string {
-	return tib.PlaceholderStr
 }
 
 func (tib *TextInputBlock) GetPattern() string {

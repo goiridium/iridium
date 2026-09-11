@@ -9,7 +9,6 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -17,7 +16,7 @@ type MenuResolvable[Context context.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	TitleStr           tools.Resolvable[Context, string]
 	MenuActions        []*actions.MenuActionResolvable[Context, T]
-	PositionStr        tools.Resolvable[Context, MenuOffSet]
+	PositionStr        tools.Resolvable[Context, MenuOffset]
 	OffsetPxStr        tools.Resolvable[Context, int]
 	ShowGroupNamesBool tools.Resolvable[Context, bool]
 	// User-menu display fields. These drive the avatar/label/description shown on
@@ -36,7 +35,7 @@ func NewMenuResolvable[Context context.CustomContext, T core.Model]() *MenuResol
 	return &MenuResolvable[Context, T]{
 		Actionable:  traits.NewActionable(),
 		MenuActions: make([]*actions.MenuActionResolvable[Context, T], 0),
-		PositionStr: tools.Resolvable[Context, MenuOffSet]{IsStatic: true, StaticValue: MenuOffSetBottom},
+		PositionStr: tools.Resolvable[Context, MenuOffset]{IsStatic: true, StaticValue: MenuOffsetBottom},
 	}
 }
 
@@ -45,7 +44,7 @@ func (rm *MenuResolvable[Context, T]) Title(title string) *MenuResolvable[Contex
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx *ctxAction.Action) string) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }
@@ -74,12 +73,12 @@ func (rm *MenuResolvable[Context, T]) ShowGroupNamesFn(fn func(ctx Context) bool
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) Position(position MenuOffSet) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) Position(position MenuOffset) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.PositionStr, position)
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) PositionFn(position func(ctx Context) MenuOffSet) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) PositionFn(position func(ctx Context) MenuOffset) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.PositionStr, position)
 	return rm
 }
@@ -113,14 +112,14 @@ func (rm *MenuResolvable[Context, T]) NoAvatar() *MenuResolvable[Context, T] {
 	return rm
 }
 
-// Text sets the static primary label shown on the user menu button.
-func (rm *MenuResolvable[Context, T]) Text(text string) *MenuResolvable[Context, T] {
-	tools.SetFieldValue(&rm.LabelStr, text)
+// Label sets the static primary label shown on the user menu button.
+func (rm *MenuResolvable[Context, T]) Label(label string) *MenuResolvable[Context, T] {
+	tools.SetFieldValue(&rm.LabelStr, label)
 	return rm
 }
 
-// TextFn resolves the user menu primary label per request.
-func (rm *MenuResolvable[Context, T]) TextFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
+// LabelFn resolves the user menu primary label per request.
+func (rm *MenuResolvable[Context, T]) LabelFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.LabelStr, fn)
 	return rm
 }

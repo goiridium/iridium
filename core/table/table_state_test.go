@@ -32,7 +32,7 @@ func TestApplyTableRequestLifecycleLoadsThenMutatesPersistedState(t *testing.T) 
 			if state.Search != "saved" {
 				t.Fatalf("hook received search %q before persisted state", state.Search)
 			}
-			state.Sort = []request.TableSort{{Column: "DateStart", Direction: enum.SORTASCENDING}}
+			state.Sort = []request.TableSort{{Column: "DateStart", Direction: enum.SortDirectionAscending}}
 			return state
 		})
 
@@ -134,8 +134,8 @@ func TestApplyTableRequestLifecycleLimitsCallbackSortsWhenMultiSortIsDisabled(t 
 		MultiSort(false).
 		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
 			state.Sort = []request.TableSort{
-				{Column: "Name", Direction: enum.SORTASCENDING},
-				{Column: "Status", Direction: enum.SORTDESCENDING},
+				{Column: "Name", Direction: enum.SortDirectionAscending},
+				{Column: "Status", Direction: enum.SortDirectionDescending},
 			}
 			return state
 		})

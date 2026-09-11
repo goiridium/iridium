@@ -14,7 +14,7 @@ func TestDefaultDashboardRegistersAsPanelItem(t *testing.T) {
 	var item IPanel.IPanelItem = dashboard
 	registered := panel.NewPanel(http.NewServeMux()).PanelItems(item)
 
-	if len(registered.GetPages()) != 1 {
-		t.Fatalf("registered %d panel pages, want 1", len(registered.GetPages()))
+	if len(registered.GetPanelPages()) != 1 {
+		t.Fatalf("registered %d panel pages, want 1", len(registered.GetPanelPages()))
 	}
 }

@@ -130,14 +130,14 @@ func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) str
 	return cpp
 }
 
-// HasBreadcrumbs enables breadcrumbs for the page.
-func (cpp *PanelTablePage[T]) HasBreadcrumbs() *PanelTablePage[T] {
+// Breadcrumbs enables breadcrumbs for the page.
+func (cpp *PanelTablePage[T]) Breadcrumbs() *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
-func (cpp *PanelTablePage[T]) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+// BreadcrumbsFn is a callback alias for Breadcrumbs.
+func (cpp *PanelTablePage[T]) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
@@ -288,6 +288,19 @@ func (cpp *PanelTablePage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage
 	return cpp
 }
 
+// NavigationVisible explicitly shows this page in the sidebar. Visible is the
+// default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *PanelTablePage[T]) NavigationVisible() *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, true)
+	return cpp
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (cpp *PanelTablePage[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
+	return cpp
+}
+
 // PageTabLabel sets the label shown in the shared page-tab strip.
 func (cpp *PanelTablePage[T]) PageTabLabel(value string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
@@ -335,6 +348,19 @@ func (cpp *PanelTablePage[T]) PageTabHidden() *PanelTablePage[T] {
 // PageTabHiddenFn is a callback alias for PageTabHidden.
 func (cpp *PanelTablePage[T]) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+	return cpp
+}
+
+// PageTabVisible explicitly shows this page in the page-tab strip. Visible is
+// the default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *PanelTablePage[T]) PageTabVisible() *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, true)
+	return cpp
+}
+
+// PageTabVisibleFn is a callback alias for PageTabVisible, evaluated per request.
+func (cpp *PanelTablePage[T]) PageTabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
 
@@ -418,11 +444,6 @@ func (cpp *PanelTablePage[T]) CompactVerticalPadding() *PanelTablePage[T] {
 // NoVerticalPadding removes the vertical spacing around and within the page.
 func (cpp *PanelTablePage[T]) NoVerticalPadding() *PanelTablePage[T] {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
-}
-
-func (cpp *PanelTablePage[T]) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *PanelTablePage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
-	return cpp
 }
 
 // SkipPanel will skip applying the panel middleware defined in your panel

@@ -159,6 +159,18 @@ func (g *PanelNavGroup) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool
 	return g
 }
 
+// NavigationVisible explicitly shows this group in the sidebar. Visible is the default.
+func (g *PanelNavGroup) NavigationVisible() *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, true)
+	return g
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (g *PanelNavGroup) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, fn)
+	return g
+}
+
 // NavigateToFirstChild makes the group label link to its first visible page in
 // navigation order. The chevron remains available for expanding the group.
 func (g *PanelNavGroup) NavigateToFirstChild() *PanelNavGroup {

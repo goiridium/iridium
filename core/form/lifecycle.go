@@ -197,7 +197,7 @@ type FormLifecycleManager[T core.Model] struct {
 }
 
 func NewFormLifecycleManager[T core.Model](
-	definition *FormDefinitonConcrete[T],
+	definition *FormDefinitionConcrete[T],
 	data url.Values,
 	formSubmitContext *ctxForm.FormSubmit[T],
 	validationOptions *options.FieldValidation,

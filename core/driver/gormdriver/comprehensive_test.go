@@ -449,7 +449,7 @@ func TestGormDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T) 
 		colCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -489,7 +489,7 @@ func TestGormDriver_CustomSortCallback_NotCalledForDifferentColumn(t *testing.T)
 		colCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Score", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -603,7 +603,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 			drivertest.NewCtx(request.TableRequest{
 				Page:    1,
 				PerPage: 10,
-				Sort:    []request.TableSort{{Column: "Name", Direction: enum.SORTASCENDING}},
+				Sort:    []request.TableSort{{Column: "Name", Direction: enum.SortDirectionAscending}},
 			}),
 		)
 		if err != nil {

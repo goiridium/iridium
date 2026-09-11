@@ -106,7 +106,6 @@ const (
 	SelectBlock       = "block::view:select"
 	SelectNativeBlock = "block::view:select:native"
 	TimePickerBlock   = "block::view:time-picker"
-	FileUploadBlock   = "block::view:file-upload"
 	TextAreaBlock     = "block::view:textarea"
 
 	// Actions

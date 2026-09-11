@@ -50,7 +50,7 @@ func (r *RadioResolvable[T, Val]) Descriptions(descriptions map[string]string) *
 
 // DescriptionsFn is a callback alias for Description
 func (r *RadioResolvable[T, Val]) DescriptionsFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *RadioResolvable[T, Val] {
-	tools.SetFieldValue(&r.OptionAttributes, fn)
+	tools.SetFieldValue(&r.DescriptionsArr, fn)
 	return r
 }
 
@@ -268,14 +268,14 @@ func (r *RadioResolvable[T, Val]) DehydratedFn(value func(ctx *ctxForm.Field[T])
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *RadioResolvable[T, Val]) ColumnSpanFixed(spans int) *RadioResolvable[T, Val] {
-	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *RadioResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RadioResolvable[T, Val] {
 	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return map[string]int{"xs": spans(ctx)}
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }

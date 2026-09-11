@@ -7,6 +7,8 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -36,14 +38,10 @@ func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxForm.Field[T]) templ.
 
 // Form hooks
 
-func (ir *CustomResolvable[T]) AfterStateHydrated(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
+// MutateStateBeforeFill modifies the field's state before it is filled from the model.
+func (ir *CustomResolvable[T]) MutateStateBeforeFill(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *CustomResolvable[T] {
 	ir.MutateStateBeforeFillFn = fn
 	return ir
-
-}
-
-func (ir *CustomResolvable[T]) GetAfterStateFilled() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
-	return ir.MutateStateBeforeFillFn
 }
 
 // FormatStateUsing formats this field's rendered state each time it resolves.
@@ -60,6 +58,248 @@ func (ir *CustomResolvable[T]) AfterStateUpdated(fn func(state []string, ctx *ct
 
 func (ir *CustomResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return ir.AfterStateUpdatedFn
+}
+
+// Shared field builders. CustomResolvable is single-parameter (it has no
+// typed value), so it cannot use the generated [T, Val] builder set; these
+// mirror the generated leaf-field surface for the common cases.
+
+// Label sets a custom label for this field.
+func (cr *CustomResolvable[T]) Label(label string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.LabelStr, label)
+	return cr
+}
+
+// LabelFn is the callback variant of Label.
+func (cr *CustomResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.LabelStr, label)
+	return cr
+}
+
+// Tooltip sets the tooltip for this field.
+func (cr *CustomResolvable[T]) Tooltip(tip string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.TooltipStr, tip)
+	return cr
+}
+
+// TooltipFn is the callback variant of Tooltip.
+func (cr *CustomResolvable[T]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.TooltipStr, fn)
+	return cr
+}
+
+// Description sets the description for this field.
+func (cr *CustomResolvable[T]) Description(description string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DescriptionStr, description)
+	return cr
+}
+
+// DescriptionFn is the callback variant of Description.
+func (cr *CustomResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DescriptionStr, fn)
+	return cr
+}
+
+// HideRequired hides the required indicator without changing validation.
+func (cr *CustomResolvable[T]) HideRequired() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HideRequiredBool, true)
+	return cr
+}
+
+// HideRequiredFn is the callback variant of HideRequired.
+func (cr *CustomResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HideRequiredBool, fn)
+	return cr
+}
+
+// Disabled disables this field.
+func (cr *CustomResolvable[T]) Disabled() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DisabledBool, true)
+	return cr
+}
+
+// DisabledFn is the callback variant of Disabled.
+func (cr *CustomResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DisabledBool, value)
+	return cr
+}
+
+// ReadOnly keeps the field in the form state while preventing normal browser edits.
+func (cr *CustomResolvable[T]) ReadOnly() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ReadOnlyBool, true)
+	return cr
+}
+
+// ReadOnlyFn is the callback variant of ReadOnly.
+func (cr *CustomResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ReadOnlyBool, value)
+	return cr
+}
+
+// Dehydrated allows a readonly field to write its current form-state value back into the model.
+func (cr *CustomResolvable[T]) Dehydrated() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DehydratedBool, true)
+	return cr
+}
+
+// DehydratedFn is the callback variant of Dehydrated.
+func (cr *CustomResolvable[T]) DehydratedFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DehydratedBool, value)
+	return cr
+}
+
+// Inline makes the label sit inline with the field input instead of above it.
+func (cr *CustomResolvable[T]) Inline() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.InlineBool, true)
+	return cr
+}
+
+// InlineFn is the callback variant of Inline.
+func (cr *CustomResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.InlineBool, value)
+	return cr
+}
+
+// Hidden hides the field from the form. See Visible for the inverse.
+func (cr *CustomResolvable[T]) Hidden() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, true)
+	return cr
+}
+
+// HiddenFn is the callback variant of Hidden.
+func (cr *CustomResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, value)
+	return cr
+}
+
+// Visible makes the field visible. See Hidden for the inverse.
+func (cr *CustomResolvable[T]) Visible() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, false)
+	return cr
+}
+
+// VisibleFn is the callback variant of Visible.
+func (cr *CustomResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, func(ctx *ctxForm.Field[T]) bool { return !value(ctx) })
+	return cr
+}
+
+// ColumnSpanFixed sets a fixed column span independent of screen size.
+func (cr *CustomResolvable[T]) ColumnSpanFixed(spans int) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
+	return cr
+}
+
+// ColumnSpanFixedFn is the callback variant of ColumnSpanFixed.
+func (cr *CustomResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
+	})
+	return cr
+}
+
+// ColumnSpan sets column spans for different screen sizes (tailwind breakpoints).
+func (cr *CustomResolvable[T]) ColumnSpan(spans map[string]int) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, spans)
+	return cr
+}
+
+// ColumnSpanFn is the callback variant of ColumnSpan.
+func (cr *CustomResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, spans)
+	return cr
+}
+
+// ColumnSpanFull sets this field's column span to the maximum allowed.
+func (cr *CustomResolvable[T]) ColumnSpanFull() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, map[string]int{})
+	return cr
+}
+
+// Attributes provides custom attributes applied inline to the field wrapper.
+func (cr *CustomResolvable[T]) Attributes(attributes templ.Attributes) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.AttributesMap, attributes)
+	return cr
+}
+
+// AttributesFn is the callback variant of Attributes.
+func (cr *CustomResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.AttributesMap, attributes)
+	return cr
+}
+
+// Live makes changes to this field trigger a server request to run validation and AfterStateUpdated.
+func (cr *CustomResolvable[T]) Live() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.LiveBool, true)
+	return cr
+}
+
+// LiveFn is the callback variant of Live.
+func (cr *CustomResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.LiveBool, value)
+	return cr
+}
+
+// Broadcast emits client-side field-change events for this field.
+func (cr *CustomResolvable[T]) Broadcast() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.BroadcastBool, true)
+	return cr
+}
+
+// BroadcastFn is the callback variant of Broadcast.
+func (cr *CustomResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.BroadcastBool, value)
+	return cr
+}
+
+// DebounceMs applies a millisecond debounce rate to this field.
+func (cr *CustomResolvable[T]) DebounceMs(debounce uint) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DebounceMsInt, debounce)
+	return cr
+}
+
+// DebounceMsFn is the callback variant of DebounceMs.
+func (cr *CustomResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DebounceMsInt, debounce)
+	return cr
+}
+
+// Required marks this field as required.
+func (cr *CustomResolvable[T]) Required() *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.RequiredBool, true)
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Required())
+	return cr
+}
+
+// RequiredFn conditionally marks this field required based on the callback's return value.
+func (cr *CustomResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.RequiredBool, fn)
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	return cr
+}
+
+// NoImplicitRules disables any automatically-applied validation rules for this field.
+func (cr *CustomResolvable[T]) NoImplicitRules() *CustomResolvable[T] {
+	cr.ImplicitRulesBool = false
+	return cr
+}
+
+// Rules sets a list of validation rules to run against this field's value.
+func (cr *CustomResolvable[T]) Rules(fns ...*rules.Rule) *CustomResolvable[T] {
+	cr.ValidationRulesArr = fns
+	return cr
+}
+
+// RulesFn computes this field's full rule set per request.
+func (cr *CustomResolvable[T]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *CustomResolvable[T] {
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+	return cr
+}
+
+// ValidateFn adds a custom validator to this field.
+func (cr *CustomResolvable[T]) ValidateFn(fn rules.CustomValidationCallback[T]) *CustomResolvable[T] {
+	cr.CustomValidationRulesArr = append(cr.CustomValidationRulesArr, rules.Custom[T](fn))
+	return cr
 }
 
 // Copy

@@ -14,7 +14,7 @@ type TabButtonsConcrete struct {
 	OptionAttributesMap map[string]templ.Attributes
 }
 
-func NewTabsConcrete() *TabButtonsConcrete {
+func NewTabButtonsConcrete() *TabButtonsConcrete {
 	return &TabButtonsConcrete{}
 }
 

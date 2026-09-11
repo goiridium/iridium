@@ -122,12 +122,15 @@ func (s *SelectColumnResolvable[T]) ReadOnlyFn(fn func(ctx *ctxForm.Field[T]) bo
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) Hidden() *SelectColumnResolvable[T] {
+// FieldHidden hides the underlying select input while keeping the column
+// itself visible. To hide the whole column from the table use Exclude.
+func (s *SelectColumnResolvable[T]) FieldHidden() *SelectColumnResolvable[T] {
 	s.SelectField.Hidden()
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) HiddenFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectColumnResolvable[T] {
+// FieldHiddenFn is the callback variant of FieldHidden.
+func (s *SelectColumnResolvable[T]) FieldHiddenFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectColumnResolvable[T] {
 	s.SelectField.HiddenFn(fn)
 	return s
 }
@@ -461,8 +464,22 @@ func (tcr *SelectColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) b
 	return tcr
 }
 
-// Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. See any of the
-// GormSortable, ArraySortable, or ApiSortable methods for more information on defining how your sort query is performed.
+// Include makes the column visible after shared configuration has excluded it.
+func (tcr *SelectColumnResolvable[T]) Include() *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, false)
+	return tcr
+}
+
+// IncludeFn makes the column visible when the provided callback returns true.
+func (tcr *SelectColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
+		return !fn(ctx)
+	})
+	return tcr
+}
+
+// Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
+// custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
 func (tcr *SelectColumnResolvable[T]) Sortable() *SelectColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, true)
 	return tcr
@@ -474,8 +491,8 @@ func (tcr *SelectColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) 
 	return tcr
 }
 
-// Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. See any of the
-// GormSearchable, ArraySearchable, or ApiSearchable methods for more information on defining how your search query is performed.
+// Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
+// custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
 func (tcr *SelectColumnResolvable[T]) Searchable() *SelectColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, true)
 	return tcr

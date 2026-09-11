@@ -80,7 +80,7 @@ func (dtf *TimeFilterConcrete[T]) MinuteIncrement(increment uint) *TimeFilterCon
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) HasSeconds() *TimeFilterConcrete[T] {
+func (dtf *TimeFilterConcrete[T]) ShowSeconds() *TimeFilterConcrete[T] {
 	dtf.HasSecondsBool = true
 	return dtf
 }
@@ -90,7 +90,7 @@ func (dtf *TimeFilterConcrete[T]) WeekNumbers() *TimeFilterConcrete[T] {
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) HasTime() *TimeFilterConcrete[T] {
+func (dtf *TimeFilterConcrete[T]) ShowTime() *TimeFilterConcrete[T] {
 	dtf.HasTimeBool = true
 	return dtf
 }

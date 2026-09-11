@@ -141,3 +141,15 @@ func (l *PanelNavLink) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool)
 	tools.SetFieldValue(&l.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return l
 }
+
+// NavigationVisible explicitly shows this link in the sidebar. Visible is the default.
+func (l *PanelNavLink) NavigationVisible() *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, true)
+	return l
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (l *PanelNavLink) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, fn)
+	return l
+}

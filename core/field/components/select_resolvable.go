@@ -260,16 +260,6 @@ func (s *SelectResolvable[T, Val]) OptionLabelFromValue(fn func(ctx *ctxForm.Fie
 	return s
 }
 
-func (s *SelectResolvable[T, Val]) SearchDebounceMs(debounce uint) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&s.DebounceMsInt, debounce)
-	return s
-}
-
-func (s *SelectResolvable[T, Val]) SearchDebounceMsFn(fn func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&s.DebounceMsInt, fn)
-	return s
-}
-
 func (s *SelectResolvable[T, Val]) Max(max int) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.MaxCountInt, max)
 	return s
@@ -487,14 +477,14 @@ func (r *SelectResolvable[T, Val]) DehydratedFn(value func(ctx *ctxForm.Field[T]
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *SelectResolvable[T, Val]) ColumnSpanFixed(spans int) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *SelectResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return map[string]int{"xs": spans(ctx)}
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }

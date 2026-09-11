@@ -52,6 +52,12 @@ func (g *RepeaterConcrete) CanRemove() bool {
 	return len(g.Fields) > g.MinCount
 }
 
+// CanDuplicate reports whether the front-end should render the "duplicate"
+// button for each card.
+func (g *RepeaterConcrete) CanDuplicate() bool {
+	return !g.DisabledBool && g.DuplicableBool
+}
+
 func (r *RepeaterConcrete) Component() templ.Component {
 	return bootstrap.MustResolveViewFromConcrete(views.Repeater, r)
 }

@@ -73,12 +73,14 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 	return br
 }
 
-func (br *ButtonResolvable[Context]) IsHTMLLink() *ButtonResolvable[Context] {
+// HTMLLink renders this button as an HTML anchor rather than a form button.
+func (br *ButtonResolvable[Context]) HTMLLink() *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.IsHTMLLinkBool, true)
 	return br
 }
 
-func (br *ButtonResolvable[Context]) IsHTMLLinkFn(fn func(ctx Context) string) *ButtonResolvable[Context] {
+// HTMLLinkFn is the per-request variant of HTMLLink.
+func (br *ButtonResolvable[Context]) HTMLLinkFn(fn func(ctx Context) bool) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.IsHTMLLinkBool, fn)
 	return br
 }
@@ -103,8 +105,8 @@ func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) config.Button
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Disabled(disabled bool) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.DisabledBool, disabled)
+func (br *ButtonResolvable[Context]) Disabled() *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.DisabledBool, true)
 	return br
 }
 
@@ -113,8 +115,8 @@ func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool)
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Hidden(hidden bool) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HiddenBool, hidden)
+func (br *ButtonResolvable[Context]) Hidden() *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.HiddenBool, true)
 	return br
 }
 
@@ -129,8 +131,10 @@ func (br *ButtonResolvable[Context]) Shortcut(shortcut string) *ButtonResolvable
 	return br
 }
 
-func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) *shortcuts.Shortcut) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.ShortcutObj, shortcut)
+func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) string) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
+		return shortcuts.NewShortcut(shortcut(ctx))
+	})
 	return br
 }
 
@@ -186,8 +190,9 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 	)
 }
 
-func (br *ButtonResolvable[Context]) SetAttributes(attributes map[string]any) {
+func (br *ButtonResolvable[Context]) SetAttributes(attributes map[string]any) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.AttributesMap, attributes)
+	return br
 }
 
 func (br *ButtonResolvable[Context]) Copy() *ButtonResolvable[Context] {

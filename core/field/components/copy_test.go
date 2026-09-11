@@ -32,7 +32,7 @@ func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
 		StorageMaxDirSize(1000).
 		TempMaxDirSize(1500).
 		Visibility(visibility).
-		Rules(rules.MaxFileCount(4))
+		FileRules(rules.MaxFileCount(4))
 
 	copied := original.Copy().(*FileUploadResolvable[copyTestModel, string])
 

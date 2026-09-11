@@ -148,14 +148,14 @@ func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) strin
 	return cpp
 }
 
-// HasBreadcrumbs enables breadcrumbs for the page.
-func (cpp *CustomPanelPage) HasBreadcrumbs() *CustomPanelPage {
+// Breadcrumbs enables breadcrumbs for the page.
+func (cpp *CustomPanelPage) Breadcrumbs() *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
-// HasBreadcrumbsFn is a callback alias for HasBreadcrumbs.
-func (cpp *CustomPanelPage) HasBreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
+// BreadcrumbsFn is a callback alias for Breadcrumbs.
+func (cpp *CustomPanelPage) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
@@ -306,6 +306,19 @@ func (cpp *CustomPanelPage) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) 
 	return cpp
 }
 
+// NavigationVisible explicitly shows this page in the sidebar. Visible is the
+// default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *CustomPanelPage) NavigationVisible() *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, true)
+	return cpp
+}
+
+// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
+func (cpp *CustomPanelPage) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
+	return cpp
+}
+
 // PageTabLabel sets the label shown in the shared page-tab strip.
 func (cpp *CustomPanelPage) PageTabLabel(value string) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
@@ -353,6 +366,19 @@ func (cpp *CustomPanelPage) PageTabHidden() *CustomPanelPage {
 // PageTabHiddenFn is a callback alias for PageTabHidden.
 func (cpp *CustomPanelPage) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+	return cpp
+}
+
+// PageTabVisible explicitly shows this page in the page-tab strip. Visible is
+// the default, so this is mainly useful to override a shared base page that hid it.
+func (cpp *CustomPanelPage) PageTabVisible() *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, true)
+	return cpp
+}
+
+// PageTabVisibleFn is a callback alias for PageTabVisible, evaluated per request.
+func (cpp *CustomPanelPage) PageTabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
 
@@ -436,11 +462,6 @@ func (cpp *CustomPanelPage) CompactVerticalPadding() *CustomPanelPage {
 // NoVerticalPadding removes the vertical spacing around and within the page.
 func (cpp *CustomPanelPage) NoVerticalPadding() *CustomPanelPage {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
-}
-
-func (cpp *CustomPanelPage) SubNavigable(fn func(ctx *ctxPanel.PanelPage) enum.PageSize) *CustomPanelPage {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
-	return cpp
 }
 
 // SkipPanel will skip applying the panel middleware defined in your panel

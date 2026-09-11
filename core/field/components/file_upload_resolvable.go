@@ -100,16 +100,28 @@ func (i *FileUploadResolvable[T, Val]) AcceptFn(accept func(ctx *ctxForm.Field[T
 	return i
 }
 
-// NoCapture no capture will disable the `capture` api for this file upload.
-// that attribute is generally used for mobile to allow users to open their camera.
-func (i *FileUploadResolvable[T, Val]) NoCapture() *FileUploadResolvable[T, Val] {
+// Capture enables the `capture` api for this file upload. That attribute is
+// generally used for mobile to allow users to open their camera directly.
+func (i *FileUploadResolvable[T, Val]) Capture() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, true)
+	return i
+}
+
+// CaptureFn is the per-request variant of Capture.
+func (i *FileUploadResolvable[T, Val]) CaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, capture)
+	return i
+}
+
+// NoCapture disables the `capture` api for this file upload.
+func (i *FileUploadResolvable[T, Val]) NoCapture() *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, false)
 	return i
 }
 
 // NoCaptureFn is the per-request variant of NoCapture.
 func (i *FileUploadResolvable[T, Val]) NoCaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.CaptureBool, capture)
+	tools.SetFieldValue(&i.CaptureBool, func(ctx *ctxForm.Field[T]) bool { return !capture(ctx) })
 	return i
 }
 
@@ -144,7 +156,7 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytes(size int64) *FileUploadResol
 }
 
 // MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
-func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T, Val] {
+func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
@@ -250,7 +262,10 @@ func (i *FileUploadResolvable[T, Val]) AllowedMIMETypesFn(mimeTypes func(ctx *ct
 	return i
 }
 
-func (i *FileUploadResolvable[T, Val]) Rules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
+// FileRules appends file-specific validation rules (size, extension, mime type,
+// count, etc.) to this upload. For the generic rule set (Required, custom
+// validators, ...) use Rules/ValidateFn.
+func (i *FileUploadResolvable[T, Val]) FileRules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
 	i.RulesArr = append(i.RulesArr, rules...)
 	return i
 }
@@ -440,14 +455,14 @@ func (r *FileUploadResolvable[T, Val]) DehydratedFn(value func(ctx *ctxForm.Fiel
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *FileUploadResolvable[T, Val]) ColumnSpanFixed(spans int) *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{"xs": spans})
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
 func (i *FileUploadResolvable[T, Val]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return map[string]int{"xs": spans(ctx)}
+		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }
@@ -562,6 +577,106 @@ func (ir *FileUploadResolvable[T, Val]) VisibleFn(value func(ctx *ctxForm.Field[
 	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
 		return !value(ctx)
 	})
+	return ir
+}
+
+// In fails if any non-empty value is not in the allowed set.
+func (ir *FileUploadResolvable[T, Val]) In(allowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.In(allowed))
+	return ir
+}
+
+// InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
+func (ir *FileUploadResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// NoImplicitRules disables any automatically-applied validation rules for this field.
+func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
+	ir.ImplicitRulesBool = false
+	return ir
+}
+
+// NotIn fails if any non-empty value appears in the disallowed set.
+func (ir *FileUploadResolvable[T, Val]) NotIn(disallowed ...string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotIn(disallowed))
+	return ir
+}
+
+// NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
+func (ir *FileUploadResolvable[T, Val]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// Prohibited fails if any non-empty value is submitted for this field.
+func (r *FileUploadResolvable[T, Val]) Prohibited() *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibited())
+	return r
+}
+
+// ProhibitedFn runs Prohibited only when the callback returns true.
+func (r *FileUploadResolvable[T, Val]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+	return r
+}
+
+// Prohibits fails if this field has a value and the named other field also has a value.
+func (r *FileUploadResolvable[T, Val]) Prohibits(other string) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Prohibits(other))
+	return r
+}
+
+// ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
+func (r *FileUploadResolvable[T, Val]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return r
+}
+
+// Required marks this field as required and fails if no non-blank value is submitted.
+// Also shows a red asterisk indicator on the field label.
+func (r *FileUploadResolvable[T, Val]) Required() *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, true)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
+	return r
+}
+
+// RequiredFn conditionally marks the field required based on the callback's return value.
+// Drives both the asterisk indicator and the validation rule per request.
+func (r *FileUploadResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&r.RequiredBool, fn)
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	return r
+}
+
+// Rules sets a list of validation rules to run against this field's value.
+func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = fns
+	return r
+}
+
+// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+func (r *FileUploadResolvable[T, Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *FileUploadResolvable[T, Val] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+	return r
+}
+
+// Same fails if this field's values do not exactly match the values of the named other field.
+func (ir *FileUploadResolvable[T, Val]) Same(other string) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Same(other))
+	return ir
+}
+
+// SameFn is the dynamic variant of Same; resolves the other field name per request.
+func (ir *FileUploadResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *FileUploadResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
+// ValidateFn adds a custom validator to this field.
+func (ir *FileUploadResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
+	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
 }
 

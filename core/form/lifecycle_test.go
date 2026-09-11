@@ -477,7 +477,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
-					HasTime().
+					ShowTime().
 					HideCalendar().
 					LocationFn(func(ctx *ctxForm.Field[TestForm]) *time.Location {
 						return losAngeles
@@ -516,8 +516,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
-					HasTime().
-					HasSeconds().
+					ShowTime().
+					ShowSeconds().
 					HideCalendar().
 					Timezone("America/Toronto"),
 			)
@@ -729,7 +729,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 			Schema(
 				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
 					Timezone("America/Toronto").
-					HasTime().
+					ShowTime().
 					HideCalendar().
 					DefaultValue(defaultClock),
 			).
@@ -1345,7 +1345,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
-					HasTime().
+					ShowTime().
 					HideCalendar().
 					Live().
 					ValidateFn(func(ctx *ctxForm.Field[TestForm]) error {

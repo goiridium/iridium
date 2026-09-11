@@ -521,7 +521,7 @@ func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// Sort preserves insertion order when direction is SORTNONE
+// Sort preserves insertion order when direction is SortDirectionNone
 // -----------------------------------------------------------------------
 
 func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
@@ -544,7 +544,7 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SORTNONE}},
+			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SortDirectionNone}},
 		}),
 	)
 	if err != nil {
@@ -589,7 +589,7 @@ func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Score", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Score", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -631,7 +631,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -669,7 +669,7 @@ func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Status", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -717,7 +717,7 @@ func TestArrayDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T)
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "Name", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {
@@ -814,7 +814,7 @@ func TestArrayDriver_NestedStruct_SortOnNestedField(t *testing.T) {
 		drivertest.NewCtx(request.TableRequest{
 			Page:    1,
 			PerPage: 10,
-			Sort:    []request.TableSort{{Column: "User.Name", Direction: enum.SORTASCENDING}},
+			Sort:    []request.TableSort{{Column: "User.Name", Direction: enum.SortDirectionAscending}},
 		}),
 	)
 	if err != nil {

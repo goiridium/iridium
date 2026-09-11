@@ -91,7 +91,7 @@ func GroupedActions() *action.RowGroupedActionsResolvable[{{.QualifiedTypeName}}
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
 func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
-	return actions.NewResolvableMenuAction[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}](name)
+	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}](name)
 }
 
 // HeaderAction is an action placed within the table header.

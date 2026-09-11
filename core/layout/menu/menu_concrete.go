@@ -11,7 +11,7 @@ import (
 type MenuConcrete struct {
 	Title          string
 	MenuActions    []*actions.MenuActionConcrete
-	Position       MenuOffSet
+	Position       MenuOffset
 	OffsetPx       int
 	ShowGroupNames bool
 	Avatar         string
