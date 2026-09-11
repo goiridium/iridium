@@ -1,6 +1,8 @@
 package form
 
 import (
+	"github.com/a-h/templ"
+
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -26,6 +28,9 @@ type FormDefinitonConcrete[T any] struct {
 	RequiresConfirmationBool    bool
 	ConfirmationTitleStr        string
 	ConfirmationMessageStr      string
+	SubmitLabelStr              string
+	SubmitTooltipStr            string
+	SubmitButtonComponent       templ.Component
 	WarnOnUnsavedChangesBool    bool
 }
 

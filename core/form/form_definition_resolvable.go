@@ -4,6 +4,7 @@ import (
 	"maps"
 	"net/url"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/config"
@@ -44,6 +45,9 @@ type FormDefinitionResolvable[T core.Model] struct {
 	RequiresConfirmationBool           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ConfirmationTitleStr               tools.Resolvable[*ctxForm.FormSubmit[T], string]
 	ConfirmationMessageStr             tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	SubmitLabelStr                     tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	SubmitTooltipStr                   tools.Resolvable[*ctxForm.FormSubmit[T], string]
+	SubmitButtonResolverFn             func(ctx *ctxForm.FormSubmit[T]) templ.Component
 	WarnOnUnsavedChangesBool           bool
 	WarnOnUnsavedChangesConfiguredBool bool
 }
@@ -449,6 +453,42 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.
 	return fd
 }
 
+// WithSubmitLabel customizes the text on the form's submit button. Empty string
+// falls back to the default ("Submit").
+func (fd *FormDefinitionResolvable[T]) WithSubmitLabel(label string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.SubmitLabelStr, label)
+	return fd
+}
+
+// WithSubmitLabelFn is the per-request variant of WithSubmitLabel — the label is
+// computed on each render instead of fixed at build time.
+func (fd *FormDefinitionResolvable[T]) WithSubmitLabelFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.SubmitLabelStr, fn)
+	return fd
+}
+
+// WithSubmitTooltip adds supporting text to the submit button on hover or focus.
+func (fd *FormDefinitionResolvable[T]) WithSubmitTooltip(tooltip string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.SubmitTooltipStr, tooltip)
+	return fd
+}
+
+// WithSubmitTooltipFn is the per-request variant of WithSubmitTooltip.
+func (fd *FormDefinitionResolvable[T]) WithSubmitTooltipFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.SubmitTooltipStr, fn)
+	return fd
+}
+
+// WithSubmitButton replaces the default submit button with an arbitrary
+// component. The callback is invoked on each render (fill, live, and action
+// validation re-renders) and the returned component is rendered in place of the
+// default label + loader button. The caller owns the markup and must render a
+// type="submit" control; tooltip wrapping is not applied.
+func (fd *FormDefinitionResolvable[T]) WithSubmitButton(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+	fd.SubmitButtonResolverFn = fn
+	return fd
+}
+
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	schemaFields := make([]field.IFormFieldResolvable[T], len(fd.schemaFields))
@@ -476,6 +516,9 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		RequiresConfirmationBool:           fd.RequiresConfirmationBool,
 		ConfirmationMessageStr:             fd.ConfirmationMessageStr,
 		ConfirmationTitleStr:               fd.ConfirmationTitleStr,
+		SubmitLabelStr:                     fd.SubmitLabelStr,
+		SubmitTooltipStr:                   fd.SubmitTooltipStr,
+		SubmitButtonResolverFn:             fd.SubmitButtonResolverFn,
 		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
 		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
 	}

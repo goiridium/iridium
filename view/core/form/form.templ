@@ -126,7 +126,9 @@ templ (cf *Form) Component() {
                   <!-- Right-aligned actions (primary submit, save, etc.) -->
                   <div data-form-footer-action-group>
                       if !cf.DisabledBool {
-                          if cf.SubmitTooltipStr != "" {
+                          if cf.SubmitButtonComponent != nil {
+                              @cf.SubmitButtonComponent
+                          } else if cf.SubmitTooltipStr != "" {
                               @blocks.TeleportedTooltipTarget(cf.SubmitTooltipStr, "ir-form-submit-tooltip") {
                                   @submitButton(submitLabel)
                               }

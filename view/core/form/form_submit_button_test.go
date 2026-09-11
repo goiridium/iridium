@@ -2,9 +2,12 @@ package form_test
 
 import (
 	"context"
+	"io"
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	coreform "github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	formview "github.com/iridiumgo/iridium/view/core/form"
@@ -46,15 +49,65 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 }
 
 func TestSubmitButtonConfiguration(t *testing.T) {
-	form := (&coreform.FormResolvable[struct{}]{}).
+	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
 		WithSubmitLabel("Save changes").
 		WithSubmitTooltip("Saves the current schedule")
 
-	if form.SubmitLabelStr != "Save changes" {
-		t.Errorf("expected submit label to be configured, got %q", form.SubmitLabelStr)
+	if got := form.SubmitLabelStr.GetStatic(); got != "Save changes" {
+		t.Errorf("expected submit label to be configured, got %q", got)
 	}
-	if form.SubmitTooltipStr != "Saves the current schedule" {
-		t.Errorf("expected submit tooltip to be configured, got %q", form.SubmitTooltipStr)
+	if got := form.SubmitTooltipStr.GetStatic(); got != "Saves the current schedule" {
+		t.Errorf("expected submit tooltip to be configured, got %q", got)
+	}
+}
+
+func TestSubmitButtonResolvableConfiguration(t *testing.T) {
+	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
+		WithSubmitLabelFn(func(ctx *ctxForm.FormSubmit[struct{}]) string { return "Dynamic" }).
+		WithSubmitButton(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
+			return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+				_, err := io.WriteString(w, `<button type="submit">Go</button>`)
+				return err
+			})
+		})
+
+	if form.SubmitLabelStr.Resolver == nil {
+		t.Error("expected submit label resolver to be configured")
+	}
+	if form.SubmitButtonResolverFn == nil {
+		t.Error("expected submit button resolver to be configured")
+	}
+}
+
+func TestSubmitButtonCustomComponent(t *testing.T) {
+	custom := templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<button type="submit" class="custom-submit">Publish</button>`)
+		return err
+	})
+
+	var output strings.Builder
+	component := formview.NewForm(&coreform.FormConcrete{
+		FEIDable:              id.StaticFEIDable("custom-submit-form"),
+		SubmitVisibleBool:     true,
+		SubmitButtonComponent: custom,
+	})
+
+	if err := component.Component().Render(context.Background(), &output); err != nil {
+		t.Fatalf("render form: %v", err)
+	}
+
+	html := output.String()
+	for _, expected := range []string{
+		`class="custom-submit"`,
+		"Publish",
+		`type="submit"`,
+	} {
+		if !strings.Contains(html, expected) {
+			t.Errorf("expected rendered form to contain %q", expected)
+		}
+	}
+	if strings.Contains(html, "ir-btn-primary") {
+		t.Error("default submit button must not render when a custom component is set")
 	}
 }
 

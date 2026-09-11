@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"reflect"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -180,8 +181,9 @@ func registerFormResolver[T core.Model]() {
 				CardBool:                 formDefinition.CardBool,
 				HideFooterBool:           formDefinition.HideFooterBool,
 				ModalHeaderObj:           v.ModalHeaderObj,
-				SubmitLabelStr:           v.SubmitLabelStr,
-				SubmitTooltipStr:         v.SubmitTooltipStr,
+				SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+				SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+				SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
@@ -283,8 +285,9 @@ func registerFormResolver[T core.Model]() {
 				TouchedFields:            touched.ToSlice(),
 				HideFooterBool:           formDefinition.HideFooterBool,
 				ModalHeaderObj:           v.ModalHeaderObj,
-				SubmitLabelStr:           v.SubmitLabelStr,
-				SubmitTooltipStr:         v.SubmitTooltipStr,
+				SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+				SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+				SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
@@ -370,8 +373,9 @@ func registerFormResolver[T core.Model]() {
 					TouchedFields:            data.TouchedFields.ToSlice(),
 					HideFooterBool:           formDefinition.HideFooterBool,
 					ModalHeaderObj:           v.ModalHeaderObj,
-					SubmitLabelStr:           v.SubmitLabelStr,
-					SubmitTooltipStr:         v.SubmitTooltipStr,
+					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+					SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+					SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
 					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
 					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
@@ -498,6 +502,10 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
+			var submitButtonComponent templ.Component
+			if v.SubmitButtonResolverFn != nil {
+				submitButtonComponent = v.SubmitButtonResolverFn(ctx)
+			}
 			r := &FormDefinitonConcrete[T]{
 				Actionable:                  v.Actionable,
 				OperationStr:                v.OperationStr.Get(&ctx.Context),
@@ -516,6 +524,9 @@ func registerFormResolver[T core.Model]() {
 				RequiresConfirmationBool:    requiresConfirmation,
 				ConfirmationTitleStr:        confirmationTitle,
 				ConfirmationMessageStr:      confirmationMessage,
+				SubmitLabelStr:              v.SubmitLabelStr.Get(ctx),
+				SubmitTooltipStr:            v.SubmitTooltipStr.Get(ctx),
+				SubmitButtonComponent:       submitButtonComponent,
 				WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
 			}
 			// Disable all fields if form is disabled

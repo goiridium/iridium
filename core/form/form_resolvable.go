@@ -159,10 +159,29 @@ func (cf *FormResolvable[T]) WithSubmitLabel(label string) *FormResolvable[T] {
 	return cf
 }
 
+// resolveSubmitLabel returns the effective submit label for a render, giving
+// the route-level override (set by WithSubmitLabel or the action-modal flow's
+// ModalSubmitLabel) precedence over the definition-level value.
+func (cf *FormResolvable[T]) resolveSubmitLabel(definitionLabel string) string {
+	if cf.SubmitLabelStr != "" {
+		return cf.SubmitLabelStr
+	}
+	return definitionLabel
+}
+
 // WithSubmitTooltip adds supporting text to the submit button on hover or focus.
 func (cf *FormResolvable[T]) WithSubmitTooltip(tooltip string) *FormResolvable[T] {
 	cf.SubmitTooltipStr = tooltip
 	return cf
+}
+
+// resolveSubmitTooltip returns the effective submit tooltip for a render, giving
+// the route-level override precedence over the definition-level value.
+func (cf *FormResolvable[T]) resolveSubmitTooltip(definitionTooltip string) string {
+	if cf.SubmitTooltipStr != "" {
+		return cf.SubmitTooltipStr
+	}
+	return definitionTooltip
 }
 
 // SetSubmitLabel satisfies net.SubmitLabelConfigurable - the interface-
