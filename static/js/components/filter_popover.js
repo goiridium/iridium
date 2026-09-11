@@ -6,6 +6,11 @@ export default () => ({
     popoverId: '',
     pointerDistanceCloser: null,
 
+    // Popover resources and open state are rebuilt when cached content returns.
+    toJSON() {
+        return {};
+    },
+
     init() {
         this.popoverId = `filter-popover:${Math.random().toString(36).slice(2)}`;
         this.pointerDistanceCloser = createPopoverPointerDistanceCloser({

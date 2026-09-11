@@ -234,7 +234,7 @@ templ (c *Table[T]) TopBar() {
 						:data-live-pulse="liveUpdatePulse"
 						:data-live-pending="liveUpdatePending"
 						:aria-pressed="liveUpdatesEnabled"
-						:aria-label="liveUpdatesEnabled ? iridiumT('ui.table.live_pause') : iridiumT('ui.table.live_resume')"
+						:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
 					>
 						<span class="ir-table-live-update-dot" aria-hidden="true"></span>
 					</button>
@@ -250,7 +250,7 @@ templ (c *Table[T]) TopBar() {
 						x-transition:leave-end="opacity-0 scale-95"
 						class="ir-tooltip"
 					>
-						<span x-text="liveUpdatesEnabled ? iridiumT('ui.table.live_enabled') : (liveUpdatePending ? iridiumT('ui.table.live_paused_waiting') : iridiumT('ui.table.live_paused'))"></span>
+						<span x-text="liveUpdatesEnabled ? $iridiumT('ui.table.live_enabled') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_paused'))"></span>
 					</div>
 				</span>
 				}
@@ -361,7 +361,7 @@ templ (c *Table[T]) ActiveFilters() {
 						@click="clearSearch"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 					>
-						<span x-text="iridiumT('ui.table.search', search)"></span>
+						<span x-text="$iridiumT('ui.table.search', search)"></span>
 						@icons.X.Component()
 					</button>
 				</template>
@@ -371,7 +371,7 @@ templ (c *Table[T]) ActiveFilters() {
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 						:data-sort-col="entry.col"
 					>
-						<span x-text="iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)"></span>
+						<span x-text="$iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)"></span>
 						@icons.X.Component()
 					</button>
 				</template>

@@ -8,6 +8,11 @@ export default () => ({
         this.col = this.$el.dataset.sortCol || '';
     },
 
+    // Parent table methods are unavailable when this nested component is serialized alone.
+    toJSON() {
+        return { col: this.col };
+    },
+
     get isAsc() {
         return this.getSortDirection(this.col) === 'asc';
     },

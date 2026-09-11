@@ -425,7 +425,7 @@ func (s *Select) SelectButton() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if !s.IsDisabled() && !s.IsReadOnly() {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<button type=\"button\" @click.stop=\"removeOption(keys[index])\" data-select-clear-item :aria-label=\"iridiumT('ui.select.remove', value)\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "<button type=\"button\" @click.stop=\"removeOption(keys[index])\" data-select-clear-item :aria-label=\"$iridiumT('ui.select.remove', value)\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

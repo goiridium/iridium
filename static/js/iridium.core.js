@@ -84,7 +84,7 @@ function registerPageNavigationFeedback() {
 }
 
 export function init(Alpine, htmx) {
-    registerI18n();
+    const translator = registerI18n();
 
     // HTMX
     window.htmx = htmx;
@@ -98,6 +98,7 @@ export function init(Alpine, htmx) {
     Alpine.plugin(focus)
     Alpine.plugin(persist)
     Alpine.plugin(sort)
+    Alpine.magic('iridiumT', () => translator.t);
     RegisterHtmxFormMorph();
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.

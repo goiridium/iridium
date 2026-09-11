@@ -201,14 +201,11 @@ func (rc *responseCapture) Header() http.Header {
 	return rc.header
 }
 
-// applyCapturedHeaders overwrites dst with contents of src, preserving multi-value headers like Set-Cookie.
+// applyCapturedHeaders replaces headers written by the inner response without
+// discarding security and routing headers set by outer middleware.
 func applyCapturedHeaders(dst, src http.Header) {
-	// Clear existing keys in dst to avoid duplication
-	for k := range dst {
-		dst.Del(k)
-	}
-	// Copy all values from src
 	for k, vv := range src {
+		dst.Del(k)
 		for _, v := range vv {
 			dst.Add(k, v)
 		}

@@ -138,6 +138,26 @@ export default () => ({
     _suppressTableRefresh: false,
     _managedTableSettleTarget: null,
 
+    // History restores rebuild runtime resources while retaining user-controlled table state.
+    toJSON() {
+        return {
+            selectedRows: this.selectedRows,
+            activeRowId: this.activeRowId,
+            rowKeyboardNavigationActive: this.rowKeyboardNavigationActive,
+            filters: this.filters,
+            sorts: this.sorts,
+            search: this.search,
+            page: this.page,
+            perPage: this.perPage,
+            hiddenColumns: this.hiddenColumns,
+            columnOrder: this.columnOrder,
+            columnWidths: this.columnWidths,
+            liveUpdatesEnabled: this.liveUpdatesEnabled,
+            infiniteTableHeight: this.infiniteTableHeight,
+            infiniteTableUserHeight: this.infiniteTableUserHeight,
+        };
+    },
+
     init() {
         this.tableRoot = this.$el;
         const raw = this.$el.dataset.tableConfig;

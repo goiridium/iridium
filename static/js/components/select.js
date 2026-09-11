@@ -28,6 +28,15 @@ export const select = () => ({
     _pointerDistanceCloser: null,
     _renderTimer: null,
 
+    // History retains the selection while runtime resources are rebuilt by init().
+    toJSON() {
+        return {
+            keys: this.keys,
+            values: this.values,
+            search: this.search,
+        };
+    },
+
     init() {
         const raw = this.$el.dataset.selectConfig;
         if (raw) {

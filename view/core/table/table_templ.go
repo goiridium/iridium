@@ -450,7 +450,7 @@ func (c *Table[T]) TopBar() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if c.IsLive {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"ir-table-live-update-tooltip\" x-data=\"global_tooltip\" data-tooltip-delay=\"0\" x-ref=\"tooltipTrigger\"><button type=\"button\" class=\"ir-table-live-update-toggle\" @click=\"toggleLiveUpdates\" :data-live-enabled=\"liveUpdatesEnabled\" :data-live-pulse=\"liveUpdatePulse\" :data-live-pending=\"liveUpdatePending\" :aria-pressed=\"liveUpdatesEnabled\" :aria-label=\"liveUpdatesEnabled ? iridiumT('ui.table.live_pause') : iridiumT('ui.table.live_resume')\"><span class=\"ir-table-live-update-dot\" aria-hidden=\"true\"></span></button><div x-anchor.bottom.offset.8=\"$refs.tooltipTrigger\" x-show=\"open\" x-cloak x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95\" x-transition:enter-end=\"opacity-100 scale-100\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100\" x-transition:leave-end=\"opacity-0 scale-95\" class=\"ir-tooltip\"><span x-text=\"liveUpdatesEnabled ? iridiumT('ui.table.live_enabled') : (liveUpdatePending ? iridiumT('ui.table.live_paused_waiting') : iridiumT('ui.table.live_paused'))\"></span></div></span> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<span class=\"ir-table-live-update-tooltip\" x-data=\"global_tooltip\" data-tooltip-delay=\"0\" x-ref=\"tooltipTrigger\"><button type=\"button\" class=\"ir-table-live-update-toggle\" @click=\"toggleLiveUpdates\" :data-live-enabled=\"liveUpdatesEnabled\" :data-live-pulse=\"liveUpdatePulse\" :data-live-pending=\"liveUpdatePending\" :aria-pressed=\"liveUpdatesEnabled\" :aria-label=\"liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')\"><span class=\"ir-table-live-update-dot\" aria-hidden=\"true\"></span></button><div x-anchor.bottom.offset.8=\"$refs.tooltipTrigger\" x-show=\"open\" x-cloak x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95\" x-transition:enter-end=\"opacity-100 scale-100\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100\" x-transition:leave-end=\"opacity-0 scale-95\" class=\"ir-tooltip\"><span x-text=\"liveUpdatesEnabled ? $iridiumT('ui.table.live_enabled') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_paused'))\"></span></div></span> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -678,7 +678,7 @@ func (c *Table[T]) ActiveFilters() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</span></button></template><template x-if=\"search\"><button @click=\"clearSearch\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\"><span x-text=\"iridiumT('ui.table.search', search)\"></span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "</span></button></template><template x-if=\"search\"><button @click=\"clearSearch\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\"><span x-text=\"$iridiumT('ui.table.search', search)\"></span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -686,7 +686,7 @@ func (c *Table[T]) ActiveFilters() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</button></template><template x-for=\"entry in activeSortEntries()\" :key=\"entry.col\"><button @click=\"removeSortFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-sort-col=\"entry.col\"><span x-text=\"iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)\"></span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</button></template><template x-for=\"entry in activeSortEntries()\" :key=\"entry.col\"><button @click=\"removeSortFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-sort-col=\"entry.col\"><span x-text=\"$iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)\"></span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

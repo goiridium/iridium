@@ -11,6 +11,11 @@ export default () => ({
     pointerDistanceCloser: null,
     renderTimer: null,
 
+    // Menus reopen from user intent and rebuild their runtime resources.
+    toJSON() {
+        return {};
+    },
+
     init() {
         this.menuId = Math.random().toString(36).slice(2);
         this.pointerDistanceCloser = createPopoverPointerDistanceCloser({

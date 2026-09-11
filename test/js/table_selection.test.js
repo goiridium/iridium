@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
 
+test('history snapshots retain table state without serializing runtime DOM references', () => {
+    const table = createTable();
+    table.selectedRows = ['42'];
+    table.search = 'Toronto';
+    table.filters = { Region: 'Ontario' };
+    table.tableRoot = { _x_dataStack: [table] };
+
+    const snapshot = JSON.parse(JSON.stringify(table));
+
+    assert.deepEqual(snapshot.selectedRows, ['42']);
+    assert.equal(snapshot.search, 'Toronto');
+    assert.deepEqual(snapshot.filters, { Region: 'Ontario' });
+    assert.equal('tableRoot' in snapshot, false);
+});
+
 test('select all visible rows does not duplicate existing selections', () => {
     const table = createTable();
     table.rowIds = ['stale'];

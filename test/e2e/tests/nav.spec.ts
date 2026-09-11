@@ -379,6 +379,63 @@ test.describe('Navigation - orientation', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Navigation - routing', () => {
+  test('sidebar navigation caches only content and preserves the application shell', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    await gotoApp(page);
+    page.on('pageerror', error => runtimeErrors.push(error.stack || error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') runtimeErrors.push(message.text());
+    });
+
+    const sidebar = page.locator('[data-sidebar]');
+    const content = page.locator('#content');
+    await expect(content).toHaveAttribute('hx-history-elt', '');
+    await expect(sidebar.locator('nav')).toBeVisible();
+
+    const serializationFailures = await content.locator('[x-data]').evaluateAll(elements => elements.flatMap(element => {
+      try {
+        JSON.stringify((element as any)._x_dataStack?.[0]);
+        return [];
+      } catch (error) {
+        return [{ expression: element.getAttribute('x-data'), error: String(error) }];
+      }
+    }));
+    expect(serializationFailures).toEqual([]);
+
+    await page.evaluate(() => {
+      (window as any).__historyCacheTargets = [];
+      (window as any).__historyCacheHits = 0;
+      document.addEventListener('htmx:history:cache:before:save', (event: Event) => {
+        const target = (event as CustomEvent).detail.target as Element;
+        (window as any).__historyCacheTargets.push(target.id || target.tagName);
+      });
+      document.addEventListener('htmx:history:cache:hit', () => {
+        (window as any).__historyCacheHits++;
+      });
+    });
+
+    const response = page.waitForResponse(r => r.url().endsWith('/test/city/create'));
+    await sidebar.locator('a[href="/test/city/create"]').first().click();
+    const navigationResponse = await response;
+    expect(navigationResponse.ok()).toBe(true);
+    expect((await navigationResponse.allHeaders())['x-iridium-csp-nonce']).toBeTruthy();
+
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+    await expect(page.locator('#content form')).toBeVisible();
+    await expect(sidebar.locator('nav')).toBeVisible();
+    await expect(sidebar.locator('[data-sidebar-footer]').first()).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__historyCacheTargets)).toContain('content');
+    expect(await page.evaluate(() => (window as any).__historyCacheTargets)).not.toContain('BODY');
+
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(page.getByRole('heading', { name: 'Cities' })).toBeVisible();
+    await expect(sidebar.locator('nav')).toBeVisible();
+    await expect(sidebar.locator('[data-sidebar-footer]').first()).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__historyCacheHits)).toBe(1);
+    expect(runtimeErrors).toEqual([]);
+  });
+
   test('navigating to city create page works', async ({ page }) => {
     await page.goto('/test/city/create');
     await page.waitForLoadState('load');

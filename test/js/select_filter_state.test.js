@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 
 import { select } from '../../static/js/components/select.js';
 
+test('history snapshots retain selection without runtime popover resources', () => {
+    const component = select();
+    component.keys = ['draft'];
+    component.values = ['Draft'];
+    component.search = 'dra';
+    component._pointerDistanceCloser = { stop() {} };
+
+    assert.deepEqual(JSON.parse(JSON.stringify(component)), {
+        keys: ['draft'],
+        values: ['Draft'],
+        search: 'dra',
+    });
+});
+
 test('a non-nullable single select cannot deselect its current option', () => {
     const component = select();
     component.keys = ['draft'];

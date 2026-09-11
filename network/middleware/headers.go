@@ -12,6 +12,8 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+const cspNonceHeader = "X-Iridium-CSP-Nonce"
+
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
@@ -22,9 +24,13 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ctxkeys.NonceKey, nonce)
 
 		w.Header().Set("Content-Security-Policy", fmt.Sprintf(
-			"default-src 'self'; script-src 'nonce-%s' 'strict-dynamic'; connect-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
+			"default-src 'self'; script-src 'nonce-%s' 'strict-dynamic'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
 			nonce,
 		))
+		// HTMX fragment responses do not expose Content-Security-Policy through
+		// Fetch. Give the CSP client enough trusted, same-origin information to
+		// replace the fragment nonce with the nonce of the current document.
+		w.Header().Set(cspNonceHeader, nonce)
 		w.Header().Add("Vary", "HX-Request-Type")
 
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")

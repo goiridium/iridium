@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
     refreshCachedHistoryNonces,
+    refreshResponseNonces,
     registerCSPHistoryNonceRefresh,
+    registerCSPResponseNonceRefresh,
     rewriteCachedNonceAttributes,
 } from '../../static/js/htmx/csp_history_nonce.js';
 
@@ -71,4 +73,79 @@ test('CSP history refresh subscribes once on document and uses the script nonce 
     };
     listeners.get('htmx:history:cache:hit')({ detail: { item } });
     assert.match(item.content, /hx-nonce="current-nonce"/);
+});
+
+test('same-origin fragment response replaces only its authenticated nonce', () => {
+    const ctx = {
+        text: '<form hx-post="/save" hx-nonce="response-nonce" nonce="response-nonce">'
+            + '<button hx-nonce="unrelated-nonce"></button></form>',
+        response: {
+            raw: { url: 'https://example.test/records' },
+            headers: { get: name => name === 'X-Iridium-CSP-Nonce' ? 'response-nonce' : null },
+        },
+    };
+
+    assert.equal(refreshResponseNonces(ctx, 'page-nonce', 'https://example.test'), true);
+    assert.match(ctx.text, /hx-nonce="page-nonce"/);
+    assert.match(ctx.text, /nonce="page-nonce"/);
+    assert.match(ctx.text, /hx-nonce="unrelated-nonce"/);
+    assert.doesNotMatch(ctx.text, /response-nonce/);
+});
+
+test('fragment response nonce is rejected for another origin', () => {
+    const text = '<button hx-nonce="response-nonce"></button>';
+    const ctx = {
+        text,
+        response: {
+            raw: { url: 'https://attacker.test/records' },
+            headers: { get: () => 'response-nonce' },
+        },
+    };
+
+    assert.equal(refreshResponseNonces(ctx, 'page-nonce', 'https://example.test'), false);
+    assert.equal(ctx.text, text);
+});
+
+test('fragment response nonce fails closed without the trusted header', () => {
+    const text = '<button hx-nonce="untrusted-nonce"></button>';
+    const ctx = {
+        text,
+        response: {
+            raw: { url: 'https://example.test/records' },
+            headers: { get: () => null },
+        },
+    };
+
+    assert.equal(refreshResponseNonces(ctx, 'page-nonce', 'https://example.test'), false);
+    assert.equal(ctx.text, text);
+});
+
+test('CSP response refresh subscribes once and uses the current script nonce', () => {
+    const extensions = new Map();
+    const htmx = {
+        registerExtension(name, extension) {
+            if (extensions.has(name)) return false;
+            extensions.set(name, extension);
+            return true;
+        },
+    };
+    const doc = {
+        querySelector() {
+            return { nonce: 'page-nonce', getAttribute: () => '' };
+        },
+    };
+
+    registerCSPResponseNonceRefresh(htmx, doc, 'https://example.test');
+    registerCSPResponseNonceRefresh(htmx, doc, 'https://example.test');
+    assert.equal(extensions.size, 1);
+
+    const ctx = {
+        text: '<button hx-nonce="response-nonce"></button>',
+        response: {
+            raw: { url: 'https://example.test/records' },
+            headers: { get: () => 'response-nonce' },
+        },
+    };
+    extensions.get('iridium-csp-nonce-refresh').htmx_after_request(null, { ctx });
+    assert.match(ctx.text, /hx-nonce="page-nonce"/);
 });

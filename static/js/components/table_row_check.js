@@ -8,6 +8,11 @@ export default () => ({
         this.rowId = this.$el.dataset.rowId || '';
     },
 
+    // Selection is owned by the parent table; only the row identity is local state.
+    toJSON() {
+        return { rowId: this.rowId };
+    },
+
     get rowSelected() {
         return this.isRowSelected(this.rowId);
     },

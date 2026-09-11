@@ -161,7 +161,7 @@ templ (s *Select) SelectButton() {
                                 type="button"
                                 @click.stop="removeOption(keys[index])"
                                 data-select-clear-item
-                                :aria-label="iridiumT('ui.select.remove', value)"
+                                :aria-label="$iridiumT('ui.select.remove', value)"
                             >
                                 @icons.X.Component()
                             </button>
