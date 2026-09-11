@@ -163,7 +163,7 @@ func (ptp *PanelFormRecordPage[T]) configureRecordActions() {
 
 // Operation tags the form with one of the FormOperation values
 // (Create / Edit / View). See more in the form.Operation function.
-func (ptp *PanelFormRecordPage[T]) Operation(operation enum.FormOperation) *PanelFormRecordPage[T] {
+func (ptp *PanelFormRecordPage[T]) Operation(operation string) *PanelFormRecordPage[T] {
 	ptp.FormPage.Form.FormDefinition.Operation(operation)
 	return ptp
 }

@@ -343,7 +343,7 @@ func ListPage(t *table.TableDefinition[City]) *panel.PanelTablePage[City] {
 func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
 	return PanelFormRecordPage("View", f.Disabled()).
 		Title("City").
-		Operation(enum.FormOperationView).
+		Operation(enum.FormOperationView.String()).
 		PageTabHidden().
 		Description("View City details.")
 }
@@ -358,7 +358,7 @@ func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[Cit
 	}
 	return PanelFormPage("Create", f).
 		Title("Create City").
-		Operation(enum.FormOperationCreate).
+		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new City.")
 
 }
@@ -374,7 +374,7 @@ func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 	return PanelFormRecordPage("Edit", f).
 		Title("Edit City").
 		PageTabHidden().
-		Operation(enum.FormOperationEdit).
+		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a City.")
 }
 
@@ -446,10 +446,10 @@ func TableWidget(slug string, t *table.TableDefinition[City]) *widgetTable.Table
 // StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
-	return stats.NewResolvableStatsWidget(slug)
+	return stats.NewStatsWidgetResolvable(slug)
 }
 
 // Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
 func Stat(name string) *stats.StatResolvable {
-	return stats.NewResolvableStat(name)
+	return stats.NewStatResolvable(name)
 }

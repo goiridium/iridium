@@ -743,22 +743,22 @@ func (rt *TableDefinition[T]) ClickModalSize(size string) *TableDefinition[T] {
 	return rt
 }
 
-func (rt *TableDefinition[T]) ClickModalSm() *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalSM() *TableDefinition[T] {
 	rt.ensureClickAction().ModalSM()
 	return rt
 }
 
-func (rt *TableDefinition[T]) ClickModalMd() *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalMD() *TableDefinition[T] {
 	rt.ensureClickAction().ModalMD()
 	return rt
 }
 
-func (rt *TableDefinition[T]) ClickModalLg() *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalLG() *TableDefinition[T] {
 	rt.ensureClickAction().ModalLG()
 	return rt
 }
 
-func (rt *TableDefinition[T]) ClickModalXl() *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalXL() *TableDefinition[T] {
 	rt.ensureClickAction().ModalXL()
 	return rt
 }
@@ -786,28 +786,28 @@ func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDe
 	return rt
 }
 
-// DoubleClickModalSize sets the double-click modal size (see DoubleClickModalSm/Md/Lg/Xl/Full for shorthands).
+// DoubleClickModalSize sets the double-click modal size (see DoubleClickModalSM/MD/LG/XL/Full for shorthands).
 func (rt *TableDefinition[T]) DoubleClickModalSize(size string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSize(size)
 	return rt
 }
 
-func (rt *TableDefinition[T]) DoubleClickModalSm() *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalSM() *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSM()
 	return rt
 }
 
-func (rt *TableDefinition[T]) DoubleClickModalMd() *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalMD() *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalMD()
 	return rt
 }
 
-func (rt *TableDefinition[T]) DoubleClickModalLg() *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalLG() *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalLG()
 	return rt
 }
 
-func (rt *TableDefinition[T]) DoubleClickModalXl() *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalXL() *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalXL()
 	return rt
 }
