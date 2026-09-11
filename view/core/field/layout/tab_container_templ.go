@@ -119,13 +119,13 @@ func (tc *TabContainer) Component() templ.Component {
 		for _, tab := range tc.Fields {
 			tab := tab.(*tabs.TabConcrete)
 			x, _ := json.Marshal(tab.GetID())
-			tabId := string(x)
+			tabID := string(x)
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<button type=\"button\" role=\"tab\" x-data=\"global_tab_button\" data-tab-id=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var7 string
-			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(tabId)
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(tabID)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/tab_container.templ`, Line: 43, Col: 46}
 			}
@@ -138,7 +138,7 @@ func (tc *TabContainer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue("tabpanel-" + tabId)
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue("tabpanel-" + tabID)
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/tab_container.templ`, Line: 44, Col: 62}
 			}
@@ -254,14 +254,14 @@ func (tc *TabContainer) Component() templ.Component {
 		}
 		for _, tab := range tc.Fields {
 			x, _ := json.Marshal(tab.GetID())
-			tabId := string(x)
+			tabID := string(x)
 			if tab.IsDisabled() == false {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div x-data=\"global_tab_button\" data-tab-id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var12 string
-				templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(tabId)
+				templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.ResolveAttributeValue(tabID)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/tab_container.templ`, Line: 78, Col: 73}
 				}
@@ -274,7 +274,7 @@ func (tc *TabContainer) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var13 string
-				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue("tabpanel-" + tabId)
+				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue("tabpanel-" + tabID)
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/tab_container.templ`, Line: 78, Col: 290}
 				}

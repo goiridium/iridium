@@ -16,21 +16,21 @@ type IPage interface {
 	GetRoutePattern() string
 	GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error)
 	RegisterRoutes(mux wrapper.IMux)
-	GetCustomMiddleware() []func(http.Handler) http.Handler
+	GetMiddleware() []func(http.Handler) http.Handler
 	GetSkipPanel() bool
 	GetSkipAuth() bool
 	GetCustomRoutes() func(mux wrapper.IMux)
 }
 
 type BasePage struct {
-	NameStr             string
-	RoutePatternStr     string
-	SlugStr             string
-	CustomMiddlewareArr []func(http.Handler) http.Handler
-	AuthMiddlewareArr   []func(http.Handler) http.Handler
-	SkipPanelBool       bool
-	SkipAuthBool        bool
-	CustomRoutesFn      func(mux wrapper.IMux)
+	NameStr           string
+	RoutePatternStr   string
+	SlugStr           string
+	MiddlewareArr     []func(http.Handler) http.Handler
+	AuthMiddlewareArr []func(http.Handler) http.Handler
+	SkipPanelBool     bool
+	SkipAuthBool      bool
+	CustomRoutesFn    func(mux wrapper.IMux)
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -55,7 +55,7 @@ func (p *BasePage) RegisterRoutes(
 		for _, mw := range p.AuthMiddlewareArr {
 			finalHandler = mw(finalHandler)
 		}
-		for _, mw := range p.CustomMiddlewareArr {
+		for _, mw := range p.MiddlewareArr {
 			finalHandler = mw(finalHandler)
 		}
 
@@ -103,11 +103,11 @@ func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Han
 	return p
 }
 
-func (p *BasePage) GetCustomMiddleware() []func(http.Handler) http.Handler {
-	return p.CustomMiddlewareArr
+func (p *BasePage) GetMiddleware() []func(http.Handler) http.Handler {
+	return p.MiddlewareArr
 }
 
-func (p *BasePage) ISetSlug(value string) {
+func (p *BasePage) SetSlug(value string) {
 	p.RoutePatternStr = routes.Slugify(value)
 	p.SlugStr = p.RoutePatternStr
 }
@@ -125,9 +125,9 @@ func (p *BasePage) CompileRoute(parent string) string {
 }
 
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.CustomMiddlewareArr))
+	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
 	middleware = append(middleware, p.AuthMiddlewareArr...)
-	middleware = append(middleware, p.CustomMiddlewareArr...)
+	middleware = append(middleware, p.MiddlewareArr...)
 
 	if len(middleware) == 0 {
 		return mux

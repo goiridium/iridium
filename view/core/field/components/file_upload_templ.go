@@ -101,8 +101,8 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 
 		// The native picker accepts MIME types and extensions.
 		acceptTypes := []string{}
-		if len(fp.AllowedMimeTypesArr) > 0 {
-			acceptTypes = append(acceptTypes, fp.AllowedMimeTypesArr...)
+		if len(fp.AllowedMIMETypesArr) > 0 {
+			acceptTypes = append(acceptTypes, fp.AllowedMIMETypesArr...)
 		}
 		if len(fp.AllowedExtensionsArr) > 0 {
 			for _, ext := range fp.AllowedExtensionsArr {
@@ -117,11 +117,11 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 		// Ensure we always have valid JSON arrays, not null
 		// FilePond's type validator only accepts MIME types. Passing extensions here
 		// causes it to reject files that the native picker correctly accepted.
-		acceptedMimeTypes := fp.AllowedMimeTypesArr
-		if acceptedMimeTypes == nil {
-			acceptedMimeTypes = []string{}
+		acceptedMIMETypes := fp.AllowedMIMETypesArr
+		if acceptedMIMETypes == nil {
+			acceptedMIMETypes = []string{}
 		}
-		acceptedMimeTypesJSON, _ := json.Marshal(acceptedMimeTypes)
+		acceptedMIMETypesJSON, _ := json.Marshal(acceptedMIMETypes)
 		allowedExtensions := fp.AllowedExtensionsArr
 		if allowedExtensions == nil {
 			allowedExtensions = []string{}
@@ -250,7 +250,7 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var11 string
-		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(acceptedMimeTypesJSON))
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(acceptedMIMETypesJSON))
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/components/file_upload.templ`, Line: 85, Col: 59}
 		}

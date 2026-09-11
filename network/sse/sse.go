@@ -230,7 +230,7 @@ func (b *Broker) Send(eventName string, payload any) {
 	b.Broadcast(eventName, payload)
 }
 
-func (b *Broker) UpdateByFeID(feID string) {
+func (b *Broker) UpdateByFEID(feID string) {
 	b.Broadcast("sync-"+feID, nil)
 }
 
@@ -259,27 +259,27 @@ type RecordEventPayload struct {
 	Message string `json:"message,omitempty"`
 }
 
-// UpdateByFeIDPrefix refreshes every front-end component whose FeID starts with
+// UpdateByFEIDPrefix refreshes every front-end component whose FEID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
-// FeID. Assign structured IDs with .FEID("event-list"), .FEID("event-table"),
-// etc., then call UpdateByFeIDPrefix("event-") to refresh them all at once.
-func (b *Broker) UpdateByFeIDPrefix(prefix string) {
+// FEID. Assign structured IDs with .FEID("event-list"), .FEID("event-table"),
+// etc., then call UpdateByFEIDPrefix("event-") to refresh them all at once.
+func (b *Broker) UpdateByFEIDPrefix(prefix string) {
 	if prefix == "" {
 		return
 	}
 	b.Broadcast(feSyncPrefixEvent, map[string]string{"prefix": prefix})
 }
 
-// SendToUserByFeIDPrefix is the user-scoped variant of UpdateByFeIDPrefix.
-func (b *Broker) SendToUserByFeIDPrefix(userID uint, prefix string) {
+// SendToUserByFEIDPrefix is the user-scoped variant of UpdateByFEIDPrefix.
+func (b *Broker) SendToUserByFEIDPrefix(userID uint, prefix string) {
 	if prefix == "" {
 		return
 	}
 	b.SendToUser(userID, feSyncPrefixEvent, map[string]string{"prefix": prefix})
 }
 
-// SendToSessionByFeIDPrefix is the anonymous-session-scoped variant.
-func (b *Broker) SendToSessionByFeIDPrefix(sessionID string, prefix string) {
+// SendToSessionByFEIDPrefix is the anonymous-session-scoped variant.
+func (b *Broker) SendToSessionByFEIDPrefix(sessionID string, prefix string) {
 	if prefix == "" {
 		return
 	}
@@ -294,24 +294,24 @@ func feEventPrefixPayload(prefix string, eventName string, payload any) map[stri
 	}
 }
 
-// BroadcastEventByFeIDPrefix sends a component-scoped event to every matching FeID.
-func (b *Broker) BroadcastEventByFeIDPrefix(prefix string, eventName string, payload any) {
+// BroadcastEventByFEIDPrefix sends a component-scoped event to every matching FEID.
+func (b *Broker) BroadcastEventByFEIDPrefix(prefix string, eventName string, payload any) {
 	if prefix == "" || eventName == "" {
 		return
 	}
 	b.Broadcast(feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
 }
 
-// SendEventToUserByFeIDPrefix is the user-scoped variant.
-func (b *Broker) SendEventToUserByFeIDPrefix(userID uint, prefix string, eventName string, payload any) {
+// SendEventToUserByFEIDPrefix is the user-scoped variant.
+func (b *Broker) SendEventToUserByFEIDPrefix(userID uint, prefix string, eventName string, payload any) {
 	if prefix == "" || eventName == "" {
 		return
 	}
 	b.SendToUser(userID, feEventPrefixEvent, feEventPrefixPayload(prefix, eventName, payload))
 }
 
-// SendEventToSessionByFeIDPrefix is the anonymous-session-scoped variant.
-func (b *Broker) SendEventToSessionByFeIDPrefix(sessionID string, prefix string, eventName string, payload any) {
+// SendEventToSessionByFEIDPrefix is the anonymous-session-scoped variant.
+func (b *Broker) SendEventToSessionByFEIDPrefix(sessionID string, prefix string, eventName string, payload any) {
 	if prefix == "" || eventName == "" {
 		return
 	}
@@ -512,7 +512,7 @@ func (b *Broker) recordEventByFEIDPrefix(
 		return
 	}
 	advisory := firstAdvisory(opts)
-	b.BroadcastEventByFeIDPrefix(prefix, eventName, RecordEventPayload{
+	b.BroadcastEventByFEIDPrefix(prefix, eventName, RecordEventPayload{
 		RecordID:       recordID,
 		ChangedAt:      time.Now().UnixMicro(),
 		OriginInstance: originInstance,

@@ -194,7 +194,7 @@ func (emptyFilePondDriver) Revert(string, string) error        { return nil }
 func (emptyFilePondDriver) Load(http.ResponseWriter, *http.Request, string, string) error {
 	return nil
 }
-func (emptyFilePondDriver) Remove(string, string) error { return nil }
+func (emptyFilePondDriver) Delete(string, string) error { return nil }
 func (emptyFilePondDriver) FindFileByUUID(string, ...string) (string, string, error) {
 	return "", "", nil
 }

@@ -146,12 +146,12 @@ func (swc *SelectFilterConcrete[T]) Attributes(attrs map[string]any) *SelectFilt
 
 // DefaultValue specifies the default value for this filter element
 func (swc *SelectFilterConcrete[T]) DefaultValue(value string) *SelectFilterConcrete[T] {
-	swc.DefaultValueArr = []string{value}
+	swc.FilterField.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T]) DefaultArrValue(value []string) *SelectFilterConcrete[T] {
-	swc.DefaultValueArr = value
+func (swc *SelectFilterConcrete[T]) DefaultValueArr(value []string) *SelectFilterConcrete[T] {
+	swc.FilterField.DefaultValueArr = value
 	return swc
 }
 

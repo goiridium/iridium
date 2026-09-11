@@ -211,22 +211,22 @@ func TestSendToUser_ZeroUserID_Noop(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// UpdateByFeID
+// UpdateByFEID
 // -----------------------------------------------------------------------
 
-func TestUpdateByFeID_BroadcastsSyncEvent(t *testing.T) {
+func TestUpdateByFEID_BroadcastsSyncEvent(t *testing.T) {
 	b := startedBroker(t)
 
 	ch := addFakeClient(b, 0, "sess")
 	defer removeFakeClient(b, ch)
 
 	feID := "iridium-abc123"
-	b.UpdateByFeID(feID)
+	b.UpdateByFEID(feID)
 	time.Sleep(20 * time.Millisecond)
 
 	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)
 	if !ok {
-		t.Fatal("expected UpdateByFeID broadcast, got none")
+		t.Fatal("expected UpdateByFEID broadcast, got none")
 	}
 	var sm StreamMessage
 	if err := json.Unmarshal([]byte(msg), &sm); err != nil {
@@ -238,13 +238,13 @@ func TestUpdateByFeID_BroadcastsSyncEvent(t *testing.T) {
 	}
 }
 
-func TestBroadcastEventByFeIDPrefix(t *testing.T) {
+func TestBroadcastEventByFEIDPrefix(t *testing.T) {
 	b := startedBroker(t)
 
 	ch := addFakeClient(b, 0, "sess")
 	defer removeFakeClient(b, ch)
 
-	b.BroadcastEventByFeIDPrefix("events-", "invalidate-selection", map[string]string{"id": "42"})
+	b.BroadcastEventByFEIDPrefix("events-", "invalidate-selection", map[string]string{"id": "42"})
 	time.Sleep(20 * time.Millisecond)
 
 	msg, ok := drainWithTimeout(ch, 100*time.Millisecond)

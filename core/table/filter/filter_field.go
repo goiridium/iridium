@@ -3,7 +3,7 @@ package filter
 import "github.com/a-h/templ"
 
 type FilterField struct {
-	Id                 string
+	ID                 string
 	NameStr            string
 	ValueArr           []string
 	DefaultValueArr    []string
@@ -21,7 +21,7 @@ type FilterField struct {
 
 func NewFilterField(name string) *FilterField {
 	return &FilterField{
-		Id:                 "filter-" + name,
+		ID:                 "filter-" + name,
 		NameStr:            name,
 		ValueArr:           []string{},
 		ValidationMessages: []string{},
@@ -39,7 +39,7 @@ func (ff *FilterField) IsInline() bool {
 }
 
 func (ff *FilterField) GetID() string {
-	return ff.Id
+	return ff.ID
 }
 
 func (ff *FilterField) GetName() string {

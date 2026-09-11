@@ -269,12 +269,12 @@ func TestModalFormRendersChrome(t *testing.T) {
 		}
 	})
 
-	t.Run("WithSubmitLabel works on a non-modal form too", func(t *testing.T) {
+	t.Run("SubmitLabel works on a non-modal form too", func(t *testing.T) {
 		// Generic API check - submit label customization isn't gated
 		// behind the modal flow.
-		f := form.NewResolvableForm("standalone", newModalTestFormDefinition()).WithSubmitLabel("Save and continue")
+		f := form.NewResolvableForm("standalone", newModalTestFormDefinition()).SubmitLabel("Save and continue")
 		if f.SubmitLabelStr != "Save and continue" {
-			t.Errorf("expected WithSubmitLabel to set SubmitLabelStr, got %q", f.SubmitLabelStr)
+			t.Errorf("expected SubmitLabel to set SubmitLabelStr, got %q", f.SubmitLabelStr)
 		}
 	})
 }

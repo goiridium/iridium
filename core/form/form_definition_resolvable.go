@@ -87,7 +87,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 
 	// Apply the model driver to all fields.
 	fd.FieldArrResolutionMutations = append(fd.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.ISetModelDriver(fd.ModelDriver)
+		resolvable.SetModelDriver(fd.ModelDriver)
 		return resolvable
 	})
 
@@ -453,38 +453,38 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.
 	return fd
 }
 
-// WithSubmitLabel customizes the text on the form's submit button. Empty string
+// SubmitLabel customizes the text on the form's submit button. Empty string
 // falls back to the default ("Submit").
-func (fd *FormDefinitionResolvable[T]) WithSubmitLabel(label string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitLabel(label string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitLabelStr, label)
 	return fd
 }
 
-// WithSubmitLabelFn is the per-request variant of WithSubmitLabel — the label is
+// SubmitLabelFn is the per-request variant of SubmitLabel — the label is
 // computed on each render instead of fixed at build time.
-func (fd *FormDefinitionResolvable[T]) WithSubmitLabelFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitLabelFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitLabelStr, fn)
 	return fd
 }
 
-// WithSubmitTooltip adds supporting text to the submit button on hover or focus.
-func (fd *FormDefinitionResolvable[T]) WithSubmitTooltip(tooltip string) *FormDefinitionResolvable[T] {
+// SubmitTooltip adds supporting text to the submit button on hover or focus.
+func (fd *FormDefinitionResolvable[T]) SubmitTooltip(tooltip string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitTooltipStr, tooltip)
 	return fd
 }
 
-// WithSubmitTooltipFn is the per-request variant of WithSubmitTooltip.
-func (fd *FormDefinitionResolvable[T]) WithSubmitTooltipFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+// SubmitTooltipFn is the per-request variant of SubmitTooltip.
+func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitTooltipStr, fn)
 	return fd
 }
 
-// WithSubmitButton replaces the default submit button with an arbitrary
+// SubmitButton replaces the default submit button with an arbitrary
 // component. The callback is invoked on each render (fill, live, and action
 // validation re-renders) and the returned component is rendered in place of the
 // default label + loader button. The caller owns the markup and must render a
 // type="submit" control; tooltip wrapping is not applied.
-func (fd *FormDefinitionResolvable[T]) WithSubmitButton(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitButton(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
 	fd.SubmitButtonResolverFn = fn
 	return fd
 }

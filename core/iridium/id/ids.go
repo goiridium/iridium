@@ -56,7 +56,7 @@ func shortRandTail() string {
 // PrefixedCmpID builds a component id from a caller-supplied prefix plus a short
 // random tail, e.g. PrefixedCmpID("events") -> "events-1a2b3c4d". Many
 // components can share the same prefix yet remain individually addressable in
-// the DOM, while a single SSE UpdateByFeIDPrefix("events") refreshes them all at
+// the DOM, while a single SSE UpdateByFEIDPrefix("events") refreshes them all at
 // once — without sibling components tripping over each other's ids (e.g. when
 // the same table is rendered many times under the layout manager). An empty
 // prefix falls back to a fully random GetRandCmpID.
@@ -90,7 +90,7 @@ type FEIDable struct {
 	// component. It is kept separate from FEID so a per-instance host override
 	// (the layout manager's block id) can be COMBINED with it as
 	// "<prefix>-<override>" instead of replacing it — otherwise the override
-	// would discard the prefix and SSE UpdateByFeIDPrefix("events") could no
+	// would discard the prefix and SSE UpdateByFEIDPrefix("events") could no
 	// longer target every instance. See ResolveFEID.
 	Prefix string
 }
@@ -142,7 +142,7 @@ func (f *FEIDable) GetFEID() string {
 //     that renders one definition many times (the layout manager). When a
 //     grouping Prefix is set (FEIDPrefix), the override is combined with it as
 //     "<prefix>-<override>" so the prefix is preserved (keeping SSE
-//     UpdateByFeIDPrefix working) while each instance stays unique; otherwise
+//     UpdateByFEIDPrefix working) while each instance stays unique; otherwise
 //     the override is used as-is;
 //  4. the static FEID.
 //

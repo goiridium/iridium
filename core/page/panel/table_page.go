@@ -54,12 +54,12 @@ func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage
 }
 
 func (fp *TablePage[T]) Slug(value string) {
-	fp.BasePage.ISetSlug(value)
+	fp.BasePage.SetSlug(value)
 	fp.TableResolvable.SetSlug(fp.SlugStr)
 }
 
-func (fp *TablePage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *TablePage[T] {
-	fp.CustomMiddlewareArr = middleware
+func (fp *TablePage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *TablePage[T] {
+	fp.MiddlewareArr = middleware
 	return fp
 }
 

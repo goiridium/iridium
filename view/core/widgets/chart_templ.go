@@ -21,7 +21,7 @@ type Chart struct {
 	*chart.ChartWidgetConcrete
 	Title       string
 	Description string
-	Id          string
+	ID          string
 }
 
 func NewChart(u *chart.ChartWidgetConcrete) *Chart {
@@ -33,7 +33,7 @@ func NewChart(u *chart.ChartWidgetConcrete) *Chart {
 		ChartWidgetConcrete: u,
 		Title:               title,
 		Description:         description,
-		Id:                  "chart-" + u.Slug,
+		ID:                  "chart-" + u.Slug,
 	}
 }
 
@@ -135,7 +135,7 @@ func (c *Chart) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 string
-		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(c.Id)
+		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.ResolveAttributeValue(c.ID)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/widgets/chart.templ`, Line: 81, Col: 25}
 		}

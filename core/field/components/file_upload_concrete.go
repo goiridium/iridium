@@ -51,7 +51,7 @@ func (i *FileUploadConcrete) Multiple() *FileUploadConcrete {
 
 // Accept determines the file types that can be uploaded.
 func (i *FileUploadConcrete) Accept(accept []string) *FileUploadConcrete {
-	i.AllowedMimeTypesArr = accept
+	i.AllowedMIMETypesArr = accept
 	return i
 }
 
@@ -110,9 +110,9 @@ func (i *FileUploadConcrete) AllowedExtensions(extensions []string) *FileUploadC
 	return i
 }
 
-// AllowedMimeTypes restricts uploads to files with the given mime types.
-func (i *FileUploadConcrete) AllowedMimeTypes(mimeTypes []string) *FileUploadConcrete {
-	i.AllowedMimeTypesArr = mimeTypes
+// AllowedMIMETypes restricts uploads to files with the given mime types.
+func (i *FileUploadConcrete) AllowedMIMETypes(mimeTypes []string) *FileUploadConcrete {
+	i.AllowedMIMETypesArr = mimeTypes
 	return i
 }
 
@@ -167,8 +167,8 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxTempDirBytesInt))
 
-	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
-		tempRules = append(tempRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
+	if i.AllowedMIMETypesArr != nil && len(i.AllowedMIMETypesArr) != 0 {
+		tempRules = append(tempRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
 	}
 	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
 		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
@@ -185,8 +185,8 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 	storageRules = append(storageRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
 
-	if i.AllowedMimeTypesArr != nil && len(i.AllowedMimeTypesArr) != 0 {
-		storageRules = append(storageRules, rules.AllowedMimeTypes(i.AllowedMimeTypesArr))
+	if i.AllowedMIMETypesArr != nil && len(i.AllowedMIMETypesArr) != 0 {
+		storageRules = append(storageRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
 	}
 	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
 		storageRules = append(storageRules, rules.AllowedExtensions(i.AllowedExtensionsArr))

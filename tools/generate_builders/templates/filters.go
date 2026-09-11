@@ -79,13 +79,13 @@ func (swc *{{.Name}}Resolvable[T]) Attributes(attrs map[string]any) *{{.Name}}Re
 
 // DefaultValue specifies the default value for this filter element
 func (swc *{{.Name}}Resolvable[T]) DefaultValue(value string) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, []string{value})
 	return swc
 }
 
-// DefaultArrValue specifies the default values for this filter element
-func (swc *{{.Name}}Resolvable[T]) DefaultArrValue(value []string) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, value)
+// DefaultValueArr specifies the default values for this filter element
+func (swc *{{.Name}}Resolvable[T]) DefaultValueArr(value []string) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
 	return swc
 }
 

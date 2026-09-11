@@ -19,7 +19,7 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	SchemaColumnsArr             tools.Resolvable[*ctxForm.Field[T], map[string]int]
 	FieldRelationships           map[string]any
 	// schemaChildren holds the direct child fields registered via SetSchemaArr.
-	// It is used by ISetFormRoute to propagate the form's slug resolver eagerly
+	// It is used by SetFormRoute to propagate the form's slug resolver eagerly
 	schemaChildren []IFormFieldResolvable[T]
 }
 
@@ -54,13 +54,13 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 		brfl.Actionable.SubActionable(f.GetActionable())
 
 		// Maintain a parent layout reference.
-		f.ISetParentLayout(brfl)
+		f.SetParentLayout(brfl)
 
 		// Track field relationships
 		maps.Copy(brfl.FieldRelationships, f.GetFieldRelationship())
 	}
 
-	// Store a direct reference so ISetFormRoute can propagate to children
+	// Store a direct reference so SetFormRoute can propagate to children
 	// eagerly without appending closures to SchemaArrResolutionMutations.
 	brfl.schemaChildren = arr
 
@@ -108,12 +108,12 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *Ba
 	)
 }
 
-// ISetFormRoute sets the slug resolver on this layout and propagates it
+// SetFormRoute sets the slug resolver on this layout and propagates it
 // directly to all known child fields (schemaChildren).
-func (bf *BaseFormFieldLayoutResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
+func (bf *BaseFormFieldLayoutResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
 	bf.SlugResolver = fn
 	for _, child := range bf.schemaChildren {
-		child.ISetFormRoute(fn)
+		child.SetFormRoute(fn)
 	}
 }
 

@@ -37,10 +37,10 @@ type IFieldResolvable[T core.Model] interface {
 	GetName() string
 	GetDataPathStr() string
 	GetTreePathStr() string
-	IGetDefaultValue() []string
-	ISetParentLayout(layout *BaseFormFieldLayoutResolvable[T])
-	ISetDataPath(path string)
-	ISetTreePath(path string)
+	GetDefaultValue() []string
+	SetParentLayout(layout *BaseFormFieldLayoutResolvable[T])
+	SetDataPath(path string)
+	SetTreePath(path string)
 }
 
 type IFormFieldResolvable[T core.Model] interface {
@@ -49,9 +49,9 @@ type IFormFieldResolvable[T core.Model] interface {
 	IFieldResolvable[T]
 	GetActionable() *traits2.Actionable
 	Resolve(context *ctxForm.Field[T]) IField
-	ISetFormRoute(fn routes.SlugResolver)
-	IDisable()
-	ISetModelDriver(driver driver.Resolvable[*ctxDriver.Resolve, T])
+	SetFormRoute(fn routes.SlugResolver)
+	Disable()
+	SetModelDriver(driver driver.Resolvable[*ctxDriver.Resolve, T])
 	CanRunLiveCallback(context *ctxForm.Field[T]) bool
 	GetFieldRelationship() map[string]any
 }

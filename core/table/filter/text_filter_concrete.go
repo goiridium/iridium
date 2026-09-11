@@ -328,12 +328,12 @@ func (swc *TextFilterConcrete[T]) Attributes(attrs map[string]any) *TextFilterCo
 
 // DefaultValue specifies the default value for this filter element
 func (swc *TextFilterConcrete[T]) DefaultValue(value string) *TextFilterConcrete[T] {
-	swc.DefaultValueArr = []string{value}
+	swc.FilterField.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *TextFilterConcrete[T]) DefaultArrValue(value []string) *TextFilterConcrete[T] {
-	swc.DefaultValueArr = value
+func (swc *TextFilterConcrete[T]) DefaultValueArr(value []string) *TextFilterConcrete[T] {
+	swc.FilterField.DefaultValueArr = value
 	return swc
 }
 

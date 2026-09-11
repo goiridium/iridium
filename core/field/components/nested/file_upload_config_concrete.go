@@ -8,7 +8,7 @@ type FileUploadConfigConcrete struct {
 	MaxTempFileCountInt       int
 	MaxStorageDirSizeBytesInt int64
 	MaxTempDirBytesInt        int64
-	AllowedMimeTypesArr       []string
+	AllowedMIMETypesArr       []string
 	BlockedExtensionsArr      []string
 	AllowedExtensionsArr      []string
 }

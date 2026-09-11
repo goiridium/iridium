@@ -35,7 +35,7 @@ func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormField
 		// ancestor when nested inside a repeater card).
 		fullPath := field.FormIdentifierFor(f)
 		childNode := &FormNode[T]{
-			Id:              f.GetID(),
+			ID:              f.GetID(),
 			Name:            f.GetName(),
 			FullPath:        fullPath,
 			ParentNode:      node,

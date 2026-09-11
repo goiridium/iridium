@@ -186,7 +186,7 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 	)
 }
 
-func (br *ButtonResolvable[Context]) ISetAttributes(attributes map[string]any) {
+func (br *ButtonResolvable[Context]) SetAttributes(attributes map[string]any) {
 	tools.SetFieldValue(&br.AttributesMap, attributes)
 }
 

@@ -50,8 +50,8 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 
 func TestSubmitButtonConfiguration(t *testing.T) {
 	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
-		WithSubmitLabel("Save changes").
-		WithSubmitTooltip("Saves the current schedule")
+		SubmitLabel("Save changes").
+		SubmitTooltip("Saves the current schedule")
 
 	if got := form.SubmitLabelStr.GetStatic(); got != "Save changes" {
 		t.Errorf("expected submit label to be configured, got %q", got)
@@ -63,8 +63,8 @@ func TestSubmitButtonConfiguration(t *testing.T) {
 
 func TestSubmitButtonResolvableConfiguration(t *testing.T) {
 	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
-		WithSubmitLabelFn(func(ctx *ctxForm.FormSubmit[struct{}]) string { return "Dynamic" }).
-		WithSubmitButton(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
+		SubmitLabelFn(func(ctx *ctxForm.FormSubmit[struct{}]) string { return "Dynamic" }).
+		SubmitButton(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
 			return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 				_, err := io.WriteString(w, `<button type="submit">Go</button>`)
 				return err

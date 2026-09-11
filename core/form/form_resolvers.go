@@ -433,15 +433,15 @@ func registerFormResolver[T core.Model]() {
 					}
 
 					// Move processed files
-					for _, fileId := range id {
-						if fileId == "" {
+					for _, fileID := range id {
+						if fileID == "" {
 							continue
 						}
 						// validate the id here to prevent attacks...
-						if !util2.ValidateFilenameOnly(fileId) {
+						if !util2.ValidateFilenameOnly(fileID) {
 							return &FormConcrete{}, errors.New("Invalid file path")
 						}
-						err := uploader.GetFilePondDriver().MoveProcessed(fileId, concreteFileUploader.PathStr)
+						err := uploader.GetFilePondDriver().MoveProcessed(fileID, concreteFileUploader.PathStr)
 						if err != nil {
 							return nil, err
 						}
@@ -532,7 +532,7 @@ func registerFormResolver[T core.Model]() {
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
 				for _, f := range r.FieldsMap {
-					f.IDisable()
+					f.Disable()
 				}
 			}
 

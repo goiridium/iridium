@@ -90,10 +90,10 @@ func TestSetModification(t *testing.T) {
 	})
 
 	t.Run("Remove existing elements", func(t *testing.T) {
-		s.Remove(10, 40)
+		s.Delete(10, 40)
 		expectedSize := 2
 		if s.Size() != expectedSize {
-			t.Errorf("After Remove(10, 40), Size() = %d, want %d", s.Size(), expectedSize)
+			t.Errorf("After Delete(10, 40), Size() = %d, want %d", s.Size(), expectedSize)
 		}
 		if s.Contains(10) || s.Contains(40) {
 			t.Errorf("Set should not contain 10 or 40 after Remove")
@@ -101,10 +101,10 @@ func TestSetModification(t *testing.T) {
 	})
 
 	t.Run("Remove non-existing elements (no panic)", func(t *testing.T) {
-		s.Remove(100, 200)
+		s.Delete(100, 200)
 		expectedSize := 2 // Size should not change
 		if s.Size() != expectedSize {
-			t.Errorf("After Remove(100, 200), Size() = %d, want %d", s.Size(), expectedSize)
+			t.Errorf("After Delete(100, 200), Size() = %d, want %d", s.Size(), expectedSize)
 		}
 	})
 }

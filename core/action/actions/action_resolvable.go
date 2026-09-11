@@ -130,8 +130,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx R
 	return mar
 }
 
-// ISetDriver is a method that allows the driver to be set at runtime. Not for end user use.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ISetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
+// SetDriver is a method that allows the driver to be set at runtime. Not for end user use.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	mar.ModelDriver = drFn
 }
 

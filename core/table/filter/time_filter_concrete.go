@@ -191,12 +191,12 @@ func (swc *TimeFilterConcrete[T]) Attributes(attrs map[string]any) *TimeFilterCo
 
 // DefaultValue specifies the default value for this filter element
 func (swc *TimeFilterConcrete[T]) DefaultValue(value string) *TimeFilterConcrete[T] {
-	swc.DefaultValueArr = []string{value}
+	swc.FilterField.DefaultValueArr = []string{value}
 	return swc
 }
 
-func (swc *TimeFilterConcrete[T]) DefaultArrValue(value []string) *TimeFilterConcrete[T] {
-	swc.DefaultValueArr = value
+func (swc *TimeFilterConcrete[T]) DefaultValueArr(value []string) *TimeFilterConcrete[T] {
+	swc.FilterField.DefaultValueArr = value
 	return swc
 }
 

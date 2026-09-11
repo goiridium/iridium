@@ -51,7 +51,7 @@ func TestPrefixedCmpID_KeepsPrefix(t *testing.T) {
 	if !strings.HasPrefix(got, "events-") {
 		t.Errorf("expected prefix %q, got %q", "events-", got)
 	}
-	// The shared prefix must match itself so SSE UpdateByFeIDPrefix("events")
+	// The shared prefix must match itself so SSE UpdateByFEIDPrefix("events")
 	// (a DOM [id^="events"] match) catches every sibling.
 	if !strings.HasPrefix(got, "events") {
 		t.Errorf("id %q should match prefix scan for %q", got, "events")

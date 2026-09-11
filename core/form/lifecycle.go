@@ -803,7 +803,7 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 	}()
 
 	flm.activeValidations.Add(targetedFieldNode.FullPath)
-	defer flm.activeValidations.Remove(targetedFieldNode.FullPath)
+	defer flm.activeValidations.Delete(targetedFieldNode.FullPath)
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
@@ -898,7 +898,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 
 		flm.activeSets.Add(targetNode.FullPath)
 		defer func() {
-			flm.activeSets.Remove(targetNode.FullPath)
+			flm.activeSets.Delete(targetNode.FullPath)
 		}()
 
 		flm.Data[targetNode.FullPath] = value
@@ -1017,7 +1017,7 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 		}
 		resolvedNode, failedValidation := node.Resolve(fctx)
 		if fctx.WillValidate() {
-			flm.activeValidations.Remove(node.FullPath)
+			flm.activeValidations.Delete(node.FullPath)
 		}
 		if fctx.ShouldFormatState() {
 			formatFn := node.ResolvableField.GetFormatStateUsing()

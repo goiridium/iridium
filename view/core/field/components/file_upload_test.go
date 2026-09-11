@@ -37,7 +37,7 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 	}
 }
 
-func TestFileUploadKeepsExtensionsOutOfFilePondMimeValidation(t *testing.T) {
+func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {
 	base := field.NewBaseFormFieldConcrete("csv_file")
 	base.DataPathStr = "csv_file"
 	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{

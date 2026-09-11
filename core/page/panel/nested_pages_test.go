@@ -120,14 +120,14 @@ func TestNestedPageRoutesApplyEachPageMiddlewareOnce(t *testing.T) {
 	}
 
 	child := NewCustomPanelPage("Room", "/{room}").
-		CustomMiddleware(count(&childCalls)).
+		Middleware(count(&childCalls)).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("/probe", func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNoContent)
 			})
 		})
 	parent := NewCustomPanelPage("Overview", "/overview").
-		CustomMiddleware(count(&parentCalls)).
+		Middleware(count(&parentCalls)).
 		NestedPages("rooms", child)
 	parent.CompileRoute("")
 

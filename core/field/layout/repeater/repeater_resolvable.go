@@ -154,7 +154,7 @@ func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxForm.Fie
 	return rg
 }
 
-// ISetFormRoute overrides BaseFormFieldLayoutResolvable.ISetFormRoute to also
+// SetFormRoute overrides BaseFormFieldLayoutResolvable.SetFormRoute to also
 // propagate the slug resolver to the repeater's template fields
 // (originalFieldsArr).  The repeater bypasses SetSchemaArr (it builds its
 // schema dynamically in buildCardForIndex), so schemaChildren is always empty
@@ -162,10 +162,10 @@ func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxForm.Fie
 // directly on the templates means every copy produced by buildCardForIndex
 // inherits the correct SlugResolver via Copy(), without requiring a mutation
 // in SchemaArrResolutionMutations.
-func (rr *RepeaterResolvable[T]) ISetFormRoute(fn routes.SlugResolver) {
-	rr.BaseFormFieldLayoutResolvable.ISetFormRoute(fn)
+func (rr *RepeaterResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
+	rr.BaseFormFieldLayoutResolvable.SetFormRoute(fn)
 	for _, f := range rr.originalFieldsArr {
-		f.ISetFormRoute(fn)
+		f.SetFormRoute(fn)
 	}
 }
 
@@ -294,7 +294,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvabl
 	// card that already knows its position in the tree, so any lazy
 	// path computation that the schema's mutations trigger reads the
 	// correct ancestry from the start.
-	rcr.ISetParentLayout(rg.BaseFormFieldLayoutResolvable)
+	rcr.SetParentLayout(rg.BaseFormFieldLayoutResolvable)
 	rcr.Schema(newFields...)
 	return rcr
 }

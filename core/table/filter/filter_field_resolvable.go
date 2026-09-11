@@ -11,7 +11,7 @@ import (
 // concrete FilterField the renderer/driver consume — mirroring how form field
 // resolvables resolve into their concrete form before rendering.
 type FilterFieldResolvable struct {
-	Id              string
+	ID              string
 	NameStr         string
 	LabelStr        tools.Resolvable[*ctxDriver.Column, string]
 	TooltipStr      tools.Resolvable[*ctxDriver.Column, string]
@@ -27,7 +27,7 @@ type FilterFieldResolvable struct {
 
 func NewFilterFieldResolvable(name string) *FilterFieldResolvable {
 	return &FilterFieldResolvable{
-		Id:       "filter-" + name,
+		ID:       "filter-" + name,
 		NameStr:  name,
 		LabelStr: tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: name},
 	}
@@ -45,7 +45,7 @@ func (ff *FilterFieldResolvable) Resolve(ctx *ctxDriver.Column) *FilterField {
 		label = ff.NameStr
 	}
 	return &FilterField{
-		Id:                 ff.Id,
+		ID:                 ff.ID,
 		NameStr:            ff.NameStr,
 		ValueArr:           []string{},
 		DefaultValueArr:    ff.DefaultValueArr.Get(ctx),

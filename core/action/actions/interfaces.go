@@ -15,7 +15,7 @@ import (
 
 type IActionResolvable[T core.Model] interface {
 	IAction
-	ISetDriver(d driver.Resolvable[*ctxDriver.Resolve, T])
+	SetDriver(d driver.Resolvable[*ctxDriver.Resolve, T])
 	GetActionable() *traits.Actionable
 	ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete
 	Resolve(ctx context.CustomContext) IActionConcrete

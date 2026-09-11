@@ -12,7 +12,7 @@ type FileRuleData interface {
 	GetExtension() string
 	GetName() string
 	GetSize() int64
-	GetMimeType() string
+	GetMIMEType() string
 }
 
 type RuleValidationCallback func(
@@ -94,12 +94,12 @@ func BlockedExtensions(extensions []string) *FileRule {
 	}
 }
 
-func AllowedMimeTypes(mimeTypes []string) *FileRule {
+func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !slices.Contains(mimeTypes, f.GetMimeType()) {
-					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMimeType()))
+				if !slices.Contains(mimeTypes, f.GetMIMEType()) {
+					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
 				}
 			}
 			return nil

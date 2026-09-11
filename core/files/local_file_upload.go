@@ -19,14 +19,14 @@ const UUID_DELIMITER = "_"
 type LocalFileUploader struct {
 	TempStoragePathStr  string
 	StoragePathStr      string
-	LoadCorsEnabledBool bool
+	LoadCORSEnabledBool bool
 }
 
-func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCorsEnabled bool) *LocalFileUploader {
+func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCORSEnabled bool) *LocalFileUploader {
 	return &LocalFileUploader{
 		TempStoragePathStr:  tempStoragePath,
 		StoragePathStr:      storagePath,
-		LoadCorsEnabledBool: loadCorsEnabled,
+		LoadCORSEnabledBool: loadCORSEnabled,
 	}
 }
 
@@ -73,18 +73,18 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 	return uid, nil
 }
 
-func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
+func (l *LocalFileUploader) MoveProcessed(fileUID string, dir string) error {
 	tmpDirectory := filepath.Join(l.TempStoragePathStr, dir)
 	targetDirectory := filepath.Join(l.StoragePathStr, dir)
 
 	// Before moving the processed file, see if it already exists (previously uploaded and now being resubmitted, and skip it)
-	_, _, err := l.FindFileByUUID(fileUid, targetDirectory)
+	_, _, err := l.FindFileByUUID(fileUID, targetDirectory)
 	if err == nil {
 		// Found the file in the target already, this is probably a resubmission, so skip
 		return nil
 	}
 
-	sourcePath, fileName, err := l.FindFileByUUID(fileUid, tmpDirectory)
+	sourcePath, fileName, err := l.FindFileByUUID(fileUID, tmpDirectory)
 	if err != nil {
 		return err
 	}
@@ -97,31 +97,31 @@ func (l *LocalFileUploader) MoveProcessed(fileUid string, dir string) error {
 	return os.Rename(sourcePath, targetPath)
 }
 
-func (l *LocalFileUploader) FindFileByUUID(fileUid string, searchDir ...string) (string, string, error) {
+func (l *LocalFileUploader) FindFileByUUID(fileUID string, searchDir ...string) (string, string, error) {
 	var err error
-	if err = l.AssertUUID(fileUid); err != nil {
+	if err = l.AssertUUID(fileUID); err != nil {
 		return "", "", err
 	}
 
-	find := func(fileUid string, searchDir string) (path string, name string, err error) {
+	find := func(fileUID string, searchDir string) (path string, name string, err error) {
 		entries, err := os.ReadDir(searchDir)
 		if err != nil {
 			return "", "", fmt.Errorf("failed to read directory %s: %w", searchDir, err)
 		}
 
-		prefix := fileUid + UUID_DELIMITER
+		prefix := fileUID + UUID_DELIMITER
 		for _, entry := range entries {
 			if !entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
 				return filepath.Join(searchDir, entry.Name()), entry.Name(), nil
 			}
 		}
-		return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUid, searchDir)
+		return "", "", fmt.Errorf("no matching file found for uuid %s in %s", fileUID, searchDir)
 	}
 
 	var path, name string
 	if len(searchDir) != 0 {
 		for _, dir := range searchDir {
-			path, name, err = find(fileUid, dir)
+			path, name, err = find(fileUID, dir)
 			if err == nil {
 				return path, name, nil
 			}
@@ -129,27 +129,27 @@ func (l *LocalFileUploader) FindFileByUUID(fileUid string, searchDir ...string) 
 		return path, name, err
 	}
 
-	path, name, err = find(fileUid, l.TempStoragePathStr)
+	path, name, err = find(fileUID, l.TempStoragePathStr)
 	if err == nil {
 		return path, name, nil
 	}
 	// try the storage directory as well
-	return find(fileUid, l.StoragePathStr)
+	return find(fileUID, l.StoragePathStr)
 }
-func (l *LocalFileUploader) Remove(fileUid string, storageDirectory string) error {
+func (l *LocalFileUploader) Delete(fileUID string, storageDirectory string) error {
 	dir := filepath.Join(l.StoragePathStr, storageDirectory)
-	filePath, _, err := l.FindFileByUUID(fileUid, dir)
+	filePath, _, err := l.FindFileByUUID(fileUID, dir)
 	if err != nil {
 		return err
 	}
 	return os.Remove(filePath)
 }
-func (l *LocalFileUploader) Revert(fileUid string, tmpDirectory string) error {
-	if err := l.AssertUUID(fileUid); err != nil {
+func (l *LocalFileUploader) Revert(fileUID string, tmpDirectory string) error {
+	if err := l.AssertUUID(fileUID); err != nil {
 		return err
 	}
 	dir := filepath.Join(l.TempStoragePathStr, tmpDirectory)
-	filePath, _, err := l.FindFileByUUID(fileUid, dir)
+	filePath, _, err := l.FindFileByUUID(fileUID, dir)
 	if err != nil {
 		return err
 	}
@@ -172,9 +172,9 @@ func (l *LocalFileUploader) StripUUIDPrefix(name string) string {
 	return parts[1]
 }
 
-func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error {
+func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUID string, targetedPath string) error {
 	dirPath := filepath.Join(l.StoragePathStr, targetedPath)
-	filePath, fileName, err := l.FindFileByUUID(fileUid, dirPath)
+	filePath, fileName, err := l.FindFileByUUID(fileUID, dirPath)
 	if err != nil {
 		return err
 	}
@@ -185,7 +185,7 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 	}
 	defer file.Close()
 
-	cleanName := strings.TrimPrefix(fileName, fileUid+UUID_DELIMITER)
+	cleanName := strings.TrimPrefix(fileName, fileUID+UUID_DELIMITER)
 
 	// mime.FormatMediaType handles quoting/escaping per RFC 2231 so filenames
 	// containing quotes or CRLF can't break out of the header.
@@ -194,7 +194,7 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUid
 		disposition = "inline"
 	}
 	w.Header().Set("Content-Disposition", disposition)
-	if l.LoadCorsEnabledBool {
+	if l.LoadCORSEnabledBool {
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
 
@@ -241,14 +241,14 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 			if err != nil {
 				return nil, fmt.Errorf("failed to inspect file %s: %w", name, err)
 			}
-			mimeType, err := detectFileMime(filepath.Join(targetDir, name))
+			mimeType, err := detectFileMIME(filepath.Join(targetDir, name))
 			if err != nil {
 				return nil, err
 			}
 			results[uid] = &FileReadData{
 				Name:      parts[1],
 				Size:      info.Size(),
-				Mime:      mimeType,
+				MIME:      mimeType,
 				Extension: filepath.Ext(parts[1]),
 			}
 		}
@@ -256,7 +256,7 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 	return results, nil
 }
 
-func detectFileMime(path string) (string, error) {
+func detectFileMIME(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return "", fmt.Errorf("failed to open file for MIME detection: %w", err)
@@ -306,7 +306,7 @@ func (l *LocalFileUploader) StoragePath(path string) *LocalFileUploader {
 	return l
 }
 
-func (l *LocalFileUploader) LoadCorsEnabled(enabled bool) *LocalFileUploader {
-	l.LoadCorsEnabledBool = enabled
+func (l *LocalFileUploader) LoadCORSEnabled(enabled bool) *LocalFileUploader {
+	l.LoadCORSEnabledBool = enabled
 	return l
 }

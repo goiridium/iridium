@@ -207,13 +207,13 @@ func (swc *TimeFilterResolvable[T]) Attributes(attrs map[string]any) *TimeFilter
 
 // DefaultValue specifies the default value for this filter element
 func (swc *TimeFilterResolvable[T]) DefaultValue(value string) *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, []string{value})
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, []string{value})
 	return swc
 }
 
-// DefaultArrValue specifies the default values for this filter element
-func (swc *TimeFilterResolvable[T]) DefaultArrValue(value []string) *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DefaultValueArr, value)
+// DefaultValueArr specifies the default values for this filter element
+func (swc *TimeFilterResolvable[T]) DefaultValueArr(value []string) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
 	return swc
 }
 

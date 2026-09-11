@@ -140,11 +140,11 @@ func (a *Context) GetAnonSession() string {
 		return cookie.Value
 	}
 
-	newId := uuid.New().String()
+	newID := uuid.New().String()
 	// Set a cookie
 	http.SetCookie(a.Writer, &http.Cookie{
 		Name:     ctxkeys.AnonSessionID,
-		Value:    newId,
+		Value:    newID,
 		MaxAge:   config.Config.GetAnonCookieMaxAge(),
 		HttpOnly: config.Config.GetCookieHTTPOnly(),
 		Secure:   config.Config.GetCookieSecureForRequest(a.Request),
@@ -152,7 +152,7 @@ func (a *Context) GetAnonSession() string {
 		Path:     "/",
 	})
 
-	return newId
+	return newID
 }
 
 func (c *Context) DestroyAnonSession() {

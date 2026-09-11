@@ -25,8 +25,8 @@ func (a *SessionVars) User() (user.IUser, bool) {
 	if err != nil {
 		return nil, false
 	}
-	var userId any
-	if userId = session.Values["user_id"]; userId == nil {
+	var userID any
+	if userID = session.Values["user_id"]; userID == nil {
 		return nil, false
 	}
 	if user.UserFactory == nil {
@@ -39,7 +39,7 @@ func (a *SessionVars) User() (user.IUser, bool) {
 
 	var uid uint
 	var ok bool
-	if uid, ok = userId.(uint); !ok {
+	if uid, ok = userID.(uint); !ok {
 		return nil, false
 	}
 	user, err := userType.GetByID(uid)

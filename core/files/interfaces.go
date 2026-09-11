@@ -17,18 +17,18 @@ type FilePondDriver interface {
 	Process(files []*FileMetadata, tmpDirectory string) (string, error)
 
 	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
-	MoveProcessed(fileUid string, filePath string) error
+	MoveProcessed(fileUID string, filePath string) error
 
 	// Revert will temporary files. When Process places them in a tmp directory, the user can ask to remove them before submitting their form
-	Revert(fileUid string, tmpDirectory string) error
+	Revert(fileUID string, tmpDirectory string) error
 
 	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(w http.ResponseWriter, r *http.Request, fileUid string, targetedPath string) error
+	Load(w http.ResponseWriter, r *http.Request, fileUID string, targetedPath string) error
 
-	// Remove will remove any files stored in permanent storage. For removing temp files, see Revert
-	Remove(fileUid string, storageDirectory string) error
+	// Delete removes any files stored in permanent storage. For removing temp files, see Revert
+	Delete(fileUID string, storageDirectory string) error
 
-	FindFileByUUID(fileUid string, searchDir ...string) (fullPath string, fileName string, err error)
+	FindFileByUUID(fileUID string, searchDir ...string) (fullPath string, fileName string, err error)
 
 	ListStorageFiles(storageDirectory string) (map[string]*FileReadData, error)
 	ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error)

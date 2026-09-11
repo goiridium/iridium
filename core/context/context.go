@@ -73,8 +73,8 @@ func (a *Context) User() (user.IUser, bool) {
 	if err != nil {
 		return nil, false
 	}
-	var userId any
-	if userId = session.Values["user_id"]; userId == nil {
+	var userID any
+	if userID = session.Values["user_id"]; userID == nil {
 		return nil, false
 	}
 	if user.UserFactory == nil {
@@ -84,7 +84,7 @@ func (a *Context) User() (user.IUser, bool) {
 	if userType == nil {
 		return nil, false
 	}
-	id, ok := userId.(uint)
+	id, ok := userID.(uint)
 	if !ok {
 		return nil, false
 	}

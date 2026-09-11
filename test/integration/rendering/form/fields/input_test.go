@@ -405,7 +405,7 @@ func TestRenderTextInput(t *testing.T) {
 
 		// Default Value Arr
 		{
-			Name: "DefaultArrValue",
+			Name: "DefaultValueArr",
 			Form: Form("name", d).Schema(
 				FormInput("Name").DefaultValue("Apple"),
 			),
@@ -421,7 +421,7 @@ func TestRenderTextInput(t *testing.T) {
 			},
 		},
 		{
-			Name: "DefaultArrValueFn",
+			Name: "DefaultValueArrFn",
 			Form: Form("name", d).Schema(
 				FormInput("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
 					return "Apple"

@@ -442,15 +442,15 @@ func (cpp *PanelFormRecordPage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *Pane
 	return cpp
 }
 
-// CustomMiddleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
-func (cpp *PanelFormRecordPage[T]) CustomMiddleware(middleware ...func(http.Handler) http.Handler) *PanelFormRecordPage[T] {
-	cpp.CustomMiddlewareArr = middleware
+// Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+func (cpp *PanelFormRecordPage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *PanelFormRecordPage[T] {
+	cpp.MiddlewareArr = middleware
 	return cpp
 }
 
-// AppendCustomMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
-func (cpp *PanelFormRecordPage[T]) AppendCustomMiddleware(middleware ...func(next http.Handler) http.Handler) *PanelFormRecordPage[T] {
-	cpp.CustomMiddlewareArr = append(cpp.CustomMiddlewareArr, middleware...)
+// AppendMiddleware accepts a list of custom middleware to be appended to the page's current list of middleware.
+func (cpp *PanelFormRecordPage[T]) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *PanelFormRecordPage[T] {
+	cpp.MiddlewareArr = append(cpp.MiddlewareArr, middleware...)
 	return cpp
 }
 

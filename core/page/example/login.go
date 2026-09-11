@@ -27,7 +27,7 @@ func UserLoginPage() page.IPage {
 		})
 	if config.Config.IsProduction() {
 		limiter := NewDefaultIPRateLimiter()
-		p.CustomMiddleware(func(handler http.Handler) http.Handler {
+		p.Middleware(func(handler http.Handler) http.Handler {
 			return limiter.BasicIPRateLimiter(handler)
 		})
 	}
