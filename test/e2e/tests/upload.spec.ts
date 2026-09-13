@@ -86,7 +86,6 @@ function logoUpload(page: Page) {
 function e2eFileRoot(): string {
   return path.join(os.tmpdir(), 'iridium-e2e-files');
 }
-
 // -----------------------------------------------------------------------
 // FilePond rendering
 // -----------------------------------------------------------------------
@@ -353,9 +352,10 @@ test.describe('File upload - field configuration', () => {
 //
 // Regression test: FilePond must reflect files the backend still has on disk
 // after a re-render, even though the upload container is preserved across
-// htmx morphs (hx-preserve + data-no-morph keep FilePond's runtime DOM).
+// htmx outerMorph swaps. The live uploader configuration remains morphable
+// while its inner FilePond runtime boundary stays preserved.
 //
-// The file list is emitted on a separate, morphed sibling element
+// The file list is emitted on the morphable uploader root
 // (data-initial-files) so the client can reconcile. See
 // view/core/field/components/file_upload.templ + static/js/components/file_upload.js
 // syncFromServer().
@@ -407,7 +407,7 @@ test.describe('File upload - backend desync after server-side deletion', () => {
     expect(fs.existsSync(seededPath)).toBe(false);
 
     // Trigger an htmx morph re-render via the live Population field. The
-    // preserved FilePond instance must re-sync against the freshly morphed
+// preserved FilePond instance must re-sync against the freshly outerMorphed
     // data-initial-files (now empty) and drop the stale item.
     await Promise.all([
       page.waitForResponse(

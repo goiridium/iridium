@@ -15,7 +15,7 @@ export const repeater = () => ({
         // the hidden _Count input always matches the number of cards the
         // server just rendered.
         this.syncFromDom();
-        this.$el.addEventListener('htmx:afterSwap', () => this.syncFromDom());
+        this.$el.addEventListener('htmx:after:swap', () => this.syncFromDom());
     },
 
     syncFromDom() {

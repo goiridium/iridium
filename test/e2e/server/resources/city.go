@@ -32,14 +32,15 @@ func init() {
 // City is the test model
 type City struct {
 	gorm.Model
-	Name        string
-	Region      string
-	Founded     time.Time
-	Population  uint
-	Logo        string
-	DataFile    string
-	Description string
-	Notes       string
+	Name               string
+	Region             string
+	Founded            time.Time
+	Population         uint
+	Logo               string
+	DataFile           string
+	Description        string
+	Notes              string
+	ArchivedPopulation uint
 }
 
 func (c City) GetID() uint {
@@ -152,6 +153,7 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 
 func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
+		WarnOnUnsavedChanges().
 		Schema(
 			components.NewInputResolvable[City, string]("Name").
 				Required().
@@ -256,7 +258,7 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 						Rows(3).
 						Placeholder("Notes..."),
 
-					components.NewInputResolvable[City, int]("Population").
+					components.NewInputResolvable[City, int]("ArchivedPopulation").
 						Numeric().
 						Label("Population (in card)").
 						Disabled(),

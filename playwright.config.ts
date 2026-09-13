@@ -31,7 +31,7 @@ export default defineConfig({
 
   use: {
     /* Base URL for all tests */
-    baseURL: 'http://localhost:8787',
+    baseURL: 'http://localhost:18787',
 
     /* Collect traces on first retry */
     trace: 'on-first-retry',
@@ -50,8 +50,9 @@ export default defineConfig({
   /* Start the Go test server before running tests */
   webServer: {
     command: 'go run ./test/e2e/server/main.go',
-    url: 'http://localhost:8787/test/city',
-    reuseExistingServer: !process.env.CI,
+    env: { GOWORK: 'off' },
+    url: 'http://localhost:18787/test/city',
+    reuseExistingServer: false,
     stdout: 'pipe',
     stderr: 'pipe',
     timeout: 60_000,

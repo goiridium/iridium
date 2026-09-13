@@ -467,8 +467,8 @@ test.describe('Notifications - persisted inbox', () => {
     await page.evaluate(() => {
       const state = window as any;
       state.__persistedNotificationListSettles = 0;
-      document.body.addEventListener('htmx:afterSettle', (event: any) => {
-        if (event.detail?.elt?.id === 'ir-persisted-notifications-list') {
+      document.body.addEventListener('htmx:after:settle', (event: any) => {
+        if (event.target?.id === 'ir-persisted-notifications-list') {
           state.__persistedNotificationListSettles += 1;
         }
       });

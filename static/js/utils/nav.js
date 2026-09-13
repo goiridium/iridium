@@ -18,7 +18,7 @@ export function registerNavStore(Alpine) {
                 this.path = location.pathname;
                 this.scrollActiveIntoView();
             });
-            document.body.addEventListener('htmx:afterRequest', () => this.syncPathAfterRequest());
+            document.body.addEventListener('htmx:after:swap', () => this.syncPathAfterSwap());
             document.addEventListener('click', (event) => {
                 if (event.target?.closest?.('[data-sidebar], [data-flyout]')) return;
                 this.closeFlyout();
@@ -32,8 +32,10 @@ export function registerNavStore(Alpine) {
 
         // Most HTMX requests update a component in place. Only resync the nav
         // when the request changed the URL, so unrelated updates leave its
-        // current scroll position alone.
-        syncPathAfterRequest() {
+        // current scroll position alone. htmx pushes/replaces the history URL
+        // at the start of the swap, so read location.pathname after the swap
+        // (htmx:after:request fires before the URL is pushed in v4).
+        syncPathAfterSwap() {
             const nextPath = location.pathname;
             if (this.path === nextPath) return;
 

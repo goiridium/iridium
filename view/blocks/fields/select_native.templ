@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
 
@@ -27,7 +29,7 @@ templ (s *SelectNative) Component() {
                     name={ s.GetName() }
                     disabled?={ s.IsDisabled() }
                     required?={ s.IsRequired() }
-                    {s.GetAttributes()...}
+                    {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
                 >
                     for _, pair := range s.GetOptions().Items() {
                         <option value={ pair.Key }

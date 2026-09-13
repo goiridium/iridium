@@ -126,7 +126,7 @@ test.describe('Form layout - card section', () => {
   test('card contains a disabled Population input', async ({ page }) => {
     await gotoLayout(page);
 
-    const pop = page.locator('[data-form-card] input[name="Population"]');
+    const pop = page.locator('[data-form-card] input[name="ArchivedPopulation"]');
     await expect(pop).toBeVisible();
     await expect(pop).toBeDisabled();
   });

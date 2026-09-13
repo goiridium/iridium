@@ -175,7 +175,7 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/validation-live/live", strings.NewReader("name="))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Hx-Trigger-Name", "name")
+	req.Header.Set("X-Iridium-Field", "name")
 
 	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
@@ -233,7 +233,7 @@ func resolveLiveForm(t *testing.T, resolvable *form.FormResolvable[TestForm], bo
 
 	req := httptest.NewRequest("POST", "/confirmation-live/live", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Hx-Trigger-Name", "name")
+	req.Header.Set("X-Iridium-Field", "name")
 
 	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		httptest.NewRecorder(),

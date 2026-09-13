@@ -1,6 +1,7 @@
 package context
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -90,5 +91,30 @@ func TestRefreshNavigationAppendsHXTrigger(t *testing.T) {
 	}
 	if !strings.Contains(header, `"iridium-nav-refresh":null`) {
 		t.Fatalf("expected navigation refresh trigger, got %s", header)
+	}
+}
+
+func TestReloadMorphsContentInPlace(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/admin/original", nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-Url", "http://localhost:3333/admin/original")
+	response := httptest.NewRecorder()
+	ctx := NewContext(request, response)
+
+	ctx.Reload()
+
+	location := response.Header().Get("HX-Location")
+	var payload map[string]string
+	if err := json.Unmarshal([]byte(location), &payload); err != nil {
+		t.Fatalf("expected JSON HX-Location, got %q: %v", location, err)
+	}
+	if payload["target"] != "#content" {
+		t.Fatalf("expected target #content, got %q", payload["target"])
+	}
+	// #content must be preserved across the reload. innerMorph morphs the
+	// target's children; outerMorph would morph the target itself against a
+	// partial (shell-less) response and drop #content from the DOM.
+	if payload["swap"] != "innerMorph" {
+		t.Fatalf("expected swap innerMorph, got %q", payload["swap"])
 	}
 }

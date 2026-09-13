@@ -53,10 +53,25 @@ export function parseFileSize(value) {
 }
 
 const extensionValidationType = 'application/x-iridium-allowed-extension';
+const localFileOrigin = FilePond.FileOrigin?.LOCAL ?? 3;
 
 function normaliseExtension(extension) {
     const normalised = extension.trim().toLowerCase();
     return normalised.startsWith('.') ? normalised : `.${normalised}`;
+}
+
+function localFileOptions(endpoint, uid, fileData = {}) {
+    return {
+        type: 'local',
+        file: {
+            name: fileData.Name || uid,
+            size: fileData.Size || 0,
+            type: 'image/png',
+        },
+        metadata: {
+            url: `${endpoint}?id=${encodeURIComponent(uid)}`,
+        },
+    };
 }
 
 function matchesMimeType(type, acceptedTypes) {
@@ -116,6 +131,7 @@ function csrfToken() {
 export default () => ({
     pond: null,
     _destroyed: false,
+    _syncingFromServer: false,
 
     async init() {
         const root = this.$root;
@@ -137,7 +153,7 @@ export default () => ({
             acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
             allowedExtensions: this.parseJSON(root.dataset.allowedExtensions, []),
             blockedExtensions: this.parseJSON(root.dataset.blockedExtensions, []),
-            initialFiles: this.parseJSON(root.dataset.initialFiles, []),
+            initialFiles: this.parseJSON(root.dataset.initialFiles, {}),
             endpoint: root.dataset.endpoint || null,
             draggable: root.dataset.draggable === 'true',
             capture: root.dataset.capture === 'true'
@@ -190,18 +206,7 @@ export default () => ({
         if (config.initialFiles) {
             options.files = Object.entries(config.initialFiles).map(([uid, fileData]) => ({
                 source: uid,
-                options: {
-                    type: 'local',
-                    file: {
-                        name: fileData.Name,
-                        size: fileData.Size,
-                        type: 'image/png',
-                    },
-                    metadata: {
-                        url:`${config.endpoint}?id=${uid}`,
-                    },
-                },
-
+                options: localFileOptions(config.endpoint, uid, fileData),
             }));
         }
 
@@ -394,12 +399,47 @@ export default () => ({
         // has been accepted and written back to the field.
         options.onprocessfiles = () => this.notifyLiveChangeAfterPaint();
         options.onremovefile = (error) => {
-            if (!error) this.notifyLiveChangeAfterPaint();
+            if (!error && !this._syncingFromServer) this.notifyLiveChangeAfterPaint();
         };
 
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
         this.pond = createFilePond(input, options);
+    },
+
+    async syncFromServer() {
+        if (!this.pond || this._destroyed) return;
+
+        const initialFiles = this.parseJSON(this.$root.dataset.initialFiles, {});
+        const serverFiles = initialFiles && !Array.isArray(initialFiles) ? initialFiles : {};
+        const serverIds = new Set(Object.keys(serverFiles));
+        const files = this.pond.getFiles();
+        const localFiles = files.filter(file => file.origin === localFileOrigin);
+        const currentIds = new Set(files.map(file => {
+            const source = typeof file.source === 'string' ? file.source : file.serverId;
+            return source ? String(source) : null;
+        }).filter(Boolean));
+
+        this._syncingFromServer = true;
+        try {
+            localFiles.forEach(file => {
+                const source = typeof file.source === 'string' ? file.source : file.serverId;
+                if (!source || !serverIds.has(String(source))) {
+                    this.pond.removeFile(file.id, { remove: false });
+                }
+            });
+        } finally {
+            this._syncingFromServer = false;
+        }
+
+        for (const [uid, fileData] of Object.entries(serverFiles)) {
+            if (currentIds.has(uid)) continue;
+            try {
+                await this.pond.addFile(uid, localFileOptions(this.$root.dataset.endpoint || '', uid, fileData));
+            } catch (_) {
+                // FilePond reports load failures through its own error state.
+            }
+        }
     },
 
     notifyLiveChangeAfterPaint() {

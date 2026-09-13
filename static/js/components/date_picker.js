@@ -15,6 +15,45 @@ export const date_picker = () => ({
     _defaultDate: null,
     _destroyed: false,
 
+    // applyServerState reconciles this component with the server-rendered
+    // picker config after a morph. It updates the selected dates and hidden
+    // inputs in place without firing a change event or re-triggering the live
+    // request (so server-driven clears don't bounce back).
+    applyServerState(rawConfig, rawDefault) {
+        let config;
+        try {
+            config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+        } catch {
+            return false;
+        }
+        if (!config || typeof config !== 'object') return false;
+
+        this._config = config;
+        try {
+            this._defaultDate = typeof rawDefault === 'string'
+                ? JSON.parse(rawDefault)
+                : rawDefault;
+        } catch {
+            this._defaultDate = rawDefault;
+        }
+
+        this.isMultiple = config.mode === 'multiple';
+        this.isRange = config.mode === 'range';
+        this.isMultipleOrRange = this.isMultiple || this.isRange;
+
+        const transformed = this.transformDefaultDate(this._defaultDate);
+        const dates = transformed === null
+            ? []
+            : (Array.isArray(transformed) ? transformed : [transformed]);
+
+        if (this.fp?.setDate) {
+            this.fp.setDate(dates, false);
+        }
+        this.updateHiddenInputs(dates);
+
+        return true;
+    },
+
     async init() {
         // Read config from data attributes (CSP-safe, no function args)
         const rawConfig = this.$el.dataset.pickerConfig;

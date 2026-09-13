@@ -25,7 +25,7 @@ test('context menu closes after its HTMX request finishes', () => {
     menu.$refs = { rowActionMenu: { contains: element => element === action } };
     menu.stopWatchingPointerForMenuClose = () => {};
 
-    menu.handleActionRequestFinished({ detail: { elt: action } });
+    menu.handleActionRequestFinished({ detail: { ctx: { sourceElement: action } } });
 
     assert.equal(menu.menuOpen, false);
 });
@@ -35,7 +35,7 @@ test('an unrelated HTMX request does not close the context menu', () => {
     menu.menuOpen = true;
     menu.$refs = { rowActionMenu: { contains: () => false } };
 
-    menu.handleActionRequestFinished({ detail: { elt: {} } });
+    menu.handleActionRequestFinished({ detail: { ctx: { sourceElement: {} } } });
 
     assert.equal(menu.menuOpen, true);
 });

@@ -2,12 +2,13 @@ package filters
 
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "strconv"
 
 type IViewTabFilter interface {
 	GetName() string
-	GetTabsArr() collections.IOrderedMap[string, string]
+	GetTabs() collections.IOrderedMap[string, string]
 	GetDefaultTabKey() string
 	GetTabsAttributesMap() map[string]templ.Attributes
 	GetTabsShortcutMap() map[string]*shortcuts.Shortcut
@@ -29,7 +30,7 @@ templ (f *TabFilter) Component() {
 		name := f.GetName()
 		defaultTabKey := f.GetDefaultTabKey()
 		multiple := f.IsMultiple()
-		tabs := f.GetTabsArr()
+		tabs := f.GetTabs()
 		hasRenderableTab := false
 		if tabs != nil {
 			for _, tab := range tabs.Items() {
@@ -68,7 +69,7 @@ templ (f *TabFilter) Component() {
 					data-default-key={ defaultTabKey }
 					data-multiple={ strconv.FormatBool(multiple) }
 					{ blocks.ShortcutAttrs(shortcut)... }
-					{ attrs... }
+					{ csp.WithHTMXNonce(ctx, attrs)... }
 					:aria-selected="isSelected"
 				>
 					<span>{ tab.Value }</span>

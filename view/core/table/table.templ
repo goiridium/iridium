@@ -10,6 +10,7 @@ import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Table[T core.Model] struct {
 	*table.TableInstance[T]
@@ -126,7 +127,7 @@ templ (c *Table[T]) Component() {
 		data-table-root
 		data-table-config={ string(config) }
 		data-syncable
-		{ c.Attributes... }
+		{ csp.WithHTMXNonce(ctx, c.Attributes)... }
 	>
 		for _, component := range c.ViewHooks[table.HookBeforeTable] {
 			@component
@@ -233,7 +234,7 @@ templ (c *Table[T]) TopBar() {
 						:data-live-pulse="liveUpdatePulse"
 						:data-live-pending="liveUpdatePending"
 						:aria-pressed="liveUpdatesEnabled"
-						:aria-label="liveUpdatesEnabled ? iridiumT('ui.table.live_pause') : iridiumT('ui.table.live_resume')"
+						:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
 					>
 						<span class="ir-table-live-update-dot" aria-hidden="true"></span>
 					</button>
@@ -249,7 +250,7 @@ templ (c *Table[T]) TopBar() {
 						x-transition:leave-end="opacity-0 scale-95"
 						class="ir-tooltip"
 					>
-						<span x-text="liveUpdatesEnabled ? iridiumT('ui.table.live_enabled') : (liveUpdatePending ? iridiumT('ui.table.live_paused_waiting') : iridiumT('ui.table.live_paused'))"></span>
+						<span x-text="liveUpdatesEnabled ? $iridiumT('ui.table.live_enabled') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_paused'))"></span>
 					</div>
 				</span>
 				}
@@ -310,7 +311,7 @@ templ (c *Table[T]) TopBar() {
 
 templ (c *Table[T]) BulkActionSection() {
 	if c.HasBulkActions() {
-		<div x-show="selectedRows.length > 0" x-collapse>
+		<div x-show="selectedRows.length > 0" x-collapse x-cloak>
 			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
 				<div class="ir-table-selection-summary">
 					<span x-text="selectedRowCountLabel()"></span>
@@ -330,6 +331,7 @@ templ (c *Table[T]) ActiveFilters() {
 	<div
 		x-collapse
 		x-show="hasActiveFilters()"
+		x-cloak
 	>
 		<div class="ir-active-filters-container">
 			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.remove_active_filters"), "ir-active-filters-label-tooltip") {
@@ -360,7 +362,7 @@ templ (c *Table[T]) ActiveFilters() {
 						@click="clearSearch"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
 					>
-						<span x-text="iridiumT('ui.table.search', search)"></span>
+						<span x-text="$iridiumT('ui.table.search', search)"></span>
 						@icons.X.Component()
 					</button>
 				</template>
@@ -368,9 +370,9 @@ templ (c *Table[T]) ActiveFilters() {
 					<button
 						@click="removeSortFromEvent"
 						class="ir-badge ir-badge-secondary ir-active-filter-badge"
-						:data-sort-col="entry.col"
+						:data-sort-remove-col="entry.col"
 					>
-						<span x-text="iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)"></span>
+						<span x-text="$iridiumT('ui.table.sorted_by', entry.label, entry.dirLabel)"></span>
 						@icons.X.Component()
 					</button>
 				</template>
@@ -391,7 +393,6 @@ templ (c *Table[T]) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
-		hx-ext="alpine-morph"
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page="1"
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
@@ -505,6 +506,7 @@ templ (c *Table[T]) InfiniteScrollingBottomBar(oob bool) {
 		class="ir-table-footer"
 		if oob {
 			hx-swap-oob="outerHTML"
+			{ csp.HTMXNonceAttrs(ctx)... }
 		}
 	>
 		<div class="ir-table-footer-info">
@@ -582,7 +584,7 @@ templ (c *Table[T]) TableHeader() {
 									class="ir-table-header-sort-icon"
 									x-data="global_table_sort"
 									data-sort-col={ column.GetKey() }
-									@click="toggle"
+									@click.stop="toggle"
 								>
 									if column.GetTooltip() != "" {
 										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
@@ -892,6 +894,7 @@ templ (c *Table[T]) TableFooterRegion(oob bool) {
 		class="contents"
 		if oob {
 			hx-swap-oob="outerHTML"
+			{ csp.HTMXNonceAttrs(ctx)... }
 		}
 	>
 		@c.TableFooter.Component()

@@ -35,6 +35,6 @@ export function registerLoadingBar() {
     document.body.appendChild(bar);
 
     const controller = createLoadingBarController(bar);
-    document.body.addEventListener('htmx:beforeRequest', () => controller.requestStart());
-    document.body.addEventListener('htmx:afterRequest', () => controller.requestEnd());
+    document.body.addEventListener('htmx:before:request', () => controller.requestStart());
+    document.body.addEventListener('htmx:after:request', () => controller.requestEnd());
 }
