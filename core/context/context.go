@@ -219,6 +219,9 @@ func (a *Context) RefreshNavigation() {
 // AppendHXTrigger appends a trigger to the HX-Trigger header.
 func (a *Context) AppendHXTrigger(key string, value any) {
 	header := a.Writer.Header()
+	if value == nil {
+		value = map[string]any{}
+	}
 
 	var triggers map[string]any
 
