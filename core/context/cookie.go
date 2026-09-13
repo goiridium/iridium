@@ -125,7 +125,7 @@ func (a *Context) LogoutUser() error {
 	// Rotate the CSRF token on the next request.
 	a.DestroyCSRFToken()
 
-	a.AppendHXTrigger("HX-Trigger", "ClearHTMXSession")
+	a.AppendHXTrigger("ClearHTMXSession", nil)
 	a.HardReload()
 	return nil
 }

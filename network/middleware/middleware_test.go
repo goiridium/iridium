@@ -117,6 +117,27 @@ func TestErrorPages_PreservesValidationResponse(t *testing.T) {
 	}
 }
 
+func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Inner", "inner")
+		_, _ = w.Write([]byte("OK"))
+	})
+	handlerWithOuterHeader := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Outer", "outer")
+		ErrorPages(handler).ServeHTTP(w, r)
+	})
+
+	rec := httptest.NewRecorder()
+	handlerWithOuterHeader.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	if got := rec.Header().Get("X-Outer"); got != "outer" {
+		t.Fatalf("expected outer middleware header to survive, got %q", got)
+	}
+	if got := rec.Header().Get("X-Inner"); got != "inner" {
+		t.Fatalf("expected captured response header to survive, got %q", got)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Compression
 // ---------------------------------------------------------------------------
@@ -513,6 +534,12 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 			t.Error("expected Referrer-Policy header to be set")
 		}
 	})
+
+	t.Run("Vary includes HX-Request-Type", func(t *testing.T) {
+		if got := rec.Header().Values("Vary"); !containsHeaderValue(got, "HX-Request-Type") {
+			t.Fatalf("expected Vary to include HX-Request-Type, got %v", got)
+		}
+	})
 }
 
 func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
@@ -538,6 +565,7 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 	if !strings.Contains(csp, capturedNonce) {
 		t.Errorf("CSP header does not contain the nonce %q: %q", capturedNonce, csp)
 	}
+
 }
 
 func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {

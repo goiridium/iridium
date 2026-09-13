@@ -75,6 +75,30 @@ test('click-to-select waits for a possible double-click before committing select
     assert.deepEqual(dispatched, ['row-double-click']);
 });
 
+test('a delayed row selection cannot select a row removed by a table swap', async () => {
+    const table = createTable();
+    table.rowDoubleClickDelayMs = 10;
+    const row = {
+        dataset: { rowId: '42' },
+        isConnected: true,
+        hasAttribute: () => true,
+    };
+    table.tableRoot = {
+        contains: element => element === row,
+    };
+
+    table.selectTableRow({
+        currentTarget: row,
+        target: { closest: () => null },
+        shiftKey: false,
+    });
+    table.handleTableBeforeSwap({ detail: { ctx: { target: table.tableRoot } } });
+    row.isConnected = false;
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    assert.deepEqual(table.selectedRows, []);
+});
+
 test('separate clicks on a row toggle selection back and forth', async () => {
     const table = createTable();
     table.rowDoubleClickDelayMs = 10;
@@ -220,6 +244,30 @@ test('live selection invalidation removes only the specified rows', () => {
     assert.equal(selectAll.checked, false);
     assert.equal(selectAll.indeterminate, true);
     assert.equal(table.selectedRowCount, 2);
+    delete globalThis.window;
+});
+
+test('live refresh removes selections for rows that disappear from the refreshed data', () => {
+    globalThis.window = {
+        location: { search: '', pathname: '/records' },
+        history: { replaceState() {} },
+    };
+    const table = createTable();
+    const selectAll = { checked: true, indeterminate: false };
+    table.feId = 'records';
+    table.selectedRows = ['1', '2', 'off-page'];
+    table.pendingLiveSelectionRowIds = ['1', '2'];
+    table.tableRoot = {
+        querySelector: () => selectAll,
+        querySelectorAll: () => [{ dataset: { rowId: '2' } }],
+    };
+
+    table.handleTableAfterSwap({
+        detail: { ctx: { target: { id: 'table-body-records' } } },
+    });
+
+    assert.deepEqual(table.selectedRows, ['2', 'off-page']);
+    assert.equal(table.pendingLiveSelectionRowIds, null);
     delete globalThis.window;
 });
 
@@ -523,8 +571,10 @@ test('successful bulk actions clear selected rows and reset select all', () => {
 
     table.handleBulkActionRequestFinished({
         detail: {
-            successful: true,
-            elt: { closest: selector => selector === '.ir-table-bulk-actions' ? bulkActions : null },
+            ctx: {
+                response: { status: 204 },
+                sourceElement: { closest: selector => selector === '.ir-table-bulk-actions' ? bulkActions : null },
+            },
         },
     });
 
@@ -556,8 +606,10 @@ test('failed bulk actions keep selected rows selected', () => {
 
     table.handleBulkActionRequestFinished({
         detail: {
-            successful: false,
-            elt: { closest: () => ({}) },
+            ctx: {
+                response: { status: 500 },
+                sourceElement: { closest: () => ({}) },
+            },
         },
     });
 

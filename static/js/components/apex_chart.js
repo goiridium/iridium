@@ -98,15 +98,15 @@ const initPendingCharts = () => {
 initPendingCharts();
 
 // 4. Reinitialize charts after HTMX content swaps
-document.body.addEventListener('htmx:afterSwap', (event) => {
+document.body.addEventListener('htmx:after:swap', () => {
     // Small delay to ensure DOM is settled
     setTimeout(() => {
         initPendingCharts();
     }, 50);
 });
 
-// 5. Also handle afterSettle for more complex swaps
-document.body.addEventListener('htmx:afterSettle', (event) => {
+// 5. Also handle after:settle for more complex swaps
+document.body.addEventListener('htmx:after:settle', () => {
     setTimeout(() => {
         initPendingCharts();
     }, 50);

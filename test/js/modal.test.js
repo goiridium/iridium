@@ -98,7 +98,7 @@ test('opening new modal content clears the closing state', () => {
         modal.$nextTick = callback => callback();
         modal.init();
 
-        bodyListeners.get('htmx:afterSwap')({ target: content });
+        bodyListeners.get('htmx:after:swap')({ detail: { ctx: { target: content } } });
 
         assert.equal(content.dataset.iridiumModalClosing, undefined);
         assert.equal(modal.open, true);
@@ -269,13 +269,10 @@ test('a modal form remains guarded after a live select response', () => {
 
         control.value = 'published';
         listeners.get('input')({ target: control });
-        listeners.get('htmx:beforeOnLoad')({
+        listeners.get('htmx:after:request')({
             detail: {
-                elt: { name: 'status' },
-                target: form,
-                triggeringEvent: { type: 'change' },
+                ctx: { sourceElement: { name: 'status' }, target: form, sourceEvent: { type: 'change' }, response: { status: 200, headers: { get() { return null; } } } },
                 successful: true,
-                xhr: { status: 200, getResponseHeader() { return null; } },
             },
         });
 

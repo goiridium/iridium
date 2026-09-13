@@ -1,5 +1,7 @@
 package columns
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
@@ -15,14 +17,14 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 }
 
 templ (ic *ImageColumn[T]) Component() {
-	<td { ic.GetCellAttributes(ctx)... } >
+	<td { csp.WithHTMXNonce(ctx, ic.GetCellAttributes(ctx))... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
 			<img
 				class="ir-image-column"
 				data-image-circle?={ ic.RoundedBool }
 				src={ ic.GetImagePath() }
 				alt={ ic.AltPathStr }
-				{ ic.ComponentAttributeMap... }
+				{ csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap)... }
 			/>
 		}
 	</td>

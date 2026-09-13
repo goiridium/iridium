@@ -54,10 +54,11 @@ export default () => ({
         document.body.addEventListener('iridium:modal-close', this._modalCloseHandler);
 
         this._afterSwapHandler = (event) => {
-            if (event.target?.id !== 'modal-content') return;
-            if (event.target.dataset) delete event.target.dataset.iridiumModalClosing;
+            const target = event.detail?.ctx?.target || event.detail?.target;
+            if (target?.id !== 'modal-content') return;
+            if (target.dataset) delete target.dataset.iridiumModalClosing;
 
-            const modalForm = event.target.querySelector('[data-form-modal]');
+            const modalForm = target.querySelector('[data-form-modal]');
             if (modalForm) {
                 const size = modalForm.dataset.modalSize || '';
                 this.sizeClass = size ? `ir-modal-size-${size}` : '';
@@ -70,7 +71,7 @@ export default () => ({
             this.scrollToTop();
             this.focusFirstFormControl();
         };
-        document.body.addEventListener('htmx:afterSwap', this._afterSwapHandler);
+        document.body.addEventListener('htmx:after:swap', this._afterSwapHandler);
     },
 
     destroy() {
@@ -83,7 +84,7 @@ export default () => ({
             this._modalCloseHandler = null;
         }
         if (this._afterSwapHandler) {
-            document.body.removeEventListener('htmx:afterSwap', this._afterSwapHandler);
+            document.body.removeEventListener('htmx:after:swap', this._afterSwapHandler);
             this._afterSwapHandler = null;
         }
         this._triggerElement = null;

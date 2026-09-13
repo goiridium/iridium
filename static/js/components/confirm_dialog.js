@@ -16,6 +16,7 @@ export default () => ({
     proceedLabel: t('ui.actions.continue'),
     singleOption: false,
     issueRequest: null,
+    dropRequest: null,
     customCallback: null,
     confirmationElement: null,
     confirmationKind: null,
@@ -58,12 +59,23 @@ export default () => ({
             this.proceedLabel = t('ui.actions.continue')
             this.singleOption = false
             this.issueRequest = e.detail.issueRequest
+            this.dropRequest = e.detail.dropRequest
             this.customCallback = null
-            this.confirmationElement = e.detail.elt
+            this.confirmationElement = e.detail?.ctx?.sourceElement
             this.confirmationKind = confirmation.kind || 'htmx'
             this.dialog.showModal()
         };
         document.addEventListener('htmx:confirm', this._htmxConfirmHandler)
+
+        this._navigationGuardHandler = (e) => {
+            const ctx = e.detail?.ctx;
+            if (!ctx) return;
+            // HTMX only enters its confirmation flow when a question is set.
+            if (!ctx.confirm && findUnsavedFormForRequest({ ctx })) {
+                ctx.confirm = t('ui.form.unsaved_changes_message');
+            }
+        };
+        document.addEventListener('htmx:config:request', this._navigationGuardHandler)
 
         this._unsavedChangesHandler = (e) => {
             const form = e.detail?.form
@@ -145,6 +157,10 @@ export default () => ({
         if (this._htmxConfirmHandler) {
             document.removeEventListener('htmx:confirm', this._htmxConfirmHandler);
             this._htmxConfirmHandler = null;
+        }
+        if (this._navigationGuardHandler) {
+            document.removeEventListener('htmx:config:request', this._navigationGuardHandler);
+            this._navigationGuardHandler = null;
         }
         if (this._formConfirmationHandler) {
             document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);
@@ -270,26 +286,29 @@ export default () => ({
     },
 
     resolveConfirmation(e) {
-        const element = e.detail.elt
-        const triggeringEvent = e.detail.triggeringEvent
+        const detail = e.detail || {}
+        const ctx = detail.ctx || {}
+        const element = ctx.sourceElement
+        const triggeringEvent = ctx.sourceEvent
         let submitter = triggeringEvent?.submitter
+        const question = ctx.confirm
 
-        const unsavedForm = findUnsavedFormForRequest(e.detail)
+        const unsavedForm = findUnsavedFormForRequest(detail)
         if (unsavedForm) {
             const unsavedMessage = t('ui.form.unsaved_changes_message')
             return {
-                message: e.detail.question
-                    ? `${e.detail.question}\n\n${unsavedMessage}`
+                message: question && question !== unsavedMessage
+                    ? `${question}\n\n${unsavedMessage}`
                     : unsavedMessage,
                 title: element.getAttribute?.('hx-confirm-title') || t('ui.form.unsaved_changes_title'),
                 kind: 'unsaved-changes',
             }
         }
 
-        if (e.detail.question) {
+        if (question) {
             return {
-                message: e.detail.question,
-                title: element.getAttribute('hx-confirm-title'),
+                message: question,
+                title: element?.getAttribute?.('hx-confirm-title'),
             }
         }
 
@@ -323,7 +342,7 @@ export default () => ({
             // been removed, so resume it before closing the modal can tear
             // down a teleported action menu.
             if (issueRequest) {
-                issueRequest(true)
+                issueRequest()
             } else if (customCallback) {
                 customCallback(true)
             }
@@ -342,11 +361,15 @@ export default () => ({
         }
 
         const customCallback = this.customCallback
+        const dropRequest = this.dropRequest
         const confirmationElement = this.confirmationElement
         this.dialog.close()
         this.clearPendingConfirmation()
         if (customCallback) {
             customCallback(false)
+        }
+        if (dropRequest) {
+            dropRequest()
         }
         if (confirmationElement) {
             window.dispatchEvent(new CustomEvent(CONFIRMATION_CANCELLED_EVENT, {
@@ -358,6 +381,7 @@ export default () => ({
 
     clearPendingConfirmation() {
         this.issueRequest = null
+        this.dropRequest = null
         this.customCallback = null
         this.confirmationElement = null
         this.confirmationKind = null

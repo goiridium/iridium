@@ -3,6 +3,59 @@ import assert from 'node:assert/strict';
 
 import { select } from '../../static/js/components/select.js';
 
+test('applyServerConfig reconciles a server-cleared selection and suppresses live search', () => {
+    const component = select();
+    component.keys = ['draft'];
+    component.values = ['Draft'];
+    component.optionKeys = ['draft', 'published'];
+    component.optionValues = ['Draft', 'Published'];
+
+    const result = component.applyServerConfig(JSON.stringify({
+        id: 'status',
+        keys: [],
+        values: [],
+        optionKeys: ['draft', 'published'],
+        optionValues: ['Draft', 'Published'],
+        disabledKeys: [],
+        multiple: false,
+        readOnly: false,
+        name: 'status',
+        nullableSingle: true,
+    }), { suppressLiveSearch: true });
+
+    assert.equal(result, true);
+    assert.deepEqual(component.keys, []);
+    assert.deepEqual(component.values, []);
+    assert.deepEqual(component.optionKeys, ['draft', 'published']);
+    assert.deepEqual(component.optionValues, ['Draft', 'Published']);
+    assert.equal(component._suppressNextLiveSearch, true);
+});
+
+test('applyServerConfig leaves an unchanged selection without suppressing live search', () => {
+    const component = select();
+    component.keys = ['draft'];
+    component.values = ['Draft'];
+
+    const result = component.applyServerConfig(JSON.stringify({
+        id: 'status',
+        keys: ['draft'],
+        values: ['Draft'],
+    }), { suppressLiveSearch: true });
+
+    assert.equal(result, true);
+    assert.deepEqual(component.keys, ['draft']);
+    assert.equal(component._suppressNextLiveSearch, false);
+});
+
+test('applyServerConfig does not suppress live search when initialising', () => {
+    const component = select();
+
+    component.applyServerConfig(JSON.stringify({ keys: ['draft'], values: ['Draft'] }));
+
+    assert.deepEqual(component.keys, ['draft']);
+    assert.equal(component._suppressNextLiveSearch, false);
+});
+
 test('a non-nullable single select cannot deselect its current option', () => {
     const component = select();
     component.keys = ['draft'];

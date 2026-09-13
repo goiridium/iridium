@@ -10,6 +10,7 @@ import (
 	corenotification "github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/view/blocks"
+	"github.com/iridiumgo/iridium/core/security/csp"
 )
 
 type PersistedTriggerData struct {
@@ -38,6 +39,7 @@ templ PersistedTrigger(data PersistedTriggerData) {
 				hx-get={ data.BaseURL + "/count" }
 				hx-trigger="persisted-notifications-changed from:body"
 				hx-swap="innerHTML"
+				{ csp.HTMXNonceAttrs(ctx)... }
 			>
 				@PersistedCount(data.UnreadCount)
 			</div>
@@ -100,8 +102,9 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 					id="ir-persisted-notifications-list"
 					class="ir-persisted-notifications-list"
 					hx-get={ data.BaseURL }
-					hx-trigger="persisted-notifications-opened from:body, persisted-notifications-changed from:body"
-					hx-swap="innerHTML"
+				hx-trigger="persisted-notifications-opened from:body, persisted-notifications-changed from:body"
+				hx-swap="innerHTML"
+				{ csp.HTMXNonceAttrs(ctx)... }
 				>
 					<div class="ir-persisted-notifications-loading">{ i18n.T(ctx, "ui.notifications.loading") }</div>
 				</div>
@@ -124,17 +127,17 @@ templ PersistedCount(count int64) {
 }
 
 templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
-	<p id="ir-persisted-notifications-summary" hx-swap-oob="true" aria-live="polite">
+	<p id="ir-persisted-notifications-summary" hx-swap-oob="true" { csp.HTMXNonceAttrs(ctx)... } aria-live="polite">
 		{ persistedNotificationCountLabel(ctx, total) }
 	</p>
 	<div class="ir-persisted-notifications-list-content">
 		if len(items) > 0 {
 			<div class="ir-persisted-notifications-toolbar">
-				<button type="button" hx-post={ baseURL + "/read-all" } hx-swap="none">
+				<button type="button" hx-post={ baseURL + "/read-all" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... }>
 					@icons.CheckCheck.Component()
 					<span>{ i18n.T(ctx, "ui.actions.mark_all_read") }</span>
 				</button>
-				<button type="button" hx-post={ baseURL + "/delete-all" } hx-swap="none">
+				<button type="button" hx-post={ baseURL + "/delete-all" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... }>
 					@icons.Trash2.Component()
 					<span>{ i18n.T(ctx, "ui.actions.clear_all") }</span>
 				</button>
@@ -161,7 +164,7 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 							@pointermove.window="trackSwipe($event)"
 							@pointerup.window="finishSwipe($event)"
 							@pointercancel.window="cancelSwipe($event)"
-							@htmx:after-request="finishSwipeRequest($event)"
+							@htmx:after:request="finishSwipeRequest($event)"
 							class="ir-persisted-notification-content"
 						>
 							<div class="ir-persisted-notification-icon" data-notification-type={ record.GetNotificationType() }>
@@ -190,11 +193,11 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 							</div>
 							<div class="ir-persisted-notification-actions">
 								if record.GetNotificationReadAt() == nil {
-									<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" aria-label={ i18n.T(ctx, "ui.notifications.mark_read_aria") }>
+					<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } aria-label={ i18n.T(ctx, "ui.notifications.mark_read_aria") }>
 										@icons.MailOpen.Component()
 									</button>
 								}
-								<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" aria-label={ i18n.T(ctx, "ui.notifications.clear_aria") }>
+				<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } aria-label={ i18n.T(ctx, "ui.notifications.clear_aria") }>
 									@icons.X.Component()
 								</button>
 							</div>

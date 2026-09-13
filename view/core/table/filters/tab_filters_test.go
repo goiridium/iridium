@@ -6,7 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	corefilter "github.com/iridiumgo/iridium/core/table/filter"
 )
 
@@ -21,6 +24,30 @@ func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {
 	}
 	if rendered.Len() != 0 {
 		t.Fatalf("expected no tab container, got %s", rendered.String())
+	}
+}
+
+func TestTabFilterStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
+	previousConfig := config.Config
+	config.Config = &config.IridiumConfig{CSPMode: true}
+	t.Cleanup(func() { config.Config = previousConfig })
+
+	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+		{Key: "active", Value: "Active"},
+	})
+	filter := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	filter.TabsAttributeMap = map[string]templ.Attributes{
+		"active": {"hx-get": "/records/active"},
+	}
+	ctx := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
+	var rendered bytes.Buffer
+
+	if err := NewTabFilter(filter).Component().Render(ctx, &rendered); err != nil {
+		t.Fatalf("render tab filter: %v", err)
+	}
+	markup := rendered.String()
+	if !strings.Contains(markup, `hx-get="/records/active"`) || !strings.Contains(markup, `hx-nonce="request-nonce"`) {
+		t.Fatalf("expected option HTMX attributes to carry the request nonce, got %s", markup)
 	}
 }
 

@@ -7,6 +7,7 @@ import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/config"
 import "github.com/iridiumgo/iridium/network/routes"
 import "github.com/iridiumgo/iridium/i18n"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 
 type Login struct {
@@ -28,7 +29,7 @@ templ (cf *Login) Component() {
             }
             sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
         }}
-        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) } hx-history="false">
+        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
             <div data-login-brand>
                 @config.Config.AppIcon.Component()
                 <span>{config.Config.AppName}</span>
@@ -65,6 +66,7 @@ templ (cf *Login) Form() {
         hx-post={ panelPath + cf.ActionRouteStr }
         hx-target="form"
         hx-swap="outerHTML"
+        { csp.HTMXNonceAttrs(ctx)... }
         enctype="multipart/form-data"
     >
         for _, component := range cf.FieldsArr {

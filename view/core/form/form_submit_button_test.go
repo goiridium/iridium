@@ -32,8 +32,7 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 		"Saves the current schedule",
 		`type="submit"`,
 		"ir-form-submit-tooltip",
-		`hx-indicator="find .ir-form-submit-indicator"`,
-		`hx-disinherit="hx-indicator"`,
+		`hx-indicator:inherited="find .ir-form-submit-indicator"`,
 		"ir-form-submit-indicator",
 	} {
 		if !strings.Contains(html, expected) {
@@ -45,6 +44,9 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 	}
 	if strings.Contains(html, `class="htmx-indicator ir-form-submit-indicator"`) {
 		t.Error("submit indicator must not inherit generic ancestor request state")
+	}
+	if strings.Contains(html, `hx-disinherit=`) {
+		t.Error("htmx 4 must not render the removed hx-disinherit attribute")
 	}
 }
 
@@ -125,7 +127,7 @@ func TestCardKeepsTheFormAsTheMorphRoot(t *testing.T) {
 	html := output.String()
 	trimmedHTML := strings.TrimSpace(html)
 	if !strings.HasPrefix(trimmedHTML, `<form `) {
-		t.Fatalf("expected the form to remain the morph root, got: %s", html)
+		t.Fatalf("expected the form to remain the outerMorph root, got: %s", html)
 	}
 	if !strings.Contains(html, `class="ir-form `) || !strings.Contains(html, ` ir-form-card"`) {
 		t.Fatalf("expected card form class, got %s", html)

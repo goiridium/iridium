@@ -1,4 +1,4 @@
-// E2E test server - serves the basic_app integration panel on port 8787.
+// E2E test server - serves the basic_app integration panel on port 18787.
 // Used exclusively by Playwright tests. Not for production.
 package main
 
@@ -28,7 +28,7 @@ import (
 	"github.com/iridiumgo/iridium/test/e2e/server/resources"
 )
 
-const port = "8787"
+const port = "18787"
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
@@ -45,6 +45,7 @@ func main() {
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
 	cfg.AppEnv = "test"
+	cfg.CSPMode = true
 	testFilesRoot := filepath.Join(os.TempDir(), "iridium-e2e-files")
 	if err := os.RemoveAll(testFilesRoot); err != nil {
 		log.Fatal(err)
@@ -116,6 +117,11 @@ func main() {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("GET /e2e/download", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="iridium-download.txt"`)
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, "Iridium HTMX download")
+	})
 
 	addr := ":" + port
 	fmt.Printf("E2E test server listening on http://localhost%s\n", addr)
@@ -171,7 +177,10 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		Path("test").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource()).
-		Middleware(e2eAuthentication).
+		Middleware(
+			middleware.SecurityHeadersMiddleware,
+			e2eAuthentication,
+		).
 		PanelMiddleware(
 			middleware.Compression,
 			middleware.Spa,

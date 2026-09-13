@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createFilePond, createFileTypeValidation, parseFileSize } from '../../static/js/components/file_upload.js';
+import fileUpload from '../../static/js/components/file_upload.js';
 
 test('formatted upload limits are converted to bytes for FilePond', () => {
     assert.equal(parseFileSize('5.00MB'), 5 * 1024 * 1024);
@@ -74,4 +75,45 @@ test('blocked extensions remain enforced when allowed extensions are configured'
 
     assert.equal(await validation.fileValidateTypeDetectType({ name: 'schedule.csv' }, ''), 'application/x-iridium-allowed-extension');
     assert.equal(await validation.fileValidateTypeDetectType({ name: 'schedule.exe' }, ''), 'application/x-iridium-invalid-file');
+});
+
+test('server reconciliation removes stale stored files without touching temporary uploads', async () => {
+    const filePondOrigin = { input: 1, local: 3 };
+    const removed = [];
+    const added = [];
+    const pond = {
+        getFiles() {
+            return [
+                { id: 'stale-item', origin: filePondOrigin.local, source: 'stale-id' },
+                { id: 'kept-item', origin: filePondOrigin.local, source: 'kept-id' },
+                { id: 'temporary-item', origin: filePondOrigin.input, source: 'temporary-id' },
+            ];
+        },
+        removeFile(id, options) {
+            removed.push({ id, options });
+        },
+        addFile(source, options) {
+            added.push({ source, options });
+            return Promise.resolve();
+        },
+    };
+    const component = fileUpload();
+    component.$root = {
+        dataset: {
+            endpoint: '/upload',
+            initialFiles: JSON.stringify({
+                'kept-id': { Name: 'kept.png', Size: 10 },
+                'new-id': { Name: 'new.png', Size: 20 },
+            }),
+        },
+    };
+    component.pond = pond;
+
+    await component.syncFromServer();
+
+    assert.deepEqual(removed, [{ id: 'stale-item', options: { remove: false } }]);
+    assert.equal(added.length, 1);
+    assert.equal(added[0].source, 'new-id');
+    assert.equal(added[0].options.type, 'local');
+    assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
 });

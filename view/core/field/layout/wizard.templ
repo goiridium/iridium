@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout/wizard"
 import "fmt"
 import "github.com/iridiumgo/iridium/i18n"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the
 // DOM at once; only the active step is x-show'd.  Back / Next / Submit
@@ -50,7 +51,7 @@ templ (w *Wizard) Component() {
         class="ir-wizard"
         x-data={ wizardData }
         data-form-hide-footer-when-wizard
-        { w.AttributesMap... }
+        { csp.WithHTMXNonce(ctx, w.AttributesMap)... }
     >
         <nav class="ir-wizard-nav" aria-label={ i18n.T(ctx, "ui.wizard.steps") }>
             <ol class="ir-wizard-steps">

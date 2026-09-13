@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 
 type TextArea struct {
@@ -33,7 +34,7 @@ templ (ta *TextArea) Component() {
             if ta.GetRows() > 0 {
                 rows={ta.GetRows()}
             }
-            {ta.GetAttributes()...}
+            {csp.WithHTMXNonce(ctx, ta.GetAttributes())...}
         >
             if len(ta.GetSingleValue()) > 0 {
                 {ta.GetSingleValue()}

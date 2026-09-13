@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "encoding/json"
@@ -64,15 +66,15 @@ templ inputField(i *Input) {
 
 			if i.GetType() == "number" {
 				if i.HasMinValue() {
-					min={ i.GetMinValueFlt() }
+					min={ i.GetMinValue() }
 				}
 				if i.HasMaxValue() {
-					max={ i.GetMaxValueFlt() }
+					max={ i.GetMaxValue() }
 				}
                 step = {i.GetNumericStep()}
             }else {
-                maxlength={i.GetMaxLengthInt()}
-                minlength={i.GetMinLengthInt()}
+                maxlength={i.GetMaxLength()}
+                minlength={i.GetMinLength()}
             }
             if i.GetPlaceholder() != "" {
                 placeholder={i.GetPlaceholder()}
@@ -94,7 +96,7 @@ templ inputField(i *Input) {
 			if i.IsRequired() {
 			    required 
 			}
-			{ i.GetAttributes()... }
+			{ csp.WithHTMXNonce(ctx, i.GetAttributes())... }
 			if clearable {
 				x-on:input="syncValue($event)"
 				x-on:change="syncValue($event)"
@@ -108,7 +110,7 @@ templ inputField(i *Input) {
                 class="ir-input-password-visibility"
                 x-on:click="show = !show"
 				:aria-pressed="show"
-				:aria-label="show ? iridiumT('ui.input.hide') : iridiumT('ui.input.show')"
+				:aria-label="show ? $iridiumT('ui.input.hide') : $iridiumT('ui.input.show')"
 				aria-controls={ i.GetID() }
             >
                 <span x-show="show" x-cloak x-transition.opacity>
@@ -140,7 +142,7 @@ templ inputField(i *Input) {
 				x-cloak
 				x-transition.opacity
 				@click.stop="clear"
-				:aria-label="iridiumT('ui.input.clear')"
+				:aria-label="$iridiumT('ui.input.clear')"
 			>
 				@icons.X.Component()
 			</button>

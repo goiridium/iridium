@@ -1,5 +1,7 @@
 package columns
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
@@ -16,13 +18,16 @@ func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn
 
 templ (ic *IconColumn[T]) Component() {
 	{{
-		if ic.ComponentAttributeMap != nil || len(ic.ComponentAttributeMap) != 0 {
-			ic.IconObj.Copy().Attributes(ic.ComponentAttributeMap)
+		iconObj := ic.IconObj
+		if iconObj != nil && len(ic.ComponentAttributeMap) != 0 {
+			iconObj = iconObj.Attributes(csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap))
 		}
 	}}
-	<td { ic.GetCellAttributes(ctx)... } >
+	<td { csp.WithHTMXNonce(ctx, ic.GetCellAttributes(ctx))... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
-			@ic.IconObj.Component()
+			if iconObj != nil {
+				@iconObj.Component()
+			}
 		}
 	</td>
 }

@@ -1,7 +1,6 @@
 .idea/
 gorm.db
 node_modules/
-package-lock.json
 *_iridium.go
 .DS_Store
 iridium

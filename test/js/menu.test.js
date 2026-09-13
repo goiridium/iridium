@@ -27,7 +27,7 @@ test('panel menu closes after its HTMX action request finishes', () => {
     menu.$refs = { menuPopover: { contains: element => element === action } };
     menu.pointerDistanceCloser = { stop() {} };
 
-    menu.handleActionRequestFinished({ detail: { elt: action } });
+    menu.handleActionRequestFinished({ detail: { ctx: { sourceElement: action } } });
 
     assert.equal(menu.dropdownOpen, false);
 });

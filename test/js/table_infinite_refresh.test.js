@@ -40,7 +40,7 @@ test('background refresh sends loaded depth and captures the viewport', async ()
         assert.equal(request.url, '/events/table/row');
         assert.equal(request.options.target, '#table-body-events');
         assert.equal(request.options.source, '#table-body-events');
-        assert.equal(request.options.swap, 'morph');
+        assert.equal(request.options.swap, 'outerMorph');
         assert.equal(request.options.push, 'false');
         assert.equal(request.options.values.live_refresh, 'true');
         assert.equal(request.options.values.loaded_from_page, 2);
@@ -230,7 +230,7 @@ test('table reload requests defer the skeleton behind the loading delay', () => 
         closest: () => null,
     };
 
-    table.handleTableBeforeRequest({ detail: { elt: trigger } });
+    table.handleTableBeforeRequest({ detail: { ctx: { sourceElement: trigger } } });
 
     assert.equal(loadingStarts, 1);
     assert.equal(table.shouldShowSkeleton, false);
@@ -274,7 +274,7 @@ test('header action HTMX requests do not start table loading state', () => {
         closest: selector => selector === '.ir-table-topbar' ? {} : null,
     };
 
-    table.handleTableBeforeRequest({ detail: { elt: headerActionTrigger } });
+    table.handleTableBeforeRequest({ detail: { ctx: { sourceElement: headerActionTrigger } } });
 
     assert.equal(table.shouldShowSkeleton, false);
     assert.equal(loadingStarts, 0);
@@ -286,7 +286,7 @@ test('unrelated HTMX swaps do not stop an active infinite-row loader', () => {
     table.loading = true;
     table.infiniteRequestInFlight = true;
 
-    table.handleTableAfterSwap({ detail: { target: { id: 'event-modal' } } });
+    table.handleTableAfterSwap({ detail: { ctx: { target: { id: 'event-modal' } } } });
 
     assert.equal(table.loading, true);
     assert.equal(table.infiniteRequestInFlight, true);
@@ -301,11 +301,6 @@ test('infinite row requests use the sentinel as their HTMX source', async () => 
     let observerOptions;
     let sentinel;
     globalThis.htmx = {
-        values(element, method) {
-            assert.equal(element, sentinel);
-            assert.equal(method, 'get');
-            return { csv_file: 'upload-uuid' };
-        },
         ajax(method, url, options) {
             request = { method, url, options };
             return Promise.resolve();
@@ -345,7 +340,7 @@ test('infinite row requests use the sentinel as their HTMX source', async () => 
         assert.equal(request.options.target, sentinel);
         assert.equal(request.options.swap, 'afterend');
         assert.equal(request.options.push, 'false');
-        assert.deepEqual(request.options.values, { csv_file: 'upload-uuid' });
+        assert.equal(request.options.values, undefined);
         assert.equal(table.loading, false);
         assert.equal(table.loadingTimer, null);
     } finally {
@@ -517,10 +512,12 @@ test('backward infinite loading preserves a fast scroll that reaches the top bef
 
         atTop = true;
         table.handleTableBeforeSwap({
+            preventDefault() {},
             detail: {
-                target: sentinel,
-                shouldSwap: true,
-                xhr: { getResponseHeader: () => '1' },
+                ctx: {
+                    target: sentinel,
+                    response: { headers: new Headers({ 'X-Iridium-Table-Generation': '1' }) },
+                },
             },
         });
         resolveRequest();
@@ -659,14 +656,16 @@ test('scroll direction changes cannot re-arm rows during a table reload', () => 
 test('older table responses are rejected before they can swap', () => {
     const table = createTable();
     table.tableRequestGeneration = 3;
+    let prevented = false;
     const detail = {
-        shouldSwap: true,
-        xhr: { getResponseHeader: () => '2' },
+        ctx: {
+            response: { headers: new Headers({ 'X-Iridium-Table-Generation': '2' }) },
+        },
     };
 
-    table.handleTableBeforeSwap({ detail });
+    table.handleTableBeforeSwap({ detail, preventDefault() { prevented = true; } });
 
-    assert.equal(detail.shouldSwap, false);
+    assert.equal(prevented, true);
     assert.equal(table.consumeRejectedTableGeneration(2), true);
 });
 
@@ -674,13 +673,15 @@ test('the newest table response is allowed to swap', () => {
     const table = createTable();
     table.tableRequestGeneration = 3;
     const detail = {
-        shouldSwap: true,
-        xhr: { getResponseHeader: () => '3' },
+        ctx: {
+            response: { headers: new Headers({ 'X-Iridium-Table-Generation': '3' }) },
+        },
     };
+    let prevented = false;
 
-    table.handleTableBeforeSwap({ detail });
+    table.handleTableBeforeSwap({ detail, preventDefault() { prevented = true; } });
 
-    assert.equal(detail.shouldSwap, true);
+    assert.equal(prevented, false);
     assert.equal(table.latestAppliedTableGeneration, 3);
 });
 
@@ -975,7 +976,7 @@ test('destroy removes listeners attached to the stable table root', () => {
         },
     };
 
-    table.addRootListener('htmx:afterSwap', () => {});
+    table.addRootListener('htmx:after:swap', () => {});
     table.destroy();
 
     assert.equal(listeners.size, 0);
