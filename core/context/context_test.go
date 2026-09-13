@@ -89,8 +89,8 @@ func TestRefreshNavigationAppendsHXTrigger(t *testing.T) {
 	if !strings.Contains(header, `"existing-event":{"status":"ready"}`) {
 		t.Fatalf("expected existing trigger to be preserved, got %s", header)
 	}
-	if !strings.Contains(header, `"iridium-nav-refresh":null`) {
-		t.Fatalf("expected navigation refresh trigger, got %s", header)
+	if !strings.Contains(header, `"iridium-nav-refresh":{}`) {
+		t.Fatalf("expected navigation refresh trigger with an object detail, got %s", header)
 	}
 }
 
