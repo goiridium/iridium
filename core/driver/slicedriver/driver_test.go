@@ -1,6 +1,8 @@
 package slicedriver_test
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -24,6 +26,29 @@ func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
 	})
 }
 
+func TestArrayDriver_CancelledContextStopsCRUD(t *testing.T) {
+	data := make([]drivertest.TestModel, 0)
+	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := d.FindByID(ctx, "1"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("FindByID error = %v, want context.Canceled", err)
+	}
+	if _, err := d.Create(ctx, &drivertest.TestModel{}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Create error = %v, want context.Canceled", err)
+	}
+	if _, err := d.Update(ctx, &drivertest.TestModel{}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Update error = %v, want context.Canceled", err)
+	}
+	if _, err := d.Upsert(ctx, &drivertest.TestModel{}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Upsert error = %v, want context.Canceled", err)
+	}
+	if err := d.Delete(ctx, &drivertest.TestModel{}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Delete error = %v, want context.Canceled", err)
+	}
+}
+
 // -----------------------------------------------------------------------
 // Shared behavioural suite - pointer slice variant (NewPtrArrayDriver)
 // -----------------------------------------------------------------------
@@ -44,11 +69,11 @@ func TestArrayDriver_AutoIncrementID_Sequential(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	r1, err := d.Create(&drivertest.TestModel{Name: "first"})
+	r1, err := d.Create(context.Background(), &drivertest.TestModel{Name: "first"})
 	if err != nil {
 		t.Fatalf("first Create: %v", err)
 	}
-	r2, err := d.Create(&drivertest.TestModel{Name: "second"})
+	r2, err := d.Create(context.Background(), &drivertest.TestModel{Name: "second"})
 	if err != nil {
 		t.Fatalf("second Create: %v", err)
 	}
@@ -71,7 +96,7 @@ func TestArrayDriver_AutoIncrementID_ContinuesFromPreExistingData(t *testing.T) 
 	d := slicedriver.NewSliceDriver(&existing, &sync.RWMutex{})
 
 	// nextID should resume from 6.
-	r, err := d.Create(&drivertest.TestModel{Name: "new"})
+	r, err := d.Create(context.Background(), &drivertest.TestModel{Name: "new"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -86,12 +111,12 @@ func TestArrayDriver_AutoIncrementID_ExplicitIDUpdatesCounter(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
 	// Create with an explicit ID.
-	_, err := d.Create(&drivertest.TestModel{ID: 10, Name: "explicit"})
+	_, err := d.Create(context.Background(), &drivertest.TestModel{ID: 10, Name: "explicit"})
 	if err != nil {
 		t.Fatalf("Create with explicit ID: %v", err)
 	}
 	// Next auto-assigned ID must be > 10.
-	r, err := d.Create(&drivertest.TestModel{Name: "auto"})
+	r, err := d.Create(context.Background(), &drivertest.TestModel{Name: "auto"})
 	if err != nil {
 		t.Fatalf("Create after explicit ID: %v", err)
 	}
@@ -106,12 +131,12 @@ func TestArrayDriver_AutoIncrementID_UpsertUpdatesCounter(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
 	// Upsert with an explicit large ID.
-	_, err := d.Upsert(&drivertest.TestModel{ID: 50, Name: "upserted"})
+	_, err := d.Upsert(context.Background(), &drivertest.TestModel{ID: 50, Name: "upserted"})
 	if err != nil {
 		t.Fatalf("Upsert with explicit ID: %v", err)
 	}
 	// Next auto-assigned ID must be > 50.
-	r, err := d.Create(&drivertest.TestModel{Name: "after-upsert"})
+	r, err := d.Create(context.Background(), &drivertest.TestModel{Name: "after-upsert"})
 	if err != nil {
 		t.Fatalf("Create after Upsert: %v", err)
 	}
@@ -125,7 +150,7 @@ func TestArrayDriver_AutoIncrementID_BulkCreateAssignsConsecutive(t *testing.T) 
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	results, err := d.Create(
+	results, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
 		&drivertest.TestModel{Name: "B"},
 		&drivertest.TestModel{Name: "C"},
@@ -161,13 +186,13 @@ func TestArrayDriver_ValueSlice_PtrSlice_Parity(t *testing.T) {
 				d = slicedriver.NewPtrSliceDriver(&data, &sync.RWMutex{})
 			}
 
-			created, err := d.Create(&drivertest.TestModel{Name: "item", Score: 7})
+			created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "item", Score: 7})
 			if err != nil {
 				t.Fatalf("Create: %v", err)
 			}
 			id := fmt.Sprint(created[0].ID)
 
-			found, err := d.FindByID(id)
+			found, err := d.FindByID(context.Background(), id)
 			if err != nil {
 				t.Fatalf("FindByID: %v", err)
 			}
@@ -187,7 +212,7 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "low", Score: 1},
 		&drivertest.TestModel{Name: "mid", Score: 5},
 		&drivertest.TestModel{Name: "high", Score: 10},
@@ -254,7 +279,7 @@ func TestArrayDriver_GlobalQuery_EmptyResult(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(&drivertest.TestModel{Name: "item"})
+	_, err := d.Create(context.Background(), &drivertest.TestModel{Name: "item"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -282,7 +307,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "Alice", Score: 10},
 		&drivertest.TestModel{Name: "Alpha", Score: 0},
 		&drivertest.TestModel{Name: "Bob", Score: 20},
@@ -328,7 +353,7 @@ func TestArrayDriver_DefaultFilter_CaseInsensitiveContains(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "Alice", Status: "active"},
 		&drivertest.TestModel{Name: "Bob", Status: "inactive"},
 		&drivertest.TestModel{Name: "Carol", Status: "active"},
@@ -367,7 +392,7 @@ func TestArrayDriver_DefaultFilter_NoMatchReturnsZero(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(&drivertest.TestModel{Name: "Alice", Status: "open"})
+	_, err := d.Create(context.Background(), &drivertest.TestModel{Name: "Alice", Status: "open"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -401,7 +426,7 @@ func TestArrayDriver_DefaultFilter_EmptyValueSkipped(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
 		&drivertest.TestModel{Name: "B"},
 	)
@@ -443,7 +468,7 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 5},
 		&drivertest.TestModel{Name: "B", Score: 15},
 		&drivertest.TestModel{Name: "C", Score: 25},
@@ -488,7 +513,7 @@ func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
 		&drivertest.TestModel{Name: "B"},
 	)
@@ -529,7 +554,7 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "C"},
 		&drivertest.TestModel{Name: "A"},
 		&drivertest.TestModel{Name: "B"},
@@ -574,7 +599,7 @@ func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 2},
 		&drivertest.TestModel{Name: "B", Score: 10},
 		&drivertest.TestModel{Name: "C", Score: 1},
@@ -616,7 +641,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 	// Status holds digit-only strings - both sides parse cleanly as
 	// numbers, so the user expects numeric ordering even though the
 	// underlying type is text.
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Status: "9"},
 		&drivertest.TestModel{Name: "B", Status: "100"},
 		&drivertest.TestModel{Name: "C", Status: "20"},
@@ -654,7 +679,7 @@ func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing
 
 	// Mix numeric and non-numeric strings - coercion should NOT kick
 	// in (one side fails ParseFloat) so we want plain lexicographic.
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Status: "banana"},
 		&drivertest.TestModel{Name: "B", Status: "apple"},
 		&drivertest.TestModel{Name: "C", Status: "cherry"},
@@ -692,7 +717,7 @@ func TestArrayDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T)
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 3},
 		&drivertest.TestModel{Name: "B", Score: 1},
 		&drivertest.TestModel{Name: "C", Score: 2},
@@ -894,7 +919,7 @@ func TestArrayDriver_Concurrency_ConcurrentCreates(t *testing.T) {
 		i := i
 		go func() {
 			defer wg.Done()
-			_, err := d.Create(&drivertest.TestModel{Name: fmt.Sprintf("user%d", i)})
+			_, err := d.Create(context.Background(), &drivertest.TestModel{Name: fmt.Sprintf("user%d", i)})
 			if err != nil {
 				errc <- err
 			}
@@ -927,7 +952,7 @@ func TestArrayDriver_Concurrency_ConcurrentReadsAndWrites(t *testing.T) {
 
 	// Pre-seed 10 items.
 	for i := 0; i < 10; i++ {
-		if _, err := d.Create(&drivertest.TestModel{Name: fmt.Sprintf("seed%d", i)}); err != nil {
+		if _, err := d.Create(context.Background(), &drivertest.TestModel{Name: fmt.Sprintf("seed%d", i)}); err != nil {
 			t.Fatalf("seed Create: %v", err)
 		}
 	}
@@ -942,7 +967,7 @@ func TestArrayDriver_Concurrency_ConcurrentReadsAndWrites(t *testing.T) {
 		i := i
 		go func() {
 			defer wg.Done()
-			_, err := d.Create(&drivertest.TestModel{Name: fmt.Sprintf("write%d", i)})
+			_, err := d.Create(context.Background(), &drivertest.TestModel{Name: fmt.Sprintf("write%d", i)})
 			if err != nil {
 				errc <- err
 			}
@@ -982,7 +1007,7 @@ func TestArrayDriver_Concurrency_ConcurrentDeletes(t *testing.T) {
 		for i := 0; i < count; i++ {
 			items = append(items, &drivertest.TestModel{Name: fmt.Sprintf("item%d", i)})
 		}
-		return d.Create(items...)
+		return d.Create(context.Background(), items...)
 	}()
 	if err != nil {
 		t.Fatalf("bulk Create: %v", err)
@@ -995,7 +1020,7 @@ func TestArrayDriver_Concurrency_ConcurrentDeletes(t *testing.T) {
 		item := item
 		go func() {
 			defer wg.Done()
-			if err := d.Delete(item); err != nil {
+			if err := d.Delete(context.Background(), item); err != nil {
 				errc <- err
 			}
 		}()
@@ -1034,7 +1059,7 @@ func TestArrayDriver_Concurrency_UniqueIDs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r, err := d.Create(&drivertest.TestModel{Name: "concurrent"})
+			r, err := d.Create(context.Background(), &drivertest.TestModel{Name: "concurrent"})
 			if err != nil {
 				errc <- err
 				return
@@ -1065,7 +1090,7 @@ func TestArrayDriver_Concurrency_MixedOperations(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
 
 	// Pre-seed.
-	seeds, err := d.Create(
+	seeds, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "s1", Score: 1},
 		&drivertest.TestModel{Name: "s2", Score: 2},
 		&drivertest.TestModel{Name: "s3", Score: 3},
@@ -1086,7 +1111,7 @@ func TestArrayDriver_Concurrency_MixedOperations(t *testing.T) {
 		i := i
 		go func() {
 			defer wg.Done()
-			_, err := d.Create(&drivertest.TestModel{Name: fmt.Sprintf("new%d", i)})
+			_, err := d.Create(context.Background(), &drivertest.TestModel{Name: fmt.Sprintf("new%d", i)})
 			if err != nil {
 				errc <- err
 			}
@@ -1098,7 +1123,7 @@ func TestArrayDriver_Concurrency_MixedOperations(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := d.FindByID(fmt.Sprint(seeds[0].ID))
+			_, err := d.FindByID(context.Background(), fmt.Sprint(seeds[0].ID))
 			if err != nil {
 				errc <- err
 			}
@@ -1112,7 +1137,7 @@ func TestArrayDriver_Concurrency_MixedOperations(t *testing.T) {
 			defer wg.Done()
 			item := *seeds[2]
 			item.Name = "updated"
-			_, err := d.Update(&item)
+			_, err := d.Update(context.Background(), &item)
 			if err != nil {
 				errc <- err
 			}

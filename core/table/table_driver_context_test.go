@@ -348,20 +348,22 @@ func (tableDriverContextTestDriver) Query(context.Context, driver.Query) (*drive
 	}, nil
 }
 
-func (tableDriverContextTestDriver) FindByID(string, ...string) (*tableDriverContextModel, error) {
+func (tableDriverContextTestDriver) FindByID(context.Context, string, ...string) (*tableDriverContextModel, error) {
 	return &tableDriverContextModel{ID: 1, Name: "Alpha"}, nil
 }
 
-func (tableDriverContextTestDriver) Create(v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
+func (tableDriverContextTestDriver) Create(_ context.Context, v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
 	return v, nil
 }
 
-func (tableDriverContextTestDriver) Update(v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
+func (tableDriverContextTestDriver) Update(_ context.Context, v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
 	return v, nil
 }
 
-func (tableDriverContextTestDriver) Upsert(v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
+func (tableDriverContextTestDriver) Upsert(_ context.Context, v ...*tableDriverContextModel) ([]*tableDriverContextModel, error) {
 	return v, nil
 }
 
-func (tableDriverContextTestDriver) Delete(...*tableDriverContextModel) error { return nil }
+func (tableDriverContextTestDriver) Delete(context.Context, ...*tableDriverContextModel) error {
+	return nil
+}

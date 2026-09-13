@@ -1,6 +1,7 @@
 package ctxForm
 
 import (
+	stdcontext "context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -161,7 +162,7 @@ func (fs *FormSubmit[M]) RefreshRecord() (*M, error) {
 	if fs.Driver == nil {
 		return nil, errors.New("cannot refresh a form record without a driver")
 	}
-	record, err := fs.Driver.FindByID(fs.TargetID, fs.recordRelationships...)
+	record, err := fs.Driver.FindByID(fs.requestContext(), fs.TargetID, fs.recordRelationships...)
 	if err != nil {
 		fs.Model = nil
 		fs.recordLoaded = true
@@ -218,9 +219,9 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 
 	var saved []*M
 	if fs.TargetID != "" {
-		saved, err = fs.Driver.Update(model)
+		saved, err = fs.Driver.Update(fs.requestContext(), model)
 	} else {
-		saved, err = fs.Driver.Create(model)
+		saved, err = fs.Driver.Create(fs.requestContext(), model)
 	}
 	if err != nil {
 		return nil, err
@@ -233,6 +234,13 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 		fs.TargetID = core.GetID(saved[0])
 	}
 	return saved[0], nil
+}
+
+func (fs *FormSubmit[M]) requestContext() stdcontext.Context {
+	if fs.Request == nil {
+		return stdcontext.Background()
+	}
+	return fs.Request.Context()
 }
 
 func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {

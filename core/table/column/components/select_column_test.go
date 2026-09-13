@@ -45,7 +45,7 @@ func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*tableCompo
 		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
 		UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
 			ctx.Model.Status = state
-			_, err := ctx.Driver.Update(ctx.Model)
+			_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
 			return err
 		})
 	return column, driver
@@ -88,7 +88,7 @@ func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
 		UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
 			ctx.Model.Status = state
-			_, err := ctx.Driver.Update(ctx.Model)
+			_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
 			return err
 		})
 	recorder := httptest.NewRecorder()
