@@ -197,7 +197,7 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	}
 
 	// Only expose items with Score >= 5.
-	d = d.WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+	d.WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
 		var result []int
 		for i := 0; i < n; i++ {
 			item := get(i)
