@@ -50,6 +50,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	SubmitButtonResolverFn             func(ctx *ctxForm.FormSubmit[T]) templ.Component
 	WarnOnUnsavedChangesBool           bool
 	WarnOnUnsavedChangesConfiguredBool bool
+	actionsDisabled                    bool
 }
 
 const (
@@ -85,15 +86,19 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	copy(fd.schemaFields, fields)
 	fd.setSchemaResolvers()
 
-	// Apply the model driver to all fields.
-	fd.FieldArrResolutionMutations = append(fd.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetModelDriver(fd.ModelDriver)
-		return resolvable
-	})
+	// Schema replaces the field graph, so rebuild all derived metadata as well.
+	// Keeping the old action and relationship entries here made repeated Schema
+	// calls silently retain routes and relationships from the previous schema.
+	fd.Actionable = traits2.NewActionable()
+	fd.FieldRelationships = make(map[string]any)
 
 	// Add in all sub actions - may need to be moved if field duplication via repeater introduces new fields! TODO
+	if !fd.actionsDisabled {
+		for _, f := range fields {
+			fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
+		}
+	}
 	for _, f := range fields {
-		fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
 
 		maps.Copy(fd.FieldRelationships, f.GetFieldRelationship())
 	}
@@ -119,6 +124,10 @@ func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxForm.FormSubmit[T])
 		for _, mutation := range fd.FieldArrResolutionMutations {
 			resolved = mutation(resolved)
 		}
+		// This is definition state, not a schema mutation. Applying it at the
+		// end keeps it from being appended once per Schema call and ensures every
+		// request-scoped field receives the current driver configuration.
+		resolved.SetModelDriver(fd.ModelDriver)
 		fields[i] = resolved
 	}
 	return fields
@@ -295,6 +304,7 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]
 // and how it's converted.
 // Consider passing your default Model via FillModel instead of Fill to let Iridium handle the model -> url.Values conversion.
 func (fd *FormDefinitionResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
+	fd.FormHooksArr.defaultFill = false
 	fd.FormHooksArr.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
 		data, err := fn(ctx)
 		if err != nil {
@@ -390,6 +400,7 @@ func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitio
 // registered.
 func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, true)
+	fd.actionsDisabled = true
 	fd.Actionable = traits2.NewActionable()
 	return fd
 }
@@ -492,19 +503,41 @@ func (fd *FormDefinitionResolvable[T]) SubmitButton(fn func(ctx *ctxForm.FormSub
 // Copy
 func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	schemaFields := make([]field.IFormFieldResolvable[T], len(fd.schemaFields))
-	copy(schemaFields, fd.schemaFields)
+	for i, schemaField := range fd.schemaFields {
+		schemaFields[i] = schemaField.Copy()
+	}
+
+	var feIDable *id.FEIDable
+	if fd.FEIDable != nil {
+		feIDableValue := *fd.FEIDable
+		feIDable = &feIDableValue
+	}
+
+	var formHooks *FormLifecycleHooks[T]
+	if fd.FormHooksArr != nil {
+		formHooksValue := *fd.FormHooksArr
+		formHooks = &formHooksValue
+	}
+
+	fieldRelationships := make(map[string]any, len(fd.FieldRelationships))
+	maps.Copy(fieldRelationships, fd.FieldRelationships)
+	actionable := traits2.NewActionable()
+	if fd.Actionable != nil {
+		actionable = fd.Actionable.DeepCopy()
+	}
+
 	copied := &FormDefinitionResolvable[T]{
 		OperationStr:                       fd.OperationStr,
-		FEIDable:                           fd.FEIDable,
-		Actionable:                         fd.Actionable,
+		FEIDable:                           feIDable,
+		Actionable:                         actionable,
 		DisabledBool:                       fd.DisabledBool,
 		CardBool:                           fd.CardBool,
 		FieldsArr:                          fd.FieldsArr,
 		FieldsMap:                          fd.FieldsMap,
 		schemaFields:                       schemaFields,
-		FieldRelationships:                 fd.FieldRelationships,
+		FieldRelationships:                 fieldRelationships,
 		FieldArrResolutionMutations:        append([]func(field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T](nil), fd.FieldArrResolutionMutations...),
-		FormHooksArr:                       fd.FormHooksArr,
+		FormHooksArr:                       formHooks,
 		GridColumnsMap:                     fd.GridColumnsMap,
 		ModelDriver:                        fd.ModelDriver,
 		HideFooterBool:                     fd.HideFooterBool,
@@ -521,9 +554,16 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		SubmitButtonResolverFn:             fd.SubmitButtonResolverFn,
 		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
 		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
+		actionsDisabled:                    fd.actionsDisabled,
 	}
 	if copied.schemaFields != nil {
 		copied.setSchemaResolvers()
+	}
+	if copied.FormHooksArr != nil && copied.FormHooksArr.defaultFill {
+		hooks := copied.FormHooksArr
+		hooks.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
+			return fillFromModel(hooks, ctx)
+		}
 	}
 	return copied
 }
