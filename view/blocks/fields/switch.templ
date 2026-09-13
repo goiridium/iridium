@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
 type Switch struct {
@@ -29,7 +31,7 @@ templ (s *Switch) Component() {
                 if !s.IsCheckbox() {
                     role="switch"
                 }
-                { s.GetAttributes()... }
+                { csp.WithHTMXNonce(ctx, s.GetAttributes())... }
             />
         // Hidden fallback: browsers omit unchecked checkboxes entirely.
         // Placing this after the checkbox ensures the submission order is

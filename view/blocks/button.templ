@@ -5,6 +5,7 @@ import "strings"
 import "strconv"
 import "github.com/iridiumgo/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type IViewButton interface{
     GetName() string
@@ -51,7 +52,7 @@ templ (b *Button) Element() {
         <a
             class={ b.GetCSSStyle() }
             { b.ShortcutAttrs()... }
-            { b.GetAttributes()... }
+            { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
         >
             if b.GetIcon() != nil {
                 @b.GetIcon().Component()
@@ -69,7 +70,7 @@ templ (b *Button) Element() {
             name={ b.GetName() }
             disabled?={ b.IsDisabled() }
             { b.ShortcutAttrs()... }
-            { b.GetAttributes()... }
+            { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
         >
             if b.GetIcon() != nil {
                 @b.GetIcon().Component()

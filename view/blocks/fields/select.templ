@@ -6,6 +6,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/collections"
 import "encoding/json"
 import "github.com/iridiumgo/iridium/i18n"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Select struct{
     bfield.ISelectBlock
@@ -55,9 +56,6 @@ templ (s *Select) Component() {
         <div
             id={ id + "-container" }
             class="ir-select"
-            if !s.ShouldMorph() {
-                data-no-morph
-            }
             x-data="global_select"
             data-select-config={ string(config) }
             @keydown.tab.window="closeDropdown"
@@ -79,6 +77,7 @@ templ (s *Select) Component() {
                             hx-swap="innerHTML"
                             hx-target={ "#" + id + "-listbox" }
                             hx-push-url="false"
+                            { csp.HTMXNonceAttrs(ctx)... }
                         ></span>
                     }
                     // Build the teleported dropdown only while it is open. A table can
@@ -162,7 +161,7 @@ templ (s *Select) SelectButton() {
                                 type="button"
                                 @click.stop="removeOption(keys[index])"
                                 data-select-clear-item
-                                :aria-label="iridiumT('ui.select.remove', value)"
+                                :aria-label="$iridiumT('ui.select.remove', value)"
                             >
                                 @icons.X.Component()
                             </button>
@@ -259,7 +258,7 @@ templ (s *Select) HiddenInput() {
         name={ s.GetName() }
         :value="keys[0] || ''"
         x-ref="hiddenInput"
-        {s.GetAttributes()...}
+        {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
     />
     if s.IsMultiple() {
         <template x-for="(key,index) in keys">

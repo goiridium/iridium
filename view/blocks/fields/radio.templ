@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "fmt"
 import "slices"
@@ -33,7 +35,7 @@ templ (r *Radio) Component() {
 			disabled?={ r.IsDisabled() }
 			id={ r.GetID() }
 			name={ r.GetName() }
-			{ r.GetAttributes()... }
+            { csp.WithHTMXNonce(ctx, r.GetAttributes())... }
 		>
 			if r.IsRequired() && !r.ShouldHideRequired() {
 				<span class="inline-flex items-center gap-1">
@@ -55,7 +57,7 @@ templ (r *Radio) Component() {
 								checked?={ isChecked }
 								:checked={ fmt.Sprintf("%v", isChecked) }
 								required?={ r.IsRequired() && !r.IsMultiple() }
-								{ r.getOptionAttribute(option.Key)... }
+								{ csp.WithHTMXNonce(ctx, r.getOptionAttribute(option.Key))... }
 								{ readOnlyAttrs... }
 							/>
 							<span class="ir-radio-text">
@@ -76,7 +78,7 @@ templ (r *Radio) Component() {
 							checked?={ isChecked }
 							:checked={ fmt.Sprintf("%v", isChecked) }
 							required?={ r.IsRequired() && !r.IsMultiple() }
-							{ r.getOptionAttribute(option.Key)... }
+							{ csp.WithHTMXNonce(ctx, r.getOptionAttribute(option.Key))... }
 							{ readOnlyAttrs... }
 						/>
 						<span class="ir-radio-text">

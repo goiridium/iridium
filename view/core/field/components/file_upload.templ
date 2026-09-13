@@ -6,6 +6,7 @@ import "strings"
 import "fmt"
 import "github.com/iridiumgo/iridium/view/core/field/components/util"
 import "github.com/iridiumgo/iridium/view/blocks/fields"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type FileUpload struct {
     *components.FileUploadConcrete
@@ -89,24 +90,25 @@ templ fileUploadInner(fp *FileUpload) {
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-endpoint={fp.UploadEndpointStr}
-        hx-preserve="true"
-        data-no-morph
-		{ fp.AttributesMap... }
+		{ csp.HTMXNonceAttrs(ctx)... }
+		{ csp.WithHTMXNonce(ctx, fp.AttributesMap)... }
     >
-        <input
-            type="file"
-            class="filepond"
-            x-ref="input"
-            if fp.MultipleBool {
-                multiple
-            }
-            if len(acceptTypes) > 0 {
-                accept={ acceptAttr }
-            }
-            if fp.CaptureBool {
-                capture
-            }
-            name={ name }
-        />
+        <div id={ util.HashString(fp.DataPathStr + "-upload-pond") } hx-preserve="true">
+            <input
+                type="file"
+                class="filepond"
+                x-ref="input"
+                if fp.MultipleBool {
+                    multiple
+                }
+                if len(acceptTypes) > 0 {
+                    accept={ acceptAttr }
+                }
+                if fp.CaptureBool {
+                    capture
+                }
+                name={ name }
+            />
+        </div>
     </div>
 }

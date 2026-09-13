@@ -44,6 +44,8 @@ test('cancelling confirmation reports its originating element', () => {
     confirm.dialog = { close() {} };
     confirm.confirmationElement = origin;
     confirm.issueRequest = () => {};
+    let dropped = 0;
+    confirm.dropRequest = () => { dropped++; };
 
     confirm.cancel();
 
@@ -52,6 +54,8 @@ test('cancelling confirmation reports its originating element', () => {
     assert.equal(dispatched[0].detail.elt, origin);
     assert.equal(confirm.confirmationElement, null);
     assert.equal(confirm.issueRequest, null);
+    assert.equal(confirm.dropRequest, null);
+    assert.equal(dropped, 1);
 
     delete globalThis.window;
     delete globalThis.CustomEvent;
@@ -163,7 +167,7 @@ test('a dirty form guards an HTMX navigation link', () => {
     };
     globalThis.document = {
         addEventListener(name, callback) { listeners.set(name, callback); },
-        querySelectorAll() { return [form]; },
+        querySelectorAll() { return form.dataset.iridiumFormDirty === 'true' ? [form] : []; },
     };
 
     try {
@@ -175,16 +179,28 @@ test('a dirty form guards an HTMX navigation link', () => {
         const event = {
             preventDefault() { prevented = true; },
             detail: {
-                elt: link,
-                target: { id: 'content' },
+                ctx: { sourceElement: link, target: { id: 'content' } },
                 issueRequest() {},
             },
         };
+        listeners.get('htmx:config:request')(event);
+        assert.equal(event.detail.ctx.confirm, 'You have unsaved changes. Leave without saving?');
         listeners.get('htmx:confirm')(event);
 
         assert.equal(prevented, true);
+        assert.equal(confirm.message, 'You have unsaved changes. Leave without saving?');
         assert.equal(confirm.confirmationKind, 'unsaved-changes');
         assert.equal(dialog.showModalCalls, 1);
+
+        event.detail.ctx.confirm = 'Delete this record?';
+        listeners.get('htmx:config:request')(event);
+        listeners.get('htmx:confirm')(event);
+        assert.equal(confirm.message, 'Delete this record?\n\nYou have unsaved changes. Leave without saving?');
+
+        form.dataset.iridiumFormDirty = 'false';
+        event.detail.ctx.confirm = null;
+        listeners.get('htmx:config:request')(event);
+        assert.equal(event.detail.ctx.confirm, null);
     } finally {
         globalThis.document = previousDocument;
     }
@@ -209,9 +225,7 @@ test('a dirty form keeps a navigation confirmation and the unsaved warning', () 
         const confirm = createConfirmDialog();
         const result = confirm.resolveConfirmation({
             detail: {
-                elt: link,
-                target: { id: 'content' },
-                question: 'Delete this record?',
+                ctx: { sourceElement: link, target: { id: 'content' }, confirm: 'Delete this record?' },
             },
         });
 
@@ -231,8 +245,8 @@ test('an action confirmation resumes HTMX before closing its dialog', () => {
         close() { origin.isConnected = false; },
     };
     confirm.confirmationElement = origin;
-    confirm.issueRequest = skipConfirmation => {
-        if (origin.isConnected && skipConfirmation) requests++;
+    confirm.issueRequest = () => {
+        if (origin.isConnected) requests++;
     };
 
     confirm.proceed();

@@ -98,7 +98,8 @@ export const persistedNotificationItem = () => ({
 
     finishSwipeRequest(event) {
         if (!this.swipePending) return;
-        if (event.detail?.successful !== false) return;
+        const status = event.detail?.ctx?.response?.status || 0;
+        if (status >= 200 && status < 400) return;
 
         this.swipePending = false;
         this.restoreSwipePosition(this.swipeContent());

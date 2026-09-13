@@ -132,6 +132,7 @@ export default () => ({
     liveUpdatePending: false,
     liveUpdatePulse: false,
     liveUpdatePulseTimer: null,
+    pendingLiveSelectionRowIds: null,
     _configObserver: null,
     _windowListeners: [],
     _rootListeners: [],
@@ -276,9 +277,9 @@ export default () => ({
         });
 
         // The table root survives content morphs, so this catches completed
-        // swaps even when Alpine renders the real tbody after htmx:afterSwap.
-        this.addRootListener('htmx:afterSettle', (event) => {
-            if (this.consumeManagedTableSettle(event.detail?.target)) {
+        // swaps even when Alpine renders the real tbody after htmx:after:swap.
+        this.addRootListener('htmx:after:settle', (event) => {
+            if (this.consumeManagedTableSettle(event.target)) {
                 this.$nextTick(() => {
                     if (this.restoreInfiniteViewport()) this.finishBackgroundRefresh();
                     this.finishInfiniteScrollToTop();
@@ -318,13 +319,13 @@ export default () => ({
             this.handleRowNavigationKeydown(event);
             this.handlePaginationKeydown(event);
         });
-        this.addWindowListener('htmx:afterRequest', event => this.handleBulkActionRequestFinished(event));
+        this.addWindowListener('htmx:after:request', event => this.handleBulkActionRequestFinished(event));
         // The content region is replaced by normal table refreshes. Keep these
         // listeners on the table root so they survive every content swap.
-        this.addRootListener('htmx:beforeRequest', event => this.handleTableBeforeRequest(event));
-        this.addRootListener('htmx:beforeSwap', event => this.handleTableBeforeSwap(event));
-        this.addRootListener('htmx:afterSwap', event => this.handleTableAfterSwap(event));
-        this.addRootListener('htmx:responseError', event => this.handleTableResponseError(event));
+        this.addRootListener('htmx:before:request', event => this.handleTableBeforeRequest(event));
+        this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
+        this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
+        this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
 
         if (this.pollInterval > 0) this.startPolling();
 
@@ -353,30 +354,41 @@ export default () => ({
     },
 
     handleTableBeforeRequest(event) {
-        if (this.isTableReloadTrigger(event.detail?.elt)) this.startLoading();
+        if (this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) this.startLoading();
     },
 
     handleTableAfterSwap(event) {
-        if (event.detail?.target?.id === `table-content-${this.feId}`) {
+        const target = event.detail?.ctx?.target || event.detail?.target;
+        if (target?.id === `table-content-${this.feId}`) {
             this.stopLoading();
             this.applyColumnWidths();
+        }
+        if (target?.id === `table-body-${this.feId}`) {
+            this.reconcileLiveSelection();
         }
     },
 
     handleTableBeforeSwap(event) {
+        const ctx = event.detail?.ctx;
+        // A table swap invalidates delayed row clicks. The old row may be gone
+        // before the timer fires, so it must not be allowed to change selection
+        // in the new table.
+        this.clearPendingRowSelection();
+        this.clearPendingRowClick();
+
         // A fast upward scroll can continue after the request starts. Capture
         // the final pre-swap position so reaching the top is not undone.
-        if (this.pendingInfinitePreviousViewport && event.detail?.target === this._managedTableSettleTarget) {
+        if (this.pendingInfinitePreviousViewport && ctx?.target === this._managedTableSettleTarget) {
             const viewport = this.captureInfiniteViewport({ preserveTop: true });
             if (viewport) this.pendingInfinitePreviousViewport = viewport;
         }
 
-        const rawGeneration = event.detail?.xhr?.getResponseHeader?.('X-Iridium-Table-Generation');
+        const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
         const generation = Number.parseInt(rawGeneration, 10);
         if (!Number.isFinite(generation) || generation < 1) return;
 
         if (generation < this.tableRequestGeneration) {
-            event.detail.shouldSwap = false;
+            event.preventDefault();
             this.rejectedTableGenerations[generation] = true;
             return;
         }
@@ -384,7 +396,7 @@ export default () => ({
     },
 
     handleTableResponseError(event) {
-        if (!this.isTableReloadTrigger(event.detail?.elt)) return;
+        if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
         this.stopLoading();
         this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
@@ -432,6 +444,7 @@ export default () => ({
         this._configObserver?.disconnect();
         this._configObserver = null;
         this._managedTableSettleTarget = null;
+        this.pendingLiveSelectionRowIds = null;
         this.pendingInfinitePreviousViewport = null;
         this.infiniteObservationQueued = false;
         this.disconnectInfiniteObservers();
@@ -731,7 +744,7 @@ export default () => ({
             // refresh the complete data region so headers and table chrome can
             // respond to filters, sorting and authorization changes.
             const liveRefresh = preserveViewport;
-            const swap = liveRefresh ? 'morph' : 'outerHTML';
+            const swap = liveRefresh ? 'outerMorph' : 'outerHTML';
             const target = liveRefresh
                 ? '#table-body-' + this.feId
                 : '#table-content-' + this.feId;
@@ -741,6 +754,7 @@ export default () => ({
             values.request_generation = generation;
             let hasViewportSnapshot = false;
             if (liveRefresh) {
+                this.pendingLiveSelectionRowIds = this.renderedRowIds();
                 this.freezeLiveColumnLayout();
                 values.live_refresh = 'true';
                 if (this.isInfinite) {
@@ -768,6 +782,7 @@ export default () => ({
                 const rejected = this.consumeRejectedTableGeneration(generation);
                 if (rejected) {
                     this.pendingViewportRestore = null;
+                    if (liveRefresh) this.pendingLiveSelectionRowIds = null;
                     if (liveRefresh) this.finishBackgroundRefresh();
                     if (!liveRefresh) {
                         this.tableReloadInFlight = false;
@@ -783,12 +798,16 @@ export default () => ({
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     }
                 });
+                if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
+                    this.pendingLiveSelectionRowIds = null;
+                }
                 if (liveRefresh) this.flashLiveUpdateIndicator();
                 if (liveRefresh && !hasViewportSnapshot) this.finishBackgroundRefresh();
             }).catch(() => {
                 this._managedTableSettleTarget = null;
                 this.stopLoading();
                 this.pendingViewportRestore = null;
+                if (liveRefresh) this.pendingLiveSelectionRowIds = null;
                 this.scrollInfiniteToTopAfterRefresh = false;
                 this.finishBackgroundRefresh();
                 if (!liveRefresh) {
@@ -862,6 +881,22 @@ export default () => ({
         const invalidated = new Set(this.normaliseRowIds(Array.isArray(ids) ? ids : [ids]));
         if (invalidated.size === 0) return;
 
+        this.clearPendingRowSelection();
+        this.clearPendingRowClick();
+        this.replaceSelectedRows(this.selectedRows.filter(id => !invalidated.has(id)));
+        this.updateBrowserURL();
+    },
+
+    reconcileLiveSelection() {
+        const previousRows = this.pendingLiveSelectionRowIds;
+        this.pendingLiveSelectionRowIds = null;
+        if (previousRows === null) return;
+
+        const currentRows = new Set(this.renderedRowIds());
+        const disappeared = previousRows.filter(id => !currentRows.has(id));
+        if (disappeared.length === 0) return;
+
+        const invalidated = new Set(disappeared);
         this.replaceSelectedRows(this.selectedRows.filter(id => !invalidated.has(id)));
         this.updateBrowserURL();
     },
@@ -1521,7 +1556,7 @@ export default () => ({
     },
     handleBulkActionRequestFinished(event) {
         if (!this.isSuccessfulHtmxRequest(event)) return;
-        const bulkActions = event.detail?.elt?.closest?.('.ir-table-bulk-actions');
+        const bulkActions = event.detail?.ctx?.sourceElement?.closest?.('.ir-table-bulk-actions');
         if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
         this.resetBulkActionSelections();
     },
@@ -1532,8 +1567,7 @@ export default () => ({
     },
 
     isSuccessfulHtmxRequest(event) {
-        if (event.detail.successful !== undefined) return event.detail.successful;
-        const status = event.detail.xhr?.status || 0;
+        const status = event.detail?.ctx?.response?.status || 0;
         return status >= 200 && status < 400;
     },
 
@@ -1759,7 +1793,7 @@ export default () => ({
     },
 
     // Re-applies stored column widths to the header cells. Called on init and
-    // after every table-content swap (htmx morph re-renders the <th> elements).
+    // after every table-content swap (outerMorph re-renders the <th> elements).
     applyColumnWidths() {
         const root = document.getElementById('table-content-' + this.feId);
         if (!root) return;
@@ -1993,7 +2027,6 @@ export default () => ({
                     htmx.ajax('GET', url, {
                         target: el,
                         source: el,
-                        values: htmx.values(el, 'get'),
                         swap: 'afterend',
                         push: 'false',
                     })
@@ -2062,8 +2095,7 @@ export default () => ({
                 this._managedTableSettleTarget = el;
                 htmx.ajax('GET', url, {
                     target: el,
-                    source: el,
-                    values: htmx.values(valueSource, 'get'),
+                    source: valueSource,
                     swap: 'beforebegin',
                     push: 'false',
                 })
@@ -2164,6 +2196,14 @@ export default () => ({
         this.rowClickToken++;
     },
 
+    isCurrentTableRow(row, rowId = null) {
+        if (!row) return true;
+        if (row.isConnected === false) return false;
+        if (!this.tableRoot?.contains) return true;
+        if (!this.tableRoot.contains(row)) return false;
+        return rowId === null || String(row.dataset?.rowId ?? '') === String(rowId);
+    },
+
     dispatchRowEvent(row, eventName, targetSelector) {
         const target = row?.querySelector?.(targetSelector) ?? row;
         target?.dispatchEvent?.(new Event(eventName, { bubbles: true }));
@@ -2183,12 +2223,13 @@ export default () => ({
         click.timer = setTimeout(() => {
             if (this.pendingRowClick?.token !== token) return;
             this.pendingRowClick = null;
+            if (!this.isCurrentTableRow(row, row.dataset?.rowId)) return;
             this.dispatchRowEvent(row, 'row-click', '[data-row-click-target]');
         }, this.rowDoubleClickDelayMs);
         this.pendingRowClick = click;
     },
 
-    queueRowSelection(id) {
+    queueRowSelection(id, row = null) {
         const rowId = String(id);
         const pending = this.pendingRowSelection;
 
@@ -2199,14 +2240,15 @@ export default () => ({
 
         if (pending) {
             this.clearPendingRowSelection();
-            this.toggleRowSelection(pending.rowId);
+            if (this.isCurrentTableRow(pending.row, pending.rowId)) this.toggleRowSelection(pending.rowId);
         }
 
         const token = ++this.rowSelectionToken;
-        const selection = { rowId, token, timer: null };
+        const selection = { rowId, row, token, timer: null };
         selection.timer = setTimeout(() => {
             if (this.pendingRowSelection?.token !== token) return;
             this.pendingRowSelection = null;
+            if (!this.isCurrentTableRow(selection.row, rowId)) return;
             this.toggleRowSelection(rowId);
         }, this.rowDoubleClickDelayMs);
         this.pendingRowSelection = selection;
@@ -2230,7 +2272,7 @@ export default () => ({
             this.toggleRowSelection(rowId);
             return;
         }
-        this.queueRowSelection(rowId);
+        this.queueRowSelection(rowId, row);
     },
 
     doubleClickTableRow(event) {
@@ -2257,7 +2299,7 @@ export default () => ({
 
     // Removes a single column sort from its active-sort chip.
     removeSortFromEvent(event) {
-        const col = event.currentTarget.dataset.sortCol;
+        const col = event.currentTarget.dataset.sortRemoveCol;
         if (col) this.removeSort(col);
     },
 

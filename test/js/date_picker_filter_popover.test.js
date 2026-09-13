@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 
 import { date_picker } from '../../static/js/components/date_picker.js';
 
+test('applyServerState reconciles server state without firing a change event', () => {
+    const picker = date_picker();
+    let setDateArgs;
+    picker.fp = {
+        setDate(dates, triggerChange) {
+            setDateArgs = { dates, triggerChange };
+        },
+    };
+    picker.transformDefaultDate = () => new Date('2026-09-11T00:00:00');
+    let hiddenInputs = 0;
+    picker.updateHiddenInputs = () => { hiddenInputs++; };
+
+    const result = picker.applyServerState(
+        JSON.stringify({ mode: 'single', enableTime: false }),
+        JSON.stringify('2026-09-11'),
+    );
+
+    assert.equal(result, true);
+    assert.equal(picker.isMultiple, false);
+    assert.equal(picker.isRange, false);
+    assert.equal(setDateArgs.triggerChange, false);
+    assert.equal(setDateArgs.dates.length, 1);
+    assert.equal(hiddenInputs, 1);
+});
+
 test('date picker waits for the filter focus trap before opening', () => {
     const previousWindow = globalThis.window;
     const previousCustomEvent = globalThis.CustomEvent;

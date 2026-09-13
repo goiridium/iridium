@@ -11,7 +11,7 @@ if ! command -v npm >/dev/null 2>&1; then
 fi
 
 if [[ ! -d "$PROJECT_DIR/node_modules" ]]; then
-  echo "Dependencies are missing. Run 'npm install' in $PROJECT_DIR first." >&2
+  echo "Dependencies are missing. Run 'npm ci' in $PROJECT_DIR first." >&2
   exit 1
 fi
 

@@ -9,6 +9,7 @@ import createForm, {
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
     RECORD_INVALID_WARNING_EVENT,
+    registerDisabledFormSubmission,
     serializeFormState,
 } from '../../static/js/components/form.js';
 
@@ -20,6 +21,54 @@ test('confirmed form submissions carry a one-shot confirmation marker', () => {
 
     assert.equal(formData.get('_iridium_confirmation'), 'confirmed');
     assert.equal(form.dataset.iridiumConfirmation, undefined);
+});
+
+test('htmx 4 request context carries confirmation and disabled field values', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    let configRequest;
+    const form = {
+        dataset: { iridiumConfirmation: 'confirmed' },
+        querySelectorAll() {
+            return [{
+                name: 'enabled',
+                tagName: 'INPUT',
+                type: 'checkbox',
+                checked: false,
+                value: 'true',
+            }];
+        },
+    };
+
+    globalThis.window = {};
+    globalThis.document = {
+        body: {
+            addEventListener(name, callback) {
+                if (name === 'htmx:config:request') configRequest = callback;
+            },
+        },
+    };
+
+    try {
+        registerDisabledFormSubmission();
+        const body = new FormData();
+        body.set('enabled', 'true');
+        configRequest({
+            detail: {
+                ctx: {
+                    sourceElement: { closest: selector => selector === 'form' ? form : null },
+                    request: { body },
+                },
+            },
+        });
+
+        assert.equal(body.get('_iridium_confirmation'), 'confirmed');
+        assert.equal(body.get('enabled'), 'false');
+    } finally {
+        delete globalThis.window.__iridiumDisabledFormSubmissionRegistered;
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
 });
 
 test('matching record changes warn the open form once', () => {
@@ -226,16 +275,16 @@ test('record advisories are suppressed while a form submit is in flight', () => 
 
         const invalid = bodyListeners.get('record-invalid-customer-form');
 
-        elementListeners.get('htmx:beforeRequest')({
-            detail: { elt: element, triggeringEvent: { type: 'submit' } },
+        elementListeners.get('htmx:before:request')({
+            detail: { ctx: { sourceElement: element, sourceEvent: { type: 'submit' } } },
         });
         invalid({ detail: { recordId: '42', changedAt: 200, url: '/customers/42' } });
         invalid({ detail: { recordId: '42', changedAt: 300, url: '/customers/42' } });
 
         assert.equal(warnings.length, 0);
 
-        elementListeners.get('htmx:afterRequest')({
-            detail: { elt: element, triggeringEvent: { type: 'submit' } },
+        elementListeners.get('htmx:after:request')({
+            detail: { ctx: { sourceElement: element, sourceEvent: { type: 'submit' } } },
         });
         invalid({ detail: { recordId: '42', changedAt: 400, url: '/customers/42' } });
 
@@ -287,8 +336,8 @@ test('non-submit htmx requests do not suppress record advisories', () => {
 
         const changed = bodyListeners.get('record-changed-customer-form');
 
-        elementListeners.get('htmx:beforeRequest')({
-            detail: { elt: element, triggeringEvent: { type: 'input' } },
+        elementListeners.get('htmx:before:request')({
+            detail: { ctx: { sourceElement: element, sourceEvent: { type: 'input' } } },
         });
         changed({ detail: { recordId: '42', changedAt: 200 } });
 
@@ -492,18 +541,16 @@ test('opt-in forms become dirty after meaningful edits and can be marked clean',
         assert.equal(component.isDirty(), true);
         assert.equal(isFormDirty(form), true);
 
-        formListeners.get('htmx:beforeOnLoad')({
+        formListeners.get('htmx:after:request')({
             detail: {
-                elt: form,
-                target: form,
+                ctx: { sourceElement: form, target: form, response: { status: 200, headers: { get() { return null; } } } },
                 successful: true,
-                xhr: { status: 200, getResponseHeader() { return null; } },
             },
         });
         assert.equal(component.isDirty(), true);
 
         form.dataset.iridiumFormDirty = 'false';
-        formListeners.get('htmx:afterSettle')({ detail: { target: form } });
+        formListeners.get('htmx:after:settle')({ detail: { ctx: { target: form } } });
         assert.equal(component.isDirty(), true);
         assert.equal(isFormDirty(form), true);
 
@@ -527,48 +574,38 @@ test('opt-in forms become dirty after meaningful edits and can be marked clean',
         assert.equal(dirtyUnload.prevented, true);
         assert.equal(dirtyUnload.returnValue, '');
 
-        formListeners.get('htmx:beforeOnLoad')({
+        formListeners.get('htmx:after:request')({
             detail: {
-                elt: form,
-                target: form,
-                triggeringEvent: { type: 'submit' },
+                ctx: { sourceElement: form, target: form, sourceEvent: { type: 'submit' }, response: { status: 200, headers: { get() { return null; } } } },
                 successful: true,
-                xhr: { status: 200, getResponseHeader() { return null; } },
             },
         });
         assert.equal(component.isDirty(), false);
 
         control.value = 'Rejected';
         formListeners.get('input')({ target: control });
-        formListeners.get('htmx:beforeOnLoad')({
+        formListeners.get('htmx:after:request')({
             detail: {
-                elt: form,
-                target: form,
+                ctx: { sourceElement: form, target: form, response: { status: 422, headers: { get() { return null; } } } },
                 successful: false,
-                xhr: { status: 422, getResponseHeader() { return null; } },
             },
         });
         assert.equal(component.isDirty(), true);
 
-        formListeners.get('htmx:beforeOnLoad')({
+        formListeners.get('htmx:after:request')({
             detail: {
-                elt: { name: 'status' },
-                target: form,
-                triggeringEvent: { type: 'change' },
+                ctx: { sourceElement: { name: 'status' }, target: form, sourceEvent: { type: 'change' }, response: { status: 200, headers: { get() { return null; } } } },
                 successful: true,
-                xhr: { status: 200, getResponseHeader() { return null; } },
             },
         });
         assert.equal(component.isDirty(), true);
 
         control.value = 'Preflight';
         formListeners.get('input')({ target: control });
-        formListeners.get('htmx:beforeOnLoad')({
+        formListeners.get('htmx:after:request')({
             detail: {
-                elt: form,
-                target: form,
+                ctx: { sourceElement: form, target: form, response: { status: 200, headers: { get(name) { return name === 'HX-Reswap' ? 'none' : null; } } } },
                 successful: true,
-                xhr: { status: 200, getResponseHeader(name) { return name === 'HX-Reswap' ? 'none' : null; } },
             },
         });
         assert.equal(component.isDirty(), true);
@@ -682,20 +719,21 @@ test('dirty opt-in forms block page navigation but not their own HTMX requests',
         matches(selector) { return selector === 'a'; },
     };
 
-    assert.equal(isHtmxNavigationRequest({ elt: navigation, target: { id: 'content' } }), true);
-    assert.equal(findUnsavedFormForRequest({ elt: navigation, target: { id: 'content' } }, root), dirtyForm);
-    assert.equal(isHtmxNavigationRequest({ elt: boostedNavigation }), true);
-    assert.equal(isHtmxNavigationRequest({ elt: formRequest, target: { id: 'content' } }), true);
+    assert.equal(isHtmxNavigationRequest({ ctx: { sourceElement: navigation, target: { id: 'content' } } }), true);
+    assert.equal(findUnsavedFormForRequest({ ctx: { sourceElement: navigation, target: { id: 'content' } } }, root), dirtyForm);
+    assert.equal(isHtmxNavigationRequest({ ctx: { sourceElement: boostedNavigation } }), true);
+    assert.equal(isHtmxNavigationRequest({ ctx: { sourceElement: formRequest, target: { id: 'content' } } }), true);
     assert.equal(isHtmxNavigationRequest({
-        elt: submitter,
-        target: { id: 'content' },
-        triggeringEvent: { type: 'submit', submitter },
+        ctx: {
+            sourceElement: submitter,
+            target: { id: 'content' },
+            sourceEvent: { type: 'submit', submitter },
+        },
     }), false);
     assert.equal(isHtmxNavigationRequest({
-        elt: confirmedSubmitter,
-        target: { id: 'content' },
+        ctx: { sourceElement: confirmedSubmitter, target: { id: 'content' } },
     }), false);
-    assert.equal(isHtmxNavigationRequest({ elt: dirtyForm, target: { id: 'content' } }), false);
+    assert.equal(isHtmxNavigationRequest({ ctx: { sourceElement: dirtyForm, target: { id: 'content' } } }), false);
 });
 
 test('form state preserves repeated values from multiple fields', () => {

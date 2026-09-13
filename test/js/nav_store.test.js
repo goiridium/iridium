@@ -101,7 +101,7 @@ test('unrelated HTMX requests leave the sidebar scroll position alone', async ()
     section.scrollTop = 220;
 
     const store = await createNavStore();
-    store.syncPathAfterRequest();
+    store.syncPathAfterSwap();
 
     assert.equal(section.scrollTop, 220);
 });

@@ -201,13 +201,13 @@ test.describe('Navigation - active link', () => {
     await expect(secondFlyout).toBeVisible();
 
     const nested = secondFlyout.locator(
-      ':scope > [data-flyout-list] > [data-menu-url="/test/flyout-fixture/nested"]',
+      ':scope > [data-flyout-list] > [data-menu-url="/test/city/flyout-fixture/nested"]',
     );
     const nestedTrigger = nested.locator(':scope > [data-sidebar-item] > [data-sidebar-link]');
     await nestedTrigger.hover();
 
     const thirdFlyout = page.locator(
-      '[data-flyout][data-menu-owner="/test/flyout-fixture/nested"].opacity-100',
+      '[data-flyout][data-menu-owner="/test/city/flyout-fixture/nested"].opacity-100',
     );
     await expect(thirdFlyout).toBeVisible();
 
@@ -379,6 +379,42 @@ test.describe('Navigation - orientation', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Navigation - routing', () => {
+  test('sidebar navigation preserves the application shell across history', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    await gotoApp(page);
+    page.on('pageerror', error => runtimeErrors.push(error.stack || error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') runtimeErrors.push(message.text());
+    });
+
+    const sidebar = page.locator('[data-sidebar]');
+    const content = page.locator('#content');
+    await expect(content).toHaveAttribute('hx-history-elt', '');
+    await expect(sidebar.locator('nav')).toBeVisible();
+
+    const response = page.waitForResponse(r => r.url().endsWith('/test/city/create'));
+    await sidebar.locator('a[href="/test/city/create"]').first().click();
+    const navigationResponse = await response;
+    expect(navigationResponse.ok()).toBe(true);
+    expect((await navigationResponse.allHeaders())['content-security-policy']).toContain("script-src 'nonce-");
+
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+    await expect(page.locator('#content form')).toBeVisible();
+    await expect(sidebar.locator('a[href="/test/city/create"]').first()).toHaveAttribute('aria-current', 'page');
+    await expect(sidebar.locator('nav')).toBeVisible();
+    await expect(sidebar.locator('[data-sidebar-footer]').first()).toBeVisible();
+
+    const historyResponse = page.waitForResponse(r => r.url().endsWith('/test/city') && r.request().method() === 'GET');
+    await page.evaluate(() => history.back());
+    await historyResponse;
+
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(page.getByRole('heading', { name: 'Cities' })).toBeVisible();
+    await expect(sidebar.locator('nav')).toBeVisible();
+    await expect(sidebar.locator('[data-sidebar-footer]').first()).toBeVisible();
+    expect(runtimeErrors).toEqual([]);
+  });
+
   test('navigating to city create page works', async ({ page }) => {
     await page.goto('/test/city/create');
     await page.waitForLoadState('load');
@@ -394,4 +430,23 @@ test.describe('Navigation - routing', () => {
     const response = await page.goto('/this-route-is-outside-all-panels');
     expect(response?.status()).toBe(404);
   });
+});
+
+
+test('dirty form navigation can be cancelled and then continued', async ({ page }) => {
+  await page.goto('/test/city/create');
+  const form = page.locator('#content form');
+  await form.locator('input[name="Name"]').fill('Unsaved city');
+  const link = page.locator('[data-sidebar] a[href="/test/city"]').first();
+  await link.click();
+  const dialog = page.locator('dialog[open]');
+  await expect(dialog).toContainText('unsaved changes');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page).toHaveURL(/\/test\/city\/create$/);
+  await expect(form.locator('input[name="Name"]')).toHaveValue('Unsaved city');
+  await link.click();
+  await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/test\/city$/);
+  await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
 });
