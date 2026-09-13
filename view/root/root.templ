@@ -49,9 +49,8 @@ templ Root() {
 		<body
 			x-data="global_body"
 			if config.Config.HTMXPreload {
-				hx-ext="preload"
+				data-htmx-preload="true"
 			}
-			:hx-headers="$store.security.getCSRF()"
 		>
 			@bootstrap.MustResolveStaticView(hooks.RootTop)
 			{ children... }

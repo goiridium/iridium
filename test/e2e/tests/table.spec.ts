@@ -63,6 +63,34 @@ test.describe('Table - rendering', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Table - sorting', () => {
+  test('repeated clicks cycle through ascending, descending, and unsorted', async ({ page }) => {
+    await gotoTable(page);
+
+    const sortControl = page.locator('[data-sort-col="Name"]');
+    const readSorts = () => page.locator('[data-table-root]').evaluate((root) => {
+      const table = (root as any)._x_dataStack?.find((scope: any) => scope && typeof scope.toggleSort === 'function');
+      return table ? JSON.parse(JSON.stringify(table.sorts)) : null;
+    });
+    const clickAndWaitForTableData = async () => {
+      await Promise.all([
+        page.waitForResponse(resp => resp.url().includes('table/data') && resp.status() === 200),
+        sortControl.click(),
+      ]);
+      await page.waitForTimeout(100);
+    };
+
+    expect(await readSorts()).toEqual({});
+
+    await clickAndWaitForTableData();
+    expect(await readSorts()).toEqual({ Name: 'asc' });
+
+    await clickAndWaitForTableData();
+    expect(await readSorts()).toEqual({ Name: 'desc' });
+
+    await clickAndWaitForTableData();
+    expect(await readSorts()).toEqual({});
+  });
+
   test('clicking Name column header triggers sort request', async ({ page }) => {
     await gotoTable(page);
 

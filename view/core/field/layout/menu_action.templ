@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium-icons/icon"
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type IViewMenuButton interface{
     GetName() string
@@ -45,7 +46,7 @@ templ (ma *MenuAction) MenuButton() {
 	<button class="ir-menu-item"
 	    name={ ma.GetName() }
 	    disabled?={ma.IsDisabled()}
-	    { ma.GetAttributes()... }
+	    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
 	    if ma.GetShortcut() != nil {
             { blocks.ShortcutAttrs(ma.GetShortcut())... }
         }

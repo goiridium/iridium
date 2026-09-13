@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/page/panel"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "fmt"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type PanelPage struct {
 	panel.PanelPageInstance
@@ -19,7 +20,8 @@ templ (p *PanelPage) Component() {
 	<div
 		class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }
 		data-vertical-padding={ string(p.VerticalPaddingStr) }
-		{ p.AttributesObj... }
+		x-cloak
+		{ csp.WithHTMXNonce(ctx, p.AttributesObj)... }
 	>
 		{{ hasHeading := p.TitleStr != "" || p.DescriptionStr != "" }}
 		if len(p.PageTabsArr) > 0 {
@@ -34,6 +36,7 @@ templ (p *PanelPage) Component() {
 							hx-push-url="true"
 							hx-target="#content"
 							hx-swap="innerHTML"
+							{ csp.HTMXNonceAttrs(ctx)... }
 							href={ templ.URL(tab.URL) }
 							aria-selected={ ariaSelected(tab.IsActive) }
 						>
@@ -49,7 +52,7 @@ templ (p *PanelPage) Component() {
 				</nav>
 			</div>
 		}
-		<header class="ir-panel-page-header" data-has-heading?={ hasHeading } { p.HeaderAttributesObj... }>
+		<header class="ir-panel-page-header" data-has-heading?={ hasHeading } { csp.WithHTMXNonce(ctx, p.HeaderAttributesObj)... }>
 			if hasHeading {
 				<div class="ir-panel-page-header-content">
 					if p.TitleStr != "" {

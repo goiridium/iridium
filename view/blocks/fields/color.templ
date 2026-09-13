@@ -2,6 +2,7 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "encoding/json"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Color struct {
 	bfield.IColorBlock
@@ -26,7 +27,6 @@ templ (c *Color) Component() {
 	}}
 	@FieldWrapper(c) {
 		<div
-			data-no-morph
 			x-data={ "{ val: " + string(valueByte) + " }" }
 			class="ir-color flex items-center gap-2"
 		>
@@ -40,7 +40,7 @@ templ (c *Color) Component() {
 				x-model="val"
 				value={ value }
 				class="h-9 w-12 cursor-pointer rounded border border-input bg-transparent p-0.5"
-				{ c.GetAttributes()... }
+				{ csp.WithHTMXNonce(ctx, c.GetAttributes())... }
 			/>
 			<span class="text-sm font-mono text-muted-foreground" x-text="val"></span>
 		</div>

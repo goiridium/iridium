@@ -1,10 +1,11 @@
-import 'htmx-ext-preload';
+import 'htmx.org/dist/ext/hx-preload';
+import 'htmx.org/dist/ext/hx-alpine-compat';
+import 'htmx.org/dist/ext/hx-download';
 import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
-import morph from '@alpinejs/morph'
 import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
@@ -15,7 +16,6 @@ import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
 import form, { registerDisabledFormSubmission } from "./components/form"
-import { RegisterHtmxAlpineMorph } from "./htmx/htmx_alpine_morph.js"
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
@@ -55,12 +55,13 @@ import { motionIsDisabled } from './utils/motion.js';
 import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
+import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { statCount } from './components/stat_count.js';
 
 
 function registerPageNavigationFeedback() {
-    document.body.addEventListener('htmx:afterSwap', event => {
-        const target = event.detail?.target;
+    document.body.addEventListener('htmx:after:swap', event => {
+        const target = event.detail?.ctx?.target || event.detail?.target;
         if (!target?.matches?.('[data-content]')) return;
 
         document.querySelector('[data-main]')?.scrollTo?.({
@@ -81,8 +82,44 @@ function registerPageNavigationFeedback() {
     });
 }
 
+// hx-alpine-compat preserves Alpine component state across morphs, so a live
+// request that changes a *different* field (e.g. clearing a dependent select)
+// would otherwise leave stale state behind. After each morph swap, re-read the
+// server-rendered config and reconcile the affected components in place. Plain
+// innerHTML swaps re-initialize components from the server config already, so
+// only morph swaps need this pass.
+function registerServerStateReconciliation() {
+    document.body.addEventListener('htmx:after:swap', (event) => {
+        const ctx = event.detail?.ctx;
+        const target = ctx?.target || event.detail?.target;
+        if (!target) return;
+        if (!String(ctx?.swap || '').toLowerCase().includes('morph')) return;
+
+        const selects = [];
+        if (target.matches?.('[x-data="global_select"]')) selects.push(target);
+        selects.push(...(target.querySelectorAll?.('[x-data="global_select"]') || []));
+        selects.forEach((el) => {
+            el._x_dataStack?.[0]?.applyServerConfig?.(el.dataset.selectConfig, { suppressLiveSearch: true });
+        });
+
+        const pickers = [];
+        if (target.matches?.('[x-data="global_date_picker"]')) pickers.push(target);
+        pickers.push(...(target.querySelectorAll?.('[x-data="global_date_picker"]') || []));
+        pickers.forEach((el) => {
+            el._x_dataStack?.[0]?.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault);
+        });
+
+        const uploads = [];
+        if (target.matches?.('[x-data="global_file_upload"]')) uploads.push(target);
+        uploads.push(...(target.querySelectorAll?.('[x-data="global_file_upload"]') || []));
+        uploads.forEach((el) => {
+            el._x_dataStack?.[0]?.syncFromServer?.();
+        });
+    });
+}
+
 export function init(Alpine, htmx) {
-    registerI18n();
+    const translator = registerI18n();
 
     // HTMX
     window.htmx = htmx;
@@ -94,10 +131,9 @@ export function init(Alpine, htmx) {
     Alpine.plugin(resize)
     Alpine.plugin(collapse)
     Alpine.plugin(focus)
-    Alpine.plugin(morph)
     Alpine.plugin(persist)
     Alpine.plugin(sort)
-    RegisterHtmxAlpineMorph();
+    Alpine.magic('iridiumT', () => translator.t);
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.
     // This is in use for notifications only currently.
@@ -129,6 +165,8 @@ export function init(Alpine, htmx) {
     registerLoadingBar();
     registerBadgePulse();
     registerPageNavigationFeedback();
+    registerServerStateReconciliation();
+    registerHtmxAlpineProcessing(Alpine, htmx);
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
@@ -166,43 +204,40 @@ export function init(Alpine, htmx) {
     Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
-    // Config
-    // hx-history is unfortunately disabled. And we're forcing full ctxPage reloads on back and forward buttons...
-    // There is likely a more elegant way to do this, but it probably requires cleaning up all alpine.js components
-    // prior to saving them which seems like a lot of trouble. This is an improvement for the future.
-    // https://htmx.org/essays/the-fetchening/
-    htmx.config.historyCacheSize = 0;
-    window.addEventListener('popstate', function(evt) {
-        window.location.reload();
+    const clientErrorsWithoutValidation = Array.from(
+        { length: 100 },
+        (_, offset) => 400 + offset,
+    ).filter((status) => status !== 422);
+    htmx.config.noSwap = [204, 304, ...clientErrorsWithoutValidation, '5xx'];
+    htmx.config.preload ??= {};
+    htmx.config.preload.autoBoost = document.body.dataset.htmxPreload === 'true';
+
+    document.body.addEventListener('htmx:after:request', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.status !== 422) return;
+        if (ctx.response.headers.get('X-Iridium-Validation') === 'true') return;
+
+        // Only Iridium validation responses may use 422 as a swap response.
+        ctx.swap = 'none';
     });
 
-    document.body.addEventListener('htmx:beforeSwap', function(evt) {
-        if (evt.detail.xhr.status !== 422) return;
-        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') !== 'true') return;
+    document.body.addEventListener('htmx:after:swap', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.status !== 422) return;
+        if (ctx.response.headers.get('X-Iridium-Validation') !== 'true') return;
 
-        evt.detail.shouldSwap = true;
-        evt.detail.isError = false;
-    });
-
-    document.body.addEventListener('htmx:afterSwap', function(evt) {
-        if (evt.detail.xhr?.status !== 422) return;
-        if (evt.detail.xhr.getResponseHeader?.('X-Iridium-Validation') !== 'true') return;
-
-        const target = evt.detail.target;
+        const target = ctx.target;
         const form = target?.closest?.('form') ?? target;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
     });
 
     // HTMX Errors
-    document.body.addEventListener('htmx:responseError', function(evt) {
-        if (evt.detail.xhr.getResponseHeader('X-Iridium-Validation') === 'true') return;
+    document.body.addEventListener('htmx:response:error', function(evt) {
+        const ctx = evt.detail?.ctx;
+        if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
-        let errorMessage = t('ui.request.processing');
-
-        if (evt.detail.xhr.responseText) {
-            errorMessage = evt.detail.xhr.responseText;
-        }
+        const errorMessage = ctx?.text || t('ui.request.processing');
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
@@ -214,7 +249,7 @@ export function init(Alpine, htmx) {
         }));
     });
 
-    document.body.addEventListener('htmx:sendError', function(evt) {
+    document.body.addEventListener('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',

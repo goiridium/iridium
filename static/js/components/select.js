@@ -27,33 +27,51 @@ export const select = () => ({
     _externalClearHandler: null,
     _pointerDistanceCloser: null,
     _renderTimer: null,
+    _suppressNextLiveSearch: false,
+
+    // applyServerConfig reconciles this component with the server-rendered
+    // config after a morph. It updates keys/values and the option set in place,
+    // and (when suppressLiveSearch is set) avoids re-triggering the live request
+    // for server-driven changes.
+    applyServerConfig(rawConfig, { suppressLiveSearch = false } = {}) {
+        let config;
+        try {
+            config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+        } catch {
+            return false;
+        }
+        if (!config || typeof config !== 'object') return false;
+
+        const nextKeys = Array.isArray(config.keys)
+            ? config.keys.filter(key => key !== '')
+            : [];
+        const keysChanged = !fieldValuesEqual(this.keys, nextKeys);
+        if (suppressLiveSearch && keysChanged) {
+            this._suppressNextLiveSearch = true;
+        }
+        if (keysChanged) this.keys = nextKeys;
+
+        this.id = config.id || '';
+        this.values = Array.isArray(config.values)
+            ? config.values.filter(value => value !== '')
+            : [];
+        this.optionKeys = Array.isArray(config.optionKeys) ? config.optionKeys : [];
+        this.optionValues = Array.isArray(config.optionValues) ? config.optionValues : [];
+        this.disabledKeys = Array.isArray(config.disabledKeys) ? config.disabledKeys : [];
+        this.multiple = config.multiple || false;
+        this.readOnly = config.readOnly || false;
+        this.name = config.name || '';
+        this.searchingRemote = config.searchingRemote || false;
+        this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
+        this.tableFilter = config.tableFilter || false;
+
+        return true;
+    },
 
     init() {
         const raw = this.$el.dataset.selectConfig;
-        if (raw) {
-            try {
-                const config = JSON.parse(raw);
-                this.id = config.id || '';
-                this.keys = config.keys || [];
-                this.values = config.values || [];
-                this.optionKeys = config.optionKeys || [];
-                this.optionValues = config.optionValues || [];
-                this.disabledKeys = config.disabledKeys || [];
-                this.multiple = config.multiple || false;
-                this.readOnly = config.readOnly || false;
-                this.name = config.name || '';
-                this.searchingRemote = config.searchingRemote || false;
-                this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
-                this.tableFilter = config.tableFilter || false;
-            } catch { /* ignore parse errors */ }
-        }
+        if (raw) this.applyServerConfig(raw);
 
-        if (this.keys && this.keys[0] === "") {
-            this.keys = [];
-        }
-        if (this.values && this.values[0] === "") {
-            this.values = [];
-        }
         if (this.tableFilter) {
             this.hydrateTableFilterSelection(this.filters?.[this.name]);
             this.watchTableFilterSelection();
@@ -67,7 +85,11 @@ export const select = () => ({
         });
 
 
-        this.$watch('keys', (value) => {
+        this.$watch('keys', () => {
+            if (this._suppressNextLiveSearch) {
+                this._suppressNextLiveSearch = false;
+                return;
+            }
             this.$nextTick(() => {
                 this.triggerLiveSearch();
             });

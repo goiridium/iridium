@@ -1,5 +1,7 @@
 package fields
 
+import "github.com/iridiumgo/iridium/core/security/csp"
+
 import (
     "time"
     "github.com/iridiumgo/iridium/core/blocks/bfield"
@@ -54,7 +56,6 @@ templ (dt *Time) Component() {
 
 
     <div
-    data-no-morph
         x-data="global_date_picker"
         data-picker-config={ configJSON }
         data-picker-default={ defaultDateJSON }
@@ -80,7 +81,7 @@ templ (dt *Time) Component() {
                     autocomplete="off"
                     @keydown="handleInputKeydown"
                     @click.prevent="openPicker"
-                    {dt.GetAttributes()...}
+                    {csp.WithHTMXNonce(ctx, dt.GetAttributes())...}
                 />
                 if dt.GetPostfixIcon() != nil {
                     <div class="ir-input-icon"

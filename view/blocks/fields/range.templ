@@ -3,6 +3,7 @@ package fields
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "strconv"
 import "encoding/json"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Range struct {
 	bfield.IRangeBlock
@@ -25,7 +26,6 @@ templ (r *Range) Component() {
 	@FieldWrapper(r) {
 		// data-label-pos={r.LabelPosition}
 		<div
-			data-no-morph
 			x-data={ "{ val: " + string(valueByte) + " }" }
 			class="ir-range"
 		>
@@ -41,7 +41,7 @@ templ (r *Range) Component() {
 				step={ r.GetStep() }
 				x-model="val"
 				value={ value }
-				{ r.GetAttributes()... }
+				{ csp.WithHTMXNonce(ctx, r.GetAttributes())... }
 			/>
 			<div class="text-center text-sm text-muted-foreground">
 				<span x-text="val"></span>
@@ -49,4 +49,3 @@ templ (r *Range) Component() {
 		</div>
 	}
 }
-

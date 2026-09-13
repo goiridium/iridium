@@ -276,12 +276,11 @@ test('failed HTMX nav refresh releases the held page geometry', () => {
     try {
         const sidebar = createSidebar();
         sidebar.$el = fakeApp;
-        const xhr = {};
-        const requestConfig = {};
-        sidebar.holdNavRefresh({ detail: { xhr, requestConfig } });
+        const ctx = { request: {} };
+        sidebar.holdNavRefresh({ detail: { ctx } });
         assert.equal(appAttributes.has('data-nav-refreshing'), true);
 
-        sidebar.handleNavRefreshFailure({ detail: { xhr, requestConfig } });
+        sidebar.handleNavRefreshFailure({ detail: { ctx } });
 
         assert.equal(sidebar._navRefreshHold, null);
         assert.equal(appAttributes.has('data-nav-refreshing'), false);
@@ -605,5 +604,23 @@ test('switching back to the rail runs three sequential parts', async () => {
         globalThis.Alpine = previousAlpine;
         globalThis.document = previousDocument;
         globalThis.getComputedStyle = previousComputed;
+    }
+});
+
+test('Escape leaves the sidebar unchanged while a confirmation dialog is open', () => {
+    const previousDocument = globalThis.document;
+    let open = true;
+    globalThis.document = { querySelector: () => open ? {} : null };
+    try {
+        const sidebar = createSidebar();
+        let toggles = 0;
+        sidebar.toggleDesktopLeftSize = () => { toggles++; };
+        sidebar.handleEscape({});
+        assert.equal(toggles, 0);
+        open = false;
+        sidebar.handleEscape({});
+        assert.equal(toggles, 1);
+    } finally {
+        globalThis.document = previousDocument;
     }
 });

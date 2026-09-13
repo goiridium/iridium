@@ -165,7 +165,7 @@ export default () => ({
     },
 
     handleActionRequestFinished(event) {
-        const action = event.detail?.elt;
+        const action = event.detail?.ctx?.sourceElement;
         if (!action || !this.$refs.rowActionMenu?.contains(action)) return;
         this.closeRowActionMenu();
     },

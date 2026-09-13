@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 import "encoding/json"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type TabContainer struct {
     *tabs.TabContainerConcrete
@@ -26,7 +27,7 @@ templ (tc *TabContainer) Component() {
              data-orientation={ tc.GetOrientation() }
              x-data="global_tab_container"
              data-default-tab={ string(defaultTabJSON) }
-             {tc.AttributesMap...}>
+             {csp.WithHTMXNonce(ctx, tc.AttributesMap)...}>
 
             <div class="ir-tabs-nav-wrapper">
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
@@ -43,7 +44,7 @@ templ (tc *TabContainer) Component() {
                             data-tab-id={tabId}
                             aria-controls={"tabpanel-" + tabId}
                             { blocks.ShortcutAttrs(tab.ShortcutObj)... }
-                            {tab.GetAttributes()...}
+                            {csp.WithHTMXNonce(ctx, tab.GetAttributes())...}
                             :aria-selected="isSelected"
                             disabled?={tab.IsDisabled()}
                             >

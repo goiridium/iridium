@@ -16,19 +16,19 @@ import (
 
 func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
-		return attributes.LiveFieldAttributes(route, field.DebounceMsInt)
+		return attributes.LiveFieldAttributes(route, field.GetFormIdentifier(), field.DebounceMsInt)
 	})
 }
 
 func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
-		return attributes.LiveToggleFieldAttributes(route)
+		return attributes.LiveToggleFieldAttributes(route, field.GetFormIdentifier())
 	})
 }
 
 func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
-		return attributes.LiveButtonAttributes(route)
+		return attributes.LiveButtonAttributes(route, field.GetFormIdentifier())
 	})
 }
 

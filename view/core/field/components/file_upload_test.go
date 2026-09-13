@@ -35,6 +35,17 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 	if !strings.Contains(markup, `name="csv_file"`) {
 		t.Fatalf("expected the uploader root to identify the live field, got %s", markup)
 	}
+	rootStart := strings.Index(markup, `x-data="global_file_upload"`)
+	if rootStart < 0 {
+		t.Fatalf("expected a global file uploader root, got %s", markup)
+	}
+	rootEnd := strings.Index(markup[rootStart:], ">")
+	if rootEnd < 0 || strings.Contains(markup[rootStart:rootStart+rootEnd], `hx-preserve`) {
+		t.Fatalf("expected the live uploader root to remain morphable, got %s", markup)
+	}
+	if strings.Count(markup, `hx-preserve="true"`) != 1 {
+		t.Fatalf("expected one preserved FilePond runtime boundary, got %s", markup)
+	}
 }
 
 func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {

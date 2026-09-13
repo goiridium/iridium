@@ -2,6 +2,7 @@ package navigation
 
 import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/layout/navigation"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     {{
@@ -12,11 +13,11 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     }}
     <header class="ir-nav-top-header" data-sidebar-header>
        if topMenu.IsAction {
-            <button type="button" class="ir-nav-top-link" { topMenu.Attributes... }>
+            <button type="button" class="ir-nav-top-link" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
                 @NavTopMenuContent(topMenu)
             </button>
        } else {
-            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" aria-current="page" { topMenu.Attributes... }>
+            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" aria-current="page" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
                 @NavTopMenuContent(topMenu)
             </a>
        }

@@ -81,6 +81,27 @@ async function submitAndWait(page: Page, urlMatch: string | RegExp) {
 // ── Form rendering ────────────────────────────────────────────────────────────
 
 test.describe('Form - rendering', () => {
+  test('CSP form remains interactive after reload and back navigation', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+    await page.reload();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page.locator('#content form')).toBeVisible();
+    const liveResponse = page.waitForResponse(response => response.url().includes(LIVE_ROUTE_SUFFIX));
+    await page.locator('input[name="Population"]').fill('12000');
+    expect((await liveResponse).ok()).toBe(true);
+    await expect(page.locator('#content form')).toHaveAttribute('data-iridium-form-dirty', 'true');
+    expect(errors).toEqual([]);
+  });
+
   test('create form renders a <form> element', async ({ page }) => {
     await gotoCreate(page);
     await expect(page.locator('form')).toBeVisible();
@@ -92,12 +113,12 @@ test.describe('Form - rendering', () => {
     expect(hxPost).toMatch(ACTION_ROUTE_SUFFIX);
   });
 
-  test('form uses htmx morph swap strategy', async ({ page }) => {
+  test('form uses htmx outerMorph swap strategy', async ({ page }) => {
     await gotoCreate(page);
     const form = page.locator('form');
-    await expect(form).toHaveAttribute('hx-swap', 'morph');
-    await expect(form).toHaveAttribute('hx-target', 'this');
-    await expect(form).toHaveAttribute('hx-ext', 'alpine-morph');
+    await expect(form).toHaveAttribute('hx-swap:inherited', 'outerMorph');
+    await expect(form).toHaveAttribute('hx-target:inherited', 'this');
+    await expect(form).not.toHaveAttribute('hx-ext');
   });
 
   test('Name input is visible', async ({ page }) => {
@@ -150,11 +171,11 @@ test.describe('Form - live callback / reactivity', () => {
     expect(trigger).toMatch(/delay:\d+ms/);
   });
 
-  test('Population live field targets the form for morphing', async ({ page }) => {
+  test('Population live field targets the form for outerMorph', async ({ page }) => {
     await gotoCreate(page);
     const field = page.locator('input[name="Population"]');
     await expect(field).toHaveAttribute('hx-target', 'closest form');
-    await expect(field).toHaveAttribute('hx-swap', 'morph');
+    await expect(field).toHaveAttribute('hx-swap', 'outerMorph');
   });
 
   test('typing in Population fires a POST to the live route', async ({ page }) => {

@@ -43,7 +43,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 						}
 					}
 				@bootstrap.MustResolveStaticView(hooks.ContentWideTop)
-				<div id="content" data-content class="ir-content-load">
+				<div id="content" data-content hx-history-elt { csp.HTMXNonceAttrs(ctx)... } class="ir-content-load">
 					@bootstrap.MustResolveStaticView(hooks.ContentTop)
 					@content
 					@bootstrap.MustResolveStaticView(hooks.ContentBottom)

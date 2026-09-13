@@ -3,6 +3,7 @@ package form
 import "github.com/iridiumgo/iridium/core/context/ctxkeys"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/form"
+import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "encoding/json"
 import "fmt"
@@ -70,12 +71,11 @@ templ (cf *Form) Component() {
       id={feID}
       class={formClass}
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
-      hx-target="this"
-      hx-ext="alpine-morph"
-      hx-swap="morph"
-      hx-push-url="false"
-      hx-indicator="find .ir-form-submit-indicator"
-      hx-disinherit="hx-indicator"
+      hx-target:inherited="this"
+      hx-swap:inherited="outerMorph"
+      hx-push-url:inherited="false"
+      hx-indicator:inherited="find .ir-form-submit-indicator"
+      { csp.HTMXNonceAttrs(ctx)... }
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
       data-syncable
@@ -92,11 +92,12 @@ templ (cf *Form) Component() {
           hx-post={ panelPath + cf.DataRouteStr + feidQuery }
           hx-trigger={"sync-" + feID + " from:body"}
           hx-target={"#" + feID}
-          hx-swap="morph"
+          hx-swap="outerMorph"
           hx-indicator="this"
+          { csp.HTMXNonceAttrs(ctx)... }
           hidden
         ></div>
-      <input data-no-morph type="hidden" name="_touched" :value="getTouchedFields()" />
+      <input type="hidden" name="_touched" :value="getTouchedFields()" />
       if cf.RecordIDStr != "" {
           <input type="hidden" name="_iridium_record_observed_at" value={ fmt.Sprint(cf.RecordObservedAtInt) } />
           <input type="hidden" name="_iridium_record_instance" value={ cf.RecordInstanceIDStr } />

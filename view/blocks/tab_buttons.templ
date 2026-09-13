@@ -2,6 +2,7 @@ package blocks
 
 import "github.com/iridiumgo/iridium/core/blocks"
 import "encoding/json"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type TabButtons struct {
 	*blocks.TabButtonsConcrete
@@ -17,7 +18,7 @@ templ (tb *TabButtons) Component() {
     if tb.OptionsMap.Len() == 0 {
         {{return}}
     }
-	<div class="ir-tabs" x-data="{value : ''}" { tb.AttributesMap... }>
+	<div class="ir-tabs" x-data="{value : ''}" { csp.WithHTMXNonce(ctx, tb.AttributesMap)... }>
 		<nav role="tablist" aria-orientation="horizontal" class="w-full">
 			for _, option := range tb.OptionsMap.Items() {
 				{{
@@ -35,7 +36,7 @@ templ (tb *TabButtons) Component() {
 					role="tab"
 					x-data="global_tab_button"
 					data-tab-id={ string(keyJSON) }
-					{ attributes... }
+					{ csp.WithHTMXNonce(ctx, attributes)... }
 					@click="activate"
 					:aria-selected="isSelected"
 				>
