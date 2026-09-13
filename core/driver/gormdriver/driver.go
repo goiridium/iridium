@@ -182,6 +182,9 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 		if result.Error != nil {
 			return nil, result.Error
 		}
+		if result.RowsAffected != 1 {
+			return nil, fmt.Errorf("update: record with id %s not found in driver scope", id)
+		}
 	}
 
 	ids := make([]string, len(v))
@@ -189,8 +192,13 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 		ids[i] = core.GetID(item)
 	}
 
+	var zero T
+	reloadQuery := d.db.Model(&zero)
+	if d.globalQueryFn != nil {
+		reloadQuery = d.globalQueryFn(reloadQuery)
+	}
 	var reloaded []T
-	if err := d.db.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -229,8 +237,13 @@ func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
 		ids[i] = core.GetID(item)
 	}
 
+	var reloadZero T
+	reloadQuery := d.db.Model(&reloadZero)
+	if d.globalQueryFn != nil {
+		reloadQuery = d.globalQueryFn(reloadQuery)
+	}
 	var reloaded []T
-	if err := d.db.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
