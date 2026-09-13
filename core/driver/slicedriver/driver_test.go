@@ -226,6 +226,58 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	}
 }
 
+func TestArrayDriver_GlobalQuery_ScopesRecordOperations(t *testing.T) {
+	t.Parallel()
+	data := make([]drivertest.TestModel, 0)
+	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+
+	created, err := d.Create(
+		&drivertest.TestModel{Name: "hidden", Score: 1},
+		&drivertest.TestModel{Name: "visible", Score: 10},
+	)
+	if err != nil {
+		t.Fatalf("Create seed: %v", err)
+	}
+
+	d = d.WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+		indices := make([]int, 0, n)
+		for i := 0; i < n; i++ {
+			if get(i).Score >= 5 {
+				indices = append(indices, i)
+			}
+		}
+		return indices
+	})
+
+	hidden := created[0]
+	hidden.Name = "should-not-update"
+	if _, err := d.FindByID(fmt.Sprint(hidden.ID)); err == nil {
+		t.Fatal("expected hidden record lookup to fail")
+	}
+	if _, err := d.Update(hidden); err == nil {
+		t.Fatal("expected hidden record update to fail")
+	}
+	if err := d.Delete(hidden); err != nil {
+		t.Fatalf("hidden delete should be a scoped no-op: %v", err)
+	}
+
+	stored, err := d.FindByID(fmt.Sprint(created[1].ID))
+	if err != nil {
+		t.Fatalf("visible record lookup: %v", err)
+	}
+	stored.Name = "updated"
+	if _, err := d.Update(stored); err != nil {
+		t.Fatalf("visible record update: %v", err)
+	}
+	if err := d.Delete(stored); err != nil {
+		t.Fatalf("visible record delete: %v", err)
+	}
+
+	if _, err := d.FindByID(fmt.Sprint(hidden.ID)); err == nil {
+		t.Fatal("hidden record should remain unavailable after delete")
+	}
+}
+
 func TestArrayDriver_QueryConfigurationDoesNotUseDataMutex(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	dataMu := &sync.RWMutex{}
