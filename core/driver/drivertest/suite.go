@@ -1,6 +1,7 @@
 package drivertest
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -43,7 +44,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Create/single", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		result, err := d.Create(&TestModel{Name: "Alice", Status: "open", Score: 10})
+		result, err := d.Create(context.Background(), &TestModel{Name: "Alice", Status: "open", Score: 10})
 		if err != nil {
 			t.Fatalf("Create returned unexpected error: %v", err)
 		}
@@ -61,7 +62,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Create/bulk_variadic", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		results, err := d.Create(
+		results, err := d.Create(context.Background(),
 			&TestModel{Name: "A", Status: "open", Score: 1},
 			&TestModel{Name: "B", Status: "closed", Score: 2},
 			&TestModel{Name: "C", Status: "open", Score: 3},
@@ -82,7 +83,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Create/ids_are_unique", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		r, err := d.Create(
+		r, err := d.Create(context.Background(),
 			&TestModel{Name: "X"},
 			&TestModel{Name: "Y"},
 		)
@@ -97,12 +98,12 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("FindByID/existing", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Bob", Status: "open", Score: 5})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Bob", Status: "open", Score: 5})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		id := fmt.Sprint(created[0].ID)
-		found, err := d.FindByID(id)
+		found, err := d.FindByID(context.Background(), id)
 		if err != nil {
 			t.Fatalf("FindByID(%q) returned unexpected error: %v", id, err)
 		}
@@ -117,7 +118,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("FindByID/not_found", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.FindByID("999999")
+		_, err := d.FindByID(context.Background(), "999999")
 		if err == nil {
 			t.Error("expected error for missing ID, got nil")
 		}
@@ -126,7 +127,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("FindByID/empty_store", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.FindByID("1")
+		_, err := d.FindByID(context.Background(), "1")
 		if err == nil {
 			t.Error("expected error on empty store, got nil")
 		}
@@ -135,14 +136,14 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Update/single", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Carol", Status: "open", Score: 7})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Carol", Status: "open", Score: 7})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		item := created[0]
 		item.Name = "Carol Updated"
 		item.Score = 99
-		updated, err := d.Update(item)
+		updated, err := d.Update(context.Background(), item)
 		if err != nil {
 			t.Fatalf("Update returned unexpected error: %v", err)
 		}
@@ -157,7 +158,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Update/bulk_variadic", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		results, err := d.Create(
+		results, err := d.Create(context.Background(),
 			&TestModel{Name: "P", Score: 1},
 			&TestModel{Name: "Q", Score: 2},
 		)
@@ -166,7 +167,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		}
 		results[0].Name = "P Updated"
 		results[1].Name = "Q Updated"
-		updated, err := d.Update(results[0], results[1])
+		updated, err := d.Update(context.Background(), results[0], results[1])
 		if err != nil {
 			t.Fatalf("Update (bulk): %v", err)
 		}
@@ -179,7 +180,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		ghost := &TestModel{ID: 888888, Name: "Ghost"}
-		_, err := d.Update(ghost)
+		_, err := d.Update(context.Background(), ghost)
 		if err == nil {
 			t.Error("expected error when updating non-existent record, got nil")
 		}
@@ -188,16 +189,16 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Update/persisted_across_find", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Dan"})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Dan"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		item := created[0]
 		item.Name = "Dan v2"
-		if _, err := d.Update(item); err != nil {
+		if _, err := d.Update(context.Background(), item); err != nil {
 			t.Fatalf("Update: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(item.ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID))
 		if err != nil {
 			t.Fatalf("FindByID after Update: %v", err)
 		}
@@ -210,14 +211,14 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		m := &TestModel{Name: "Dave", Status: "open", Score: 3}
-		results, err := d.Upsert(m)
+		results, err := d.Upsert(context.Background(), m)
 		if err != nil {
 			t.Fatalf("Upsert (insert): %v", err)
 		}
 		if results[0].ID == 0 {
 			t.Error("expected non-zero ID after Upsert insert")
 		}
-		found, err := d.FindByID(fmt.Sprint(results[0].ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(results[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID after Upsert insert: %v", err)
 		}
@@ -229,16 +230,16 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Upsert/updates_existing_record", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Eve", Score: 4})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Eve", Score: 4})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		item := created[0]
 		item.Name = "Eve Updated"
-		if _, err = d.Upsert(item); err != nil {
+		if _, err = d.Upsert(context.Background(), item); err != nil {
 			t.Fatalf("Upsert (update): %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(item.ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID))
 		if err != nil {
 			t.Fatalf("FindByID after Upsert update: %v", err)
 		}
@@ -250,12 +251,12 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Upsert/idempotent_on_duplicate", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		first, err := d.Upsert(&TestModel{Name: "Frank", Score: 5})
+		first, err := d.Upsert(context.Background(), &TestModel{Name: "Frank", Score: 5})
 		if err != nil {
 			t.Fatalf("first Upsert: %v", err)
 		}
 		// Upsert the same ID with updated values - must update, not duplicate.
-		second, err := d.Upsert(&TestModel{ID: first[0].ID, Name: "Frank v2", Score: 50})
+		second, err := d.Upsert(context.Background(), &TestModel{ID: first[0].ID, Name: "Frank v2", Score: 50})
 		if err != nil {
 			t.Fatalf("second Upsert: %v", err)
 		}
@@ -279,14 +280,14 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Delete/single", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Grace", Score: 6})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Grace", Score: 6})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := d.Delete(created[0]); err != nil {
+		if err := d.Delete(context.Background(), created[0]); err != nil {
 			t.Fatalf("Delete returned unexpected error: %v", err)
 		}
-		_, err = d.FindByID(fmt.Sprint(created[0].ID))
+		_, err = d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err == nil {
 			t.Error("expected error after Delete - record still retrievable")
 		}
@@ -295,7 +296,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Delete/bulk", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(
+		created, err := d.Create(context.Background(),
 			&TestModel{Name: "H1", Score: 1},
 			&TestModel{Name: "H2", Score: 2},
 			&TestModel{Name: "H3", Score: 3},
@@ -303,7 +304,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := d.Delete(created...); err != nil {
+		if err := d.Delete(context.Background(), created...); err != nil {
 			t.Fatalf("Delete (bulk) returned unexpected error: %v", err)
 		}
 		res, err := ListQuery(d,
@@ -322,17 +323,17 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 	t.Run("Delete/does_not_affect_other_records", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(
+		created, err := d.Create(context.Background(),
 			&TestModel{Name: "Keep"},
 			&TestModel{Name: "Remove"},
 		)
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := d.Delete(created[1]); err != nil {
+		if err := d.Delete(context.Background(), created[1]); err != nil {
 			t.Fatalf("Delete: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(created[0].ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID after partial Delete: %v", err)
 		}
@@ -353,7 +354,7 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 // "closed", avoiding accidental substring matches in search tests.
 func seedData(t *testing.T, d driver.IDriver[TestModel]) {
 	t.Helper()
-	_, err := d.Create(
+	_, err := d.Create(context.Background(),
 		&TestModel{Name: "Alpha", Status: "open", Score: 30},
 		&TestModel{Name: "Beta", Status: "closed", Score: 10},
 		&TestModel{Name: "Gamma", Status: "open", Score: 20},
@@ -388,7 +389,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 	t.Run("result_structure/row_ids_populated", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Ida", Status: "open", Score: 11})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Ida", Status: "open", Score: 11})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -479,7 +480,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 	t.Run("sorting/equal_values_use_id_tie_breaker", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(
+		created, err := d.Create(context.Background(),
 			&TestModel{Name: "third", Score: 10},
 			&TestModel{Name: "first", Score: 10},
 			&TestModel{Name: "second", Score: 10},
@@ -808,7 +809,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 	t.Run("result_structure/multi_column_data", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Zara", Status: "active", Score: 42})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Zara", Status: "active", Score: 42})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -845,11 +846,11 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		m := &TestModel{Name: "Full", Status: "active", Score: 77}
-		created, err := d.Create(m)
+		created, err := d.Create(context.Background(), m)
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(created[0].ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID: %v", err)
 		}
@@ -862,7 +863,7 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 	t.Run("Update/does_not_affect_other_records", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(
+		created, err := d.Create(context.Background(),
 			&TestModel{Name: "Untouched", Score: 1},
 			&TestModel{Name: "Target", Score: 2},
 		)
@@ -870,10 +871,10 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 		created[1].Name = "Changed"
-		if _, err := d.Update(created[1]); err != nil {
+		if _, err := d.Update(context.Background(), created[1]); err != nil {
 			t.Fatalf("Update: %v", err)
 		}
-		other, err := d.FindByID(fmt.Sprint(created[0].ID))
+		other, err := d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID other: %v", err)
 		}
@@ -886,7 +887,7 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 		t.Parallel()
 		d := factory(t)
 		// Insert two fresh records via Upsert.
-		results, err := d.Upsert(
+		results, err := d.Upsert(context.Background(),
 			&TestModel{Name: "U1", Score: 1},
 			&TestModel{Name: "U2", Score: 2},
 		)
@@ -906,22 +907,22 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 	t.Run("Delete/deleting_already_deleted_does_not_error", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Ephemeral"})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Ephemeral"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := d.Delete(created[0]); err != nil {
+		if err := d.Delete(context.Background(), created[0]); err != nil {
 			t.Fatalf("first Delete: %v", err)
 		}
 		// Second delete of the same record - should not panic.
 		// Some drivers may error, some may not; we just check for no panics.
-		_ = d.Delete(created[0])
+		_ = d.Delete(context.Background(), created[0])
 	})
 
 	t.Run("ListQuery/single_column_returns_correct_data", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Single", Status: "ok", Score: 9})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Single", Status: "ok", Score: 9})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -947,15 +948,15 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 	t.Run("CRUD/create_then_delete_then_create_reuses_nothing", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		first, err := d.Create(&TestModel{Name: "first"})
+		first, err := d.Create(context.Background(), &TestModel{Name: "first"})
 		if err != nil {
 			t.Fatalf("first Create: %v", err)
 		}
 		firstID := first[0].ID
-		if err := d.Delete(first[0]); err != nil {
+		if err := d.Delete(context.Background(), first[0]); err != nil {
 			t.Fatalf("Delete: %v", err)
 		}
-		second, err := d.Create(&TestModel{Name: "second"})
+		second, err := d.Create(context.Background(), &TestModel{Name: "second"})
 		if err != nil {
 			t.Fatalf("second Create: %v", err)
 		}
@@ -968,17 +969,17 @@ func runEdgeCases(t *testing.T, factory DriverFactory) {
 	t.Run("FindByID/returns_fresh_copy", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Original"})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Original"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		id := fmt.Sprint(created[0].ID)
 
-		found1, err := d.FindByID(id)
+		found1, err := d.FindByID(context.Background(), id)
 		if err != nil {
 			t.Fatalf("first FindByID: %v", err)
 		}
-		found2, err := d.FindByID(id)
+		found2, err := d.FindByID(context.Background(), id)
 		if err != nil {
 			t.Fatalf("second FindByID: %v", err)
 		}
@@ -1000,7 +1001,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("callback_transforms_cell_value", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Alice", Status: "open", Score: 10})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Alice", Status: "open", Score: 10})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1030,7 +1031,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("callback_receives_model_and_raw_value", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Bob", Status: "open", Score: 42})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Bob", Status: "open", Score: 42})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1074,7 +1075,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("callback_on_missing_field_receives_empty_string", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Carol", Status: "open", Score: 5})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Carol", Status: "open", Score: 5})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1105,7 +1106,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("no_callback_returns_raw_value", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Dave", Status: "closed", Score: 7})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Dave", Status: "closed", Score: 7})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1131,7 +1132,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("missing_field_no_callback_returns_empty_string", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Eve", Status: "open", Score: 3})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Eve", Status: "open", Score: 3})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1157,7 +1158,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("callback_applied_to_every_row", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(
+		_, err := d.Create(context.Background(),
 			&TestModel{Name: "Foo", Score: 1},
 			&TestModel{Name: "Bar", Score: 2},
 			&TestModel{Name: "Baz", Score: 3},
@@ -1193,7 +1194,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("callback_isolated_to_its_column", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		_, err := d.Create(&TestModel{Name: "Grace", Status: "pending", Score: 9})
+		_, err := d.Create(context.Background(), &TestModel{Name: "Grace", Status: "pending", Score: 9})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
@@ -1232,7 +1233,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 	t.Run("row_id_set_via_core_get_id", func(t *testing.T) {
 		t.Parallel()
 		d := factory(t)
-		created, err := d.Create(&TestModel{Name: "Hank", Score: 11})
+		created, err := d.Create(context.Background(), &TestModel{Name: "Hank", Score: 11})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}

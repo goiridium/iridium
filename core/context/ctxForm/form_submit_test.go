@@ -110,30 +110,30 @@ func (d *formSubmitTestDriver) Query(context.Context, driver.Query) (*driver.Pag
 	return nil, errors.New("not implemented")
 }
 
-func (d *formSubmitTestDriver) FindByID(string, ...string) (*formSubmitTestModel, error) {
+func (d *formSubmitTestDriver) FindByID(context.Context, string, ...string) (*formSubmitTestModel, error) {
 	d.findCalls++
 	copy := *d.record
 	return &copy, nil
 }
 
-func (d *formSubmitTestDriver) Create(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+func (d *formSubmitTestDriver) Create(_ context.Context, models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
 	models[0].ID = 1
 	models[0].Name = "created:" + models[0].Name
 	d.record = models[0]
 	return models, nil
 }
 
-func (d *formSubmitTestDriver) Update(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+func (d *formSubmitTestDriver) Update(_ context.Context, models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
 	models[0].Name = "updated:" + models[0].Name
 	d.record = models[0]
 	return models, nil
 }
 
-func (d *formSubmitTestDriver) Upsert(models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
+func (d *formSubmitTestDriver) Upsert(_ context.Context, models ...*formSubmitTestModel) ([]*formSubmitTestModel, error) {
 	return models, nil
 }
 
-func (d *formSubmitTestDriver) Delete(...*formSubmitTestModel) error {
+func (d *formSubmitTestDriver) Delete(context.Context, ...*formSubmitTestModel) error {
 	return nil
 }
 

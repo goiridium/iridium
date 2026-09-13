@@ -39,7 +39,7 @@ func GetModelFromRequest[T core.Model](r *http.Request, recordParam string, driv
 		logger.Debug("record parameter %q is present but no driver was configured", recordParam)
 		return nil, id, nil
 	}
-	t, err := driver.FindByID(id, relationships...)
+	t, err := driver.FindByID(r.Context(), id, relationships...)
 	if err != nil || t == nil {
 		return nil, id, &RecordLookupError{Param: recordParam, Err: err}
 	}

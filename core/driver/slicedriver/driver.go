@@ -258,10 +258,16 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 	}, nil
 }
 
-func (d *SliceDriver[T]) FindByID(id string, _ ...string) (*T, error) {
+func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if d.store == nil {
 		return nil, fmt.Errorf("no data source")
 	}
@@ -279,10 +285,16 @@ func (d *SliceDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 	}
 	return nil, fmt.Errorf("item with ID %s not found", id)
 }
-func (d *SliceDriver[T]) Create(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
@@ -309,10 +321,16 @@ func (d *SliceDriver[T]) Create(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *SliceDriver[T]) Update(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
@@ -346,10 +364,16 @@ func (d *SliceDriver[T]) Update(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
+func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
@@ -395,10 +419,16 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *SliceDriver[T]) Delete(v ...*T) error {
+func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
+	if ctx == nil {
+		return fmt.Errorf("context is nil")
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(v) == 0 || d.store == nil {
 		return fmt.Errorf("invalid args")
 	}
