@@ -41,7 +41,7 @@ type SelectColumnResolvable[T core.Model] struct {
 func NewSelectColumnResolvable[T core.Model](name string) *SelectColumnResolvable[T] {
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+		ColumnResolvable: *column.NewColumnResolvable[T](name),
 		SelectField:      fieldComponents.NewSelectResolvable[T, string](name),
 		AuthorizeFn: func(ctx *ctxTable.InlineEdit[T]) bool {
 			return gate.Can(ctx, "update", ctx.Model)

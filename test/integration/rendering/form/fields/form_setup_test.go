@@ -24,5 +24,5 @@ func registerNewForm(mux *http.ServeMux, def *form.FormDefinitionResolvable[Basi
 }
 
 func generateNewForm(def *form.FormDefinitionResolvable[BasicModel]) *form.FormResolvable[BasicModel] {
-	return form.NewResolvableForm[BasicModel]("test", def)
+	return form.NewFormResolvable[BasicModel]("test", def)
 }

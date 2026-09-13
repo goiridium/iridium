@@ -23,14 +23,14 @@ type FormWidgetResolvable[M core.Model] struct {
 	Form *form.FormResolvable[M]
 }
 
-func NewResolvableFormWidget[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]) *FormWidgetResolvable[M] {
+func NewFormWidgetResolvable[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]) *FormWidgetResolvable[M] {
 	RegisterFormWidgetResolvers[M]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
 	return &FormWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewResolvableWidget[*ctxWidget.Widget](slug),
-		Form:             form.NewResolvableForm(slug, definition),
+		WidgetResolvable: *widget.NewWidgetResolvable[*ctxWidget.Widget](slug),
+		Form:             form.NewFormResolvable(slug, definition),
 	}
 }
 

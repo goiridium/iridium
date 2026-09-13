@@ -13,7 +13,7 @@ import (
 func ColumnViews[T core.Model]() {
 	bootstrap.RegisterNamedView[*components.TextColumnInstance[T]](
 		views.TextColumn, func(u *components.TextColumnInstance[T]) (templ.Component, error) {
-			return columns.NewConcreteTextColumn(*u).Component(), nil
+			return columns.NewTextColumn(*u).Component(), nil
 		},
 	)
 

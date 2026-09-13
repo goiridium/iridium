@@ -40,7 +40,7 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalTitle       string
 	modalDescription string
 	modalSubmitLabel string
-	modalSize        string
+	modalSize        config.ModalSize
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -421,7 +421,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(
 }
 
 // ModalSize sets the rendered width of the modal when using a ModalForm.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size config.ModalSize) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.modalSize = size
 	mar.applyModalChromeIfRegistered()
 	return mar
@@ -429,27 +429,27 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size st
 
 // ModalSM sets the size of the modal to be small.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSM() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	return mar.ModalSize("sm")
+	return mar.ModalSize(config.ModalSizeSmall)
 }
 
 // ModalMD sets the size of the modal to be medium.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalMD() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	return mar.ModalSize("md")
+	return mar.ModalSize(config.ModalSizeMedium)
 }
 
 // ModalLG sets the size of the modal to be large.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalLG() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	return mar.ModalSize("lg")
+	return mar.ModalSize(config.ModalSizeLarge)
 }
 
 // ModalXL sets the size of the modal to be extra-large.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalXL() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	return mar.ModalSize("xl")
+	return mar.ModalSize(config.ModalSizeXLarge)
 }
 
 // ModalFull sets the size of the modal to be full-width.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	return mar.ModalSize("full")
+	return mar.ModalSize(config.ModalSizeFull)
 }
 
 // ModalForm registers a form to render inside a modal when this action's

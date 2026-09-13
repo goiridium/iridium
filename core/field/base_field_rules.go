@@ -26,7 +26,7 @@ func (bf *UserDefinedRules[T]) AddCustomRule(rr ...*rules.CustomRule[T]) {
 	bf.CustomValidationRulesArr = append(bf.CustomValidationRulesArr, rr...)
 }
 
-func (br *UserDefinedRules[T]) GetRuleList() []rules.IRule {
+func (br *UserDefinedRules[T]) GetRules() []rules.IRule {
 	var iRules []rules.IRule
 	for _, r := range br.ValidationRulesArr {
 		iRules = append(iRules, r)

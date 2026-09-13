@@ -24,11 +24,11 @@ type StatsWidgetResolvable struct {
 func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
 	RegisterStatsWidgetResolvable()
 	return &StatsWidgetResolvable{
-		WidgetResolvable: *widget.NewResolvableWidget[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidgetResolvable[*ctxWidget.Widget](slug),
 	}
 }
 
-// Stats sets the stat items to display in the widget.
+// Stats replaces the stat items to display in the widget.
 func (rsw *StatsWidgetResolvable) Stats(stats ...*StatResolvable) *StatsWidgetResolvable {
 	rsw.StatsArr = stats
 	return rsw

@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
@@ -48,7 +49,7 @@ type FormResolvable[T core.Model] struct {
 	FillViewOverride string
 }
 
-func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
+func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
 	RegisterFormResolver[T]()
 	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
@@ -84,7 +85,7 @@ func NewResolvableForm[T core.Model](slugPrefix string, formDefinition *FormDefi
 
 // NewModalFormRegisterable creates the routable form owned by a modal action.
 func (fd *FormDefinitionResolvable[T]) NewModalFormRegisterable() net.NetRegisterable {
-	return NewResolvableForm("modal", fd)
+	return NewFormResolvable("modal", fd)
 }
 
 // Action registers the submit handler for the form. It runs after validation
@@ -207,11 +208,11 @@ func (cf *FormResolvable[T]) WithModalChrome(title, description string) {
 }
 
 // SetModalSize stores the dialog width with the modal response markup.
-func (cf *FormResolvable[T]) SetModalSize(size string) {
+func (cf *FormResolvable[T]) SetModalSize(size config.ModalSize) {
 	if cf.ModalHeaderObj == nil {
 		cf.ModalHeaderObj = &ModalHeader{}
 	}
-	cf.ModalHeaderObj.Size = size
+	cf.ModalHeaderObj.Size = size.String()
 	cf.FillViewOverride = views.FormViewModal
 }
 

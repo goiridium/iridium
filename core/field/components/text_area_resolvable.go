@@ -48,27 +48,23 @@ func (i *TextAreaResolvable[T, Val]) ResizableFn(fn func(fieldContext *ctxForm.F
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MaxLength(maxLength uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxLengthInt, int(maxLength))
+func (i *TextAreaResolvable[T, Val]) MaxLength(maxLength int) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.MaxLengthInt, maxLength)
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MaxLengthInt, func(ctx *ctxForm.Field[T]) int {
-		return int(fn(ctx))
-	})
+func (i *TextAreaResolvable[T, Val]) MaxLengthFn(fn func(fieldContext *ctxForm.Field[T]) int) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.MaxLengthInt, fn)
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MinLength(minLength uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MinLengthInt, int(minLength))
+func (i *TextAreaResolvable[T, Val]) MinLength(minLength int) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.MinLengthInt, minLength)
 	return i
 }
 
-func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxForm.Field[T]) uint) *TextAreaResolvable[T, Val] {
-	tools.SetFieldValue(&i.MinLengthInt, func(ctx *ctxForm.Field[T]) int {
-		return int(fn(ctx))
-	})
+func (i *TextAreaResolvable[T, Val]) MinLengthFn(fn func(fieldContext *ctxForm.Field[T]) int) *TextAreaResolvable[T, Val] {
+	tools.SetFieldValue(&i.MinLengthInt, fn)
 	return i
 }
 

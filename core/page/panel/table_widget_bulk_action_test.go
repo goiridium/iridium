@@ -39,7 +39,7 @@ func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 		form.NewForm[widgetBulkActionModel](nil),
 	).
 		Route("/channeltables/{headend}").
-		FooterWidgets(tableWidget.NewResolvableTableWidget("channels", definition))
+		FooterWidgets(tableWidget.NewTableWidgetResolvable("channels", definition))
 	page.CompileRoute("")
 
 	mux := &recordingMux{}

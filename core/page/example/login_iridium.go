@@ -440,7 +440,7 @@ func init() {
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
 func TableWidget(slug string, t *table.TableDefinition[User]) *widgetTable.TableWidgetResolvable[User] {
-	return widgetTable.NewResolvableTableWidget(slug, t)
+	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
 
 // StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats

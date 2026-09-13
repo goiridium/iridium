@@ -24,7 +24,7 @@ type formRouteTestModel struct {
 
 func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
 	definition := form.NewForm[formRouteTestModel](nil)
-	resolvable := form.NewResolvableForm("records/{id}", definition)
+	resolvable := form.NewFormResolvable("records/{id}", definition)
 	ctx := ctxForm.NewFormSubmitContextWithTargetID[formRouteTestModel](
 		httptest.NewRequest(http.MethodGet, "/records/42/form", nil),
 		httptest.NewRecorder(),
@@ -45,7 +45,7 @@ func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
 
 func TestResolvableFormRoutesIncludeAncestorAndNamedRecordParameters(t *testing.T) {
 	definition := form.NewForm[formRouteTestModel](nil)
-	resolvable := form.NewResolvableForm("campuses/{campus}/buildings/{building}/rooms/{room}/edit", definition)
+	resolvable := form.NewFormResolvable("campuses/{campus}/buildings/{building}/rooms/{room}/edit", definition)
 	resolvable.SetRecordParam("room")
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.SetPathValue("campus", "2")
@@ -82,7 +82,7 @@ func TestFormRouteReturnsNotFoundForInvalidRelationshipScope(t *testing.T) {
 		DriverFn(func(*ctxDriver.Resolve) (coreDriver.IDriver[formRouteTestModel], error) {
 			return nil, &routes.ParameterError{Name: "campus", Err: errors.New("value is missing")}
 		})
-	resolvable := form.NewResolvableForm("campuses/{campus}/rooms/{room}/edit", definition)
+	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{room}/edit", definition)
 	resolvable.SetRecordParam("room")
 	request := httptest.NewRequest(http.MethodGet, "/campuses/9/rooms/4/edit/form", nil)
 	request.SetPathValue("campus", "9")
@@ -105,7 +105,7 @@ func TestModalFormSelfSyncReturnsOnlyTheInnerForm(t *testing.T) {
 		Fill(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (url.Values, error) {
 			return url.Values{}, nil
 		})
-	resolvable := form.NewResolvableForm("modal/{id}", definition)
+	resolvable := form.NewFormResolvable("modal/{id}", definition)
 	resolvable.WithModalChrome("Edit record", "")
 
 	mux := http.NewServeMux()

@@ -172,8 +172,12 @@ func (cr *CustomResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) 
 	return cr
 }
 
-// Visible makes the field visible. See Hidden for the inverse.
-func (cr *CustomResolvable[T]) Visible() *CustomResolvable[T] {
+// Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
+func (cr *CustomResolvable[T]) Visible(con ...bool) *CustomResolvable[T] {
+	if len(con) > 0 {
+		tools.SetFieldValue(&cr.HiddenBool, !con[0])
+		return cr
+	}
 	tools.SetFieldValue(&cr.HiddenBool, false)
 	return cr
 }

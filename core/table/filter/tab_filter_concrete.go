@@ -84,7 +84,7 @@ func (tfc *TabFilterConcrete[T]) GetName() string {
 	return tfc.Key
 }
 
-func (tfc *TabFilterConcrete[T]) GetTabsArr() collections.IOrderedMap[string, string] {
+func (tfc *TabFilterConcrete[T]) GetTabs() collections.IOrderedMap[string, string] {
 	return tfc.TabsMap
 }
 

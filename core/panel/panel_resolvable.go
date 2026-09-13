@@ -211,7 +211,7 @@ func (a *Panel) Path(path string) *Panel {
 	return a
 }
 
-// PanelItems registers the panel's top-level navigation tree. Pages, resources,
+// PanelItems appends to the panel's top-level navigation tree. Pages, resources,
 // and navigation-only groups can be mixed in the order they should appear.
 func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
 	for _, item := range items {
@@ -226,10 +226,10 @@ func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
 	return a
 }
 
-// StandalonePages registers top-level pages served at the panel's Path but
-// *without* the panel chrome (no nav, no header). Use this for login, landing,
-// or any public-facing route that shares the panel's URL prefix and middleware
-// but should render as a standalone page.
+// StandalonePages replaces the panel's chrome-less pages. Pages are served at
+// the panel's Path but *without* the panel chrome (no nav, no header). Use this
+// for login, landing, or any public-facing route that shares the panel's URL
+// prefix and middleware but should render as a standalone page.
 //
 // For the pages that appear in the panel's sidebar/navigation, use PanelItems.
 func (a *Panel) StandalonePages(pageV ...page.IPage) *Panel {
@@ -331,6 +331,7 @@ func (a *Panel) ThemePath(path string) *Panel {
 	return a
 }
 
+// Widgets appends widgets to the panel's widget list.
 func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
 	a.widgets = append(a.widgets, widget...)
 	return a
@@ -342,6 +343,7 @@ func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *P
 	return a
 }
 
+// HeaderActions replaces the panel's header actions with the provided set.
 func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) *Panel {
 	for _, act := range actions {
 		a.Actionable.SubActionable(act.Actionable)

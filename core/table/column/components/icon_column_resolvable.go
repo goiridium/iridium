@@ -19,7 +19,7 @@ type IconColumnResolvable[T core.Model] struct {
 func NewIconColumnResolvable[T core.Model](name string) *IconColumnResolvable[T] {
 	RegisterIconColumnResolvers[T]()
 	return &IconColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+		ColumnResolvable: *column.NewColumnResolvable[T](name),
 	}
 }
 

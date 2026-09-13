@@ -28,7 +28,7 @@ func registerRangeResolver[T core.Model, Val types.Value]() {
 					StepFloat: i.StepVal.Get(ctx),
 				},
 			}
-			concreteRange.Validate(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRuleList(), concreteRange.GenerateImplicitRules())
+			concreteRange.Validate(ctx, concreteRange.ValueArr, i.UserDefinedRules.GetRules(), concreteRange.GenerateImplicitRules())
 
 			if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
 				var err error

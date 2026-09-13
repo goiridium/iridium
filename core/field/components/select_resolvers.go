@@ -85,7 +85,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			// Add options implicit rule based on select type (fixed content, or searching)
 
 			// Run validation & update concrete form
-			sc.Validate(ctx, sc.ValueArr, i.UserDefinedRules.GetRuleList(), sc.GenerateImplicitRules())
+			sc.Validate(ctx, sc.ValueArr, i.UserDefinedRules.GetRules(), sc.GenerateImplicitRules())
 
 			// Generate the alpine keys and labels.
 			var liveAttrs templ.Attributes
@@ -111,7 +111,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
 				},
 			}
-			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRuleList(), snc.GenerateImplicitRules())
+			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())
 
 			if !snc.DisabledBool && !snc.ReadOnlyBool {
 				var err error

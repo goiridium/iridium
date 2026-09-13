@@ -31,7 +31,7 @@ func registerTextAreaResolver[T core.Model, Val types.Value]() {
 					RowsInt:        i.RowsInt.Get(ctx),
 				},
 			}
-			textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), textAreaConcrete.GenerateImplicitRules())
+			textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRules(), textAreaConcrete.GenerateImplicitRules())
 
 			if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
 				var err error

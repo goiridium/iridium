@@ -15,7 +15,7 @@ import "strconv"
 
 type IViewTabFilter interface {
 	GetName() string
-	GetTabsArr() collections.IOrderedMap[string, string]
+	GetTabs() collections.IOrderedMap[string, string]
 	GetDefaultTabKey() string
 	GetTabsAttributesMap() map[string]templ.Attributes
 	GetTabsShortcutMap() map[string]*shortcuts.Shortcut
@@ -56,7 +56,7 @@ func (f *TabFilter) Component() templ.Component {
 		name := f.GetName()
 		defaultTabKey := f.GetDefaultTabKey()
 		multiple := f.IsMultiple()
-		tabs := f.GetTabsArr()
+		tabs := f.GetTabs()
 		hasRenderableTab := false
 		if tabs != nil {
 			for _, tab := range tabs.Items() {

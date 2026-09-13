@@ -51,7 +51,7 @@ type TableResolvable[M core.Model] struct {
 	SlugResolverFn   routes.SlugResolver
 }
 
-func NewResolvableTable[M core.Model](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
+func NewTableResolvable[M core.Model](prefixSlug string, tableDefinition *TableDefinition[M]) *TableResolvable[M] {
 	RegisterTableResolvers[M]()
 	assertModelHasID[M]()
 	return &TableResolvable[M]{

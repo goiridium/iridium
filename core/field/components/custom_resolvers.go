@@ -21,7 +21,7 @@ func registerCustomResolver[T core.Model]() {
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),
 			}
-			cc.Validate(ctx, cc.ValueArr, v.UserDefinedRules.GetRuleList(), cc.GenerateImplicitRules())
+			cc.Validate(ctx, cc.ValueArr, v.UserDefinedRules.GetRules(), cc.GenerateImplicitRules())
 			return cc, nil
 		},
 	)

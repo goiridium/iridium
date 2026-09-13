@@ -41,7 +41,7 @@ func registerInputResolver[T core.Model, Val types.Value]() {
 					PatternStr:         i.PatternStr.Get(ctx),
 				},
 			}
-			inputConcrete.Validate(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), inputConcrete.GenerateImplicitRules())
+			inputConcrete.Validate(ctx, inputConcrete.ValueArr, i.UserDefinedRules.GetRules(), inputConcrete.GenerateImplicitRules())
 
 			if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
 				var err error

@@ -15,9 +15,9 @@ type ChartWidgetConcrete struct {
 	Data    map[string]any
 }
 
-func NewConcreteChartWidget(slug string) *ChartWidgetConcrete {
+func NewChartWidgetConcrete(slug string) *ChartWidgetConcrete {
 	return &ChartWidgetConcrete{
-		WidgetConcrete: *widget.NewConcreteWidget(slug),
+		WidgetConcrete: *widget.NewWidgetConcrete(slug),
 	}
 }
 

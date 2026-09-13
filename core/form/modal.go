@@ -1,22 +1,20 @@
 package form
 
+import "github.com/iridiumgo/iridium/core/blocks/config"
+
 // ModalSize controls the rendered width of the modal dialog.
-type ModalSize string
+type ModalSize = config.ModalSize
 
 const (
-	ModalSizeSmall  ModalSize = "sm"
-	ModalSizeMedium ModalSize = "md"
-	ModalSizeLarge  ModalSize = "lg"
+	ModalSizeSmall  = config.ModalSizeSmall
+	ModalSizeMedium = config.ModalSizeMedium
+	ModalSizeLarge  = config.ModalSizeLarge
 	// ModalSizeXLarge is roughly 2/3 viewport width
-	ModalSizeXLarge ModalSize = "xl"
+	ModalSizeXLarge = config.ModalSizeXLarge
 	// ModalSizeFull lets the dialog fill the viewport with a small
 	// margin. For quasi-page-style modals.
-	ModalSizeFull ModalSize = "full"
+	ModalSizeFull = config.ModalSizeFull
 )
-
-func (m ModalSize) String() string {
-	return string(m)
-}
 
 type ModalHeader struct {
 	Title       string

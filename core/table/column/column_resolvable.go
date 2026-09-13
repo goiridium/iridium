@@ -25,7 +25,7 @@ type ColumnResolvable[T core.Model] struct {
 	MaxTextWidthPxInt   int
 }
 
-func NewResolvableColumn[T core.Model](key string) *ColumnResolvable[T] {
+func NewColumnResolvable[T core.Model](key string) *ColumnResolvable[T] {
 	RegisterColumnResolvers[T]()
 	RegisterColumnCellResolvers[T]()
 	col := &ColumnResolvable[T]{
@@ -62,6 +62,8 @@ func (tcr *ColumnResolvable[T]) GetKey() string {
 	return tcr.Key
 }
 
+// IsHidden is a static interface stub and always false for resolvable columns.
+// The per-request hide decision is made by ShouldHide(ctx).
 func (tcr *ColumnResolvable[T]) IsHidden() bool {
 	return false
 }

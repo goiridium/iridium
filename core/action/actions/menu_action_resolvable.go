@@ -287,7 +287,7 @@ func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabel(label string) *Men
 }
 
 // ModalSize sets the rendered width of the modal when using a ModalForm.
-func (mar *MenuActionResolvable[Context, T]) ModalSize(size string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ModalSize(size config.ModalSize) *MenuActionResolvable[Context, T] {
 	mar.modalSize = size
 	mar.applyModalChromeIfRegistered()
 	return mar
@@ -295,27 +295,27 @@ func (mar *MenuActionResolvable[Context, T]) ModalSize(size string) *MenuActionR
 
 // ModalSM sets the size of the modal to be small.
 func (mar *MenuActionResolvable[Context, T]) ModalSM() *MenuActionResolvable[Context, T] {
-	return mar.ModalSize("sm")
+	return mar.ModalSize(config.ModalSizeSmall)
 }
 
 // ModalMD sets the size of the modal to be medium.
 func (mar *MenuActionResolvable[Context, T]) ModalMD() *MenuActionResolvable[Context, T] {
-	return mar.ModalSize("md")
+	return mar.ModalSize(config.ModalSizeMedium)
 }
 
 // ModalLG sets the size of the modal to be large.
 func (mar *MenuActionResolvable[Context, T]) ModalLG() *MenuActionResolvable[Context, T] {
-	return mar.ModalSize("lg")
+	return mar.ModalSize(config.ModalSizeLarge)
 }
 
 // ModalXL sets the size of the modal to be extra-large.
 func (mar *MenuActionResolvable[Context, T]) ModalXL() *MenuActionResolvable[Context, T] {
-	return mar.ModalSize("xl")
+	return mar.ModalSize(config.ModalSizeXLarge)
 }
 
 // ModalFull sets the size of the modal to be full-width.
 func (mar *MenuActionResolvable[Context, T]) ModalFull() *MenuActionResolvable[Context, T] {
-	return mar.ModalSize("full")
+	return mar.ModalSize(config.ModalSizeFull)
 }
 
 // ModalForm registers a form to render inside a modal when this action's

@@ -16,7 +16,7 @@ import (
 func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
 	t.Helper()
 
-	resolvable := form.NewResolvableForm[TestForm]("reload-action", definition)
+	resolvable := form.NewFormResolvable[TestForm]("reload-action", definition)
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest("POST", "/reload-action/action", strings.NewReader(""))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -38,7 +38,7 @@ func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm
 func submitModalForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
 	t.Helper()
 
-	resolvable := form.NewResolvableForm[TestForm]("reload-modal", definition)
+	resolvable := form.NewFormResolvable[TestForm]("reload-modal", definition)
 	resolvable.WithModalChrome("Edit record", "")
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest("POST", "/reload-modal/action", strings.NewReader(""))

@@ -23,7 +23,7 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("expected table to resolve, got %v", err)
@@ -52,7 +52,7 @@ func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("expected table to resolve, got %v", err)

@@ -65,7 +65,7 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 			actionCalls++
 			return nil
 		})
-	resolvable := form.NewResolvableForm[TestForm]("confirmation-action", definition)
+	resolvable := form.NewFormResolvable[TestForm]("confirmation-action", definition)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/confirmation-action/action", strings.NewReader("name=confirm"))
@@ -124,7 +124,7 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 			actionCalls++
 			return nil
 		})
-	resolvable := form.NewResolvableForm[TestForm]("confirmation-validation", definition)
+	resolvable := form.NewFormResolvable[TestForm]("confirmation-validation", definition)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/confirmation-validation/action", strings.NewReader("name="))
@@ -170,7 +170,7 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 
 	definition := form.NewForm[TestForm](driver).
 		Schema(components.NewInputResolvable[TestForm, string]("name").Live().Required())
-	resolvable := form.NewResolvableForm[TestForm]("validation-live", definition)
+	resolvable := form.NewFormResolvable[TestForm]("validation-live", definition)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/validation-live/live", strings.NewReader("name="))
@@ -202,7 +202,7 @@ func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})
-	resolvable := form.NewResolvableForm[TestForm]("validation-action", definition)
+	resolvable := form.NewFormResolvable[TestForm]("validation-action", definition)
 
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/validation-action/action", strings.NewReader("name="))

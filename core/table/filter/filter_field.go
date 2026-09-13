@@ -65,6 +65,9 @@ func (ff *FilterField) IsRequired() bool {
 	return ff.RequiredBool
 }
 
+// ShouldHideRequired reports whether the required indicator should be hidden.
+// Filter fields never render a required indicator, so this is always false; it
+// exists to satisfy the shared field interface.
 func (ff *FilterField) ShouldHideRequired() bool {
 	return false
 }

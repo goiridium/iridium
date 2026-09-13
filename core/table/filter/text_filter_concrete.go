@@ -37,8 +37,8 @@ func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 }
 
 // Local
-func (tfc *TextFilterConcrete[T]) Type(typeStr string) *TextFilterConcrete[T] {
-	tfc.TypeStr = typeStr
+func (tfc *TextFilterConcrete[T]) Type(typeStr config2.InputType) *TextFilterConcrete[T] {
+	tfc.TypeStr = typeStr.String()
 	return tfc
 }
 

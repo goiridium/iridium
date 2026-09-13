@@ -98,7 +98,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 				sse.RecordAdvisory{Title: "This event has changed", Message: "No longer editable."})
 			return nil
 		})
-	resolvable := form.NewResolvableForm[TestForm]("customers/{id}", definition)
+	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(
@@ -149,7 +149,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	definition := form.NewForm[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange()
-	resolvable := form.NewResolvableForm[TestForm]("customers/{id}", definition)
+	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest("GET", "/customers/42/form", nil)
@@ -189,7 +189,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})
-	resolvable := form.NewResolvableForm[TestForm]("customers/{id}", definition)
+	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(

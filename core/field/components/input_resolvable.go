@@ -217,10 +217,16 @@ func (ir *InputResolvable[T, Val]) PatternFn(fn func(ctx *ctxForm.Field[T]) stri
 	return ir
 }
 
-// TypeFn is a callback that allows you to programmatically set the html input's type. It accepts any string, but it should match a valid type option for your input.
+// Type programmatically sets the html input's type.
+func (ir *InputResolvable[T, Val]) Type(t config.InputType) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.TypeStr, t.String())
+	return ir
+}
+
+// TypeFn is a per-request callback that sets the html input's type.
 // This method overrides any of the preset type methods like Email(), Password(), Text(), Number(), Telephone(), and URL().
-func (ir *InputResolvable[T, Val]) TypeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	tools.SetFieldValue(&ir.TypeStr, fn)
+func (ir *InputResolvable[T, Val]) TypeFn(fn func(ctx *ctxForm.Field[T]) config.InputType) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.TypeStr, func(ctx *ctxForm.Field[T]) string { return fn(ctx).String() })
 	return ir
 }
 
@@ -272,9 +278,15 @@ func (ir *InputResolvable[T, Val]) ModeURL() *InputResolvable[T, Val] {
 	return ir
 }
 
-// ModeFn is a callback that allows the developer to set any string value as the mode attribute for their input.
-func (ir *InputResolvable[T, Val]) ModeFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
-	tools.SetFieldValue(&ir.ModeStr, fn)
+// Mode programmatically sets the html input's mode attribute.
+func (ir *InputResolvable[T, Val]) Mode(mode config.InputMode) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.ModeStr, mode.String())
+	return ir
+}
+
+// ModeFn is a per-request callback that sets the mode attribute for the input.
+func (ir *InputResolvable[T, Val]) ModeFn(fn func(ctx *ctxForm.Field[T]) config.InputMode) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&ir.ModeStr, func(ctx *ctxForm.Field[T]) string { return fn(ctx).String() })
 	return ir
 }
 
