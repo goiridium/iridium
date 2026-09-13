@@ -87,6 +87,8 @@ const MAX_SET_CHAIN_DEPTH = 20
 // Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
 // instead just running the Fill & Validation hooks.
 type FormLifecycleHooks[T core.Model] struct {
+	defaultFill bool
+
 	// Data Hooks //
 	// Fill is an optional callback that will provide an inital source of values for the form parsing.
 	// For example, when on an edit page, we need to provide some values to populate the values of our form by reading a model via a driver.
@@ -116,44 +118,47 @@ type FormLifecycleHooks[T core.Model] struct {
 
 func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
+		defaultFill: true,
 		Action: func(ctx *ctxForm.FormSubmit[T]) error {
 			_, err := ctx.Save()
 			return err
 		},
 	}
-	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
-		if xs.FillModel != nil {
-			ctx.SetRecordResolver(func() (*T, error) {
-				return xs.FillModel(ctx)
-			})
-		}
-
-		var err error
-		targetModel, err := ctx.Record()
-		if err != nil {
-			return url.Values{}, err
-		}
-		if targetModel == nil {
-			if xs.FillModel == nil {
-				if ctx.TargetID != "" {
-					return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetID)
-				}
-				return url.Values{}, nil
-			}
-			targetModel, err = xs.FillModel(ctx)
-			if err != nil || targetModel == nil {
-				return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
-			}
-		}
-		ctx.SetRecord(targetModel)
-		data, err := ParseTypeToValues[T](targetModel)
-		if err != nil {
-			return url.Values{}, err
-		}
-		return data, nil
-	}
+	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) { return fillFromModel(xs, ctx) }
 
 	return xs
+}
+
+func fillFromModel[T core.Model](hooks *FormLifecycleHooks[T], ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
+	if hooks.FillModel != nil {
+		ctx.SetRecordResolver(func() (*T, error) {
+			return hooks.FillModel(ctx)
+		})
+	}
+
+	var err error
+	targetModel, err := ctx.Record()
+	if err != nil {
+		return url.Values{}, err
+	}
+	if targetModel == nil {
+		if hooks.FillModel == nil {
+			if ctx.TargetID != "" {
+				return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetID)
+			}
+			return url.Values{}, nil
+		}
+		targetModel, err = hooks.FillModel(ctx)
+		if err != nil || targetModel == nil {
+			return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
+		}
+	}
+	ctx.SetRecord(targetModel)
+	data, err := ParseTypeToValues[T](targetModel)
+	if err != nil {
+		return url.Values{}, err
+	}
+	return data, nil
 }
 
 // FormLifecycleManager orchestrates the entire form lifecycle
