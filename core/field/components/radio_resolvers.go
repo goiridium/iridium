@@ -34,7 +34,7 @@ func registerRadioResolver[T core.Model, Val types.Value]() {
 					MultipleBool:        i.MultipleBool.Get(ctx),
 				},
 			}
-			radioConcrete.Validate(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), radioConcrete.GenerateImplicitRules())
+			radioConcrete.Validate(ctx, radioConcrete.ValueArr, i.UserDefinedRules.GetRules(), radioConcrete.GenerateImplicitRules())
 
 			if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
 				var err error

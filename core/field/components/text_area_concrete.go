@@ -38,14 +38,14 @@ func (i *TextAreaConcrete) Resizable() *TextAreaConcrete {
 }
 
 // MaxLength sets the maximum allowed character length.
-func (i *TextAreaConcrete) MaxLength(maxLength uint) *TextAreaConcrete {
-	i.MaxLengthInt = int(maxLength)
+func (i *TextAreaConcrete) MaxLength(maxLength int) *TextAreaConcrete {
+	i.MaxLengthInt = maxLength
 	return i
 }
 
 // MinLength sets the minimum allowed character length.
-func (i *TextAreaConcrete) MinLength(minLength uint) *TextAreaConcrete {
-	i.MinLengthInt = int(minLength)
+func (i *TextAreaConcrete) MinLength(minLength int) *TextAreaConcrete {
+	i.MinLengthInt = minLength
 	return i
 }
 

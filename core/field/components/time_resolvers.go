@@ -51,7 +51,7 @@ func registerTimeResolver[T core.Model, val types.Value]() {
 					LocationPtr:        i.LocationPtr.Get(ctx),
 				},
 			}
-			dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), dateTimeConcrete.GenerateImplicitRules())
+			dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, i.UserDefinedRules.GetRules(), dateTimeConcrete.GenerateImplicitRules())
 
 			if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
 				var err error

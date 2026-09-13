@@ -149,7 +149,7 @@ func (bf *BaseFieldConcrete) GetAttributes() templ.Attributes {
 	return bf.AttributesMap
 }
 
-func (bf *BaseFieldConcrete) GetValueArr() []string {
+func (bf *BaseFieldConcrete) GetValues() []string {
 	return bf.ValueArr
 }
 

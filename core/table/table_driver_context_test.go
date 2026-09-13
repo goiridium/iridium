@@ -53,7 +53,7 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 			seenRequest = true
 			return modelDriver, nil
 		})
-	tableResolvable := NewResolvableTable("/events", definition)
+	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events?events_search=alpha&events_filter%5Bstatus%5D=unvalidated", nil)
 
 	_ = tableResolvable.ResolveRaw(httptest.NewRecorder(), req)
@@ -71,7 +71,7 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 
 func TestTableRequiresDriverAtResolve(t *testing.T) {
 	definition := NewTable[tableDriverContextModel](nil).FEID("events")
-	tableResolvable := NewResolvableTable("/events", definition)
+	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
 	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
@@ -95,7 +95,7 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			return modelDriver, nil
 		})
-	tableResolvable := NewResolvableTable("/events", definition)
+	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
 	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
@@ -118,7 +118,7 @@ func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -135,7 +135,7 @@ func TestTableActiveSortingLabelsAreEnabledByDefault(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -154,7 +154,7 @@ func TestTableActiveSortingLabelsCanBeDisabled(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -172,7 +172,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
 		FEID("rooms").
 		ClickRecordPage(target)
-	resolvable := NewResolvableTable("/campuses/{campus}/buildings/{building}/rooms", definition)
+	resolvable := NewTableResolvable("/campuses/{campus}/buildings/{building}/rooms", definition)
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
 	request.SetPathValue("campus", "2")
@@ -202,7 +202,7 @@ func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -228,7 +228,7 @@ func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -256,7 +256,7 @@ func TestDoubleClickModalFormCanBeCombinedWithClickToSelect(t *testing.T) {
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
-		NewResolvableTable("/events", definition),
+		NewTableResolvable("/events", definition),
 	)
 	if err != nil {
 		t.Fatalf("resolve table: %v", err)
@@ -312,7 +312,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 			}
 			return sliceSource, nil
 		})
-	resolvable := NewResolvableTable("/events", definition)
+	resolvable := NewTableResolvable("/events", definition)
 
 	resolve := func(backend string) *TableInstance[tableDriverContextModel] {
 		t.Helper()

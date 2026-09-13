@@ -37,7 +37,7 @@ func registerSwitchResolver[T core.Model, Val types.Value]() {
 			// the rule and the decoder see exactly one string.
 			switchConcrete.ValueArr = normalizeCheckboxValue(switchConcrete.ValueArr)
 
-			switchConcrete.Validate(ctx, switchConcrete.ValueArr, i.UserDefinedRules.GetRuleList(), switchConcrete.GenerateImplicitRules())
+			switchConcrete.Validate(ctx, switchConcrete.ValueArr, i.UserDefinedRules.GetRules(), switchConcrete.GenerateImplicitRules())
 			if !switchConcrete.DisabledBool && !switchConcrete.ReadOnlyBool {
 				var err error
 				switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)

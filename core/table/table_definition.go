@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
+	blocksconfig "github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -456,7 +457,7 @@ func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable
 	return rt
 }
 
-// Columns accepts a list of column types. The name of each column should exactly match the name of the field apart
+// Columns adds or replaces columns by key (merges). The name of each column should exactly match the name of the field apart
 // of the underlying struct for the table.
 func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDefinition[T] {
 	for _, c := range columns {
@@ -465,7 +466,7 @@ func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDef
 	return rt
 }
 
-// BulkActions accepts a list of bulk actions (actions that operate over 1 or more) rows as a group.
+// BulkActions replaces the table's bulk actions (actions that operate over 1 or more) rows as a group.
 func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		a.SetDriver(rt.actionModelDriver())
@@ -499,7 +500,7 @@ func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvab
 	return rt
 }
 
-// RowActions accepts a list of actions to render inline in your row. These actions accept callbacks to allow the user to run server side actions.
+// RowActions replaces the table's row actions (rendered inline in your row). These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
 	for _, a := range actions {
 		a.SetDriver(rt.actionModelDriver())
@@ -588,7 +589,7 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 	return rt
 }
 
-// Filters accepts a list of user defined table filters. Filters are displayed in the order they are provided in.
+// Filters adds or replaces filters by key (merges). Filters are displayed in the order they are provided in.
 // Filters are resolvable: their label, options, visibility, defaults, etc. may be
 // static or per-request callbacks, resolved into concrete filters at list time.
 func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
@@ -737,8 +738,8 @@ func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefiniti
 	return rt
 }
 
-// ClickModalSize sets the row-click modal size (see ModalSM/Md/Lg/Xl/Full for shorthands).
-func (rt *TableDefinition[T]) ClickModalSize(size string) *TableDefinition[T] {
+// ClickModalSize sets the row-click modal size (see ModalSM/MD/LG/XL/Full for shorthands).
+func (rt *TableDefinition[T]) ClickModalSize(size blocksconfig.ModalSize) *TableDefinition[T] {
 	rt.ensureClickAction().ModalSize(size)
 	return rt
 }
@@ -787,7 +788,7 @@ func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDe
 }
 
 // DoubleClickModalSize sets the double-click modal size (see DoubleClickModalSM/MD/LG/XL/Full for shorthands).
-func (rt *TableDefinition[T]) DoubleClickModalSize(size string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalSize(size blocksconfig.ModalSize) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSize(size)
 	return rt
 }

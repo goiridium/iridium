@@ -164,7 +164,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).
 		Schema(components.NewInputResolvable[TestForm, string]("Name"))
-	resolvable := form.NewResolvableForm("records/{id}", definition)
+	resolvable := form.NewFormResolvable("records/{id}", definition)
 	request := httptest.NewRequest("GET", "/records/7/edit", nil)
 	request.SetPathValue("id", "7")
 

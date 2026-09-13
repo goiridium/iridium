@@ -205,14 +205,14 @@ func (br *BaseFieldResolvable[T]) SetParentLayout(layout *BaseFormFieldLayoutRes
 // layouts, "<RepeaterName>[<i>]" for repeater cards); segments are
 // joined with ".". Transparent layouts vanish from the path because
 // their segment is empty and the join skips empties.
-func (bf *BaseFieldResolvable[T]) GetDataPathStr() string {
+func (bf *BaseFieldResolvable[T]) GetDataPath() string {
 	if bf.DataPathStr != "" {
 		return bf.DataPathStr
 	}
 
 	prefix := ""
 	if bf.ParentLayout != nil {
-		prefix = bf.ParentLayout.GetDataPathStr()
+		prefix = bf.ParentLayout.GetDataPath()
 	}
 
 	if bf.DataSegmentStr == "" {
@@ -237,14 +237,14 @@ func (bf *BaseFieldResolvable[T]) GetDataPathStr() string {
 // index) - so two fields named "Description" living in two different
 // tabs end up with different tree paths. Used as the FieldsMap key,
 // the live-update target identifier, and the Set/Get path navigator.
-func (bf *BaseFieldResolvable[T]) GetTreePathStr() string {
+func (bf *BaseFieldResolvable[T]) GetTreePath() string {
 	if bf.TreePathStr != "" {
 		return bf.TreePathStr
 	}
 
 	prefix := ""
 	if bf.ParentLayout != nil {
-		prefix = bf.ParentLayout.GetTreePathStr()
+		prefix = bf.ParentLayout.GetTreePath()
 	}
 	if prefix == "" {
 		bf.TreePathStr = bf.Name

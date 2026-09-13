@@ -18,7 +18,7 @@ type TextColumnResolvable[T core.Model] struct {
 func NewTextColumnResolvable[T core.Model](name string) *TextColumnResolvable[T] {
 	RegisterTextColumnResolvers[T]()
 	return &TextColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+		ColumnResolvable: *column.NewColumnResolvable[T](name),
 	}
 }
 

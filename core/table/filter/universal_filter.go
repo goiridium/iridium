@@ -51,6 +51,6 @@ func (f *UniversalFilter[T]) IsInFilterModal() bool {
 	return f.PositionSet.Contains(config.Modal)
 }
 
-func (swc *UniversalFilter[T]) GetValueArr() []string {
+func (swc *UniversalFilter[T]) GetValues() []string {
 	return []string{}
 }

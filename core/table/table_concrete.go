@@ -75,7 +75,7 @@ type PaginationOptions struct {
 	Page    int
 }
 
-func NewConcreteTable[T core.Model](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
+func NewTableConcrete[T core.Model](schema ...column.IColumnConcrete[T]) *TableConcrete[T] {
 	bt := &TableConcrete[T]{
 		PaginationPerPageArr:    []uint{10, 25, 50},
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),

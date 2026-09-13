@@ -28,7 +28,7 @@ func registerColorResolver[T core.Model, Val types.Value]() {
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				ColorBlock:            &bfield.ColorBlock{},
 			}
-			concreteColor.Validate(ctx, concreteColor.ValueArr, i.UserDefinedRules.GetRuleList(), concreteColor.GenerateImplicitRules())
+			concreteColor.Validate(ctx, concreteColor.ValueArr, i.UserDefinedRules.GetRules(), concreteColor.GenerateImplicitRules())
 
 			if !concreteColor.DisabledBool && !concreteColor.ReadOnlyBool {
 				var err error

@@ -20,7 +20,7 @@ type BadgeColumnResolvable[T core.Model] struct {
 func NewBadgeColumnResolvable[T core.Model](name string) *BadgeColumnResolvable[T] {
 	RegisterBadgeColumnResolvers[T]()
 	return &BadgeColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+		ColumnResolvable: *column.NewColumnResolvable[T](name),
 	}
 }
 

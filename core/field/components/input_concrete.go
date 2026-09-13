@@ -123,15 +123,15 @@ func (i *InputConcrete) URL() *InputConcrete {
 	return i
 }
 
-// Type allows you to programmatically set the html input's type. It accepts any string, but it should match a valid type option for your input.
-func (i *InputConcrete) Type(t string) *InputConcrete {
-	i.TypeStr = t
+// Type allows you to programmatically set the html input's type.
+func (i *InputConcrete) Type(t config.InputType) *InputConcrete {
+	i.TypeStr = t.String()
 	return i
 }
 
-// Mode sets the html input's mode attribute to any string value.
-func (i *InputConcrete) Mode(mode string) *InputConcrete {
-	i.ModeStr = mode
+// Mode sets the html input's mode attribute.
+func (i *InputConcrete) Mode(mode config.InputMode) *InputConcrete {
+	i.ModeStr = mode.String()
 	return i
 }
 

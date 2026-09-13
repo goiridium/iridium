@@ -37,8 +37,8 @@ func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T]
 
 // ---- input-specific setters (static config) ----
 
-func (tfc *TextFilterResolvable[T]) Type(typeStr string) *TextFilterResolvable[T] {
-	tfc.TypeStr = typeStr
+func (tfc *TextFilterResolvable[T]) Type(typeStr config2.InputType) *TextFilterResolvable[T] {
+	tfc.TypeStr = typeStr.String()
 	return tfc
 }
 func (tfc *TextFilterResolvable[T]) Email() *TextFilterResolvable[T] {

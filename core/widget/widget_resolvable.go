@@ -16,7 +16,7 @@ type WidgetResolvable[Context context.CustomContext] struct {
 	ColumnSpanMap tools.Resolvable[Context, map[string]int]
 }
 
-func NewResolvableWidget[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
+func NewWidgetResolvable[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
 	RegisterWidgetResolversWithContext[Context]()
 	return &WidgetResolvable[Context]{
 		Slug: slug,
@@ -53,18 +53,36 @@ func (rw *WidgetResolvable[Context]) SetSlug(slug string) {
 	rw.Slug = slug
 }
 
-func (rw *WidgetResolvable[Context]) SetName(name any) *WidgetResolvable[Context] {
+func (rw *WidgetResolvable[Context]) SetName(name string) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Name, name)
 	return rw
 }
 
-func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad any) *WidgetResolvable[Context] {
+// SetNameFn resolves the widget's display name per request.
+func (rw *WidgetResolvable[Context]) SetNameFn(fn func(ctx Context) string) *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Name, fn)
+	return rw
+}
+
+func (rw *WidgetResolvable[Context]) SetLazyLoad(lazyLoad bool) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.lazyLoad, lazyLoad)
 	return rw
 }
 
-func (rw *WidgetResolvable[Context]) SetHidden(hidden any) *WidgetResolvable[Context] {
+// SetLazyLoadFn resolves the widget's lazy-load flag per request.
+func (rw *WidgetResolvable[Context]) SetLazyLoadFn(fn func(ctx Context) bool) *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.lazyLoad, fn)
+	return rw
+}
+
+func (rw *WidgetResolvable[Context]) SetHidden(hidden bool) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Hidden, hidden)
+	return rw
+}
+
+// SetHiddenFn resolves the widget's hidden flag per request.
+func (rw *WidgetResolvable[Context]) SetHiddenFn(fn func(ctx Context) bool) *WidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.Hidden, fn)
 	return rw
 }
 

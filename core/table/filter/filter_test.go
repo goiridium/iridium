@@ -85,8 +85,8 @@ func TestTabFilter(t *testing.T) {
 		if tf.GetDefaultTabKey() != "active" {
 			t.Errorf("GetDefaultTabKey: expected 'active', got %q", tf.GetDefaultTabKey())
 		}
-		if tf.GetTabsArr().Len() != 2 {
-			t.Errorf("expected 2 tabs, got %d", tf.GetTabsArr().Len())
+		if tf.GetTabs().Len() != 2 {
+			t.Errorf("expected 2 tabs, got %d", tf.GetTabs().Len())
 		}
 		if !tf.IsAboveTable() {
 			t.Errorf("expected AboveTable() to set position")
@@ -123,8 +123,8 @@ func TestTabFilter(t *testing.T) {
 				"a": "Alpha",
 				"b": "Beta",
 			})
-		if tf.GetTabsArr().Len() != 2 {
-			t.Errorf("expected 2 tabs after TabsUnordered, got %d", tf.GetTabsArr().Len())
+		if tf.GetTabs().Len() != 2 {
+			t.Errorf("expected 2 tabs after TabsUnordered, got %d", tf.GetTabs().Len())
 		}
 	})
 
@@ -145,7 +145,7 @@ func TestTabFilter(t *testing.T) {
 				{Key: "second", Value: "S"},
 				{Key: "third", Value: "T"},
 			})
-		items := tf.GetTabsArr().Items()
+		items := tf.GetTabs().Items()
 		if len(items) != 3 {
 			t.Fatalf("expected 3 items, got %d", len(items))
 		}

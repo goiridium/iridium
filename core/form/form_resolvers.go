@@ -414,8 +414,8 @@ func registerFormResolver[T core.Model]() {
 					// data.Values keys on the HTML form name (data path)
 					// - that's what the browser POSTs. FieldsMap keys on
 					// the tree path because that's how SchemaMap is built.
-					dataPath := field.GetDataPathStr()
-					treePath := field.GetTreePathStr()
+					dataPath := field.GetDataPath()
+					treePath := field.GetTreePath()
 					id, ok := data.Values[dataPath]
 					if !ok || len(id) < 1 {
 						continue

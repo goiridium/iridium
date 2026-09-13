@@ -2,6 +2,7 @@ package net
 
 import (
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -28,7 +29,7 @@ type ModalConfigurable interface {
 // ModalSizeConfigurable lets modal-capable registerables carry their
 // presentation size in the response rather than on the request trigger.
 type ModalSizeConfigurable interface {
-	SetModalSize(size string)
+	SetModalSize(size config.ModalSize)
 }
 
 // SubmitLabelConfigurable is implemented by NetRegisterable values that

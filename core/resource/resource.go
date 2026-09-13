@@ -58,11 +58,11 @@ func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.
 func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }
 func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.form }
 
-// Pages registers sub-pages that live underneath this resource's slug in the
-// URL tree (e.g. a custom "/admin/user/analytics" hung off the User resource).
-// The resource's slug is prefixed onto each sub-page's slug automatically,
-// and actions defined on the sub-page are wired into the resource's action
-// tree with the same prefix.
+// Pages replaces the resource's sub-pages, which live underneath this
+// resource's slug in the URL tree (e.g. a custom "/admin/user/analytics" hung
+// off the User resource). The resource's slug is prefixed onto each sub-page's
+// slug automatically, and actions defined on the sub-page are wired into the
+// resource's action tree with the same prefix.
 func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	r.subPages = pages
 	r.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))

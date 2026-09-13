@@ -35,8 +35,8 @@ type IFieldModelStateNormalizer[T core.Model] interface {
 type IFieldResolvable[T core.Model] interface {
 	GetID() string
 	GetName() string
-	GetDataPathStr() string
-	GetTreePathStr() string
+	GetDataPath() string
+	GetTreePath() string
 	GetDefaultValue() []string
 	SetParentLayout(layout *BaseFormFieldLayoutResolvable[T])
 	SetDataPath(path string)
@@ -102,13 +102,13 @@ type IDataShapingLayout interface {
 func FormIdentifierFor[T core.Model](f IFormFieldResolvable[T]) string {
 	if _, isDataShaping := f.(IDataShapingLayout); !isDataShaping {
 		if _, isLayout := f.(IFormFieldLayoutResolvable[T]); isLayout {
-			return f.GetTreePathStr()
+			return f.GetTreePath()
 		}
 	}
-	if dataPath := f.GetDataPathStr(); dataPath != "" {
+	if dataPath := f.GetDataPath(); dataPath != "" {
 		return dataPath
 	}
-	return f.GetTreePathStr()
+	return f.GetTreePath()
 }
 
 // IField is a concrete variant of a form field

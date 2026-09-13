@@ -8,7 +8,7 @@ type WidgetConcrete struct {
 	ColumnSpanMap map[string]int
 }
 
-func NewConcreteWidget(slug string) *WidgetConcrete {
+func NewWidgetConcrete(slug string) *WidgetConcrete {
 	return &WidgetConcrete{
 		Slug: slug,
 	}

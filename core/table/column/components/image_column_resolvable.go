@@ -18,7 +18,7 @@ type ImageColumnResolvable[T core.Model] struct {
 func NewImageColumnResolvable[T core.Model](name string) *ImageColumnResolvable[T] {
 	RegisterImageColumnResolvers[T]()
 	return &ImageColumnResolvable[T]{
-		ColumnResolvable: *column.NewResolvableColumn[T](name),
+		ColumnResolvable: *column.NewColumnResolvable[T](name),
 	}
 }
 

@@ -222,7 +222,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// is the unsupported-feature-still-works guarantee.
 		def := form.NewForm[ModalFormUser](modalFormDriver).
 			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
-		f := form.NewResolvableForm[ModalFormUser]("/standalone", def)
+		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
 		ctx.Data = url.Values{}
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
@@ -247,7 +247,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 			t.Errorf("expected modal form FillViewOverride='form::view:modal', got %q", fModal.FillViewOverride)
 		}
 
-		fPlain := form.NewResolvableForm("standalone", newModalTestFormDefinition())
+		fPlain := form.NewFormResolvable("standalone", newModalTestFormDefinition())
 		// No ModalForm() call - just a standalone form. Override must
 		// remain empty so the default (FormViewBase) wins.
 		if fPlain.FillViewOverride != "" {
@@ -272,7 +272,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 	t.Run("SubmitLabel works on a non-modal form too", func(t *testing.T) {
 		// Generic API check - submit label customization isn't gated
 		// behind the modal flow.
-		f := form.NewResolvableForm("standalone", newModalTestFormDefinition()).SubmitLabel("Save and continue")
+		f := form.NewFormResolvable("standalone", newModalTestFormDefinition()).SubmitLabel("Save and continue")
 		if f.SubmitLabelStr != "Save and continue" {
 			t.Errorf("expected SubmitLabel to set SubmitLabelStr, got %q", f.SubmitLabelStr)
 		}

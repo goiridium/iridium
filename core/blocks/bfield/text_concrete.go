@@ -19,12 +19,12 @@ type ITextInputBlock interface {
 	GetPrefixIcon() *icon.Icon
 	GetPostfixIcon() *icon.Icon
 	BlockComponent(block ITextInputBlock) templ.Component
-	GetMaxValueFlt() float64
-	GetMinValueFlt() float64
+	GetMaxValue() float64
+	GetMinValue() float64
 	HasMaxValue() bool
 	HasMinValue() bool
-	GetMaxLengthInt() int
-	GetMinLengthInt() int
+	GetMaxLength() int
+	GetMinLength() int
 	GetPattern() string
 	IsClearable() bool
 }
@@ -98,10 +98,10 @@ func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component
 	return bootstrap.MustResolveTypedView(views.InputBlock, block)
 }
 
-func (tib *TextInputBlock) GetMaxValueFlt() float64 {
+func (tib *TextInputBlock) GetMaxValue() float64 {
 	return tib.MaxValueFlt
 }
-func (tib *TextInputBlock) GetMinValueFlt() float64 {
+func (tib *TextInputBlock) GetMinValue() float64 {
 	return tib.MinValueFlt
 }
 
@@ -112,10 +112,10 @@ func (tib *TextInputBlock) HasMaxValue() bool {
 func (tib *TextInputBlock) HasMinValue() bool {
 	return tib.MinValueSetBool
 }
-func (tib *TextInputBlock) GetMaxLengthInt() int {
+func (tib *TextInputBlock) GetMaxLength() int {
 	return tib.MaxLengthInt
 }
-func (tib *TextInputBlock) GetMinLengthInt() int {
+func (tib *TextInputBlock) GetMinLength() int {
 	return tib.MinLengthInt
 }
 

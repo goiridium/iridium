@@ -15,7 +15,7 @@ var nilCtx = (*ctxWidget.Widget)(nil)
 
 func TestChartWidgetResolvable_ChartData_Static(t *testing.T) {
 	data := map[string]any{"series": []int{1, 2, 3}}
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").ChartData(data)
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").ChartData(data)
 	got := w.Data.Get(nilCtx)
 	if len(got) != len(data) {
 		t.Errorf("expected data length %d, got %d", len(data), len(got))
@@ -27,7 +27,7 @@ func TestChartWidgetResolvable_ChartData_Static(t *testing.T) {
 
 func TestChartWidgetResolvable_ChartDataFn(t *testing.T) {
 	called := false
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").ChartDataFn(func(_ *ctxWidget.Widget) map[string]any {
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").ChartDataFn(func(_ *ctxWidget.Widget) map[string]any {
 		called = true
 		return map[string]any{"dynamic": true}
 	})
@@ -45,14 +45,14 @@ func TestChartWidgetResolvable_ChartDataFn(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_ChartType_Static(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").ChartType("area")
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").ChartType("area")
 	if got := w.Type.Get(nilCtx); got != "area" {
 		t.Errorf("expected type %q, got %q", "area", got)
 	}
 }
 
 func TestChartWidgetResolvable_ChartTypeFn(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").ChartTypeFn(func(_ *ctxWidget.Widget) string {
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").ChartTypeFn(func(_ *ctxWidget.Widget) string {
 		return "bar"
 	})
 	if got := w.Type.Get(nilCtx); got != "bar" {
@@ -65,14 +65,14 @@ func TestChartWidgetResolvable_ChartTypeFn(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_WidgetName_Static(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").WidgetName("Revenue")
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").WidgetName("Revenue")
 	if got := w.Name.Get(nilCtx); got != "Revenue" {
 		t.Errorf("expected name %q, got %q", "Revenue", got)
 	}
 }
 
 func TestChartWidgetResolvable_WidgetNameFn(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").WidgetNameFn(func(_ *ctxWidget.Widget) string {
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").WidgetNameFn(func(_ *ctxWidget.Widget) string {
 		return "Dynamic Revenue"
 	})
 	if got := w.Name.Get(nilCtx); got != "Dynamic Revenue" {
@@ -85,7 +85,7 @@ func TestChartWidgetResolvable_WidgetNameFn(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_Slug(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("my-chart")
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("my-chart")
 	if w.Slug != "my-chart" {
 		t.Errorf("expected slug %q, got %q", "my-chart", w.Slug)
 	}
@@ -96,7 +96,7 @@ func TestChartWidgetResolvable_Slug(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestChartWidgetResolvable_DefaultData_NotNil(t *testing.T) {
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart")
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart")
 	got := w.Data.Get(nilCtx)
 	if got == nil {
 		t.Error("expected default data to be an empty map, not nil")
@@ -109,7 +109,7 @@ func TestChartWidgetResolvable_DefaultData_NotNil(t *testing.T) {
 
 func TestChartWidgetResolvable_Chaining(t *testing.T) {
 	data := map[string]any{"x": 1}
-	w := NewResolvableChartWidget[*ctxWidget.Widget]("chart").
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").
 		ChartType("line").
 		ChartData(data).
 		WidgetName("Sales")

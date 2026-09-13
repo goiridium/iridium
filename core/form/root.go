@@ -60,8 +60,8 @@ func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
 			if existing, exists := flat[n.FullPath]; exists {
 				duplicates = append(duplicates, fmt.Sprintf(
 					"%q and %q share data path %q",
-					existing.ResolvableField.GetTreePathStr(),
-					n.ResolvableField.GetTreePathStr(),
+					existing.ResolvableField.GetTreePath(),
+					n.ResolvableField.GetTreePath(),
 					n.FullPath,
 				))
 			} else {

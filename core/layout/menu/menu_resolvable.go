@@ -49,6 +49,7 @@ func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx Context) string) *Menu
 	return rm
 }
 
+// Actions replaces the menu's actions with the provided set (it does not append).
 func (rm *MenuResolvable[Context, T]) Actions(actions ...*actions.MenuActionResolvable[Context, T]) *MenuResolvable[Context, T] {
 	rm.MenuActions = actions
 	for _, action := range actions {

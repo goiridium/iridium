@@ -8,7 +8,7 @@ type TextColumn[T core.Model] struct {
 	components.TextColumnInstance[T]
 }
 
-func NewConcreteTextColumn[T core.Model](u components.TextColumnInstance[T]) *TextColumn[T] {
+func NewTextColumn[T core.Model](u components.TextColumnInstance[T]) *TextColumn[T] {
 	return &TextColumn[T]{
 		TextColumnInstance: u,
 	}
