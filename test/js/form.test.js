@@ -680,6 +680,49 @@ test('a live form morph keeps the original baseline when Alpine reinitializes', 
     }
 });
 
+test('initial component updates do not mark a fresh form dirty', () => {
+    const previousWindow = globalThis.window;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const control = { tagName: 'INPUT', type: 'hidden', name: 'serviceType', value: '', disabled: false };
+    const listeners = new Map();
+    let settle;
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [control],
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        removeEventListener() {},
+        dispatchEvent() {},
+    };
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+    };
+    globalThis.requestAnimationFrame = callback => { settle = callback; };
+
+    try {
+        const component = createForm([], {}, true);
+        component.$el = form;
+        component.init();
+
+        // Custom fields can write their hidden request value and dispatch a
+        // synthetic change while Alpine is still initialising the form.
+        control.value = '1';
+        listeners.get('change')({ target: control, isTrusted: false });
+
+        assert.equal(component.isDirty(), false);
+        settle();
+        assert.equal(component.isDirty(), false);
+        assert.equal(component.unsavedChangesBaseline, serializeFormState(form));
+
+        control.value = '2';
+        listeners.get('change')({ target: control, isTrusted: false });
+        assert.equal(component.isDirty(), true);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+    }
+});
+
 test('dirty opt-in forms block page navigation but not their own HTMX requests', () => {
     const dirtyForm = {
         dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' },

@@ -251,11 +251,17 @@ templ (s *Select) SelectButton() {
 templ (s *Select) HiddenInput() {
     {{
         id := s.GetID()
+        currentKeys, _ := s.GetAlpineOptions()
+        initialKey := ""
+        if len(currentKeys) > 0 {
+            initialKey = currentKeys[0]
+        }
     }}
     <input
         hidden
         id={id}
         name={ s.GetName() }
+        value={initialKey}
         :value="keys[0] || ''"
         x-ref="hiddenInput"
         {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
