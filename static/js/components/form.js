@@ -203,6 +203,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     unsavedChangesEnabled: Boolean(warnOnUnsavedChanges),
     unsavedChangesBaseline: '',
     unsavedChangesDirty: false,
+    unsavedChangesInitialising: false,
     _beforeUnloadHandler: null,
     _focusoutHandler: null,
     _inputHandler: null,
@@ -226,8 +227,12 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         return this.unsavedChangesEnabled && this.unsavedChangesDirty;
     },
 
-    updateDirtyState() {
+    updateDirtyState(event) {
         if (!this.unsavedChangesEnabled) return;
+        // Alpine and HTMX use synthetic events while controls are being
+        // hydrated. Ignore those until the first settled baseline, while
+        // retaining support for a real user edit that happens immediately.
+        if (this.unsavedChangesInitialising && (!event || event.isTrusted === false)) return;
         const dirty = serializeFormState(this.$el) !== this.unsavedChangesBaseline;
         if (dirty === this.unsavedChangesDirty) {
             // HTMX morphs can reset the server-rendered marker without changing
@@ -300,14 +305,14 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this._changeHandler = event => {
             const name = event.target?.dataset?.name || event.target?.name;
             this.markTouched(name);
-            if (this.unsavedChangesEnabled) this.updateDirtyState();
+            if (this.unsavedChangesEnabled) this.updateDirtyState(event);
         };
         this.$el.addEventListener('change', this._changeHandler, true);
 
         // Listen for custom touched events (for components like date picker)
         this._touchedHandler = (e) => {
             this.markTouched(e.detail?.name);
-            if (this.unsavedChangesEnabled) this.updateDirtyState();
+            if (this.unsavedChangesEnabled) this.updateDirtyState(e);
         };
         this.$el.addEventListener('touched', this._touchedHandler, true);
 
@@ -315,6 +320,10 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             // Alpine can reinitialize this component while morphing a live
             // response. Keep the baseline on the form node, which survives the
             // morph and is discarded naturally when the form is removed.
+            // Ignore component-generated input/change events until the initial
+            // Alpine/HTMX pass has settled. Those events describe hydration,
+            // not a user edit, and must not make a freshly rendered form dirty.
+            this.unsavedChangesInitialising = true;
             const persistedBaseline = this.$el[unsavedChangesBaselineKey] || '';
             const hasPersistedBaseline = persistedBaseline !== '';
             this.unsavedChangesBaseline = hasPersistedBaseline
@@ -323,8 +332,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             if (!hasPersistedBaseline) this.$el[unsavedChangesBaselineKey] = this.unsavedChangesBaseline;
             if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
 
-            this._inputHandler = () => this.updateDirtyState();
-            this._fileUploadHandler = () => this.updateDirtyState();
+            this._inputHandler = event => this.updateDirtyState(event);
+            this._fileUploadHandler = event => this.updateDirtyState(event);
             this.$el.addEventListener('input', this._inputHandler, true);
             this.$el.addEventListener('iridium:file-upload-complete', this._fileUploadHandler, true);
 
@@ -332,7 +341,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             this.$el.addEventListener('htmx:after:request', this._afterRequestHandler);
             // Morph responses re-apply server-rendered data attributes. Reconcile
             // the client dirty marker after the live response has settled.
-            this._afterSettleHandler = () => this.updateDirtyState();
+            this._afterSettleHandler = event => this.updateDirtyState(event);
             this.$el.addEventListener('htmx:after:settle', this._afterSettleHandler);
             this._resetHandler = () => {
                 if (typeof queueMicrotask === 'function') queueMicrotask(() => this.markClean());
@@ -348,6 +357,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             globalThis.window?.addEventListener?.('beforeunload', this._beforeUnloadHandler);
 
             const settleBaseline = () => {
+                this.unsavedChangesInitialising = false;
                 if (hasPersistedBaseline) {
                     this.updateDirtyState();
                 } else if (!this.unsavedChangesDirty) {

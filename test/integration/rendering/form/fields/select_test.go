@@ -58,6 +58,9 @@ func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {
 	if !reflect.DeepEqual(config.Keys, []string{"1"}) {
 		t.Fatalf("expected callback default key to be selected, got %#v", config.Keys)
 	}
+	if value, exists := document.Find("#Name").Attr("value"); !exists || value != "1" {
+		t.Fatalf("expected hidden select input to render its initial key, got %q (exists=%t)", value, exists)
+	}
 	if !reflect.DeepEqual(config.Values, []string{"One"}) {
 		t.Fatalf("expected callback default label to be selected, got %#v", config.Values)
 	}
