@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	driver2 "github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -106,6 +107,42 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	}
 	if backing.Name != "old" || backing.Age != 42 {
 		t.Fatalf("expected FormModel to leave the backing snapshot untouched, got %#v", backing)
+	}
+}
+
+func TestDriverConfigurationPreservesLifecycleHooks(t *testing.T) {
+	for name, configure := range map[string]func(*form.FormDefinitionResolvable[TestForm]){
+		"Driver": func(definition *form.FormDefinitionResolvable[TestForm]) {
+			definition.Driver(&lifecycleRecordDriver{})
+		},
+		"DriverFn": func(definition *form.FormDefinitionResolvable[TestForm]) {
+			definition.DriverFn(func(*ctxDriver.Resolve) (driver2.IDriver[TestForm], error) {
+				return &lifecycleRecordDriver{}, nil
+			})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			called := false
+			definition := form.NewForm[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
+				called = true
+				return nil
+			})
+			configure(definition)
+
+			ctx := ctxForm.NewFormSubmitContext[TestForm](
+				httptest.NewRequest("POST", "/records", nil),
+				httptest.NewRecorder(),
+				nil,
+				"create",
+				nil,
+			)
+			if err := definition.FormHooksArr.Action(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if !called {
+				t.Fatal("driver configuration replaced the configured action hook")
+			}
+		})
 	}
 }
 
