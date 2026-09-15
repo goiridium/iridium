@@ -11,11 +11,11 @@ import (
 // at runtime.
 type IDriver[T core.Model] interface {
 	Query(context.Context, Query) (*Page[T], error)
-	FindByID(id string, relations ...string) (*T, error)
-	Create(v ...*T) ([]*T, error)
-	Update(v ...*T) ([]*T, error)
-	Upsert(v ...*T) ([]*T, error)
-	Delete(v ...*T) error
+	FindByID(context.Context, string, ...string) (*T, error)
+	Create(context.Context, ...*T) ([]*T, error)
+	Update(context.Context, ...*T) ([]*T, error)
+	Upsert(context.Context, ...*T) ([]*T, error)
+	Delete(context.Context, ...*T) error
 }
 
 type Query struct {

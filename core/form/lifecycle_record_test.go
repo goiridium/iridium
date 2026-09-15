@@ -25,7 +25,7 @@ func (d *lifecycleRecordDriver) Query(context.Context, driver2.Query) (*driver2.
 	return nil, errors.New("not implemented")
 }
 
-func (d *lifecycleRecordDriver) FindByID(string, ...string) (*TestForm, error) {
+func (d *lifecycleRecordDriver) FindByID(context.Context, string, ...string) (*TestForm, error) {
 	if d.updated == nil {
 		return nil, errors.New("record not found")
 	}
@@ -33,23 +33,23 @@ func (d *lifecycleRecordDriver) FindByID(string, ...string) (*TestForm, error) {
 	return &copy, nil
 }
 
-func (d *lifecycleRecordDriver) Create(models ...*TestForm) ([]*TestForm, error) {
+func (d *lifecycleRecordDriver) Create(_ context.Context, models ...*TestForm) ([]*TestForm, error) {
 	d.updated = models[0]
 	return models, nil
 }
 
-func (d *lifecycleRecordDriver) Update(models ...*TestForm) ([]*TestForm, error) {
+func (d *lifecycleRecordDriver) Update(_ context.Context, models ...*TestForm) ([]*TestForm, error) {
 	copy := *models[0]
 	copy.Name = "stored:" + copy.Name
 	d.updated = &copy
 	return []*TestForm{d.updated}, nil
 }
 
-func (d *lifecycleRecordDriver) Upsert(models ...*TestForm) ([]*TestForm, error) {
+func (d *lifecycleRecordDriver) Upsert(_ context.Context, models ...*TestForm) ([]*TestForm, error) {
 	return nil, errors.New("default form persistence must not use upsert")
 }
 
-func (d *lifecycleRecordDriver) Delete(...*TestForm) error {
+func (d *lifecycleRecordDriver) Delete(context.Context, ...*TestForm) error {
 	return nil
 }
 

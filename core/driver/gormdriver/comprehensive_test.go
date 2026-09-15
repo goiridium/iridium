@@ -1,6 +1,7 @@
 package gormdriver_test
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"testing"
@@ -115,7 +116,7 @@ func TestGormDriver_GlobalQuery_AppliesToFindByID(t *testing.T) {
 		return q.Where("score > 0")
 	})
 
-	_, err := d.FindByID(fmt.Sprint(item.ID))
+	_, err := d.FindByID(context.Background(), fmt.Sprint(item.ID))
 	if err == nil {
 		t.Error("expected FindByID to fail when record is excluded by GlobalQuery")
 	}
@@ -234,7 +235,7 @@ func TestGormDriver_FindByID_WithExplicitRelation(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
 
-	found, err := d.FindByID(fmt.Sprint(item.ID), "User")
+	found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID), "User")
 	if err != nil {
 		t.Fatalf("FindByID with relation: %v", err)
 	}
@@ -251,7 +252,7 @@ func TestGormDriver_Update_ReloadsFromDB(t *testing.T) {
 	t.Parallel()
 	d, db := newTestDriverRaw(t)
 
-	created, err := d.Create(&drivertest.TestModel{Name: "Original", Score: 1})
+	created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "Original", Score: 1})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -259,7 +260,7 @@ func TestGormDriver_Update_ReloadsFromDB(t *testing.T) {
 	item.Name = "Updated"
 	item.Score = 99
 
-	updated, err := d.Update(item)
+	updated, err := d.Update(context.Background(), item)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -282,7 +283,7 @@ func TestGormDriver_UpdatePersistsZeroValues(t *testing.T) {
 	t.Parallel()
 	d, db := newTestDriverRaw(t)
 
-	created, err := d.Create(&drivertest.TestModel{Name: "Original", Score: 99})
+	created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "Original", Score: 99})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,7 +291,7 @@ func TestGormDriver_UpdatePersistsZeroValues(t *testing.T) {
 	item.Name = ""
 	item.Score = 0
 
-	updated, err := d.Update(item)
+	updated, err := d.Update(context.Background(), item)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +323,7 @@ func TestGormDriver_Upsert_ConflictUpdatesExistingRow(t *testing.T) {
 	}
 
 	// Upsert with the same primary key must update, not insert.
-	_, err := d.Upsert(&drivertest.TestModel{ID: seed.ID, Name: "Upserted", Score: 50})
+	_, err := d.Upsert(context.Background(), &drivertest.TestModel{ID: seed.ID, Name: "Upserted", Score: 50})
 	if err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
@@ -344,7 +345,7 @@ func TestGormDriver_Upsert_InsertsWhenNoConflict(t *testing.T) {
 	t.Parallel()
 	d, _ := newTestDriverRaw(t)
 
-	results, err := d.Upsert(&drivertest.TestModel{Name: "NewRow", Score: 3})
+	results, err := d.Upsert(context.Background(), &drivertest.TestModel{Name: "NewRow", Score: 3})
 	if err != nil {
 		t.Fatalf("Upsert (insert): %v", err)
 	}
@@ -551,11 +552,11 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 	d := gormdriver.NewGormDriver[drivertest.TestModel](db)
 
 	t.Run("Create_and_FindByID", func(t *testing.T) {
-		created, err := d.Create(&drivertest.TestModel{Name: "PG Alice"})
+		created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "PG Alice"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(created[0].ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID: %v", err)
 		}
@@ -565,16 +566,16 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 	})
 
 	t.Run("Update_persists", func(t *testing.T) {
-		created, err := d.Create(&drivertest.TestModel{Name: "before"})
+		created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "before"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
 		item := created[0]
 		item.Name = "after"
-		if _, err := d.Update(item); err != nil {
+		if _, err := d.Update(context.Background(), item); err != nil {
 			t.Fatalf("Update: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(item.ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID))
 		if err != nil {
 			t.Fatalf("FindByID after Update: %v", err)
 		}
@@ -584,14 +585,14 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 	})
 
 	t.Run("Delete_removes_row", func(t *testing.T) {
-		created, err := d.Create(&drivertest.TestModel{Name: "to-delete"})
+		created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "to-delete"})
 		if err != nil {
 			t.Fatalf("Create: %v", err)
 		}
-		if err := d.Delete(created[0]); err != nil {
+		if err := d.Delete(context.Background(), created[0]); err != nil {
 			t.Fatalf("Delete: %v", err)
 		}
-		_, err = d.FindByID(fmt.Sprint(created[0].ID))
+		_, err = d.FindByID(context.Background(), fmt.Sprint(created[0].ID))
 		if err == nil {
 			t.Error("expected error after Delete - record still retrievable")
 		}
@@ -600,7 +601,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 	t.Run("ListQuery_pagination", func(t *testing.T) {
 		db.Exec("TRUNCATE test_models RESTART IDENTITY")
 		for i := 0; i < 5; i++ {
-			d.Create(&drivertest.TestModel{Name: fmt.Sprintf("pg%d", i)}) //nolint:errcheck
+			d.Create(context.Background(), &drivertest.TestModel{Name: fmt.Sprintf("pg%d", i)}) //nolint:errcheck
 		}
 		res, err := drivertest.ListQuery(d,
 			drivertest.Cols[drivertest.TestModel](drivertest.Col[drivertest.TestModel]("Name")),
@@ -620,9 +621,9 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 
 	t.Run("ListQuery_sort_ascending", func(t *testing.T) {
 		db.Exec("TRUNCATE test_models RESTART IDENTITY")
-		d.Create(&drivertest.TestModel{Name: "Gamma"}) //nolint:errcheck
-		d.Create(&drivertest.TestModel{Name: "Alpha"}) //nolint:errcheck
-		d.Create(&drivertest.TestModel{Name: "Beta"})  //nolint:errcheck
+		d.Create(context.Background(), &drivertest.TestModel{Name: "Gamma"}) //nolint:errcheck
+		d.Create(context.Background(), &drivertest.TestModel{Name: "Alpha"}) //nolint:errcheck
+		d.Create(context.Background(), &drivertest.TestModel{Name: "Beta"})  //nolint:errcheck
 
 		res, err := drivertest.ListQuery(d,
 			drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("Name")),
@@ -646,15 +647,15 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 
 	t.Run("Upsert_OnConflict", func(t *testing.T) {
 		db.Exec("TRUNCATE test_models RESTART IDENTITY")
-		seed, err := d.Create(&drivertest.TestModel{Name: "original", Score: 1})
+		seed, err := d.Create(context.Background(), &drivertest.TestModel{Name: "original", Score: 1})
 		if err != nil {
 			t.Fatalf("seed Create: %v", err)
 		}
-		_, err = d.Upsert(&drivertest.TestModel{ID: seed[0].ID, Name: "upserted", Score: 99})
+		_, err = d.Upsert(context.Background(), &drivertest.TestModel{ID: seed[0].ID, Name: "upserted", Score: 99})
 		if err != nil {
 			t.Fatalf("Upsert: %v", err)
 		}
-		found, err := d.FindByID(fmt.Sprint(seed[0].ID))
+		found, err := d.FindByID(context.Background(), fmt.Sprint(seed[0].ID))
 		if err != nil {
 			t.Fatalf("FindByID after Upsert: %v", err)
 		}
@@ -750,7 +751,7 @@ func TestGormDriver_HasMany_PreloadedViaFindByID(t *testing.T) {
 
 	// HasMany slice fields (Comments.Body) can't be used as flat column keys
 	// in ListQuery, so verify preloading through FindByID.
-	found, err := d.FindByID(fmt.Sprint(parent.ID), "Comments")
+	found, err := d.FindByID(context.Background(), fmt.Sprint(parent.ID), "Comments")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)
 	}
@@ -821,7 +822,7 @@ func TestGormDriver_ManyToMany_PreloadedViaFindByID(t *testing.T) {
 	// ManyToMany slice fields cannot be used as flat column keys in
 	// ListQuery (Tags.Name has no single scalar value), so we verify
 	// preloading through FindByID with an explicit preload.
-	found, err := d.FindByID(fmt.Sprint(item.ID), "Tags")
+	found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID), "Tags")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)
 	}
@@ -885,7 +886,7 @@ func TestGormDriver_FindByID_HasMany_WithPreload(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
 
-	found, err := d.FindByID(fmt.Sprint(parent.ID), "Comments")
+	found, err := d.FindByID(context.Background(), fmt.Sprint(parent.ID), "Comments")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)
 	}
@@ -909,7 +910,7 @@ func TestGormDriver_FindByID_ManyToMany_WithPreload(t *testing.T) {
 
 	d := gormdriver.NewGormDriver[drivertest.TestModelWithTags](db)
 
-	found, err := d.FindByID(fmt.Sprint(item.ID), "Tags")
+	found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID), "Tags")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)
 	}
@@ -990,7 +991,7 @@ func TestGormDriver_StringPK_Create_and_FindByID(t *testing.T) {
 	d := newSlugDriver(t)
 
 	item := &drivertest.SlugModel{ID: "hello-world", Title: "Hello", Views: 10}
-	created, err := d.Create(item)
+	created, err := d.Create(context.Background(), item)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -998,7 +999,7 @@ func TestGormDriver_StringPK_Create_and_FindByID(t *testing.T) {
 		t.Errorf("ID: expected %q, got %q", "hello-world", created[0].ID)
 	}
 
-	found, err := d.FindByID("hello-world")
+	found, err := d.FindByID(context.Background(), "hello-world")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)
 	}
@@ -1014,7 +1015,7 @@ func TestGormDriver_StringPK_FindByID_NotFound(t *testing.T) {
 	t.Parallel()
 	d := newSlugDriver(t)
 
-	_, err := d.FindByID("nonexistent-slug")
+	_, err := d.FindByID(context.Background(), "nonexistent-slug")
 	if err == nil {
 		t.Error("expected error for nonexistent string PK, got nil")
 	}
@@ -1025,13 +1026,13 @@ func TestGormDriver_StringPK_Update(t *testing.T) {
 	d := newSlugDriver(t)
 
 	item := &drivertest.SlugModel{ID: "update-me", Title: "Before", Views: 1}
-	if _, err := d.Create(item); err != nil {
+	if _, err := d.Create(context.Background(), item); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
 	item.Title = "After"
 	item.Views = 99
-	updated, err := d.Update(item)
+	updated, err := d.Update(context.Background(), item)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -1043,7 +1044,7 @@ func TestGormDriver_StringPK_Update(t *testing.T) {
 	}
 
 	// Confirm the change persisted.
-	found, err := d.FindByID("update-me")
+	found, err := d.FindByID(context.Background(), "update-me")
 	if err != nil {
 		t.Fatalf("FindByID after Update: %v", err)
 	}
@@ -1058,13 +1059,13 @@ func TestGormDriver_StringPK_Update_BulkVariadic(t *testing.T) {
 
 	a := &drivertest.SlugModel{ID: "slug-a", Title: "A", Views: 1}
 	b := &drivertest.SlugModel{ID: "slug-b", Title: "B", Views: 2}
-	if _, err := d.Create(a, b); err != nil {
+	if _, err := d.Create(context.Background(), a, b); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
 	a.Title = "A Updated"
 	b.Title = "B Updated"
-	updated, err := d.Update(a, b)
+	updated, err := d.Update(context.Background(), a, b)
 	if err != nil {
 		t.Fatalf("Update (bulk): %v", err)
 	}
@@ -1078,13 +1079,13 @@ func TestGormDriver_StringPK_Delete(t *testing.T) {
 	d := newSlugDriver(t)
 
 	item := &drivertest.SlugModel{ID: "delete-me", Title: "Delete", Views: 0}
-	if _, err := d.Create(item); err != nil {
+	if _, err := d.Create(context.Background(), item); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if err := d.Delete(item); err != nil {
+	if err := d.Delete(context.Background(), item); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
-	if _, err := d.FindByID("delete-me"); err == nil {
+	if _, err := d.FindByID(context.Background(), "delete-me"); err == nil {
 		t.Error("expected error after Delete - record still retrievable")
 	}
 }
@@ -1095,13 +1096,13 @@ func TestGormDriver_StringPK_Upsert(t *testing.T) {
 
 	// Insert via Upsert.
 	first := &drivertest.SlugModel{ID: "upsert-slug", Title: "Original", Views: 1}
-	if _, err := d.Upsert(first); err != nil {
+	if _, err := d.Upsert(context.Background(), first); err != nil {
 		t.Fatalf("Upsert (insert): %v", err)
 	}
 
 	// Upsert again with same ID - must update.
 	second := &drivertest.SlugModel{ID: "upsert-slug", Title: "Updated", Views: 42}
-	result, err := d.Upsert(second)
+	result, err := d.Upsert(context.Background(), second)
 	if err != nil {
 		t.Fatalf("Upsert (update): %v", err)
 	}
@@ -1109,7 +1110,7 @@ func TestGormDriver_StringPK_Upsert(t *testing.T) {
 		t.Errorf("Title: expected %q after Upsert update, got %q", "Updated", result[0].Title)
 	}
 
-	found, err := d.FindByID("upsert-slug")
+	found, err := d.FindByID(context.Background(), "upsert-slug")
 	if err != nil {
 		t.Fatalf("FindByID after Upsert: %v", err)
 	}
@@ -1127,7 +1128,7 @@ func TestGormDriver_StringPK_ListQuery(t *testing.T) {
 		{ID: "lq-beta", Title: "Beta", Views: 20},
 		{ID: "lq-gamma", Title: "Gamma", Views: 10},
 	}
-	if _, err := d.Create(seeds...); err != nil {
+	if _, err := d.Create(context.Background(), seeds...); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
