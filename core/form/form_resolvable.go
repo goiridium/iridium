@@ -51,6 +51,7 @@ type FormResolvable[T core.Model] struct {
 
 func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
 	RegisterFormResolver[T]()
+	formDefinition = formDefinition.Copy()
 	formName := slugPrefix
 	if !strings.HasPrefix(formName, "/") {
 		formName = "/" + formName
@@ -101,6 +102,7 @@ func (cf *FormResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *
 // empty form values - the render is not aborted. If no Fill is set, the
 // framework pulls the model from the driver by ID and maps its fields.
 func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
+	cf.FormDefinition.FormHooksArr.defaultFill = false
 	cf.FormDefinition.FormHooksArr.Fill = fn
 	return cf
 }
