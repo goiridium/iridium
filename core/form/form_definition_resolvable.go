@@ -270,7 +270,6 @@ func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context)
 func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](dr)
 	fd.ModelDriver = resolvableDriver
-	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
@@ -278,7 +277,6 @@ func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinit
 func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *FormDefinitionResolvable[T] {
 	resolvableDriver := driver.Dynamic[*ctxDriver.Resolve, T](fn)
 	fd.ModelDriver = resolvableDriver
-	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
