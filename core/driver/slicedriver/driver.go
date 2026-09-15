@@ -128,6 +128,48 @@ func (d *SliceDriver[T]) WithSort(name string, query SliceSortQuery[T]) *SliceDr
 	return configured
 }
 
+// scopedIndices returns the rows visible through the driver's global query.
+// Global visibility is an invariant for existing records, so record lookup and
+// mutations must use the same index set as list queries.
+func (d *SliceDriver[T]) scopedIndices() []int {
+	if d.store == nil {
+		return nil
+	}
+
+	totalLen := d.store.Len()
+	indices := make([]int, 0, totalLen)
+	if d.globalQueryFn == nil {
+		for i := 0; i < totalLen; i++ {
+			indices = append(indices, i)
+		}
+		return indices
+	}
+
+	seen := make(map[int]struct{}, totalLen)
+	for _, index := range d.globalQueryFn(d.store.Get, totalLen) {
+		if index < 0 || index >= totalLen {
+			continue
+		}
+		if _, exists := seen[index]; exists {
+			continue
+		}
+		seen[index] = struct{}{}
+		indices = append(indices, index)
+	}
+	return indices
+}
+
+func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
+	ids := make(map[string]struct{})
+	for _, index := range d.scopedIndices() {
+		item := d.store.Get(index)
+		if item != nil {
+			ids[core.GetID[T](item)] = struct{}{}
+		}
+	}
+	return ids
+}
+
 func (d *SliceDriver[T]) clone() *SliceDriver[T] {
 	return &SliceDriver[T]{
 		store:         d.store,
@@ -210,18 +252,9 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 		return nil, fmt.Errorf("no data source initialized")
 	}
 
-	totalLen := d.store.Len()
-
-	// Pre-allocate pipeline slice
-	resultIndices := make([]int, totalLen)
-	for i := 0; i < totalLen; i++ {
-		resultIndices[i] = i
-	}
-
-	// Global query (works for both []T and []*T by operating on indices via store.Get)
-	if d.globalQueryFn != nil {
-		resultIndices = d.globalQueryFn(d.store.Get, totalLen)
-	}
+	// Global visibility is applied before column-level filtering, sorting, and
+	// pagination. The same helper is used by record operations below.
+	resultIndices := d.scopedIndices()
 
 	fieldNames := make([]string, 0, len(request.Fields)+len(request.Filters)+len(request.Search.Fields)+len(request.Sorts))
 	for _, field := range request.Fields {
@@ -266,8 +299,8 @@ func (d *SliceDriver[T]) FindByID(id string, _ ...string) (*T, error) {
 		return nil, fmt.Errorf("no data source")
 	}
 
-	for i := 0; i < d.store.Len(); i++ {
-		item := d.store.Get(i)
+	for _, index := range d.scopedIndices() {
+		item := d.store.Get(index)
 		if item == nil {
 			continue
 		}
@@ -316,6 +349,7 @@ func (d *SliceDriver[T]) Update(v ...*T) ([]*T, error) {
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
+	visibleIDs := d.scopedIDs()
 
 	for _, item := range v {
 		if item == nil {
@@ -324,6 +358,9 @@ func (d *SliceDriver[T]) Update(v ...*T) ([]*T, error) {
 		id := core.GetID[T](item)
 		if id == "" {
 			return nil, fmt.Errorf("item does not have an ID field")
+		}
+		if _, visible := visibleIDs[id]; !visible {
+			return nil, fmt.Errorf("item with ID %s not found in driver scope", id)
 		}
 
 		found := false
@@ -353,6 +390,7 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
+	visibleIDs := d.scopedIDs()
 
 	for _, item := range v {
 		if item == nil {
@@ -377,6 +415,9 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 				continue
 			}
 			if core.GetID[T](existing) == id {
+				if _, visible := visibleIDs[id]; !visible {
+					continue
+				}
 				d.store.Set(i, item)
 				found = true
 				break
@@ -384,6 +425,12 @@ func (d *SliceDriver[T]) Upsert(v ...*T) ([]*T, error) {
 		}
 
 		if !found {
+			for i := 0; i < d.store.Len(); i++ {
+				existing := d.store.Get(i)
+				if existing != nil && core.GetID[T](existing) == id {
+					return nil, fmt.Errorf("item with ID %s not found in driver scope", id)
+				}
+			}
 			d.store.Append(item)
 		}
 
@@ -402,11 +449,15 @@ func (d *SliceDriver[T]) Delete(v ...*T) error {
 	if len(v) == 0 || d.store == nil {
 		return fmt.Errorf("invalid args")
 	}
+	visibleIDs := d.scopedIDs()
 
 	// Build a set for O(1) lookups instead of O(n*m) nested loops
 	toDelete := make(map[string]struct{}, len(v))
 	for _, item := range v {
 		if item != nil {
+			if _, visible := visibleIDs[core.GetID[T](item)]; !visible {
+				continue
+			}
 			toDelete[core.GetID[T](item)] = struct{}{}
 		}
 	}

@@ -121,6 +121,33 @@ func TestGormDriver_GlobalQuery_AppliesToFindByID(t *testing.T) {
 	}
 }
 
+func TestGormDriver_GlobalQuery_ScopesUpdateReload(t *testing.T) {
+	t.Parallel()
+	d, db := newTestDriverRaw(t)
+
+	item := &drivertest.TestModel{Name: "hidden", Score: 0}
+	if err := db.Create(item).Error; err != nil {
+		t.Fatalf("seed item: %v", err)
+	}
+
+	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		return q.Where("score > 0")
+	})
+
+	item.Name = "must-not-update"
+	if _, err := d.Update(item); err == nil {
+		t.Fatal("expected update of a record outside GlobalQuery scope to fail")
+	}
+
+	var stored drivertest.TestModel
+	if err := db.First(&stored, item.ID).Error; err != nil {
+		t.Fatalf("reload hidden item: %v", err)
+	}
+	if stored.Name != "hidden" {
+		t.Fatalf("hidden item was mutated through scoped update: %q", stored.Name)
+	}
+}
+
 // -----------------------------------------------------------------------
 // Auto-preload of nested relationships
 // -----------------------------------------------------------------------
