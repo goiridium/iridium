@@ -232,7 +232,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	_ = s.resolveField(finalCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest).Component().Render(r.Context(), w)
 }
 
-func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) *fieldComponents.SelectConcrete {
+func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) field.IField {
 	copyField := s.SelectField.Copy().(*fieldComponents.SelectResolvable[T, string])
 	copyField.HiddenBool = s.SelectField.HiddenBool
 	copyField.IDStr = fieldUtil.SanitizeNameToID(strings.Join([]string{tableFEID, s.GetKey(), rowID}, "-"))
@@ -261,13 +261,18 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T
 		tools.SetFieldValue(&copyField.AttributesMap, merged)
 	}
 	ctx.Data[s.GetKey()] = state
-	concrete := copyField.Resolve(ctx).(*fieldComponents.SelectConcrete)
+	concrete := copyField.Resolve(ctx)
 	// Inline selects accept fresh server attributes during table morphs so
 	// per-row authorization changes are reflected by the trigger immediately.
-	concrete.MorphBool = true
 	// The table header already labels the field. Keep the required rule active,
 	// but do not render a second label and asterisk inside every cell.
-	concrete.RequiredBool = false
+	switch c := concrete.(type) {
+	case *fieldComponents.SelectConcrete:
+		c.MorphBool = true
+		c.RequiredBool = false
+	case *fieldComponents.SelectNativeConcrete:
+		c.RequiredBool = false
+	}
 	return concrete
 }
 

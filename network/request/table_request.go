@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -183,14 +184,25 @@ func HasTableStateForTable(r *http.Request, feID string) bool {
 	return false
 }
 
+// clampLength truncates value to MaxLength bytes without splitting a multi-byte
+// UTF-8 rune in half. Truncating by byte count can otherwise produce invalid
+// UTF-8 that later breaks JSON/DB/template encoding.
+func clampLength(value string) string {
+	if len(value) <= MaxLength {
+		return value
+	}
+	end := MaxLength
+	for end > 0 && !utf8.RuneStart(value[end]) {
+		end--
+	}
+	return value[:end]
+}
+
 // NormalizeTableRequest applies the same safety bounds to table state supplied
 // by callbacks or persistence backends as state parsed from a URL.
 func NormalizeTableRequest(tr TableRequest) TableRequest {
 	clamp := func(value string) string {
-		if len(value) > MaxLength {
-			return value[:MaxLength]
-		}
-		return value
+		return clampLength(value)
 	}
 
 	if tr.Page < 1 {
@@ -254,10 +266,7 @@ func NormalizeTableRequest(tr TableRequest) TableRequest {
 // matching filter[..]/sort[..]/search/page/per_page).
 func parseTableRequest(query url.Values, prefix string) TableRequest {
 	clamp := func(s string) string {
-		if len(s) > MaxLength {
-			return s[:MaxLength]
-		}
-		return s
+		return clampLength(s)
 	}
 
 	tr := TableRequest{

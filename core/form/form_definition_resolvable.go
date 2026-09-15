@@ -542,7 +542,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		ReloadAfterSubmitBool:              fd.ReloadAfterSubmitBool,
 		WarnOnRecordChangeBool:             fd.WarnOnRecordChangeBool,
 		HasExplicitFEIDBool:                fd.HasExplicitFEIDBool,
-		SuccessNotificationObj:             fd.SuccessNotificationObj,
+		SuccessNotificationObj:             fd.SuccessNotificationObj.Copy(),
 		SuccessNotificationDisabled:        fd.SuccessNotificationDisabled,
 		RequiresConfirmationBool:           fd.RequiresConfirmationBool,
 		ConfirmationMessageStr:             fd.ConfirmationMessageStr,

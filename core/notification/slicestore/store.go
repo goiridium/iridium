@@ -52,7 +52,7 @@ func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	sort.SliceStable(result, func(i, j int) bool {
 		return result[i].GetNotificationCreatedAt().After(result[j].GetNotificationCreatedAt())
 	})
-	if len(result) > limit {
+	if limit > 0 && len(result) > limit {
 		result = result[:limit]
 	}
 	return result, nil

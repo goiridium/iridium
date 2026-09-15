@@ -539,7 +539,7 @@ func resolveInfiniteRefreshWindow(r *http.Request, perPage int, infinite bool) i
 		return window
 	}
 	maxInt := int(^uint(0) >> 1)
-	throughPage = min(throughPage, maxInt/perPage+1)
+	throughPage = min(throughPage, maxInt/perPage)
 
 	fromPage, err := strconv.Atoi(r.URL.Query().Get("loaded_from_page"))
 	if err != nil || fromPage < 1 {

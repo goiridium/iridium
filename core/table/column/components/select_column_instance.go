@@ -5,13 +5,13 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
-	fieldComponents "github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/table/column"
 )
 
 type SelectColumnInstance[T core.Model] struct {
 	column.ColumnInstance[T]
-	Select *fieldComponents.SelectConcrete
+	Select field.IField
 }
 
 func (s *SelectColumnInstance[T]) Component() templ.Component {
