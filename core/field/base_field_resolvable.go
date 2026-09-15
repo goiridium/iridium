@@ -109,7 +109,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		ReadOnlyBool:                bf.ReadOnlyBool,
 		DehydratedBool:              bf.DehydratedBool,
 		BroadcastBool:               bf.BroadcastBool,
-		UserDefinedRules:            bf.UserDefinedRules,
+		UserDefinedRules:            bf.UserDefinedRules.Copy(),
 		RelationshipObj:             bf.RelationshipObj,
 		AttributesMap:               bf.AttributesMap,
 		FormatStateUsingFn:          bf.FormatStateUsingFn,

@@ -27,6 +27,18 @@ func NewMenuActionResolvable[Context context.CustomContext, T core.Model](name s
 	}
 }
 
+// Copy overrides the promoted ActionResolvable.Copy so a copied menu action
+// keeps its GroupNameStr and concrete *MenuActionResolvable type. The promoted
+// version would otherwise return a plain *ActionResolvable and silently drop
+// the menu grouping.
+func (mar *MenuActionResolvable[Context, T]) Copy() *MenuActionResolvable[Context, T] {
+	base := mar.ActionResolvable.Copy().(*ActionResolvable[Context, Context, T])
+	return &MenuActionResolvable[Context, T]{
+		ActionResolvable: *base,
+		GroupNameStr:     mar.GroupNameStr,
+	}
+}
+
 func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Callback(fn)
 	return mar

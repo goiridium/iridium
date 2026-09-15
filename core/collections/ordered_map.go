@@ -77,7 +77,9 @@ func (om *OrderedMap[K, V]) Get(key K) (V, bool) {
 
 // Keys returns the keys in insertion order.
 func (om *OrderedMap[K, V]) Keys() []K {
-	return om.keys
+	keys := make([]K, len(om.keys))
+	copy(keys, om.keys)
+	return keys
 }
 
 // Values returns the values in insertion order.

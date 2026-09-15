@@ -148,6 +148,19 @@ func (n *Notification) Actions(invocations ...ActionInvocation) *Notification {
 	return n
 }
 
+// Copy returns an independent copy of the notification. The mutable action
+// slices are duplicated so mutating the copy (e.g. via Actions(...)) does not
+// leak into other forms or definitions sharing the original.
+func (n *Notification) Copy() *Notification {
+	if n == nil {
+		return nil
+	}
+	cpy := *n
+	cpy.ActionsArr = append([]ActionInvocation(nil), n.ActionsArr...)
+	cpy.ResolvedActionsArr = append([]actions.IActionConcrete(nil), n.ResolvedActionsArr...)
+	return &cpy
+}
+
 func (n *Notification) Success() *Notification {
 	return n.Type(Success)
 }

@@ -5,7 +5,7 @@ import (
 )
 
 func MapStrKeysArr[Map interface{ ~map[string]V }, V any](m Map) []string {
-	var out = make([]string, len(m))
+	out := make([]string, 0, len(m))
 	for x := range maps.Keys(m) {
 		out = append(out, x)
 	}
