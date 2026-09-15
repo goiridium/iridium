@@ -32,8 +32,9 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
+	scopedMux := fp.GetPageMux(mux)
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
-	fp.TableResolvable.RegisterRoutes(mux)
+	fp.TableResolvable.RegisterRoutes(scopedMux)
 }
 
 func (fp *TablePage[T]) CanAccess(fn func(ctx *context.Context) bool) *TablePage[T] {

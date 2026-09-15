@@ -84,7 +84,7 @@ func (a *Context) User() (user.IUser, bool) {
 	if userType == nil {
 		return nil, false
 	}
-	id, ok := userID.(uint)
+	id, ok := user.SessionUserID(userID)
 	if !ok {
 		return nil, false
 	}

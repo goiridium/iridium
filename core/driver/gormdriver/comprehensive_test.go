@@ -136,7 +136,7 @@ func TestGormDriver_GlobalQuery_ScopesUpdateReload(t *testing.T) {
 	})
 
 	item.Name = "must-not-update"
-	if _, err := d.Update(item); err == nil {
+	if _, err := d.Update(context.Background(), item); err == nil {
 		t.Fatal("expected update of a record outside GlobalQuery scope to fail")
 	}
 

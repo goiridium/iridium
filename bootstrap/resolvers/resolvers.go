@@ -12,7 +12,7 @@ const (
 	RadioResolver               = "field::resolver:radio"
 	TextAreaResolver            = "field::resolver:text-area"
 	SwitchResolver              = "field::resolver:switch"
-	TimeResolver                = "field::resolver:data-selector"
+	TimeResolver                = "field::resolver:time"
 	SelectResolver              = "field::resolver:select"
 	SelectSearchResolver        = "field::resolver:select:search"
 	SelectNativeResolver        = "field::resolver:select:native"
@@ -37,7 +37,7 @@ const (
 	TextColumnResolver   = "table::resolver:text"
 	BaseColumnResolver   = "table::resolver:base"
 	IconColumnResolver   = "table::resolver:icon"
-	BadgeColumnResolver  = "table::resolver:base"
+	BadgeColumnResolver  = "table::resolver:badge"
 	ImageColumnResolver  = "table::resolver:image"
 	CustomColumnResolver = "table::resolver:custom"
 	SelectColumnResolver = "table::resolver:select"
@@ -58,7 +58,7 @@ const (
 	FormPageResolver            = "page::resolver:panel:form"
 	TablePageResolver           = "page::resolver:panel:table"
 	RecordFormPanelPageResolver = "page::resolver:panel:record:form"
-	FormPanelPageResolver       = "page::resolver:panel:record:form"
+	FormPanelPageResolver       = "page::resolver:panel:form"
 	CustomPanelPageResolver     = "page::resolver:panel:custom"
 
 	// Page New

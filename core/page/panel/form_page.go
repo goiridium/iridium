@@ -63,7 +63,7 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := fp.GetPageMux(mux)
 
 	fp.Form.RegisterRoutes(scopedMux)
-	fp.BasePage.RegisterRoutes(scopedMux, fp.GetComponent)
+	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 }
 
 func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *FormPage[T] {
