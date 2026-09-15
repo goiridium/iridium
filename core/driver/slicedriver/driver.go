@@ -80,7 +80,7 @@ func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[
 func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex) *SliceDriver[T] {
 	var maxID uint = 0
 
-	if store != nil {
+	if store != nil && !store.isNil() {
 		for i := 0; i < store.Len(); i++ {
 			item := store.Get(i)
 			if item == nil {
@@ -92,6 +92,8 @@ func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 				}
 			}
 		}
+	} else {
+		store = nil
 	}
 
 	nextID := maxID + 1
@@ -238,6 +240,9 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -290,6 +295,8 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 	}
 	d.mu.RLock()
 	defer d.mu.RUnlock()
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
 
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -360,6 +367,8 @@ func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
 
 	for _, item := range v {
@@ -407,6 +416,8 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if len(v) == 0 || d.store == nil {
 		return nil, fmt.Errorf("invalid args")
 	}
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
 
 	for _, item := range v {
@@ -472,6 +483,8 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	if len(v) == 0 || d.store == nil {
 		return fmt.Errorf("invalid args")
 	}
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
 
 	// Build a set for O(1) lookups instead of O(n*m) nested loops
@@ -496,6 +509,26 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	}
 
 	return nil
+}
+
+// safeFieldByIndex walks the field index without panicking on a nil pointer or
+// interface along the path (e.g. a relationship field left nil). It returns
+// false when traversal is impossible, in which case the caller treats the
+// value as empty.
+func safeFieldByIndex(v reflect.Value, index []int) (reflect.Value, bool) {
+	for _, i := range index {
+		for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
+			if v.IsNil() {
+				return reflect.Value{}, false
+			}
+			v = v.Elem()
+		}
+		if v.Kind() != reflect.Struct {
+			return reflect.Value{}, false
+		}
+		v = v.Field(i)
+	}
+	return v, true
 }
 
 func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
@@ -531,7 +564,11 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 			}
 
 			if info, ok := fieldMap[filter.Name]; ok && info.valid {
-				field := itemValue.FieldByIndex(info.index)
+				field, valid := safeFieldByIndex(itemValue, info.index)
+				if !valid {
+					matchesAll = false
+					break
+				}
 				valStr := tools.FastToString(field)
 				if !containsAnyFold(valStr, filter.Values) {
 					matchesAll = false
@@ -612,8 +649,14 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 				continue
 			}
 
-			valA := reflect.ValueOf(*itemA).FieldByIndex(spec.field.index)
-			valB := reflect.ValueOf(*itemB).FieldByIndex(spec.field.index)
+			valA, validA := safeFieldByIndex(reflect.ValueOf(*itemA), spec.field.index)
+			valB, validB := safeFieldByIndex(reflect.ValueOf(*itemB), spec.field.index)
+			if !validA {
+				valA = reflect.ValueOf("")
+			}
+			if !validB {
+				valB = reflect.ValueOf("")
+			}
 			cmp := compareReflectValues(valA, valB)
 			if cmp == 0 {
 				continue
@@ -758,7 +801,11 @@ func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldM
 			}
 
 			if fieldInfo, ok := fieldMap[field]; ok && fieldInfo.valid {
-				valStr := strings.ToLower(tools.FastToString(itemValue.FieldByIndex(fieldInfo.index)))
+				field, valid := safeFieldByIndex(itemValue, fieldInfo.index)
+				if !valid {
+					continue
+				}
+				valStr := strings.ToLower(tools.FastToString(field))
 				if strings.Contains(valStr, lowerSearchTerm) {
 					matches = true
 					break

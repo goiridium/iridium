@@ -86,7 +86,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 					return
 				}
 				model, _, err := driver.GetModelFromRequest[T](r, fp.RecordParamStr, dr)
-				if err != nil {
+				if err != nil || model == nil {
 					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
 					http.Redirect(w, r, "/", http.StatusInternalServerError)
 					return

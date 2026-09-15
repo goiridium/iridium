@@ -137,8 +137,9 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 		}
 	}
 
-	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(result).Name())
-	err := query.Where(fmt.Sprintf("%s.id = ?", tableName), id).First(&result).Error
+	tableName := d.schemaTableName()
+	pkColumn := d.primaryKeyColumn()
+	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -172,11 +173,14 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	var zeroForTable T
-	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
+	tableName := d.schemaTableName()
+	pkColumn := d.primaryKeyColumn()
 	idFieldName := core.GetIDFieldName[T]()
 
 	for _, item := range v {
+		if item == nil {
+			continue
+		}
 		id := core.GetID(item)
 
 		var zero T
@@ -196,7 +200,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 		if idFieldName != "" {
 			result = result.Omit(idFieldName)
 		}
-		result = result.Where(fmt.Sprintf("%s.id = ?", tableName), id).Updates(&cpy)
+		result = result.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Updates(&cpy)
 		if result.Error != nil {
 			return nil, result.Error
 		}
@@ -205,18 +209,21 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 		}
 	}
 
-	ids := make([]string, len(v))
-	for i, item := range v {
-		ids[i] = core.GetID(item)
+	ids := make([]string, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		ids = append(ids, core.GetID(item))
 	}
 
 	var zero T
 	reloadQuery := d.db.WithContext(ctx).Model(&zero)
-	if d.globalQueryFn != nil {
-		reloadQuery = d.globalQueryFn(reloadQuery)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		reloadQuery = globalQuery(reloadQuery)
 	}
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -224,12 +231,20 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	for i := range reloaded {
 		reloadedByID[core.GetID(&reloaded[i])] = &reloaded[i]
 	}
-	for i, item := range v {
-		r, ok := reloadedByID[ids[i]]
+	afterSave := d.afterSave()
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		id := core.GetID(item)
+		r, ok := reloadedByID[id]
 		if !ok {
-			return nil, fmt.Errorf("update: record with id %s not found", ids[i])
+			return nil, fmt.Errorf("update: record with id %s not found", id)
 		}
 		*item = *r
+		if afterSave != nil {
+			afterSave(item)
+		}
 	}
 
 	return v, nil
@@ -239,8 +254,8 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	var zeroForTable T
-	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
+	tableName := d.schemaTableName()
+	pkColumn := d.primaryKeyColumn()
 
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
@@ -253,18 +268,21 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 		return nil, err
 	}
 
-	ids := make([]string, len(v))
-	for i, item := range v {
-		ids[i] = core.GetID(item)
+	ids := make([]string, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		ids = append(ids, core.GetID(item))
 	}
 
 	var reloadZero T
 	reloadQuery := d.db.WithContext(ctx).Model(&reloadZero)
-	if d.globalQueryFn != nil {
-		reloadQuery = d.globalQueryFn(reloadQuery)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		reloadQuery = globalQuery(reloadQuery)
 	}
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.id IN ?", tableName), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -272,9 +290,16 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	for i := range reloaded {
 		reloadedByID[core.GetID(&reloaded[i])] = &reloaded[i]
 	}
-	for i, item := range v {
-		if r, ok := reloadedByID[ids[i]]; ok {
+	afterSave := d.afterSave()
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		if r, ok := reloadedByID[core.GetID(item)]; ok {
 			*item = *r
+			if afterSave != nil {
+				afterSave(item)
+			}
 		}
 	}
 
@@ -446,6 +471,18 @@ func (d *GormDriver[T]) primaryKeyColumn() string {
 		return statement.Schema.PrioritizedPrimaryField.DBName
 	}
 	return "id"
+}
+
+// schemaTableName returns the model's resolved database table name, honoring
+// TableName() methods and gorm:"table:..." tags via GORM's schema parser.
+// Falls back to the naming strategy when the schema can't be parsed.
+func (d *GormDriver[T]) schemaTableName() string {
+	var zero T
+	statement := &gorm.Statement{DB: d.db}
+	if err := statement.Parse(&zero); err == nil && statement.Schema != nil && statement.Schema.Table != "" {
+		return statement.Schema.Table
+	}
+	return d.db.NamingStrategy.TableName(reflect.TypeOf(zero).Name())
 }
 
 func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName string) reflect.Value {

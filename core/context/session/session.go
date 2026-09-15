@@ -37,9 +37,8 @@ func (a *SessionVars) User() (user.IUser, bool) {
 		return nil, false
 	}
 
-	var uid uint
-	var ok bool
-	if uid, ok = userID.(uint); !ok {
+	uid, ok := user.SessionUserID(userID)
+	if !ok {
 		return nil, false
 	}
 	user, err := userType.GetByID(uid)

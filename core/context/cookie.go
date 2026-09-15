@@ -70,7 +70,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 		return nil, errors.New("user factory not configured")
 	}
 	user, err := userType.GetByIdentifier(identifier)
-	if err != nil {
+	if err != nil || user == nil {
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
 		return nil, ErrInvalidCredentials
 	}

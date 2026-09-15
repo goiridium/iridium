@@ -6,11 +6,14 @@ type sliceStore[T any] interface {
 	Set(i int, v *T)
 	Append(v *T)
 	Delete(i int)
+	isNil() bool
 }
 
 type valueSliceStore[T any] struct {
 	data *[]T
 }
+
+func (s valueSliceStore[T]) isNil() bool { return s.data == nil }
 
 func (s valueSliceStore[T]) Len() int { return len(*s.data) }
 
@@ -28,6 +31,8 @@ func (s valueSliceStore[T]) Delete(i int) {
 type ptrSliceStore[T any] struct {
 	data *[]*T
 }
+
+func (s ptrSliceStore[T]) isNil() bool { return s.data == nil }
 
 func (s ptrSliceStore[T]) Len() int { return len(*s.data) }
 
