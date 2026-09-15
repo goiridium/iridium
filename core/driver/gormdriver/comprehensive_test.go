@@ -84,7 +84,7 @@ func TestGormDriver_GlobalQuery_AppliesToListQuery(t *testing.T) {
 	})
 
 	// GlobalQuery hides rows where Score = 0.
-	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+	d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 		return q.Where("score > 0")
 	})
 

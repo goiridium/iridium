@@ -51,48 +51,57 @@ var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
 	return query.Order(sort.Field + " " + sort.Direction.String())
 }
 
+// WithGlobalQuery configures this driver and returns it for fluent chaining.
+// Configuration is applied to the receiver even when the returned value is ignored.
 func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
-	configured := d.clone()
-	configured.globalQueryFn = fn
-	return configured
+	d.queryMu.Lock()
+	d.globalQueryFn = fn
+	d.queryMu.Unlock()
+	return d
 }
 
+// WithFilter configures a named filter on this driver and returns it for fluent chaining.
 func (d *GormDriver[T]) WithFilter(name string, query GormFilterQuery) *GormDriver[T] {
-	configured := d.clone()
-	configured.filterQueries[name] = query
-	return configured
+	d.queryMu.Lock()
+	d.filterQueries[name] = query
+	d.queryMu.Unlock()
+	return d
 }
 
+// WithSearch configures a named search on this driver and returns it for fluent chaining.
 func (d *GormDriver[T]) WithSearch(name string, query GormSearchQuery) *GormDriver[T] {
-	configured := d.clone()
-	configured.searchQueries[name] = query
-	return configured
+	d.queryMu.Lock()
+	d.searchQueries[name] = query
+	d.queryMu.Unlock()
+	return d
 }
 
+// WithSort configures a named sort on this driver and returns it for fluent chaining.
 func (d *GormDriver[T]) WithSort(name string, query GormSortQuery) *GormDriver[T] {
-	configured := d.clone()
-	configured.sortQueries[name] = query
-	return configured
+	d.queryMu.Lock()
+	d.sortQueries[name] = query
+	d.queryMu.Unlock()
+	return d
 }
 
+// WithAfterSave configures the save callback on this driver and returns it for fluent chaining.
 func (d *GormDriver[T]) WithAfterSave(callback func(model *T)) *GormDriver[T] {
-	configured := d.clone()
-	configured.afterSaveCallback = callback
-	return configured
+	d.queryMu.Lock()
+	d.afterSaveCallback = callback
+	d.queryMu.Unlock()
+	return d
 }
 
-func (d *GormDriver[T]) clone() *GormDriver[T] {
+func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()
+	return d.globalQueryFn
+}
 
-	return &GormDriver[T]{
-		db:                d.db,
-		globalQueryFn:     d.globalQueryFn,
-		afterSaveCallback: d.afterSaveCallback,
-		filterQueries:     cloneQueryMap(d.filterQueries),
-		searchQueries:     cloneQueryMap(d.searchQueries),
-		sortQueries:       cloneQueryMap(d.sortQueries),
-	}
+func (d *GormDriver[T]) afterSave() func(model *T) {
+	d.queryMu.RLock()
+	defer d.queryMu.RUnlock()
+	return d.afterSaveCallback
 }
 
 func (d *GormDriver[T]) Query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
@@ -105,8 +114,8 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 	}
 	var result T
 	query := d.db.WithContext(ctx).Model(&result)
-	if d.globalQueryFn != nil {
-		query = d.globalQueryFn(query)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
 	}
 
 	if len(relations) > 0 {
@@ -142,17 +151,17 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
-	if d.globalQueryFn != nil {
-		query = d.globalQueryFn(query)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
 	}
 	err := query.Create(v).Error
 	if err != nil {
 		return nil, err
 	}
-	if d.afterSaveCallback != nil {
+	if afterSave := d.afterSave(); afterSave != nil {
 		for _, item := range v {
 			if item != nil {
-				d.afterSaveCallback(item)
+				afterSave(item)
 			}
 		}
 	}
@@ -172,8 +181,8 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 
 		var zero T
 		query := d.db.WithContext(ctx).Model(&zero)
-		if d.globalQueryFn != nil {
-			query = d.globalQueryFn(query)
+		if globalQuery := d.globalQuery(); globalQuery != nil {
+			query = globalQuery(query)
 		}
 
 		cpy := *item
@@ -235,8 +244,8 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
-	if d.globalQueryFn != nil {
-		query = d.globalQueryFn(query)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
 	}
 
 	err := query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
@@ -278,8 +287,8 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	}
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
-	if d.globalQueryFn != nil {
-		query = d.globalQueryFn(query)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
 	}
 	// GORM handles slice delete natively
 	return query.Delete(v).Error
@@ -299,8 +308,8 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
 
-	if d.globalQueryFn != nil {
-		query = d.globalQueryFn(query)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
 	}
 
 	relations := make(map[string]struct{})
