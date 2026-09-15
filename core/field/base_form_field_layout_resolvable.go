@@ -48,8 +48,11 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 // However, for a component like a repeater, we do have to resolve the fields at runtime based on the current count
 // of repeater elements.
 func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResolvable[T]) {
+	children := make([]IFormFieldResolvable[T], len(arr))
+	copy(children, arr)
+
 	// Set parent references
-	for _, f := range arr {
+	for _, f := range children {
 		// Pass actions up.
 		brfl.Actionable.SubActionable(f.GetActionable())
 
@@ -62,15 +65,18 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 
 	// Store a direct reference so SetFormRoute can propagate to children
 	// eagerly without appending closures to SchemaArrResolutionMutations.
-	brfl.schemaChildren = arr
+	brfl.schemaChildren = children
 
 	tools.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
-		for _, f := range arr {
+		resolved := make([]IFormFieldResolvable[T], len(children))
+		copy(resolved, children)
+		for i, f := range resolved {
 			for _, x := range brfl.SchemaArrResolutionMutations {
 				f = x(f)
 			}
+			resolved[i] = f
 		}
-		return arr
+		return resolved
 	})
 	brfl.SetSchemaMap()
 }

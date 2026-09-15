@@ -27,11 +27,22 @@ func NewActionable() *Actionable {
 // PrefixedSubActionable accepts a sub Actionable struct and appends the prefix to the
 // route segments of the sub Actionable.
 func (c *Actionable) PrefixedSubActionable(prefix string, carrier *Actionable) *Actionable {
-	for i := range carrier.actions {
-		// Prepend the prefix to the beginning of route segments
-		carrier.actions[i].routeSegments = append([]string{prefix}, carrier.actions[i].routeSegments...)
+	if c == nil || carrier == nil {
+		return c
 	}
-	c.actions = append(c.actions, carrier.actions...)
+
+	for _, carrierAction := range carrier.actions {
+		// Copy the route before prefixing it. A carrier can be registered under
+		// more than one parent, and composing it must not rewrite the carrier's
+		// own route tree.
+		routeSegments := make([]string, 1, len(carrierAction.routeSegments)+1)
+		routeSegments[0] = prefix
+		routeSegments = append(routeSegments, carrierAction.routeSegments...)
+		c.actions = append(c.actions, action{
+			routeSegments:         routeSegments,
+			actionRegisterMethods: carrierAction.actionRegisterMethods,
+		})
+	}
 	return c
 }
 
@@ -70,9 +81,15 @@ func (c *Actionable) ClearActions() {
 
 // Execute executes all actions. This happens once all route prefixes are set.
 func (c *Actionable) Execute(mux wrapper.IMux) {
+	if c == nil {
+		return
+	}
+
 	for _, a := range c.actions {
+		routeSegments := make([]string, len(a.routeSegments))
 		for i, prefix := range a.routeSegments {
 			if prefix == "" {
+				routeSegments[i] = prefix
 				continue
 			}
 			if prefix[0] != '/' {
@@ -81,9 +98,9 @@ func (c *Actionable) Execute(mux wrapper.IMux) {
 			if prefix[len(prefix)-1] == '/' {
 				prefix = prefix[:len(prefix)-1]
 			}
-			a.routeSegments[i] = prefix
+			routeSegments[i] = prefix
 		}
-		route := strings.Join(a.routeSegments, "")
+		route := strings.Join(routeSegments, "")
 
 		a.actionRegisterMethods(route, mux)
 	}
