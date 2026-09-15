@@ -31,6 +31,7 @@ import (
 type SliceDriver[T core.Model] struct {
 	store         sliceStore[T]
 	mu            *sync.RWMutex
+	configMu      sync.RWMutex
 	nextID        *uint
 	globalQueryFn SliceGlobalQuery[T]
 	filterQueries map[string]SliceFilterQuery[T]
@@ -104,28 +105,37 @@ func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 	}
 }
 
+// WithGlobalQuery configures this driver and returns it for fluent chaining.
+// Configuration is applied to the receiver even when the returned value is ignored.
 func (d *SliceDriver[T]) WithGlobalQuery(fn SliceGlobalQuery[T]) *SliceDriver[T] {
-	configured := d.clone()
-	configured.globalQueryFn = fn
-	return configured
+	d.configMu.Lock()
+	d.globalQueryFn = fn
+	d.configMu.Unlock()
+	return d
 }
 
+// WithFilter configures a named filter on this driver and returns it for fluent chaining.
 func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *SliceDriver[T] {
-	configured := d.clone()
-	configured.filterQueries[name] = query
-	return configured
+	d.configMu.Lock()
+	d.filterQueries[name] = query
+	d.configMu.Unlock()
+	return d
 }
 
+// WithSearch configures a named search on this driver and returns it for fluent chaining.
 func (d *SliceDriver[T]) WithSearch(name string, query SliceSearchQuery[T]) *SliceDriver[T] {
-	configured := d.clone()
-	configured.searchQueries[name] = query
-	return configured
+	d.configMu.Lock()
+	d.searchQueries[name] = query
+	d.configMu.Unlock()
+	return d
 }
 
+// WithSort configures a named sort on this driver and returns it for fluent chaining.
 func (d *SliceDriver[T]) WithSort(name string, query SliceSortQuery[T]) *SliceDriver[T] {
-	configured := d.clone()
-	configured.sortQueries[name] = query
-	return configured
+	d.configMu.Lock()
+	d.sortQueries[name] = query
+	d.configMu.Unlock()
+	return d
 }
 
 // scopedIndices returns the rows visible through the driver's global query.
@@ -170,25 +180,6 @@ func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
 	return ids
 }
 
-func (d *SliceDriver[T]) clone() *SliceDriver[T] {
-	return &SliceDriver[T]{
-		store:         d.store,
-		mu:            d.mu,
-		nextID:        d.nextID,
-		globalQueryFn: d.globalQueryFn,
-		filterQueries: cloneQueryMap(d.filterQueries),
-		searchQueries: cloneQueryMap(d.searchQueries),
-		sortQueries:   cloneQueryMap(d.sortQueries),
-	}
-}
-
-func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
-	result := make(map[K]V, len(source))
-	for key, value := range source {
-		result[key] = value
-	}
-	return result
-}
 
 // fieldCache stores the index path for a field to avoid name lookups in loops
 type fieldCache struct {
@@ -244,6 +235,8 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
 
 	if err := ctx.Err(); err != nil {
 		return nil, err
