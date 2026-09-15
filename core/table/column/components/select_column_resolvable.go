@@ -167,7 +167,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	model, err := modelDriver.FindByID(r.PathValue("id"))
+	model, err := modelDriver.FindByID(r.Context(), r.PathValue("id"))
 	if err != nil || model == nil {
 		http.NotFound(w, r)
 		return

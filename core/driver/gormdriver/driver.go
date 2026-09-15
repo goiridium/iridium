@@ -99,9 +99,12 @@ func (d *GormDriver[T]) Query(ctx context.Context, request driver.Query) (*drive
 	return d.query(ctx, request)
 }
 
-func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
+func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...string) (*T, error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
 	var result T
-	query := d.db.Model(&result)
+	query := d.db.WithContext(ctx).Model(&result)
 	if d.globalQueryFn != nil {
 		query = d.globalQueryFn(query)
 	}
@@ -133,9 +136,12 @@ func (d *GormDriver[T]) FindByID(id string, relations ...string) (*T, error) {
 	return &result, nil
 }
 
-func (d *GormDriver[T]) Create(v ...*T) ([]*T, error) {
+func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
 	var zero T
-	query := d.db.Model(&zero)
+	query := d.db.WithContext(ctx).Model(&zero)
 	if d.globalQueryFn != nil {
 		query = d.globalQueryFn(query)
 	}
@@ -153,7 +159,10 @@ func (d *GormDriver[T]) Create(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
+func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
 	var zeroForTable T
 	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
 	idFieldName := core.GetIDFieldName[T]()
@@ -162,7 +171,7 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 		id := core.GetID(item)
 
 		var zero T
-		query := d.db.Model(&zero)
+		query := d.db.WithContext(ctx).Model(&zero)
 		if d.globalQueryFn != nil {
 			query = d.globalQueryFn(query)
 		}
@@ -193,7 +202,7 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 	}
 
 	var zero T
-	reloadQuery := d.db.Model(&zero)
+	reloadQuery := d.db.WithContext(ctx).Model(&zero)
 	if d.globalQueryFn != nil {
 		reloadQuery = d.globalQueryFn(reloadQuery)
 	}
@@ -217,12 +226,15 @@ func (d *GormDriver[T]) Update(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
+func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
 	var zeroForTable T
 	tableName := d.db.NamingStrategy.TableName(reflect.TypeOf(zeroForTable).Name())
 
 	var zero T
-	query := d.db.Model(&zero)
+	query := d.db.WithContext(ctx).Model(&zero)
 	if d.globalQueryFn != nil {
 		query = d.globalQueryFn(query)
 	}
@@ -238,7 +250,7 @@ func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	}
 
 	var reloadZero T
-	reloadQuery := d.db.Model(&reloadZero)
+	reloadQuery := d.db.WithContext(ctx).Model(&reloadZero)
 	if d.globalQueryFn != nil {
 		reloadQuery = d.globalQueryFn(reloadQuery)
 	}
@@ -260,16 +272,30 @@ func (d *GormDriver[T]) Upsert(v ...*T) ([]*T, error) {
 	return v, nil
 }
 
-func (d *GormDriver[T]) Delete(v ...*T) error {
+func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
+	if err := contextErr(ctx); err != nil {
+		return err
+	}
 	var zero T
-	query := d.db.Model(&zero)
+	query := d.db.WithContext(ctx).Model(&zero)
 	if d.globalQueryFn != nil {
 		query = d.globalQueryFn(query)
 	}
 	// GORM handles slice delete natively
 	return query.Delete(v).Error
 }
+
+func contextErr(ctx context.Context) error {
+	if ctx == nil {
+		return fmt.Errorf("context is nil")
+	}
+	return ctx.Err()
+}
+
 func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*driver.Page[T], error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
 

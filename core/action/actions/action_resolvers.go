@@ -254,7 +254,7 @@ func registerTableBulkAction[T core.Model]() {
 			models := make([]T, 0, len(ids))
 			for _, id := range ids {
 				logger.Debug("ID: " + id)
-				model, err := d.FindByID(id)
+				model, err := d.FindByID(r.Context(), id)
 				if err != nil {
 					logger.Assert("Could not bind model from request for Row Action")
 					return nil, err

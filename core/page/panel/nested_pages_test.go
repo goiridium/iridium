@@ -180,7 +180,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 			if err != nil {
 				t.Fatalf("resolve driver: %v", err)
 			}
-			record, err := resolved.FindByID(request.PathValue("room"))
+			record, err := resolved.FindByID(request.Context(), request.PathValue("room"))
 			if err != nil {
 				t.Fatalf("find room: %v", err)
 			}
