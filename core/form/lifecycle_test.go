@@ -1833,6 +1833,9 @@ func TestRunLiveLifecycle(t *testing.T) {
 		if len(messages) == 0 {
 			t.Fatal("expected A field validation messages")
 		}
+		if got := result.FieldsMap["A"].GetValue(); len(got) != 1 || got[0] != "bb" {
+			t.Fatalf("expected invalid live input to remain visible, got %#v", got)
+		}
 	})
 
 	// Return values

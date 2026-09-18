@@ -1126,6 +1126,13 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []st
 				// Render the form back with messages visible and skip the hook.
 				var validationErr *FieldValidationError
 				if errors.As(err, &validationErr) {
+					// The failed target is retained as raw invalid state so the
+					// browser can correct it. Refresh the render projection before
+					// resolving the form, otherwise the field may be rendered from
+					// the previous accepted projection and lose the user's input.
+					if err := flm.syncDisplayValues(); err != nil {
+						return nil, err
+					}
 					results := flm.resolveForm()
 					results.TouchedFields = flm.touchedFields
 					return results, nil

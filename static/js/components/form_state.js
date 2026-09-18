@@ -490,6 +490,7 @@ export function createFormStateCoordinator(form) {
         dispatching: null,
         active: null,
         requests: new Map(),
+        settledRestoration: null,
         listeners: [],
 
         prepareRequest(formData, ctx, kind = requestKind(ctx, form)) {
@@ -546,6 +547,7 @@ export function createFormStateCoordinator(form) {
             if (key && !internalNames.has(key) && !structuralBookkeepingControl(target)) {
                 this.touchedStable.add(key);
                 form.__iridiumFormStateTouchedStable = this.touchedStable;
+                if (this.settledRestoration) this.settledRestoration.edited.add(key);
             }
             if (!this.active || this.active.kind === 'submit') return;
             if (event?.type !== 'iridium-repeater-update' && !usableControl(target)) return;
@@ -697,6 +699,11 @@ export function createFormStateCoordinator(form) {
                     return;
                 }
             }
+            // Morphing can reinitialise a control from its markup before the
+            // response checkpoint is handed back to the coordinator. Restore
+            // the accepted server projection first, then put newer local edits
+            // back on top of it.
+            applySnapshotValues(form, request.accepted?.snapshot);
             const unapplied = applySnapshotValues(form, request.pendingSnapshot);
             if (unapplied.size) {
                 form.__iridiumFormStateRecovery = {
@@ -708,6 +715,17 @@ export function createFormStateCoordinator(form) {
             } else {
                 delete form.__iridiumFormStateRecovery;
                 if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            }
+            if (afterSwap) {
+                // Alpine and HTMX can reconcile a morphed x-data subtree after
+                // afterSwap. Keep the accepted projection available until that
+                // settle pass finishes, while noteLocalEdit protects any edit
+                // made by the user in the interim.
+                this.settledRestoration = {
+                    accepted: cloneSnapshot(request.accepted?.snapshot),
+                    pending: cloneSnapshot(request.pendingSnapshot),
+                    edited: new Set(),
+                };
             }
             request.completed = true;
             this.unlockRequest(request);
@@ -748,7 +766,13 @@ export function createFormStateCoordinator(form) {
             next.pendingIntent = this.pendingIntent || (request.pendingSnapshot.size ? request.intent : null);
             next.touchedStable = new Set(this.touchedStable);
             next.form.__iridiumFormStateTouchedStable = next.touchedStable;
+            applySnapshotValues(replacement, request.accepted?.snapshot);
             next.unappliedPending = applySnapshotValues(replacement, request.pendingSnapshot);
+            next.settledRestoration = {
+                accepted: cloneSnapshot(request.accepted?.snapshot),
+                pending: cloneSnapshot(request.pendingSnapshot),
+                edited: new Set(),
+            };
             if (next.unappliedPending.size) {
                 replacement.__iridiumFormStateRecovery = {
                     snapshot: next.unappliedPending,
@@ -765,6 +789,30 @@ export function createFormStateCoordinator(form) {
             delete form.__iridiumFormStateCoordinator;
             next.dispatchPending();
             return true;
+        },
+
+        restoreAfterSettle() {
+            const restoration = this.settledRestoration;
+            if (!restoration) return;
+            this.settledRestoration = null;
+            if (!connected(form)) return;
+
+            const protectedSnapshot = new Map();
+            for (const [key, values] of snapshotEntries(restoration.accepted)) {
+                if (!restoration.edited.has(key)) protectedSnapshot.set(key, values);
+            }
+            for (const [key, values] of snapshotEntries(restoration.pending)) {
+                if (!restoration.edited.has(key)) protectedSnapshot.set(key, values);
+            }
+
+            const unapplied = applySnapshotValues(form, protectedSnapshot);
+            if (unapplied.size) {
+                form.__iridiumFormStateRecovery = {
+                    snapshot: unapplied,
+                    requestID: '',
+                };
+                if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+            }
         },
 
         dispatchPending() {
@@ -985,7 +1033,18 @@ export function registerFormStateCoordinator() {
         form?.__iridiumFormStateCoordinator?.recoverPendingState();
     });
     globalThis.document.body.addEventListener('htmx:after:settle', event => {
+        const root = event.detail?.elt || event.detail?.target || event.target;
         scheduleInitialisation(event.detail?.elt || event.detail?.target || event.target);
+        const forms = [];
+        const contextForm = formForContext(event.detail?.ctx);
+        if (contextForm) forms.push(contextForm);
+        if (root?.matches?.('form')) forms.push(root);
+        forms.push(...Array.from(root?.querySelectorAll?.('form') || []));
+        const restore = () => forms.forEach(candidate =>
+            candidate.__iridiumFormStateCoordinator?.restoreAfterSettle(),
+        );
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+        else setTimeout(restore, 0);
     });
     scheduleInitialisation(globalThis.document.body);
 
