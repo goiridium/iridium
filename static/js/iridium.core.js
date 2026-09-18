@@ -59,6 +59,7 @@ import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { statCount } from './components/stat_count.js';
+import { range } from './components/range.js';
 
 
 function registerPageNavigationFeedback() {
@@ -116,6 +117,13 @@ function registerServerStateReconciliation() {
         uploads.push(...(target.querySelectorAll?.('[x-data="global_file_upload"]') || []));
         uploads.forEach((el) => {
             el._x_dataStack?.[0]?.syncFromServer?.();
+        });
+
+        const ranges = [];
+        if (target.matches?.('[x-data="global_range"]')) ranges.push(target);
+        ranges.push(...(target.querySelectorAll?.('[x-data="global_range"]') || []));
+        ranges.forEach((el) => {
+            el._x_dataStack?.[0]?.syncFromDOM?.();
         });
     });
 }
@@ -192,6 +200,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_repeater', repeater)
     Alpine.data('global_filter_popover', tableFilterPopover);
     Alpine.data('global_file_upload', filePond);
+    Alpine.data('global_range', range);
     Alpine.data('global_nav_item', navItem)
     Alpine.data('global_nav_link', navLink)
     Alpine.data('global_nav_bar', navBar)

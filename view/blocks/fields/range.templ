@@ -2,7 +2,6 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "strconv"
-import "encoding/json"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Range struct {
@@ -21,12 +20,11 @@ templ (r *Range) Component() {
 		if value == "" {
 			value = strconv.FormatFloat(float64(r.GetMin()), 'f', -1, 64)
 		}
-		valueByte, _ := json.Marshal(value)
 	}}
 	@FieldWrapper(r) {
 		// data-label-pos={r.LabelPosition}
 		<div
-			x-data={ "{ val: " + string(valueByte) + " }" }
+			x-data="global_range"
 			class="ir-range"
 		>
 			<input
@@ -39,6 +37,7 @@ templ (r *Range) Component() {
 				min={ r.GetMin() }
 				max={ r.GetMax() }
 				step={ r.GetStep() }
+				x-ref="input"
 				x-model="val"
 				value={ value }
 				{ csp.WithHTMXNonce(ctx, r.GetAttributes())... }
