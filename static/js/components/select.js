@@ -212,9 +212,16 @@ export const select = () => ({
     scheduleRemoteSearch(event) {
         clearTimeout(this._remoteTimer);
         this._remoteTimer = setTimeout(() => {
-            document.dispatchEvent(
-                new CustomEvent('iridium-search-' + this.id)
-            );
+            const eventName = 'iridium-search-' + this.id;
+            const relay = document.getElementById(`${this.id}-search-relay`);
+            if (relay && globalThis.htmx?.trigger) {
+                // Dispatch through HTMX so custom triggers continue to work
+                // across the htmx 4 event boundary and still receive the
+                // request headers configured by the application.
+                globalThis.htmx.trigger(relay, eventName);
+                return;
+            }
+            document.dispatchEvent(new CustomEvent(eventName));
         }, 300);
     },
 
