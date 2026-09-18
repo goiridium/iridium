@@ -3,6 +3,7 @@ package components
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -14,8 +15,10 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
+	networkRoutes "github.com/iridiumgo/iridium/network/routes"
 )
 
 func registerSelectResolvers[T core.Model, Val types.Value]() {
@@ -59,6 +62,16 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				options = i.OptionsArr.Get(ctx)
 			}
 
+			if !i.SearchesRemoteBool {
+				filtered := filterSelectValues(baseField.ValueArr, options)
+				if !sameSelectValues(baseField.ValueArr, filtered) {
+					if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
+						return nil, err
+					}
+					baseField.ValueArr = filtered
+				}
+			}
+
 			sc := &SelectConcrete{
 				BaseFormFieldConcrete: baseField,
 				SelectBlock: &bfield.SelectBlock{
@@ -73,7 +86,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
 					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
-					RemoteSearchURLStr:     ctx.GetPanelPath() + i.ActionRouting.SlugStr,
+					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 					MaxCountInt:            i.MaxCountInt.Get(ctx),
 					MinCountInt:            i.MinCountInt.Get(ctx),
@@ -195,6 +208,11 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		if key == "" {
 			return
 		}
+		if !i.SearchesRemoteBool {
+			if _, ok := options.Get(key); !ok {
+				return
+			}
+		}
 		if _, exists := seenKeys[key]; exists {
 			return
 		}
@@ -217,4 +235,46 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 	}
 	return
+}
+
+func filterSelectValues(values []string, options collections.IOrderedMap[string, string]) []string {
+	filtered := make([]string, 0, len(values))
+	hadEmpty := false
+	for _, value := range values {
+		if value == "" {
+			hadEmpty = true
+			continue
+		}
+		if _, ok := options.Get(value); ok {
+			filtered = append(filtered, value)
+		}
+	}
+	if len(filtered) == 0 && hadEmpty {
+		return []string{""}
+	}
+	return filtered
+}
+
+func sameSelectValues(left, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index] != right[index] {
+			return false
+		}
+	}
+	return true
+}
+
+func selectRemoteSearchURL[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) string {
+	fallback := coreRoutes.Join(ctx.GetPanelPath(), field.ActionRouting.SlugStr)
+	if field.SlugResolver == nil {
+		return fallback
+	}
+	formPath, err := field.SlugResolver(ctx)
+	if err != nil || strings.TrimSpace(formPath) == "" {
+		return fallback
+	}
+	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormActions, "search/"+field.Name)
 }
