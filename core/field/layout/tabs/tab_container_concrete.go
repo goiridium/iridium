@@ -41,7 +41,7 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 		return nil, false
 	}
 
-	findNotDisabled := func(key string) (*TabConcrete, bool) {
+	findNotDisabled := func() (*TabConcrete, bool) {
 		for _, tab := range tcc.Fields {
 			tc, ok := tab.(*TabConcrete)
 			if ok && tc.IsDisabled() == false {
@@ -56,14 +56,17 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 		if !found {
 			logger.Assert("Your default tab key of %s does not belong to a tab.", tcc.DefaultTabStr)
 		}
-		tab, found = findNotDisabled(tcc.DefaultTabStr)
+		if !tab.IsDisabled() {
+			return tab.IDStr
+		}
+		fallback, found := findNotDisabled()
 		if !found {
 			return ""
 		}
-		return tab.IDStr
+		return fallback.IDStr
 	}
 	if len(tcc.Fields) > 0 {
-		tab, found := findNotDisabled(tcc.DefaultTabStr)
+		tab, found := findNotDisabled()
 		if !found {
 			return ""
 		}
