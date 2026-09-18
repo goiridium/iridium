@@ -2,7 +2,6 @@ package form
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -97,13 +96,11 @@ func (cf *FormResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *
 	return cf
 }
 
-// Fill registers a hook that populates the initial form values on render
-// (edit pages, prefilled create pages). Returning an error falls back to
-// empty form values - the render is not aborted. If no Fill is set, the
-// framework pulls the model from the driver by ID and maps its fields.
-func (cf *FormResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormResolvable[T] {
-	cf.FormDefinition.FormHooksArr.defaultFill = false
-	cf.FormDefinition.FormHooksArr.Fill = fn
+// FillState registers a request-scoped initializer for the first draft
+// render. Use the FormSubmit state methods to set values, clear fields, or
+// establish collection identities.
+func (cf *FormResolvable[T]) FillState(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
+	cf.FormDefinition.FillState(fn)
 	return cf
 }
 

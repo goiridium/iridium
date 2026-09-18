@@ -2,8 +2,6 @@ package repeater
 
 import (
 	"fmt"
-	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -14,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -67,8 +66,8 @@ func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) strin
 }
 
 // Reorderable shows a drag handle on each card and lets the user reorder
-// them. The new order is submitted as a hidden Order[] array which the
-// repeater applies in normalizeRepeaterData before the form re-renders.
+// them. The browser submits an ordered structural command; server-owned item
+// IDs remain stable while model indexes are derived for this render.
 func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ReorderableBool, true)
 	return rg
@@ -82,9 +81,9 @@ func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Fie
 }
 
 // Deletable shows a delete button on each card. Deleting fires an
-// iridium:repeater-update event; normalizeRepeaterData compacts the gap
-// from the deleted index, and the form re-renders with N-1 cards. Pair
-// with MinCount to keep at least one card on screen.
+// iridium:repeater-update event; the server removes the owned item and the
+// form re-renders with N-1 cards. Pair with MinCount to keep at least one card
+// on screen.
 func (rg *RepeaterResolvable[T]) Deletable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeletableBool, true)
 	return rg
@@ -109,10 +108,8 @@ func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxForm.Field
 	return rg
 }
 
-// MaxCount caps the number of cards. Once reached, the Add button is
-// hidden client-side AND the server clamps card count in
-// normalizeRepeaterData (defence-in-depth - a hand-crafted POST with
-// extra cards still gets trimmed).
+// MaxCount caps the number of cards. Once reached, the Add button is hidden
+// client-side and the server rejects structural commands beyond the cap.
 func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
@@ -249,17 +246,18 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	}
 
 	tools.SetFieldValue(&rg.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
-		// Step 1: normalize the data so card indices are 0..N-1 contiguous.
-		// This collapses gaps left by deletions and applies any Order[]
-		// reorder permutation submitted by the front-end.
+		// The protected collection controls card identity and order. On the
+		// first render there is no collection yet, so derive only the number of
+		// model-shaped entries from the draft without rewriting its values.
 		min := rg.MinCardCount.Get(ctx)
 		max := rg.MaxCardCount.Get(ctx)
-		count := normalizeRepeaterData(ctx.Data, rg.GetName(), min, max)
+		count := repeaterStateCount(ctx, rg.GetName(), min, max)
+		itemIDs := repeaterItemIDs(ctx, rg.GetName(), count)
 
 		// Step 2: stamp out N cards.
 		finalFields := make([]field.IFormFieldResolvable[T], 0, count)
 		for i := 0; i < count; i++ {
-			finalFields = append(finalFields, rg.buildCardForIndex(i))
+			finalFields = append(finalFields, rg.buildCardForIndex(i, itemIDs[i]))
 		}
 		return finalFields
 	})
@@ -267,11 +265,26 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	return rg
 }
 
+func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, minCount, maxCount int) int {
+	if collection, exists := ctx.State().Collection(name); exists {
+		return clamp(collection.Len(), minCount, maxCount)
+	}
+
+	seen := make(map[int]struct{})
+	for path := range ctx.State().Values() {
+		index, ok := extractRepeaterIndex(path, name)
+		if ok {
+			seen[index] = struct{}{}
+		}
+	}
+	return clamp(len(seen), minCount, maxCount)
+}
+
 // buildCardForIndex generates a fully-wired card for the given index by
 // deep-copying the user-defined schema. The card's parent is the
 // repeater; the children's parent is the card. Path computation is
 // fully automatic from there.
-func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvable[T] {
+func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *RepeaterCardResolvable[T] {
 	cardName := fmt.Sprintf("[%d]", i)
 
 	// Copy each user-defined field - fresh copies whose path caches are
@@ -297,6 +310,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvabl
 	// segment "<RepeaterName>[<Index>]" - the latter is what the path
 	// walk reads when descendants ask for their data path.
 	rcr.SetCardPosition(rg.GetName(), i)
+	rcr.SetCardItemID(itemID)
 	rcr.ReorderableBool = rg.ReorderableBool
 	rcr.DeletableBool = rg.DeletableBool
 	rcr.DuplicableBool = rg.DuplicableBool
@@ -312,142 +326,38 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int) *RepeaterCardResolvabl
 	return rcr
 }
 
-// normalizeRepeaterData rewrites url.Values in place so that all keys
-// belonging to this repeater have contiguous, zero-based indices. It
-// also applies any Order[] permutation supplied by the front-end (drag
-// reorder). Returns the final card count, clamped to [min, max].
-//
-// In the unified path model there's exactly one key shape - the gorilla
-// data path - regardless of whether the data came from a model-encode
-// (fill) or a form submission (live / action). The key always contains
-// "<RepeaterName>[<idx>]." somewhere; the bracket is what we key off
-// of. Layout prefixes from FormTabs / FormFieldSet / etc. don't appear
-// in the data path because those layouts are data-transparent.
-//
-// Nested-repeater note: when a repeater sits inside another repeater,
-// keys for the inner repeater carry the OUTER repeater's segment as a
-// prefix (e.g. "Orders[0].Lines[2].SKU"). The inner repeater's
-// normalize matches keys by its OWN name+bracket pattern, so the outer
-// prefix passes through unchanged.
-//
-// Edge cases:
-//   - If neither _Count nor data keys are present, count starts at 0 and
-//     is bumped to MinCount when needed (so empty edits show MinCount cards).
-//   - When the front-end requests MORE cards than there is data for
-//     (e.g. the "add" button just bumped _Count), the trailing slots
-//     emit as fresh empty cards.
-func normalizeRepeaterData(data url.Values, name string, minCount, maxCount int) int {
-	if data == nil {
-		if minCount > 0 {
-			return clamp(minCount, minCount, maxCount)
-		}
-		return 0
+func repeaterItemIDs[T core.Model](ctx *ctxForm.FormSubmit[T], path string, count int) []string {
+	if count == 0 {
+		return nil
 	}
-
-	countKey := name + "._Count"
-	orderKey := name + ".Order[]"
-
-	// 1. Walk all keys that belong to this repeater and pull out their
-	//    OLD index. ownsKey returns false for unrelated form fields.
-	seenIdx := map[int]bool{}
-	for k := range data {
-		if k == countKey || k == orderKey {
-			continue
-		}
-		idx, ok := extractRepeaterIndex(k, name)
-		if !ok {
-			continue
-		}
-		seenIdx[idx] = true
-	}
-
-	// 2. Default sequencing is ascending old-index order.
-	oldOrder := make([]int, 0, len(seenIdx))
-	for idx := range seenIdx {
-		oldOrder = append(oldOrder, idx)
-	}
-	sort.Ints(oldOrder)
-
-	// 3. Honor Order[] from drag-reorder if the front-end sent one.
-	if vals, ok := data[orderKey]; ok && len(vals) > 0 {
-		desired := make([]int, 0, len(vals))
-		seenInOrder := map[int]bool{}
-		for _, v := range vals {
-			n, err := strconv.Atoi(strings.TrimSpace(v))
-			if err != nil {
-				continue
-			}
-			if seenInOrder[n] {
-				continue
-			}
-			seenInOrder[n] = true
-			desired = append(desired, n)
-		}
-		// Defensive: append any old indices the Order[] omitted, so we
-		// don't silently lose data the front-end forgot to mention.
-		for _, idx := range oldOrder {
-			if !seenInOrder[idx] {
-				desired = append(desired, idx)
+	if existing, ok := ctx.State().Collection(path); ok {
+		ids := existing.IDs()
+		if len(ids) > count {
+			ids = ids[:count]
+		} else {
+			for len(ids) < count {
+				itemID, err := formstate.NewItemID()
+				if err != nil {
+					panic("could not create repeater item identity")
+				}
+				ids = append(ids, itemID)
 			}
 		}
-		oldOrder = desired
-		delete(data, orderKey)
+		return ids
 	}
 
-	// 4. _Count is authoritative when present (covers "add" where the
-	//    new card has no data keys yet). Otherwise infer from data.
-	count := len(oldOrder)
-	if vals, ok := data[countKey]; ok && len(vals) > 0 {
-		if n, err := strconv.Atoi(vals[0]); err == nil && n >= 0 {
-			count = n
+	ids := make([]string, 0, count)
+	for range count {
+		itemID, err := formstate.NewItemID()
+		if err != nil {
+			panic("could not create repeater item identity")
 		}
+		ids = append(ids, itemID)
 	}
-	count = clamp(count, minCount, maxCount)
-
-	// 5. Drop trailing old indices that fall past the clamped count.
-	if count < len(oldOrder) {
-		oldOrder = oldOrder[:count]
-	}
-
-	// 6. Build a remap (oldIdx -> newIdx) and rewrite all matching keys
-	//    in place. Because there's only one path shape now (the gorilla
-	//    data path), rewriting is a single targeted replacement of
-	//    "<name>[<oldIdx>]" with "<name>[<newIdx>]" - no canonicalization
-	//    of two formats needed.
-	remap := make(map[int]int, len(oldOrder))
-	for newIdx, oldIdx := range oldOrder {
-		remap[oldIdx] = newIdx
-	}
-	rewritten := url.Values{}
-	for k, v := range data {
-		if k == countKey {
-			continue
-		}
-		idx, owned := extractRepeaterIndex(k, name)
-		if !owned {
-			rewritten[k] = v
-			continue
-		}
-		newIdx, kept := remap[idx]
-		if !kept {
-			// Old index that didn't survive the permutation - was deleted.
-			continue
-		}
-		rewritten[remapRepeaterKey(k, name, idx, newIdx)] = v
-	}
-
-	// 7. Replace the original data in place. We can't reassign the map
-	//    header (caller holds a reference), so clear-then-copy.
-	for k := range data {
-		if k == countKey || isRepeaterKey(k, name) {
-			delete(data, k)
-		}
-	}
-	for k, v := range rewritten {
-		data[k] = v
-	}
-	data[countKey] = []string{strconv.Itoa(count)}
-	return count
+	// Schema construction may run in a read-only configuration context. The
+	// final lifecycle contract assigns these freshly generated IDs after the
+	// concrete tree exists.
+	return ids
 }
 
 // extractRepeaterIndex pulls the card index out of a repeater field's
@@ -499,23 +409,6 @@ func extractRepeaterIndex(key, name string) (int, bool) {
 		search = key[absPos+1:]
 		offset = absPos + 1
 	}
-}
-
-// isRepeaterKey returns true if the given form-data key is one we own - i.e.
-// we should clear it out before writing the rewritten map back.
-func isRepeaterKey(key, name string) bool {
-	_, ok := extractRepeaterIndex(key, name)
-	return ok
-}
-
-// remapRepeaterKey substitutes a new index into the FIRST "<name>[<n>]"
-// occurrence in key. Because there's now exactly one bracket marker per
-// repeater per key (no more "::[i]::<name>[i]." duplication), the rewrite
-// is a single targeted replacement rather than a global one.
-func remapRepeaterKey(key, name string, oldIdx, newIdx int) string {
-	from := fmt.Sprintf("%s[%d]", name, oldIdx)
-	to := fmt.Sprintf("%s[%d]", name, newIdx)
-	return strings.Replace(key, from, to, 1)
 }
 
 // findNestedDataShapingLayout recursively walks the given fields (and any

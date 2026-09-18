@@ -156,7 +156,7 @@ export default () => ({
             'input:not([type="hidden"]):not([disabled])',
             'select:not([disabled])',
             'textarea:not([disabled])',
-            '.ir-select-trigger:not([disabled])',
+            '.ir-select-trigger:not([disabled]):not([aria-disabled="true"])',
             '[tabindex]:not([tabindex="-1"])',
         ].join(',');
 

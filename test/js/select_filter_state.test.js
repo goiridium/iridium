@@ -31,6 +31,37 @@ test('applyServerConfig reconciles a server-cleared selection and suppresses liv
     assert.equal(component._suppressNextLiveSearch, true);
 });
 
+test('applyServerConfig removes duplicate keys without misaligning their labels', () => {
+    const component = select();
+
+    component.applyServerConfig(JSON.stringify({
+        id: 'tags',
+        keys: ['one', 'one', 'two', ''],
+        values: ['One', 'Duplicate One', 'Two', 'Empty'],
+        multiple: true,
+    }));
+
+    assert.deepEqual(component.keys, ['one', 'two']);
+    assert.deepEqual(component.values, ['One', 'Two']);
+});
+
+test('a live request lock prevents selection mutations and reopening the popover', () => {
+    const component = select();
+    component.keys = ['one'];
+    component.values = ['One'];
+    component.liveInteractionLocked = () => true;
+    component._pointerDistanceCloser = { start() {}, stop() {} };
+
+    component.selectOption('two', 'Two');
+    component.removeOption('one');
+    component.removeAllOptions();
+    component.openDropdown();
+
+    assert.deepEqual(component.keys, ['one']);
+    assert.deepEqual(component.values, ['One']);
+    assert.equal(component.open, false);
+});
+
 test('applyServerConfig leaves an unchanged selection without suppressing live search', () => {
     const component = select();
     component.keys = ['draft'];
@@ -119,6 +150,22 @@ test('select changes reuse the hidden input change event', () => {
 test('a readonly select cannot change or open', () => {
     const component = select();
     component.readOnly = true;
+    component.keys = ['draft'];
+    component.values = ['Draft'];
+
+    component.selectOption('published', 'Published');
+    component.removeOption('draft');
+    component.removeAllOptions();
+    component.toggleOpen();
+
+    assert.deepEqual(component.keys, ['draft']);
+    assert.deepEqual(component.values, ['Draft']);
+    assert.equal(component.open, false);
+});
+
+test('a disabled select cannot change or open', () => {
+    const component = select();
+    component.disabled = true;
     component.keys = ['draft'];
     component.values = ['Draft'];
 

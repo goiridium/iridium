@@ -84,7 +84,7 @@ func TestArrayBindingFill(t *testing.T) {
 			"Tags": {"alpha", "beta", "gamma"},
 		}
 		ctx := sliceEmptyCtx()
-		mgr := form.NewFormLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		mgr := newLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := mgr.RunLoadLifecycle()
 		if err != nil {
 			t.Fatalf("RunLoadLifecycle error: %v", err)
@@ -117,7 +117,7 @@ func TestArrayBindingFill(t *testing.T) {
 			"Flags": {"x", "y", "z"},
 		}
 		ctx := fixedEmptyCtx()
-		mgr := form.NewFormLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		mgr := newLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := mgr.RunLoadLifecycle()
 		if err != nil {
 			t.Fatalf("RunLoadLifecycle error: %v", err)
@@ -150,7 +150,7 @@ func TestArrayBindingFill(t *testing.T) {
 			"Flags": {"x", "y", "z"}, // only indices 0-2 present
 		}
 		ctx := fixedEmptyCtx()
-		mgr := form.NewFormLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		mgr := newLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := mgr.RunLoadLifecycle()
 		if err != nil {
 			t.Fatalf("RunLoadLifecycle error: %v", err)
@@ -171,7 +171,7 @@ func TestArrayBindingFill(t *testing.T) {
 		)
 		// Data has no "Tags" key at all
 		ctx := sliceEmptyCtx()
-		mgr := form.NewFormLifecycleManager[SliceModel](f.Resolve(ctx), map[string][]string{}, ctx, options.NewIgnoreAllFieldValidation())
+		mgr := newLifecycleManager[SliceModel](f.Resolve(ctx), map[string][]string{}, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := mgr.RunLoadLifecycle()
 		if err != nil {
 			t.Fatalf("RunLoadLifecycle error: %v", err)
@@ -217,7 +217,7 @@ func TestArrayBindingAction(t *testing.T) {
 			"Tags[2]": {"gamma"},
 		}
 		ctx := sliceEmptyCtx()
-		mgr := form.NewFormLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		mgr := newLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		_, err := mgr.RunActionLifecycle()
 		if err != nil {
 			t.Fatalf("RunActionLifecycle error: %v", err)
@@ -255,7 +255,7 @@ func TestArrayBindingAction(t *testing.T) {
 			"Flags[2]": {"z"},
 		}
 		ctx := fixedEmptyCtx()
-		mgr := form.NewFormLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		mgr := newLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		_, err := mgr.RunActionLifecycle()
 		if err != nil {
 			t.Fatalf("RunActionLifecycle error: %v", err)
@@ -296,7 +296,7 @@ func TestArrayBindingAction(t *testing.T) {
 			"Flags[5]": {"overflow"},
 		}
 		ctx := fixedEmptyCtx()
-		mgr := form.NewFormLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		mgr := newLifecycleManager[FixedModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		_, err := mgr.RunActionLifecycle()
 		if err != nil {
 			t.Fatalf("RunActionLifecycle error: %v", err)
@@ -335,7 +335,7 @@ func TestArrayBindingAction(t *testing.T) {
 			"Tags[1]": {"iridium"},
 		}
 		ctx := sliceEmptyCtx()
-		mgr := form.NewFormLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		mgr := newLifecycleManager[SliceModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		_, err := mgr.RunActionLifecycle()
 		if err != nil {
 			t.Fatalf("RunActionLifecycle error: %v", err)

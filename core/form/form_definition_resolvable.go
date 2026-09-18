@@ -2,7 +2,6 @@ package form
 
 import (
 	"maps"
-	"net/url"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -53,6 +52,8 @@ type FormDefinitionResolvable[T core.Model] struct {
 	WarnOnUnsavedChangesBool           bool
 	WarnOnUnsavedChangesConfiguredBool bool
 	actionsDisabled                    bool
+	StateSchemaVersionInt              uint16
+	DormantStatePathsArr               []string
 }
 
 const (
@@ -103,9 +104,27 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 		}
 	}
 	for _, f := range fields {
-
 		maps.Copy(fd.FieldRelationships, f.GetFieldRelationship())
 	}
+	return fd
+}
+
+// StateSchemaVersion identifies the application schema that owns the draft
+// contract. Increment it when a deployment makes an incompatible state
+// change, such as removing a retained field or changing its codec.
+func (fd *FormDefinitionResolvable[T]) StateSchemaVersion(version uint16) *FormDefinitionResolvable[T] {
+	if version == 0 {
+		version = 1
+	}
+	fd.StateSchemaVersionInt = version
+	return fd
+}
+
+// RetainDormantState declares fields that may be temporarily absent from a
+// dynamic branch while their draft remains recoverable. The fields stay
+// non-writable until the branch is rendered again.
+func (fd *FormDefinitionResolvable[T]) RetainDormantState(paths ...string) *FormDefinitionResolvable[T] {
+	fd.DormantStatePathsArr = append(fd.DormantStatePathsArr, paths...)
 	return fd
 }
 
@@ -283,6 +302,7 @@ func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context)
 func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](dr)
 	fd.ModelDriver = resolvableDriver
+	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
@@ -290,6 +310,7 @@ func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinit
 func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *FormDefinitionResolvable[T] {
 	resolvableDriver := driver.Dynamic[*ctxDriver.Resolve, T](fn)
 	fd.ModelDriver = resolvableDriver
+	fd.FormHooksArr = NewFormLifecycleHooks[T]()
 	return fd
 }
 
@@ -300,33 +321,8 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]
 	return fd
 }
 
-// Fill is a callback that will be called to fill the form with data. It is not called during live or action requests.
-// It will determine an initial model based on the context, or set by the FillModel to convert
-// into url.Values in order to fill your form elements. Overriding this method gives you full control over where you get your inital model
-// and how it's converted.
-// Consider passing your default Model via FillModel instead of Fill to let Iridium handle the model -> url.Values conversion.
-func (fd *FormDefinitionResolvable[T]) Fill(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.defaultFill = false
-	fd.FormHooksArr.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
-		data, err := fn(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		model, err := FormValuesToType[T](data)
-		if err != nil {
-			return nil, err
-		}
-		ctx.SetRecord(model)
-
-		return data, nil
-	}
-	return fd
-}
-
-// FillModel is a more convenient option instead of calling Fill.
-// If you do not need full control over how a model is parsed into url.Values, and are happy just to provide the default model (T)
-// to fill your initial values, you should use this method rather than Fill
+// FillModel supplies the persisted or initial model used to seed the first
+// draft render.
 func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxForm.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd
@@ -336,12 +332,18 @@ func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.Resolvable[*ctxDr
 	return fd.ModelDriver
 }
 
-// MutateFormDataBeforeFill runs after the initial url.Values has been
-// produced (by Fill / FillModel / driver default) but BEFORE the field
-// resolvers project it onto the rendered form.  Use this to derive
-// computed defaults, redact, or rename keys without rewriting Fill.
-func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeFill(fn func(data url.Values, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.MutateFormDataBeforeFill = fn
+// FillState registers a state-native draft initializer. It runs once during
+// the initial form render and may use SetStateValue, ClearState, ResetState,
+// or ReplaceState on the request context.
+func (fd *FormDefinitionResolvable[T]) FillState(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+	fd.FormHooksArr.FillState = fn
+	return fd
+}
+
+// MutateStateBeforeFill registers a state-native mutation hook for the fill
+// stage. The hook is evaluated before the resolved fields are rendered.
+func (fd *FormDefinitionResolvable[T]) MutateStateBeforeFill(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+	fd.FormHooksArr.MutateStateBeforeFill = fn
 	return fd
 }
 
@@ -353,12 +355,10 @@ func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxForm.FormSubmit
 	return fd
 }
 
-// MutateFormDataBeforeValidation runs on submit, after the request body has
-// been parsed but BEFORE field-level validators see it.  Mirror of
-// MutateFormDataBeforeFill on the inbound path — coerce, normalize, or
-// trim values here so validators see canonical data.
-func (fd *FormDefinitionResolvable[T]) MutateFormDataBeforeValidation(fn func(data url.Values, ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.MutateFormDataBeforeValidation = fn
+// MutateStateBeforeValidation registers a state-native mutation hook for the
+// submit validation stage.
+func (fd *FormDefinitionResolvable[T]) MutateStateBeforeValidation(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+	fd.FormHooksArr.MutateStateBeforeValidation = fn
 	return fd
 }
 
@@ -543,7 +543,6 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	if fd.Actionable != nil {
 		actionable = fd.Actionable.DeepCopy()
 	}
-
 	copied := &FormDefinitionResolvable[T]{
 		OperationStr:                       fd.OperationStr,
 		FEIDable:                           feIDable,
@@ -575,15 +574,11 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
 		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
 		actionsDisabled:                    fd.actionsDisabled,
+		StateSchemaVersionInt:              fd.StateSchemaVersionInt,
+		DormantStatePathsArr:               append([]string(nil), fd.DormantStatePathsArr...),
 	}
 	if copied.schemaFields != nil {
 		copied.setSchemaResolvers()
-	}
-	if copied.FormHooksArr != nil && copied.FormHooksArr.defaultFill {
-		hooks := copied.FormHooksArr
-		hooks.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
-			return fillFromModel(hooks, ctx)
-		}
 	}
 	return copied
 }

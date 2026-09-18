@@ -73,3 +73,21 @@ func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {
 		t.Fatalf("expected FilePond extension validation to include CSV files, got %s", markup)
 	}
 }
+
+func TestFileUploadRendersCurrentStateForMorphRecovery(t *testing.T) {
+	base := field.NewBaseFormFieldConcrete("csv_file")
+	base.DataPathStr = "csv_file"
+	base.ValueArr = []string{"f726a71b-cff9-43fa-a31a-8944760ed761"}
+	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+		BaseFormFieldConcrete:    base,
+		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
+	}}
+
+	var output bytes.Buffer
+	if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render file uploader: %v", err)
+	}
+	if !strings.Contains(output.String(), `data-current-files="[&#34;f726a71b-cff9-43fa-a31a-8944760ed761&#34;]"`) {
+		t.Fatalf("expected the current upload state to be available after a form morph, got %s", output.String())
+	}
+}

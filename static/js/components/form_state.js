@@ -1,0 +1,1028 @@
+import { appendFormConfirmation } from './form.js';
+
+// The server remains the authority for form state. This coordinator only
+// protects the handoff between the live DOM and an HTMX request: it keeps the
+// last server-accepted snapshot, queues intent while a request is in flight,
+// and restores edits that a response replaced or could not render.
+//
+// The sealed token is deliberately opaque to the browser. Keeping the full
+// accepted draft in the server checkpoint lets hidden layouts preserve user
+// input without exposing model defaults or turning the client into a second
+// validation and persistence layer.
+export const STATE_FIELD_NAME = '_iridium_state';
+export const META_FIELD_NAME = '_iridium_meta';
+export const REQUEST_ID_HEADER_NAME = 'X-Iridium-Request-ID';
+export const SUBMISSION_META_PROTOCOL_VERSION = 1;
+
+// Stateful forms use the coordinator by default. Applications can explicitly
+// set `window.Iridium.formStateQueueingEnabled = false` before hydration when
+// they need the native HTMX request and morph path instead.
+function formStateRuntime() {
+    globalThis.Iridium ??= {};
+    if (typeof globalThis.Iridium.formStateQueueingEnabled !== 'boolean') {
+        globalThis.Iridium.formStateQueueingEnabled = true;
+    }
+    return globalThis.Iridium;
+}
+
+export function isFormStateQueueingEnabled() {
+    return formStateRuntime().formStateQueueingEnabled;
+}
+
+export function setFormStateQueueingEnabled(enabled) {
+    const value = Boolean(enabled);
+    formStateRuntime().formStateQueueingEnabled = value;
+    return value;
+}
+
+const internalNames = new Set([
+    STATE_FIELD_NAME,
+    META_FIELD_NAME,
+    '_touched',
+    '_iridium_confirmation',
+]);
+
+function structuralBookkeepingControl(control) {
+    return Boolean(control?.dataset?.iridiumStructuralTrigger);
+}
+
+function controlsFor(form) {
+    if (form?.elements) return Array.from(form.elements);
+    return Array.from(form?.querySelectorAll?.('input[name], select[name], textarea[name]') || []);
+}
+
+function usableControl(control) {
+    if (!control?.name || internalNames.has(control.name) || structuralBookkeepingControl(control) || control.disabled) return false;
+    const tag = String(control.tagName || '').toLowerCase();
+    const type = String(control.type || '').toLowerCase();
+    return ['input', 'select', 'textarea'].includes(tag) &&
+        !['button', 'submit', 'reset', 'image', 'file'].includes(type);
+}
+
+function controlPath(control) {
+    return control?.dataset?.name || control?.name || '';
+}
+
+function repeatedValueControl(control) {
+    return control?.dataset?.iridiumMultiple === 'true' ||
+        control?.dataset?.iridiumMultiple === '' ||
+        control?.hasAttribute?.('data-iridium-multiple');
+}
+
+function repeaterStateKey(form, control) {
+    const card = control?.closest?.('[data-repeater-card]');
+    const itemID = card?.dataset?.repeaterItemId;
+    if (!itemID) return '';
+
+    const repeater = card.closest?.('[data-field-repeater]');
+    const path = controlPath(control);
+    const indexedPath = path.match(/^([^[]+)\[\d+\](.*)$/);
+    const root = indexedPath?.[1] || repeater?.dataset?.repeaterName || path;
+    const suffix = indexedPath?.[2] || '';
+    return `${root}::${itemID}::${suffix}`;
+}
+
+// Numeric repeater indexes are a rendering detail. The accepted snapshot and
+// the pending draft need an identity that survives reorder and removal.
+export function controlStateKey(form, control) {
+    return repeaterStateKey(form, control) || controlPath(control);
+}
+
+function sameValues(left = [], right = []) {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+function checkboxGroup(form, name) {
+    return controlsFor(form).filter(control =>
+        usableControl(control) &&
+        String(control.type || '').toLowerCase() === 'checkbox' &&
+        control.name === name,
+    );
+}
+
+function controlValues(form, control) {
+    const tag = String(control.tagName || '').toLowerCase();
+    const type = String(control.type || '').toLowerCase();
+
+    if (type === 'radio') return control.checked ? [String(control.value ?? '')] : [];
+    if (type === 'checkbox') {
+        const group = checkboxGroup(form, control.name);
+        if (group.length === 1) return [control.checked ? String(control.value || 'true') : 'false'];
+        return group.filter(item => item.checked).map(item => String(item.value || 'true'));
+    }
+    if (tag === 'select' && control.multiple) {
+        return Array.from(control.selectedOptions || []).map(option => String(option.value ?? ''));
+    }
+    if (repeatedValueControl(control)) {
+        const value = String(control.value ?? '');
+        return value ? [value] : [];
+    }
+    return [String(control.value ?? '')];
+}
+
+export function snapshotFormState(form) {
+    const snapshot = new Map();
+    controlsFor(form).forEach(control => {
+        if (!usableControl(control)) return;
+        const key = controlStateKey(form, control);
+        const values = controlValues(form, control);
+        if (snapshot.has(key)) {
+            const previous = snapshot.get(key);
+            if (String(control.type || '').toLowerCase() === 'radio') {
+                if (values.length) snapshot.set(key, values);
+            } else if (String(control.type || '').toLowerCase() === 'checkbox') {
+                const merged = [...new Set([...previous, ...values])];
+                snapshot.set(key, merged);
+            } else {
+                snapshot.set(key, [...previous, ...values]);
+            }
+            return;
+        }
+        snapshot.set(key, values);
+    });
+    return snapshot;
+}
+
+function snapshotEntries(snapshot) {
+    if (snapshot instanceof Map) return snapshot.entries();
+    return Object.entries(snapshot || {});
+}
+
+export function snapshotsEqual(left, right) {
+    const leftEntries = Array.from(snapshotEntries(left));
+    const rightEntries = new Map(snapshotEntries(right));
+    if (leftEntries.length !== rightEntries.size) return false;
+    return leftEntries.every(([name, values]) => sameValues(values, rightEntries.get(name) || []));
+}
+
+function newRequestID() {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    return `ir-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function setRequestHeader(headers, name, value) {
+    if (!headers || !value) return;
+    if (typeof headers.set === 'function') headers.set(name, value);
+    else headers[name] = value;
+}
+
+export function buildFormMeta(form, touched = [], commands = []) {
+    const pathsByKey = new Map();
+    controlsFor(form).forEach(control => {
+        if (!usableControl(control)) return;
+        const key = controlStateKey(form, control);
+        if (!pathsByKey.has(key)) pathsByKey.set(key, controlPath(control));
+        if (!pathsByKey.has(controlPath(control))) pathsByKey.set(controlPath(control), controlPath(control));
+    });
+    const touchedPaths = Array.from(new Set(Array.from(touched || []).filter(Boolean)))
+        .map(path => pathsByKey.get(String(path)))
+        .filter(Boolean);
+    return {
+        version: SUBMISSION_META_PROTOCOL_VERSION,
+        touched: touchedPaths,
+        commands: commands.map(command => ({
+            type: String(command.type || ''),
+            path: String(command.path || ''),
+            ...(command.item_id ? { item_id: String(command.item_id) } : {}),
+            ...(command.order ? { order: Array.from(command.order, item => String(item)) } : {}),
+        })),
+    };
+}
+
+function appendCompleteControl(formData, control) {
+    if (!control?.name || control.disabled || structuralBookkeepingControl(control)) return;
+    const name = String(control.name);
+    const tag = String(control.tagName || '').toLowerCase();
+    const type = String(control.type || '').toLowerCase();
+    if (!['input', 'select', 'textarea'].includes(tag)) return;
+    if (internalNames.has(name) || ['button', 'submit', 'reset', 'image'].includes(type)) return;
+
+    if (type === 'file') {
+        Array.from(control.files || []).forEach(file => formData.append(name, file, file.name));
+        return;
+    }
+    if (type === 'radio' && !control.checked) return;
+    if (type === 'checkbox' && !control.checked) return;
+    if (tag === 'select' && control.multiple) {
+        Array.from(control.selectedOptions || []).forEach(option => {
+            formData.append(name, String(option.value ?? ''));
+        });
+        return;
+    }
+
+    const value = String(control.value ?? '');
+    if (repeatedValueControl(control) && value === '') return;
+    formData.append(name, type === 'checkbox' ? (value || 'true') : value);
+}
+
+function replaceCompleteControls(formData, form) {
+    if (!formData?.append || !formData?.delete) return;
+    const names = new Set();
+    controlsFor(form).forEach(control => {
+        const tag = String(control?.tagName || '').toLowerCase();
+        if (control?.name && ['input', 'select', 'textarea'].includes(tag)) {
+            names.add(String(control.name));
+        }
+    });
+    names.forEach(name => formData.delete(name));
+    controlsFor(form).forEach(control => appendCompleteControl(formData, control));
+}
+
+export function queueFormStateCommand(form, command) {
+    if (!isFormStateQueueingEnabled() || !form || !command || !command.type || !command.path) return null;
+    form.__iridiumFormStateCommands ||= [];
+    const queued = {
+        type: String(command.type),
+        path: String(command.path),
+        ...(command.item_id ? { item_id: String(command.item_id) } : {}),
+        ...(command.order ? { order: Array.from(command.order, item => String(item)) } : {}),
+    };
+    form.__iridiumFormStateCommands.push(queued);
+    return queued;
+}
+
+function cloneSnapshot(snapshot) {
+    const copy = new Map();
+    for (const [name, values] of snapshotEntries(snapshot)) {
+        copy.set(name, Array.from(values || [], value => String(value)));
+    }
+    return copy;
+}
+
+function snapshotsChangedSince(current, previous) {
+    const changed = new Map();
+    for (const [name, values] of snapshotEntries(current)) {
+        const before = previous?.get?.(name) || [];
+        if (!sameValues(values, before)) changed.set(name, Array.from(values));
+    }
+    return changed;
+}
+
+function mergeSnapshotChanges(target, additions) {
+    for (const [name, values] of snapshotEntries(additions)) {
+        target.set(name, Array.from(values || [], value => String(value)));
+    }
+    return target;
+}
+
+function connected(element) {
+    return Boolean(element) && element.isConnected !== false;
+}
+
+function stateInputFor(form) {
+    return controlsFor(form).find(control => control.name === STATE_FIELD_NAME) ||
+        Array.from(form?.querySelectorAll?.('input[name]') || [])
+            .find(input => input.name === STATE_FIELD_NAME);
+}
+
+function stateCarrierFor(form) {
+    const local = form?.querySelector?.('[data-iridium-state-carrier][data-iridium-state-token]') ||
+        form?.querySelector?.('[data-iridium-state-carrier]');
+    if (local) return local;
+
+    const formID = form?.id;
+    if (!formID || !globalThis.document?.querySelectorAll) return null;
+    return Array.from(globalThis.document.querySelectorAll('[data-iridium-state-carrier]'))
+        .find(carrier => carrier.dataset?.iridiumStateFeid === formID) || null;
+}
+
+function formStateToken(form) {
+    const input = stateInputFor(form);
+    if (input?.value) return input.value;
+
+    const token = stateCarrierFor(form)?.dataset?.iridiumStateToken || '';
+    if (input && token) input.value = token;
+    return token;
+}
+
+function formForContext(ctx) {
+    const source = ctx?.sourceElement;
+    const requestForm = ctx?.request?.form;
+    if (requestForm?.tagName?.toLowerCase?.() === 'form') return requestForm;
+    if (source?.matches?.('form')) return source;
+    return source?.closest?.('form') || ctx?.target?.closest?.('form') ||
+        (ctx?.target?.matches?.('form') ? ctx.target : null);
+}
+
+function stateRequestForContext(ctx, form) {
+    if (!form || !formStateToken(form)) return false;
+    const method = String(ctx?.request?.method || '').toUpperCase();
+    if (method === 'GET' || method === 'HEAD' || method === 'DELETE') return false;
+
+    const source = ctx?.sourceElement;
+    const eventType = String(ctx?.sourceEvent?.type || '');
+    const target = ctx?.target || ctx?.request?.form;
+    return source === form || eventType === 'submit' ||
+        Boolean(source?.dataset?.iridiumLiveField) ||
+        Boolean(source?.dataset?.iridiumStructuralTrigger) ||
+        target === form || target?.matches?.('form');
+}
+
+function requestKind(ctx, form) {
+    const source = ctx?.sourceElement;
+    const eventType = String(ctx?.sourceEvent?.type || '');
+    if (source === form || source?.matches?.('form') || eventType === 'submit') return 'submit';
+    return 'live';
+}
+
+function requestIntent(ctx, form) {
+    const source = ctx?.sourceElement;
+    const kind = requestKind(ctx, form);
+    const eventType = String(ctx?.sourceEvent?.type || '') ||
+        (kind === 'submit' ? 'submit' : source?.dataset?.iridiumStructuralTrigger
+            ? 'iridium-repeater-update'
+            : 'change');
+    return {
+        kind,
+        eventType,
+        source,
+        field: source?.dataset?.iridiumLiveField || source?.name || '',
+        submitter: ctx?.sourceEvent?.submitter || null,
+    };
+}
+
+function responseNeedsSwap(ctx) {
+	const status = Number(ctx?.response?.status || 0);
+	const validation = ctx?.response?.headers?.get?.('X-Iridium-Validation') === 'true';
+	const acceptedStatus = (status >= 200 && status < 300) || (status === 422 && validation);
+	if (!acceptedStatus) return false;
+	const headers = ctx?.response?.headers;
+	if (headers?.get?.('HX-Redirect') || headers?.get?.('HX-Location') || headers?.get?.('HX-Refresh') === 'true') {
+		return false;
+	}
+	const reswap = String(ctx?.response?.headers?.get?.('HX-Reswap') || ctx?.swap || '').toLowerCase();
+	return reswap !== 'none';
+}
+
+function applySnapshotValues(form, snapshot) {
+    if (!form || !snapshot) return new Map(snapshotEntries(snapshot));
+    const unapplied = new Map();
+    for (const [key, values] of snapshotEntries(snapshot)) {
+        const controls = controlsFor(form).filter(control =>
+            usableControl(control) && controlStateKey(form, control) === key,
+        );
+        if (controls.length === 0) {
+            unapplied.set(key, Array.from(values));
+            continue;
+        }
+
+        const first = controls[0];
+        if (repeatedValueControl(first) && values.length > controls.length) {
+            // Do not partially restore a repeated hidden-input field. The
+            // missing controls may be created by Alpine after the morph; keep
+            // the complete field value for the recovery pass instead.
+            unapplied.set(key, Array.from(values));
+            continue;
+        }
+        const type = String(first.type || '').toLowerCase();
+        if (type === 'radio') {
+            const selected = String(values[0] ?? '');
+            controls.forEach(control => { control.checked = String(control.value ?? '') === selected; });
+        } else if (type === 'checkbox') {
+            const grouped = controls.length > 1;
+            const selected = new Set(values.map(value => String(value)));
+            controls.forEach(control => {
+                const value = String(control.value || 'true');
+                control.checked = grouped ? selected.has(value) : selected.has('true') || selected.has(value);
+            });
+        } else if (String(first.tagName || '').toLowerCase() === 'select' && first.multiple) {
+            const selected = new Set(values.map(value => String(value)));
+            controls.forEach(control => {
+                Array.from(control.options || []).forEach(option => {
+                    option.selected = selected.has(String(option.value ?? ''));
+                });
+            });
+        } else {
+            controls.forEach((control, index) => {
+                control.value = String(values[index] ?? '');
+            });
+        }
+    }
+    return unapplied;
+}
+
+export function beginFormStateUpload(form) {
+    if (!form) return () => {};
+    form.__iridiumPendingUploads ||= new Set();
+    let release;
+    const promise = new Promise(resolve => { release = resolve; });
+    form.__iridiumPendingUploads.add(promise);
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        form.__iridiumPendingUploads.delete(promise);
+        release();
+    };
+}
+
+function waitForFormStateUploads(form) {
+    const pending = Array.from(form?.__iridiumPendingUploads || []);
+    return pending.length ? Promise.all(pending) : Promise.resolve();
+}
+
+function intentSource(form, intent) {
+    if (connected(intent?.source) && intent.source.getAttribute?.('hx-post')) return intent.source;
+    // A live request is tied to the field that produced it. Falling back to a
+    // form-level POST can turn a queued refresh into an unintended save.
+    if (intent?.kind !== 'submit') return null;
+    const candidates = [
+        form,
+        ...controlsFor(form),
+        ...Array.from(form?.querySelectorAll?.('[hx-post], [data-iridium-live-field], [data-iridium-structural-trigger]') || []),
+    ];
+    return candidates.find(candidate => {
+        if (!connected(candidate) || !candidate.getAttribute?.('hx-post')) return false;
+        if (!intent?.field) return true;
+        return candidate.dataset?.iridiumLiveField === intent.field ||
+            candidate.name === intent.field ||
+            candidate.dataset?.iridiumStructuralTrigger === intent.field;
+    }) || candidates.find(candidate => connected(candidate) && candidate.getAttribute?.('hx-post')) || null;
+}
+
+function dispatchEventFor(type, submitter) {
+    if (typeof globalThis.Event !== 'function') return { type, submitter };
+    const event = new globalThis.Event(type, { bubbles: true, cancelable: true });
+    if (submitter) {
+        try { Object.defineProperty(event, 'submitter', { value: submitter }); } catch (_) {}
+    }
+    return event;
+}
+
+function responseState(responseText) {
+    if (!responseText || typeof globalThis.DOMParser !== 'function') return null;
+    const responseDocument = new globalThis.DOMParser().parseFromString(responseText, 'text/html');
+    const stateInput = Array.from(responseDocument.querySelectorAll('input[name]'))
+        .find(input => input.name === STATE_FIELD_NAME && input.value);
+    const carrier = responseDocument.querySelector('[data-iridium-state-carrier][data-iridium-state-token]');
+    const token = stateInput?.value || carrier?.dataset?.iridiumStateToken || '';
+    if (!token) return null;
+    const responseForm = stateInput?.closest('form') || carrier?.closest('form') ||
+        (carrier?.dataset?.iridiumStateFeid ? responseDocument.getElementById(carrier.dataset.iridiumStateFeid) : null);
+    const revision = Number(responseForm?.dataset?.iridiumStateRevision || carrier?.dataset?.iridiumStateRevision || 0);
+    return {
+        token,
+        revision: Number.isSafeInteger(revision) ? revision : 0,
+        formID: responseForm?.id || carrier?.dataset?.iridiumStateFeid || '',
+        draftID: responseForm?.dataset?.iridiumStateDraft || carrier?.dataset?.iridiumStateDraft || '',
+        dirty: (responseForm?.dataset?.iridiumStateDirty || carrier?.dataset?.iridiumStateDirty) === 'true',
+        snapshot: responseForm ? snapshotFormState(responseForm) : null,
+    };
+}
+
+export function createFormStateCoordinator(form) {
+    if (!form) return null;
+    if (form.__iridiumFormStateCoordinator) return form.__iridiumFormStateCoordinator;
+
+    // A form can change while a live request is running. Separating the last
+    // accepted snapshot from the current DOM is what lets us identify edits
+    // made after dispatch and carry them into the next request.
+    const coordinator = {
+        form,
+        acceptedSnapshot: snapshotFormState(form),
+        acceptedRevision: Number(form.dataset?.iridiumStateRevision || 0),
+        draftID: form.dataset?.iridiumStateDraft || '',
+        acceptedServerDirty: form.dataset?.iridiumStateDirty === 'true',
+        touchedStable: form.__iridiumFormStateTouchedStable || new Set(),
+        pendingIntent: null,
+        pendingFlushScheduled: false,
+        pendingDispatch: false,
+        dispatching: null,
+        active: null,
+        requests: new Map(),
+        listeners: [],
+
+        prepareRequest(formData, ctx, kind = requestKind(ctx, form)) {
+            const token = formStateToken(form);
+            if (!token || !formData?.set) return null;
+            const touched = this.touchedStable.size
+                ? this.touchedStable
+                : (form.__iridiumFormStateTouched || new Set());
+            const commands = Array.from(form.__iridiumFormStateCommands || []);
+            const sentSnapshot = snapshotFormState(this.form);
+            // Rebuild the complete control set at dispatch time. HTMX may have
+            // created the request body before it was queued, so an old body
+            // would otherwise lose edits made while another request runs.
+            replaceCompleteControls(formData, this.form);
+            formData.set(STATE_FIELD_NAME, token);
+            formData.set(META_FIELD_NAME, JSON.stringify(buildFormMeta(this.form, touched, commands)));
+            appendFormConfirmation(form, formData);
+            const request = {
+                requestID: newRequestID(),
+                commands,
+                sentSnapshot,
+                intent: requestIntent(ctx, form),
+                kind,
+                accepted: null,
+                pendingSnapshot: new Map(),
+                waitingForSwap: false,
+                completed: false,
+                lockedControls: [],
+            };
+            setRequestHeader(ctx?.request?.headers, REQUEST_ID_HEADER_NAME, request.requestID);
+            if (ctx) this.requests.set(ctx, request);
+            this.active = request;
+            return request;
+        },
+
+        queueIntent(intent) {
+            if (!intent) return;
+            if (intent.kind === 'submit') {
+                this.pendingIntent = intent;
+                return;
+            }
+            if (this.pendingIntent?.kind === 'submit') return;
+            // The DOM is the pending draft. One latest trigger is enough to send
+            // every changed field, while the command array keeps structural order.
+            this.pendingIntent = intent;
+        },
+
+        noteLocalEdit(event) {
+            const target = event?.target;
+            // Display-only controls (e.g. the date picker's visible input,
+            // which carries data-name but no form name) still mark a touched
+            // path; their hidden submission controls share the same identity.
+            const key = controlStateKey(form, target);
+            if (key && !internalNames.has(key) && !structuralBookkeepingControl(target)) {
+                this.touchedStable.add(key);
+                form.__iridiumFormStateTouchedStable = this.touchedStable;
+            }
+            if (!this.active || this.active.kind === 'submit') return;
+            if (event?.type !== 'iridium-repeater-update' && !usableControl(target)) return;
+            const fallback = this.active.intent;
+            const source = target?.getAttribute?.('hx-post') ? target : fallback?.source;
+            this.queueIntent({
+                kind: fallback?.kind || 'live',
+                eventType: event?.type || fallback?.eventType || 'change',
+                source,
+                field: target?.dataset?.name || target?.dataset?.iridiumLiveField || target?.name || fallback?.field || '',
+                submitter: event?.submitter || null,
+            });
+        },
+
+        lockForSubmit(request) {
+            if (!request || request.kind !== 'submit' || request.lockedControls.length) return;
+            request.lockedControls = controlsFor(form).filter(control => {
+                if (!control || internalNames.has(control.name) || control.disabled) return false;
+                const type = String(control.type || '').toLowerCase();
+                return usableControl(control) || ['submit', 'button'].includes(type);
+            });
+            request.lockedControls.forEach(control => { control.disabled = true; });
+            if (form.dataset) form.dataset.iridiumStateSubmitting = 'true';
+        },
+
+        unlockRequest(request) {
+            request?.lockedControls?.forEach(control => { control.disabled = false; });
+            if (form.dataset) delete form.dataset.iridiumStateSubmitting;
+        },
+
+        acceptResponse(responseText, ctx) {
+            const accepted = responseState(responseText);
+            if (!accepted) return false;
+            if (accepted.revision <= this.acceptedRevision) return false;
+            if (accepted.formID && form.id && accepted.formID !== form.id) return false;
+            if (accepted.draftID && this.draftID && accepted.draftID !== this.draftID) return false;
+
+            const request = (ctx && this.requests.get(ctx)) || this.active;
+            const sentSnapshot = request?.sentSnapshot || this.acceptedSnapshot;
+            // Only the response checkpoint advances the accepted baseline.
+            // Values changed after dispatch remain pending and are reapplied
+            // after the response swap instead of being silently discarded.
+            const pendingSnapshot = snapshotsChangedSince(snapshotFormState(form), sentSnapshot);
+            this.acceptedSnapshot = cloneSnapshot(this.acceptedSnapshot);
+            const responseSnapshot = accepted.snapshot || sentSnapshot;
+            for (const [name, values] of snapshotEntries(responseSnapshot)) {
+                this.acceptedSnapshot.set(name, Array.from(values));
+            }
+            if (request) {
+                request.accepted = accepted;
+                request.pendingSnapshot = pendingSnapshot;
+                request.waitingForSwap = responseNeedsSwap(ctx);
+                request.draftID = accepted.draftID || this.draftID;
+                if (pendingSnapshot.size && !this.pendingIntent && request.kind === 'live') {
+                    this.pendingIntent = request.intent;
+                }
+            }
+
+            const input = stateInputFor(form);
+            if (input) input.value = accepted.token;
+            const carrier = stateCarrierFor(form);
+            if (carrier) {
+                carrier.dataset.iridiumStateToken = accepted.token;
+                carrier.dataset.iridiumStateRevision = String(accepted.revision);
+                if (accepted.draftID) carrier.dataset.iridiumStateDraft = accepted.draftID;
+            }
+            this.acceptedRevision = accepted.revision;
+            this.draftID = accepted.draftID || this.draftID;
+            this.acceptedServerDirty = accepted.dirty;
+            if (form.dataset) {
+                form.dataset.iridiumStateRevision = String(accepted.revision);
+                if (this.draftID) form.dataset.iridiumStateDraft = this.draftID;
+                form.dataset.iridiumStateDirty = accepted.dirty ? 'true' : 'false';
+            }
+            return true;
+        },
+
+        installAccepted(responseText, ctx) {
+            if (!this.acceptResponse(responseText, ctx)) return false;
+            const request = (ctx && this.requests.get(ctx)) || null;
+            if (request) this.finishAccepted(request, ctx, false);
+            return true;
+        },
+
+        emitRecovery(reason, request) {
+            form.dispatchEvent?.(new CustomEvent('iridium:form-state-recovery-required', {
+                bubbles: true,
+                detail: { form, reason, requestID: request?.requestID || '' },
+            }));
+        },
+
+        recoverPendingState() {
+            if (!isFormStateQueueingEnabled()) return true;
+            const recovery = form.__iridiumFormStateRecovery;
+            if (!recovery?.snapshot) return true;
+            const remaining = applySnapshotValues(form, recovery.snapshot);
+            if (remaining.size) {
+                recovery.snapshot = remaining;
+                if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+                form.dispatchEvent?.(new CustomEvent('iridium:form-state-recovery-available', {
+                    bubbles: true,
+                    detail: { form, requestID: recovery.requestID || '', snapshot: remaining },
+                }));
+                return false;
+            }
+            delete form.__iridiumFormStateRecovery;
+            if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            return true;
+        },
+
+        finishFailure(request, reason) {
+            if (!request || request.completed) return;
+            const sent = request.sentSnapshot || this.acceptedSnapshot;
+            const pending = snapshotsChangedSince(sent, this.acceptedSnapshot);
+            mergeSnapshotChanges(pending, snapshotsChangedSince(snapshotFormState(form), sent));
+            if (pending.size) {
+                form.__iridiumFormStateRecovery = {
+                    snapshot: pending,
+                    requestID: request.requestID || '',
+                };
+                if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+            }
+            request.completed = true;
+            this.unlockRequest(request);
+            if (this.active === request) this.active = null;
+            for (const [ctx, current] of this.requests) {
+                if (current === request) this.requests.delete(ctx);
+            }
+            this.emitRecovery(reason, request);
+            // Edits queued while this request was in flight were never sent.
+            // Dispatch them once the failed request has fully released, so a
+            // submit clicked during a failing live request is not dropped.
+            this.schedulePendingFlush();
+        },
+
+        finishAccepted(request, ctx, afterSwap = true) {
+            if (!request || request.completed || !request.accepted) return;
+            if (afterSwap) {
+                const replacement = this.replacementForm(ctx, request);
+                if (replacement && replacement !== form) {
+                    if (!this.transferTo(replacement, request)) {
+                        this.finishFailure(request, 'form instance was replaced');
+                        return;
+                    }
+                    return;
+                }
+                if (!replacement && form.isConnected === false) {
+                    this.finishFailure(request, 'form instance was removed');
+                    return;
+                }
+            }
+            const unapplied = applySnapshotValues(form, request.pendingSnapshot);
+            if (unapplied.size) {
+                form.__iridiumFormStateRecovery = {
+                    snapshot: unapplied,
+                    requestID: request.requestID,
+                };
+                if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+                this.emitRecovery('accepted values could not be restored', request);
+            } else {
+                delete form.__iridiumFormStateRecovery;
+                if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            }
+            request.completed = true;
+            this.unlockRequest(request);
+            if (this.active === request) this.active = null;
+            for (const [currentCtx, current] of this.requests) {
+                if (current === request) this.requests.delete(currentCtx);
+            }
+            if (request.commands.length) {
+                const acknowledged = new Set(request.commands);
+                form.__iridiumFormStateCommands = (form.__iridiumFormStateCommands || [])
+                    .filter(command => !acknowledged.has(command));
+            }
+            this.dispatchPending();
+        },
+
+        replacementForm(ctx, request) {
+            const target = ctx?.target;
+            if (target?.matches?.('form') && connected(target)) return target;
+            if (target?.closest) {
+                const targetForm = target.closest('form');
+                if (targetForm && connected(targetForm)) return targetForm;
+            }
+            if (!globalThis.document || !form.id) return connected(form) ? form : null;
+            return Array.from(globalThis.document.querySelectorAll('form')).find(candidate =>
+                candidate.id === form.id && connected(candidate) &&
+                (!request.draftID || candidate.dataset?.iridiumStateDraft === request.draftID),
+            ) || null;
+        },
+
+        transferTo(replacement, request) {
+            if (!replacement || !request.accepted) return false;
+            if (request.draftID && replacement.dataset?.iridiumStateDraft &&
+                replacement.dataset.iridiumStateDraft !== request.draftID) return false;
+            const next = createFormStateCoordinator(replacement);
+            next.acceptedSnapshot = cloneSnapshot(this.acceptedSnapshot);
+            next.acceptedRevision = this.acceptedRevision;
+            next.draftID = request.draftID || this.draftID;
+            next.pendingIntent = this.pendingIntent || (request.pendingSnapshot.size ? request.intent : null);
+            next.touchedStable = new Set(this.touchedStable);
+            next.form.__iridiumFormStateTouchedStable = next.touchedStable;
+            next.unappliedPending = applySnapshotValues(replacement, request.pendingSnapshot);
+            if (next.unappliedPending.size) {
+                replacement.__iridiumFormStateRecovery = {
+                    snapshot: next.unappliedPending,
+                    requestID: request.requestID,
+                };
+                if (replacement.dataset) replacement.dataset.iridiumStateRecovery = 'true';
+            }
+            nextRemainingCommands(form, replacement, request.commands);
+            if (form.__iridiumPendingUploads) replacement.__iridiumPendingUploads = form.__iridiumPendingUploads;
+            this.pendingIntent = null;
+            this.active = null;
+            request.completed = true;
+            this.unlockRequest(request);
+            delete form.__iridiumFormStateCoordinator;
+            next.dispatchPending();
+            return true;
+        },
+
+        dispatchPending() {
+            if (!isFormStateQueueingEnabled()) {
+                this.pendingIntent = null;
+                this.pendingDispatch = false;
+                return;
+            }
+            if (this.active || this.pendingDispatch || !this.pendingIntent) return;
+            const intent = this.pendingIntent;
+            this.pendingIntent = null;
+            const run = () => {
+                this.pendingDispatch = false;
+                this.dispatchIntent(intent);
+            };
+            if (intent.kind === 'submit') {
+                this.pendingDispatch = true;
+                waitForFormStateUploads(form).then(run, () => run());
+                return;
+            }
+            run();
+        },
+
+        dispatchIntent(intent) {
+            if (!connected(form)) {
+                this.emitRecovery('form instance was removed', null);
+                return;
+            }
+            const source = intentSource(form, intent);
+            const action = source?.getAttribute?.('hx-post') || form.getAttribute?.('hx-post');
+            if (!source || !action) {
+                const pending = snapshotsChangedSince(snapshotFormState(form), this.acceptedSnapshot);
+                if (pending.size) {
+                    form.__iridiumFormStateRecovery = {
+                        snapshot: pending,
+                        requestID: '',
+                    };
+                    if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+                }
+                this.emitRecovery('pending form request is unavailable', null);
+                return;
+            }
+            const htmx = globalThis.htmx;
+            this.dispatching = { source, action };
+            if (htmx?.ajax) {
+                const result = htmx.ajax('POST', action, {
+                    source,
+                    target: form,
+                    swap: source.getAttribute?.('hx-swap') || form.getAttribute?.('hx-swap') || 'outerMorph',
+                    event: dispatchEventFor(intent.eventType, intent.submitter),
+                });
+                Promise.resolve(result).catch(() => {}).finally(() => {
+                    if (this.dispatching?.source === source) this.dispatching = null;
+                });
+                return;
+            }
+            try {
+                source.dispatchEvent?.(dispatchEventFor(intent.eventType, intent.submitter));
+            } finally {
+                this.dispatching = null;
+            }
+        },
+
+        schedulePendingFlush() {
+            if (this.pendingFlushScheduled || !this.pendingIntent) return;
+            this.pendingFlushScheduled = true;
+            const flush = () => {
+                this.pendingFlushScheduled = false;
+                this.dispatchPending();
+            };
+            if (typeof queueMicrotask === 'function') queueMicrotask(flush);
+            else setTimeout(flush, 0);
+        },
+
+        onConfigRequest(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            if (this.dispatching &&
+                (ctx?.sourceElement === this.dispatching.source || ctx?.request?.action === this.dispatching.action)) {
+                this.dispatching = null;
+            }
+            const intent = requestIntent(ctx, form);
+            if (this.active) {
+                event.preventDefault?.();
+                this.queueIntent(intent);
+                return;
+            }
+            const request = this.prepareRequest(ctx?.request?.body, ctx, intent.kind);
+            if (!request) return;
+            if (intent.kind === 'submit') {
+                request.submitBarrier = true;
+                if ((form.__iridiumPendingUploads?.size || 0) > 0) {
+                    event.preventDefault?.();
+                    this.pendingIntent = intent;
+                    this.requests.delete(ctx);
+                    this.active = null;
+                    this.dispatchPending();
+                }
+            }
+        },
+
+        onBeforeRequest(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            const request = ctx && this.requests.get(ctx);
+            if (request?.kind === 'submit') this.lockForSubmit(request);
+        },
+
+        onAfterRequest(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            const request = ctx && this.requests.get(ctx);
+            if (!request || request.completed) return;
+            const status = Number(ctx?.response?.status || 0);
+            const acceptedStatus = (status >= 200 && status < 400) || status === 422;
+            if (!acceptedStatus || !this.acceptResponse(ctx?.text || '', ctx)) {
+                this.finishFailure(request, status ? `request failed with status ${status}` : 'checkpoint acknowledgement was missing');
+                return;
+            }
+            if (!request.waitingForSwap) this.finishAccepted(request, ctx, false);
+            else ctx.__iridiumFormStateRequest = request;
+        },
+
+        onAfterSwap(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            const request = ctx?.__iridiumFormStateRequest;
+            if (!request || request.completed) return;
+            this.finishAccepted(request, ctx, true);
+        },
+
+        onFinallyRequest(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            const request = ctx && this.requests.get(ctx);
+            if (!request || request.completed) return;
+            if (request.accepted && ctx?.status === 'swapped') {
+                this.finishAccepted(request, ctx, true);
+                return;
+            }
+            this.finishFailure(request, 'request did not complete');
+        },
+
+        onError(event) {
+            if (!isFormStateQueueingEnabled()) return;
+            const ctx = event.detail?.ctx;
+            const request = ctx && this.requests.get(ctx);
+            if (request && !request.completed) this.finishFailure(request, 'network request failed');
+        },
+
+        initListeners() {
+            if (!form.addEventListener) return;
+            const bindings = [
+                ['input', event => this.noteLocalEdit(event), true],
+                ['change', event => this.noteLocalEdit(event), true],
+                ['submit', event => this.noteLocalEdit(event), true],
+                ['iridium-repeater-update', event => this.noteLocalEdit(event), true],
+            ];
+            bindings.forEach(([name, listener, capture]) => {
+                form.addEventListener(name, listener, capture);
+                this.listeners.push([name, listener, capture]);
+            });
+        },
+
+        destroy() {
+            this.requests.clear();
+            this.active = null;
+            this.pendingIntent = null;
+            this.listeners.forEach(([name, listener, capture]) => form.removeEventListener?.(name, listener, capture));
+            this.listeners = [];
+            delete form.__iridiumFormStateCommands;
+            delete form.__iridiumPendingUploads;
+            delete form.__iridiumFormStateTouchedStable;
+            delete form.__iridiumFormStateRecovery;
+            delete form.__iridiumFormStateCoordinator;
+        },
+    };
+    coordinator.initListeners();
+    form.__iridiumFormStateCoordinator = coordinator;
+    return coordinator;
+}
+
+function nextRemainingCommands(oldForm, newForm, acknowledged) {
+    const completed = new Set(acknowledged || []);
+    const remaining = (oldForm.__iridiumFormStateCommands || []).filter(command => !completed.has(command));
+    if (remaining.length) newForm.__iridiumFormStateCommands = remaining;
+}
+
+export function registerFormStateCoordinator() {
+    if (!globalThis.document?.body || globalThis.document.body.__iridiumFormStateRegistered) return;
+    globalThis.document.body.__iridiumFormStateRegistered = true;
+
+    const initialise = root => {
+        if (!root) return;
+        const forms = [];
+        if (root.matches?.('form')) forms.push(root);
+        forms.push(...Array.from(root.querySelectorAll?.('form') || []));
+        forms.forEach(candidate => {
+            if (!stateInputFor(candidate) || !formStateToken(candidate)) return;
+            createFormStateCoordinator(candidate);
+            const recovery = candidate.__iridiumFormStateRecovery;
+            if (!recovery?.snapshot) return;
+            createFormStateCoordinator(candidate)?.recoverPendingState();
+        });
+    };
+    const scheduleInitialisation = root => {
+        const run = () => initialise(root || globalThis.document.body);
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+        else if (typeof queueMicrotask === 'function') queueMicrotask(run);
+        else setTimeout(run, 0);
+    };
+
+    globalThis.document.body.addEventListener('iridium:form-hydrated', event => {
+        scheduleInitialisation(event.target);
+    });
+    globalThis.document.body.addEventListener('iridium:form-state-recovery-required', event => {
+        const form = event.detail?.form || event.target?.closest?.('form') || null;
+        form?.__iridiumFormStateCoordinator?.recoverPendingState();
+    });
+    globalThis.document.body.addEventListener('htmx:after:settle', event => {
+        scheduleInitialisation(event.detail?.elt || event.detail?.target || event.target);
+    });
+    scheduleInitialisation(globalThis.document.body);
+
+    globalThis.document.body.addEventListener('htmx:config:request', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        if (!stateRequestForContext(ctx, form)) return;
+        createFormStateCoordinator(form)?.onConfigRequest(event);
+    });
+
+    globalThis.document.body.addEventListener('htmx:before:request', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        form?.__iridiumFormStateCoordinator?.onBeforeRequest(event);
+    });
+
+    globalThis.document.body.addEventListener('htmx:after:request', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        form?.__iridiumFormStateCoordinator?.onAfterRequest(event);
+    });
+
+    globalThis.document.body.addEventListener('htmx:after:swap', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        form?.__iridiumFormStateCoordinator?.onAfterSwap(event);
+    });
+
+    globalThis.document.body.addEventListener('htmx:finally:request', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        form?.__iridiumFormStateCoordinator?.onFinallyRequest(event);
+    });
+
+    globalThis.document.body.addEventListener('htmx:error', event => {
+        const ctx = event.detail?.ctx;
+        const form = formForContext(ctx);
+        form?.__iridiumFormStateCoordinator?.onError(event);
+    });
+}

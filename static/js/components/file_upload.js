@@ -3,6 +3,7 @@ import FilePondPluginGetFile from 'filepond-plugin-get-file';
 import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import { loadFilePondLocale, t } from '../utils/i18n.js';
+import { beginFormStateUpload } from './form_state.js';
 FilePond.registerPlugin(
     FilePondPluginGetFile,
     FilePondPluginFileValidateSize,
@@ -128,6 +129,51 @@ function csrfToken() {
     }
 }
 
+function formStateToken(form) {
+    const input = form?.querySelector?.('input[name="_iridium_state"]');
+    if (input?.value) return input.value;
+
+    const localCarrier = form?.querySelector?.('[data-iridium-state-carrier]');
+    const formID = form?.id;
+    const externalCarrier = !localCarrier && formID && globalThis.document?.querySelectorAll
+        ? Array.from(globalThis.document.querySelectorAll('[data-iridium-state-carrier]'))
+            .find(carrier => carrier.dataset?.iridiumStateFeid === formID)
+        : null;
+    const token = (localCarrier || externalCarrier)?.dataset?.iridiumStateToken || '';
+    if (input && token) input.value = token;
+    return token;
+}
+
+function syncServerFileInputs(root, name) {
+    const ids = (() => {
+        try {
+            const value = JSON.parse(root?.dataset?.currentFiles || '[]');
+            return Array.isArray(value) ? value.filter(Boolean).map(String) : [];
+        } catch (_) {
+            return [];
+        }
+    })();
+    if (!ids.length || !root || !name) return;
+
+    const data = root.querySelector('.filepond--data');
+    if (!data) return;
+    const inputs = () => Array.from(data.querySelectorAll('input[type="hidden"]'))
+        .filter(input => input.name === name);
+    const current = inputs();
+    if (current.some(input => input.value)) return;
+
+    ids.forEach((id, index) => {
+        let input = current[index];
+        if (!input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            data.appendChild(input);
+        }
+        input.value = id;
+    });
+}
+
 export default () => ({
     pond: null,
     _destroyed: false,
@@ -158,6 +204,12 @@ export default () => ({
             draggable: root.dataset.draggable === 'true',
             capture: root.dataset.capture === 'true'
         };
+
+        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name);
+        this._afterSettle = () => {
+            window.requestAnimationFrame(this._syncServerFileInputs);
+        };
+        document.body.addEventListener('htmx:after:settle', this._afterSettle);
 
         const locale = await loadFilePondLocale();
         if (this._destroyed) return;
@@ -214,6 +266,7 @@ export default () => ({
             // Upload
             process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
                 const formData = new FormData();
+                const releaseUpload = beginFormStateUpload(parentForm);
                 formData.append(config.name, file, file.name);
 
                 if (parentForm) {
@@ -231,6 +284,7 @@ export default () => ({
                 request.setRequestHeader("Upload-File-Name", config.name)
                 request.setRequestHeader("Wrap", "false")
                 request.setRequestHeader("X-CSRF-Token", csrfToken())
+                request.setRequestHeader("X-Iridium-State", formStateToken(parentForm))
 
                 request.upload.onprogress = (e) => {
                     progress(e.lengthComputable, e.loaded, e.total);
@@ -247,10 +301,12 @@ export default () => ({
                     } else {
                         error(request.responseText || label('labelFileProcessingError'));
                     }
+                    queueMicrotask(releaseUpload);
                 };
 
                 request.onerror = () => {
                     error(t('ui.file.network_error'));
+                    releaseUpload();
                 };
 
                 request.send(formData);
@@ -260,6 +316,7 @@ export default () => ({
                         request.abort();
 
                         abort();
+                        releaseUpload();
                     },
                 };
             },
@@ -268,6 +325,7 @@ export default () => ({
             remove: (uniqueFileId, load, error) => {
                 // Exact same logic as revert
                 const formData = new FormData();
+                const releaseUpload = beginFormStateUpload(parentForm);
 
                 if (parentForm) {
                     const currentData = new FormData(parentForm);
@@ -284,22 +342,25 @@ export default () => ({
                         'Upload-File-Name': config.name,
                         'Wrap': 'false',
                         'X-CSRF-Token': csrfToken(),
+                        'X-Iridium-State': formStateToken(parentForm),
                     },
                     body: formData,
 				})
 					.then(res => {
 						const responseToken = res.headers.get('X-CSRF-Token');
 						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
-						if (res.ok) load();
-						else error(t('ui.file.server_error'));
-					})
-					.catch(() => error(t('ui.file.network_error')));
+							if (res.ok) load();
+							else error(t('ui.file.server_error'));
+						})
+						.catch(() => error(t('ui.file.network_error')))
+                        .finally(releaseUpload);
             },
 
             // 2. REVERT/DELETE (DELETE)
             // Uses manual fetch -> Add headers to the fetch options
             revert: (uniqueFileId, load, error) => {
                 const formData = new FormData();
+                const releaseUpload = beginFormStateUpload(parentForm);
 
                 if (parentForm) {
                     const currentData = new FormData(parentForm);
@@ -316,16 +377,18 @@ export default () => ({
                         'Upload-File-Name': config.name,
                         'Wrap': 'false',
                         'X-CSRF-Token': csrfToken(),
+                        'X-Iridium-State': formStateToken(parentForm),
                     },
                     body: formData,
 				})
 					.then(res => {
 						const responseToken = res.headers.get('X-CSRF-Token');
 						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
-						if (res.ok) load();
-						else error(t('ui.file.server_error'));
-					})
-					.catch(() => error(t('ui.file.network_error')));
+							if (res.ok) load();
+							else error(t('ui.file.server_error'));
+						})
+						.catch(() => error(t('ui.file.network_error')))
+                        .finally(releaseUpload);
             },
 
             // 3. LOAD (GET)
@@ -338,7 +401,8 @@ export default () => ({
                     method: 'GET',
                     headers: {
                         'Upload-File-Name': config.name,
-                        'Wrap': 'false'
+                        'Wrap': 'false',
+                        'X-Iridium-State': formStateToken(parentForm),
                     },
                     signal: signal
                 })
@@ -405,6 +469,7 @@ export default () => ({
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
         this.pond = createFilePond(input, options);
+        this._syncServerFileInputs();
     },
 
     async syncFromServer() {
@@ -475,6 +540,9 @@ export default () => ({
 
     destroy() {
         this._destroyed = true;
+        if (this._afterSettle) {
+            document.body.removeEventListener('htmx:after:settle', this._afterSettle);
+        }
         if (this.pond) {
             this.pond.destroy();
         }

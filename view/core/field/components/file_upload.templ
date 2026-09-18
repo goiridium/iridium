@@ -29,6 +29,9 @@ templ fileUploadInner(fp *FileUpload) {
    jsonBytes, _ := json.Marshal(fp.InitialFiles)
    jsonString := string(jsonBytes)
    if jsonString == "" { jsonString = "[]" }
+   currentValueBytes, _ := json.Marshal(fp.GetValue())
+   currentValueString := string(currentValueBytes)
+   if currentValueString == "" || currentValueString == "null" { currentValueString = "[]" }
 
    // The native picker accepts MIME types and extensions.
    acceptTypes := []string{}
@@ -87,6 +90,7 @@ templ fileUploadInner(fp *FileUpload) {
         data-allowed-extensions={ string(allowedExtensionsJSON) }
         data-blocked-extensions={ string(blockedExtsJSON) }
         data-initial-files={ jsonString }
+        data-current-files={ currentValueString }
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-endpoint={fp.UploadEndpointStr}

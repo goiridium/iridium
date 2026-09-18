@@ -67,6 +67,12 @@ func (i *InputConcrete) Password() *InputConcrete {
 	return i
 }
 
+// RetainsState prevents credential input from being copied into a later
+// checkpoint, including through browser comparison metadata.
+func (i *InputConcrete) RetainsState() bool {
+	return i.BaseFormFieldConcrete.RetainsState() && i.GetType() != config.PasswordInputType.String()
+}
+
 // VisualPassword masks the input and adds a reveal control without changing
 // its HTML type or identifying it to the browser as a credential field.
 func (i *InputConcrete) VisualPassword() *InputConcrete {

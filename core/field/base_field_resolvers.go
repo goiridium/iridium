@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/formstate"
 )
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
@@ -37,9 +38,14 @@ func registerBaseFieldResolver[T core.Model]() {
 			readOnly := bf.ReadOnlyBool.Get(ctx)
 			dehydrated := bf.DehydratedBool.Get(ctx)
 
-			currentValue, ok := lookupFieldValue(ctx.Data, dataPath)
+			currentValue, ok := lookupFieldValue(ctx.FormValues(), dataPath)
 			if !ok || currentValue == nil {
 				currentValue = bf.DefaultValueArr.Get(ctx)
+				if dataPath != "" && len(currentValue) > 0 {
+					if _, err := ctx.InitializeStateValue(dataPath, formstate.PresentValues(currentValue)); err != nil {
+						return nil, err
+					}
+				}
 			}
 
 			attributes := bf.AttributesMap.Get(ctx)
@@ -69,6 +75,7 @@ func registerBaseFieldResolver[T core.Model]() {
 				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
 				DisabledBool:         disabled,
 				ReadOnlyBool:         readOnly,
+				StateRetainedBool:    bf.StateRetainedBool.Get(ctx),
 				DehydratedBool:       dehydrated,
 				AttributesMap:        attributes,
 				InlineBool:           bf.InlineBool.Get(ctx),

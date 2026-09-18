@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -17,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/rules"
 )
 
@@ -59,6 +61,46 @@ func basicForm() *form.FormDefinitionResolvable[RepeaterTestModel] {
 		Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil })
 }
 
+func setStateFromValues[T core.Model](ctx *ctxForm.FormSubmit[T], data url.Values) *formstate.State {
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+	values := make(map[string]formstate.Value, len(data))
+	for path, items := range data {
+		values[path] = formstate.PresentValues(items)
+	}
+	if err := state.Replace(values); err != nil {
+		panic(err)
+	}
+	ctx.SetState(state)
+	return state
+}
+
+func newRepeaterLifecycleManager[T core.Model](definition *form.FormDefinitionConcrete[T], data any, ctx *ctxForm.FormSubmit[T], validation *options.FieldValidation, restored ...*formstate.State) *form.FormLifecycleManager[T] {
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+	if len(restored) > 0 && restored[0] != nil {
+		ctx.SetState(restored[0])
+		return form.NewFormLifecycleManager(definition, ctx, validation, restored[0])
+	}
+	values := make(map[string]formstate.Value)
+	switch typed := data.(type) {
+	case nil:
+	case map[string][]string:
+		for path, items := range typed {
+			values[path] = formstate.PresentValues(items)
+		}
+	case url.Values:
+		for path, items := range typed {
+			values[path] = formstate.PresentValues(items)
+		}
+	default:
+		panic("unsupported repeater test data type")
+	}
+	if err := state.Replace(values); err != nil {
+		panic(err)
+	}
+	ctx.SetState(state)
+	return form.NewFormLifecycleManager(definition, ctx, validation, state)
+}
+
 // runActionAndDecode resolves the form, runs the action lifecycle (which
 // decodes into the model), and returns both the result and the decoded model.
 // It does this by capturing the model in the Action callback.
@@ -87,9 +129,9 @@ func runActionAndDecode(
 		return nil
 	})
 	ctx := newCtx()
-	ctx.Data = data
+	setStateFromValues(ctx, data)
 	resolved := f.Resolve(ctx)
-	manager := form.NewFormLifecycleManager[RepeaterTestModel](resolved, data, ctx, validation)
+	manager := newRepeaterLifecycleManager(resolved, data, ctx, validation)
 	results, err := manager.RunActionLifecycle()
 	if err != nil {
 		t.Fatalf("RunActionLifecycle returned error: %v", err)
@@ -103,15 +145,17 @@ func runActionAndDecode(
 // ---------- count detection ----------
 
 func TestRepeaterCountDetection(t *testing.T) {
-	t.Run("count from _Count input", func(t *testing.T) {
+	t.Run("count from the protected collection", func(t *testing.T) {
 		f := basicForm().Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
 				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 		)
 		ctx := newCtx()
-		data := url.Values{"Nested._Count": {"3"}}
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		state := setStateFromValues(ctx, nil)
+		if err := state.SetCollection("Nested", []string{"item-0", "item-1", "item-2"}); err != nil {
+			t.Fatal(err)
+		}
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation(), state)
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -122,7 +166,7 @@ func TestRepeaterCountDetection(t *testing.T) {
 		}
 	})
 
-	t.Run("count from gorilla-encoded data keys when _Count missing", func(t *testing.T) {
+	t.Run("count from model-shaped state keys", func(t *testing.T) {
 		// When filling from a model, ParseTypeToValues produces keys like
 		// Nested[0].Whatever - the repeater should infer count from those.
 		f := basicForm().Schema(
@@ -134,8 +178,8 @@ func TestRepeaterCountDetection(t *testing.T) {
 			"Nested[0].Whatever": {"a"},
 			"Nested[1].Whatever": {"b"},
 		}
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -153,8 +197,8 @@ func TestRepeaterCountDetection(t *testing.T) {
 		)
 		ctx := newCtx()
 		data := url.Values{} // nothing - should still render 2 cards
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -171,119 +215,20 @@ func TestRepeaterCountDetection(t *testing.T) {
 				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 		)
 		ctx := newCtx()
-		data := url.Values{"Nested._Count": {"99"}}
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		data := url.Values{
+			"Nested[0].Whatever": {"x"},
+			"Nested[1].Whatever": {"x"},
+			"Nested[2].Whatever": {"x"},
+			"Nested[3].Whatever": {"x"},
+		}
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
 		}
 		if cards := countCards(result.FieldsMap); cards != 2 {
 			t.Errorf("expected count clamped to MaxCount=2, got %d", cards)
-		}
-	})
-}
-
-// ---------- normalization (delete-gap + Order[]) ----------
-//
-// In the unified-path model there's exactly one key shape for repeater
-// data - the gorilla data path "<name>[<i>].<field>". No more
-// "::"-prefixed full path on top of it. Normalization just compacts
-// the bracket indices and re-emits the same shape.
-
-func TestRepeaterNormalization(t *testing.T) {
-	t.Run("compacts gaps from delete", func(t *testing.T) {
-		// Simulate: user deleted middle card. Front-end posts indices 0,2.
-		// After normalization the data should be 0,1.
-		data := url.Values{
-			"Nested[0].Whatever": {"first"},
-			"Nested[2].Whatever": {"third"},
-			"Nested._Count":      {"2"}, // front-end's authoritative count
-		}
-		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
-		)
-		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
-		_, err := manager.RunLoadLifecycle()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if v := data.Get("Nested[0].Whatever"); v != "first" {
-			t.Errorf("expected slot 0 to hold 'first', got %q", v)
-		}
-		if v := data.Get("Nested[1].Whatever"); v != "third" {
-			t.Errorf("expected slot 1 to hold 'third' after gap compaction, got %q", v)
-		}
-		if _, has := data["Nested[2].Whatever"]; has {
-			t.Error("expected old gap key Nested[2].Whatever to be gone after normalization")
-		}
-	})
-
-	t.Run("applies Order[] permutation from drag-reorder", func(t *testing.T) {
-		// Front-end says: new[0] = old[2], new[1] = old[0], new[2] = old[1].
-		data := url.Values{
-			"Nested[0].Whatever": {"alpha"},
-			"Nested[1].Whatever": {"beta"},
-			"Nested[2].Whatever": {"gamma"},
-			"Nested.Order[]":     {"2", "0", "1"},
-			"Nested._Count":      {"3"},
-		}
-		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Reorderable().
-				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
-		)
-		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
-		_, err := manager.RunLoadLifecycle()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if v := data.Get("Nested[0].Whatever"); v != "gamma" {
-			t.Errorf("expected gamma at position 0, got %q", v)
-		}
-		if v := data.Get("Nested[1].Whatever"); v != "alpha" {
-			t.Errorf("expected alpha at position 1, got %q", v)
-		}
-		if v := data.Get("Nested[2].Whatever"); v != "beta" {
-			t.Errorf("expected beta at position 2, got %q", v)
-		}
-		// Order[] should be consumed
-		if _, has := data["Nested.Order[]"]; has {
-			t.Error("expected Order[] to be consumed after normalization")
-		}
-	})
-
-	t.Run("Order[] with a missing index keeps existing data", func(t *testing.T) {
-		// Defensive: front-end forgot to mention old index 1; we should still
-		// preserve its data (appended at end), not silently lose it.
-		data := url.Values{
-			"Nested[0].Whatever": {"alpha"},
-			"Nested[1].Whatever": {"beta"},
-			"Nested.Order[]":     {"0"},
-			"Nested._Count":      {"2"},
-		}
-		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Reorderable().
-				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
-		)
-		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
-		_, err := manager.RunLoadLifecycle()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if v := data.Get("Nested[0].Whatever"); v != "alpha" {
-			t.Errorf("expected alpha at 0, got %q", v)
-		}
-		if v := data.Get("Nested[1].Whatever"); v != "beta" {
-			t.Errorf("expected beta preserved at 1, got %q", v)
 		}
 	})
 }
@@ -314,15 +259,17 @@ func TestRepeaterPersistence(t *testing.T) {
 					),
 			)
 		ctx := newCtx()
-		// Force the FillModel callback to fire by clearing the ctx-provided
-		// model - Fill prefers ctx.Model when present.
-		ctx.Model = nil
-		fillData, err := f.FormHooksArr.Fill(ctx)
+		model, err := f.FormHooksArr.FillModel(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
-		ctx.Data = fillData
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), fillData, ctx, options.NewIgnoreAllFieldValidation())
+		ctx.SetRecord(model)
+		fillData, err := form.ParseTypeToValues(model)
+		if err != nil {
+			t.Fatal(err)
+		}
+		setStateFromValues(ctx, fillData)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), fillData, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -354,7 +301,6 @@ func TestRepeaterPersistence(t *testing.T) {
 			"Nested[0].Count":    {"1"},
 			"Nested[1].Whatever": {"b"},
 			"Nested[1].Count":    {"2"},
-			"Nested._Count":      {"2"},
 		}
 		captured, allPassed := runActionAndDecode(t, basicForm().
 			FillModel(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
@@ -384,18 +330,36 @@ func TestRepeaterPersistence(t *testing.T) {
 	})
 
 	t.Run("delete + persist drops removed item", func(t *testing.T) {
-		// User deleted middle card; submitted data has gaps. Server must
-		// compact and persist [a, c], not [a, c@idx2].
-		submitData := url.Values{
-			"Nested[0].Whatever": {"a"},
-			"Nested[2].Whatever": {"c"},
-			"Nested._Count":      {"2"},
-		}
-		f := basicForm().Schema(
+		var captured *RepeaterTestModel
+		f := basicForm().
+			Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error {
+				model, err := ctx.FormModel()
+				if err != nil {
+					return err
+				}
+				copy := *model
+				captured = &copy
+				return nil
+			}).Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
 				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 		)
-		captured, _ := runActionAndDecode(t, f, submitData, options.NewIgnoreAllFieldValidation())
+		ctx := newCtx()
+		state := setStateFromValues(ctx, url.Values{
+			"Nested[0].Whatever": {"a"},
+			"Nested[1].Whatever": {"b"},
+			"Nested[2].Whatever": {"c"},
+		})
+		if err := state.SetCollection("Nested", []string{"item-a", "item-b", "item-c"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := state.RemoveCollectionItem("Nested", "item-b"); err != nil {
+			t.Fatal(err)
+		}
+		manager := newRepeaterLifecycleManager(f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation(), state)
+		if _, err := manager.RunActionLifecycle(); err != nil {
+			t.Fatal(err)
+		}
 		if captured == nil {
 			t.Fatal("expected captured model")
 		}
@@ -412,7 +376,6 @@ func TestRepeaterValidation(t *testing.T) {
 	t.Run("Required rule on inner field fails when blank", func(t *testing.T) {
 		data := url.Values{
 			"Nested[0].Whatever": {""},
-			"Nested._Count":      {"1"},
 		}
 		f := basicForm().Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
@@ -421,8 +384,8 @@ func TestRepeaterValidation(t *testing.T) {
 				),
 		)
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		results, err := manager.RunActionLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -435,7 +398,6 @@ func TestRepeaterValidation(t *testing.T) {
 	t.Run("Required rule on inner field passes when filled", func(t *testing.T) {
 		data := url.Values{
 			"Nested[0].Whatever": {"x"},
-			"Nested._Count":      {"1"},
 		}
 		f := basicForm().Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
@@ -444,8 +406,8 @@ func TestRepeaterValidation(t *testing.T) {
 				),
 		)
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		results, err := manager.RunActionLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -458,7 +420,6 @@ func TestRepeaterValidation(t *testing.T) {
 	t.Run("Numeric rule applies inside repeater", func(t *testing.T) {
 		data := url.Values{
 			"Nested[0].Count": {"not-a-number"},
-			"Nested._Count":   {"1"},
 		}
 		f := basicForm().Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
@@ -467,8 +428,8 @@ func TestRepeaterValidation(t *testing.T) {
 				),
 		)
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 		results, err := manager.RunActionLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -497,11 +458,10 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 		)
 		data := url.Values{
 			"Nested[0].Whatever": {"hello"},
-			"Nested._Count":      {"1"},
 		}
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Nested[0].Whatever"))
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewCustomFieldValidation("Nested[0].Whatever"))
 		_, err := manager.RunLiveLifecycle("Nested[0].Whatever")
 		if err != nil {
 			t.Fatal(err)
@@ -509,7 +469,7 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 		if fired != 1 {
 			t.Errorf("expected hook to fire once, fired %d", fired)
 		}
-		if got := data.Get("Nested[0].Whatever"); got != "hello-touched" {
+		if got := ctx.FormValues().Get("Nested[0].Whatever"); got != "hello-touched" {
 			t.Errorf("expected mutated value, got %q", got)
 		}
 	})
@@ -533,16 +493,15 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 		data := url.Values{
 			"Nested[0].Whatever": {"trigger"},
 			"Nested[0].Count":    {"0"},
-			"Nested._Count":      {"1"},
 		}
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		_, err := manager.RunLiveLifecycle("Nested[0].Whatever")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := data.Get("Nested[0].Count"); got != "42" {
+		if got := ctx.FormValues().Get("Nested[0].Count"); got != "42" {
 			t.Errorf("expected sibling Count to be set to 42 via relative Set, got %q", got)
 		}
 	})
@@ -562,8 +521,7 @@ func TestRepeaterLiveRoute(t *testing.T) {
 				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 		)
 		ctx := newCtx()
-		ctx.Data = url.Values{"Nested._Count": {"1"}}
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), ctx.Data, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -589,8 +547,7 @@ func TestRepeaterLabel(t *testing.T) {
 			Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 	)
 	ctx := newCtx()
-	ctx.Data = url.Values{"Nested._Count": {"1"}}
-	manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), ctx.Data, ctx, options.NewIgnoreAllFieldValidation())
+	manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 	result, err := manager.RunLoadLifecycle()
 	if err != nil {
 		t.Fatal(err)
@@ -609,9 +566,9 @@ func TestRepeaterLabel(t *testing.T) {
 
 func TestRepeaterMinMaxEnforcement(t *testing.T) {
 	t.Run("client trying to bypass MaxCount is clamped server-side", func(t *testing.T) {
-		// Even if the front-end sends _Count=10 and 10 inputs, MaxCount=2
-		// truncates to 2 cards. This guards against a malicious client.
-		data := url.Values{"Nested._Count": {"10"}}
+		// Even if the draft contains ten indexed entries, MaxCount limits the
+		// rendered collection to two cards.
+		data := url.Values{}
 		for i := 0; i < 10; i++ {
 			data.Set("Nested["+itoa(i)+"].Whatever", "x")
 		}
@@ -621,8 +578,8 @@ func TestRepeaterMinMaxEnforcement(t *testing.T) {
 				Schema(components.NewInputResolvable[RepeaterTestModel, string]("Whatever")),
 		)
 		ctx := newCtx()
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -764,10 +721,9 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 		data := url.Values{
 			"Nested[0].Whatever": {"a"},
 			"Nested[0].Count":    {"1"},
-			"Nested._Count":      {"1"},
 		}
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -815,10 +771,9 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 			"Nested[0].Count":    {"1"},
 			"Nested[1].Whatever": {"b"},
 			"Nested[1].Count":    {"2"},
-			"Nested._Count":      {"2"},
 		}
-		ctx.Data = data
-		manager := form.NewFormLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+		setStateFromValues(ctx, data)
+		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 		result, err := manager.RunLoadLifecycle()
 		if err != nil {
 			t.Fatal(err)
@@ -843,7 +798,6 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 			"Nested[0].Count":    {"1"},
 			"Nested[1].Whatever": {"b"},
 			"Nested[1].Count":    {"2"},
-			"Nested._Count":      {"2"},
 		}
 		f := basicForm().Schema(
 			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").

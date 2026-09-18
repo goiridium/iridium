@@ -83,7 +83,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 		}).
 		Resolve(ctx)
 
-	manager := form.NewFormLifecycleManager(
+	manager := newLifecycleManager(
 		definition,
 		url.Values{"Name": {""}, "Age": {"999"}},
 		ctx,
@@ -104,6 +104,12 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	}
 	if afterActionModel != dr.updated || afterActionRecord != dr.updated {
 		t.Fatal("expected AfterAction to receive the authoritative saved record")
+	}
+	if value, ok := ctx.State().Get("Name"); !ok || len(value.Values()) != 1 || value.Values()[0] != "stored:" {
+		t.Fatalf("expected the draft to reconcile the driver's normalized value, got %#v", value)
+	}
+	if value := ctx.FormValues().Get("Name"); value != "stored:" {
+		t.Fatalf("expected the browser projection to use the normalized value, got %#v", value)
 	}
 	if backing.Name != "old" || backing.Age != 42 {
 		t.Fatalf("expected FormModel to leave the backing snapshot untouched, got %#v", backing)
@@ -175,7 +181,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 		}).
 		Resolve(ctx)
 
-	manager := form.NewFormLifecycleManager(
+	manager := newLifecycleManager(
 		definition,
 		url.Values{"Name": {"new"}},
 		ctx,

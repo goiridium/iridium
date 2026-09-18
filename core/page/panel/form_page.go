@@ -2,7 +2,6 @@ package panel
 
 import (
 	"net/http"
-	"net/url"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -84,8 +83,8 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *FormPag
 	return fp
 }
 
-func (fp *FormPage[T]) DataCallback(fn func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)) *FormPage[T] {
-	fp.Form.Fill(fn)
+func (fp *FormPage[T]) StateCallback(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormPage[T] {
+	fp.Form.FillState(fn)
 	return fp
 }
 

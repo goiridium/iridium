@@ -480,6 +480,7 @@ export const date_picker = () => ({
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = this.$refs.input.dataset.name;
+        if (this.isMultipleOrRange) input.dataset.iridiumMultiple = '';
         input.value = value;
         this.$el.appendChild(input);
     },

@@ -37,6 +37,6 @@ templ (s *Switch) Component() {
         // Placing this after the checkbox ensures the submission order is
         // ["true","false"] when checked vs ["false"] when unchecked, so the
         // decoder (which uses the first value) always sees the correct state.
-        <input type="hidden" name={s.GetName()} value="false"/>
+        <input type="hidden" name={s.GetName()} value="false" disabled?={s.IsDisabled()}/>
     }
 }

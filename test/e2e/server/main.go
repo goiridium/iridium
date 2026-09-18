@@ -43,7 +43,7 @@ func main() {
 	cfg.AppName = "Iridium E2E"
 	// Test-only keys - never use in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
-	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
+	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = "test"
 	cfg.CSPMode = true
 	testFilesRoot := filepath.Join(os.TempDir(), "iridium-e2e-files")

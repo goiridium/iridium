@@ -17,66 +17,11 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
 )
-
-// frameworkBookkeepingSuffixes lists key-suffix patterns that the
-// framework's JS or templ layer emits for its own bookkeeping (repeater
-// counts, drag-reorder permutations, etc.) and that have no corresponding
-// model attribute — so they must be stripped before the gorilla/form
-// decoder sees the data.
-var frameworkBookkeepingSuffixes = []string{
-	"._Count",  // Repeater card count
-	".Order[]", // Repeater drag-reorder permutation
-}
-
-// frameworkBookkeepingKeys lists exact key matches for top-level
-// framework bookkeeping that aren't suffix patterns.
-var frameworkBookkeepingKeys = map[string]struct{}{
-	"_touched":            {}, // form-level "user has interacted with this field" set
-	confirmationFieldName: {}, // one-shot client confirmation marker
-	recordObservedAtField: {}, // advisory record-change observation time
-	recordInstanceIDField: {}, // advisory record-change origin identifier
-}
-
-// isFrameworkBookkeepingKey reports whether a form-data key is internal
-// framework state (vs. a real model attribute).  Catches three classes:
-//
-//   - Layouts in the resolved field tree (FormTabs, FormFieldSet,
-//     FormRepeater, FormCard, etc.).  These are structural — their
-//     hidden inputs post under the layout's identifier with no model
-//     attribute behind them.
-//   - Tree-path-only keys (anything containing "::") — these are
-//     internal addresses, never gorilla/form-shaped.
-//   - Known repeater bookkeeping suffixes (._Count, .Order[]) and the
-//     form-level _touched marker.  Belt-and-suspenders against the
-//     allowed-fields filter missing one of them.
-//
-// Letting any of these reach gorilla risks the decoder mis-projecting
-// an empty value onto a real model field (typically a slice), which
-// panics with "index out of range [0] with length 0".
-func isFrameworkBookkeepingKey[T core.Model](key string, flatForm map[string]*FormNode[T]) bool {
-	if _, isReserved := frameworkBookkeepingKeys[key]; isReserved {
-		return true
-	}
-	if strings.Contains(key, formConfig.NestedDelimiter) {
-		return true
-	}
-	for _, suffix := range frameworkBookkeepingSuffixes {
-		if strings.HasSuffix(key, suffix) {
-			return true
-		}
-	}
-	if node, ok := flatForm[key]; ok && node != nil && node.ResolvableField != nil {
-		if _, isLayout := node.ResolvableField.(field.IFormFieldLayoutResolvable[T]); isLayout {
-			return true
-		}
-	}
-	return false
-}
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
 // This is a safety mechanism.
@@ -87,22 +32,21 @@ const MAX_SET_CHAIN_DEPTH = 20
 // Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
 // instead just running the Fill & Validation hooks.
 type FormLifecycleHooks[T core.Model] struct {
-	defaultFill bool
-
-	// Data Hooks //
-	// Fill is an optional callback that will provide an inital source of values for the form parsing.
-	// For example, when on an edit page, we need to provide some values to populate the values of our form by reading a model via a driver.
-	// On a create page, we'd end up setting this to an empty set of url.Values since all fields should be null (baring any defaults the user set which is handled elsewhere)
-	Fill      func(ctx *ctxForm.FormSubmit[T]) (url.Values, error)
 	FillModel func(ctx *ctxForm.FormSubmit[T]) (*T, error)
+	// FillState is the explicit draft-initialization hook. It runs once on the
+	// initial render after the record/default source is attached and mutates
+	// state through FormSubmit's state API.
+	FillState func(ctx *ctxForm.FormSubmit[T]) error
 
 	// Validation Hooks //
-	// MutateFormDataBeforeValidation allows users to change the current values apart of the form's submission before they are validated
-	MutateFormDataBeforeValidation func(data url.Values, ctx *ctxForm.FormSubmit[T]) error
+	// MutateStateBeforeValidation runs
+	// before submit validation and receives no mutable request map.
+	MutateStateBeforeValidation func(ctx *ctxForm.FormSubmit[T]) error
 
 	// Fill Hooks //
-	// MutateFormDataBeforeFill allows users to change the current values apart of the form submission prior to validation & hydrating each field's values
-	MutateFormDataBeforeFill func(data url.Values, ctx *ctxForm.FormSubmit[T]) error
+	// MutateStateBeforeFill runs after the
+	// initial draft source has been attached and before field resolution.
+	MutateStateBeforeFill func(ctx *ctxForm.FormSubmit[T]) error
 	// AfterFill is a hook that allows users to take an action after all form fields have had their values inserted
 	AfterFill func(ctx *ctxForm.FormSubmit[T]) error
 
@@ -118,47 +62,12 @@ type FormLifecycleHooks[T core.Model] struct {
 
 func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
-		defaultFill: true,
 		Action: func(ctx *ctxForm.FormSubmit[T]) error {
 			_, err := ctx.Save()
 			return err
 		},
 	}
-	xs.Fill = func(ctx *ctxForm.FormSubmit[T]) (url.Values, error) { return fillFromModel(xs, ctx) }
-
 	return xs
-}
-
-func fillFromModel[T core.Model](hooks *FormLifecycleHooks[T], ctx *ctxForm.FormSubmit[T]) (url.Values, error) {
-	if hooks.FillModel != nil {
-		ctx.SetRecordResolver(func() (*T, error) {
-			return hooks.FillModel(ctx)
-		})
-	}
-
-	var err error
-	targetModel, err := ctx.Record()
-	if err != nil {
-		return url.Values{}, err
-	}
-	if targetModel == nil {
-		if hooks.FillModel == nil {
-			if ctx.TargetID != "" {
-				return url.Values{}, fmt.Errorf("model is nil for target %q", ctx.TargetID)
-			}
-			return url.Values{}, nil
-		}
-		targetModel, err = hooks.FillModel(ctx)
-		if err != nil || targetModel == nil {
-			return url.Values{}, errors.New("model is nil after using FillModel callback. Check your custom method")
-		}
-	}
-	ctx.SetRecord(targetModel)
-	data, err := ParseTypeToValues[T](targetModel)
-	if err != nil {
-		return url.Values{}, err
-	}
-	return data, nil
 }
 
 // FormLifecycleManager orchestrates the entire form lifecycle
@@ -166,7 +75,7 @@ type FormLifecycleManager[T core.Model] struct {
 	Form                        *FormRoot[T]
 	FlatForm                    map[string]*FormNode[T]
 	FormHooks                   *FormLifecycleHooks[T]
-	Data                        url.Values
+	State                       *formstate.State
 	ValidationOptions           *options.FieldValidation
 	FormCtx                     *ctxForm.FormSubmit[T]
 	SuccessNotification         *notification.Notification
@@ -196,18 +105,142 @@ type FormLifecycleManager[T core.Model] struct {
 	halted  bool
 	haltErr error
 
-	preparedResults *field.FormResolutionResult
-	preparedTouched collections.Set[string]
-	currentResults  *field.FormResolutionResult
+	preparedResults    *field.FormResolutionResult
+	preparedTouched    collections.Set[string]
+	currentResults     *field.FormResolutionResult
+	resolvedGeneration uint64
+	stateFilledPaths   map[string]struct{}
+	resolutionReadOnly bool
+	stateCanonical     bool
+	stateSchemaVersion uint16
+	dormantStatePaths  map[string]struct{}
+	codecParameters    map[string]map[string]string
+	definition         *FormDefinitionConcrete[T]
+	definitionResolver func() *FormDefinitionConcrete[T]
+	// actionPreparation validates and stages resources after BeforeAction has
+	// finished, but before the user action can persist the model.
+	actionPreparation     func() (func(), error)
+	actionPreparationUndo func()
+}
+
+// markStateCanonical records that the resolver has already converted the
+// accepted browser proposal or model snapshot into the canonical draft form.
+// Direct lifecycle callers start with an unmarked state so the lifecycle can
+// still apply the appropriate model/browser boundary before running hooks.
+func (flm *FormLifecycleManager[T]) markStateCanonical() {
+	flm.stateCanonical = true
+}
+
+func (flm *FormLifecycleManager[T]) setActionPreparation(fn func() (func(), error)) {
+	flm.actionPreparation = fn
+}
+
+func (flm *FormLifecycleManager[T]) setDefinitionResolver(fn func() *FormDefinitionConcrete[T]) {
+	flm.definitionResolver = fn
+}
+
+func (flm *FormLifecycleManager[T]) setCodecParameters(parameters map[string]map[string]string) {
+	flm.codecParameters = make(map[string]map[string]string, len(parameters))
+	for path, values := range parameters {
+		copyValues := make(map[string]string, len(values))
+		for key, value := range values {
+			copyValues[key] = value
+		}
+		flm.codecParameters[path] = copyValues
+	}
+}
+
+func (flm *FormLifecycleManager[T]) refreshDefinition() {
+	if flm == nil || flm.definitionResolver == nil {
+		return
+	}
+	definition := flm.definitionResolver()
+	if definition == nil {
+		return
+	}
+	var root *FormRoot[T]
+	flm.FormCtx.WithStateReadOnly(func() {
+		root = NewFormTree[T](definition.FieldsArr, flm.FormCtx)
+	})
+	flm.Form = root
+	flm.FlatForm = root.FlattenNodes()
+	flm.FormHooks = definition.FormHooksArr
+	flm.SuccessNotification = definition.SuccessNotificationObj
+	flm.SuccessNotificationDisabled = definition.SuccessNotificationDisabled
+	flm.definition = definition
+	flm.stateSchemaVersion = definition.StateSchemaVersion
+	if flm.stateSchemaVersion == 0 {
+		flm.stateSchemaVersion = 1
+	}
+	flm.dormantStatePaths = make(map[string]struct{}, len(definition.DormantStatePaths))
+	for _, path := range definition.DormantStatePaths {
+		if path != "" {
+			flm.dormantStatePaths[path] = struct{}{}
+		}
+	}
+}
+
+func (flm *FormLifecycleManager[T]) undoActionPreparation() {
+	if flm.actionPreparationUndo == nil {
+		return
+	}
+	undo := flm.actionPreparationUndo
+	flm.actionPreparationUndo = nil
+	if flm.FormCtx.StateCleanRequested() {
+		return
+	}
+	undo()
+}
+
+func (flm *FormLifecycleManager[T]) prepareModelState() error {
+	if flm.stateCanonical {
+		return nil
+	}
+	if err := flm.CanonicalizeModelState(); err != nil {
+		return err
+	}
+	flm.stateCanonical = true
+	return nil
+}
+
+func (flm *FormLifecycleManager[T]) prepareBrowserState() error {
+	if flm.stateCanonical {
+		return nil
+	}
+	paths := make([]string, 0, len(flm.FlatForm))
+	for path := range flm.FlatForm {
+		paths = append(paths, path)
+	}
+	if err := flm.CanonicalizeBrowserState(paths); err != nil {
+		return err
+	}
+	flm.stateCanonical = true
+	return nil
 }
 
 func NewFormLifecycleManager[T core.Model](
 	definition *FormDefinitionConcrete[T],
-	data url.Values,
 	formSubmitContext *ctxForm.FormSubmit[T],
 	validationOptions *options.FieldValidation,
+	restoredState ...*formstate.State,
 ) *FormLifecycleManager[T] {
-	f := NewFormTree[T](definition.FieldsArr, formSubmitContext)
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: formSubmitContext.Operation, RecordID: formSubmitContext.TargetID})
+	if len(restoredState) > 0 && restoredState[0] != nil {
+		state = restoredState[0]
+	}
+	if formSubmitContext.StatePointer() != nil &&
+		formSubmitContext.StatePointer() != state &&
+		formSubmitContext.StateAttachmentLocked() {
+		// A context already owned by another manager cannot be rebound. Use an
+		// isolated wrapper for this manager instead of creating two authorities
+		// over the same request context.
+		formSubmitContext = formSubmitContext.CloneForState(state)
+	}
+	formSubmitContext.SetState(state)
+	var f *FormRoot[T]
+	formSubmitContext.WithStateReadOnly(func() {
+		f = NewFormTree[T](definition.FieldsArr, formSubmitContext)
+	})
 
 	// Perform component level value mutations. Used often with the file-uploader to convert a UUID to a path
 	// for convienent access by the user
@@ -224,32 +257,287 @@ func NewFormLifecycleManager[T core.Model](
 		activeValidations:           collections.SetOf[string](),
 		touchedFields:               collections.SetOf[string](),
 		fieldFailures:               map[string][]string{},
+		State:                       state,
+		stateFilledPaths:            map[string]struct{}{},
+		stateSchemaVersion:          definition.StateSchemaVersion,
+		dormantStatePaths:           make(map[string]struct{}, len(definition.DormantStatePaths)),
+		definition:                  definition,
 	}
-	flm.setData(data)
+	if flm.stateSchemaVersion == 0 {
+		flm.stateSchemaVersion = 1
+	}
+	for _, path := range definition.DormantStatePaths {
+		if path != "" {
+			flm.dormantStatePaths[path] = struct{}{}
+		}
+	}
+	formSubmitContext.SetState(flm.State)
+	formSubmitContext.LockStateAttachment()
+	formSubmitContext.SetStateMutationHandler(func(path string) (url.Values, error) {
+		if path != "" {
+			if err := flm.CanonicalizeBrowserState([]string{path}); err != nil {
+				return nil, err
+			}
+		}
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
+		return flm.FormCtx.FormValues(), nil
+	})
 
 	// Wire Halt onto the form context so form-level hooks can abort the
 	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
 	// createFieldLevelContext, so Halt works from field callbacks too — the
 	// closure always targets this same manager.
 	formSubmitContext.HaltFn = flm.halt
-	formSubmitContext.ReplaceDataFn = flm.setData
 	if definition.FormHooksArr.FillModel != nil {
 		formSubmitContext.SetRecordResolver(func() (*T, error) {
 			return definition.FormHooksArr.FillModel(formSubmitContext)
 		})
 	}
 	formSubmitContext.SetFormModelResolver(flm.currentFormModel)
+	formSubmitContext.SetSavedStateReconciler(flm.reconcileSavedModel)
 
 	return flm
 }
 
-func (flm *FormLifecycleManager[T]) setData(data url.Values) {
-	if data == nil {
-		data = make(url.Values)
+func newReadOnlyLifecycleManager[T core.Model](
+	definition *FormDefinitionConcrete[T],
+	formSubmitContext *ctxForm.FormSubmit[T],
+	validationOptions *options.FieldValidation,
+	state *formstate.State,
+) *FormLifecycleManager[T] {
+	return NewFormLifecycleManager(
+		definition,
+		formSubmitContext.CloneForState(state),
+		validationOptions,
+		state,
+	)
+}
+
+func (flm *FormLifecycleManager[T]) stateValues(path string) []string {
+	if flm.State != nil {
+		if value, ok := flm.State.Get(path); ok {
+			switch value.Kind() {
+			case formstate.KindPresent:
+				return value.Values()
+			case formstate.KindInvalid:
+				return value.Raw()
+			case formstate.KindNull:
+				return []string{""}
+			}
+		}
 	}
-	flm.Data = data
-	if flm.FormCtx != nil {
-		flm.FormCtx.Data = data
+	return nil
+}
+
+func (flm *FormLifecycleManager[T]) displayStateValues(node *FormNode[T]) []string {
+	if node == nil || node.ResolvableField == nil || flm.FormCtx == nil {
+		return nil
+	}
+	values := flm.FormCtx.FormValues()
+	path := node.ResolvableField.GetDataPath()
+	if path == "" {
+		path = node.FullPath
+	}
+	if current, ok := lookupFormValue(values, path); ok {
+		return current
+	}
+	return flm.stateValues(node.FullPath)
+}
+
+func lookupFormValue(values url.Values, path string) ([]string, bool) {
+	if values == nil {
+		return nil, false
+	}
+	items, ok := values[path]
+	if !ok {
+		return nil, false
+	}
+	return append([]string(nil), items...), true
+}
+
+// CanonicalizeModelState converts trusted model values before they become the
+// draft. The canonical representation is what the checkpoint and baseline
+// retain; display formatting is applied only to the render projection.
+func (flm *FormLifecycleManager[T]) CanonicalizeModelState() error {
+	for path, node := range flm.FlatForm {
+		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok {
+			continue
+		}
+		value, exists := flm.State.Get(path)
+		if !exists || !value.IsPresent() {
+			continue
+		}
+		canonical, err := codec.StateFromModel(value.Values(), flm.createFieldLevelContext(node))
+		if err != nil {
+			return err
+		}
+		if err := flm.State.SetPresent(path, canonical); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CanonicalizeBrowserState converts only the paths proposed by the browser.
+// Invalid input remains visible as KindInvalid instead of being silently
+// treated as a valid raw string.
+func (flm *FormLifecycleManager[T]) CanonicalizeBrowserState(paths []string) error {
+	seen := make(map[string]struct{}, len(paths))
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		if _, exists := seen[path]; exists {
+			continue
+		}
+		seen[path] = struct{}{}
+		node, exists := flm.FlatForm[path]
+		if !exists || node == nil {
+			continue
+		}
+		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok {
+			continue
+		}
+		value, exists := flm.State.Get(path)
+		if !exists || !value.IsPresent() {
+			continue
+		}
+		browser := value.Values()
+		canonical, err := codec.StateFromBrowser(browser, flm.createFieldLevelContext(node))
+		if err != nil {
+			if invalidErr := flm.State.SetInvalid(path, browser, err); invalidErr != nil {
+				return invalidErr
+			}
+			continue
+		}
+		if err := flm.State.SetPresent(path, canonical); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (flm *FormLifecycleManager[T]) syncDisplayValues() error {
+	values := make(url.Values)
+	for path, value := range flm.State.View().Values() {
+		switch value.Kind() {
+		case formstate.KindPresent:
+			values[path] = value.Values()
+		case formstate.KindNull:
+			values[path] = []string{""}
+		case formstate.KindInvalid:
+			values[path] = value.Raw()
+		}
+	}
+	for path, node := range flm.FlatForm {
+		value, exists := flm.State.Get(path)
+		if !exists || !value.IsPresent() {
+			continue
+		}
+		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok {
+			continue
+		}
+		display, err := codec.StateForDisplay(value.Values(), flm.createFieldLevelContext(node))
+		if err != nil {
+			return fmt.Errorf("display state for %s (%q): %w", path, value.Values(), err)
+		}
+		values[path] = display
+	}
+	flm.FormCtx.SetFormValuesOverride(values)
+	return nil
+}
+
+func sameStateValue(left, right formstate.Value) bool {
+	if left.Kind() != right.Kind() || left.ErrorMessage() != right.ErrorMessage() {
+		return false
+	}
+	switch left.Kind() {
+	case formstate.KindPresent:
+		return slicesEqual(left.Values(), right.Values())
+	case formstate.KindInvalid:
+		return slicesEqual(left.Raw(), right.Raw())
+	default:
+		return true
+	}
+}
+
+func slicesEqual(left, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index] != right[index] {
+			return false
+		}
+	}
+	return true
+}
+
+func (flm *FormLifecycleManager[T]) setFieldState(path string, values []string) error {
+	if _, exists := flm.State.Get(path); !exists && len(values) == 0 {
+		return nil
+	}
+	return flm.State.SetPresent(path, values)
+}
+
+// setBrowserFieldState accepts the representation produced by a field hook or
+// the typed Set API, then immediately moves it back to canonical state.
+func (flm *FormLifecycleManager[T]) setBrowserFieldState(path string, values []string) error {
+	if slicesEqual(flm.stateValues(path), values) {
+		return nil
+	}
+	if err := flm.State.SetPresent(path, values); err != nil {
+		return err
+	}
+	return flm.CanonicalizeBrowserState([]string{path})
+}
+
+// RetainDeclaredState removes model properties that are not represented by
+// this form's field graph before any browser checkpoint is issued. Record data
+// is trusted server input, but it is still outside this form's retention
+// policy unless a declared field owns the path.
+func (flm *FormLifecycleManager[T]) RetainDeclaredState() error {
+	if flm == nil || flm.State == nil {
+		return errors.New("form state is unavailable")
+	}
+	declared := make(map[string]struct{}, len(flm.FlatForm))
+	for path, node := range flm.FlatForm {
+		addDeclaredStatePath(declared, path)
+		if node != nil && node.ResolvableField != nil {
+			if dataPath := node.ResolvableField.GetDataPath(); dataPath != "" {
+				addDeclaredStatePath(declared, dataPath)
+			}
+		}
+	}
+	retained := make(map[string]formstate.Value)
+	for path, value := range flm.State.View().Values() {
+		if _, ok := declared[path]; ok {
+			retained[path] = value
+		}
+	}
+	return flm.State.Replace(retained)
+}
+
+func addDeclaredStatePath(declared map[string]struct{}, path string) {
+	if path == "" {
+		return
+	}
+	declared[path] = struct{}{}
+
+	// ParseTypeToValues encodes plain slices and arrays under their base key,
+	// while the form fields address individual entries as name[index]. Keep
+	// that model-shaped key inside the declared retention boundary.
+	start := strings.LastIndex(path, "[")
+	if start == -1 || !strings.HasSuffix(path, "]") {
+		return
+	}
+	if _, err := strconv.Atoi(path[start+1 : len(path)-1]); err == nil {
+		declared[path[:start]] = struct{}{}
 	}
 }
 
@@ -257,15 +545,47 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	if flm.currentResults == nil {
 		return nil, errors.New("form model is unavailable before the form has been resolved")
 	}
+	if flm.State == nil || flm.resolvedGeneration != flm.State.Generation() {
+		// A state write from a lifecycle callback invalidates the previous
+		// projection. Re-resolve the current field graph before projecting it;
+		// never consume validation results from an earlier generation.
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
+		flm.resolveForm()
+		if flm.State == nil || flm.resolvedGeneration != flm.State.Generation() {
+			return nil, errors.New("form model could not be revalidated after state changes")
+		}
+	}
 	if !flm.currentResults.AllValidationPassed {
 		return nil, errors.New("form model is unavailable while validation is failing")
 	}
 
-	allowedFields := flm.currentResults.GetValidFields()
-	modelData := make(url.Values, len(flm.Data))
-	for key, values := range flm.Data {
-		if allowedFields.Contains(key) && !isFrameworkBookkeepingKey[T](key, flm.FlatForm) && len(values) > 0 {
-			modelData[key] = append([]string(nil), values...)
+	allowedFields := collections.SetOf[string]()
+	for path, node := range flm.FlatForm {
+		concrete, exists := flm.currentResults.FieldsMap[path]
+		if !exists || concrete == nil || concrete.HasFailedValidation() ||
+			effectiveFieldHidden(flm, node, flm.currentResults) ||
+			effectiveFieldDisabled(flm, node, flm.currentResults) ||
+			(effectiveFieldReadOnly(flm, node, flm.currentResults) && !concrete.IsDehydrated()) {
+			continue
+		}
+		allowedFields.Add(path)
+	}
+	stateValues := flm.State.View().Values()
+	modelData := make(url.Values, len(stateValues))
+	for key, value := range stateValues {
+		if !allowedFields.Contains(key) {
+			continue
+		}
+		switch value.Kind() {
+		case formstate.KindPresent:
+			modelData[key] = value.Values()
+		case formstate.KindNull:
+			modelData[key] = []string{""}
+		case formstate.KindInvalid:
+			return nil, errors.New("form model contains invalid field input")
 		}
 	}
 
@@ -314,6 +634,17 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 			delete(recordData, path[:start])
 		}
 	}
+	// A persisted record may still contain rows that the current draft removed.
+	// Replace every collection-owned subtree before overlaying the candidate so
+	// a trailing numeric key cannot recreate a deleted repeater item.
+	for _, collection := range flm.State.Collections() {
+		prefix := collection.Path + "["
+		for key := range recordData {
+			if key == collection.Path || strings.HasPrefix(key, prefix) {
+				delete(recordData, key)
+			}
+		}
+	}
 	modelData = AutoBindArrays(allowedFields, modelData)
 	for key, values := range modelData {
 		recordData[key] = append([]string(nil), values...)
@@ -323,6 +654,56 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	}
 
 	return FormValuesToType[T](recordData)
+}
+
+// reconcileSavedModel replaces the persisted portion of the draft with the
+// model returned by the driver. Drivers may normalise values, assign IDs, or
+// apply database defaults; the clean baseline must represent that result, not
+// the pre-save browser proposal.
+func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
+	if flm == nil || flm.State == nil || flm.currentResults == nil || model == nil {
+		return errors.New("saved form state cannot be reconciled")
+	}
+	savedValues, err := ParseTypeToValues(model)
+	if err != nil {
+		return err
+	}
+
+	allowed := make(map[string]*FormNode[T])
+	for path, node := range flm.FlatForm {
+		concrete, exists := flm.currentResults.FieldsMap[path]
+		if !exists || concrete == nil || concrete.HasFailedValidation() ||
+			effectiveFieldHidden(flm, node, flm.currentResults) ||
+			effectiveFieldDisabled(flm, node, flm.currentResults) ||
+			(effectiveFieldReadOnly(flm, node, flm.currentResults) && !concrete.IsDehydrated()) {
+			continue
+		}
+		allowed[path] = node
+	}
+
+	for path, node := range allowed {
+		values, exists := savedValues[path]
+		if !exists {
+			if _, hadValue := flm.State.Get(path); hadValue {
+				if err := flm.State.Reset(path); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		canonical := values
+		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+			canonical, err = codec.StateFromModel(values, flm.createFieldLevelContext(node))
+			if err != nil {
+				return err
+			}
+		}
+		if err := flm.State.SetPresent(path, canonical); err != nil {
+			return err
+		}
+	}
+	flm.stateCanonical = true
+	return flm.syncDisplayValues()
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -354,66 +735,63 @@ func (flm *FormLifecycleManager[T]) checkHalt() error {
 }
 
 func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionResult, error) {
-	// Convert model-backed values into each field's display state before user
-	// fill hooks run. Values written by those hooks are already form state and
-	// must not be interpreted as storage-timezone values a second time.
-	for path, node := range flm.FlatForm {
-		if node == nil {
-			continue
+	if err := flm.prepareModelState(); err != nil {
+		return nil, err
+	}
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	if flm.FormHooks.FillState != nil {
+		beforeFill := flm.State.View().Values()
+		if err := flm.FormHooks.FillState(flm.FormCtx); err != nil {
+			return nil, err
 		}
-		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
-			currentState, exists := flm.Data[path]
-			if exists {
-				state, err := codec.StateForDisplay(currentState, flm.createFieldLevelContext(node))
-				if err != nil {
-					return nil, err
-				}
-				flm.Data[path] = state
+		for path, value := range flm.State.View().Values() {
+			previous, existed := beforeFill[path]
+			if !existed || !sameStateValue(previous, value) {
+				flm.stateFilledPaths[path] = struct{}{}
 			}
 		}
 	}
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 
-	if flm.FormHooks.MutateFormDataBeforeFill != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeFill(flm.Data, flm.FormCtx); err != nil {
+	if flm.FormHooks.MutateStateBeforeFill != nil {
+		if err := flm.FormHooks.MutateStateBeforeFill(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 
-	// Resolve once before field mutators so they can observe defaults. Defaults
-	// belong to the resolved field value until a mutator explicitly writes them
-	// into form data; keeping that distinction preserves explicit empty input.
-	resolved := flm.resolveForm()
-
-	// Run field mutators after the form-level hook has finalized the fill data.
+	// Run field mutators after the form-level hook has finalized the fill state.
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
-				currentState, exists := flm.Data[path]
-				resolvedField, resolvedOK := resolved.FieldsMap[path]
-				if (!exists || currentState == nil) && resolvedOK {
-					currentState = resolvedField.GetValue()
-				}
+				currentState := flm.stateValues(path)
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
 					return nil, err
 				}
-				// Same "don't register empty slices" guard as in
-				// RunActionLifecycle — see that loop for the rationale.
-				if len(newState) > 0 {
-					flm.Data[path] = newState
-				} else {
-					delete(flm.Data, path)
+				if err := flm.setBrowserFieldState(path, newState); err != nil {
+					return nil, err
 				}
 			}
 		}
 	}
-
 	if err := flm.checkHalt(); err != nil {
 		return nil, err
 	}
-
 	// Resolve the form
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 	results := flm.resolveForm()
 
 	// Past this point results is rendered, so a halt returns it alongside the
@@ -431,6 +809,13 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 
 	if err := flm.checkHalt(); err != nil {
 		return results, err
+	}
+	if flm.State.Generation() != flm.resolvedGeneration {
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
+		results = flm.resolveForm()
 	}
 
 	return results, nil
@@ -452,13 +837,23 @@ func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionR
 }
 
 func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
-	if flm.FormHooks.MutateFormDataBeforeValidation != nil {
-		if err := flm.FormHooks.MutateFormDataBeforeValidation(flm.Data, flm.FormCtx); err != nil {
+	if err := flm.prepareBrowserState(); err != nil {
+		return nil, err
+	}
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	if flm.FormHooks.MutateStateBeforeValidation != nil {
+		if err := flm.FormHooks.MutateStateBeforeValidation(flm.FormCtx); err != nil {
 			return nil, err
 		}
 	}
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 
-	// keep a list of _touched fields. During an action request, all fields must be marked as touched,
+	// Keep a list of touched fields. During an action request, all fields must be marked as touched,
 	// and therefore will revalidate after every request here-after.
 	touched := collections.SetOf[string]()
 
@@ -469,16 +864,12 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 		touched.Add(path)
 		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
-			newState, err := fn(flm.Data[path], fieldCtx)
+			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {
 				return nil, err
 			}
-			// Only register the field in form data if the hook produced
-			// an actual value.
-			if len(newState) > 0 {
-				flm.Data[path] = newState
-			} else {
-				delete(flm.Data, path)
+			if err := flm.setBrowserFieldState(path, newState); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -487,6 +878,10 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 		return nil, err
 	}
 
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 	results := flm.resolveForm()
 
 	// Past this point results is rendered, so a halt returns it alongside the
@@ -501,68 +896,13 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 		return results, nil
 	}
 
-	// Clear the data of any field values that are not allowed based on resolution
-	// This is a security measure to prevent crafty users guessing the struct type
-	// and crafting a targeted form POST to attempt to update fields they shouldnt.
-	allowedFields := results.GetValidFields()
-	for key, _ := range flm.Data {
-		if !allowedFields.Contains(key) {
-			delete(flm.Data, key)
-		}
-	}
-
-	// Strip framework-internal keys before the gorilla decoder sees the
-	// data.  Three overlapping classes of bookkeeping are at risk of
-	// leaking through:
-	//
-	//   1. Layout identifiers (the repeater's hidden live-trigger input,
-	//      tab/fieldset/card containers, etc.).  These post under the
-	//      layout's tree path with empty values and have no model
-	//      attribute — letting them through panics gorilla when the
-	//      corresponding model field is a slice.
-	//   2. Tree-path-only keys (anything containing "::").  Tree paths
-	//      use "::" as a separator; gorilla expects "." for nested
-	//      paths and "[i]" for indices, so any "::" key has no chance
-	//      of matching the model — but a malformed key with empty
-	//      values can still trip the decoder's array-index access.
-	//   3. Repeater bookkeeping suffixes ("._Count", ".Order[]") and
-	//      the form-level "_touched" marker.  These are emitted by the
-	//      JS / templ layer for the framework's own use and are never
-	//      model attributes.  Belt-and-suspenders against the allowed-
-	//      fields filter missing one of them.
-	for key := range flm.Data {
-		if isFrameworkBookkeepingKey[T](key, flm.FlatForm) {
-			delete(flm.Data, key)
-		}
-	}
-
-	// Re-attach the target record's ID after the allowed-fields filter (potentially) strips
-	// it. This is a tad kludgy, but there can't be many other methods here.
-	// We need to carry the ID of a record through to the driver layer if we want to update
-	// the correct model, and if the user doesn't include a literal FormInput("ID") on their form
-	// then it won't be present, and will default to 0, thus always updating the 0'th model.
-	t := reflect.TypeFor[T]()
-	if t.Kind() == reflect.Ptr {
-		t = t.Elem()
-	}
-	switch t.Kind() {
-	case reflect.Struct:
-		if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetID != "" {
-			flm.Data[idField] = []string{flm.FormCtx.TargetID}
-		}
-	}
-
-	// Clear any length of zero values from the data to avoid some potential panics
-	// ive seen with the form decorder and nil values
-	for key, vals := range flm.Data {
-		if len(vals) == 0 {
-			delete(flm.Data, key)
-		}
-	}
 	// Build the effective state now so malformed model data fails before any
-	// action hook executes. Callbacks can rebuild it after changing ctx.Data.
+	// action hook executes.
 	if _, err := flm.FormCtx.FormModel(); err != nil {
 		return nil, err
+	}
+	for path := range flm.FlatForm {
+		touched.Add(path)
 	}
 	flm.preparedResults = results
 	flm.preparedTouched = touched
@@ -581,18 +921,44 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 			return nil, err
 		}
 	}
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
+	// BeforeAction is allowed to derive additional state, but Action may only
+	// consume a projection validated after those writes. FormModel performs the
+	// generation check and refreshes the resolved result when necessary.
+	if _, err := flm.FormCtx.FormModel(); err != nil {
+		if flm.currentResults != nil && !flm.currentResults.AllValidationPassed {
+			flm.currentResults.TouchedFields = flm.preparedTouched
+			return flm.currentResults, nil
+		}
+		return nil, err
+	}
+	if flm.currentResults != nil {
+		results = flm.currentResults
+	}
 
 	if err := flm.checkHalt(); err != nil {
 		return results, err
 	}
 
+	if flm.actionPreparation != nil {
+		undo, err := flm.actionPreparation()
+		if err != nil {
+			return nil, err
+		}
+		flm.actionPreparationUndo = undo
+	}
+
 	if flm.FormHooks.Action != nil {
 		if err := flm.FormHooks.Action(flm.FormCtx); err != nil {
+			flm.undoActionPreparation()
 			return nil, err
 		}
 	}
 
 	if err := flm.checkHalt(); err != nil {
+		flm.undoActionPreparation()
 		return results, err
 	}
 
@@ -605,6 +971,18 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	if err := flm.checkHalt(); err != nil {
 		return results, err
 	}
+	if flm.State.Generation() != flm.resolvedGeneration {
+		flm.refreshDefinition()
+		if err := flm.syncDisplayValues(); err != nil {
+			return nil, err
+		}
+		results = flm.resolveForm()
+		if !results.AllValidationPassed {
+			results.TouchedFields = flm.preparedTouched
+			return results, nil
+		}
+	}
+	flm.undoActionPreparation()
 
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification
@@ -698,41 +1076,87 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 }
 
 func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*field.FormResolutionResult, error) {
-	// get the node being updated
-	node, exists := flm.FlatForm[changedFieldPath]
-	if !exists {
-		return nil, errors.New("field not found")
-	}
-	if !node.ResolvableField.CanRunLiveCallback(flm.createFieldLevelContext(node)) {
-		return nil, errors.New("live callback not permitted for field")
-	}
+	return flm.RunLiveLifecycleBatch([]string{changedFieldPath})
+}
 
-	// Run After State Updated hook
-	if hook := node.ResolvableField.GetAfterStateUpdated(); hook != nil {
-		flm.touchedFields.Add(changedFieldPath)
-		flm.activeSets.Add(changedFieldPath)
-		fieldCtx := flm.createFieldLevelContext(node)
+// RunLiveLifecycleBatch runs eligible live callbacks in the order their
+// changed paths were observed. The first path is the request's live trigger
+// and must remain eligible; other changed fields are retained in state but do
+// not fail the request merely because they have no live callback.
+func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
+	if err := flm.prepareBrowserState(); err != nil {
+		return nil, err
+	}
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	seen := make(map[string]struct{}, len(changedFieldPaths))
+	for index, changedFieldPath := range changedFieldPaths {
+		if changedFieldPath == "" {
+			continue
+		}
+		if _, exists := seen[changedFieldPath]; exists {
+			continue
+		}
+		seen[changedFieldPath] = struct{}{}
 
-		f, err := flm.ResolveTarget(node.FullPath)
-		if err != nil {
-			// This is a field validation failure, not a hard server error. Render
-			// the form back with messages visible and skip AfterStateUpdated.
-			var validationErr *FieldValidationError
-			if errors.As(err, &validationErr) {
-				results := flm.resolveForm()
-				results.TouchedFields = flm.touchedFields
-				return results, nil
+		node, exists := flm.FlatForm[changedFieldPath]
+		if !exists {
+			return nil, errors.New("field not found")
+		}
+		if !node.ResolvableField.CanRunLiveCallback(flm.createFieldLevelContext(node)) {
+			if index == 0 {
+				return nil, errors.New("live callback not permitted for field")
 			}
-
-			return nil, err
+			continue
 		}
-		flm.Data[changedFieldPath] = f.GetValue()
 
-		newState, err := hook(f.GetValue(), fieldCtx)
-		if err != nil {
-			return nil, err
+		flm.touchedFields.Add(changedFieldPath)
+		if hook := node.ResolvableField.GetAfterStateUpdated(); hook != nil {
+			flm.activeSets.Add(changedFieldPath)
+
+			f, err := flm.ResolveTarget(node.FullPath)
+			if err != nil {
+				// This is a field validation failure, not a hard server error.
+				// Render the form back with messages visible and skip the hook.
+				var validationErr *FieldValidationError
+				if errors.As(err, &validationErr) {
+					results := flm.resolveForm()
+					results.TouchedFields = flm.touchedFields
+					return results, nil
+				}
+
+				return nil, err
+			}
+			if err := flm.State.SetPresent(changedFieldPath, f.GetValue()); err != nil {
+				return nil, err
+			}
+			if err := flm.CanonicalizeBrowserState([]string{changedFieldPath}); err != nil {
+				return nil, err
+			}
+			if err := flm.syncDisplayValues(); err != nil {
+				return nil, err
+			}
+			fieldCtx := flm.createFieldLevelContext(node)
+
+			newState, err := hook(f.GetValue(), fieldCtx)
+			if err != nil {
+				return nil, err
+			}
+			if err := flm.State.SetPresent(changedFieldPath, newState); err != nil {
+				return nil, err
+			}
+			if err := flm.CanonicalizeBrowserState([]string{changedFieldPath}); err != nil {
+				return nil, err
+			}
+			flm.refreshDefinition()
+			if err := flm.syncDisplayValues(); err != nil {
+				return nil, err
+			}
 		}
-		flm.Data[changedFieldPath] = newState
+	}
+	if err := flm.CanonicalizeBrowserState(changedFieldPaths); err != nil {
+		return nil, err
 	}
 
 	if err := flm.checkHalt(); err != nil {
@@ -740,13 +1164,17 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 	}
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
 	results := flm.resolveForm()
 
 	if err := flm.checkHalt(); err != nil {
 		return results, err
 	}
 
-	// Keep the user-updated field in the form's _touched list for later requests.
+	// Keep the user-updated field in the form's touched set for later requests.
 	results.TouchedFields = flm.touchedFields
 
 	return results, nil
@@ -778,8 +1206,20 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
 
-	// Run the driver implementation
-	uuid, err = fileUploader.Driver.Process(metaFiles, fileUploader.PathStr)
+	// Run the driver implementation in the authenticated draft namespace. A
+	// temporary file must not be claimable merely because another form uses the
+	// same storage path.
+	owner := ""
+	if flm.State != nil {
+		owner = flm.State.Identity().DraftID
+	}
+	uploader, scoped := fileUploader.Driver.(interface {
+		ProcessForOwner([]*files.FileMetadata, string, string) (string, error)
+	})
+	if !scoped || owner == "" {
+		return "", errors.New("file uploader does not support draft-owned temporary files")
+	}
+	uuid, err = uploader.ProcessForOwner(metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
 		return "", err
 	}
@@ -875,7 +1315,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
 		// one of its callbacks).
 		if validate && flm.activeValidations.Contains(targetNode.FullPath) {
-			return flm.Data[targetNode.FullPath], nil
+			return flm.displayStateValues(targetNode), nil
 		}
 
 		var f field.IField
@@ -892,6 +1332,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 
 	// Set field implementation
 	setArrFn := func(path string, value []string) error {
+		if flm.resolutionReadOnly {
+			return errors.New("form state is read-only during resolution")
+		}
 		targetNode, err := node.GetNode(path)
 		if err != nil {
 			// Same rationale as getArrFn: an unresolvable Set path is a
@@ -915,7 +1358,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			flm.activeSets.Delete(targetNode.FullPath)
 		}()
 
-		flm.Data[targetNode.FullPath] = value
+		if err := flm.State.SetPresent(targetNode.FullPath, value); err != nil {
+			return err
+		}
 
 		if targetNode.ResolvableField != nil {
 			afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
@@ -926,15 +1371,24 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 				if err != nil {
 					return err
 				}
-				flm.Data[targetNode.FullPath] = updatedState
+				if err := flm.State.SetPresent(targetNode.FullPath, updatedState); err != nil {
+					return err
+				}
 			}
+		}
+		if err := flm.CanonicalizeBrowserState([]string{targetNode.FullPath}); err != nil {
+			return err
+		}
+		if err := flm.syncDisplayValues(); err != nil {
+			return err
 		}
 		return nil
 	}
 
 	formSubmit := *flm.FormCtx
-	formSubmit.Data = flm.Data
-	formSubmit.ReplaceDataFn = flm.setData
+	if parameters, ok := flm.codecParameters[node.FullPath]; ok {
+		formSubmit.SetStateCodecParameters(parameters)
+	}
 
 	// 3. Return the Context using the closures above
 	fieldCtx := &ctxForm.Field[T]{
@@ -1016,6 +1470,19 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 		AllValidationPassed: allPassed,
 	}
 	flm.currentResults = result
+	flm.resolvedGeneration = flm.State.Generation()
+	return result
+}
+
+func (flm *FormLifecycleManager[T]) resolveFormReadOnly() *field.FormResolutionResult {
+	previous := flm.resolutionReadOnly
+	flm.resolutionReadOnly = true
+	defer func() { flm.resolutionReadOnly = previous }()
+
+	var result *field.FormResolutionResult
+	flm.FormCtx.WithStateReadOnly(func() {
+		result = flm.resolveForm()
+	})
 	return result
 }
 

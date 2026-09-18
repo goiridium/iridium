@@ -78,7 +78,10 @@ templ (cf *Form) Component() {
       { csp.HTMXNonceAttrs(ctx)... }
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
-      data-syncable
+	      data-syncable
+	      data-iridium-state-revision={ fmt.Sprint(cf.StateRevision) }
+	      data-iridium-state-draft={ cf.StateDraftIDStr }
+	      data-iridium-state-dirty={ fmt.Sprintf("%t", cf.StateDirtyBool) }
       if cf.CardBool {
         data-form-card-surface
       }
@@ -93,15 +96,12 @@ templ (cf *Form) Component() {
           hx-trigger={"sync-" + feID + " from:body"}
           hx-target={"#" + feID}
           hx-swap="outerMorph"
+          hx-include="closest form"
           hx-indicator="this"
           { csp.HTMXNonceAttrs(ctx)... }
           hidden
         ></div>
-      <input type="hidden" name="_touched" :value="getTouchedFields()" />
-      if cf.RecordIDStr != "" {
-          <input type="hidden" name="_iridium_record_observed_at" value={ fmt.Sprint(cf.RecordObservedAtInt) } />
-          <input type="hidden" name="_iridium_record_instance" value={ cf.RecordInstanceIDStr } />
-      }
+      <input type="hidden" name="_iridium_state" value={ cf.StateTokenStr } />
  for _, component := range cf.FieldsArr {
         if !component.IsHidden() {
             <div
@@ -143,6 +143,17 @@ templ (cf *Form) Component() {
       }
 
     </form>
+    <div
+      id={ fmt.Sprintf("%s-state-carrier", feID) }
+      data-iridium-state-carrier
+      data-iridium-state-feid={ feID }
+	      data-iridium-state-token={ cf.StateTokenStr }
+	      data-iridium-state-revision={ fmt.Sprint(cf.StateRevision) }
+	      data-iridium-state-draft={ cf.StateDraftIDStr }
+	      data-iridium-state-dirty={ fmt.Sprintf("%t", cf.StateDirtyBool) }
+      hx-swap-oob="outerHTML"
+      hidden
+    ></div>
 }
 
 templ submitButton(label string) {

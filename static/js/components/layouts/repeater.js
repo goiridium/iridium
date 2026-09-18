@@ -1,77 +1,83 @@
 // Repeater Alpine component.
 //
-// All actual structural changes (add card, delete card, reorder cards) are
-// performed server-side: the JS only updates a couple of hidden inputs and
-// fires `iridium:repeater-update`. The form's HTMX live-trigger picks that up
-// and POSTs the form, the server normalizes indices in the submitted data,
-// and re-renders the whole repeater with the new layout.  This keeps the
-// front-end stupid and the server authoritative - same approach Filament
-// takes.
+import { queueFormStateCommand } from '../form_state.js';
+
+// Structural changes are submitted as commands. The server remains
+// authoritative for item identities, capabilities and the resulting model
+// indexes; this component only records the user's requested operation.
 export const repeater = () => ({
-    repeaterCount: 0,
+    // The repeater's root element, captured during init. Event expressions
+    // (@click, x-sort) must not rely on `this.$el`: Alpine evaluates them
+    // with a scope whose magic properties do not resolve to this component's
+    // root, which silently dropped commands before the update event fired.
+    host: null,
 
     init() {
-        // Re-sync the count whenever HTMX swaps content into our element so
-        // the hidden _Count input always matches the number of cards the
-        // server just rendered.
+        this.host = this.$el;
         this.syncFromDom();
-        this.$el.addEventListener('htmx:after:swap', () => this.syncFromDom());
+        this.host.addEventListener('htmx:after:swap', () => this.syncFromDom());
     },
 
     syncFromDom() {
-        this.repeaterCount = this.$el.querySelectorAll('[data-repeater-card]').length;
-        this.refreshOrderInputs();
+        this.refreshDisplayIndexes();
     },
 
-    /** Bump the count and ask the server to re-render with the extra slot. */
     addItem() {
-        this.repeaterCount += 1;
-        this.dispatchUpdate();
-    },
-
-    /**
-     * Remove the card at the given index from the DOM, leaving a gap in the
-     * indices.  The server's normalization pass detects the gap and compacts
-     * the remaining cards down - that's what makes the indices contiguous
-     * again on the next render.
-     */
-    removeItem(index) {
-        const card = this.$el.querySelector(`[data-repeater-card][data-repeater-index="${index}"]`);
-        if (card) card.remove();
-        this.repeaterCount = Math.max(0, this.repeaterCount - 1);
-        this.refreshOrderInputs();
-        this.dispatchUpdate();
-    },
-
-    /**
-     * Called by x-sort after a drag finishes.  We just re-read the cards in
-     * their new DOM order and update the Order[] hidden inputs in place;
-     * each card carries its ORIGINAL (server-rendered) index in its
-     * data-repeater-index, and that's what we want to ship - it tells the
-     * server "this OLD index is now at this NEW position".
-     */
-    syncOrder() {
-        this.refreshOrderInputs();
-        this.dispatchUpdate();
-    },
-
-    refreshOrderInputs() {
-        const cards = Array.from(this.$el.querySelectorAll('[data-repeater-card]'));
-        cards.forEach((card) => {
-            const oldIndex = card.dataset.repeaterIndex;
-            const orderInput = card.querySelector('input[name$=".Order[]"]');
-            if (orderInput) orderInput.value = oldIndex;
+        this.queueCommand({
+            type: 'add',
+            path: this.host.dataset.repeaterName || '',
         });
-        // Bump the visible 1-based index labels so users see the right
-        // numbering until the server reply lands.
-        this.$el.querySelectorAll('[data-repeater-display-index]').forEach((el, i) => {
+        this.dispatchUpdate();
+    },
+
+    removeItem(itemID) {
+        if (!itemID) return;
+        this.queueCommand({
+            type: 'remove',
+            path: this.host.dataset.repeaterName || '',
+            item_id: String(itemID),
+        });
+        this.dispatchUpdate();
+    },
+
+    duplicateItem(itemID) {
+        if (!itemID) return;
+        this.queueCommand({
+            type: 'duplicate',
+            path: this.host.dataset.repeaterName || '',
+            item_id: String(itemID),
+        });
+        this.dispatchUpdate();
+    },
+
+    syncOrder() {
+        const order = Array.from(this.host.querySelectorAll('[data-repeater-card]'))
+            .map(card => card.dataset.repeaterItemId || '')
+            .filter(Boolean);
+        if (order.length === 0) return;
+        this.queueCommand({
+            type: 'reorder',
+            path: this.host.dataset.repeaterName || '',
+            order,
+        });
+        this.dispatchUpdate();
+    },
+
+    refreshDisplayIndexes() {
+        this.host.querySelectorAll('[data-repeater-display-index]').forEach((el, i) => {
             el.innerText = String(i + 1);
         });
     },
 
+    queueCommand(command) {
+        const form = this.host.closest('form');
+        if (!form || !command.path) return;
+        queueFormStateCommand(form, command);
+    },
+
     dispatchUpdate() {
         this.$nextTick(() => {
-            this.$el.dispatchEvent(new CustomEvent('iridium-repeater-update', { bubbles: true }));
+            this.host.dispatchEvent(new CustomEvent('iridium-repeater-update', { bubbles: true }));
         });
     },
 });

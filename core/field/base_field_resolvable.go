@@ -39,6 +39,7 @@ type BaseFieldResolvable[T core.Model] struct {
 	DefaultValueArr             tools.Resolvable[*ctxForm.Field[T], []string]
 	DisabledBool                tools.Resolvable[*ctxForm.Field[T], bool]
 	ReadOnlyBool                tools.Resolvable[*ctxForm.Field[T], bool]
+	StateRetainedBool           tools.Resolvable[*ctxForm.Field[T], bool]
 	DehydratedBool              tools.Resolvable[*ctxForm.Field[T], bool]
 	BroadcastBool               tools.Resolvable[*ctxForm.Field[T], bool]
 	AttributesMap               tools.Resolvable[*ctxForm.Field[T], templ.Attributes]
@@ -60,6 +61,7 @@ func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 		LabelStr:                    tools.Resolvable[*ctxForm.Field[T], string]{StaticValue: name, IsStatic: true},
 		ColumnSpanMap:               tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: nil, IsStatic: true},
 		DefaultValueArr:             tools.Resolvable[*ctxForm.Field[T], []string]{StaticValue: []string{}, IsStatic: true},
+		StateRetainedBool:           tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: true, IsStatic: true},
 		DehydratedBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		BroadcastBool:               tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
 		UserDefinedRules:            NewUserDefinedRules[T](),
@@ -107,6 +109,7 @@ func (bf *BaseFieldResolvable[T]) Copy() *BaseFieldResolvable[T] {
 		DefaultValueArr:             bf.DefaultValueArr,
 		DisabledBool:                bf.DisabledBool,
 		ReadOnlyBool:                bf.ReadOnlyBool,
+		StateRetainedBool:           bf.StateRetainedBool,
 		DehydratedBool:              bf.DehydratedBool,
 		BroadcastBool:               bf.BroadcastBool,
 		UserDefinedRules:            bf.UserDefinedRules.Copy(),
@@ -170,6 +173,21 @@ func (r *BaseFieldResolvable[T]) GetFieldRelationship() map[string]any {
 
 func (r *BaseFieldResolvable[T]) Disable() {
 	tools.SetFieldValue(&r.DisabledBool, true)
+}
+
+// DoNotRetainState excludes this field's value from encrypted draft state.
+// The field may still accept its current request value, but that value is
+// consumed during the request and is not echoed by a later form render.
+func (r *BaseFieldResolvable[T]) DoNotRetainState() {
+	tools.SetFieldValue(&r.StateRetainedBool, false)
+}
+
+// DoNotRetainStateFn makes state retention an authenticated, request-scoped
+// field policy. The resolved policy is carried into the submission contract.
+func (r *BaseFieldResolvable[T]) DoNotRetainStateFn(fn func(ctx *ctxForm.Field[T]) bool) {
+	tools.SetFieldValue(&r.StateRetainedBool, func(ctx *ctxForm.Field[T]) bool {
+		return !fn(ctx)
+	})
 }
 
 // GetAfterStateUpdated returns your AfterStateUpdated callback method.

@@ -71,6 +71,7 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 }
 
 func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
+	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
 	previousBroker := sse.GlobalBroker
@@ -82,14 +83,15 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	expectedInstanceID := ""
 	definition := form.NewForm[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			var _ sse.FormAdvisorySource = ctx
-			if ctx.RecordInstanceIDStr != "instance-a" {
-				t.Fatalf("expected stashed instance id on the context, got %q", ctx.RecordInstanceIDStr)
+			if ctx.RecordInstanceIDStr != expectedInstanceID {
+				t.Fatalf("expected authenticated instance id on the context, got %q, want %q", ctx.RecordInstanceIDStr, expectedInstanceID)
 			}
 			if ctx.GetRecordID() != "42" {
 				t.Fatalf("expected record id 42 from the context, got %q", ctx.GetRecordID())
@@ -100,14 +102,13 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 		})
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
+	initialRequest := httptest.NewRequest("GET", "/customers/42/form", nil)
+	initialRequest.SetPathValue("id", "42")
+	initial, cookies := renderStatefulFormRequest(t, resolvable, initialRequest)
+	expectedInstanceID = initial.RecordInstanceIDStr
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		"POST",
-		"/customers/42/action?feid=customer-form",
-		strings.NewReader("_iridium_record_observed_at=100&_iridium_record_instance=instance-a"),
-	)
+	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-invalid", nil, nil, nil)
 	request.SetPathValue("id", "42")
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	_, err := bootstrap.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
@@ -126,7 +127,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 				continue
 			}
 			sawInvalid = true
-			if !strings.Contains(msg.Content, `"originInstance":"instance-a"`) {
+			if !strings.Contains(msg.Content, `"originInstance":"`+expectedInstanceID+`"`) {
 				t.Fatalf("expected origin instance in broadcast, got %s", msg.Content)
 			}
 			if !strings.Contains(msg.Content, "This event has changed") || !strings.Contains(msg.Content, "No longer editable.") {
@@ -172,6 +173,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 }
 
 func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
+	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
 	previousBroker := sse.GlobalBroker
@@ -179,6 +181,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		sse.GlobalBroker = previousBroker
 	})
 	broker := sse.NewBroker()
+	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
@@ -191,14 +194,12 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		})
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
+	initialRequest := httptest.NewRequest("GET", "/customers/42/form", nil)
+	initialRequest.SetPathValue("id", "42")
+	initial, cookies := renderStatefulFormRequest(t, resolvable, initialRequest)
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(
-		"POST",
-		"/customers/42/action?feid=customer-form",
-		strings.NewReader("_iridium_record_observed_at=100&_iridium_record_instance=instance-a"),
-	)
+	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-existing", nil, nil, nil)
 	request.SetPathValue("id", "42")
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	_, err := bootstrap.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
@@ -212,19 +213,17 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		t.Fatalf("expected one existing-record broadcast, got %d", got)
 	}
 
+	createRequestInitial := httptest.NewRequest("GET", "/customers/form", nil)
+	createResolvable := form.NewFormResolvable[TestForm]("customers", definition)
+	createInitial, createCookies := renderStatefulFormRequest(t, createResolvable, createRequestInitial)
 	createRecorder := httptest.NewRecorder()
-	createRequest := httptest.NewRequest(
-		"POST",
-		"/customers/action?feid=customer-form",
-		strings.NewReader("_iridium_record_observed_at=100&_iridium_record_instance=instance-b"),
-	)
-	createRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	createRequest := statefulFormRequest[TestForm](t, "POST", "/customers/action?feid=customer-form", createInitial, createCookies, "record-create", nil, nil, nil)
 
 	_, err = bootstrap.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
-	](createRecorder, createRequest, resolvers.FormResolverAction, resolvable)
+	](createRecorder, createRequest, resolvers.FormResolverAction, createResolvable)
 	if err != nil {
 		t.Fatal(err)
 	}

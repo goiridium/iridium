@@ -17,22 +17,23 @@ func NewRepeaterCard(u *repeater.RepeaterCardConcrete) *RepeaterCard {
 }
 
 
-// A single repeater card.  data-repeater-index is the card's old (server-
-// rendered) index - when the user drags a card to a new position, the JS
-// reads these values in DOM order and emits them as Order[] hidden inputs so
-// the server can apply the permutation on the next live request.
+// A single repeater card. The numeric index remains a render-time/model
+// projection detail; the opaque item ID is the identity used by structural
+// commands and survives reorder operations.
 templ (r *RepeaterCard) Component() {
     {{
-        orderName := fmt.Sprintf("%s.Order[]", r.RepeaterNameStr)
+        itemID := r.ItemIDStr
+        if itemID == "" {
+            itemID = fmt.Sprint(r.Index)
+        }
     }}
     <div
         class="ir-repeater-item"
         data-repeater-card
         data-repeater-index={ fmt.Sprint(r.Index) }
-        x-sort:item
+        data-repeater-item-id={ itemID }
+        x-sort:item={ itemID }
     >
-       <input type="hidden" name={ orderName } :value="$el.parentElement.dataset.repeaterIndex" x-init="$el.value = $el.parentElement.dataset.repeaterIndex" />
-
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
              if r.ReorderableBool && !r.DisabledBool {
@@ -46,10 +47,21 @@ templ (r *RepeaterCard) Component() {
           </div>
 
           <div class="flex items-center gap-1">
+             if r.DuplicableBool && !r.DisabledBool {
+                <button
+                   type="button"
+                   data-repeater-duplicate
+                   @click={ fmt.Sprintf("duplicateItem(%q)", itemID) }
+                   class="p-1 hover:bg-muted rounded"
+                >
+                   @icons.CopyPlus.Size("sm").Component()
+                </button>
+             }
              if r.DeletableBool && !r.DisabledBool {
                 <button
                    type="button"
-                   @click={ fmt.Sprintf("removeItem(%d)", r.Index) }
+                   data-repeater-remove
+                   @click={ fmt.Sprintf("removeItem(%q)", itemID) }
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >
                    @icons.Trash2.Size("sm").Component()

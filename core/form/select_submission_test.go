@@ -55,7 +55,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 		}).
 		Resolve(formCtx)
 
-	manager := form.NewFormLifecycleManager(
+	manager := newLifecycleManager(
 		definition,
 		url.Values{"Status": {"archived"}},
 		formCtx,
@@ -117,7 +117,7 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 
 	// The custom select always submits its first hidden input. With no selected
 	// keys, that input has an empty value rather than being absent from the form.
-	manager := form.NewFormLifecycleManager(
+	manager := newLifecycleManager(
 		definition,
 		url.Values{"Categories": {""}, "NullableCategories": {""}},
 		formCtx,

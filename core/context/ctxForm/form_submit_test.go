@@ -4,29 +4,33 @@ import (
 	"context"
 	"errors"
 	"net/http/httptest"
-	"net/url"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/formstate"
 )
 
-func TestNewFormSubmitContextProvidesWritableData(t *testing.T) {
+func TestNewFormSubmitContextProvidesStateMutation(t *testing.T) {
 	ctx := NewFormSubmitContext[struct{}](nil, nil, nil, "create", nil)
 
-	ctx.Data.Set("Name", "Iridium")
+	if err := ctx.SetStateValue("Name", formstate.Present("Iridium")); err != nil {
+		t.Fatal(err)
+	}
 
-	if got := ctx.Data.Get("Name"); got != "Iridium" {
-		t.Fatalf("expected writable form data, got %q", got)
+	if got, _ := ctx.State().Get("Name"); len(got.Values()) != 1 || got.Values()[0] != "Iridium" {
+		t.Fatalf("expected writable form state, got %#v", got)
 	}
 }
 
-func TestNewFormSubmitContextWithTargetIDProvidesWritableData(t *testing.T) {
+func TestNewFormSubmitContextWithTargetIDProvidesStateMutation(t *testing.T) {
 	ctx := NewFormSubmitContextWithTargetID[struct{}](nil, nil, nil, "edit", "42", nil)
 
-	ctx.Data.Set("Name", "Iridium")
+	if err := ctx.SetStateValue("Name", formstate.Present("Iridium")); err != nil {
+		t.Fatal(err)
+	}
 
-	if got := ctx.Data.Get("Name"); got != "Iridium" {
-		t.Fatalf("expected writable form data, got %q", got)
+	if got, _ := ctx.State().Get("Name"); len(got.Values()) != 1 || got.Values()[0] != "Iridium" {
+		t.Fatalf("expected writable form state, got %#v", got)
 	}
 }
 
@@ -51,21 +55,56 @@ func TestFormRouteParametersUseConfiguredTargetID(t *testing.T) {
 	}
 }
 
-func TestReplaceDataNormalisesNilValues(t *testing.T) {
+func TestFormSubmitStateIsImmutableToReadersAndSeparatesNullFromEmpty(t *testing.T) {
 	ctx := NewFormSubmitContext[struct{}](nil, nil, nil, "create", nil)
-	var replaced url.Values
-	ctx.ReplaceDataFn = func(data url.Values) {
-		replaced = data
+	if err := ctx.ClearState("name"); err != nil {
+		t.Fatal(err)
 	}
-
-	ctx.ReplaceData(nil)
-	ctx.Data.Set("Name", "Iridium")
-
-	if replaced == nil {
-		t.Fatal("expected lifecycle replacement data to be writable")
+	if value, ok := ctx.State().Get("name"); !ok || !value.IsPresent() || len(value.Values()) != 0 {
+		t.Fatalf("expected state snapshot to expose explicit empty value: %#v, present=%v", value, ok)
 	}
-	if got := replaced.Get("Name"); got != "Iridium" {
-		t.Fatalf("expected context and lifecycle to share replacement data, got %q", got)
+	if err := ctx.SetStateValue("nullable", formstate.Null()); err != nil {
+		t.Fatal(err)
+	}
+	view := ctx.State()
+	values := view.Values()
+	values["name"] = formstate.Present("changed copied value")
+	name, ok := ctx.State().Get("name")
+	if !ok || len(name.Values()) != 0 {
+		t.Fatalf("state view exposed mutable storage: %#v, present=%v", name, ok)
+	}
+	if got := ctx.FormValues()["nullable"]; len(got) != 1 || got[0] != "" {
+		t.Fatalf("expected integration representation for null, got %#v", got)
+	}
+}
+
+func TestFormSubmitStateAttachmentCannotBeReplacedAfterLock(t *testing.T) {
+	ctx := NewFormSubmitContext[struct{}](nil, nil, nil, "create", nil)
+	first := formstate.New()
+	second := formstate.New()
+	ctx.SetState(first)
+	ctx.LockStateAttachment()
+	ctx.SetState(second)
+
+	if ctx.StatePointer() != first {
+		t.Fatal("locked form state attachment was replaced")
+	}
+}
+
+func TestFormSubmitCloneForStateIsolatedFromOriginal(t *testing.T) {
+	ctx := NewFormSubmitContext[struct{}](nil, nil, nil, "create", nil)
+	first := formstate.New()
+	second := formstate.New()
+	ctx.SetState(first)
+	clone := ctx.CloneForState(second)
+	clone.LockStateAttachment()
+	clone.SetState(first)
+
+	if ctx.StatePointer() != first {
+		t.Fatal("cloning a form context changed the original state")
+	}
+	if clone.StatePointer() != second {
+		t.Fatal("clone did not retain its isolated state")
 	}
 }
 
@@ -284,5 +323,14 @@ func TestFormSubmitSaveCreatesRecordlessModel(t *testing.T) {
 	}
 	if ctx.TargetID != "1" {
 		t.Fatalf("expected Save to retain the created record ID, got %q", ctx.TargetID)
+	}
+	if identity := ctx.State().Identity(); identity.RecordID != "1" {
+		t.Fatalf("expected the draft identity to transition to the created record, got %#v", identity)
+	}
+	if idValue, ok := ctx.State().Get("ID"); !ok || idValue.Kind() != formstate.KindPresent || len(idValue.Values()) != 1 || idValue.Values()[0] != "1" {
+		t.Fatalf("expected the created record ID in form state, got %#v", idValue)
+	}
+	if ctx.State().Dirty() {
+		t.Fatal("expected the post-save draft to establish a clean baseline")
 	}
 }
