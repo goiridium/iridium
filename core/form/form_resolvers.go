@@ -793,7 +793,7 @@ func registerFormResolver[T core.Model]() {
 
 			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
 			var rerendered *FormConcrete
-			if formDefinition.RerenderAfterSubmitBool && !navigationResponse {
+			if (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse {
 				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
 				if err != nil {
 					return nil, err
@@ -809,7 +809,7 @@ func registerFormResolver[T core.Model]() {
 					GridColumnsMap:           formDefinition.GridColumnsMap,
 					DisabledBool:             formDefinition.DisabledBool,
 					CardBool:                 formDefinition.CardBool,
-					TouchedFields:            data.TouchedFields.ToSlice(),
+					TouchedFields:            results.TouchedFields.ToSlice(),
 					HideFooterBool:           formDefinition.HideFooterBool,
 					ModalHeaderObj:           v.ModalHeaderObj,
 					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
