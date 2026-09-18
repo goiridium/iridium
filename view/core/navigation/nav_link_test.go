@@ -56,6 +56,31 @@ func TestFirstChildNavigationGroupRendersLinkAndSeparateToggle(t *testing.T) {
 	}
 }
 
+func TestExternalNavigationGroupRendersNativeAnchor(t *testing.T) {
+	group := &coreNav.NavLinkGroup{
+		Link: &coreNav.NavLink{
+			Name:      "Docs",
+			URL:       "https://example.com/docs",
+			Navigable: true,
+			External:  true,
+		},
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLinkGroupTrigger(group, templ.SafeURL(group.Link.URL)).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render external group: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `href="https://example.com/docs"`) {
+		t.Fatalf("expected external href, got %s", html)
+	}
+	for _, forbidden := range []string{"hx-get=", "hx-boost", "hx-push-url", "hx-target", "hx-swap"} {
+		if strings.Contains(html, forbidden) {
+			t.Fatalf("external group must use browser navigation (contains %q): %s", forbidden, html)
+		}
+	}
+}
+
 func TestNavigationLeafRendersCanonicalHref(t *testing.T) {
 	link := &coreNav.NavLink{
 		Name:      "Appointments",
@@ -70,6 +95,30 @@ func TestNavigationLeafRendersCanonicalHref(t *testing.T) {
 	}
 	if !strings.Contains(rendered.String(), `href="/admin/appointments"`) {
 		t.Fatalf("expected canonical href, got %s", rendered.String())
+	}
+}
+
+func TestExternalNavigationLeafRendersNativeAnchor(t *testing.T) {
+	link := &coreNav.NavLink{
+		Name:      "Docs",
+		URL:       "https://example.com/docs",
+		Visible:   true,
+		Navigable: true,
+		External:  true,
+	}
+
+	var rendered bytes.Buffer
+	if err := NavLink(link).Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render external link: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `href="https://example.com/docs"`) {
+		t.Fatalf("expected external href, got %s", html)
+	}
+	for _, forbidden := range []string{"hx-get=", "hx-boost", "hx-push-url", "hx-target", "hx-swap"} {
+		if strings.Contains(html, forbidden) {
+			t.Fatalf("external link must use browser navigation (contains %q): %s", forbidden, html)
+		}
 	}
 }
 
