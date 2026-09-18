@@ -65,8 +65,10 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			if !i.SearchesRemoteBool {
 				filtered := filterSelectValues(baseField.ValueArr, options)
 				if !sameSelectValues(baseField.ValueArr, filtered) {
-					if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
-						return nil, err
+					if ctx.CanMutateState() {
+						if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
+							return nil, err
+						}
 					}
 					baseField.ValueArr = filtered
 				}
