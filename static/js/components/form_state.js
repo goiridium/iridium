@@ -1040,9 +1040,15 @@ export function registerFormStateCoordinator() {
         if (contextForm) forms.push(contextForm);
         if (root?.matches?.('form')) forms.push(root);
         forms.push(...Array.from(root?.querySelectorAll?.('form') || []));
-        const restore = () => forms.forEach(candidate =>
-            candidate.__iridiumFormStateCoordinator?.restoreAfterSettle(),
-        );
+        const restore = () => {
+            // An outer morph can disconnect the event target before the new
+            // form is available through the event context. Scan the document
+            // as well so the replacement coordinator receives its accepted
+            // projection after Alpine has finished hydrating it.
+            const candidates = new Set(forms);
+            globalThis.document.querySelectorAll?.('form').forEach(candidate => candidates.add(candidate));
+            candidates.forEach(candidate => candidate.__iridiumFormStateCoordinator?.restoreAfterSettle());
+        };
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
         else setTimeout(restore, 0);
     });
