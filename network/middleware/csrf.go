@@ -6,11 +6,28 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 )
+
+func configureCSRFCookie(sessionOptions *sessions.Options, request *http.Request) {
+	if sessionOptions == nil || config.Config == nil {
+		return
+	}
+	if config.Config.CookiePath != "" {
+		sessionOptions.Path = config.Config.CookiePath
+	}
+	if config.Config.CookieDomain != "" {
+		sessionOptions.Domain = config.Config.CookieDomain
+	}
+	sessionOptions.HttpOnly = config.Config.GetCookieHTTPOnly()
+	sessionOptions.Secure = config.Config.GetCookieSecureForRequest(request)
+	sessionOptions.SameSite = config.Config.GetCookieSameSite()
+}
 
 func CSRFMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -20,6 +37,11 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			logger.Warn("CSRF: session decode error: %v", err)
 		}
+		if session == nil {
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+			return
+		}
+		configureCSRFCookie(session.Options, r)
 		rotate := func() string {
 			t := uuid.New().String()
 			session.Values[key] = t
