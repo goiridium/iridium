@@ -20,7 +20,6 @@ type TabResolvable[T core.Model] struct {
 	PrefixTextStr  tools.Resolvable[*ctxForm.Field[T], string]
 	PostfixTextStr tools.Resolvable[*ctxForm.Field[T], string]
 	ShortcutObj    tools.Resolvable[*ctxForm.Field[T], *shortcuts.Shortcut]
-	DisabledBool   tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
 func NewTabResolvable[T core.Model](name string) *TabResolvable[T] {
@@ -114,7 +113,6 @@ func (tr *TabResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		PrefixTextStr:                 tr.PrefixTextStr,
 		PostfixTextStr:                tr.PostfixTextStr,
 		ShortcutObj:                   tr.ShortcutObj,
-		DisabledBool:                  tr.DisabledBool,
 	}
 }
 

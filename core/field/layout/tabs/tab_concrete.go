@@ -17,7 +17,6 @@ type TabConcrete struct {
 	PrefixTextStr  string
 	PostfixTextStr string
 	ShortcutObj    *shortcuts.Shortcut
-	DisabledBool   bool
 }
 
 func NewTabConcrete() *TabConcrete {
