@@ -44,30 +44,30 @@ var DefaultSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB {
 	return query.Or(query.Where(field+" LIKE ?", "%"+search.Value+"%"))
 }
 var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
-	if !isSafeColumnIdentifier(sort.Field) {
+	column := defaultSortColumn(query, sort.Field)
+	if !isSafeColumnIdentifier(column) {
 		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", sort.Field)
 		return query
 	}
+	return query.Order(column + " " + sort.Direction.String())
+}
 
-	// Table columns use Go field names, while GORM creates snake_case database
-	// columns by default. Resolve the field through the active schema before
-	// building the order clause so embedded timestamp fields work on every
-	// dialect without exposing an unchecked identifier.
-	column := sort.Field
-	if query != nil && query.Statement != nil {
-		if query.Statement.Schema == nil && query.Statement.Model != nil {
-			if err := query.Statement.Parse(query.Statement.Model); err != nil {
-				logger.Error("gormdriver: could not resolve sort schema for %q: %v", sort.Field, err)
-			}
+func defaultSortColumn(query *gorm.DB, field string) string {
+	if query == nil || query.Statement == nil {
+		return field
+	}
+	if query.Statement.Schema == nil && query.Statement.Model != nil {
+		_ = query.Statement.Parse(query.Statement.Model)
+	}
+	if query.Statement.Schema != nil {
+		if schemaField, ok := query.Statement.Schema.FieldsByName[field]; ok && schemaField.DBName != "" {
+			return schemaField.DBName
 		}
-		if query.Statement.Schema != nil {
-			if schemaField := query.Statement.Schema.LookUpField(sort.Field); schemaField != nil && schemaField.DBName != "" {
-				column = schemaField.DBName
-			}
+		if schemaField, ok := query.Statement.Schema.FieldsByDBName[field]; ok && schemaField.DBName != "" {
+			return schemaField.DBName
 		}
 	}
-
-	return query.Order(column + " " + sort.Direction.String())
+	return field
 }
 
 // WithGlobalQuery configures this driver and returns it for fluent chaining.
@@ -445,7 +445,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		}
 		query = sortFn(query, sort)
 		idDescending = sort.Direction == driver.Descending
-		if strings.EqualFold(sort.Field, idColumn) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
+		if strings.EqualFold(defaultSortColumn(query, sort.Field), idColumn) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
 			idSorted = true
 		}
 	}
