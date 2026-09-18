@@ -97,7 +97,20 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
         class="flex items-center"
         :data-has-active-child="activeChildAttr"
     >
-        <a
+	if menu.Link.External {
+		<a
+			class="flex flex-1 items-center gap-2 min-w-0 no-underline text-inherit"
+			href={ url }
+			:aria-current="currentPage"
+			@click="handleClick"
+		>
+			if menu.Link.Icon != nil {
+				@menu.Link.Icon.Component()
+			}
+			<span data-sidebar-label>{ menu.Link.Name }</span>
+		</a>
+	} else {
+		<a
             class="flex flex-1 items-center gap-2 min-w-0 no-underline text-inherit"
             href={ url }
             hx-get={ menu.Link.URL }
@@ -112,9 +125,10 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
             if menu.Link.Icon != nil {
                 @menu.Link.Icon.Component()
             }
-            <span data-sidebar-label>{ menu.Link.Name }</span>
-        </a>
-        <button
+			<span data-sidebar-label>{ menu.Link.Name }</span>
+		</a>
+	}
+		<button
             type="button"
             data-chevron-toggle
             aria-label={ i18n.T(ctx, "ui.navigation.toggle_subpages") }
@@ -160,6 +174,20 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 			<span data-sidebar-label>{ config.Name }</span>
 		</span>
 	} else {
+	if config.External {
+	<a
+		data-sidebar-link
+		class="flex items-center"
+		href={ url }
+		:aria-current="currentPage"
+		@click="handleClick"
+	>
+		if config.Icon != nil {
+			@config.Icon.Component()
+		}
+		<span data-sidebar-label>{ config.Name }</span>
+	</a>
+	} else {
 	<a
 		data-sidebar-link
 		class="flex items-center"
@@ -178,6 +206,7 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 		}
 		<span data-sidebar-label>{ config.Name }</span>
 	</a>
+	}
 	}
 }
 

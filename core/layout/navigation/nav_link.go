@@ -1,6 +1,8 @@
 package navigation
 
 import (
+	"net/url"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
@@ -15,6 +17,7 @@ type NavLink struct {
 	Name      string
 	Key       string
 	URL       string
+	External  bool
 	Icon      *icon.Icon
 	Tooltip   string
 	Depth     int
@@ -55,6 +58,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		tooltip = concrete.Label
 	}
 	url := ""
+	external := false
 	key := prefix + navEle.GetSlug()
 	if navigable {
 		destination := navEle.GetSlug()
@@ -63,6 +67,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		}
 		if element, ok := navEle.(interface{ IsFullURL() bool }); ok && element.IsFullURL() {
 			url = destination
+			external = isExternalURL(destination)
 		} else {
 			url = prefix + destination
 		}
@@ -72,6 +77,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		Name:                 concrete.Label,
 		Key:                  key,
 		URL:                  url,
+		External:             external,
 		Icon:                 concrete.Icon,
 		Tooltip:              tooltip,
 		Depth:                depth,
@@ -80,6 +86,16 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
 	}
+}
+
+// isExternalURL identifies destinations that must be left to the browser's
+// normal navigation instead of being fetched into the current panel.
+func isExternalURL(value string) bool {
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return false
+	}
+	return parsed.IsAbs() || parsed.Host != ""
 }
 
 func (nl *NavLink) Component() templ.Component {

@@ -46,6 +46,8 @@ func normalizeDestination(url string) string {
 
 // FullURL uses this link's destination verbatim instead of prefixing the panel
 // path. Use it for external links ("https://…") or already-absolute paths.
+// Absolute external destinations are rendered as browser-native links so HTMX
+// does not try to fetch them into the current panel.
 func (l *PanelNavLink) FullURL() *PanelNavLink {
 	l.fullURL = true
 	return l

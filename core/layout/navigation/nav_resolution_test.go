@@ -6,6 +6,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -82,6 +83,31 @@ func TestNewNavBarResolvesStaticMetadataWithRequest(t *testing.T) {
 	}
 	if navBar.Links[0].Link.Name != "static" {
 		t.Errorf("label = %q, want static %q", navBar.Links[0].Link.Name, "static")
+	}
+}
+
+func TestNewNavLinkMarksExternalFullURLDestinations(t *testing.T) {
+	tests := []struct {
+		name     string
+		dest     string
+		external bool
+	}{
+		{name: "external URL", dest: "https://example.com/docs", external: true},
+		{name: "absolute panel path", dest: "/admin/docs", external: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			link := panel.NewPanelNavLink("Docs", tt.dest).FullURL()
+			resolved := NewNavLink("/admin/", link, testNavCtx())
+
+			if resolved.External != tt.external {
+				t.Fatalf("external = %t, want %t for %q", resolved.External, tt.external, tt.dest)
+			}
+			if resolved.URL != tt.dest {
+				t.Fatalf("URL = %q, want %q", resolved.URL, tt.dest)
+			}
+		})
 	}
 }
 
