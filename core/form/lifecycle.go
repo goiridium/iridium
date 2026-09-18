@@ -768,6 +768,11 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 		return nil, err
 	}
 
+	// Resolve once before field mutators so field defaults become part of the
+	// draft before a mutator reads the field's current value. The final resolve
+	// below still produces the rendered result after all mutations have run.
+	flm.resolveForm()
+
 	// Run field mutators after the form-level hook has finalized the fill state.
 	for path, node := range flm.FlatForm {
 		if node != nil {

@@ -221,7 +221,7 @@ func TestRunLoad(t *testing.T) {
 				)
 
 			ctx := basicEmptyCtx()
-			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+			manager := newLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
 			result, err := manager.RunLoadLifecycle()
 			if err != nil {
 				t.Fatal(err)
