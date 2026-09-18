@@ -115,6 +115,46 @@ func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
 	}
 }
 
+func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+	})
+
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](nil).
+		Operation(enum.FormOperationCreate.String()).
+		Schema(
+			components.NewInputResolvable[TestForm, string]("Name").DefaultValue("definition default"),
+		).
+		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+			return &TestForm{}, nil
+		})
+	resolvable := form.NewFormResolvable("empty-model-default", definition)
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodGet, "/empty-model-default/form", nil),
+		resolvers.FormResolverFill,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := concrete.FieldsArr[0].GetValue(); !reflect.DeepEqual(got, []string{"definition default"}) {
+		t.Fatalf("empty model value should allow the field default, got %#v", got)
+	}
+}
+
 func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision(t *testing.T) {
 	previousConfig := config.Config
 	previousStore := auth.Store

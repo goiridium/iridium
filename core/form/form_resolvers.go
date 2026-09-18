@@ -334,7 +334,7 @@ func registerFormResolver[T core.Model]() {
 			}
 			state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 			ctx.SetState(state)
-			if err := ctx.ReplaceState(valuesToState(initialValues)); err != nil {
+			if err := ctx.ReplaceState(initialValuesToState(initialValues)); err != nil {
 				return nil, err
 			}
 
