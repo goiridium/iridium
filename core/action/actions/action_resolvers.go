@@ -287,8 +287,8 @@ func registerTableBulkAction[T core.Model]() {
 func uniqueSelectionIDs(ids []string) []string {
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
-	for _, raw := range ids {
-		for _, id := range strings.Split(raw, ",") {
+	for _, rawID := range ids {
+		for _, id := range strings.Split(rawID, ",") {
 			id = strings.TrimSpace(id)
 			if id == "" {
 				continue
