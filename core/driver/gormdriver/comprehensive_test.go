@@ -559,6 +559,31 @@ func TestGormDriver_CustomSortCallback_NotCalledForDifferentColumn(t *testing.T)
 	}
 }
 
+func TestGormDriver_DefaultSortMapsModelFieldToDatabaseColumn(t *testing.T) {
+	t.Parallel()
+	d, db := newTestDriverRaw(t)
+	early := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+	late := time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)
+	db.Create(&drivertest.TestModel{Name: "late", CreatedAt: late})
+	db.Create(&drivertest.TestModel{Name: "early", CreatedAt: early})
+
+	res, err := drivertest.ListQuery(d,
+		[]*drivertest.TestColumn[drivertest.TestModel]{drivertest.SortableCol[drivertest.TestModel]("CreatedAt")},
+		nil,
+		colCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Sort:    []request.TableSort{{Column: "CreatedAt", Direction: enum.SortDirectionAscending}},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery with model-field sort: %v", err)
+	}
+	if len(res.Rows) != 2 || res.Rows[0].Model.Name != "early" || res.Rows[1].Model.Name != "late" {
+		t.Fatalf("expected CreatedAt ascending order, got %#v", res.Rows)
+	}
+}
+
 // -----------------------------------------------------------------------
 // Postgres integration tests
 //
