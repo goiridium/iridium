@@ -824,7 +824,7 @@ func registerFormResolver[T core.Model]() {
 				// Modal forms normally refresh the table body and let the modal-close
 				// trigger hide the dialog. Record-page modals can opt into reloading
 				// their hosting page when the changed content is outside a table.
-				if formDefinition.ReloadModalParentAfterSubmitBool {
+				if formDefinition.ReloadModalParentBool {
 					ctx.Reload()
 				} else {
 					ctx.Writer.Header().Set("HX-Reswap", "none")
@@ -890,31 +890,31 @@ func registerFormResolver[T core.Model]() {
 				stateSchemaVersion = 1
 			}
 			r := &FormDefinitionConcrete[T]{
-				Actionable:                       v.Actionable,
-				OperationStr:                     operation,
-				FieldsArr:                        fields,
-				FieldsMap:                        fieldsMap,
-				GridColumnsMap:                   v.GridColumnsMap.Get(ctx),
-				FormHooksArr:                     v.FormHooksArr,
-				ModelDriver:                      modelDriver,
-				DisabledBool:                     v.DisabledBool.Get(ctx),
-				CardBool:                         v.CardBool.Get(ctx),
-				HideFooterBool:                   v.HideFooterBool.Get(ctx),
-				ReloadAfterSubmitBool:            v.ReloadAfterSubmitBool.Get(ctx),
-				WarnOnRecordChangeBool:           v.WarnOnRecordChangeBool,
-				SuccessNotificationObj:           v.SuccessNotificationObj,
-				SuccessNotificationDisabled:      v.SuccessNotificationDisabled,
-				RequiresConfirmationBool:         requiresConfirmation,
-				ConfirmationTitleStr:             confirmationTitle,
-				ConfirmationMessageStr:           confirmationMessage,
-				SubmitLabelStr:                   v.SubmitLabelStr.Get(ctx),
-				SubmitTooltipStr:                 v.SubmitTooltipStr.Get(ctx),
-				SubmitButtonComponent:            submitButtonComponent,
-				WarnOnUnsavedChangesBool:         v.warnOnUnsavedChangesEnabled(),
-				StateSchemaVersion:               stateSchemaVersion,
-				DormantStatePaths:                append([]string(nil), v.DormantStatePathsArr...),
-				ReloadModalParentAfterSubmitBool: v.ReloadModalParentAfterSubmitBool.Get(ctx),
-				RerenderAfterSubmitBool:          v.RerenderAfterSubmitBool.Get(ctx),
+				Actionable:                  v.Actionable,
+				OperationStr:                operation,
+				FieldsArr:                   fields,
+				FieldsMap:                   fieldsMap,
+				GridColumnsMap:              v.GridColumnsMap.Get(ctx),
+				FormHooksArr:                v.FormHooksArr,
+				ModelDriver:                 modelDriver,
+				DisabledBool:                v.DisabledBool.Get(ctx),
+				CardBool:                    v.CardBool.Get(ctx),
+				HideFooterBool:              v.HideFooterBool.Get(ctx),
+				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
+				WarnOnRecordChangeBool:      v.WarnOnRecordChangeBool,
+				SuccessNotificationObj:      v.SuccessNotificationObj,
+				SuccessNotificationDisabled: v.SuccessNotificationDisabled,
+				RequiresConfirmationBool:    requiresConfirmation,
+				ConfirmationTitleStr:        confirmationTitle,
+				ConfirmationMessageStr:      confirmationMessage,
+				SubmitLabelStr:              v.SubmitLabelStr.Get(ctx),
+				SubmitTooltipStr:            v.SubmitTooltipStr.Get(ctx),
+				SubmitButtonComponent:       submitButtonComponent,
+				WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
+				StateSchemaVersion:          stateSchemaVersion,
+				DormantStatePaths:           append([]string(nil), v.DormantStatePathsArr...),
+				ReloadModalParentBool:       v.ReloadModalParentBool.Get(ctx),
+				RerenderAfterSubmitBool:     v.RerenderAfterSubmitBool.Get(ctx),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
