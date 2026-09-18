@@ -42,6 +42,27 @@ func valuesToState(data url.Values) map[string]formstate.Value {
 	return values
 }
 
+// initialValuesToState keeps meaningful model values while leaving empty model
+// fields absent so the field definition can supply its configured default.
+// Empty values received from the browser are still present values and must go
+// through valuesToState unchanged during live and action requests.
+func initialValuesToState(data url.Values) map[string]formstate.Value {
+	values := make(map[string]formstate.Value, len(data))
+	for path, items := range data {
+		meaningful := false
+		for _, item := range items {
+			if item != "" {
+				meaningful = true
+				break
+			}
+		}
+		if meaningful {
+			values[path] = formstate.PresentValues(items)
+		}
+	}
+	return values
+}
+
 // finalizeFormState records the current authenticated render contract and
 // issues the next sealed checkpoint. It runs after all render-time mutations,
 // so an accepted response can never advertise an earlier draft revision.
