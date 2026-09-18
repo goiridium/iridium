@@ -167,6 +167,73 @@ test('failed requests preserve edits for a later recovery pass', () => {    cons
     assert.equal(form.__iridiumFormStateRecovery, undefined);
 });
 
+test('accepted server values survive morphing while newer edits remain local', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map([['Name', ['local edit']]]);
+    name.value = '';
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.equal(name.value, 'local edit');
+    coordinator.destroy();
+});
+
+test('accepted server values restore when no newer edit exists', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map();
+    name.value = '';
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.equal(name.value, 'server value');
+    coordinator.destroy();
+});
+
+test('accepted server values survive the final Alpine settle pass', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, true);
+    name.value = '';
+    coordinator.restoreAfterSettle();
+
+    assert.equal(name.value, 'server value');
+    coordinator.destroy();
+});
+
+test('settle restoration does not overwrite an edit made after the swap', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, true);
+    name.value = 'newer local edit';
+    coordinator.noteLocalEdit({ target: name, type: 'input' });
+    coordinator.restoreAfterSettle();
+
+    assert.equal(name.value, 'newer local edit');
+    coordinator.destroy();
+});
+
 test('repeated custom multiselect controls preserve every selected key', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const first = input('Tags', '', { dataset: { iridiumMultiple: 'true' } });

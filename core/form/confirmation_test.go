@@ -2,6 +2,7 @@ package form_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -193,6 +194,43 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 	}
 	if recorder.Header().Get("X-Iridium-Validation") != "true" {
 		t.Fatal("expected validation response header")
+	}
+}
+
+func TestFormLiveValidationRetainsRejectedInput(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("name").
+			Live().
+			ValidateFn(func(ctx *ctxForm.Field[TestForm]) error {
+				if ctx.FormValues().Get("name") == "bb" {
+					return errors.New("name is not allowed")
+				}
+				return nil
+			}))
+	resolvable := form.NewFormResolvable[TestForm]("validation-live-retains-input", definition)
+
+	initial, cookies := renderStatefulForm(t, resolvable, "/validation-live-retains-input/form")
+	recorder := httptest.NewRecorder()
+	req := statefulFormRequest[TestForm](t, "POST", "/validation-live-retains-input/live", initial, cookies, "live-invalid-retains-input", url.Values{"name": {"bb"}}, []string{"name"}, nil)
+	req.Header.Set("X-Iridium-Field", "name")
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		req,
+		resolvers.FormResolverLive,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := concrete.FieldsArr[0].GetValue(); len(got) != 1 || got[0] != "bb" {
+		t.Fatalf("expected rejected live input to remain in the rendered field, got %#v", got)
+	}
+	if len(concrete.FieldsArr[0].GetValidationMessages()) == 0 {
+		t.Fatal("expected the rejected live input to retain its validation message")
 	}
 }
 
