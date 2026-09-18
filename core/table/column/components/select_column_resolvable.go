@@ -20,6 +20,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 	fieldComponents "github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -199,8 +200,10 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
-	fieldCtx.Data.Set(s.GetKey(), "")
-	fieldCtx.Data[s.GetKey()] = mutated
+	if err := fieldCtx.SetArr(s.GetKey(), mutated); err != nil {
+		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
+		return
+	}
 	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if concrete.HasFailedValidation() {
 		_ = concrete.Component().Render(r.Context(), w)
@@ -215,7 +218,10 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	if len(updated) == 0 {
 		updated = []string{""}
 	}
-	fieldCtx.Data[s.GetKey()] = updated
+	if err := fieldCtx.SetArr(s.GetKey(), updated); err != nil {
+		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
+		return
+	}
 	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if concrete.HasFailedValidation() {
 		_ = concrete.Component().Render(r.Context(), w)
@@ -260,7 +266,7 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T
 		merged := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), attrs))
 		tools.SetFieldValue(&copyField.AttributesMap, merged)
 	}
-	ctx.Data[s.GetKey()] = state
+	_ = ctx.SetArr(s.GetKey(), state)
 	concrete := copyField.Resolve(ctx)
 	// Inline selects accept fresh server attributes during table morphs so
 	// per-row authorization changes are reflected by the trigger immediately.
@@ -305,31 +311,50 @@ func inlineEditTableRequest(r *http.Request) request.TableRequest {
 }
 
 func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseWriter, model *T, modelDriver driver.IDriver[T], key string, state []string, validate bool) *ctxForm.Field[T] {
-	data := url.Values{key: append([]string(nil), state...)}
+	stateInstance := formstate.NewWithIdentity(formstate.Identity{
+		Operation: enum.FormOperationEdit.String(),
+		RecordID:  core.GetID(model),
+	})
+	_ = stateInstance.SetPresent(key, state)
+	formSubmit := ctxForm.NewFormSubmitContextWithTargetID(
+		r, w, model, enum.FormOperationEdit.String(), core.GetID(model), modelDriver,
+	)
+	formSubmit.SetState(stateInstance)
 	ctx := &ctxForm.Field[T]{
-		FormSubmit: ctxForm.FormSubmit[T]{
-			Context:   context.NewContext(r, w),
-			Model:     model,
-			Operation: enum.FormOperationEdit.String(),
-			TargetID:  core.GetID(model),
-			Driver:    modelDriver,
-			Data:      data,
-		},
+		FormSubmit:       *formSubmit,
 		WillValidateBool: validate,
 	}
+	getState := func(path string) []string {
+		value, ok := stateInstance.Get(path)
+		if !ok {
+			return nil
+		}
+		switch value.Kind() {
+		case formstate.KindPresent:
+			return value.Values()
+		case formstate.KindNull:
+			return []string{""}
+		case formstate.KindInvalid:
+			return value.Raw()
+		default:
+			return nil
+		}
+	}
 	ctx.GetFn = func(path string, _ bool) (string, error) {
-		return data.Get(path), nil
+		values := getState(path)
+		if len(values) == 0 {
+			return "", nil
+		}
+		return values[0], nil
 	}
 	ctx.GetArrFn = func(path string, _ bool) ([]string, error) {
-		return data[path], nil
+		return getState(path), nil
 	}
 	ctx.SetFn = func(path, value string) error {
-		data.Set(path, value)
-		return nil
+		return stateInstance.SetPresent(path, []string{value})
 	}
 	ctx.SetArrFn = func(path string, value []string) error {
-		data[path] = value
-		return nil
+		return stateInstance.SetPresent(path, value)
 	}
 	var failures []string
 	ctx.FailFn = func(message string) { failures = append(failures, message) }

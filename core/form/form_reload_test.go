@@ -17,10 +17,11 @@ import (
 func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
 	t.Helper()
 
+	configureStatefulForms(t)
 	resolvable := form.NewFormResolvable[TestForm]("reload-action", definition)
+	initial, cookies := renderStatefulForm(t, resolvable, "/reload-action/form")
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/reload-action/action", strings.NewReader(""))
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request := statefulFormRequest[TestForm](t, "POST", "/reload-action/action", initial, cookies, "reload-action", nil, nil, nil)
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
 
@@ -39,11 +40,12 @@ func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm
 func submitModalForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
 	t.Helper()
 
+	configureStatefulForms(t)
 	resolvable := form.NewFormResolvable[TestForm]("reload-modal", definition)
 	resolvable.WithModalChrome("Edit record", "")
+	initial, cookies := renderStatefulForm(t, resolvable, "/reload-modal/form")
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/reload-modal/action", strings.NewReader(""))
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request := statefulFormRequest[TestForm](t, "POST", "/reload-modal/action", initial, cookies, "reload-modal", nil, nil, nil)
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
 

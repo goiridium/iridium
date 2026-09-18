@@ -34,6 +34,8 @@ type FormDefinitionConcrete[T any] struct {
 	SubmitTooltipStr                 string
 	SubmitButtonComponent            templ.Component
 	WarnOnUnsavedChangesBool         bool
+	StateSchemaVersion               uint16
+	DormantStatePaths                []string
 }
 
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.

@@ -50,7 +50,7 @@ func newAllComponentContext(data url.Values) *ctxForm.FormSubmit[allComponentRep
 		enum.FormOperationEdit,
 		nil,
 	)
-	ctx.Data = data
+	setStateFromValues(ctx, data)
 	return ctx
 }
 
@@ -103,7 +103,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 	ctx := newAllComponentContext(data)
 	definition := form.NewForm[allComponentRepeaterModel](nil).
 		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
-	manager := form.NewFormLifecycleManager(
+	manager := newRepeaterLifecycleManager(
 		definition.Resolve(ctx),
 		data,
 		ctx,
@@ -143,7 +143,6 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 		"Items[0].Switch": {"true", "false"},
 		"Items[1].Input":  {"second"},
 		"Items[1].Switch": {"false"},
-		"Items._Count":    {"2"},
 	}
 	ctx := newAllComponentContext(data)
 	var submitted *allComponentRepeaterModel
@@ -165,7 +164,7 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 			submitted = &copy
 			return nil
 		})
-	manager := form.NewFormLifecycleManager(
+	manager := newRepeaterLifecycleManager(
 		definition.Resolve(ctx),
 		data,
 		ctx,
@@ -189,8 +188,13 @@ type emptyFilePondDriver struct{}
 func (emptyFilePondDriver) Process([]*files.FileMetadata, string) (string, error) {
 	return "", nil
 }
-func (emptyFilePondDriver) MoveProcessed(string, string) error { return nil }
-func (emptyFilePondDriver) Revert(string, string) error        { return nil }
+func (emptyFilePondDriver) ProcessForOwner([]*files.FileMetadata, string, string) (string, error) {
+	return "", nil
+}
+func (emptyFilePondDriver) MoveProcessed(string, string) error                 { return nil }
+func (emptyFilePondDriver) MoveProcessedForOwner(string, string, string) error { return nil }
+func (emptyFilePondDriver) Revert(string, string) error                        { return nil }
+func (emptyFilePondDriver) RevertForOwner(string, string, string) error        { return nil }
 func (emptyFilePondDriver) Load(http.ResponseWriter, *http.Request, string, string) error {
 	return nil
 }
@@ -202,6 +206,9 @@ func (emptyFilePondDriver) ListStorageFiles(string) (map[string]*files.FileReadD
 	return map[string]*files.FileReadData{}, nil
 }
 func (emptyFilePondDriver) ListTempFiles(string) (map[string]*files.FileReadData, error) {
+	return map[string]*files.FileReadData{}, nil
+}
+func (emptyFilePondDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
 	return map[string]*files.FileReadData{}, nil
 }
 func (emptyFilePondDriver) CountStorageFiles(string) (int, error) { return 0, nil }

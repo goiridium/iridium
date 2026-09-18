@@ -168,6 +168,8 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 	i *SelectResolvable[T, Val],
 	ctx *ctxForm.Field[T],
 ) (alpineKeys []string, alpineLabels []string) {
+	seenKeys := make(map[string]struct{})
+
 	// Find the default label by key. We check the provided options first to see if a key matches, if not and there
 	// is a callback for fetching the label, well use that. If error, or no callback and no default matching
 	// we set the label to the key value.
@@ -189,6 +191,17 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 		return label
 	}
+	appendOption := func(key string) {
+		if key == "" {
+			return
+		}
+		if _, exists := seenKeys[key]; exists {
+			return
+		}
+		seenKeys[key] = struct{}{}
+		alpineKeys = append(alpineKeys, key)
+		alpineLabels = append(alpineLabels, findLabel(key))
+	}
 
 	if len(currentKeys) == 0 {
 		defaultVal := i.DefaultValueArr.Get(ctx)
@@ -196,16 +209,11 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 			return nil, nil
 		}
 		for _, key := range defaultVal {
-			alpineKeys = append(alpineKeys, key)
-			alpineLabels = append(alpineLabels, findLabel(key))
+			appendOption(key)
 		}
 	} else {
 		for _, key := range currentKeys {
-			if key == "" {
-				continue
-			}
-			alpineKeys = append(alpineKeys, key)
-			alpineLabels = append(alpineLabels, findLabel(key))
+			appendOption(key)
 		}
 	}
 	return

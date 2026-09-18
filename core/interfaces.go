@@ -135,6 +135,9 @@ func analyzeModel(t reflect.Type) *modelInfo {
 	}
 
 	info := &modelInfo{valid: false}
+	if t.Kind() != reflect.Struct {
+		return info
+	}
 
 	if field, ok := t.FieldByName("ID"); ok {
 		info.idFieldIndex = field.Index

@@ -1,12 +1,17 @@
 package actions_test
 
 import (
+	"bytes"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
+	"os"
 	"testing"
 
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -36,6 +41,15 @@ var modalFormDriver *slicedriver.SliceDriver[ModalFormUser]
 
 func init() {
 	batch.RegisterUserType[ModalFormUser]()
+}
+
+func TestMain(m *testing.M) {
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	os.Exit(m.Run())
 }
 
 // ---------- ActionResolvable.ModalTitle/Description/SubmitLabel storage ----------
@@ -168,7 +182,6 @@ func TestModalFormRendersChrome(t *testing.T) {
 		f := registeredModalTestForm(t, a)
 
 		ctx := newFormCtx()
-		ctx.Data = url.Values{}
 		// The form's FILL resolver bakes ModalHeaderObj onto FormConcrete.
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
 		if err != nil {
@@ -224,7 +237,6 @@ func TestModalFormRendersChrome(t *testing.T) {
 			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
-		ctx.Data = url.Values{}
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
 		if err != nil {
 			t.Fatal(err)

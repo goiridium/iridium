@@ -15,7 +15,8 @@ import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
-import form, { registerDisabledFormSubmission } from "./components/form"
+import form from "./components/form"
+import { registerFormStateCoordinator } from "./components/form_state.js";
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
@@ -56,6 +57,7 @@ import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { statCount } from './components/stat_count.js';
 
 
@@ -160,7 +162,8 @@ export function init(Alpine, htmx) {
     registerSecurity(Alpine);
     registerNativeValidationReveal();
     registerFieldBroadcasts();
-    registerDisabledFormSubmission();
+    registerLiveRequestCoordinator();
+    registerFormStateCoordinator();
     registerGlobalPopoverCloseEvents();
     registerLoadingBar();
     registerBadgePulse();

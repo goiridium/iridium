@@ -1,0 +1,155 @@
+package form_test
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"testing"
+
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
+)
+
+func TestMain(m *testing.M) {
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	os.Exit(m.Run())
+}
+
+func configureStatefulForms(t *testing.T) {
+	t.Helper()
+	previousConfig := config.Config
+	previousStore := auth.Store
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+	})
+
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+}
+
+func renderStatefulForm[T core.Model](t *testing.T, resolvable *form.FormResolvable[T], path string) (*form.FormConcrete, []*http.Cookie) {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, path, nil)
+	return renderStatefulFormRequest(t, resolvable, request)
+}
+
+func renderStatefulFormRequest[T core.Model](t *testing.T, resolvable *form.FormResolvable[T], request *http.Request) (*form.FormConcrete, []*http.Cookie) {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
+		recorder, request, resolvers.FormResolverFill, resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookies := (&http.Response{Header: recorder.Header()}).Cookies()
+	if concrete.StateTokenStr == "" || concrete.StateRevision == 0 {
+		t.Fatalf("initial render did not issue a state checkpoint: token=%t revision=%d", concrete.StateTokenStr != "", concrete.StateRevision)
+	}
+	if len(cookies) == 0 {
+		t.Fatal("initial render did not establish the protected form binding session")
+	}
+	return concrete, cookies
+}
+
+func statefulFormRequest[T core.Model](
+	t *testing.T,
+	method string,
+	path string,
+	checkpoint *form.FormConcrete,
+	cookies []*http.Cookie,
+	requestID string,
+	submitted url.Values,
+	touched []string,
+	extra url.Values,
+) *http.Request {
+	t.Helper()
+	_ = requestID
+	values := url.Values{
+		form.StateFieldName: {checkpoint.StateTokenStr},
+	}
+	for _, field := range checkpoint.FieldsArr {
+		if name := field.GetFormName(); name != "" {
+			for _, item := range field.GetValue() {
+				values.Add(name, item)
+			}
+		}
+	}
+	for key, items := range submitted {
+		values[key] = append([]string(nil), items...)
+	}
+	if len(touched) != 0 {
+		meta, err := json.Marshal(formstate.SubmissionMeta{
+			Version: formstate.SubmissionMetaProtocolVersion,
+			Touched: touched,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		values[form.MetaFieldName] = []string{string(meta)}
+	}
+	for key, items := range extra {
+		for _, item := range items {
+			values.Add(key, item)
+		}
+	}
+	request := httptest.NewRequest(method, path, bytes.NewBufferString(values.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, cookie := range cookies {
+		request.AddCookie(cookie)
+	}
+	return request
+}
+
+func newLifecycleManager[T core.Model](
+	definition *form.FormDefinitionConcrete[T],
+	data any,
+	ctx *ctxForm.FormSubmit[T],
+	validationOptions *options.FieldValidation,
+	restoredState ...*formstate.State,
+) *form.FormLifecycleManager[T] {
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+	if len(restoredState) > 0 && restoredState[0] != nil {
+		state = restoredState[0]
+	} else {
+		values := make(map[string]formstate.Value)
+		switch typed := data.(type) {
+		case nil:
+		case map[string][]string:
+			for path, items := range typed {
+				values[path] = formstate.PresentValues(items)
+			}
+		case url.Values:
+			for path, items := range typed {
+				values[path] = formstate.PresentValues(items)
+			}
+		default:
+			panic("unsupported test form data type")
+		}
+		if err := state.Replace(values); err != nil {
+			panic(err)
+		}
+	}
+	ctx.SetState(state)
+	return form.NewFormLifecycleManager(definition, ctx, validationOptions, state)
+}

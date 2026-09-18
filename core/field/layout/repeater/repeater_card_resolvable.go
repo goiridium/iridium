@@ -24,10 +24,11 @@ type RepeaterCardResolvable[T any] struct {
 	CollapsibleBool tools.Resolvable[*ctxForm.Field[T], bool]
 	Index           int
 	// RepeaterNameStr is the name of the parent repeater (e.g. "Nested").
-	// The card uses it on the front-end to scope its hidden Order[] input
-	// without having to walk the DOM. Also used by SetCardPosition to
-	// stamp the "<RepeaterName>[<Index>]" data segment.
+	// The front-end uses it to scope structural commands without walking the
+	// DOM. SetCardPosition also stamps the "<RepeaterName>[<Index>]" data
+	// segment onto descendants.
 	RepeaterNameStr string
+	ItemIDStr       string
 }
 
 // SetCardPosition records this card's slot inside the parent repeater
@@ -57,6 +58,7 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		CollapsibleBool:               rcr.CollapsibleBool,
 		Index:                         rcr.Index,
 		RepeaterNameStr:               rcr.RepeaterNameStr,
+		ItemIDStr:                     rcr.ItemIDStr,
 	}
 }
 
@@ -69,4 +71,8 @@ func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IFiel
 func (rcr *RepeaterCardResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterCardResolvable[T] {
 	rcr.SetSchemaArr(fields)
 	return rcr
+}
+
+func (rcr *RepeaterCardResolvable[T]) SetCardItemID(itemID string) {
+	rcr.ItemIDStr = itemID
 }

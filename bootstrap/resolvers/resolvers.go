@@ -75,6 +75,7 @@ const (
 	FormResolverFill       = "form::resolver:form"
 	FormValidator          = "form::resolver:validator"
 	FormResolverLive       = "form::resolver:live"
+	FormResolverRefresh    = "form::resolver:refresh"
 	FormResolverAction     = "form::resolver:action"
 	FormFileUploadResolver = "form::resolver:file-upload"
 

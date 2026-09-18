@@ -1,18 +1,11 @@
 package form
 
 import (
-	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/iridium/id"
-)
-
-const (
-	recordObservedAtField = "_iridium_record_observed_at"
-	recordInstanceIDField = "_iridium_record_instance"
 )
 
 type recordChangeMetadata struct {
@@ -21,17 +14,18 @@ type recordChangeMetadata struct {
 	instanceID string
 }
 
-func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T], data url.Values) recordChangeMetadata {
+func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T]) recordChangeMetadata {
 	if ctx == nil || ctx.TargetID == "" {
 		return recordChangeMetadata{}
 	}
 
-	observedAt, _ := strconv.ParseInt(data.Get(recordObservedAtField), 10, 64)
+	advisory := ctx.State().Advisory()
+	observedAt := advisory.ObservedAt
 	if observedAt <= 0 {
 		observedAt = time.Now().UnixMicro()
 	}
 
-	instanceID := id.SanitizeFEID(data.Get(recordInstanceIDField))
+	instanceID := id.SanitizeFEID(advisory.InstanceID)
 	if instanceID == "" {
 		instanceID = id.GetRandCmpID()
 	}

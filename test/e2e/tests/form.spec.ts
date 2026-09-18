@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Request } from '@playwright/test';
 
 /**
  * Form E2E tests - validates form rendering, server-side validation errors,
@@ -58,6 +58,36 @@ async function disableBrowserValidation(page: Page) {
     const form = document.querySelector('form') as HTMLFormElement | null;
     if (form) form.noValidate = true;
   });
+}
+
+/** Read ordinary form fields from either urlencoded or multipart requests. */
+function requestFormBody(request: Request) {
+  const raw = request.postData() || '';
+  const contentType = request.headers()['content-type'] || '';
+  if (!contentType.toLowerCase().startsWith('multipart/form-data')) {
+    return new URLSearchParams(raw);
+  }
+
+  const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+  const boundary = boundaryMatch?.[1] || boundaryMatch?.[2];
+  if (!boundary) throw new Error(`multipart request has no boundary: ${contentType}`);
+
+  const values = new Map<string, string[]>();
+  for (const part of raw.split(`--${boundary}`)) {
+    const separator = part.indexOf('\r\n\r\n');
+    if (separator < 0) continue;
+    const header = part.slice(0, separator);
+    const name = header.match(/(?:^|\r\n)Content-Disposition:[^\r\n]*\bname="([^"]+)"/i)?.[1];
+    if (!name) continue;
+    let value = part.slice(separator + 4);
+    if (value.endsWith('\r\n')) value = value.slice(0, -2);
+    values.set(name, [...(values.get(name) || []), value]);
+  }
+
+  return {
+    get(name: string) { return values.get(name)?.[0] ?? null; },
+    has(name: string) { return values.has(name); },
+  };
 }
 
 /**
@@ -190,6 +220,26 @@ test.describe('Form - live callback / reactivity', () => {
     expect(liveResponse.status()).toBe(200);
   });
 
+  test('live request carries complete controls and the new state metadata envelope', async ({ page }) => {
+    await gotoCreate(page);
+
+    const [liveRequest] = await Promise.all([
+      page.waitForRequest(r => r.url().includes(LIVE_ROUTE_SUFFIX) && r.method() === 'POST'),
+      page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX) && r.request().method() === 'POST'),
+      page.locator('input[name="Population"]').fill('500001'),
+    ]);
+
+    const body = requestFormBody(liveRequest);
+    expect(body.get('Name')).toBe('');
+    expect(body.get('Population')).toBe('500001');
+    expect(body.get('_iridium_state')).toBeTruthy();
+    expect(body.has('_iridium_delta')).toBe(false);
+    const meta = JSON.parse(body.get('_iridium_meta') || '');
+    expect(meta.version).toBe(1);
+    expect(meta.touched).toContain('Population');
+    expect(meta.commands).toEqual([]);
+  });
+
   test('live response returns form HTML (morph target)', async ({ page }) => {
     await gotoCreate(page);
 
@@ -315,6 +365,28 @@ test.describe('Form - successful submission', () => {
 
     const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
     expect(response.status()).toBe(200);
+  });
+
+  test('submit carries edited complete controls and the encrypted checkpoint', async ({ page }) => {
+    await gotoCreate(page);
+
+    const name = 'PayloadCity_' + Date.now();
+    await page.locator('input[name="Name"]').fill(name);
+    const [request] = await Promise.all([
+      page.waitForRequest(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.method() === 'POST'),
+      page.waitForResponse(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.request().method() === 'POST'),
+      page.locator('button[type="submit"]').first().click(),
+    ]);
+
+    const body = requestFormBody(request);
+    expect(body.get('Name')).toBe(name);
+    expect(body.get('Population')).toBe('');
+    expect(body.get('_iridium_state')).toBeTruthy();
+    expect(body.has('_iridium_delta')).toBe(false);
+    const meta = JSON.parse(body.get('_iridium_meta') || '');
+    expect(meta.version).toBe(1);
+    expect(meta.touched).toContain('Name');
+    expect(meta.commands).toEqual([]);
   });
 
   test('successful submission produces no validation errors in the response', async ({ page }) => {

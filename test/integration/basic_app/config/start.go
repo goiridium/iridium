@@ -20,7 +20,7 @@ func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	cfg := iridiumconfig.NewIridiumConfig()
 	// Test-only keys - never use these values in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
-	cfg.AppEncryptionKey = "dGVzdC1lbmMta2V5LWZvcnRlc3Q="
+	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 	return iridium.NewIridiumApp(cfg).
 		RegisterPanels(

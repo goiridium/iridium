@@ -22,6 +22,14 @@ type LocalFileUploader struct {
 	LoadCORSEnabledBool bool
 }
 
+func ownerTempDirectory(tmpDirectory, owner string) (string, error) {
+	owner = strings.TrimSpace(owner)
+	if owner == "" || owner == "." || owner == ".." || strings.ContainsAny(owner, `/\\`) {
+		return "", errors.New("invalid file draft owner")
+	}
+	return filepath.Join(tmpDirectory, ".drafts", owner), nil
+}
+
 func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCORSEnabled bool) *LocalFileUploader {
 	return &LocalFileUploader{
 		TempStoragePathStr:  tempStoragePath,
@@ -37,6 +45,18 @@ func (l *LocalFileUploader) uuidPrefix() (uid string, prefix string) {
 }
 
 func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
+	return l.process(fileHeaders, tmpDirectory)
+}
+
+func (l *LocalFileUploader) ProcessForOwner(fileHeaders []*FileMetadata, tmpDirectory, owner string) (string, error) {
+	scoped, err := ownerTempDirectory(tmpDirectory, owner)
+	if err != nil {
+		return "", err
+	}
+	return l.process(fileHeaders, scoped)
+}
+
+func (l *LocalFileUploader) process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
 	if len(fileHeaders) != 1 {
 		return "", fmt.Errorf("expected exactly one file header, got %d", len(fileHeaders))
 	}
@@ -74,7 +94,19 @@ func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory st
 }
 
 func (l *LocalFileUploader) MoveProcessed(fileUID string, dir string) error {
-	tmpDirectory := filepath.Join(l.TempStoragePathStr, dir)
+	return l.moveProcessed(fileUID, dir, dir)
+}
+
+func (l *LocalFileUploader) MoveProcessedForOwner(fileUID, dir, owner string) error {
+	scoped, err := ownerTempDirectory(dir, owner)
+	if err != nil {
+		return err
+	}
+	return l.moveProcessed(fileUID, dir, scoped)
+}
+
+func (l *LocalFileUploader) moveProcessed(fileUID, dir, tempDir string) error {
+	tmpDirectory := filepath.Join(l.TempStoragePathStr, tempDir)
 	targetDirectory := filepath.Join(l.StoragePathStr, dir)
 
 	// Before moving the processed file, see if it already exists (previously uploaded and now being resubmitted, and skip it)
@@ -145,6 +177,18 @@ func (l *LocalFileUploader) Delete(fileUID string, storageDirectory string) erro
 	return os.Remove(filePath)
 }
 func (l *LocalFileUploader) Revert(fileUID string, tmpDirectory string) error {
+	return l.revert(fileUID, tmpDirectory)
+}
+
+func (l *LocalFileUploader) RevertForOwner(fileUID, tmpDirectory, owner string) error {
+	scoped, err := ownerTempDirectory(tmpDirectory, owner)
+	if err != nil {
+		return err
+	}
+	return l.revert(fileUID, scoped)
+}
+
+func (l *LocalFileUploader) revert(fileUID, tmpDirectory string) error {
 	if err := l.AssertUUID(fileUID); err != nil {
 		return err
 	}
@@ -211,6 +255,14 @@ func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]*F
 
 func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error) {
 	return l.listFiles(filepath.Join(l.TempStoragePathStr, tmpDirectory))
+}
+
+func (l *LocalFileUploader) ListTempFilesForOwner(tmpDirectory, owner string) (map[string]*FileReadData, error) {
+	scoped, err := ownerTempDirectory(tmpDirectory, owner)
+	if err != nil {
+		return nil, err
+	}
+	return l.listFiles(filepath.Join(l.TempStoragePathStr, scoped))
 }
 
 func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadData, error) {

@@ -34,6 +34,7 @@ type BaseFieldConcrete struct {
 	DefaultValueArr      []string
 	DisabledBool         bool
 	ReadOnlyBool         bool
+	StateRetainedBool    bool
 	DehydratedBool       bool
 	ImplicitRulesBool    bool
 	AttributesMap        templ.Attributes
@@ -48,6 +49,7 @@ func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 		DefaultValueArr:      []string{},
 		ColumnSpanMap:        map[string]int{},
 		AttributesMap:        templ.Attributes{},
+		StateRetainedBool:    true,
 	}
 }
 
@@ -88,6 +90,13 @@ func (bf *BaseFieldConcrete) IsDisabled() bool {
 
 func (bf *BaseFieldConcrete) IsDehydrated() bool {
 	return bf.DehydratedBool
+}
+
+// RetainsState reports whether the field's current value may remain in the
+// encrypted draft after this request. It is separate from browser input and
+// model projection policy.
+func (bf *BaseFieldConcrete) RetainsState() bool {
+	return bf.StateRetainedBool
 }
 
 func (bf *BaseFieldConcrete) GetLabel() string {

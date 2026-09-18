@@ -1,0 +1,1427 @@
+package form
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/helpers"
+)
+
+const (
+	StateFieldName = "_iridium_state"
+	MetaFieldName  = "_iridium_meta"
+)
+
+func configuredFormStateLimits() formstate.Limits {
+	if config.Config != nil {
+		return config.Config.FormStateLimits
+	}
+	return formstate.DefaultLimits()
+}
+
+func valuesToState(data url.Values) map[string]formstate.Value {
+	values := make(map[string]formstate.Value, len(data))
+	for path, items := range data {
+		values[path] = formstate.PresentValues(items)
+	}
+	return values
+}
+
+// finalizeFormState records the current authenticated render contract and
+// issues the next sealed checkpoint. It runs after all render-time mutations,
+// so an accepted response can never advertise an earlier draft revision.
+func finalizeFormState[T core.Model](ctx *ctxForm.FormSubmit[T], lifecycle *FormLifecycleManager[T], fields *field.FormResolutionResult, formID, routeFamily, feid string, preserveContract bool, acknowledgedValues url.Values) (string, error) {
+	if lifecycle == nil || lifecycle.State == nil || fields == nil {
+		return "", errors.New("form state lifecycle is unavailable")
+	}
+	if preserveContract {
+		if err := acknowledgeSubmittedBrowserValues(lifecycle.State, acknowledgedValues); err != nil {
+			return "", err
+		}
+	} else {
+		if err := lifecycle.SetStateContract(fields); err != nil {
+			return "", err
+		}
+	}
+	// A successful save requests a clean baseline. Capture it here, after
+	// both contract paths have pruned non-retained values, so retention
+	// secrets never enter the baseline digest and the accepted draft reports
+	// clean against the retained projection.
+	if ctx.StateCleanRequested() {
+		lifecycle.State.SetBaselineFromCurrent(nil)
+	}
+	for _, path := range fields.TouchedFields.ToSlice() {
+		if err := lifecycle.State.Touch(path); err != nil {
+			return "", err
+		}
+	}
+	advisory := lifecycle.State.Advisory()
+	if ctx.TargetID != "" {
+		if advisory.ObservedAt == 0 {
+			advisory.ObservedAt = time.Now().UnixMicro()
+		}
+		if ctx.RecordInstanceIDStr != "" {
+			advisory.InstanceID = ctx.RecordInstanceIDStr
+		}
+		if err := lifecycle.State.SetAdvisory(advisory); err != nil {
+			return "", err
+		}
+	}
+	sessionID := ctx.GetFormBindingID()
+	if sessionID == "" {
+		return "", errors.New("form state session binding is unavailable")
+	}
+	userID := ""
+	if user, ok := ctx.User(); ok && user != nil {
+		userID = fmt.Sprint(user.GetID())
+	}
+	binding := formstate.Binding{
+		FormID: formID, RouteFamily: routeFamily, Panel: ctx.GetPanelPath(), UserID: userID,
+		SessionID: sessionID, Operation: ctx.Operation, RecordID: ctx.TargetID, FEID: feid,
+	}
+	if err := lifecycle.State.BindIdentity(formstate.Identity{
+		FormID: binding.FormID, RouteFamily: binding.RouteFamily, Panel: binding.Panel, Tenant: binding.Tenant,
+		UserID: binding.UserID, SessionID: binding.SessionID, Operation: binding.Operation, RecordID: binding.RecordID,
+		FEID: binding.FEID, DraftID: lifecycle.State.Identity().DraftID,
+	}); err != nil {
+		return "", err
+	}
+	codec, err := formStateCodec()
+	if err != nil {
+		return "", err
+	}
+	token, err := codec.Seal(lifecycle.State, binding)
+	if err != nil {
+		return "", err
+	}
+	return token, nil
+}
+
+// acknowledgeSubmittedBrowserValues records the last complete body for a
+// response that deliberately does not swap the form. It is separate from the
+// rendered fingerprint: a server callback may have changed canonical state
+// without changing the controls the browser still displays. The next body can
+// therefore be recognized as an acknowledged echo instead of applying the
+// stale controls over the server result.
+func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Values) error {
+	if state == nil {
+		return errors.New("form state lifecycle is unavailable")
+	}
+	contract := state.SubmissionContract()
+	if err := pruneNonRetainedState(state, contract); err != nil {
+		return err
+	}
+	for index, item := range contract.Fields {
+		if item.ControlName == "" {
+			continue
+		}
+		if !contractRetainsState(item) {
+			contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(nil)
+			continue
+		}
+		values, present := submitted[item.ControlName]
+		if item.Parameters["switch"] == "true" && present {
+			var err error
+			values, err = normalizeSwitchSubmission(values)
+			if err != nil {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		}
+		if !present {
+			values = nil
+		}
+		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(values)
+	}
+	return state.SetSubmissionContract(contract)
+}
+
+func formStateCodec() (*formstate.Codec, error) {
+	if config.Config == nil || config.Config.AppEncryptionKey == "" {
+		return nil, errors.New("form state encryption is not configured")
+	}
+	return config.Config.NewFormStateCodec()
+}
+
+type formStateDiagnostic struct {
+	requestID   string
+	formID      string
+	routeFamily string
+	operation   string
+	revision    uint64
+	commands    string
+}
+
+func formStateDiagnosticFor[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], state *formstate.State, commands []formstate.StructuralCommand) formStateDiagnostic {
+	formID, routeFamily := stateFormIdentity(v)
+	diagnostic := formStateDiagnostic{
+		requestID:   "-",
+		formID:      diagnosticFormValue(formID),
+		routeFamily: diagnosticFormValue(routeFamily),
+		operation:   "-",
+		commands:    diagnosticCommandTypes(commands),
+	}
+	if ctx != nil {
+		diagnostic.operation = diagnosticFormValue(ctx.Operation)
+		if ctx.Request != nil {
+			diagnostic.requestID = diagnosticFormValue(ctx.Request.Header.Get(helpers.RequestIDHeaderName))
+		}
+	}
+	if diagnostic.operation == "-" && state != nil {
+		diagnostic.operation = diagnosticFormValue(state.Identity().Operation)
+	}
+	if state != nil {
+		diagnostic.revision = state.Metadata().Revision
+	}
+	return diagnostic
+}
+
+func diagnosticCommandTypes(commands []formstate.StructuralCommand) string {
+	if len(commands) == 0 {
+		return "-"
+	}
+	types := make([]string, 0, len(commands))
+	for _, command := range commands {
+		types = append(types, diagnosticFormValue(string(command.Type)))
+	}
+	return strings.Join(types, ",")
+}
+
+func diagnosticFormValue(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "-"
+	}
+	var builder strings.Builder
+	for _, char := range value {
+		if builder.Len() >= 96 {
+			break
+		}
+		switch {
+		case char >= 'a' && char <= 'z', char >= 'A' && char <= 'Z', char >= '0' && char <= '9':
+			builder.WriteRune(char)
+		case strings.ContainsRune("-_.:/[]", char):
+			builder.WriteRune(char)
+		default:
+			builder.WriteByte('_')
+		}
+	}
+	if builder.Len() == 0 {
+		return "-"
+	}
+	return builder.String()
+}
+
+func (d formStateDiagnostic) rejection(stage, reason string, err error) {
+	logger.Debug(
+		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s error=%T",
+		d.requestID, d.formID, d.routeFamily, d.operation, diagnosticFormValue(stage), d.revision,
+		d.commands, diagnosticFormValue(reason), err,
+	)
+}
+
+func (d formStateDiagnostic) fieldRejection(stage, reason string, err error, item formstate.FieldContract) {
+	logger.Debug(
+		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s path=%s control=%s omission=%s missing=%s error=%T",
+		d.requestID, d.formID, d.routeFamily, d.operation, diagnosticFormValue(stage), d.revision,
+		d.commands, diagnosticFormValue(reason), diagnosticFormValue(item.Path), diagnosticFormValue(item.ControlName),
+		diagnosticFormValue(item.Omission), diagnosticFormValue(item.Parameters["missing"]), err,
+	)
+}
+
+func (d formStateDiagnostic) accepted(stage string, revision uint64, triggerPath string) {
+	logger.Debug(
+		"form state accepted request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s trigger=%s token=issued",
+		d.requestID, d.formID, d.routeFamily, d.operation, diagnosticFormValue(stage), revision, d.commands,
+		diagnosticFormValue(triggerPath),
+	)
+}
+
+// restoreFormState authenticates the last accepted draft. Complete browser
+// controls are decoded only after a read-only definition preflight; this keeps
+// untrusted values out of dynamic-definition callbacks.
+func restoreFormState[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], data *helpers.FormData, feid string) (*formstate.State, error) {
+	if data == nil || !data.HasState {
+		return nil, nil
+	}
+	state, err := openFormState(ctx, v, data.StateToken, feid)
+	if err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+// prepareStatefulSubmission is shared by refresh, live, and action requests.
+// It opens the authenticated checkpoint, decodes the complete control set,
+// re-checks the current definition, and applies explicitly ordered structural
+// commands before any lifecycle hooks run.
+func prepareStatefulSubmission[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], data *helpers.FormData, feid string) (*formstate.State, *FormDefinitionConcrete[T], []string, error) {
+	restoredState, err := restoreFormState(ctx, v, data, feid)
+	if err != nil {
+		formStateDiagnosticFor(ctx, v, nil, data.Meta.Commands).rejection("restore checkpoint", "checkpoint_restore", err)
+		return nil, nil, nil, err
+	}
+	if restoredState == nil {
+		return nil, nil, nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	if err := ctx.SetState(restoredState); err != nil {
+		return nil, nil, nil, err
+	}
+	// Record-backed live, refresh, and action requests deliberately defer
+	// driver and record resolution until the checkpoint has been authenticated.
+	// Load the authoritative record before dynamic field callbacks run so a
+	// modal continuation sees the same model-dependent definition as its fill.
+	if err := restoreFormRecord(ctx, v); err != nil {
+		return nil, nil, nil, err
+	}
+	definition := resolveFormDefinitionReadOnly(ctx, v)
+	if err := validateCurrentStateSchema(definition, ctx, restoredState); err != nil {
+		formStateDiagnosticFor(ctx, v, restoredState, data.Meta.Commands).rejection("initial schema", "schema_validation", err)
+		return nil, nil, nil, err
+	}
+	candidateState := restoredState.Clone()
+	if err := ctx.SetState(candidateState); err != nil {
+		return nil, nil, nil, err
+	}
+	if idField := core.GetIDFieldName[T](); idField != "" && ctx.TargetID != "" {
+		if err := candidateState.Set(idField, formstate.Present(ctx.TargetID)); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
+	changedPaths, err := prepareCompleteSubmission(definition, ctx, candidateState, data.Values, data.Meta, diagnostic)
+	if err != nil {
+		diagnostic.rejection("complete submission", "complete_submission", err)
+		return nil, nil, nil, err
+	}
+	definition = resolveFormDefinitionReadOnly(ctx, v)
+	if err := validateCurrentStateSchema(definition, ctx, candidateState); err != nil {
+		diagnostic.rejection("updated schema", "schema_validation", err)
+		return nil, nil, nil, err
+	}
+	policyLifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
+	if err := validateCurrentSubmissionPolicy(policyLifecycle, candidateState, changedPaths); err != nil {
+		diagnostic.rejection("submission policy", "submission_policy", err)
+		return nil, nil, nil, err
+	}
+	if err := validateCurrentStructuralPolicy(definition, ctx, candidateState, data.Meta.Commands); err != nil {
+		diagnostic.rejection("structural policy", "structural_policy", err)
+		return nil, nil, nil, err
+	}
+	if err := applyStructuralCommands(candidateState, data.Meta.Commands); err != nil {
+		diagnostic.rejection("structural command", "structural_command", err)
+		return nil, nil, nil, err
+	}
+	definition = resolveFormDefinitionReadOnly(ctx, v)
+	return candidateState, definition, changedPaths, nil
+}
+
+func restoreFormRecord[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) error {
+	if ctx == nil || v == nil || ctx.TargetID == "" {
+		return nil
+	}
+	if ctx.Driver == nil {
+		modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxDriver.Resolve{Context: ctx.Context})
+		if err != nil {
+			return err
+		}
+		ctx.Driver = modelDriver
+	}
+	_, err := ctx.Record()
+	return err
+}
+
+// openFormState authenticates a checkpoint without decoding form controls.
+// Binary upload requests use this path because their file body is not an
+// ordinary form submission; they still need the same form, session, user and
+// record binding checks.
+func openFormState[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], token, feid string) (*formstate.State, error) {
+	if ctx == nil || v == nil || strings.TrimSpace(token) == "" {
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	formID, routeFamily := stateFormIdentity(v)
+	userID := ""
+	if user, ok := ctx.User(); ok && user != nil {
+		userID = fmt.Sprint(user.GetID())
+	}
+	sessionID := ctx.GetFormBindingID()
+	if sessionID == "" {
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	binding := formstate.Binding{
+		FormID: formID, RouteFamily: routeFamily, Panel: ctx.GetPanelPath(), UserID: userID,
+		SessionID: sessionID, Operation: ctx.Operation, RecordID: ctx.TargetID, FEID: feid,
+	}
+	codec, err := formStateCodec()
+	if err != nil {
+		return nil, err
+	}
+	state, err := codec.Open(token, binding)
+	if err != nil {
+		formStateDiagnosticFor(ctx, v, nil, nil).rejection("checkpoint authentication", "checkpoint_authentication", err)
+		return nil, err
+	}
+	if ctx.Operation == "" {
+		ctx.Operation = state.Identity().Operation
+	} else if ctx.Operation != state.Identity().Operation {
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	return state, nil
+}
+
+func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
+	if state == nil {
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	diagnostic := formStateDiagnostic{}
+	if len(diagnostics) > 0 {
+		diagnostic = diagnostics[0]
+	}
+	limits := configuredFormStateLimits()
+	if !meta.IsEmpty() || meta.Version != 0 {
+		if err := meta.Validate(limits); err != nil {
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	if err := formstate.ValidateSubmittedValues(submitted, limits); err != nil {
+		if errors.Is(err, formstate.ErrTooLarge) {
+			return nil, formstate.NewFailure(formstate.FailureTooLarge)
+		}
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	contract := state.SubmissionContract()
+	byPath := make(map[string]formstate.FieldContract, len(contract.Fields))
+	byControl := make(map[string]formstate.FieldContract, len(contract.Fields))
+	for _, field := range contract.Fields {
+		byPath[field.Path] = field
+		if field.ControlName != "" {
+			byControl[field.ControlName] = field
+		}
+	}
+	for key := range submitted {
+		if _, ok := byControl[key]; !ok && !isFrameworkSubmissionControl(key) {
+			diagnostic.rejection("complete submission", "undeclared_control", formstate.NewFailure(formstate.FailureInvalid))
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	changed := make([]string, 0, len(contract.Fields))
+	for _, item := range contract.Fields {
+		if item.ControlName == "" {
+			continue
+		}
+		values, present := submitted[item.ControlName]
+		// A retained or rejected control is intentionally absent from the
+		// browser submission. It must not be converted into a clear operation.
+		// Only an editable control may use its adapter's empty-value rule.
+		if !present && item.Omission != formstate.OmissionAccept {
+			continue
+		}
+		if !present && item.Parameters["missing"] == "empty" {
+			values = []string{}
+			present = true
+		}
+		if item.Parameters["switch"] == "true" && present {
+			var err error
+			values, err = normalizeSwitchSubmission(values)
+			if err != nil {
+				diagnostic.fieldRejection("complete submission", "malformed_switch", err, item)
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			present = true
+		}
+		if present && item.Parameters["multiple"] != "true" && len(values) > 1 {
+			diagnostic.fieldRejection("complete submission", "multiple_values", formstate.NewFailure(formstate.FailureInvalid), item)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if !present {
+			emptyFingerprint := formstate.BrowserFingerprint(nil)
+			if item.Omission == formstate.OmissionAccept && item.Parameters["missing"] != "retain" &&
+				emptyFingerprint != item.BrowserFingerprint && emptyFingerprint != item.AcceptedBrowserFingerprint {
+				diagnostic.fieldRejection("complete submission", "editable_control_omitted", formstate.NewFailure(formstate.FailureInvalid), item)
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			continue
+		}
+		fingerprint := formstate.BrowserFingerprint(values)
+		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
+			continue
+		}
+		if item.Omission != formstate.OmissionAccept {
+			diagnostic.fieldRejection("complete submission", "changed_non_editable", formstate.NewFailure(formstate.FailureInvalid), item)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if err := state.SetPresent(item.Path, values); err != nil {
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+		changed = append(changed, item.Path)
+	}
+	for _, path := range meta.Touched {
+		item, ok := byPath[path]
+		if !ok {
+			item, ok = byControl[path]
+		}
+		if !ok || item.Path == "" {
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if err := state.Touch(item.Path); err != nil {
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	return changed, nil
+}
+
+func normalizeSwitchSubmission(values []string) ([]string, error) {
+	if len(values) == 0 {
+		return []string{"false"}, nil
+	}
+	if len(values) == 1 {
+		return values, nil
+	}
+	if len(values) != 2 {
+		return nil, errors.New("switch submission contains too many values")
+	}
+	truthy := func(value string) bool {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "true", "1", "yes", "on":
+			return true
+		default:
+			return false
+		}
+	}
+	falsy := func(value string) bool {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "false", "0", "no", "off":
+			return true
+		default:
+			return false
+		}
+	}
+	if truthy(values[0]) && falsy(values[1]) {
+		return []string{"true"}, nil
+	}
+	return nil, errors.New("switch submission has an invalid fallback")
+}
+
+func isFrameworkSubmissionControl(name string) bool {
+	switch name {
+	case "_iridium_confirmation", "_csrf", "csrf", "csrf_token", "_token", "_method", "submit", "submitter", "action", "intent":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateCurrentStructuralPolicy[T core.Model](definition *FormDefinitionConcrete[T], ctx *ctxForm.FormSubmit[T], state *formstate.State, commands []formstate.StructuralCommand) error {
+	if definition == nil || ctx == nil || state == nil || len(commands) == 0 {
+		return nil
+	}
+	preflight := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
+	result := preflight.resolveFormReadOnly()
+	for _, command := range commands {
+		var concrete field.IField
+		if candidate, exists := result.FieldsMap[command.Path]; exists {
+			concrete = candidate
+		} else {
+			for _, candidate := range result.FieldsMap {
+				if repeater, ok := candidate.(field.IRepeaterStateLayout); ok && repeater.RepeaterStatePath() == command.Path {
+					concrete = candidate
+					break
+				}
+			}
+		}
+		repeater, ok := concrete.(field.IRepeaterStateLayout)
+		node, nodeExists := preflight.FlatForm[command.Path]
+		if !nodeExists {
+			for path, candidate := range result.FieldsMap {
+				if repeater, isRepeater := candidate.(field.IRepeaterStateLayout); isRepeater && repeater.RepeaterStatePath() == command.Path {
+					node, nodeExists = preflight.FlatForm[path]
+					break
+				}
+			}
+		}
+		if !ok || !nodeExists || effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		collection, exists := state.Collection(command.Path)
+		if !exists {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		switch command.Type {
+		case formstate.StructuralCommandAdd:
+			if !repeater.RepeaterStateCanAdd() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandRemove:
+			if !repeater.RepeaterStateCanRemove() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandDuplicate:
+			if !repeater.RepeaterStateCanDuplicate() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandReorder:
+			if !repeater.RepeaterStateCanReorder() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		default:
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	return nil
+}
+
+func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand) error {
+	if len(commands) == 0 {
+		return nil
+	}
+	contract := state.SubmissionContract()
+	byPath := make(map[string]formstate.FieldContract, len(contract.Fields))
+	for _, item := range contract.Fields {
+		if item.Codec == "repeater/v1" {
+			byPath[item.Path] = item
+		}
+	}
+	for _, command := range commands {
+		item, ok := byPath[command.Path]
+		if !ok || item.Omission != formstate.OmissionAccept {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		collection, exists := state.Collection(command.Path)
+		if !exists {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		minCount, maxCount, ok := repeaterBounds(item.Parameters)
+		if !ok {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		switch command.Type {
+		case formstate.StructuralCommandAdd:
+			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+			if _, err := state.AddCollectionItem(command.Path); err != nil {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandRemove:
+			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+			if err := state.RemoveCollectionItem(command.Path, command.ItemID); err != nil {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandDuplicate:
+			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+			if _, err := state.DuplicateCollectionItem(command.Path, command.ItemID); err != nil {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		case formstate.StructuralCommandReorder:
+			if !parameterBool(item.Parameters, "reorder") || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+			if err := state.ReorderCollection(command.Path, command.Order); err != nil {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+		default:
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if err := state.Touch(command.Path); err != nil {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	return nil
+}
+
+func repeaterBounds(parameters map[string]string) (int, int, bool) {
+	minCount, err := strconv.Atoi(parameters["min"])
+	if err != nil || minCount < 0 {
+		return 0, 0, false
+	}
+	maxCount, err := strconv.Atoi(parameters["max"])
+	if err != nil || maxCount < 0 || (maxCount > 0 && maxCount < minCount) {
+		return 0, 0, false
+	}
+	return minCount, maxCount, true
+}
+
+func parameterBool(parameters map[string]string, name string) bool {
+	return parameters[name] == "true"
+}
+
+func containsItem(itemIDs []string, target string) bool {
+	for _, itemID := range itemIDs {
+		if itemID == target {
+			return true
+		}
+	}
+	return false
+}
+
+func sameItemSet(left, right []string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	seen := make(map[string]struct{}, len(left))
+	for _, itemID := range left {
+		seen[itemID] = struct{}{}
+	}
+	for _, itemID := range right {
+		if _, ok := seen[itemID]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func statePathForControl(state *formstate.State, control string) (string, bool) {
+	if state == nil {
+		return control, control != ""
+	}
+	contract := state.SubmissionContract()
+	for _, item := range contract.Fields {
+		if item.Path == control || item.ControlName == control {
+			return item.Path, true
+		}
+	}
+	return "", false
+}
+
+// changedPathMatchesTrigger reports whether the changed paths of a live
+// request include the triggered field's own path or one of its repeater
+// descendants. Structural requests (add/remove/duplicate/reorder) permute
+// the positional paths inside the triggered repeater, so the trigger path
+// itself never appears among the changed paths.
+func changedPathMatchesTrigger(triggerPath string, changed map[string]struct{}) bool {
+	if triggerPath == "" {
+		return false
+	}
+	if _, ok := changed[triggerPath]; ok {
+		return true
+	}
+	prefix := triggerPath + "["
+	for path := range changed {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func contractAcceptsPath(state *formstate.State, path string) bool {
+	if state == nil || path == "" {
+		return false
+	}
+	for _, item := range state.SubmissionContract().Fields {
+		if item.Path == path {
+			return item.Omission == formstate.OmissionAccept
+		}
+	}
+	return false
+}
+
+func contractContainsPath(state *formstate.State, path string) bool {
+	if state == nil || path == "" {
+		return false
+	}
+	for _, item := range state.SubmissionContract().Fields {
+		if item.Path == path {
+			return true
+		}
+	}
+	return false
+}
+
+func validateCurrentStateSchema[T core.Model](definition *FormDefinitionConcrete[T], ctx *ctxForm.FormSubmit[T], state *formstate.State) error {
+	if definition == nil || ctx == nil || state == nil {
+		return formstate.NewFailure(formstate.FailureInvalid)
+	}
+	if operation := state.Identity().Operation; operation != "" && definition.OperationStr != operation {
+		return formstate.NewFailure(formstate.FailureInvalid)
+	}
+	previous := state.SubmissionContract()
+	// Contract construction may initialise repeater identities. Build it on an
+	// isolated candidate so schema validation cannot mutate the accepted draft.
+	preflightState := state.Clone()
+	lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), preflightState)
+	result := lifecycle.resolveFormReadOnly()
+	current, err := lifecycle.buildStateContract(result)
+	if err != nil {
+		return err
+	}
+	return validateStateSchemaCompatibilityWithDormant(previous, current, lifecycle.dormantStatePaths)
+}
+
+func validateStateSchemaCompatibility(previous, current formstate.SubmissionContract) error {
+	return validateStateSchemaCompatibilityWithDormant(previous, current, nil)
+}
+
+func validateStateSchemaCompatibilityWithDormant(previous, current formstate.SubmissionContract, dormant map[string]struct{}) error {
+	if previous.SchemaVersion != 0 && current.SchemaVersion != 0 && previous.SchemaVersion != current.SchemaVersion {
+		return formstate.NewFailure(formstate.FailureInvalid)
+	}
+	previousApplicationVersion := previous.ApplicationSchemaVersion
+	if previousApplicationVersion == 0 {
+		previousApplicationVersion = 1
+	}
+	currentApplicationVersion := current.ApplicationSchemaVersion
+	if currentApplicationVersion == 0 {
+		currentApplicationVersion = 1
+	}
+	if previousApplicationVersion != currentApplicationVersion {
+		return formstate.NewFailure(formstate.FailureInvalid)
+	}
+	currentByPath := make(map[string]formstate.FieldContract, len(current.Fields))
+	for _, item := range current.Fields {
+		currentByPath[item.Path] = item
+	}
+	for _, oldItem := range previous.Fields {
+		newItem, exists := currentByPath[oldItem.Path]
+		if !exists {
+			// A dynamic field may disappear only when the current application
+			// definition explicitly declares that absence temporary. A prior
+			// retain flag alone cannot keep state alive across a removed or
+			// revoked definition.
+			_, isDormant := dormant[oldItem.Path]
+			if isDormant && oldItem.Omission == formstate.OmissionAccept {
+				continue
+			}
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if oldItem.Codec != "" && newItem.Codec != "" && oldItem.Codec != newItem.Codec {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		if oldItem.CodecVersion != "" && newItem.CodecVersion != "" && oldItem.CodecVersion != newItem.CodecVersion {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	return nil
+}
+
+func fileReferenceBelongsToField(uploader *components.FileUploadConcrete, fileID, path string) bool {
+	if uploader == nil || uploader.Driver == nil || fileID == "" {
+		return false
+	}
+	stored, err := uploader.Driver.ListStorageFiles(path)
+	if err == nil {
+		if _, exists := stored[fileID]; exists {
+			return true
+		}
+	}
+	temporary, err := uploader.Driver.ListTempFiles(path)
+	if err != nil {
+		return false
+	}
+	_, exists := temporary[fileID]
+	return exists
+}
+
+func fileReferenceBelongsToFieldForOwner(uploader *components.FileUploadConcrete, fileID, path, owner string) bool {
+	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
+		return false
+	}
+	stored, err := uploader.Driver.ListStorageFiles(path)
+	if err == nil {
+		if _, exists := stored[fileID]; exists {
+			return true
+		}
+	}
+	temporary, scoped := uploader.Driver.(interface {
+		ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error)
+	})
+	if !scoped {
+		return false
+	}
+	tempFiles, err := temporary.ListTempFilesForOwner(path, owner)
+	if err != nil {
+		return false
+	}
+	_, exists := tempFiles[fileID]
+	return exists
+}
+
+func fileReferenceInStorage(uploader *components.FileUploadConcrete, fileID, path string) bool {
+	if uploader == nil || uploader.Driver == nil || fileID == "" {
+		return false
+	}
+	stored, err := uploader.Driver.ListStorageFiles(path)
+	if err != nil {
+		return false
+	}
+	_, exists := stored[fileID]
+	return exists
+}
+
+func fileReferenceOwnedByRecord[T core.Model](ctx *ctxForm.FormSubmit[T], path, fileID string) bool {
+	if ctx == nil || path == "" || fileID == "" {
+		return false
+	}
+	record, err := ctx.Record()
+	if err != nil || record == nil {
+		return false
+	}
+	values, err := ParseTypeToValues(record)
+	if err != nil {
+		return false
+	}
+	for _, value := range values[path] {
+		if value == fileID {
+			return true
+		}
+	}
+	return false
+}
+
+// validateCurrentSubmissionPolicy checks the candidate against the current field
+// definition before mutation hooks run. A field may become hidden as a result
+// of another accepted edit, so absence is retained; a current disabled or
+// read-only field, however, cannot consume a browser replacement.
+func validateCurrentSubmissionPolicy[T core.Model](lifecycle *FormLifecycleManager[T], state *formstate.State, paths []string) error {
+	if lifecycle == nil || state == nil || len(paths) == 0 {
+		return nil
+	}
+	result := lifecycle.resolveFormReadOnly()
+	for _, path := range paths {
+		if !contractContainsPath(state, path) {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		concrete, exists := result.FieldsMap[path]
+		if !exists || concrete == nil {
+			continue
+		}
+		node := lifecycle.FlatForm[path]
+		if effectiveFieldDisabled(lifecycle, node, result) || effectiveFieldReadOnly(lifecycle, node, result) {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	return nil
+}
+
+// prepareCompleteSubmission is the single browser-to-draft boundary. It
+// compares every submitted control with the authenticated previous-render
+// fingerprint, preserves canonical state for unchanged controls, and only
+// sends changed controls through their browser codec.
+func prepareCompleteSubmission[T core.Model](definition *FormDefinitionConcrete[T], ctx *ctxForm.FormSubmit[T], state *formstate.State, values url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
+	if definition == nil || ctx == nil || state == nil {
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	if !meta.IsEmpty() || meta.Version != 0 {
+		if err := meta.Validate(configuredFormStateLimits()); err != nil {
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+	changed, err := applyCompleteSubmission(state, values, meta, diagnostics...)
+	if err != nil {
+		return nil, err
+	}
+	codecParameters := make(map[string]map[string]string)
+	for _, item := range state.SubmissionContract().Fields {
+		if len(item.Parameters) != 0 {
+			codecParameters[item.Path] = item.Parameters
+		}
+	}
+	lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
+	lifecycle.setCodecParameters(codecParameters)
+	if err := validateCurrentSubmissionPolicy(lifecycle, state, changed); err != nil {
+		return nil, err
+	}
+	if err := lifecycle.CanonicalizeBrowserState(changed); err != nil {
+		return nil, err
+	}
+	return changed, nil
+}
+
+func effectiveFieldConcrete[T core.Model](lifecycle *FormLifecycleManager[T], node *FormNode[T], result *field.FormResolutionResult, check func(field.IField) bool) bool {
+	if lifecycle == nil || node == nil || result == nil {
+		return false
+	}
+	for current := node; current != nil; current = current.ParentNode {
+		if current.ResolvableField == nil {
+			continue
+		}
+		concrete, exists := result.FieldsMap[current.FullPath]
+		if exists && concrete != nil && check(concrete) {
+			return true
+		}
+	}
+	return false
+}
+
+func effectiveFieldHidden[T core.Model](lifecycle *FormLifecycleManager[T], node *FormNode[T], result *field.FormResolutionResult) bool {
+	return effectiveFieldConcrete(lifecycle, node, result, func(concrete field.IField) bool { return concrete.IsHidden() })
+}
+
+func effectiveFieldDisabled[T core.Model](lifecycle *FormLifecycleManager[T], node *FormNode[T], result *field.FormResolutionResult) bool {
+	return effectiveFieldConcrete(lifecycle, node, result, func(concrete field.IField) bool { return concrete.IsDisabled() })
+}
+
+func effectiveFieldReadOnly[T core.Model](lifecycle *FormLifecycleManager[T], node *FormNode[T], result *field.FormResolutionResult) bool {
+	return effectiveFieldConcrete(lifecycle, node, result, func(concrete field.IField) bool { return concrete.IsReadOnly() })
+}
+
+// SetStateContract stores only the metadata needed to validate the next
+// complete browser submission. Layout-only nodes do not own a browser control and are not
+// added as writable field contracts.
+func (flm *FormLifecycleManager[T]) SetStateContract(result *field.FormResolutionResult) error {
+	if flm == nil || flm.State == nil || result == nil {
+		return errors.New("form state contract is unavailable")
+	}
+	contract, err := flm.buildStateContract(result)
+	if err != nil {
+		return err
+	}
+	previous := flm.State.SubmissionContract()
+	allowed := make(map[string]struct{}, len(contract.Fields))
+	for _, item := range contract.Fields {
+		if contractRetainsState(item) {
+			addDeclaredStatePath(allowed, item.Path)
+		}
+	}
+	for _, item := range previous.Fields {
+		if _, isDormant := flm.dormantStatePaths[item.Path]; isDormant {
+			if contractRetainsState(item) {
+				if _, stillDeclared := allowed[item.Path]; !stillDeclared {
+					addDeclaredStatePath(allowed, item.Path)
+				}
+			}
+		}
+	}
+	retained := make(map[string]formstate.Value)
+	for path, value := range flm.State.View().Values() {
+		if _, ok := allowed[path]; ok {
+			retained[path] = value
+		}
+	}
+	for _, item := range previous.Fields {
+		if _, isDormant := flm.dormantStatePaths[item.Path]; !isDormant {
+			continue
+		}
+		found := false
+		for _, current := range contract.Fields {
+			if current.Path == item.Path {
+				found = true
+				break
+			}
+		}
+		if !found {
+			if contractRetainsState(item) {
+				item.Omission = formstate.OmissionRetain
+				contract.Fields = append(contract.Fields, item)
+			}
+		}
+	}
+	sort.Slice(contract.Fields, func(left, right int) bool {
+		return contract.Fields[left].Path < contract.Fields[right].Path
+	})
+	if err := flm.State.Replace(retained); err != nil {
+		return err
+	}
+	if err := flm.State.SetSubmissionContract(contract); err != nil {
+		return err
+	}
+	if !flm.State.Baseline().IsSet() {
+		flm.State.SetBaselineFromCurrent(nil)
+	}
+	return nil
+}
+
+func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolutionResult) (formstate.SubmissionContract, error) {
+	if flm == nil || flm.State == nil || result == nil {
+		return formstate.SubmissionContract{}, errors.New("form state contract is unavailable")
+	}
+	if err := flm.setRepeaterStateMetadata(result); err != nil {
+		return formstate.SubmissionContract{}, err
+	}
+	paths := make([]string, 0, len(flm.FlatForm))
+	for path := range flm.FlatForm {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	contracts := make([]formstate.FieldContract, 0, len(paths))
+	for _, path := range paths {
+		node := flm.FlatForm[path]
+		if node == nil || node.ResolvableField == nil {
+			continue
+		}
+		concrete, ok := result.FieldsMap[path]
+		if !ok || concrete == nil {
+			continue
+		}
+		effectiveHidden := effectiveFieldHidden(flm, node, result)
+		effectiveDisabled := effectiveFieldDisabled(flm, node, result)
+		effectiveReadOnly := effectiveFieldReadOnly(flm, node, result)
+		if repeater, isRepeater := concrete.(field.IRepeaterStateLayout); isRepeater {
+			repeaterPath := repeater.RepeaterStatePath()
+			omission := formstate.OmissionAccept
+			if effectiveDisabled {
+				omission = formstate.OmissionReject
+			} else if effectiveHidden {
+				omission = formstate.OmissionRetain
+			}
+			contracts = append(contracts, formstate.FieldContract{
+				Path: repeaterPath, Omission: omission, Codec: "repeater/v1", CodecVersion: "1",
+				BrowserFingerprint:         formstate.BrowserFingerprint(nil),
+				AcceptedBrowserFingerprint: formstate.BrowserFingerprint(nil),
+				Parameters: map[string]string{
+					"min":       strconv.Itoa(repeater.RepeaterStateMinCount()),
+					"max":       strconv.Itoa(repeater.RepeaterStateMaxCount()),
+					"add":       strconv.FormatBool(repeater.RepeaterStateCanAdd()),
+					"remove":    strconv.FormatBool(repeater.RepeaterStateCanRemove()),
+					"duplicate": strconv.FormatBool(repeater.RepeaterStateCanDuplicate()),
+					"reorder":   strconv.FormatBool(repeater.RepeaterStateCanReorder()),
+				},
+			})
+			continue
+		}
+		// Layouts own no browser control. Repeater cards in particular carry a
+		// data-shaped form name (e.g. "Items[0]") that the browser never
+		// submits; treating them as controls makes every structural request
+		// fail the omission check. The card's leaf fields get their own
+		// entries below.
+		if _, isLayout := concrete.(field.IFormLayout); isLayout {
+			continue
+		}
+		controlName := concrete.GetFormName()
+		if controlName == "" {
+			continue
+		}
+		omission := formstate.OmissionAccept
+		switch {
+		case effectiveDisabled || effectiveReadOnly:
+			omission = formstate.OmissionReject
+		case effectiveHidden:
+			omission = formstate.OmissionRetain
+		}
+		codecName := "string"
+		codecVersion := "1"
+		if descriptor, ok := node.ResolvableField.(field.IFieldStateDescriptor); ok {
+			codecName = descriptor.StateCodecID()
+			codecVersion = descriptor.StateCodecVersion()
+		}
+		if codecName == "" || codecVersion == "" {
+			return formstate.SubmissionContract{}, formstate.NewFailure(formstate.FailureConfiguration)
+		}
+		parameters := map[string]string{}
+		if descriptor, ok := node.ResolvableField.(field.IFieldStateParameters[T]); ok {
+			for key, value := range descriptor.StateCodecParameters(flm.createFieldLevelContext(node)) {
+				parameters[key] = value
+			}
+		}
+		switch typed := concrete.(type) {
+		case *components.SwitchConcrete:
+			parameters["missing"] = "empty"
+			parameters["switch"] = "true"
+		case *components.RadioConcrete:
+			parameters["missing"] = "empty"
+			parameters["multiple"] = strconv.FormatBool(typed.IsMultiple())
+		case *components.SelectConcrete:
+			parameters["missing"] = "empty"
+			parameters["multiple"] = strconv.FormatBool(typed.IsMultiple())
+		case *components.SelectNativeConcrete:
+			parameters["missing"] = "empty"
+			parameters["multiple"] = "false"
+		case *components.TimeConcrete:
+			if timePickerIsRepeated(typed) {
+				// The picker omits empty repeated values; a fully cleared
+				// multiple/range field arrives as an omission and must be
+				// treated as an explicit empty submission.
+				parameters["missing"] = "empty"
+				parameters["multiple"] = "true"
+			} else {
+				parameters["multiple"] = "false"
+			}
+		case *components.FileUploadConcrete:
+			parameters["missing"] = "retain"
+			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
+		}
+		retainsState := true
+		if retention, ok := concrete.(field.IFieldStateRetention); ok {
+			retainsState = retention.RetainsState()
+		}
+		var browserValues []string
+		var browserErr error
+		if !retainsState {
+			parameters["retain"] = "false"
+			concrete.SetValue(nil)
+		} else if effectiveHidden {
+			// A hidden field has no current browser projection. Its canonical
+			// value may remain retained, but its comparison metadata must not
+			// encode the hidden value.
+			browserValues = nil
+		} else {
+			browserValues, browserErr = flm.browserValuesForContract(path, node, concrete)
+			if browserErr != nil {
+				return formstate.SubmissionContract{}, browserErr
+			}
+		}
+		contracts = append(contracts, formstate.FieldContract{
+			Path:                       path,
+			ControlName:                controlName,
+			Omission:                   omission,
+			Codec:                      codecName,
+			CodecVersion:               codecVersion,
+			BrowserFingerprint:         formstate.BrowserFingerprint(browserValues),
+			AcceptedBrowserFingerprint: formstate.BrowserFingerprint(browserValues),
+			Parameters:                 parameters,
+		})
+	}
+	return formstate.SubmissionContract{
+		SchemaVersion:            formstate.SubmissionContractVersion,
+		ApplicationSchemaVersion: flm.stateSchemaVersion,
+		Fields:                   contracts,
+	}, nil
+}
+
+func contractRetainsState(item formstate.FieldContract) bool {
+	return item.Parameters["retain"] != "false"
+}
+
+func pruneNonRetainedState(state *formstate.State, contract formstate.SubmissionContract) error {
+	if state == nil {
+		return errors.New("form state lifecycle is unavailable")
+	}
+	values := state.View().Values()
+	for _, item := range contract.Fields {
+		if !contractRetainsState(item) {
+			delete(values, item.Path)
+		}
+	}
+	return state.Replace(values)
+}
+
+func (flm *FormLifecycleManager[T]) browserValuesForContract(path string, node *FormNode[T], concrete field.IField) ([]string, error) {
+	if flm == nil || flm.State == nil || node == nil || concrete == nil {
+		return nil, errors.New("form browser contract is unavailable")
+	}
+
+	// The resolved concrete is the render projection. Using it here preserves
+	// formatting and component defaults without copying those display values
+	// into canonical state or the checkpoint.
+	values := append([]string(nil), concrete.GetValue()...)
+	switch typed := concrete.(type) {
+	case *components.SwitchConcrete:
+		if browserTruthy(values) {
+			return []string{"true"}, nil
+		}
+		return []string{"false"}, nil
+	case *components.RadioConcrete:
+		return radioBrowserValues(typed, values), nil
+	case *components.SelectConcrete:
+		if typed.IsMultiple() {
+			return nonEmptyBrowserValues(values), nil
+		}
+		return firstBrowserValue(values), nil
+	case *components.SelectNativeConcrete:
+		return nativeSelectBrowserValues(typed, values), nil
+	case *components.RangeConcrete:
+		if value := firstNonEmptyBrowserValue(values); value != "" {
+			return []string{value}, nil
+		}
+		return []string{strconv.FormatFloat(typed.GetMin(), 'f', -1, 64)}, nil
+	case *components.ColorConcrete:
+		value := firstNonEmptyBrowserValue(values)
+		if !validBrowserColour(value) {
+			value = typed.GetSingleDefaultValue()
+		}
+		if !validBrowserColour(value) {
+			value = "#000000"
+		}
+		return []string{value}, nil
+	case *components.TimeConcrete:
+		if timePickerIsRepeated(typed) {
+			return nonEmptyBrowserValues(values), nil
+		}
+		return firstBrowserValue(values), nil
+	default:
+		return firstBrowserValue(values), nil
+	}
+}
+
+func browserTruthy(values []string) bool {
+	if len(values) == 0 {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(values[0])) {
+	case "true", "1", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+func firstBrowserValue(values []string) []string {
+	if len(values) == 0 {
+		return []string{""}
+	}
+	return []string{values[0]}
+}
+
+func firstNonEmptyBrowserValue(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+func nonEmptyBrowserValues(values []string) []string {
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		if value != "" {
+			result = append(result, value)
+		}
+	}
+	return result
+}
+
+func radioBrowserValues(radio *components.RadioConcrete, values []string) []string {
+	if radio == nil || radio.GetOptions() == nil {
+		return nil
+	}
+	selected := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		selected[value] = struct{}{}
+	}
+	result := make([]string, 0, len(values))
+	for _, option := range radio.GetOptions().Items() {
+		if _, ok := selected[option.Key]; ok {
+			result = append(result, option.Key)
+		}
+	}
+	return result
+}
+
+func nativeSelectBrowserValues(selectField *components.SelectNativeConcrete, values []string) []string {
+	if selectField == nil || selectField.GetOptions() == nil {
+		return firstBrowserValue(values)
+	}
+	current := firstNonEmptyBrowserValue(values)
+	for _, option := range selectField.GetOptions().Items() {
+		if option.Key == current {
+			return []string{current}
+		}
+	}
+	items := selectField.GetOptions().Items()
+	if len(items) == 0 {
+		return nil
+	}
+	return []string{items[0].Key}
+}
+
+func timePickerIsRepeated(timeField *components.TimeConcrete) bool {
+	if timeField == nil {
+		return false
+	}
+	configMap := timeField.GetCustomConfig()
+	mode, _ := configMap["mode"].(string)
+	return mode == "multiple" || mode == "range"
+}
+
+func validBrowserColour(value string) bool {
+	if len(value) != 7 || value[0] != '#' {
+		return false
+	}
+	for _, char := range value[1:] {
+		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {
+			return false
+		}
+	}
+	return true
+}
+
+func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormResolutionResult) error {
+	for _, concrete := range result.FieldsMap {
+		repeater, ok := concrete.(field.IRepeaterStateLayout)
+		if !ok {
+			continue
+		}
+		path := strings.TrimSpace(repeater.RepeaterStatePath())
+		if path == "" {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		itemIDs, exists := flm.State.Collection(path)
+		if exists {
+			if itemIDs.Len() != len(repeater.GetFields()) {
+				return formstate.NewFailure(formstate.FailureInvalid)
+			}
+			repeater.SetRepeaterStateItemIDs(itemIDs.IDs())
+			continue
+		}
+		ids := make([]string, 0, len(repeater.GetFields()))
+		for range repeater.GetFields() {
+			itemID, err := formstate.NewItemID()
+			if err != nil {
+				return formstate.NewFailure(formstate.FailureConfiguration)
+			}
+			ids = append(ids, itemID)
+		}
+		if _, err := flm.State.InitializeCollection(path, ids); err != nil {
+			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		repeater.SetRepeaterStateItemIDs(ids)
+	}
+	return nil
+}
+
+func addStateToken(concrete *FormConcrete, token string, state *formstate.State) *FormConcrete {
+	if concrete == nil {
+		return nil
+	}
+	concrete.StateTokenStr = token
+	if state != nil {
+		concrete.StateRevision = state.Metadata().Revision
+		concrete.StateDraftIDStr = state.Identity().DraftID
+		concrete.StateDirtyBool = state.IsDirty()
+	}
+	return concrete
+}
+
+func attachFormState[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], lifecycle *FormLifecycleManager[T], result *field.FormResolutionResult, feid string, concrete *FormConcrete, preserveContract bool, acknowledgedValues url.Values) (*FormConcrete, error) {
+	if lifecycle == nil || result == nil {
+		return nil, errors.New("form state lifecycle is unavailable")
+	}
+	// Hooks are allowed to derive state after the first resolution. Ensure the
+	// final HTML and the sealed contract describe that same generation.
+	if lifecycle.State.Generation() != lifecycle.resolvedGeneration {
+		result = lifecycle.resolveForm()
+		if concrete != nil {
+			concrete.FieldsArr = result.Fields
+		}
+		if !result.AllValidationPassed {
+			markValidationResponse(ctx)
+		}
+	}
+	if config.Config == nil || config.Config.AppEncryptionKey == "" {
+		return nil, formstate.NewFailure(formstate.FailureConfiguration)
+	}
+	formID, routeFamily := stateFormIdentity(v)
+	token, err := finalizeFormState(ctx, lifecycle, result, formID, routeFamily, feid, preserveContract, acknowledgedValues)
+	if err != nil {
+		return nil, err
+	}
+	return addStateToken(concrete, token, lifecycle.State), nil
+}
+
+func stateFormIdentity[T any](v *FormResolvable[T]) (string, string) {
+	if v == nil {
+		return "", ""
+	}
+	formID := strings.TrimSpace(v.FormRoute)
+	if formID == "" {
+		formID = strings.TrimSpace(v.Slug)
+	}
+	return formID, formID
+}

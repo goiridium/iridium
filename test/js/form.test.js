@@ -9,7 +9,6 @@ import createForm, {
     RECORD_CHANGE_WARNING_EVENT,
     RECORD_DELETE_WARNING_EVENT,
     RECORD_INVALID_WARNING_EVENT,
-    registerDisabledFormSubmission,
     serializeFormState,
 } from '../../static/js/components/form.js';
 
@@ -21,54 +20,6 @@ test('confirmed form submissions carry a one-shot confirmation marker', () => {
 
     assert.equal(formData.get('_iridium_confirmation'), 'confirmed');
     assert.equal(form.dataset.iridiumConfirmation, undefined);
-});
-
-test('htmx 4 request context carries confirmation and disabled field values', () => {
-    const previousDocument = globalThis.document;
-    const previousWindow = globalThis.window;
-    let configRequest;
-    const form = {
-        dataset: { iridiumConfirmation: 'confirmed' },
-        querySelectorAll() {
-            return [{
-                name: 'enabled',
-                tagName: 'INPUT',
-                type: 'checkbox',
-                checked: false,
-                value: 'true',
-            }];
-        },
-    };
-
-    globalThis.window = {};
-    globalThis.document = {
-        body: {
-            addEventListener(name, callback) {
-                if (name === 'htmx:config:request') configRequest = callback;
-            },
-        },
-    };
-
-    try {
-        registerDisabledFormSubmission();
-        const body = new FormData();
-        body.set('enabled', 'true');
-        configRequest({
-            detail: {
-                ctx: {
-                    sourceElement: { closest: selector => selector === 'form' ? form : null },
-                    request: { body },
-                },
-            },
-        });
-
-        assert.equal(body.get('_iridium_confirmation'), 'confirmed');
-        assert.equal(body.get('enabled'), 'false');
-    } finally {
-        delete globalThis.window.__iridiumDisabledFormSubmissionRegistered;
-        globalThis.document = previousDocument;
-        globalThis.window = previousWindow;
-    }
 });
 
 test('matching record changes warn the open form once', () => {

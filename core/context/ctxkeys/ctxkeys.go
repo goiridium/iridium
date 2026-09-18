@@ -9,6 +9,7 @@ const (
 	NonceKey      = "ir-nonce"
 	AuthSessionID = "ir-session"
 	AnonSessionID = "ir-anon-id"
+	FormBindingID = "ir-form-binding-id"
 
 	// FEIDOverride lets a host (e.g. the layout manager) render the SAME table or
 	// form definition multiple times on one page, each with a distinct front-end

@@ -1,0 +1,388 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    beginFormStateUpload,
+    buildFormMeta,
+    controlStateKey,
+    createFormStateCoordinator,
+    isFormStateQueueingEnabled,
+    snapshotFormState,
+    snapshotsEqual,
+    setFormStateQueueingEnabled,
+} from '../../static/js/components/form_state.js';
+
+// The coordinated path is enabled in the browser by default. Individual
+// tests can still toggle it when checking the explicit opt-out.
+setFormStateQueueingEnabled(true);
+
+function formWith(...controls) {
+    return {
+        elements: controls,
+        dataset: { iridiumStateRevision: '7' },
+        querySelectorAll(selector) {
+            if (selector !== 'input[name]') return [];
+            return controls.filter(control => String(control.tagName).toLowerCase() === 'input');
+        },
+    };
+}
+
+function input(name, value, extra = {}) {
+    return { name, value, tagName: 'INPUT', type: 'text', disabled: false, dataset: {}, ...extra };
+}
+
+test('form metadata carries intent without duplicating submitted values', () => {
+    const name = input('Name', 'new name');
+    const age = input('Age', '42');
+    const form = formWith(name, age);
+
+    const meta = buildFormMeta(form, ['Name'], [
+        { type: 'remove', path: 'Items', item_id: 'item-a' },
+    ]);
+
+    assert.equal(meta.version, 1);
+    assert.deepEqual(meta.touched, ['Name']);
+    assert.deepEqual(meta.commands, [{ type: 'remove', path: 'Items', item_id: 'item-a' }]);
+    assert.equal('changes' in meta, false);
+    assert.equal('base_revision' in meta, false);
+    assert.equal('request_id' in meta, false);
+});
+
+test('complete request serialization preserves repeated values and omits empty repeated controls', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const tags = {
+        name: 'Tags', tagName: 'SELECT', type: 'select', multiple: true,
+        selectedOptions: [{ value: 'one' }, { value: 'two' }], disabled: false,
+    };
+    const empty = input('Tags', '', { dataset: { iridiumMultiple: 'true' } });
+    const form = formWith(state, tags, empty);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Tags'), ['one', 'two']);
+    assert.equal(body.get('_iridium_delta'), null);
+    assert.equal(JSON.parse(body.get('_iridium_meta')).version, 1);
+    coordinator.destroy();
+});
+
+test('state carrier hydrates a blank hidden state input before a request', () => {
+    const state = input('_iridium_state', '', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const carrier = { dataset: { iridiumStateFeid: 'form-1', iridiumStateToken: 'carrier-token' } };
+    const form = formWith(state, name);
+    form.id = 'form-1';
+    const previousDocument = globalThis.document;
+    globalThis.document = { querySelectorAll: () => [carrier] };
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    try {
+        coordinator.prepareRequest(body);
+
+        assert.equal(state.value, 'carrier-token');
+        assert.equal(body.get('_iridium_state'), 'carrier-token');
+    } finally {
+        coordinator.destroy();
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+});
+
+test('complete request serialization represents an empty multiselect as no values', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const tags = {
+        name: 'Tags', tagName: 'SELECT', type: 'select', multiple: true,
+        selectedOptions: [], disabled: false,
+    };
+    const form = formWith(state, tags);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Tags'), []);
+    assert.equal(body.get('_iridium_delta'), null);
+    coordinator.destroy();
+});
+
+test('coordinator installs a response checkpoint while preserving newer local edits', () => {
+    const state = input('_iridium_state', 'old-token', { type: 'hidden' });
+    const name = input('Name', 'newer local edit');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    coordinator.acceptedSnapshot = new Map([['Name', ['old name']]]);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+    assert.equal(body.get('_iridium_state'), 'old-token');
+    assert.equal(body.get('Name'), 'newer local edit');
+    assert.equal(body.get('_iridium_delta'), null);
+    assert.deepEqual(JSON.parse(body.get('_iridium_meta')), {
+        version: 1,
+        touched: [],
+        commands: [],
+    });
+
+    assert.equal(snapshotsEqual(snapshotFormState(form), coordinator.acceptedSnapshot), false);
+    coordinator.destroy();
+    assert.equal(form.__iridiumFormStateCoordinator, undefined);
+});
+
+test('coordinator captures the first edit against the hydrated baseline', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'original');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+
+    name.value = 'edited';
+    const body = new FormData();
+    coordinator.prepareRequest(body, { sourceElement: form, sourceEvent: { type: 'submit' }, request: { body } });
+
+    assert.equal(body.get('Name'), 'edited');
+    assert.equal(body.get('_iridium_delta'), null);
+});
+
+test('failed requests preserve edits for a later recovery pass', () => {    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'original');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    const request = coordinator.prepareRequest(body, null, 'submit');
+    name.value = 'edited while the request was in flight';
+    const recoveryEvents = [];
+    form.dispatchEvent = event => recoveryEvents.push(event);
+
+    coordinator.finishFailure(request, 'request failed');
+
+    assert.deepEqual(form.__iridiumFormStateRecovery.snapshot.get('Name'), [
+        'edited while the request was in flight',
+    ]);
+    assert.equal(form.dataset.iridiumStateRecovery, 'true');
+    assert.equal(recoveryEvents[0]?.type, 'iridium:form-state-recovery-required');
+    name.value = '';
+    assert.equal(coordinator.recoverPendingState(), true);
+    assert.equal(name.value, 'edited while the request was in flight');
+    assert.equal(form.__iridiumFormStateRecovery, undefined);
+});
+
+test('repeated custom multiselect controls preserve every selected key', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const first = input('Tags', '', { dataset: { iridiumMultiple: 'true' } });
+    const second = input('Tags', 'one', { dataset: { iridiumMultiple: 'true' } });
+    const third = input('Tags', 'two', { dataset: { iridiumMultiple: 'true' } });
+    const form = formWith(state, first, second, third);
+
+    assert.deepEqual(snapshotFormState(form).get('Tags'), ['one', 'two']);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    coordinator.prepareRequest(body);
+    assert.deepEqual(body.getAll('Tags'), ['one', 'two']);
+    assert.equal(body.get('_iridium_delta'), null);
+    coordinator.destroy();
+});
+
+test('repeated hidden inputs use the rendered boolean data attribute', () => {
+    const first = input('Tags', 'one', {
+        dataset: { iridiumMultiple: '' },
+        hasAttribute: name => name === 'data-iridium-multiple',
+    });
+    const second = input('Tags', 'two', {
+        dataset: { iridiumMultiple: '' },
+        hasAttribute: name => name === 'data-iridium-multiple',
+    });
+    const form = formWith(first, second);
+
+    assert.deepEqual(snapshotFormState(form).get('Tags'), ['one', 'two']);
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    form.elements.unshift(state);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    coordinator.prepareRequest(body);
+    assert.deepEqual(body.getAll('Tags'), ['one', 'two']);
+    assert.equal(body.get('_iridium_delta'), null);
+    coordinator.destroy();
+});
+
+test('recovery keeps a repeated field intact until all hidden controls are available', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const first = input('Tags', 'one', {
+        dataset: { iridiumMultiple: '' },
+        hasAttribute: name => name === 'data-iridium-multiple',
+    });
+    const form = formWith(state, first);
+    const coordinator = createFormStateCoordinator(form);
+    form.__iridiumFormStateRecovery = {
+        snapshot: new Map([['Tags', ['one', 'two']]]),
+        requestID: 'recovery-1',
+    };
+
+    assert.equal(coordinator.recoverPendingState(), false);
+    assert.deepEqual(form.__iridiumFormStateRecovery.snapshot.get('Tags'), ['one', 'two']);
+
+    const second = input('Tags', 'two', {
+        dataset: { iridiumMultiple: '' },
+        hasAttribute: name => name === 'data-iridium-multiple',
+    });
+    form.elements.push(second);
+    assert.equal(coordinator.recoverPendingState(), true);
+    assert.equal(form.__iridiumFormStateRecovery, undefined);
+    assert.equal(first.value, 'one');
+    assert.equal(second.value, 'two');
+});
+
+test('repeater snapshots keep the same identity when an item receives a new numeric index', () => {
+    const card = { dataset: { repeaterItemId: 'item-b' } };
+    const repeater = { dataset: { repeaterName: 'Items' } };
+    card.closest = selector => selector === '[data-field-repeater]' ? repeater : null;
+    const name = input('Items[1].Name', 'B', { dataset: { name: 'Items[1].Name' } });
+    name.closest = selector => selector === '[data-repeater-card]' ? card : null;
+    const form = formWith(name);
+
+    const before = controlStateKey(form, name);
+    name.name = 'Items[0].Name';
+    name.dataset.name = 'Items[0].Name';
+    const after = controlStateKey(form, name);
+
+    assert.equal(before, 'Items::item-b::.Name');
+    assert.equal(after, before);
+    assert.deepEqual(buildFormMeta(form, [before]).touched, ['Items[0].Name']);
+});
+
+test('a vanished live source never falls back to the form save route', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, name);
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const source = { isConnected: false, getAttribute: () => '/live' };
+    let ajaxCalls = 0;
+    const previousHtmx = globalThis.htmx;
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.htmx = { ajax: () => { ajaxCalls += 1; return Promise.resolve(); } };
+    globalThis.CustomEvent ||= class CustomEvent {
+        constructor(type, options) { this.type = type; this.detail = options?.detail; }
+    };
+    const recoveries = [];
+    form.dispatchEvent = event => recoveries.push(event);
+
+    coordinator.dispatchIntent({ kind: 'live', eventType: 'change', source, field: 'Name' });
+
+    assert.equal(ajaxCalls, 0);
+    assert.equal(recoveries[0]?.type, 'iridium:form-state-recovery-required');
+    globalThis.htmx = previousHtmx;
+    if (previousCustomEvent === undefined) delete globalThis.CustomEvent;
+    else globalThis.CustomEvent = previousCustomEvent;
+});
+
+test('direct submit waits for an in-flight upload before dispatching', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, name);
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const release = beginFormStateUpload(form);
+    const body = new FormData();
+    const event = {
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body, method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() { this.prevented = true; },
+    };
+    let calls = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => { calls += 1; return Promise.resolve(); } };
+
+    coordinator.onConfigRequest(event);
+    assert.equal(event.prevented, true);
+    assert.equal(calls, 0);
+    release();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, 1);
+    globalThis.htmx = previousHtmx;
+});
+
+test('repeater structural triggers never enter the complete submission', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const trigger = input('Items', '', { type: 'hidden', dataset: { iridiumStructuralTrigger: 'repeater' } });
+    const name = input('Items[0].Name', 'value');
+    const form = formWith(state, trigger, name);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.equal(body.get('Items'), null);
+    assert.equal(body.get('Items[0].Name'), 'value');
+    assert.equal(snapshotFormState(form).has('Items'), false);
+    coordinator.destroy();
+});
+
+test('a queued edit is dispatched after the in-flight request fails', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'original');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    const request = coordinator.prepareRequest(body, null, 'live');
+    const intent = { kind: 'live', eventType: 'change', source: name, field: 'Name' };
+    coordinator.queueIntent(intent);
+    const dispatched = [];
+    coordinator.dispatchIntent = captured => dispatched.push(captured);
+
+    coordinator.finishFailure(request, 'request failed');
+    await new Promise(resolve => queueMicrotask(resolve));
+
+    assert.deepEqual(dispatched, [intent]);
+    assert.equal(coordinator.pendingIntent, null);
+});
+
+test('queueing is enabled by default and can be explicitly disabled', () => {
+    const previousIridium = globalThis.Iridium;
+    let coordinator;
+    try {
+        const state = input('_iridium_state', 'token', { type: 'hidden' });
+        const name = input('Name', 'value');
+        const form = formWith(state, name);
+        form.getAttribute = attribute => attribute === 'hx-post' ? '/save' : null;
+        coordinator = createFormStateCoordinator(form);
+        delete globalThis.Iridium.formStateQueueingEnabled;
+
+        let prevented = false;
+        const event = {
+            detail: {
+                ctx: {
+                    sourceElement: form,
+                    sourceEvent: { type: 'submit' },
+                    request: { body: new FormData(), method: 'POST' },
+                    target: form,
+                },
+            },
+            preventDefault() { prevented = true; },
+        };
+
+        coordinator.onConfigRequest(event);
+
+        assert.equal(isFormStateQueueingEnabled(), true);
+        assert.equal(prevented, false);
+        assert.equal(coordinator.active?.kind, 'submit');
+        assert.notEqual(event.detail.ctx.request.body.get('_iridium_meta'), null);
+
+        setFormStateQueueingEnabled(false);
+        coordinator.active = null;
+        coordinator.onConfigRequest(event);
+        assert.equal(isFormStateQueueingEnabled(), false);
+        assert.equal(prevented, false);
+    } finally {
+        coordinator?.destroy();
+        setFormStateQueueingEnabled(true);
+        if (previousIridium === undefined) delete globalThis.Iridium;
+        else globalThis.Iridium = previousIridium;
+    }
+});

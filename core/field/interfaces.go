@@ -21,8 +21,35 @@ type IFieldStateCodec[T core.Model] interface {
 	SupportsStateType(target reflect.Type) bool
 	ParseState(state []string, ctx *ctxForm.Field[T], target reflect.Type) (any, error)
 	SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error)
+	// StateFromBrowser converts the field's rendered browser representation into
+	// canonical state. Errors are retained as invalid state by the lifecycle.
+	StateFromBrowser(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	// StateFromModel converts persisted model representation into canonical
+	// state before it becomes part of a draft.
+	StateFromModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 	StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+}
+
+// IFieldStateDescriptor gives the checkpoint contract a stable codec identity.
+// Fields without a specialised codec use the built-in string descriptor.
+type IFieldStateDescriptor interface {
+	StateCodecID() string
+	StateCodecVersion() string
+}
+
+// IFieldStateParameters exposes the small amount of presentation context a
+// codec needs to decode a previous browser render. It must not contain field
+// values or secrets.
+type IFieldStateParameters[T core.Model] interface {
+	StateCodecParameters(ctx *ctxForm.Field[T]) map[string]string
+}
+
+// IFieldStateRetention exposes the resolved policy for keeping a field value
+// in the encrypted draft. A non-retained field can still be validated and
+// consumed during its current request.
+type IFieldStateRetention interface {
+	RetainsState() bool
 }
 
 // IFieldModelStateNormalizer removes browser-only state before model hydration.
@@ -164,6 +191,24 @@ type IFormLayout interface {
 	// children into, used to constrain child column spans (incl. resolving
 	// ColumnSpanFull) against the layout's own grid.
 	GetGridColumns() map[string]int
+}
+
+// IRepeaterStateLayout exposes only the metadata needed by the form-state
+// transport. Repeater implementations keep model paths numeric for the
+// existing decoder, while this contract carries the stable item identities
+// used by browser structural commands.
+type IRepeaterStateLayout interface {
+	IFormLayout
+	IsRepeaterStateLayout()
+	RepeaterStatePath() string
+	RepeaterStateItemIDs() []string
+	SetRepeaterStateItemIDs([]string)
+	RepeaterStateCanAdd() bool
+	RepeaterStateCanRemove() bool
+	RepeaterStateCanDuplicate() bool
+	RepeaterStateCanReorder() bool
+	RepeaterStateMinCount() int
+	RepeaterStateMaxCount() int
 }
 
 // Other

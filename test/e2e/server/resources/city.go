@@ -14,7 +14,9 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
@@ -97,6 +99,7 @@ func NewCityResource() resource.IResource[City] {
 			newViewPage(source),
 			newInfiniteListPage(source),
 			newLayoutPage(source),
+			newRepeaterPage(source),
 			newFlyoutFixturePage(),
 		)
 }
@@ -270,4 +273,40 @@ func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
 		Title("Layout Test").
 		Description("Tests form layout features")
+}
+
+// getRepeaterForm builds a create form whose repeater is seeded with three
+// items in the draft. Values live in form state only; the test never submits.
+func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.NewForm[City](driver).
+		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b", "item-c"}); err != nil {
+				return err
+			}
+			names := []string{"first", "second", "third"}
+			for index, name := range names {
+				if err := ctx.SetStateValue(fmt.Sprintf("Items[%d].Name", index), formstate.Present(name)); err != nil {
+					return err
+				}
+			}
+			return nil
+		}).
+		Schema(
+			repeater.NewRepeaterResolvable[City]("Items").
+				Reorderable().
+				Deletable().
+				Duplicable().
+				Schema(
+					components.NewInputResolvable[City, string]("Name"),
+				),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func newRepeaterPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
+		Title("Repeater Test").
+		Description("Tests repeater structural commands")
 }

@@ -37,6 +37,10 @@ type FormConcrete struct {
 	RecordIDStr              string
 	RecordObservedAtInt      int64
 	RecordInstanceIDStr      string
+	StateTokenStr            string
+	StateRevision            uint64
+	StateDraftIDStr          string
+	StateDirtyBool           bool
 	// ModalHeaderObj when non-nil signals that this form is being
 	// rendered inside a modal dialog. The form view itself ignores it
 	// but it s a signal to swap out the view used to render itself.

@@ -1,7 +1,6 @@
 package layout
 
 import (
-	"fmt"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/i18n"
@@ -19,13 +18,12 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 
 // The repeater renders its cards inside a host element that listens for
 // `iridium-repeater-update` and re-fetches itself via the form's live route.
-// Add / delete / reorder all dispatch this event from the JS side; the server
-// re-renders the entire repeater, which is how indices get compacted after a
-// delete and how Order[] gets honored after a drag-reorder.
+// The browser sends ordered structural commands; the server owns item IDs and
+// projects those IDs back to numeric model indexes when decoding the form.
 //
-// The hx-* attributes sit on a hidden input that carries the repeater's
-// FormPathNameStr as its name and explicit live-field identifier, which the
-// live form resolver uses to look up which field triggered the update.
+// The hx-* attributes sit on a hidden trigger input that carries the
+// repeater's explicit live-field identifier. It is a transport trigger only;
+// it is not a second copy of repeater state.
 // Listening via `from:body`
 // lets the event dispatched on the parent <div> bubble up to the input's
 // trigger handler.  hx-include="closest form" picks up the rest of the
@@ -38,17 +36,11 @@ templ (r *Repeater) Component() {
            data-repeater-name={ r.GetName() }
            x-data="global_repeater"
         >
-           {{ countName := fmt.Sprintf("%s._Count", r.GetName()) }}
-           <input
-              type="hidden"
-              name={ countName }
-              :value="repeaterCount"
-              x-init={ fmt.Sprintf("repeaterCount = %d", len(r.Fields)) }
-           />
            <input
               type="hidden"
               name={ r.GetFormIdentifier() }
               data-iridium-live-field={ r.GetFormIdentifier() }
+              data-iridium-structural-trigger="repeater"
               hx-post={ r.LiveRoute }
               hx-trigger="iridium-repeater-update from:body"
               hx-include="closest form"

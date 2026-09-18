@@ -155,6 +155,42 @@ func (a *Context) GetAnonSession() string {
 	return newID
 }
 
+// GetFormBindingID returns a stable random identifier stored in the protected
+// session. Form checkpoints bind to this value so a CSRF-token rotation does
+// not invalidate an otherwise valid draft, while login/logout transitions get
+// a fresh session value.
+func (a *Context) GetFormBindingID() string {
+	if a == nil || a.Request == nil || a.Writer == nil || auth.Store == nil {
+		return ""
+	}
+	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
+	if err != nil || session == nil {
+		return ""
+	}
+	if existing, ok := session.Values[ctxkeys.FormBindingID].(string); ok && existing != "" {
+		return existing
+	}
+	bindingID := uuid.NewString()
+	session.Values[ctxkeys.FormBindingID] = bindingID
+	if config.Config != nil {
+		maxAge := config.Config.GetSessionMaxAge()
+		if _, authenticated := session.Values["user_id"]; !authenticated {
+			maxAge = config.Config.GetAnonCookieMaxAge()
+		}
+		session.Options = &sessions.Options{
+			MaxAge:   maxAge,
+			HttpOnly: config.Config.GetCookieHTTPOnly(),
+			Secure:   config.Config.GetCookieSecureForRequest(a.Request),
+			SameSite: config.Config.GetCookieSameSite(),
+			Path:     "/",
+		}
+	}
+	if err := session.Save(a.Request, a.Writer); err != nil {
+		return ""
+	}
+	return bindingID
+}
+
 func (c *Context) DestroyAnonSession() {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     ctxkeys.AnonSessionID,

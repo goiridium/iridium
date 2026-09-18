@@ -24,6 +24,7 @@ func registerRepeaterCardResolvers[T core.Model]() {
 				CollapsibleBool:             v.CollapsibleBool.Get(ctx),
 				Index:                       v.Index,
 				RepeaterNameStr:             v.RepeaterNameStr,
+				ItemIDStr:                   v.ItemIDStr,
 			}, nil
 		},
 	)

@@ -1,6 +1,7 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { deserializeFieldValue, fieldValuesEqual } from '../utils/field_values.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.js';
 
 const SELECT_LEAVE_DURATION = 100;
 
@@ -18,6 +19,7 @@ export const select = () => ({
     nullableSingle: true,
     maxCount: 0,
     tableFilter: false,
+    disabled: false,
     search: '',
     open: false,
     rendered: false,
@@ -43,9 +45,18 @@ export const select = () => ({
         }
         if (!config || typeof config !== 'object') return false;
 
-        const nextKeys = Array.isArray(config.keys)
-            ? config.keys.filter(key => key !== '')
-            : [];
+        const rawKeys = Array.isArray(config.keys) ? config.keys : [];
+        const rawValues = Array.isArray(config.values) ? config.values : [];
+        const nextKeys = [];
+        const nextValues = [];
+        const seenKeys = new Set();
+        rawKeys.forEach((rawKey, index) => {
+            const key = String(rawKey ?? '');
+            if (!key || seenKeys.has(key)) return;
+            seenKeys.add(key);
+            nextKeys.push(key);
+            nextValues.push(String(rawValues[index] ?? ''));
+        });
         const keysChanged = !fieldValuesEqual(this.keys, nextKeys);
         if (suppressLiveSearch && keysChanged) {
             this._suppressNextLiveSearch = true;
@@ -53,9 +64,7 @@ export const select = () => ({
         if (keysChanged) this.keys = nextKeys;
 
         this.id = config.id || '';
-        this.values = Array.isArray(config.values)
-            ? config.values.filter(value => value !== '')
-            : [];
+        this.values = nextValues;
         this.optionKeys = Array.isArray(config.optionKeys) ? config.optionKeys : [];
         this.optionValues = Array.isArray(config.optionValues) ? config.optionValues : [];
         this.disabledKeys = Array.isArray(config.disabledKeys) ? config.disabledKeys : [];
@@ -66,6 +75,7 @@ export const select = () => ({
         this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
         this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
         this.tableFilter = config.tableFilter || false;
+        this.disabled = config.disabled || false;
 
         return true;
     },
@@ -125,8 +135,13 @@ export const select = () => ({
         return `select:${this.id}`;
     },
 
+    liveInteractionLocked() {
+        const source = liveRequestSource(this.$el) || this.$refs?.hiddenInput;
+        return isLiveRequestPending(source);
+    },
+
     selectOption(key, value, options = {}) {
-        if (this.readOnly || this.optionDisabled(key)) return;
+        if (this.disabled || this.readOnly || this.liveInteractionLocked() || this.optionDisabled(key)) return;
         if (this.optionSelected(key)) {
             if (!this.multiple && !this.nullableSingle) return;
             this.removeOption(key)
@@ -163,7 +178,7 @@ export const select = () => ({
         return this.optionKeys.every((k, i) => this.optionHidden(k, this.optionValues[i]));
     },
     removeOption(key) {
-        if (this.readOnly) return;
+        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
         const index = this.keys.indexOf(key);
         if (index > -1) {
             this.keys.splice(index, 1);
@@ -171,13 +186,13 @@ export const select = () => ({
         }
     },
     removeAllOptions() {
-        if (this.readOnly) return;
+        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
         if (this.keys.length === 0 && this.values.length === 0) return;
         this.keys = [];
         this.values = [];
     },
     triggerLiveSearch() {
-        if (this.$refs.hiddenInput) {
+        if (this.$refs.hiddenInput && !this.liveInteractionLocked()) {
             htmx.trigger(this.$refs.hiddenInput, 'change');
         }
     },
@@ -204,11 +219,11 @@ export const select = () => ({
     },
 
     toggleOpen() {
-        if (this.readOnly) return;
+        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
         this.open ? this.closeDropdown() : this.openDropdown();
     },
     openDropdown() {
-        if (this.readOnly) return;
+        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
         if (this.open) return;
         const requestId = ++this.openRequestId;
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });

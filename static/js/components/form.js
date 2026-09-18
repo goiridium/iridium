@@ -1,52 +1,3 @@
-function disabledFieldValues(el) {
-    if (!el.name) return null;
-
-    const tag = el.tagName.toLowerCase();
-    const type = (el.type || '').toLowerCase();
-
-    if (['button', 'submit', 'reset', 'image', 'file'].includes(type)) return null;
-    if (type === 'radio') return el.checked ? [el.value] : [];
-    if (type === 'checkbox') return [el.checked ? (el.value || 'true') : 'false'];
-    if (tag === 'select' && el.multiple) {
-        return Array.from(el.selectedOptions).map(option => option.value);
-    }
-
-    return [el.value ?? ''];
-}
-
-function collectDisabledFieldValues(form) {
-    const values = new Map();
-    const controls = form.querySelectorAll('input[name]:disabled, select[name]:disabled, textarea[name]:disabled');
-
-    controls.forEach(el => {
-        const fieldValues = disabledFieldValues(el);
-        if (fieldValues === null) return;
-        if (!values.has(el.name)) values.set(el.name, []);
-        values.get(el.name).push(...fieldValues);
-    });
-
-    return values;
-}
-
-export function registerDisabledFormSubmission() {
-    if (window.__iridiumDisabledFormSubmissionRegistered) return;
-    window.__iridiumDisabledFormSubmissionRegistered = true;
-
-    document.body.addEventListener('htmx:config:request', event => {
-        const ctx = event.detail?.ctx;
-        const form = ctx?.sourceElement?.closest?.('form');
-        const formData = ctx?.request?.body;
-        if (!form || !formData) return;
-
-        appendFormConfirmation(form, formData);
-
-        collectDisabledFieldValues(form).forEach((values, name) => {
-            formData.delete(name);
-            values.forEach(value => formData.append(name, value));
-        });
-    });
-}
-
 export function appendFormConfirmation(form, formData) {
     if (form.dataset.iridiumConfirmation !== 'confirmed') return;
 
@@ -58,9 +9,9 @@ export const UNSAVED_CHANGES_REQUEST_EVENT = 'iridium:unsaved-changes-request';
 
 const internalFormFieldNames = new Set([
     '_touched',
+    '_iridium_state',
+    '_iridium_meta',
     '_iridium_confirmation',
-    '_iridium_record_observed_at',
-    '_iridium_record_instance',
 ]);
 
 function formControls(form) {
@@ -203,6 +154,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     unsavedChangesEnabled: Boolean(warnOnUnsavedChanges),
     unsavedChangesBaseline: '',
     unsavedChangesDirty: false,
+    serverDirty: false,
     unsavedChangesInitialising: false,
     _beforeUnloadHandler: null,
     _focusoutHandler: null,
@@ -217,6 +169,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     markTouched(name) {
         if (!name) return;
         this.touched.add(name);
+        this.$el.__iridiumFormStateTouched ||= new Set();
+        this.$el.__iridiumFormStateTouched.add(name);
     },
 
     isTouched(name) {
@@ -233,7 +187,10 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         // hydrated. Ignore those until the first settled baseline, while
         // retaining support for a real user edit that happens immediately.
         if (this.unsavedChangesInitialising && (!event || event.isTrusted === false)) return;
-        const dirty = serializeFormState(this.$el) !== this.unsavedChangesBaseline;
+        if (this.$el.dataset?.iridiumStateDirty !== undefined) {
+            this.serverDirty = this.$el.dataset.iridiumStateDirty === 'true';
+        }
+        const dirty = this.serverDirty || serializeFormState(this.$el) !== this.unsavedChangesBaseline;
         if (dirty === this.unsavedChangesDirty) {
             // HTMX morphs can reset the server-rendered marker without changing
             // the client-side dirty state.
@@ -253,6 +210,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (!this.unsavedChangesEnabled) return;
         this.unsavedChangesBaseline = serializeFormState(this.$el);
         this.$el[unsavedChangesBaselineKey] = this.unsavedChangesBaseline;
+        this.serverDirty = false;
         this.unsavedChangesDirty = false;
         if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
     },
@@ -330,7 +288,9 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
                 ? persistedBaseline
                 : serializeFormState(this.$el);
             if (!hasPersistedBaseline) this.$el[unsavedChangesBaselineKey] = this.unsavedChangesBaseline;
-            if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
+            this.serverDirty = this.$el.dataset?.iridiumStateDirty === 'true';
+            this.unsavedChangesDirty = this.serverDirty;
+            if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = this.serverDirty ? 'true' : 'false';
 
             this._inputHandler = event => this.updateDirtyState(event);
             this._fileUploadHandler = event => this.updateDirtyState(event);
@@ -360,7 +320,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
                 this.unsavedChangesInitialising = false;
                 if (hasPersistedBaseline) {
                     this.updateDirtyState();
-                } else if (!this.unsavedChangesDirty) {
+                } else if (!this.serverDirty && !this.unsavedChangesDirty) {
                     this.markClean();
                 }
             };
@@ -376,6 +336,11 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             document.body.addEventListener(`record-deleted-${this.$el.id}`, this.recordDeleteHandler);
             document.body.addEventListener(`record-invalid-${this.$el.id}`, this.recordInvalidHandler);
         }
+
+        this.$el.dispatchEvent?.(new CustomEvent('iridium:form-hydrated', {
+            bubbles: true,
+            detail: { form: this.$el },
+        }));
     },
 
     handleRecordEvent(detail = {}, warningEvent) {
@@ -441,6 +406,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this._afterSettleHandler = null;
         this._resetHandler = null;
         this._beforeUnloadHandler = null;
+        delete this.$el.__iridiumFormStateTouched;
     },
 
     getTouchedFields() {

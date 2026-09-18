@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -8,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/i18n"
@@ -50,14 +52,18 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		resolver := resolvers.FormResolverFill
+		if r.Method == http.MethodPost {
+			resolver = resolvers.FormResolverRefresh
+		}
 		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
-			w, r, resolvers.FormResolverFill, viewName, cf,
+			w, r, resolver, viewName, cf,
 		)
 		// Treat any error as a failure even when a partial component is returned -
 		// rendering a partially-constructed form is worse than a 500.
 		if err != nil {
 			logger.Error("form fill resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			writeFormError(r, w, err)
 			return
 		}
 		if comp == nil {
@@ -86,7 +92,7 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 		)
 		if err != nil {
 			logger.Error("form live resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			writeFormError(r, w, err)
 			return
 		}
 		if comp == nil {
@@ -115,7 +121,7 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 		)
 		if err != nil {
 			logger.Error("form action resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			writeFormError(r, w, err)
 			return
 		}
 		if comp != nil {
@@ -127,4 +133,13 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 			}
 		}
 	}
+}
+
+func writeFormError(r *http.Request, w http.ResponseWriter, err error) {
+	var failure *formstate.Failure
+	if errors.As(err, &failure) {
+		http.Error(w, failure.Error(), failure.HTTPStatus())
+		return
+	}
+	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 }

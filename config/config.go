@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/base64"
+	"errors"
 	"net"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/formstate"
 )
 
 var Config *IridiumConfig
@@ -33,6 +35,16 @@ type IridiumConfig struct {
 	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
+	// FormStateKeyID identifies the active derived form-state key in the
+	// bounded checkpoint key ring. The application encryption key is never used
+	// directly; formstate derives a dedicated key with HKDF-SHA256.
+	FormStateKeyID string
+	// FormStatePreviousKeys are read-only keys retained during planned key
+	// rotation. They must use unique IDs and the same 32-byte key material.
+	FormStatePreviousKeys  []formstate.Key
+	FormStateTokenLifetime time.Duration
+	FormStateDraftLifetime time.Duration
+	FormStateLimits        formstate.Limits
 	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
 	// AppEnv determines the environment for the application.
@@ -175,6 +187,10 @@ func NewIridiumConfig() *IridiumConfig {
 		AppDescription:            "v0.1.0",
 		AppKey:                    "",
 		AppEncryptionKey:          "",
+		FormStateKeyID:            "app",
+		FormStateTokenLifetime:    8 * time.Hour,
+		FormStateDraftLifetime:    24 * time.Hour,
+		FormStateLimits:           formstate.DefaultLimits(),
 		AppIcon:                   icons.Anvil,
 		AppLocale:                 "en",
 		AppEnv:                    "development",
@@ -222,6 +238,9 @@ func SetIridiumConfig(config *IridiumConfig) {
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
 		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get them: openssl rand -base64 64, openssl rand -base64 32")
+	}
+	if _, err := Config.NewFormStateCodec(); err != nil {
+		panic("form-state configuration is invalid: " + err.Error())
 	}
 	if Config.IsProduction() {
 		config.EnableInternalAsserts = false
@@ -299,6 +318,29 @@ func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {
 		panic("app_encryption_key could not be base64 decoded: " + err.Error())
 	}
 	return appKey, encryptKey
+}
+
+// NewFormStateCodec constructs the checkpoint codec from the decoded
+// application encryption key and the configured read-only rotation keys.
+func (c *IridiumConfig) NewFormStateCodec() (*formstate.Codec, error) {
+	if c == nil {
+		return nil, errors.New("Iridium configuration is unavailable")
+	}
+	keyID := c.FormStateKeyID
+	if keyID == "" {
+		keyID = "app"
+	}
+	material, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
+	if err != nil {
+		return nil, errors.New("app_encryption_key could not be base64 decoded")
+	}
+	return formstate.NewCodec(formstate.Config{
+		Active:        formstate.Key{ID: keyID, Material: material},
+		Previous:      append([]formstate.Key(nil), c.FormStatePreviousKeys...),
+		TokenLifetime: c.FormStateTokenLifetime,
+		DraftLifetime: c.FormStateDraftLifetime,
+		Limits:        c.FormStateLimits,
+	})
 }
 
 func init() {

@@ -57,7 +57,7 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 				}).
 				Resolve(formCtx)
 
-			manager := form.NewFormLifecycleManager(
+			manager := newLifecycleManager(
 				definition,
 				url.Values{"Amount": {tt.value}},
 				formCtx,

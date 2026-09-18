@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 
@@ -96,14 +95,14 @@ func TestFormRouteReturnsNotFoundForInvalidRelationshipScope(t *testing.T) {
 	}
 }
 
-func TestModalFormSelfSyncReturnsOnlyTheInnerForm(t *testing.T) {
+func TestModalFormSelfSyncWithoutCheckpointRequiresReload(t *testing.T) {
 	batch.RegisterUserType[formRouteTestModel]()
 	viewdefaults.RegisterDefaultViews()
 
 	definition := form.NewForm[formRouteTestModel](nil).
 		FEID("modal-record-form").
-		Fill(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (url.Values, error) {
-			return url.Values{}, nil
+		FillModel(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (*formRouteTestModel, error) {
+			return &formRouteTestModel{ID: "42"}, nil
 		})
 	resolvable := form.NewFormResolvable("modal/{id}", definition)
 	resolvable.WithModalChrome("Edit record", "")
@@ -119,14 +118,11 @@ func TestModalFormSelfSyncReturnsOnlyTheInnerForm(t *testing.T) {
 
 	refresh := httptest.NewRecorder()
 	mux.ServeHTTP(refresh, httptest.NewRequest(http.MethodPost, "/modal/42/form?feid=modal-record-form", nil))
-	if refresh.Code != http.StatusOK {
-		t.Fatalf("expected self-sync POST to succeed, got %d", refresh.Code)
+	if refresh.Code != http.StatusBadRequest {
+		t.Fatalf("expected a tokenless self-sync POST to require reload, got %d", refresh.Code)
 	}
-	if strings.Contains(refresh.Body.String(), "data-form-modal") {
-		t.Fatalf("self-sync must not nest modal chrome: %q", refresh.Body.String())
-	}
-	if !strings.Contains(refresh.Body.String(), `<form id="modal-record-form"`) {
-		t.Fatalf("expected self-sync to return the inner form, got %q", refresh.Body.String())
+	if !strings.Contains(refresh.Body.String(), "Reload it to continue") {
+		t.Fatalf("expected a safe reload-required response, got %q", refresh.Body.String())
 	}
 }
 

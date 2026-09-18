@@ -1,0 +1,388 @@
+package form
+
+import (
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"strconv"
+	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
+)
+
+type nonRetainedFormModel struct {
+	Secret string
+}
+
+func contractField(path, control, omission string, values []string, parameters map[string]string) formstate.FieldContract {
+	return formstate.FieldContract{
+		Path:                       path,
+		ControlName:                control,
+		Omission:                   omission,
+		Codec:                      "string",
+		CodecVersion:               "1",
+		BrowserFingerprint:         formstate.BrowserFingerprint(values),
+		AcceptedBrowserFingerprint: formstate.BrowserFingerprint(values),
+		Parameters:                 parameters,
+	}
+}
+
+func newStructuralState(t *testing.T, minCount, maxCount int, add, remove, duplicate, reorder bool) *formstate.State {
+	t.Helper()
+	state := formstate.New()
+	if err := state.SetCollection("items", []string{"item-a", "item-b"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetPresent("items[0].name", []string{"first"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetPresent("items[1].name", []string{"second"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetSubmissionContract(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields: []formstate.FieldContract{{
+			Path: "items", Omission: formstate.OmissionAccept, Codec: "repeater/v1", CodecVersion: "1",
+			BrowserFingerprint:         formstate.BrowserFingerprint(nil),
+			AcceptedBrowserFingerprint: formstate.BrowserFingerprint(nil),
+			Parameters: map[string]string{
+				"min": strconv.Itoa(minCount), "max": strconv.Itoa(maxCount),
+				"add": strconv.FormatBool(add), "remove": strconv.FormatBool(remove),
+				"duplicate": strconv.FormatBool(duplicate), "reorder": strconv.FormatBool(reorder),
+			},
+		}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return state
+}
+
+func TestCompleteSubmissionUsesTheAuthenticatedPreviousRenderContract(t *testing.T) {
+	state := formstate.NewWithIdentity(formstate.Identity{FormID: "form", Operation: "edit"})
+	if err := state.SetPresent("name", []string{"old"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetSubmissionContract(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields: []formstate.FieldContract{
+			contractField("name", "name-control", formstate.OmissionAccept, []string{"old"}, nil),
+			contractField("locked", "locked", formstate.OmissionReject, []string{"fixed"}, nil),
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	changed, err := applyCompleteSubmission(state, map[string][]string{
+		"name-control": {"new"}, "locked": {"fixed"},
+	}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion, Touched: []string{"name"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(changed, []string{"name"}) {
+		t.Fatalf("changed paths = %v", changed)
+	}
+	value, ok := state.Get("name")
+	if !ok || !reflect.DeepEqual(value.Values(), []string{"new"}) || !state.IsTouched("name") {
+		t.Fatalf("complete submission was not applied through the logical contract: %#v, touched=%v", value, state.IsTouched("name"))
+	}
+	updatedContract := state.SubmissionContract()
+	updatedContract.Fields[0].BrowserFingerprint = formstate.BrowserFingerprint([]string{"new"})
+	updatedContract.Fields[0].AcceptedBrowserFingerprint = formstate.BrowserFingerprint([]string{"new"})
+	if err := state.SetSubmissionContract(updatedContract); err != nil {
+		t.Fatal(err)
+	}
+
+	unchanged, err := applyCompleteSubmission(state, map[string][]string{
+		"name-control": {"new"}, "locked": {"fixed"},
+	}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unchanged) != 0 {
+		t.Fatalf("unchanged control was treated as an edit: %v", unchanged)
+	}
+	if _, err := applyCompleteSubmission(state, map[string][]string{"locked": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+		t.Fatal("expected a disabled field change to be rejected")
+	}
+	if _, err := applyCompleteSubmission(state, map[string][]string{"unknown": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+		t.Fatal("expected an undeclared field to be rejected")
+	}
+}
+
+func TestCompleteSubmissionDoesNotClearAbsentNonEditableControls(t *testing.T) {
+	tests := []struct {
+		name          string
+		omission      string
+		browserValues []string
+	}{
+		{name: "hidden", omission: formstate.OmissionRetain, browserValues: nil},
+		{name: "disabled", omission: formstate.OmissionReject, browserValues: []string{"true"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := formstate.New()
+			if err := state.SetPresent("ChannelSel", []string{"true"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := state.SetSubmissionContract(formstate.SubmissionContract{
+				SchemaVersion: formstate.SubmissionContractVersion,
+				Fields: []formstate.FieldContract{contractField(
+					"ChannelSel",
+					"ChannelSel",
+					tt.omission,
+					tt.browserValues,
+					map[string]string{"missing": "empty", "switch": "true"},
+				)},
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			changed, err := applyCompleteSubmission(state, url.Values{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion})
+			if err != nil {
+				t.Fatalf("absent %s control was rejected: %v", tt.name, err)
+			}
+			if len(changed) != 0 {
+				t.Fatalf("absent %s control changed paths = %v", tt.name, changed)
+			}
+			value, ok := state.Get("ChannelSel")
+			if !ok || !reflect.DeepEqual(value.Values(), []string{"true"}) {
+				t.Fatalf("absent %s control cleared state: %#v", tt.name, value)
+			}
+		})
+	}
+}
+
+func TestUnswappedResponseAcknowledgesTheSubmittedBrowserProjection(t *testing.T) {
+	state := formstate.New()
+	if err := state.SetPresent("name", []string{"Bob"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetSubmissionContract(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields:        []formstate.FieldContract{contractField("name", "name", formstate.OmissionAccept, []string{"Alice"}, nil)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := acknowledgeSubmittedBrowserValues(state, url.Values{"name": {"Bob"}}); err != nil {
+		t.Fatal(err)
+	}
+	unchanged, err := applyCompleteSubmission(state, url.Values{"name": {"Bob"}}, formstate.SubmissionMeta{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unchanged) != 0 {
+		t.Fatalf("acknowledged browser echo was treated as a change: %v", unchanged)
+	}
+	value, _ := state.Get("name")
+	if !reflect.DeepEqual(value.Values(), []string{"Bob"}) {
+		t.Fatalf("server-derived value was overwritten by an acknowledged echo: %#v", value)
+	}
+}
+
+func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
+	ctx := ctxForm.NewFormSubmitContext[nonRetainedFormModel](
+		httptest.NewRequest("GET", "/secret", nil),
+		httptest.NewRecorder(), nil, "create", nil,
+	)
+	definition := NewForm[nonRetainedFormModel](nil).
+		Operation("create").
+		Schema(components.NewInputResolvable[nonRetainedFormModel, string]("Secret").Password()).
+		Resolve(ctx)
+	state := formstate.New()
+	if err := state.SetPresent("Secret", []string{"server-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	manager := NewFormLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
+	manager.markStateCanonical()
+	result := manager.resolveForm()
+	if got := result.FieldsMap["Secret"].GetValue(); !reflect.DeepEqual(got, []string{"server-secret"}) {
+		t.Fatalf("test setup did not resolve the password value: %#v", got)
+	}
+	if err := manager.SetStateContract(result); err != nil {
+		t.Fatal(err)
+	}
+	if got := result.FieldsMap["Secret"].GetValue(); len(got) != 0 {
+		t.Fatalf("password value was left in the render projection: %#v", got)
+	}
+	if _, ok := state.Get("Secret"); ok {
+		t.Fatal("password value was retained in draft state")
+	}
+	contract := state.SubmissionContract()
+	if len(contract.Fields) != 1 || contract.Fields[0].Parameters["retain"] != "false" {
+		t.Fatalf("password retention policy was not recorded: %#v", contract.Fields)
+	}
+	emptyFingerprint := formstate.BrowserFingerprint(nil)
+	if contract.Fields[0].BrowserFingerprint != emptyFingerprint || contract.Fields[0].AcceptedBrowserFingerprint != emptyFingerprint {
+		t.Fatal("password comparison metadata retained a non-empty browser projection")
+	}
+}
+
+func TestCompleteSubmissionPreservesExplicitEmptyAndNullWhenUnchanged(t *testing.T) {
+	state := formstate.New()
+	if err := state.SetNull("nullable"); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetPresent("name", []string{"old"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetSubmissionContract(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields: []formstate.FieldContract{
+			contractField("nullable", "nullable", formstate.OmissionAccept, []string{""}, nil),
+			contractField("name", "name", formstate.OmissionAccept, []string{"old"}, map[string]string{"missing": "empty"}),
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := applyCompleteSubmission(state, map[string][]string{"name": {""}, "nullable": {""}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err != nil {
+		t.Fatal(err)
+	} else if !reflect.DeepEqual(changed, []string{"name"}) {
+		t.Fatalf("empty control changed paths = %v", changed)
+	}
+	value, _ := state.Get("name")
+	if !value.IsPresent() || !reflect.DeepEqual(value.Values(), []string{""}) {
+		t.Fatalf("explicit empty was not retained: %#v", value)
+	}
+	value, _ = state.Get("nullable")
+	if !value.IsNull() {
+		t.Fatalf("unchanged null was converted: %#v", value)
+	}
+}
+
+func TestCompleteSubmissionRejectsMissingRequiredScalar(t *testing.T) {
+	state := formstate.New()
+	if err := state.SetPresent("name", []string{"old"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SetSubmissionContract(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields:        []formstate.FieldContract{contractField("name", "name", formstate.OmissionAccept, []string{"old"}, nil)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := applyCompleteSubmission(state, map[string][]string{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+		t.Fatal("missing scalar was accepted")
+	}
+}
+
+func TestStructuralCommandsKeepServerOwnedIdentityAndRemoveRowsCleanly(t *testing.T) {
+	t.Run("add issues a server identity", func(t *testing.T) {
+		state := newStructuralState(t, 0, 3, true, true, true, true)
+		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "items"}}); err != nil {
+			t.Fatal(err)
+		}
+		collection, ok := state.Collection("items")
+		if !ok || collection.Len() != 3 || collection.IDs()[2] == "" {
+			t.Fatalf("unexpected collection after add: %#v", collection)
+		}
+	})
+
+	t.Run("remove compacts values and touched paths", func(t *testing.T) {
+		state := newStructuralState(t, 0, 3, true, true, true, true)
+		if err := state.Touch("items[1].name"); err != nil {
+			t.Fatal(err)
+		}
+		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}}); err != nil {
+			t.Fatal(err)
+		}
+		collection, _ := state.Collection("items")
+		if !reflect.DeepEqual(collection.IDs(), []string{"item-b"}) {
+			t.Fatalf("unexpected collection after remove: %#v", collection.IDs())
+		}
+		value, ok := state.Get("items[0].name")
+		if !ok || !reflect.DeepEqual(value.Values(), []string{"second"}) || !state.IsTouched("items[0].name") {
+			t.Fatalf("removed item left values or touched state misaligned: value=%#v touched=%v", value, state.IsTouched("items[0].name"))
+		}
+		if _, ok := state.Get("items[1].name"); ok {
+			t.Fatal("removed item left an indexed value behind")
+		}
+	})
+
+	t.Run("reorder follows identity", func(t *testing.T) {
+		state := newStructuralState(t, 0, 3, true, true, true, true)
+		if err := applyStructuralCommands(state, []formstate.StructuralCommand{{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-b", "item-a"}}}); err != nil {
+			t.Fatal(err)
+		}
+		value, ok := state.Get("items[0].name")
+		if !ok || !reflect.DeepEqual(value.Values(), []string{"second"}) {
+			t.Fatalf("reorder did not move the value: %#v", value)
+		}
+	})
+}
+
+func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
+	tests := []struct {
+		name    string
+		state   func(*testing.T) *formstate.State
+		command formstate.StructuralCommand
+	}{
+		{"unknown item removal", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "forged"}},
+		{"incomplete reorder", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandReorder, Path: "items", Order: []string{"item-a", "forged"}}},
+		{"add beyond maximum", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 2, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
+		{"remove at minimum", func(t *testing.T) *formstate.State { return newStructuralState(t, 2, 3, true, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandRemove, Path: "items", ItemID: "item-a"}},
+		{"capability denied", func(t *testing.T) *formstate.State { return newStructuralState(t, 0, 3, false, true, true, true) }, formstate.StructuralCommand{Type: formstate.StructuralCommandAdd, Path: "items"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			state := test.state(t)
+			before, _ := state.Collection("items")
+			if err := applyStructuralCommands(state, []formstate.StructuralCommand{test.command}); err == nil {
+				t.Fatal("expected forged structural command to be rejected")
+			}
+			after, _ := state.Collection("items")
+			if !reflect.DeepEqual(after.IDs(), before.IDs()) {
+				t.Fatalf("rejected command mutated collection: before=%v after=%v", before.IDs(), after.IDs())
+			}
+		})
+	}
+}
+
+func TestChangedPathMatchesTriggerIncludesRepeaterDescendants(t *testing.T) {
+	tests := []struct {
+		name    string
+		trigger string
+		changed []string
+		want    bool
+	}{
+		{"exact trigger path", "name", []string{"name"}, true},
+		{"unrelated field", "name", []string{"age"}, false},
+		{"empty changes", "name", nil, false},
+		{"repeater reorder permutes descendants", "items", []string{"items[0].name", "items[1].name"}, true},
+		{"repeater add touches a descendant", "items", []string{"items[1].count"}, true},
+		{"similar sibling repeater is unrelated", "items", []string{"itemsMeta[0].name"}, false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			changed := make(map[string]struct{}, len(test.changed))
+			for _, path := range test.changed {
+				changed[path] = struct{}{}
+			}
+			if got := changedPathMatchesTrigger(test.trigger, changed); got != test.want {
+				t.Fatalf("changedPathMatchesTrigger(%q, %v) = %v, want %v", test.trigger, test.changed, got, test.want)
+			}
+		})
+	}
+}
+
+func TestValidateStateSchemaCompatibilityRequiresDeclaredDormantFields(t *testing.T) {	current := formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields:        []formstate.FieldContract{contractField("name", "name", formstate.OmissionAccept, nil, nil)},
+	}
+	if err := validateStateSchemaCompatibility(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields:        []formstate.FieldContract{contractField("hidden", "hidden", formstate.OmissionRetain, nil, nil)},
+	}, current); err == nil {
+		t.Fatal("retained state must not survive without a current dormant declaration")
+	}
+	if err := validateStateSchemaCompatibilityWithDormant(formstate.SubmissionContract{
+		SchemaVersion: formstate.SubmissionContractVersion,
+		Fields:        []formstate.FieldContract{contractField("hidden", "hidden", formstate.OmissionAccept, nil, nil)},
+	}, current, map[string]struct{}{"hidden": {}}); err != nil {
+		t.Fatalf("declared dormant field should be allowed: %v", err)
+	}
+}

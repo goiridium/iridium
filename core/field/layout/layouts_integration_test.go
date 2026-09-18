@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/wizard"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/iridiumgo/iridium/core/formstate"
 )
 
 type allLayoutModel struct {
@@ -51,7 +52,15 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 		enum.FormOperationEdit,
 		nil,
 	)
-	ctx.Data = data
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+	values := make(map[string]formstate.Value, len(data))
+	for path, items := range data {
+		values[path] = formstate.PresentValues(items)
+	}
+	if err := state.Replace(values); err != nil {
+		t.Fatal(err)
+	}
+	ctx.SetState(state)
 	definition := form.NewForm[allLayoutModel](nil).Schema(
 		layout.NewGridResolvable[allLayoutModel]("Grid").
 			Schema(components.NewInputResolvable[allLayoutModel, string]("GridValue")),
@@ -76,9 +85,9 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 	)
 	manager := form.NewFormLifecycleManager(
 		definition.Resolve(ctx),
-		data,
 		ctx,
 		options.NewIgnoreAllFieldValidation(),
+		state,
 	)
 
 	result, err := manager.RunLoadLifecycle()

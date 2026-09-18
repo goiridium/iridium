@@ -41,7 +41,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 		definition := form.NewForm[TestForm](driver).
 			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
 			t.Fatal(err)
@@ -58,7 +58,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 			AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
 			t.Fatal(err)
@@ -77,7 +77,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 				return errors.New("after action failed")
 			})
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err == nil {
 			t.Fatal("expected AfterAction failure")
@@ -94,7 +94,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 			SuccessNotification(notification.New("Form saved").Success())
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
 			t.Fatal(err)
@@ -115,7 +115,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 			DisableSuccessNotification()
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
 			t.Fatal(err)
@@ -136,7 +136,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			}).
 			DisableSuccessNotification()
 		ctx := newContext()
-		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
 			t.Fatal(err)
