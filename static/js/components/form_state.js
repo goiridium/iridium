@@ -1034,7 +1034,11 @@ export function registerFormStateCoordinator() {
     });
     globalThis.document.body.addEventListener('htmx:after:settle', event => {
         const root = event.detail?.elt || event.detail?.target || event.target;
-        scheduleInitialisation(event.detail?.elt || event.detail?.target || event.target);
+        // An outer morph can disconnect the event target before the replacement
+        // form is available through the event context. Initialise from the
+        // document body so the replacement coordinator can receive the
+        // accepted projection during this settle cycle.
+        scheduleInitialisation(globalThis.document.body || root);
         const forms = [];
         const contextForm = formForContext(event.detail?.ctx);
         if (contextForm) forms.push(contextForm);
