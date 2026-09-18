@@ -137,6 +137,13 @@ func (fs *FormSubmit[M]) StateAttachmentLocked() bool {
 	return fs != nil && fs.stateAttachmentLocked
 }
 
+// CanMutateState reports whether the current callback may change the draft.
+// Definition preflight resolves the same field graph against an isolated,
+// read-only state and must use render-only fallbacks when a value is stale.
+func (fs *FormSubmit[M]) CanMutateState() bool {
+	return fs != nil && !fs.stateWritesBlocked
+}
+
 func (fs *FormSubmit[M]) StatePointer() *formstate.State {
 	if fs == nil {
 		return nil
