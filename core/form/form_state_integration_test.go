@@ -155,6 +155,62 @@ func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
 	}
 }
 
+func TestInitialCreateRenderAllowsFieldDefaultsForZeroModelValues(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](nil).
+		Operation(enum.FormOperationCreate.String()).
+		Schema(
+			components.NewInputResolvable[TestForm, int]("Age").DefaultValue(42),
+		).
+		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+			return &TestForm{Age: 0}, nil
+		})
+	resolvable := form.NewFormResolvable("zero-model-default", definition)
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodGet, "/zero-model-default/form", nil),
+		resolvers.FormResolverFill,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := concrete.FieldsArr[0].GetValue(); !reflect.DeepEqual(got, []string{"42"}) {
+		t.Fatalf("zero create-model value should allow the field default, got %#v", got)
+	}
+}
+
+func TestInitialEditRenderPreservesZeroModelValues(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](nil).
+		Operation(enum.FormOperationEdit.String()).
+		Schema(
+			components.NewInputResolvable[TestForm, int]("Age").DefaultValue(42),
+		).
+		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+			return &TestForm{Age: 0}, nil
+		})
+	resolvable := form.NewFormResolvable("zero-edit-model", definition)
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		httptest.NewRecorder(),
+		httptest.NewRequest(http.MethodGet, "/zero-edit-model/form", nil),
+		resolvers.FormResolverFill,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := concrete.FieldsArr[0].GetValue(); !reflect.DeepEqual(got, []string{"0"}) {
+		t.Fatalf("zero edit-model value should be preserved, got %#v", got)
+	}
+}
+
 func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision(t *testing.T) {
 	previousConfig := config.Config
 	previousStore := auth.Store

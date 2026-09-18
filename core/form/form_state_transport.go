@@ -42,16 +42,17 @@ func valuesToState(data url.Values) map[string]formstate.Value {
 	return values
 }
 
-// initialValuesToState keeps meaningful model values while leaving empty model
-// fields absent so the field definition can supply its configured default.
-// Empty values received from the browser are still present values and must go
-// through valuesToState unchanged during live and action requests.
-func initialValuesToState(data url.Values) map[string]formstate.Value {
+// initialValuesToState keeps meaningful model values while leaving empty create
+// model fields absent so the field definition can supply its configured
+// default. Edit forms preserve zero values because they represent persisted
+// data. Empty values received from the browser are still present values and
+// must go through valuesToState unchanged during live and action requests.
+func initialValuesToState(data url.Values, preserveZeroValues bool) map[string]formstate.Value {
 	values := make(map[string]formstate.Value, len(data))
 	for path, items := range data {
 		meaningful := false
 		for _, item := range items {
-			if item != "" {
+			if item != "" && (preserveZeroValues || !isInitialModelZero(item)) {
 				meaningful = true
 				break
 			}
@@ -61,6 +62,14 @@ func initialValuesToState(data url.Values) map[string]formstate.Value {
 		}
 	}
 	return values
+}
+
+func isInitialModelZero(value string) bool {
+	if strings.EqualFold(strings.TrimSpace(value), "false") {
+		return true
+	}
+	parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	return err == nil && parsed == 0
 }
 
 // finalizeFormState records the current authenticated render contract and
