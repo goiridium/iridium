@@ -124,3 +124,23 @@ func TestTimeBlockHideCalendarEnablesTimeOnlyPicker(t *testing.T) {
 		t.Fatalf("dateFormat: got %v want H:i", config["dateFormat"])
 	}
 }
+
+func TestTimeBlockDisplayFormatOverridesCustomConfig(t *testing.T) {
+	block := NewTimeBlock()
+	block.CustomConfigMap = map[string]any{
+		"shorthandCurrentMonth": true,
+		"dateFormat":             "Y-m-d",
+	}
+	block.DisplayFormatStr = "D, M j, Y"
+
+	config := block.GetCustomConfig()
+	if config["mode"] != "single" {
+		t.Fatalf("mode: got %v want single", config["mode"])
+	}
+	if config["shorthandCurrentMonth"] != true {
+		t.Fatalf("custom option was lost: %#v", config)
+	}
+	if config["dateFormat"] != "D, M j, Y" {
+		t.Fatalf("dateFormat: got %v want explicit display format", config["dateFormat"])
+	}
+}

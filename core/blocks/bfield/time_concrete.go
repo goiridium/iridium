@@ -56,22 +56,7 @@ func (dtb *TimeBlock) GetMode() config.FlatpickrMode {
 }
 
 func (dtb *TimeBlock) GetCustomConfig() map[string]any {
-	if dtb.CustomConfigMap != nil && len(dtb.CustomConfigMap) > 0 {
-		configMap := make(map[string]any, len(dtb.CustomConfigMap)+1)
-		for key, value := range dtb.CustomConfigMap {
-			configMap[key] = value
-		}
-		if !dtb.NativeMobileBool {
-			configMap["disableMobile"] = true
-		} else {
-			delete(configMap, "disableMobile")
-		}
-		if dtb.DisplayFormatStr != "" {
-			configMap["dateFormat"] = dtb.DisplayFormatStr
-		}
-		return configMap
-	}
-	configMap := make(map[string]any)
+	configMap := make(map[string]any, len(dtb.CustomConfigMap)+8)
 
 	switch dtb.ModeConst {
 	case config.ModeMultiple:
@@ -84,8 +69,8 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		configMap["mode"] = "single"
 	}
 
-	// Hiding the calendar makes this a time-only picker even when the caller
-	// did not also opt into the date-and-time mode.
+	// Set date format. Hiding the calendar makes this a time-only picker even
+	// when the caller did not also opt into the date-and-time mode.
 	if dtb.HasTimeBool || dtb.HideCalendarBool {
 		configMap["enableTime"] = true
 		if dtb.Time24HrBool {
@@ -151,6 +136,17 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	}
 	if dtb.MinuteIncrementInt != 0 {
 		configMap["minuteIncrement"] = dtb.MinuteIncrementInt
+	}
+
+	// Raw Flatpickr options extend the typed configuration. Explicit builder
+	// methods below still win over a conflicting raw option.
+	for key, value := range dtb.CustomConfigMap {
+		configMap[key] = value
+	}
+	if !dtb.NativeMobileBool {
+		configMap["disableMobile"] = true
+	} else {
+		delete(configMap, "disableMobile")
 	}
 
 	// Final override if user specified their own display format
