@@ -3,6 +3,7 @@ package form_test
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -93,6 +94,37 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 
 	if location := recorder.Header().Get("HX-Location"); location != "" {
 		t.Fatalf("expected the reload to be disabled, got %q", location)
+	}
+}
+
+func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
+		DisableReloadAfterSubmit()
+	resolvable := form.NewFormResolvable[TestForm]("accepted-action", definition)
+	initial, cookies := renderStatefulForm(t, resolvable, "/accepted-action/form")
+	recorder := httptest.NewRecorder()
+	request := statefulFormRequest[TestForm](t, "POST", "/accepted-action/action", initial, cookies, "accepted-action", url.Values{"Name": {"Bob"}}, []string{"Name"}, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-Url", "http://localhost:3333/accepted-action")
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		request,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recorder.Header().Get("HX-Location") != "" {
+		t.Fatalf("reload-disabled action should render its accepted response, got HX-Location %q", recorder.Header().Get("HX-Location"))
+	}
+	if len(concrete.FieldsArr) != 1 || concrete.FieldsArr[0].GetValue()[0] != "Bob" {
+		t.Fatalf("expected the accepted action value in the response fields, got %#v", concrete.FieldsArr)
 	}
 }
 
