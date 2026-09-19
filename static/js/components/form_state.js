@@ -726,6 +726,9 @@ export function createFormStateCoordinator(form) {
                     pending: cloneSnapshot(request.pendingSnapshot),
                     edited: new Set(),
                 };
+                const restore = () => this.restoreAfterSettle();
+                if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+                else setTimeout(restore, 0);
             }
             request.completed = true;
             this.unlockRequest(request);
@@ -773,6 +776,9 @@ export function createFormStateCoordinator(form) {
                 pending: cloneSnapshot(request.pendingSnapshot),
                 edited: new Set(),
             };
+            const restore = () => next.restoreAfterSettle();
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
+            else setTimeout(restore, 0);
             if (next.unappliedPending.size) {
                 replacement.__iridiumFormStateRecovery = {
                     snapshot: next.unappliedPending,
