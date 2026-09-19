@@ -76,7 +76,7 @@ templ (s *Select) Component() {
                             aria-hidden="true"
                             style="display:none"
                             hx-post={ s.GetRemoteSearchURL() }
-                            hx-trigger={ fmt.Sprintf("iridium-search-%s from:document", id) }
+                            hx-trigger={ fmt.Sprintf("iridium-search-%s", id) }
                             hx-include={ "#" + id + "-search" }
                             hx-swap="innerHTML"
                             hx-target={ "#" + id + "-listbox" }
