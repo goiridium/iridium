@@ -213,8 +213,8 @@ func TestNavigationGroupExpansionTracksTheActiveBranch(t *testing.T) {
 		t.Fatalf("render navigation group: %v", err)
 	}
 	html := rendered.String()
-	if !strings.Contains(html, `x-effect="expanded = isActiveBranch()"`) {
-		t.Fatalf("expected the group to mirror the active branch into its expansion state: %s", html)
+	if !strings.Contains(html, `x-effect="if (isActiveBranch()) expanded = true"`) {
+		t.Fatalf("expected the active branch to open without overwriting manual expansion: %s", html)
 	}
 }
 
