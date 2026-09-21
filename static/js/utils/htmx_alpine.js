@@ -1,6 +1,12 @@
-// Alpine evaluates x-bind values after HTMX processes newly swapped content.
+// HTMX owns swapped markup; process its attributes before Alpine initializes
+// the new component tree.
 export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalThis.document) {
-    if (!documentRef?.body?.addEventListener || typeof Alpine?.nextTick !== 'function' || typeof htmx?.process !== 'function') {
+    if (
+        !documentRef?.body?.addEventListener ||
+        typeof Alpine?.nextTick !== 'function' ||
+        typeof Alpine?.initTree !== 'function' ||
+        typeof htmx?.process !== 'function'
+    ) {
         return () => {};
     }
 
@@ -14,6 +20,7 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
             roots.forEach(root => {
                 if (root.isConnected === false) return;
                 htmx.process(root);
+                Alpine.initTree(root);
             });
         });
     };
