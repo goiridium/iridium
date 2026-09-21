@@ -942,11 +942,12 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-repeater-item {
-    @apply bg-card text-card-foreground rounded-xl border border-border/70 shadow-sm transition-[box-shadow,transform,opacity,border-color] hover:shadow-md relative mb-4;
+    @apply bg-card text-card-foreground rounded-xl border border-border/70 shadow-sm transition-[box-shadow,opacity,border-color] hover:shadow-md relative mb-4;
 
     /* Sortable ghost state */
     &.sortable-ghost {
       @apply opacity-40 scale-[0.98] ring-2 ring-primary ring-offset-2;
+      transition: none !important;
     }
 
     &.sortable-chosen {
@@ -955,6 +956,7 @@ html[data-iridium-animation-mode="none"] {
 
     &.sortable-fallback {
       @apply opacity-95 shadow-2xl ring-2 ring-primary;
+      transition: none !important;
       pointer-events: none;
       transform: rotate(1deg);
       z-index: 100000;

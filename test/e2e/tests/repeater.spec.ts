@@ -97,6 +97,32 @@ test('reordering a repeater card persists the new order through the live route',
     expect(revision).toBeGreaterThan(0);
 });
 
+test('keeps the dragged fallback card under Sortable movement control', async ({ page }) => {
+    await gotoRepeater(page);
+
+    const handle = page.locator('[data-repeater-card]').nth(0).locator('[data-repeater-handle]');
+    const handleBox = await handle.boundingBox();
+    if (!handleBox) throw new Error('repeater handle is not laid out');
+
+    const startX = handleBox.x + handleBox.width / 2;
+    const startY = handleBox.y + handleBox.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+
+    try {
+        // Cross the fallback tolerance without moving far enough to reorder.
+        await page.mouse.move(startX + 8, startY + 8, { steps: 3 });
+        await page.waitForSelector('.sortable-fallback', { state: 'attached' });
+
+        const fallbackTransition = await page.locator('.sortable-fallback').evaluate(element =>
+            getComputedStyle(element).transition,
+        );
+        expect(fallbackTransition).toBe('none');
+    } finally {
+        await page.mouse.up();
+    }
+});
+
 test('removing a repeater card persists through the live route', async ({ page }) => {
     await gotoRepeater(page);
 
