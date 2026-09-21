@@ -4248,7 +4248,8 @@ html[data-iridium-animation-mode="none"] {
     /* Content area in aside mode - attached to tabs */
     &[data-orientation="aside"] > .ir-card {
       @apply flex-1 rounded-l-none;
-      min-height: 0;
+      /* Keep an empty panel from collapsing its vertical tab list. */
+      min-height: 8rem;
       align-self: stretch;
     }
 
