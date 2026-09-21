@@ -8,6 +8,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -151,10 +152,14 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 		},
 	)
 
-	// Register Remote Search Resolver. This does not have support for form context right now. We could add that in the future.
+	// Register the remote search resolver. Search inputs may arrive in either
+	// the query string or the multipart form body used by HTMX.
 	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
 		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*ctxForm.SelectSearch, error) {
-			search := r.URL.Query().Get("q")
+			search, err := selectSearchValue(r)
+			if err != nil {
+				return nil, err
+			}
 			return &ctxForm.SelectSearch{
 				Context: iridiumContext.NewContext(r, w),
 				Search:  search,
@@ -176,6 +181,35 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			}
 		},
 	)
+}
+
+func selectSearchValue(r *http.Request) (string, error) {
+	if search := r.URL.Query().Get("q"); search != "" {
+		return search, nil
+	}
+
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		maxMemory := int64(32 << 20)
+		if config.Config != nil && config.Config.MultiPartFormSizeBytes > 0 {
+			maxMemory = config.Config.MultiPartFormSizeBytes
+		}
+		if err := r.ParseMultipartForm(maxMemory); err != nil {
+			return "", err
+		}
+		if r.MultipartForm == nil {
+			return "", nil
+		}
+		values := r.MultipartForm.Value["q"]
+		if len(values) == 0 {
+			return "", nil
+		}
+		return values[0], nil
+	}
+
+	if err := r.ParseForm(); err != nil {
+		return "", err
+	}
+	return r.PostForm.Get("q"), nil
 }
 
 func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
