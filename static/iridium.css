@@ -1504,7 +1504,7 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col gap-3 w-full;
   }
   .ir-radio-fieldset {
-    @apply grid gap-3 w-full;
+    @apply grid gap-3 w-full pt-1;
   }
 
   /* Row and text stacking */
