@@ -532,13 +532,15 @@ func registerFormResolver[T core.Model]() {
 			for _, path := range changedPaths {
 				changedSet[path] = struct{}{}
 			}
-			if len(changedPaths) > 0 {
+			if len(changedPaths) > 0 || len(data.Meta.Commands) > 0 {
 				// A repeater trigger changes its descendants, not the repeater
 				// path itself: dragging a card permutes the positional control
 				// names (Items[0].Name, Items[1].Name, …) in the submitted body.
 				// Those paths belong to the triggered repeater and must satisfy
-				// the live-field check.
-				if !changedPathMatchesTrigger(changedFieldPath, changedSet) {
+				// the live-field check. A structural command is itself the
+				// authoritative change when the positional values stay unchanged.
+				if !changedPathMatchesTrigger(changedFieldPath, changedSet) &&
+					!structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
 					diagnostic.rejection("live trigger", "trigger_does_not_match_changed_paths", formstate.NewFailure(formstate.FailureInvalid))
 					return nil, formstate.NewFailure(formstate.FailureInvalid)
 				}

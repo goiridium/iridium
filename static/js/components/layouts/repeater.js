@@ -11,9 +11,11 @@ export const repeater = () => ({
     // with a scope whose magic properties do not resolve to this component's
     // root, which silently dropped commands before the update event fired.
     host: null,
+    trigger: null,
 
     init() {
         this.host = this.$el;
+        this.trigger = this.host.querySelector('[data-iridium-structural-trigger="repeater"]');
         this.syncFromDom();
         this.host.addEventListener('htmx:after:swap', () => this.syncFromDom());
     },
@@ -77,7 +79,10 @@ export const repeater = () => ({
 
     dispatchUpdate() {
         this.$nextTick(() => {
-            this.host.dispatchEvent(new CustomEvent('iridium-repeater-update', { bubbles: true }));
+            const trigger = this.host.querySelector('[data-iridium-structural-trigger="repeater"]') || this.trigger;
+            if (!trigger?.isConnected) return;
+            this.trigger = trigger;
+            trigger.dispatchEvent(new CustomEvent('iridium-repeater-update', { bubbles: true }));
         });
     },
 });
