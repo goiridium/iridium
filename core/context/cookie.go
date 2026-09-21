@@ -165,7 +165,10 @@ func (a *Context) GetFormBindingID() string {
 	}
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
 	if err != nil || session == nil {
-		return ""
+		// A browser may retain a session cookie signed by an older application
+		// instance or key. Replace it with a fresh anonymous session so public
+		// forms can render and establish a new form-state binding.
+		session = sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
 	}
 	if existing, ok := session.Values[ctxkeys.FormBindingID].(string); ok && existing != "" {
 		return existing
