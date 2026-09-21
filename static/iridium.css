@@ -2732,9 +2732,9 @@ html[data-iridium-animation-mode="none"] {
   /* Size variants come from the returned modal markup. Client-driven
      modals can still provide a size with their open event. */
   .ir-modal-size-sm  { @apply max-w-sm; }
-  .ir-modal-size-md  { @apply max-w-md; }
-  .ir-modal-size-lg  { @apply max-w-2xl; }
-  .ir-modal-size-xl  { @apply max-w-4xl; }
+  .ir-modal-size-md  { @apply max-w-lg; }
+  .ir-modal-size-lg  { @apply max-w-3xl; }
+  .ir-modal-size-xl  { @apply max-w-5xl; }
   .ir-modal-size-full {
     @apply max-w-[min(96rem,calc(100vw-2rem))];
     @apply max-h-[calc(100vh-2rem)];
