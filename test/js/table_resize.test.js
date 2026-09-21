@@ -107,6 +107,36 @@ test('applying a column width changes the colgroup and table by the same delta',
     assert.equal(cell.dataset.columnCropped, 'true');
 });
 
+test('freezing table layout preserves keyed columns when a spacer column is present', () => {
+    const headers = [
+        { dataset: { colKey: 'name' }, getBoundingClientRect: () => ({ width: 160 }) },
+        { dataset: { colKey: 'status' }, getBoundingClientRect: () => ({ width: 220 }) },
+    ];
+    const columns = [
+        { dataset: { colKey: 'name' }, style: { width: '' } },
+        { dataset: { colKey: 'status' }, style: { width: '' } },
+    ];
+    const table = {
+        style: { width: '100%' },
+        getBoundingClientRect: () => ({ width: 600 }),
+        querySelectorAll(selector) {
+            if (selector === 'thead tr > th[data-col-key]') return headers;
+            if (selector === 'colgroup > col[data-col-key]') return columns;
+            return [];
+        },
+    };
+    const root = {
+        querySelector: selector => selector === 'table.ir-table' ? table : null,
+    };
+
+    const frozen = createTable().freezeColumnWidths(root);
+
+    assert.deepEqual([...frozen.widths.entries()], [['name', 160], ['status', 220]]);
+    assert.equal(columns[0].style.width, '160px');
+    assert.equal(columns[1].style.width, '220px');
+    assert.equal(table.style.width, '600px');
+});
+
 test('the spacer absorbs column growth before the table overflows', () => {
     const column = { dataset: { colKey: 'name' }, style: { width: '160px' } };
     const spacer = { style: { width: '200px' } };

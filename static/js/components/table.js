@@ -138,6 +138,7 @@ export default () => ({
     _rootListeners: [],
     _suppressTableRefresh: false,
     _managedTableSettleTarget: null,
+    pendingTableLayout: null,
 
     init() {
         this.tableRoot = this.$el;
@@ -362,6 +363,7 @@ export default () => ({
         if (target?.id === `table-content-${this.feId}`) {
             this.stopLoading();
             this.applyColumnWidths();
+            this.pendingTableLayout = null;
         }
         if (target?.id === `table-body-${this.feId}`) {
             this.reconcileLiveSelection();
@@ -393,11 +395,16 @@ export default () => ({
             return;
         }
         this.latestAppliedTableGeneration = Math.max(this.latestAppliedTableGeneration, generation);
+
+        if (ctx?.target?.id === `table-content-${this.feId}`) {
+            this.applyPendingTableLayoutToResponse(ctx, generation);
+        }
     },
 
     handleTableResponseError(event) {
         if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
         this.stopLoading();
+        this.pendingTableLayout = null;
         this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
     },
@@ -444,6 +451,7 @@ export default () => ({
         this._configObserver?.disconnect();
         this._configObserver = null;
         this._managedTableSettleTarget = null;
+        this.pendingTableLayout = null;
         this.pendingLiveSelectionRowIds = null;
         this.pendingInfinitePreviousViewport = null;
         this.infiniteObservationQueued = false;
@@ -754,6 +762,7 @@ export default () => ({
             values.request_generation = generation;
             let hasViewportSnapshot = false;
             if (liveRefresh) {
+                this.pendingTableLayout = null;
                 this.pendingLiveSelectionRowIds = this.renderedRowIds();
                 this.freezeLiveColumnLayout();
                 values.live_refresh = 'true';
@@ -767,6 +776,8 @@ export default () => ({
                     this.pendingViewportRestore = null;
                 }
             } else {
+                const layout = this.captureTableLayout();
+                this.pendingTableLayout = layout ? { ...layout, generation } : null;
                 this.pendingViewportRestore = null;
                 this.backgroundRefreshQueued = false;
             }
@@ -806,6 +817,7 @@ export default () => ({
             }).catch(() => {
                 this._managedTableSettleTarget = null;
                 this.stopLoading();
+                if (this.pendingTableLayout?.generation === generation) this.pendingTableLayout = null;
                 this.pendingViewportRestore = null;
                 if (liveRefresh) this.pendingLiveSelectionRowIds = null;
                 this.scrollInfiniteToTopAfterRefresh = false;
@@ -1838,21 +1850,62 @@ export default () => ({
         this.freezeColumnWidths(root);
     },
 
+    captureTableLayout() {
+        if (typeof document === 'undefined') return null;
+
+        const root = document.getElementById('table-content-' + this.feId);
+        const frozen = this.freezeColumnWidths(root);
+        if (!frozen) return null;
+
+        return {
+            tableWidth: frozen.table.getBoundingClientRect().width,
+            columns: Array.from(frozen.widths, ([key, width]) => ({ key, width })),
+        };
+    },
+
+    applyPendingTableLayoutToResponse(ctx, generation) {
+        const snapshot = this.pendingTableLayout;
+        if (!snapshot || snapshot.generation !== generation || typeof ctx?.text !== 'string') return;
+        if (typeof document === 'undefined') return;
+
+        const template = document.createElement('template');
+        template.innerHTML = ctx.text;
+        const root = Array.from(template.content.querySelectorAll('[id]'))
+            .find(element => element.id === `table-content-${this.feId}`);
+        const table = root?.querySelector('table.ir-table');
+        if (!table) return;
+
+        const columns = Array.from(table.querySelectorAll('colgroup > col[data-col-key]'));
+        const snapshotWidths = new Map(snapshot.columns.map(column => [column.key, column.width]));
+        const sameShape = columns.length === snapshotWidths.size
+            && columns.every(column => snapshotWidths.has(column.dataset.colKey));
+        if (!sameShape) return;
+
+        columns.forEach(column => {
+            column.style.width = snapshotWidths.get(column.dataset.colKey) + 'px';
+        });
+        table.style.width = snapshot.tableWidth + 'px';
+        ctx.text = template.innerHTML;
+    },
+
     freezeColumnWidths(root) {
         if (!root) return null;
         const table = root.querySelector('table.ir-table');
         if (!table) return null;
-        const headers = Array.from(table.querySelectorAll('thead tr > th'));
-        const columns = Array.from(table.querySelectorAll('colgroup > col'));
+        const headers = Array.from(table.querySelectorAll('thead tr > th[data-col-key]'));
+        const columns = Array.from(table.querySelectorAll('colgroup > col[data-col-key]'));
         if (headers.length === 0 || headers.length !== columns.length) return null;
 
+        const columnsByKey = new Map(columns.map(column => [column.dataset.colKey, column]));
         const widths = new Map();
-        const measured = headers.map(header => header.getBoundingClientRect().width);
-        columns.forEach((column, index) => {
-            const width = measured[index];
+        headers.forEach(header => {
+            const column = columnsByKey.get(header.dataset.colKey);
+            const width = header.getBoundingClientRect().width;
+            if (!column || !Number.isFinite(width) || width <= 0) return;
             column.style.width = width + 'px';
-            if (column.dataset.colKey) widths.set(column.dataset.colKey, width);
+            widths.set(column.dataset.colKey, width);
         });
+        if (widths.size !== headers.length) return null;
         const tableWidth = table.getBoundingClientRect().width;
         table.style.width = tableWidth + 'px';
         return { table, widths };
