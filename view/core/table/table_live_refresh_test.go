@@ -61,6 +61,27 @@ func TestLiveRefreshMarkupKeepsStableTargets(t *testing.T) {
 	}
 }
 
+func TestPaginatedRefreshKeepsRowsMountedDuringLoading(t *testing.T) {
+	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events")}
+	content := renderTableComponent(t, NewTable(instance).TableContent())
+
+	if strings.Contains(content, `x-if="shouldShowSkeleton"`) {
+		t.Fatalf("expected paginated loading to keep the current body mounted, got %s", content)
+	}
+	if !strings.Contains(content, `id="table-body-events"`) {
+		t.Fatalf("expected paginated content to include the stable table body, got %s", content)
+	}
+	overlay := strings.Index(content, `class="ir-table-loading-overlay"`)
+	tableEnd := strings.Index(content, "</table>")
+	if overlay < 0 || tableEnd < 0 || overlay < tableEnd {
+		t.Fatalf("expected the loading indicator to be an overlay outside the table body, got %s", content)
+	}
+	if !strings.Contains(content, `x-show="shouldShowSkeleton"`) ||
+		!strings.Contains(content, `role="status"`) {
+		t.Fatalf("expected a delayed loading status overlay, got %s", content)
+	}
+}
+
 func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
 	instance := &coretable.TableInstance[struct{}]{FEIDable: id.StaticFEIDable("events"), IsLive: true}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
