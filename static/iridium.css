@@ -3516,7 +3516,8 @@ html[data-iridium-animation-mode="none"] {
 
   /* Pinned Filters */
   .ir-table-pinned-filters {
-    @apply flex items-center gap-2 mb-1;
+    /* Keep labelled and unlabelled controls aligned on their lower edge. */
+    @apply flex items-end gap-2 mb-1;
   }
 
   /* Table Title */
@@ -3553,7 +3554,7 @@ html[data-iridium-animation-mode="none"] {
     /* Allow filters to wrap onto a second line only when there are truly too many
            to fit, not on every slight width change.  min-width: 0 lets flex children
            shrink before wrapping. */
-    @apply flex items-center gap-2 flex-wrap flex-1 min-w-0;
+    @apply flex items-end gap-2 flex-wrap flex-1 min-w-0;
 
     > * {
       @apply shrink-0;
