@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { date_picker } from '../../static/js/components/date_picker.js';
+import {
+    date_picker,
+    shouldTriggerDatePickerFinalization,
+} from '../../static/js/components/date_picker.js';
+
+test('untouched empty pickers do not emit live finalization, but explicit clears do', () => {
+    assert.equal(shouldTriggerDatePickerFinalization(false, false, []), false);
+    assert.equal(shouldTriggerDatePickerFinalization(false, true, []), true);
+});
+
+test('range pickers only finalize after a changed complete range', () => {
+    assert.equal(shouldTriggerDatePickerFinalization(true, false, []), false);
+    assert.equal(shouldTriggerDatePickerFinalization(true, true, []), false);
+    assert.equal(shouldTriggerDatePickerFinalization(true, true, [new Date(), new Date()]), true);
+});
 
 test('applyServerState reconciles server state without firing a change event', () => {
     const picker = date_picker();

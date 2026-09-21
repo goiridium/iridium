@@ -2,6 +2,11 @@ import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPop
 import { createFieldValuePayload } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
 
+export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, selectedDates) {
+    if (!selectionChanged) return false;
+    return !isRange || (Array.isArray(selectedDates) && selectedDates.length === 2);
+}
+
 export const date_picker = () => ({
     fp: null,
     isMultiple: false,
@@ -14,6 +19,7 @@ export const date_picker = () => ({
     _config: {},
     _defaultDate: null,
     _destroyed: false,
+    _selectionChanged: false,
 
     // applyServerState reconciles this component with the server-rendered
     // picker config after a morph. It updates the selected dates and hidden
@@ -97,19 +103,22 @@ export const date_picker = () => ({
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: false,
             onChange: (selectedDates) => {
+                this._selectionChanged = true;
                 this.updateHiddenInputs(selectedDates);
             },
             onReady: (selectedDates) => {
+                this._selectionChanged = false;
                 this.updateHiddenInputs(selectedDates);
             },
             onClose: (selectedDates) => {
                 this._pointerDistanceCloser?.stop();
                 const finalizedDates = this.finalizeSelectedDates(selectedDates);
                 this.updateHiddenInputs(finalizedDates);
-                if (!this.isRange || finalizedDates.length === 2) {
+                if (shouldTriggerDatePickerFinalization(this.isRange, this._selectionChanged, finalizedDates)) {
                     this.dispatchChange(finalizedDates);
                     this.triggerHtmx();
                 }
+                this._selectionChanged = false;
                 this.triggerTouched();
                 this.notifyNestedPopoverClosed();
             }
@@ -140,6 +149,7 @@ export const date_picker = () => ({
 
     openPicker() {
         if (this.inputElement?.disabled || !this.fp) return;
+        if (!this.fp.isOpen) this._selectionChanged = false;
         announcePopoverOpen({ id: this.popoverId, type: 'date-picker', origin: this.$el });
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.popoverId } }));
         this.$nextTick(() => {
