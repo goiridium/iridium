@@ -32,7 +32,7 @@ templ (r *RepeaterCard) Component() {
         data-repeater-card
         data-repeater-index={ fmt.Sprint(r.Index) }
         data-repeater-item-id={ itemID }
-        x-sort:item={ itemID }
+        x-sort:item={ fmt.Sprintf("%q", itemID) }
     >
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
