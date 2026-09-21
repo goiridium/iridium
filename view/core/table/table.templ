@@ -432,18 +432,27 @@ templ (c *Table[T]) TableContent() {
 						}
 					</colgroup>
 					@c.TableHeader()
-					// Render BOTH the skeleton and the real body
-					if c.IsInfinitelyScrolling {
-						@c.TableBody()
-					} else {
-						<template x-if="shouldShowSkeleton">
-							@c.TableSkeleton()
-						</template>
-						<template x-if="!shouldShowSkeleton">
-							@c.TableBody()
-						</template>
-					}
+					// Keep the current rows mounted while a paginated request is in flight.
+					@c.TableBody()
 				</table>
+				if c.IsInfinitelyScrolling == false {
+					<div
+						x-show="shouldShowSkeleton"
+						x-transition:enter="transition ease-out duration-150"
+						x-transition:enter-start="opacity-0"
+						x-transition:enter-end="opacity-100"
+						x-transition:leave="transition ease-in duration-100"
+						x-transition:leave-start="opacity-100"
+						x-transition:leave-end="opacity-0"
+						class="ir-table-loading-overlay"
+						role="status"
+						aria-live="polite"
+						x-cloak
+					>
+						@icons.LoaderCircle.Attributes(templ.Attributes{"class": "animate-spin"}).Component()
+						<span>{ i18n.T(ctx, "ui.table.loading_rows") }</span>
+					</div>
+				}
 			</div>
 			if c.IsInfinitelyScrolling {
 				<button

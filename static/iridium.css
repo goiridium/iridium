@@ -3382,6 +3382,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col flex-1 min-h-0 relative;
   }
 
+  .ir-table-loading-overlay {
+    @apply pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 bg-background/80 text-sm text-muted-foreground backdrop-blur-sm;
+  }
+
   .ir-table-infinite-resize-handle {
     @apply absolute bottom-1 right-1 z-10 size-6 cursor-ns-resize rounded-md border border-border bg-background/90 text-muted-foreground shadow-sm flex items-center justify-center;
     @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
@@ -3453,7 +3457,7 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 w-full;
   }
   .ir-table-scroll-wrapper {
-    @apply overflow-auto h-full w-full;
+    @apply relative overflow-auto h-full w-full;
   }
 
   .ir-table-container-infinite .ir-table-scroll-wrapper {
