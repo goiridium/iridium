@@ -558,7 +558,12 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			livePaths := make([]string, 0, len(changedPaths))
-			if _, changed := changedSet[changedFieldPath]; changed {
+			// Structural repeater commands make the repeater itself the live
+			// trigger even when the submitted positional controls also changed.
+			// Those descendant paths are ordinary inputs and usually are not live;
+			// the repeater owns the structural lifecycle for the request.
+			if _, changed := changedSet[changedFieldPath]; changed ||
+				structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
 				livePaths = append(livePaths, changedFieldPath)
 			}
 			for _, path := range changedPaths {

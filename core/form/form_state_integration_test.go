@@ -568,8 +568,10 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 	}
 	values := url.Values{
 		form.StateFieldName: {initial.StateTokenStr},
-		"Items[0].Name":     {"first"},
-		"Items[1].Name":     {"second"},
+		// Reordering the cards keeps each card's value with its stable item ID,
+		// so the positional controls arrive in the opposite order.
+		"Items[0].Name":     {"second"},
+		"Items[1].Name":     {"first"},
 		form.MetaFieldName:  {string(meta)},
 	}
 	liveRequest := httptest.NewRequest(http.MethodPost, "/state-reorder/form/live", strings.NewReader(values.Encode()))
