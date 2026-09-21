@@ -149,3 +149,54 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		t.Fatalf("new session retained stale value %v", stale)
 	}
 }
+
+func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+	})
+
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(
+		[]byte("0123456789abcdef0123456789abcdef"),
+		[]byte("0123456789abcdef0123456789abcdef"),
+	)
+
+	request := httptest.NewRequest("GET", "http://localhost/admin", nil)
+	request.AddCookie(&http.Cookie{
+		Name:  ctxkeys.AuthSessionID,
+		Value: "signed-by-a-previous-app-instance",
+	})
+	response := httptest.NewRecorder()
+	ctx := NewContext(request, response)
+
+	bindingID := ctx.GetFormBindingID()
+	if bindingID == "" {
+		t.Fatal("GetFormBindingID returned an empty binding for a stale session")
+	}
+
+	var replacement *http.Cookie
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name == ctxkeys.AuthSessionID {
+			replacement = cookie
+			break
+		}
+	}
+	if replacement == nil {
+		t.Fatal("stale session did not receive a replacement cookie")
+	}
+	if replacement.Value == "signed-by-a-previous-app-instance" {
+		t.Fatal("stale session cookie was not replaced")
+	}
+
+	followUpRequest := httptest.NewRequest("GET", "http://localhost/admin", nil)
+	followUpRequest.AddCookie(replacement)
+	followUpResponse := httptest.NewRecorder()
+	followUpContext := NewContext(followUpRequest, followUpResponse)
+	followUpID := followUpContext.GetFormBindingID()
+	if followUpID != bindingID {
+		t.Fatalf("replacement session binding = %q, want %q", followUpID, bindingID)
+	}
+}
