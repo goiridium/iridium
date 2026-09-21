@@ -752,6 +752,24 @@ func changedPathMatchesTrigger(triggerPath string, changed map[string]struct{}) 
 	return false
 }
 
+func structuralCommandMatchesTrigger(triggerPath string, commands []formstate.StructuralCommand) bool {
+	if triggerPath == "" {
+		return false
+	}
+	for _, command := range commands {
+		if command.Path == triggerPath {
+			switch command.Type {
+			case formstate.StructuralCommandAdd,
+				formstate.StructuralCommandRemove,
+				formstate.StructuralCommandDuplicate,
+				formstate.StructuralCommandReorder:
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func contractAcceptsPath(state *formstate.State, path string) bool {
 	if state == nil || path == "" {
 		return false

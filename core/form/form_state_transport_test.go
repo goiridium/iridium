@@ -369,7 +369,32 @@ func TestChangedPathMatchesTriggerIncludesRepeaterDescendants(t *testing.T) {
 	}
 }
 
-func TestValidateStateSchemaCompatibilityRequiresDeclaredDormantFields(t *testing.T) {	current := formstate.SubmissionContract{
+func TestStructuralCommandMatchesTrigger(t *testing.T) {
+	command := func(commandType formstate.StructuralCommandType, path string) formstate.StructuralCommand {
+		return formstate.StructuralCommand{Type: commandType, Path: path}
+	}
+	tests := []struct {
+		name     string
+		trigger  string
+		commands []formstate.StructuralCommand
+		want     bool
+	}{
+		{"matching reorder", "items", []formstate.StructuralCommand{command(formstate.StructuralCommandReorder, "items")}, true},
+		{"matching add", "items", []formstate.StructuralCommand{command(formstate.StructuralCommandAdd, "items")}, true},
+		{"unrelated repeater", "items", []formstate.StructuralCommand{command(formstate.StructuralCommandReorder, "other")}, false},
+		{"non structural command", "items", []formstate.StructuralCommand{{Type: "save", Path: "items"}}, false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := structuralCommandMatchesTrigger(test.trigger, test.commands); got != test.want {
+				t.Fatalf("structuralCommandMatchesTrigger(%q, %v) = %v, want %v", test.trigger, test.commands, got, test.want)
+			}
+		})
+	}
+}
+
+func TestValidateStateSchemaCompatibilityRequiresDeclaredDormantFields(t *testing.T) {
+	current := formstate.SubmissionContract{
 		SchemaVersion: formstate.SubmissionContractVersion,
 		Fields:        []formstate.FieldContract{contractField("name", "name", formstate.OmissionAccept, nil, nil)},
 	}
