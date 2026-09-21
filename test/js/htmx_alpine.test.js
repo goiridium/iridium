@@ -7,7 +7,7 @@ test('reprocesses swapped content after Alpine has evaluated dynamic htmx attrib
     const listeners = new Map();
     const processed = [];
     let flushAlpine;
-    const root = { isConnected: true };
+    const root = { isConnected: true, matches() { return true; } };
     const documentRef = {
         body: {
             addEventListener(name, handler) { listeners.set(name, handler); },
@@ -30,7 +30,33 @@ test('reprocesses swapped content after Alpine has evaluated dynamic htmx attrib
     assert.deepEqual(processed, [['htmx', root], ['alpine', root]]);
 
     unregister();
+    assert.equal(listeners.has('htmx:before:settle'), false);
     assert.equal(listeners.has('htmx:after:settle'), false);
+});
+
+test('initialises Alpine before HTMX settles swapped component roots', () => {
+    const listeners = new Map();
+    const processed = [];
+    const root = { isConnected: true, matches() { return true; } };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = {
+        nextTick() {},
+        initTree(element) { processed.push(['alpine', element]); },
+    };
+    const htmx = {
+        process(element) { processed.push(['htmx', element]); },
+    };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    listeners.get('htmx:before:settle')({ detail: { newContent: [root] }, target: root });
+
+    assert.deepEqual(processed, [['htmx', root], ['alpine', root]]);
+    unregister();
 });
 
 test('does not register when Alpine cannot initialise swapped trees', () => {
