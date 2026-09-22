@@ -38,18 +38,27 @@ templ (dt *Time) Component() {
         }
 
         var defaultDateJSON string
+        var submissionValues []string
+        isMultipleOrRange := false
         if val, ok := configMap["mode"]; ok && (val == "multiple" || val == "range") {
+            isMultipleOrRange = true
             vals := dt.GetValue()
             sanitized := make([]string, len(vals))
             for i, v := range vals {
                 sanitized[i] = sanitizeWallClock(v)
             }
+            submissionValues = sanitized
             jsonBytes, _ := json.Marshal(sanitized)
             defaultDateJSON = string(jsonBytes)
         } else {
             singleVal := dt.GetSingleValue()
-            jsonBytes, _ := json.Marshal(sanitizeWallClock(singleVal))
+            sanitized := sanitizeWallClock(singleVal)
+            submissionValues = []string{sanitized}
+            jsonBytes, _ := json.Marshal(sanitized)
             defaultDateJSON = string(jsonBytes)
+        }
+        if len(submissionValues) == 0 {
+            submissionValues = []string{""}
         }
     }}
 
@@ -91,6 +100,16 @@ templ (dt *Time) Component() {
                     </div>
                 }
             </div>
+        }
+        // Keep the server-rendered value available until the picker hydrates.
+        for _, value := range submissionValues {
+            <input
+                type="hidden"
+                name={dt.GetName()}
+                value={value}
+                data-iridium-multiple?={isMultipleOrRange}
+                disabled?={dt.IsDisabled()}
+            />
         }
     </div>
 }
