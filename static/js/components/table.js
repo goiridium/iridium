@@ -1526,7 +1526,7 @@ export default () => ({
     },
     replaceSelectedRows(ids) {
         this.selectedRows = this.normaliseRowIds(ids);
-        this.syncSelectAllControl();
+        this.syncSelectionControls();
     },
     toggleSelectAllVisibleRows() {
         const visibleRows = this.refreshRowIds();
@@ -1550,6 +1550,18 @@ export default () => ({
     },
     clearAllSelections() {
         this.replaceSelectedRows([]);
+    },
+    syncSelectionControls() {
+        this.syncRowSelectionControls();
+        this.syncSelectAllControl();
+    },
+    syncRowSelectionControls() {
+        if (!this.tableRoot?.querySelectorAll) return;
+        this.tableRoot.querySelectorAll('tr[data-row-id]').forEach(row => {
+            const control = row.querySelector?.('[data-table-select-row]');
+            if (!control) return;
+            control.checked = this.isRowSelected(row.dataset?.rowId);
+        });
     },
     syncSelectAllControl() {
         const selectAll = this.tableRoot?.querySelector?.('[data-table-select-all]');
@@ -2417,7 +2429,9 @@ export default () => ({
             this.activeRowId = '';
             this.rowKeyboardNavigationActive = false;
         }
-        this.syncSelectAllControl();
+        // HTMX replaces row inputs during pagination, so restore them from the
+        // canonical selection state after every table reconciliation.
+        this.syncSelectionControls();
 
         if (this.isInfinite) {
             this.syncInfinitePageState();
