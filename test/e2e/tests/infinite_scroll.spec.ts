@@ -197,11 +197,10 @@ test.describe('Infinite scroll - sort + scroll', () => {
     releaseEdmonton();
     await kamloopsResponse;
 
-    await expect.poll(() => getNameColumnValues(page)).toEqual(['Montreal', 'Ottawa']);
-    expect(requestedRegions).toEqual(['Edmonton', 'Kamloops']);
-
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // Reloads from the top render the initial infinite window, so every
+    // Kamloops row arrives with the filtered response.
     await expect(page.locator('table tbody tr[data-row-id]')).toHaveCount(5);
+    expect(requestedRegions).toEqual(['Edmonton', 'Kamloops']);
     expect(await getNameColumnValues(page)).toEqual([
       'Montreal',
       'Ottawa',

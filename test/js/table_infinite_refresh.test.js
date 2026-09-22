@@ -1193,3 +1193,62 @@ test('scrolling backwards rebuilds the forward sentinel at the retained boundary
     assert.equal(boundary.dataset.nextPage, '5');
     assert.equal(boundary.dataset.infiniteUrl, '/events/table/row');
 });
+
+function initPersistedTable(persistedState) {
+    const previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const previousWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem() { return JSON.stringify({ version: 1, state: persistedState }); },
+            setItem() {},
+            removeItem() {},
+        },
+    });
+    globalThis.window = {
+        location: { pathname: '/events', search: '' },
+        history: { replaceState() {} },
+        addEventListener() {},
+        removeEventListener() {},
+    };
+
+    try {
+        const table = createTable();
+        table.$el = {
+            dataset: {
+                tableConfig: JSON.stringify({
+                    feid: 'events',
+                    basePath: '/events',
+                    infinite: true,
+                    persistLocal: true,
+                    filterKeys: ['status'],
+                    columnLabels: { name: 'Name' },
+                    initialState: { page: 1, perPage: 10, filters: {}, sorts: {} },
+                }),
+            },
+            addEventListener() {},
+        };
+        table.$watch = () => {};
+        table.$nextTick = () => {};
+        let updates = 0;
+        table.triggerTableUpdate = () => { updates += 1; };
+        table.init();
+        return updates;
+    } finally {
+        if (previousLocalStorage) Object.defineProperty(globalThis, 'localStorage', previousLocalStorage);
+        else delete globalThis.localStorage;
+        globalThis.window = previousWindow;
+    }
+}
+
+test('restoring persisted state that matches the server render does not refetch rows', () => {
+    const updates = initPersistedTable({ search: '', page: 1, perPage: 10, filters: {}, sorts: {}, hiddenColumns: [], columnOrder: [], columnWidths: { name: 120 } });
+
+    assert.equal(updates, 0);
+});
+
+test('restoring persisted state that differs from the server render refetches rows', () => {
+    const updates = initPersistedTable({ search: '', page: 1, perPage: 10, filters: { status: 'live' }, sorts: {}, hiddenColumns: [], columnOrder: [] });
+
+    assert.equal(updates, 1);
+});
