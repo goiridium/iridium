@@ -98,6 +98,9 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
+	mux.Handle("GET /e2e/bad-request", middleware.ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+	})))
 	mux.HandleFunc("POST /e2e/persisted-notifications", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("reset") == "true" {
 			if err := persistedCentre.DeleteAll(1); err != nil {

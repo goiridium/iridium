@@ -18,6 +18,7 @@ import { test, expect, Page } from '@playwright/test';
 
 const BASE_URL = '/test/city';
 const NOTIFY_URL = '/e2e/notify';
+const BAD_REQUEST_URL = '/e2e/bad-request';
 
 // -----------------------------------------------------------------------
 // Helpers
@@ -383,6 +384,21 @@ test.describe('Notifications - dismissal', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Notifications - SSE transport', () => {
+  test('bad-request notification does not expose formatting arguments', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    const status = await page.evaluate(async (url: string) => {
+      const response = await fetch(url, { headers: { 'HX-Request': 'true' } });
+      return response.status;
+    }, BAD_REQUEST_URL);
+    expect(status).toBe(400);
+
+    await waitForToast(page);
+    await expect(page.locator('.ir-toast-description').last()).toHaveText(
+      'Your request was invalid or malformed.',
+    );
+  });
+
   test('notification endpoint returns 204 when session cookie is present', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
