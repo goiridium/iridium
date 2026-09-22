@@ -89,7 +89,11 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
 					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
+<<<<<<< Updated upstream
 					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
+=======
+					RemoteSearchURLStr:     remoteSearchURL(ctx, i),
+>>>>>>> Stashed changes
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 					MaxCountInt:            i.MaxCountInt.Get(ctx),
 					MinCountInt:            i.MinCountInt.Get(ctx),
@@ -156,10 +160,14 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	// the query string or the multipart form body used by HTMX.
 	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
 		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*ctxForm.SelectSearch, error) {
+<<<<<<< Updated upstream
 			search, err := selectSearchValue(r)
 			if err != nil {
 				return nil, err
 			}
+=======
+			search := remoteSearchQuery(r)
+>>>>>>> Stashed changes
 			return &ctxForm.SelectSearch{
 				Context: iridiumContext.NewContext(r, w),
 				Search:  search,
@@ -183,6 +191,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	)
 }
 
+<<<<<<< Updated upstream
 func selectSearchValue(r *http.Request) (string, error) {
 	if search := r.URL.Query().Get("q"); search != "" {
 		return search, nil
@@ -210,6 +219,35 @@ func selectSearchValue(r *http.Request) (string, error) {
 		return "", err
 	}
 	return r.PostForm.Get("q"), nil
+=======
+// remoteSearchURL derives the same panel-relative route used when the field's
+// nested action is registered. The field resolver is copied per form render,
+// so reading ActionRouting.SlugStr here can leave the browser with its default
+// field slug instead of the composed page/action route.
+func remoteSearchURL[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) string {
+	if field.SlugResolver == nil {
+		return ctx.GetPanelPath() + field.ActionRouting.SlugStr
+	}
+
+	formRoute, err := field.SlugResolver(ctx)
+	if err != nil {
+		return ctx.GetPanelPath() + field.ActionRouting.SlugStr
+	}
+	return ctx.GetPanelPath() + formRoute + networkRoutes.FormActions + "search/" + field.Name
+}
+
+func remoteSearchQuery(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	if search := r.URL.Query().Get("q"); search != "" {
+		return search
+	}
+	if err := r.ParseForm(); err != nil {
+		return ""
+	}
+	return r.Form.Get("q")
+>>>>>>> Stashed changes
 }
 
 func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,

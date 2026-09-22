@@ -800,6 +800,11 @@ func (ir *SelectResolvable[T, Val]) ArrayCountFn(fn func(ctx *ctxForm.Field[T]) 
 
 // ArrayCountBetween fails if the number of non-empty items is outside [min, max].
 func (ir *SelectResolvable[T, Val]) ArrayCountBetween(min, max int) *SelectResolvable[T, Val] {
+	// Keep the client-side selection guard aligned with the server rule. The
+	// server remains authoritative, but allowing an impossible choice in the
+	// dropdown makes the validation contract misleading and hard to discover.
+	ir.MinCountInt = tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: min, IsStatic: true}
+	ir.MaxCountInt = tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: max, IsStatic: true}
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
 	return ir
 }
