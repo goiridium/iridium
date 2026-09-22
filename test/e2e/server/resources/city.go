@@ -311,8 +311,8 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 			}
 			for path, value := range map[string]string{
 				"FixedSlots[0].Label":     "Morning",
-				"FixedSlots[0].StartTime": "0001-01-01T09:00:00.000",
-				"FixedSlots[0].EndTime":   "0001-01-01T12:00:00.000",
+				"FixedSlots[0].StartTime": "0000-01-01T09:00:00.000",
+				"FixedSlots[0].EndTime":   "0000-01-01T12:00:00.000",
 			} {
 				if err := ctx.SetStateValue(path, formstate.Present(value)); err != nil {
 					return err
