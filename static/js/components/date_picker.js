@@ -7,10 +7,16 @@ export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, s
     return !isRange || (Array.isArray(selectedDates) && selectedDates.length === 2);
 }
 
-export function resolveDatePickerReadyDates(selectedDates, fallbackDates) {
+export function resolveDatePickerReadyDates(selectedDates, fallbackDates, visibleTimeDate = null) {
     if (Array.isArray(selectedDates) && selectedDates.length > 0) return selectedDates;
-    if (fallbackDates === null || fallbackDates === undefined) return [];
-    return Array.isArray(fallbackDates) ? fallbackDates : [fallbackDates];
+    if (fallbackDates !== null && fallbackDates !== undefined) {
+        const fallback = Array.isArray(fallbackDates) ? fallbackDates : [fallbackDates];
+        if (fallback.length > 0) return fallback;
+    }
+    if (visibleTimeDate instanceof Date && !Number.isNaN(visibleTimeDate.getTime())) {
+        return [visibleTimeDate];
+    }
+    return [];
 }
 
 export const date_picker = () => ({
@@ -115,7 +121,13 @@ export const date_picker = () => ({
             onReady: (selectedDates) => {
                 this._selectionChanged = false;
                 const defaultDates = this.transformDefaultDate(defaultDate);
-                this.updateHiddenInputs(resolveDatePickerReadyDates(selectedDates, defaultDates));
+                const hasServerDefault = Array.isArray(defaultDate)
+                    ? defaultDate.some(value => String(value ?? '').trim() !== '')
+                    : String(defaultDate ?? '').trim() !== '';
+                const visibleTimeDate = hasServerDefault && this.isTimeOnlyPicker()
+                    ? this.dateFromTimeControls()
+                    : null;
+                this.updateHiddenInputs(resolveDatePickerReadyDates(selectedDates, defaultDates, visibleTimeDate));
             },
             onClose: (selectedDates) => {
                 this._pointerDistanceCloser?.stop();

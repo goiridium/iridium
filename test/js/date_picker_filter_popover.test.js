@@ -27,6 +27,22 @@ test('picker readiness preserves server defaults when flatpickr reports no selec
     assert.deepEqual(resolveDatePickerReadyDates([], null), []);
 });
 
+test('picker readiness keeps a server-backed time when flatpickr loses its selection', () => {
+    const picker = date_picker();
+    picker._config = { noCalendar: true, enableTime: true, defaultHour: 12, defaultMinute: 0 };
+    picker.fp = {
+        hourElement: { value: '12' },
+        minuteElement: { value: '00' },
+    };
+
+    const visibleTime = picker.dateFromTimeControls();
+    const readyDates = resolveDatePickerReadyDates([], [], visibleTime);
+
+    assert.equal(readyDates.length, 1);
+    assert.equal(readyDates[0].getHours(), 12);
+    assert.equal(readyDates[0].getMinutes(), 0);
+});
+
 test('applyServerState reconciles server state without firing a change event', () => {
     const picker = date_picker();
     let setDateArgs;
