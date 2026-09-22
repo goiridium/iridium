@@ -50,7 +50,7 @@ templ (s *Card) Component() {
                             type="button"
                             data-form-card-toggle
                             x-on:click="toggle"
-                            aria-expanded="false"
+                            :aria-expanded="expanded ? 'true' : 'false'"
                         >
                             <span data-form-card-toggle-icon>
                                     <span x-show="expanded" x-cloak x-transition.opacity>
