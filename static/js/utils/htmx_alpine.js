@@ -26,21 +26,90 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         if (typeof root.matches === 'function') Alpine.initTree(root);
     };
 
+    const resetRenderedControlValues = root => {
+        const controls = [
+            ...(root.matches?.('input, select, textarea') ? [root] : []),
+            ...Array.from(root.querySelectorAll?.('input, select, textarea') || []),
+        ];
+
+        controls.forEach(control => {
+            const tagName = String(control.tagName || '').toLowerCase();
+            const type = String(control.type || '').toLowerCase();
+
+            if (type === 'file') return;
+            if (type === 'checkbox' || type === 'radio') {
+                control.checked = Boolean(control.defaultChecked);
+                return;
+            }
+            if (tagName === 'select') {
+                Array.from(control.options || []).forEach(option => {
+                    option.selected = Boolean(option.defaultSelected);
+                });
+                return;
+            }
+            if ('value' in control) control.value = control.defaultValue ?? '';
+        });
+    };
+
+    const handleBeforeSwap = event => {
+        const detail = event.detail ?? {};
+        const target = detail.ctx?.target || detail.target || event.target;
+        if (!target?.matches?.('[data-content]')) return;
+
+        // Panel navigation replaces the page, rather than updating the
+        // current form. Destroy the outgoing Alpine tree first and reset its
+        // controls so HTMX cannot preserve values such as a shared "Slug"
+        // input by DOM identity.
+        // Form and table requests target their own roots and are unaffected.
+        Alpine.destroyTree?.(target);
+        target.querySelectorAll?.('input, select, textarea').forEach(control => {
+            const tagName = String(control.tagName || '').toLowerCase();
+            const type = String(control.type || '').toLowerCase();
+
+            if (type === 'file') return;
+            if (type === 'checkbox' || type === 'radio') {
+                control.checked = false;
+                return;
+            }
+            if (tagName === 'select') {
+                Array.from(control.options || []).forEach(option => { option.selected = false; });
+                control.selectedIndex = -1;
+                return;
+            }
+            if ('value' in control) control.value = '';
+        });
+    };
+
     const handleBeforeSettle = event => {
-        rootsFor(event).forEach(initialise);
+        const detail = event.detail ?? {};
+        const target = detail.ctx?.target || detail.target || event.target;
+        const pageNavigation = target?.matches?.('[data-content]');
+        const roots = rootsFor(event);
+        if (pageNavigation) roots.forEach(resetRenderedControlValues);
+        roots.forEach(initialise);
     };
 
     const handleAfterSettle = event => {
+        const detail = event.detail ?? {};
+        const target = detail.ctx?.target || detail.target || event.target;
+        const pageNavigation = target?.matches?.('[data-content]');
         const roots = rootsFor(event);
 
         Alpine.nextTick(() => {
             roots.forEach(initialise);
+            if (!pageNavigation) return;
+
+            const reset = () => roots.forEach(resetRenderedControlValues);
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reset);
+            else setTimeout(reset, 0);
         });
     };
 
+    documentRef.body.addEventListener('htmx:before:swap', handleBeforeSwap);
     documentRef.body.addEventListener('htmx:before:settle', handleBeforeSettle);
     documentRef.body.addEventListener('htmx:after:settle', handleAfterSettle);
     return () => {
+        documentRef.body.removeEventListener('htmx:before:swap', handleBeforeSwap);
         documentRef.body.removeEventListener('htmx:before:settle', handleBeforeSettle);
         documentRef.body.removeEventListener('htmx:after:settle', handleAfterSettle);
     };
