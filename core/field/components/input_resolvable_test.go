@@ -1,6 +1,9 @@
 package components
 
 import (
+	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
@@ -113,6 +116,45 @@ func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
 		t.Fatalf("expected DebounceMsFn to resolve milliseconds, got %d", got)
+	}
+}
+
+func TestRemoteSearchReadsQueryAndFormValues(t *testing.T) {
+	queryRequest, err := http.NewRequest(http.MethodPost, "/search?q=query-value", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := remoteSearchQuery(queryRequest); got != "query-value" {
+		t.Fatalf("expected query-string search, got %q", got)
+	}
+
+	formRequest, err := http.NewRequest(
+		http.MethodPost,
+		"/search",
+		strings.NewReader(url.Values{"q": {"form-value"}}.Encode()),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	formRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if got := remoteSearchQuery(formRequest); got != "form-value" {
+		t.Fatalf("expected form-body search, got %q", got)
+	}
+}
+
+func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	selectField := NewSelectResolvable[inputResolvableModel, string]("Tags").
+		ArrayCountBetween(2, 4)
+
+	if got := selectField.MinCountInt.Get(ctx); got != 2 {
+		t.Fatalf("expected client minimum 2, got %d", got)
+	}
+	if got := selectField.MaxCountInt.Get(ctx); got != 4 {
+		t.Fatalf("expected client maximum 4, got %d", got)
+	}
+	if len(selectField.ValidationRulesArr) != 1 {
+		t.Fatalf("expected one server count rule, got %d", len(selectField.ValidationRulesArr))
 	}
 }
 
