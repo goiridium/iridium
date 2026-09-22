@@ -372,6 +372,23 @@ test.describe('Navigation - orientation', () => {
 
     expect(await page.evaluate(() => (window as any).__navMarker)).toBe('alive');
   });
+
+  test('links rendered by an orientation switch navigate without a page reload', async ({ page }) => {
+    await gotoApp(page);
+    await page.evaluate(() => { (window as any).__navMarker = 'alive'; });
+
+    // The switch re-renders the link sections from x-if templates, so these
+    // anchors are new to HTMX.
+    await page.locator('.ir-nav-header-right button[data-sidebar-switcher]').click();
+    await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-side', 'top');
+    await expect(page.locator('[data-sidebar]')).not.toHaveAttribute('data-nav-orienting', /.*/);
+
+    const response = page.waitForResponse(r => r.url().endsWith('/test/city/create'));
+    await page.locator('[data-topbar-list] a[href="/test/city/create"]').evaluate((el: HTMLElement) => el.click());
+    await response;
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+    expect(await page.evaluate(() => (window as any).__navMarker)).toBe('alive');
+  });
 });
 
 // -----------------------------------------------------------------------
