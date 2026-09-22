@@ -302,8 +302,6 @@ export default () => ({
         const target = this.sideBarInitSide === 'top' ? 'left' : 'top';
         if (target === this.sidebarSide) return;
 
-        this._headerHeight = 0;
-
         const sidebar = document.querySelector('[data-sidebar]');
         const main = document.querySelector('[data-main]');
         const navEl = sidebar?.querySelector('nav');
@@ -321,7 +319,7 @@ export default () => ({
         const targetHeaderVisible = target === 'left' && this.topBarVisibility !== 'hidden' &&
             (this.topBarVisibility !== 'revealable' || this.topBarRevealed);
         this._navOrienting = true;
-        sidebar.setAttribute('data-nav-orienting', 'true');
+        sidebar.setAttribute('data-nav-orienting', target);
         const timing = { duration: NAV_ORIENTATION_PART_MS, easing: 'ease-in-out', fill: 'forwards' };
         const activeAnimations = [];
         const startAnimation = (element, keyframes) => {
@@ -363,15 +361,24 @@ export default () => ({
                 // at the old dimensions.
                 navOutAnim.cancel();
                 navEl.style.transform = 'translateY(-101%)';
-                if (headerVisible) this._headerSwapHold = 'shown';
-                this.switchTo(target);
-                if (this.$nextTick) await this.$nextTick();
-                const toPadding = getComputedStyle(main).paddingTop;
+                // Install every hold before the layout changes. Alpine's
+                // $nextTick resolves on a timer, so frames paint between
+                // switchTo() and the code after the await; without the holds
+                // those frames show the top-mode padding on top of the old
+                // header footprint and the content jumps down and back.
                 main.style.paddingTop = '0px';
                 if (headerVisible) {
+                    this._headerSwapHold = 'shown';
                     headerEl.style.overflow = 'hidden';
+                    headerEl.style.height = `${headerHeight}px`;
                     headerEl.style.transform = `translateY(-${headerHeight}px)`;
                 }
+                this.switchTo(target);
+                if (this.$nextTick) await this.$nextTick();
+                // Read the target padding without yielding a frame.
+                main.style.paddingTop = '';
+                const toPadding = getComputedStyle(main).paddingTop;
+                main.style.paddingTop = '0px';
                 void main.offsetWidth;
                 await Promise.all([
                     startAnimation(navEl,
@@ -405,12 +412,23 @@ export default () => ({
                 // a rail, so its height cannot flash into the viewport.
                 navOutAnim.cancel();
                 navEl.style.transform = 'translateX(-101%)';
-                this._headerSwapHold = targetHeaderVisible ? 'shown' : 'hidden';
-                // Install both holds before Alpine changes the layout. This
-                // prevents the left-side CSS margin and header collapse from
-                // painting a full-width frame between the two orientations.
+                // Install every hold before Alpine changes the layout: its
+                // $nextTick resolves on a timer, so frames paint between
+                // switchTo() and the code after the await.
+                //  - margin: keeps the left-side CSS margin from snapping in.
+                //  - header: x-collapse is suppressed by CSS while orienting,
+                //    so the header takes its full height as soon as x-show
+                //    flips. It starts translated above the content and the
+                //    padding gives up the header's height up front, so the
+                //    content only drifts by the difference while it drops in.
+                const headerShown = targetHeaderVisible && headerEl;
+                const h0 = headerShown ? this.measureHeaderHeight(headerEl) : 0;
+                const pStart = Math.max(p0 - h0, 0);
+                const headerOffset = `translateY(-${h0 + pStart}px)`;
                 main.style.marginLeft = '0px';
-                if (p0) main.style.paddingTop = `${p0}px`;
+                main.style.paddingTop = `${pStart}px`;
+                if (headerShown) headerEl.style.transform = headerOffset;
+                this._headerSwapHold = headerShown ? 'shown' : 'hidden';
                 this.switchTo(target);
                 if (this.$nextTick) await this.$nextTick();
                 // Read the target margin without yielding a frame, then put
@@ -419,31 +437,17 @@ export default () => ({
                 const toMargin = getComputedStyle(main).marginLeft;
                 main.style.marginLeft = '0px';
                 void main.offsetWidth;
-                const headerShown = targetHeaderVisible && headerEl;
-                if (headerShown) {
-                    const h0 = this.measureHeaderHeight(headerEl);
-                    if (h0 > 0) {
-                        headerEl.style.transform = `translateY(-${h0 + p0}px)`;
-                        void main.offsetWidth;
-                        await Promise.all([
-                            startAnimation(headerEl,
-                                [{ transform: `translateY(-${h0 + p0}px)` }, { transform: 'translateY(0)' }],
-                            ).finished,
-                            startAnimation(main,
-                                [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                            ).finished,
-                        ]);
-                        headerEl.style.transform = '';
-                    } else {
-                        await startAnimation(main,
-                            [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                        ).finished;
-                    }
-                } else {
-                    await startAnimation(main,
-                        [{ paddingTop: `${p0}px` }, { paddingTop: '0px' }],
-                    ).finished;
-                }
+                await Promise.all([
+                    headerShown
+                        ? startAnimation(headerEl,
+                            [{ transform: headerOffset }, { transform: 'translateY(0)' }],
+                        ).finished
+                        : Promise.resolve(),
+                    startAnimation(main,
+                        [{ paddingTop: `${pStart}px` }, { paddingTop: '0px' }],
+                    ).finished,
+                ]);
+                if (headerShown) headerEl.style.transform = '';
                 // 3. Once the header has settled, slide the rail in and let
                 //    the main column narrow to its final left-side width.
                 this._headerSwapHold = null;
@@ -477,6 +481,7 @@ export default () => ({
                 headerEl.hidden = target === 'top' || !targetHeaderVisible;
                 headerEl.style.transform = '';
                 headerEl.style.overflow = '';
+                if (target === 'left') headerEl.style.height = '';
             }
             this._headerSwapHold = null;
             sidebar.removeAttribute('data-nav-orienting');
@@ -492,7 +497,10 @@ export default () => ({
         if (document.body && typeof headerEl.cloneNode === 'function') {
             try {
                 const clone = headerEl.cloneNode(true);
-                clone.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;height:auto;display:block;';
+                // x-collapse marks the hidden header with [hidden], which
+                // would keep the clone at display:none.
+                clone.hidden = false;
+                clone.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;height:auto;display:flex;';
                 document.body.appendChild(clone);
                 const height = clone.getBoundingClientRect().height;
                 clone.remove();

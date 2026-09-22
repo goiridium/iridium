@@ -2124,6 +2124,15 @@ html[data-iridium-animation-mode="none"] {
     transition: none !important;
   }
 
+  [data-sidebar][data-nav-orienting="left"] + [data-main] .ir-nav-header {
+    /* The choreography slides the header in with a transform against a held
+       padding. x-collapse's own height transition would grow it on a
+       different curve and bounce the content, so the header takes its full
+       height at once. */
+    height: auto !important;
+    transition: none !important;
+  }
+
   [data-app][data-nav-refreshing] [data-sidebar]:not([data-side]),
   [data-app][data-nav-refreshing] [data-sidebar]:not([data-sidebar-state]) {
     /* Do not paint the morph before Alpine restores its layout bindings. */
