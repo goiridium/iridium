@@ -57,6 +57,7 @@ import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { statCount } from './components/stat_count.js';
@@ -144,6 +145,7 @@ export function init(Alpine, htmx) {
     Alpine.plugin(focus)
     Alpine.plugin(persist)
     Alpine.plugin(sort)
+    registerStableRefs(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.
