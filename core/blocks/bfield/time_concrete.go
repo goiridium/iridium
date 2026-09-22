@@ -81,8 +81,9 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		configMap["mode"] = "single"
 	}
 
-	// Set date format
-	if dtb.HasTimeBool {
+	// Hiding the calendar makes this a time-only picker even when the caller
+	// did not also opt into the date-and-time mode.
+	if dtb.HasTimeBool || dtb.HideCalendarBool {
 		configMap["enableTime"] = true
 		if dtb.Time24HrBool {
 			configMap["time_24hr"] = true
