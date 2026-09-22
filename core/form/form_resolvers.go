@@ -454,11 +454,39 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
-			// Modal forms normally refresh the table body and let the modal-close
-			// trigger hide the dialog. Record-page modals can opt into reloading
-			// their hosting page when the changed content is outside a table.
 			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
-			if v.ModalHeaderObj != nil && !navigationResponse {
+			var rerendered *FormConcrete
+			if formDefinition.RerenderAfterSubmitBool && !navigationResponse {
+				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
+				if err != nil {
+					return nil, err
+				}
+				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
+				rerendered = withResolvedRecordChangeMetadata(&FormConcrete{
+					FEIDable:                 feIDable,
+					FieldsArr:                results.Fields,
+					ActionRouteStr:           actionRoute,
+					LiveRouteStr:             liveRoute,
+					DataRouteStr:             dataRoute,
+					SubmitVisibleBool:        submitVisible,
+					GridColumnsMap:           formDefinition.GridColumnsMap,
+					DisabledBool:             formDefinition.DisabledBool,
+					CardBool:                 formDefinition.CardBool,
+					TouchedFields:            data.TouchedFields.ToSlice(),
+					HideFooterBool:           formDefinition.HideFooterBool,
+					ModalHeaderObj:           v.ModalHeaderObj,
+					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+					SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+					SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+					WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+				}, recordMetadata)
+			} else if v.ModalHeaderObj != nil && !navigationResponse {
+				// Modal forms normally refresh the table body and let the modal-close
+				// trigger hide the dialog. Record-page modals can opt into reloading
+				// their hosting page when the changed content is outside a table.
 				if formDefinition.ReloadModalParentAfterSubmitBool {
 					ctx.Reload()
 				} else {
@@ -472,6 +500,9 @@ func registerFormResolver[T core.Model]() {
 			// A successful submit has saved the values that made the form dirty. The
 			// modal can close without asking whether those values should be discarded.
 			ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+			if rerendered != nil {
+				return rerendered, nil
+			}
 			return &FormConcrete{
 				FEIDable: feIDable,
 			}, nil
@@ -517,6 +548,7 @@ func registerFormResolver[T core.Model]() {
 				HideFooterBool:                   v.HideFooterBool.Get(ctx),
 				ReloadAfterSubmitBool:            v.ReloadAfterSubmitBool.Get(ctx),
 				ReloadModalParentAfterSubmitBool: v.ReloadModalParentAfterSubmitBool.Get(ctx),
+				RerenderAfterSubmitBool:          v.RerenderAfterSubmitBool.Get(ctx),
 				WarnOnRecordChangeBool:           v.WarnOnRecordChangeBool,
 				SuccessNotificationObj:           v.SuccessNotificationObj,
 				SuccessNotificationDisabled:      v.SuccessNotificationDisabled,
