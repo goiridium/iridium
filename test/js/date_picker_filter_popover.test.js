@@ -171,3 +171,50 @@ test('native mobile picker keeps prefix and postfix icon spacing', () => {
     assert.equal(picker.fp.mobileInput.dataset.iconLeft, '');
     assert.equal(picker.fp.mobileInput.dataset.iconRight, '');
 });
+
+// Mirrors flatpickr's selectDate ordering for a single-date picker:
+// updateValue -> focusAndClose (onClose) -> triggerChange (onChange).
+test('single date selection finalizes even though flatpickr closes before onChange', async () => {
+    let hooks;
+    const previous = globalThis.window;
+    globalThis.window = {
+        flatpickr: (_el, config) => {
+            hooks = config;
+            return { isOpen: false, open() {}, destroy() {} };
+        },
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() {},
+    };
+
+    try {
+        const picker = date_picker();
+        const input = { dataset: { name: 'Date' }, value: '2026-09-22', dispatchEvent() {} };
+        picker._config = { mode: 'single', locale: 'en', dateFormat: 'Y-m-d' };
+        picker.$refs = { input };
+        picker.$el = { closest: () => null, querySelectorAll: () => [], appendChild() {} };
+        picker.$nextTick = fn => fn();
+
+        let finalized = 0;
+        picker.dispatchChange = () => {};
+        picker.triggerHtmx = () => { finalized++; };
+        picker.triggerTouched = () => {};
+        picker.updateHiddenInputs = () => {};
+
+        await picker.setup();
+        hooks.onReady([]);
+
+        const selected = [new Date(2026, 8, 22)];
+        hooks.onValueUpdate(selected);
+        hooks.onClose(selected);
+        hooks.onChange(selected);
+        assert.equal(finalized, 1);
+
+        // Reopening and closing without picking anything stays quiet.
+        picker.openPicker();
+        hooks.onClose(selected);
+        assert.equal(finalized, 1);
+    } finally {
+        globalThis.window = previous;
+    }
+});

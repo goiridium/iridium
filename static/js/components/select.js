@@ -76,8 +76,39 @@ export const select = () => ({
         this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
         this.tableFilter = config.tableFilter || false;
         this.disabled = config.disabled || false;
+        this.syncHiddenInputs();
 
         return true;
+    },
+
+    // syncHiddenInputs projects keys into the repeated hidden inputs that sit
+    // after the primary input. The server renders the same inputs, so a morph
+    // and the form state snapshot both see the full selection.
+    syncHiddenInputs() {
+        const primary = this.$refs?.hiddenInput;
+        const parent = primary?.parentNode;
+        if (!parent) return;
+
+        const extraKeys = this.multiple ? this.keys.slice(1) : [];
+        const existing = Array.from(parent.children || [])
+            .filter(el => el.hasAttribute?.('data-select-extra-input'));
+        let anchor = primary;
+        extraKeys.forEach((key, index) => {
+            let input = existing[index];
+            if (!input) {
+                input = document.createElement('input');
+                input.hidden = true;
+                input.setAttribute('data-iridium-multiple', '');
+                input.setAttribute('data-select-extra-input', '');
+            }
+            input.name = primary.name;
+            input.id = `${primary.id}-${key}`;
+            input.setAttribute('value', key);
+            input.value = key;
+            if (anchor.nextSibling !== input) anchor.after(input);
+            anchor = input;
+        });
+        existing.slice(extraKeys.length).forEach(input => input.remove());
     },
 
     init() {
@@ -98,6 +129,7 @@ export const select = () => ({
 
 
         this.$watch('keys', () => {
+            this.syncHiddenInputs();
             if (this._suppressNextLiveSearch) {
                 this._suppressNextLiveSearch = false;
                 return;
