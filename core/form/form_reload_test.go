@@ -159,6 +159,26 @@ func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testin
 	}
 }
 
+func TestSuccessfulModalFormRerenderKeepsModalOpen(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			return nil
+		}).
+		RerenderAfterSubmit())
+
+	if location := recorder.Header().Get("HX-Location"); location != "" {
+		t.Fatalf("rerendered modal form should not reload the page, got HX-Location %q", location)
+	}
+	if reswap := recorder.Header().Get("HX-Reswap"); reswap != "" {
+		t.Fatalf("rerendered modal form should use the returned form response, got HX-Reswap %q", reswap)
+	}
+	if triggers := recorder.Header().Get("HX-Trigger"); strings.Contains(triggers, `"iridium:modal-close"`) {
+		t.Fatalf("rerendered modal form should remain open, got close trigger %q", triggers)
+	}
+}
+
 func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 

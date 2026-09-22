@@ -103,6 +103,7 @@ func NewCityResource() resource.IResource[City] {
 		NavigationGroup("Resources").
 		Pages(
 			newListPage(source),
+			newModalListPage(source),
 			newCreatePage(source),
 			newEditPage(source),
 			newViewPage(source),
@@ -158,6 +159,28 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 		)
 }
 
+func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	return table.NewTable[City](driver).
+		Columns(
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
+		).
+		ClickModalForm(getCityModalForm(driver)).
+		ClickModalTitle("Preview city").
+		ClickModalDescription("Submit keeps this preview open and rerenders the form.")
+}
+
+func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.NewForm[City](driver).
+		RerenderAfterSubmit().
+		Schema(
+			components.NewInputResolvable[City, string]("Name").Required(),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+			return nil
+		})
+}
+
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
 		InfiniteScroll().
@@ -210,6 +233,12 @@ func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelTablePage[City]("", "", getCityTable(driver)).
 		Title("Cities").
 		Description("List of cities")
+}
+
+func newModalListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelTablePage[City]("modal", "modal", getCityModalTable(driver)).
+		Title("Modal Form Test").
+		Description("Tests modal forms that rerender after submit")
 }
 
 func newInfiniteListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {

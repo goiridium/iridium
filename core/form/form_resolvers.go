@@ -841,9 +841,12 @@ func registerFormResolver[T core.Model]() {
 				ctx.Reload()
 			}
 
-			// A successful submit has saved the values that made the form dirty. The
-			// modal can close without asking whether those values should be discarded.
-			ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+			// A successful submit has saved the values that made the form dirty. Close
+			// modal forms unless the response is the rerendered form itself; that
+			// response intentionally stays visible for previews and summaries.
+			if v.ModalHeaderObj != nil && rerendered == nil {
+				ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+			}
 			if rerendered != nil {
 				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, true, data.Values)
 			}
