@@ -189,9 +189,9 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 		}).
 		RerenderAfterSubmit()
 	resolvable := form.NewFormResolvable[TestForm]("rerender-action", definition)
+	initial, cookies := renderStatefulForm(t, resolvable, "/rerender-action/form")
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest("POST", "/rerender-action/action", strings.NewReader("Name=Updated"))
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request := statefulFormRequest[TestForm](t, "POST", "/rerender-action/action", initial, cookies, "rerender-action", url.Values{"Name": {"Updated"}}, []string{"Name"}, nil)
 	request.Header.Set("HX-Request", "true")
 
 	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
@@ -211,6 +211,20 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	}
 	if values := concrete.FieldsArr[0].GetValue(); len(values) != 1 || values[0] != "Updated" {
 		t.Fatalf("expected rerendered field to retain submitted value, got %v", values)
+	}
+	if concrete.StateTokenStr == "" {
+		t.Fatal("rerendered form must retain its authenticated checkpoint")
+	}
+	continued := statefulFormRequest[TestForm](t, "POST", "/rerender-action/action", concrete, cookies, "rerender-action", url.Values{"Name": {"Continued"}}, []string{"Name"}, nil)
+	continued.Header.Set("HX-Request", "true")
+	next, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		httptest.NewRecorder(), continued, resolvers.FormResolverAction, resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(next.FieldsArr) != 1 || next.FieldsArr[0].GetValue()[0] != "Continued" {
+		t.Fatal("rerendered checkpoint must support another submission")
 	}
 }
 
