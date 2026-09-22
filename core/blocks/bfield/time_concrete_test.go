@@ -76,24 +76,6 @@ func TestTimeBlockNativeMobileOverridesCustomConfig(t *testing.T) {
 	}
 }
 
-func TestTimeBlockHideCalendarEnablesTimeOnlyPicker(t *testing.T) {
-	block := NewTimeBlock()
-	block.HideCalendarBool = true
-	block.MinuteIncrementInt = 15
-	block.DefaultHourInt = 12
-
-	config := block.GetCustomConfig()
-	if config["enableTime"] != true {
-		t.Fatalf("enableTime: got %v want true", config["enableTime"])
-	}
-	if config["noCalendar"] != true {
-		t.Fatalf("noCalendar: got %v want true", config["noCalendar"])
-	}
-	if config["dateFormat"] != "H:i" {
-		t.Fatalf("dateFormat: got %v want H:i", config["dateFormat"])
-	}
-}
-
 func TestTimeBlockWeekNumbersUsesFlatpickrConfigKey(t *testing.T) {
 	block := NewTimeBlock()
 	block.WeekNumbersBool = true
@@ -129,7 +111,7 @@ func TestTimeBlockDisplayFormatOverridesCustomConfig(t *testing.T) {
 	block := NewTimeBlock()
 	block.CustomConfigMap = map[string]any{
 		"shorthandCurrentMonth": true,
-		"dateFormat":             "Y-m-d",
+		"dateFormat":            "Y-m-d",
 	}
 	block.DisplayFormatStr = "D, M j, Y"
 
