@@ -492,9 +492,48 @@ func (a *Panel) registerSSE() {
 	}
 	a.SSEBroker = sse.GlobalBroker
 
-	finalHandler := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
-	a.baseMux.Handle(a.path+routes.SSERoute, finalHandler)
+	stream := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
+	// Mount on the root tier so panel-wide middleware (recovery, CSRF, ...)
+	// applies while anonymous clients such as the login page can still
+	// connect. The auth tier then decides whether a connection may receive
+	// broadcasts.
+	a.generateStack().Root.Handle("GET "+routes.SSERoute, a.authorizeSSE(stream))
 }
+
+// authorizeSSE runs the panel and auth middleware against a discarded
+// response. Requests that make it through are streamed as authorized, with the
+// request context those middleware produced; everyone else is streamed as an
+// anonymous connection that only receives events targeted at their session or
+// user.
+func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
+	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))
+	chain = append(chain, a.panelMiddleware...)
+	chain = append(chain, a.authMiddleware...)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var authorized *http.Request
+		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			authorized = r
+		}), chain...)
+		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r)
+
+		if authorized != nil {
+			stream.ServeHTTP(w, sse.WithAuthorized(authorized))
+			return
+		}
+		stream.ServeHTTP(w, r)
+	})
+}
+
+// discardResponseWriter swallows whatever the auth probe writes (redirects,
+// error pages, cookies) so only the SSE stream reaches the client.
+type discardResponseWriter struct {
+	header http.Header
+}
+
+func (d *discardResponseWriter) Header() http.Header         { return d.header }
+func (d *discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (d *discardResponseWriter) WriteHeader(int)             {}
 
 // SSE enables server-sent events for this panel.
 // SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
