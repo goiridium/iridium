@@ -38,15 +38,22 @@ test('reprocesses swapped content after Alpine has evaluated dynamic htmx attrib
 test('destroys the outgoing page tree before panel content navigation swaps', () => {
     const listeners = new Map();
     const destroyed = [];
+    const preserveRemovals = [];
     const textInput = { tagName: 'INPUT', type: 'text', value: 'stale slug' };
     const checkbox = { tagName: 'INPUT', type: 'checkbox', checked: true };
     const option = { selected: true };
     const select = { tagName: 'SELECT', options: [option], selectedIndex: 0 };
     const textarea = { tagName: 'TEXTAREA', value: 'stale copy' };
+    const preservedRuntime = {
+        removeAttribute(name) { preserveRemovals.push(name); },
+    };
     const content = {
         isConnected: true,
         matches(selector) { return selector === '[data-content]'; },
-        querySelectorAll() { return [textInput, checkbox, select, textarea]; },
+        querySelectorAll(selector) {
+            if (selector === '[hx-preserve]') return [preservedRuntime];
+            return [textInput, checkbox, select, textarea];
+        },
     };
     const form = {
         isConnected: true,
@@ -71,6 +78,7 @@ test('destroys the outgoing page tree before panel content navigation swaps', ()
     beforeSwap({ detail: { ctx: { target: form } }, target: form });
 
     assert.deepEqual(destroyed, [content]);
+    assert.deepEqual(preserveRemovals, ['hx-preserve']);
     assert.equal(textInput.value, '');
     assert.equal(checkbox.checked, false);
     assert.equal(option.selected, false);
