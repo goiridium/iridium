@@ -12,26 +12,27 @@ import (
 
 type FormDefinitionConcrete[T any] struct {
 	*traits2.Actionable
-	OperationStr                string
-	FieldsArr                   []field.IFormFieldResolvable[T]
-	FieldsMap                   map[string]field.IFormFieldResolvable[T]
-	GridColumnsMap              map[string]int
-	FormHooksArr                *FormLifecycleHooks[T]
-	ModelDriver                 driver.IDriver[T]
-	DisabledBool                bool
-	CardBool                    bool
-	HideFooterBool              bool
-	ReloadAfterSubmitBool       bool
-	WarnOnRecordChangeBool      bool
-	SuccessNotificationObj      *notification.Notification
-	SuccessNotificationDisabled bool
-	RequiresConfirmationBool    bool
-	ConfirmationTitleStr        string
-	ConfirmationMessageStr      string
-	SubmitLabelStr              string
-	SubmitTooltipStr            string
-	SubmitButtonComponent       templ.Component
-	WarnOnUnsavedChangesBool    bool
+	OperationStr                     string
+	FieldsArr                        []field.IFormFieldResolvable[T]
+	FieldsMap                        map[string]field.IFormFieldResolvable[T]
+	GridColumnsMap                   map[string]int
+	FormHooksArr                     *FormLifecycleHooks[T]
+	ModelDriver                      driver.IDriver[T]
+	DisabledBool                     bool
+	CardBool                         bool
+	HideFooterBool                   bool
+	ReloadAfterSubmitBool            bool
+	ReloadModalParentAfterSubmitBool bool
+	WarnOnRecordChangeBool           bool
+	SuccessNotificationObj           *notification.Notification
+	SuccessNotificationDisabled      bool
+	RequiresConfirmationBool         bool
+	ConfirmationTitleStr             string
+	ConfirmationMessageStr           string
+	SubmitLabelStr                   string
+	SubmitTooltipStr                 string
+	SubmitButtonComponent            templ.Component
+	WarnOnUnsavedChangesBool         bool
 }
 
 // AcceptedFieldsNames returns a list of field name that were defined apart of the form.
