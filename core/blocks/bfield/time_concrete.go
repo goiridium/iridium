@@ -66,6 +66,9 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		} else {
 			delete(configMap, "disableMobile")
 		}
+		if dtb.DisplayFormatStr != "" {
+			configMap["dateFormat"] = dtb.DisplayFormatStr
+		}
 		return configMap
 	}
 	configMap := make(map[string]any)
