@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
     date_picker,
+    resolveDatePickerReadyDates,
     shouldTriggerDatePickerFinalization,
 } from '../../static/js/components/date_picker.js';
 
@@ -15,6 +16,15 @@ test('range pickers only finalize after a changed complete range', () => {
     assert.equal(shouldTriggerDatePickerFinalization(true, false, []), false);
     assert.equal(shouldTriggerDatePickerFinalization(true, true, []), false);
     assert.equal(shouldTriggerDatePickerFinalization(true, true, [new Date(), new Date()]), true);
+});
+
+test('picker readiness preserves server defaults when flatpickr reports no selection', () => {
+    const fallback = new Date('2026-09-21T09:00:00');
+    const selected = new Date('2026-09-21T10:00:00');
+
+    assert.deepEqual(resolveDatePickerReadyDates([], fallback), [fallback]);
+    assert.deepEqual(resolveDatePickerReadyDates([selected], fallback), [selected]);
+    assert.deepEqual(resolveDatePickerReadyDates([], null), []);
 });
 
 test('applyServerState reconciles server state without firing a change event', () => {

@@ -144,6 +144,33 @@ test('coordinator captures the first edit against the hydrated baseline', () => 
     assert.equal(body.get('_iridium_delta'), null);
 });
 
+test('a server-rendered replacement draft resets a reused form coordinator', () => {
+    const state = input('_iridium_state', 'old-token', { type: 'hidden' });
+    const name = input('Name', 'old draft value');
+    const form = formWith(state, name);
+    form.dataset.iridiumStateDraft = 'old-draft';
+    form.__iridiumFormStateCommands = [{ type: 'remove', path: 'Items', item_id: 'item-c' }];
+    form.__iridiumFormStateRecovery = { snapshot: new Map([['Name', ['stale edit']]]) };
+    const coordinator = createFormStateCoordinator(form);
+
+    state.value = 'new-token';
+    name.value = 'new draft value';
+    form.dataset.iridiumStateRevision = '2';
+    form.dataset.iridiumStateDraft = 'new-draft';
+    form.dataset.iridiumStateDirty = 'false';
+
+    const rehydrated = createFormStateCoordinator(form);
+
+    assert.equal(rehydrated, coordinator);
+    assert.equal(coordinator.acceptedRevision, 2);
+    assert.equal(coordinator.draftID, 'new-draft');
+    assert.deepEqual(coordinator.acceptedSnapshot.get('Name'), ['new draft value']);
+    assert.equal(form.__iridiumFormStateCommands, undefined);
+    assert.equal(form.__iridiumFormStateRecovery, undefined);
+    assert.equal(coordinator.touchedStable.size, 0);
+    coordinator.destroy();
+});
+
 test('failed requests preserve edits for a later recovery pass', () => {    const state = input('_iridium_state', 'token', { type: 'hidden' });
     const name = input('Name', 'original');
     const form = formWith(state, name);
@@ -196,6 +223,49 @@ test('accepted server values restore when no newer edit exists', () => {
     coordinator.finishAccepted(request, { target: form }, false);
 
     assert.equal(name.value, 'server value');
+    coordinator.destroy();
+});
+
+test('accepted repeater commands clear equivalent commands recreated by a morph', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    form.__iridiumFormStateCommands = [{ type: 'remove', path: 'Items', item_id: 'item-a' }];
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+    form.__iridiumFormStateCommands = [{ type: 'remove', path: 'Items', item_id: 'item-a' }];
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map();
+
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.equal(form.__iridiumFormStateCommands, undefined);
+    coordinator.destroy();
+});
+
+test('claimed repeater commands do not survive an accepted response', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'submitted value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    form.__iridiumFormStateCommands = [{ type: 'remove', path: 'Items', item_id: 'item-a' }];
+    const ctx = {
+        sourceElement: form,
+        sourceEvent: { type: 'change' },
+        request: { body: new FormData(), method: 'POST' },
+        target: form,
+    };
+    const request = coordinator.prepareRequest(ctx.request.body, ctx, 'live');
+
+    coordinator.onBeforeRequest({ detail: { ctx } });
+    assert.equal(form.__iridiumFormStateCommands, undefined);
+
+    form.__iridiumFormStateCommands = [{ type: 'add', path: 'Items' }];
+    request.accepted = { snapshot: new Map([['Name', ['server value']]]) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.deepEqual(form.__iridiumFormStateCommands, [{ type: 'add', path: 'Items' }]);
     coordinator.destroy();
 });
 

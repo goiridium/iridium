@@ -7,6 +7,12 @@ export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, s
     return !isRange || (Array.isArray(selectedDates) && selectedDates.length === 2);
 }
 
+export function resolveDatePickerReadyDates(selectedDates, fallbackDates) {
+    if (Array.isArray(selectedDates) && selectedDates.length > 0) return selectedDates;
+    if (fallbackDates === null || fallbackDates === undefined) return [];
+    return Array.isArray(fallbackDates) ? fallbackDates : [fallbackDates];
+}
+
 export const date_picker = () => ({
     fp: null,
     isMultiple: false,
@@ -108,7 +114,8 @@ export const date_picker = () => ({
             },
             onReady: (selectedDates) => {
                 this._selectionChanged = false;
-                this.updateHiddenInputs(selectedDates);
+                const defaultDates = this.transformDefaultDate(defaultDate);
+                this.updateHiddenInputs(resolveDatePickerReadyDates(selectedDates, defaultDates));
             },
             onClose: (selectedDates) => {
                 this._pointerDistanceCloser?.stop();

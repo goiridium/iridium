@@ -265,6 +265,25 @@ function mergeSnapshotChanges(target, additions) {
     return target;
 }
 
+function commandKey(command) {
+    return JSON.stringify({
+        type: String(command?.type || ''),
+        path: String(command?.path || ''),
+        item_id: command?.item_id ? String(command.item_id) : null,
+        order: command?.order ? Array.from(command.order, item => String(item)) : null,
+    });
+}
+
+function removeAcknowledgedCommands(commands, acknowledged) {
+    const remaining = Array.from(commands || []);
+    for (const command of acknowledged || []) {
+        const key = commandKey(command);
+        const index = remaining.findIndex(candidate => commandKey(candidate) === key);
+        if (index >= 0) remaining.splice(index, 1);
+    }
+    return remaining;
+}
+
 function connected(element) {
     return Boolean(element) && element.isConnected !== false;
 }
@@ -293,6 +312,17 @@ function formStateToken(form) {
     const token = stateCarrierFor(form)?.dataset?.iridiumStateToken || '';
     if (input && token) input.value = token;
     return token;
+}
+
+function renderedFormCheckpoint(form) {
+    const carrier = stateCarrierFor(form);
+    const revision = Number(form?.dataset?.iridiumStateRevision || carrier?.dataset?.iridiumStateRevision || 0);
+    return {
+        token: formStateToken(form),
+        revision: Number.isSafeInteger(revision) ? revision : 0,
+        draftID: form?.dataset?.iridiumStateDraft || carrier?.dataset?.iridiumStateDraft || '',
+        dirty: (form?.dataset?.iridiumStateDirty || carrier?.dataset?.iridiumStateDirty) === 'true',
+    };
 }
 
 function formForContext(ctx) {
@@ -472,7 +502,10 @@ function responseState(responseText) {
 
 export function createFormStateCoordinator(form) {
     if (!form) return null;
-    if (form.__iridiumFormStateCoordinator) return form.__iridiumFormStateCoordinator;
+    if (form.__iridiumFormStateCoordinator) {
+        form.__iridiumFormStateCoordinator.reconcileRenderedCheckpoint?.();
+        return form.__iridiumFormStateCoordinator;
+    }
 
     // A form can change while a live request is running. Separating the last
     // accepted snapshot from the current DOM is what lets us identify edits
@@ -578,6 +611,41 @@ export function createFormStateCoordinator(form) {
             if (form.dataset) delete form.dataset.iridiumStateSubmitting;
         },
 
+        reconcileRenderedCheckpoint() {
+            if (this.active || this.requests.size) return false;
+            const checkpoint = renderedFormCheckpoint(form);
+            const draftChanged = Boolean(checkpoint.draftID && checkpoint.draftID !== this.draftID);
+            const revisionAdvanced = checkpoint.revision > this.acceptedRevision;
+            if (!checkpoint.token || (!draftChanged && !revisionAdvanced)) return false;
+
+            // A successful form action can reload its page through HTMX while
+            // morphing preserves the original form node. The server-rendered
+            // checkpoint now defines a new draft, so stale local commands and
+            // recovery state must not cross that draft boundary.
+            this.acceptedSnapshot = snapshotFormState(form);
+            this.acceptedRevision = checkpoint.revision;
+            this.draftID = checkpoint.draftID || this.draftID;
+            this.acceptedServerDirty = checkpoint.dirty;
+            this.touchedStable = new Set();
+            this.pendingIntent = null;
+            this.pendingDispatch = false;
+            this.dispatching = null;
+            this.settledRestoration = null;
+            form.__iridiumFormStateTouchedStable = this.touchedStable;
+            delete form.__iridiumFormStateCommands;
+            delete form.__iridiumFormStateRecovery;
+            if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            return true;
+        },
+
+        claimRequestCommands(request) {
+            if (!request || request.commandsClaimed || !request.commands.length) return;
+            const remaining = removeAcknowledgedCommands(form.__iridiumFormStateCommands, request.commands);
+            if (remaining.length) form.__iridiumFormStateCommands = remaining;
+            else delete form.__iridiumFormStateCommands;
+            request.commandsClaimed = true;
+        },
+
         acceptResponse(responseText, ctx) {
             const accepted = responseState(responseText);
             if (!accepted) return false;
@@ -670,6 +738,12 @@ export function createFormStateCoordinator(form) {
                 };
                 if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
             }
+            if (request.commandsClaimed && request.commands.length) {
+                form.__iridiumFormStateCommands = [
+                    ...request.commands,
+                    ...(form.__iridiumFormStateCommands || []),
+                ];
+            }
             request.completed = true;
             this.unlockRequest(request);
             if (this.active === request) this.active = null;
@@ -737,9 +811,9 @@ export function createFormStateCoordinator(form) {
                 if (current === request) this.requests.delete(currentCtx);
             }
             if (request.commands.length) {
-                const acknowledged = new Set(request.commands);
-                form.__iridiumFormStateCommands = (form.__iridiumFormStateCommands || [])
-                    .filter(command => !acknowledged.has(command));
+                const remaining = removeAcknowledgedCommands(form.__iridiumFormStateCommands, request.commands);
+                if (remaining.length) form.__iridiumFormStateCommands = remaining;
+                else delete form.__iridiumFormStateCommands;
             }
             this.dispatchPending();
         },
@@ -916,14 +990,17 @@ export function createFormStateCoordinator(form) {
                     this.requests.delete(ctx);
                     this.active = null;
                     this.dispatchPending();
+                    return;
                 }
             }
+            this.claimRequestCommands(request);
         },
 
         onBeforeRequest(event) {
             if (!isFormStateQueueingEnabled()) return;
             const ctx = event.detail?.ctx;
             const request = ctx && this.requests.get(ctx);
+            this.claimRequestCommands(request);
             if (request?.kind === 'submit') this.lockForSubmit(request);
         },
 
@@ -1002,9 +1079,9 @@ export function createFormStateCoordinator(form) {
 }
 
 function nextRemainingCommands(oldForm, newForm, acknowledged) {
-    const completed = new Set(acknowledged || []);
-    const remaining = (oldForm.__iridiumFormStateCommands || []).filter(command => !completed.has(command));
+    const remaining = removeAcknowledgedCommands(oldForm.__iridiumFormStateCommands, acknowledged);
     if (remaining.length) newForm.__iridiumFormStateCommands = remaining;
+    else delete newForm.__iridiumFormStateCommands;
 }
 
 export function registerFormStateCoordinator() {
