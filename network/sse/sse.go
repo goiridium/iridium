@@ -1,6 +1,7 @@
 package sse
 
 import (
+	stdcontext "context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -35,14 +36,34 @@ type Broker struct {
 
 	// Clients maps clients to their user id
 	Clients map[chan string]clientConnection
-	// RequiresAuth determines whether the broker should respect authorization
+	// RequiresAuth restricts broadcasts to connections marked as authorized
+	// via WithAuthorized (panels do this for requests that pass their auth
+	// middleware). Unauthorized connections still receive events targeted at
+	// their own user or anonymous session. NoAuth disables the restriction.
 	RequiresAuth bool
 }
 
 type clientConnection struct {
 	Channel   chan string
 	UserID    uint
-	SessionID string // NEW: Store the string ID
+	SessionID string
+	// Authorized reports whether the connection passed the panel's auth
+	// middleware and may therefore receive broadcasts.
+	Authorized bool
+}
+
+type authorizedKey struct{}
+
+// WithAuthorized marks the request as having passed the panel's
+// authentication/authorization middleware, allowing the resulting SSE
+// connection to receive broadcasts when RequiresAuth is set.
+func WithAuthorized(r *http.Request) *http.Request {
+	return r.WithContext(stdcontext.WithValue(r.Context(), authorizedKey{}, true))
+}
+
+func isAuthorized(r *http.Request) bool {
+	authorized, _ := r.Context().Value(authorizedKey{}).(bool)
+	return authorized
 }
 
 const ClientMessageBufferSize = 20
@@ -61,6 +82,8 @@ func NewBroker() *Broker {
 	return GlobalBroker
 }
 
+// NoAuth delivers broadcasts to every connection, including anonymous ones.
+// The broker is shared by all panels, so this applies process-wide.
 func (b *Broker) NoAuth() *Broker {
 	b.RequiresAuth = false
 	return b
@@ -99,7 +122,7 @@ func (b *Broker) listen() {
 		select {
 		case s := <-b.NewClients:
 			b.Clients[s.Channel] = s
-			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Session: %s)", s.UserID, s.SessionID))
+			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Session: %s, Authorized: %t)", s.UserID, s.SessionID, s.Authorized))
 
 		case s := <-b.ClosingClients:
 			delete(b.Clients, s)
@@ -110,8 +133,9 @@ func (b *Broker) listen() {
 				shouldSend := false
 
 				if msg.TargetUserID == nil && msg.TargetSessionID == nil {
-					// 1. Broadcast (No specific targets)
-					shouldSend = true
+					// 1. Broadcast (No specific targets). Broadcasts carry
+					// panel-wide data, so only authorized connections get them.
+					shouldSend = clientInfo.Authorized || !b.RequiresAuth
 				} else if msg.TargetUserID != nil && *msg.TargetUserID != 0 && *msg.TargetUserID == clientInfo.UserID {
 					// 2. User Match (Logged in user)
 					shouldSend = true
@@ -133,7 +157,8 @@ func (b *Broker) listen() {
 
 // ServeHTTP handles the long-running SSE connection
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Authenticate the current users
+	// Identify the current user. Authorization to receive broadcasts is
+	// decided by the panel's middleware and carried in via WithAuthorized.
 	ctx := context.NewContext(r, w)
 	var userID uint
 	if user := ctx.UserPtr(); user != nil {
@@ -161,9 +186,10 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	messageChan := make(chan string, ClientMessageBufferSize)
 	select {
 	case b.NewClients <- clientConnection{
-		Channel:   messageChan,
-		UserID:    userID,
-		SessionID: sessionID,
+		Channel:    messageChan,
+		UserID:     userID,
+		SessionID:  sessionID,
+		Authorized: isAuthorized(r),
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
