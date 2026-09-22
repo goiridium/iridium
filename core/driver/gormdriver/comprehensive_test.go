@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -492,6 +493,36 @@ func TestGormDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T) 
 		if res.Rows[i].Model.Name != name {
 			t.Errorf("custom sort row[%d]: expected %q, got %q", i, name, res.Rows[i].Model.Name)
 		}
+	}
+}
+
+func TestGormDriver_DefaultSortResolvesGoFieldNamesToSchemaColumns(t *testing.T) {
+	t.Parallel()
+	d, db := newTestDriverRaw(t)
+	older := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+	newer := older.AddDate(0, 0, 1)
+	db.Create(&[]drivertest.TestModel{
+		{Name: "newer", CreatedAt: newer},
+		{Name: "older", CreatedAt: older},
+	})
+
+	res, err := drivertest.ListQuery(d,
+		drivertest.Cols[drivertest.TestModel](drivertest.SortableCol[drivertest.TestModel]("CreatedAt")),
+		nil,
+		colCtx(request.TableRequest{
+			Page:    1,
+			PerPage: 10,
+			Sort:    []request.TableSort{{Column: "CreatedAt", Direction: enum.SortDirectionAscending}},
+		}),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery sort by embedded timestamp: %v", err)
+	}
+	if len(res.Rows) != 2 {
+		t.Fatalf("expected two sorted rows, got %d", len(res.Rows))
+	}
+	if got := res.Rows[0].Model.Name; got != "older" {
+		t.Fatalf("expected schema-backed CreatedAt sort to return older first, got %q", got)
 	}
 }
 

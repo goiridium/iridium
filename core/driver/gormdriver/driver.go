@@ -48,7 +48,26 @@ var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
 		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", sort.Field)
 		return query
 	}
-	return query.Order(sort.Field + " " + sort.Direction.String())
+
+	// Table columns use Go field names, while GORM creates snake_case database
+	// columns by default. Resolve the field through the active schema before
+	// building the order clause so embedded timestamp fields work on every
+	// dialect without exposing an unchecked identifier.
+	column := sort.Field
+	if query != nil && query.Statement != nil {
+		if query.Statement.Schema == nil && query.Statement.Model != nil {
+			if err := query.Statement.Parse(query.Statement.Model); err != nil {
+				logger.Error("gormdriver: could not resolve sort schema for %q: %v", sort.Field, err)
+			}
+		}
+		if query.Statement.Schema != nil {
+			if schemaField := query.Statement.Schema.LookUpField(sort.Field); schemaField != nil && schemaField.DBName != "" {
+				column = schemaField.DBName
+			}
+		}
+	}
+
+	return query.Order(column + " " + sort.Direction.String())
 }
 
 // WithGlobalQuery configures this driver and returns it for fluent chaining.
