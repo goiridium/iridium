@@ -213,6 +213,15 @@ func (rc *responseCapture) Header() http.Header {
 // discarding security and routing headers set by outer middleware.
 func applyCapturedHeaders(dst, src http.Header) {
 	for k, vv := range src {
+		// Set-Cookie is additive. Outer middleware can establish security state
+		// before an inner handler establishes an application session; replacing
+		// the header would silently discard the earlier cookie.
+		if http.CanonicalHeaderKey(k) == "Set-Cookie" {
+			for _, v := range vv {
+				dst.Add(k, v)
+			}
+			continue
+		}
 		dst.Del(k)
 		for _, v := range vv {
 			dst.Add(k, v)
