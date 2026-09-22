@@ -91,6 +91,31 @@ test.describe('Infinite scroll - rendering', () => {
 // -----------------------------------------------------------------------
 
 test.describe('Infinite scroll - sorting', () => {
+  test('the table can still be resized after a sort swaps its content', async ({ page }) => {
+    await gotoInfiniteTable(page);
+
+    await Promise.all([
+      waitForTableData(page),
+      page.locator('[data-sort-col="Name"]').first().click(),
+    ]);
+    await page.waitForTimeout(300);
+
+    const wrapper = page.locator('.ir-table-scroll-wrapper').first();
+    const handle = page.locator('.ir-table-infinite-resize-handle, .ir-table-infinite-footer-resize-handle').first();
+    await handle.scrollIntoViewIfNeeded();
+    const before = (await wrapper.boundingBox())!.height;
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 60, { steps: 5 });
+    await page.mouse.up();
+
+    await expect.poll(async () => (await wrapper.boundingBox())!.height).toBeLessThan(before - 30);
+  });
+
   test('clicking Name header sorts page 1 descending', async ({ page }) => {
     await gotoInfiniteTable(page);
     await waitForAllSeededRows(page);
