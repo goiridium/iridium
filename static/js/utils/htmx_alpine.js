@@ -51,10 +51,22 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         });
     };
 
+    const isMorphSwap = (detail, target) => {
+        const task = (Array.isArray(detail.tasks) ? detail.tasks : [])
+            .find(candidate => candidate?.target === target || candidate?.target === `#${target.id}`);
+        const style = task?.swapSpec?.style || String(detail.ctx?.swap || '').trim().split(/\s+/)[0];
+        return /Morph$/.test(style || '');
+    };
+
     const handleBeforeSwap = event => {
         const detail = event.detail ?? {};
         const target = detail.ctx?.target || detail.target || event.target;
         if (!target?.matches?.('[data-content]')) return;
+        // A morph (ctx.Reload's soft reload) keeps the existing nodes, and
+        // alpine-compat copies each old node's Alpine scope onto its
+        // replacement. Destroying the tree first would leave every kept
+        // component without state, so only tear down replacing swaps.
+        if (isMorphSwap(detail, target)) return;
 
         // Panel navigation replaces the page, rather than updating the
         // current form. Destroy the outgoing Alpine tree first and reset its
