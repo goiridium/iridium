@@ -29,6 +29,7 @@ type ISelectBlock interface {
 	GetRemoteSearchDebounceMs() uint
 	GetDefaultLabel() string
 	GetRemoteSearchURL() string
+	GetMaxCount() int
 	IsSearchingRemote() bool
 	IsSingleNullable() bool
 	GetPrefixIcon() *icon.Icon
@@ -146,6 +147,10 @@ func (sb *SelectBlock) GetDefaultLabel() string {
 
 func (sb *SelectBlock) GetRemoteSearchURL() string {
 	return sb.RemoteSearchURLStr
+}
+
+func (sb *SelectBlock) GetMaxCount() int {
+	return sb.MaxCountInt
 }
 
 func (sb *SelectBlock) IsSearchingRemote() bool {

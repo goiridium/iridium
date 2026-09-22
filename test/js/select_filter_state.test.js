@@ -80,6 +80,20 @@ test('a nullable single select can clear its current option', () => {
     assert.deepEqual(component.values, []);
 });
 
+test('a multiple select refuses choices beyond its configured maximum', () => {
+    const component = select();
+    component.multiple = true;
+    component.maxCount = 3;
+
+    component.selectOption('go', 'Go');
+    component.selectOption('rust', 'Rust');
+    component.selectOption('typescript', 'TypeScript');
+    component.selectOption('python', 'Python');
+
+    assert.deepEqual(component.keys, ['go', 'rust', 'typescript']);
+    assert.deepEqual(component.values, ['Go', 'Rust', 'TypeScript']);
+});
+
 test('select changes reuse the hidden input change event', () => {
     const previousHtmx = globalThis.htmx;
     const input = {};

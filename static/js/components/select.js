@@ -16,6 +16,7 @@ export const select = () => ({
     name: '',
     searchingRemote: false,
     nullableSingle: true,
+    maxCount: 0,
     tableFilter: false,
     search: '',
     open: false,
@@ -63,6 +64,7 @@ export const select = () => ({
         this.name = config.name || '';
         this.searchingRemote = config.searchingRemote || false;
         this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
+        this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
         this.tableFilter = config.tableFilter || false;
 
         return true;
@@ -132,6 +134,7 @@ export const select = () => ({
         }
 
         if (this.multiple) {
+            if (this.maxCount > 0 && this.keys.length >= this.maxCount) return;
             if (!this.keys.includes(key)) {
                 this.keys.push(key);
                 this.values.push(value);
