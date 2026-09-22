@@ -134,7 +134,7 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		configMap["allowInput"] = true
 	}
 	if dtb.WeekNumbersBool {
-		configMap["showWeekNumbers"] = true
+		configMap["weekNumbers"] = true
 	}
 
 	if dtb.HideCalendarBool {
