@@ -2916,6 +2916,17 @@ html[data-iridium-animation-mode="none"] {
       @apply mt-1.5 text-xs leading-snug text-muted-foreground;
     }
 
+    /* With an icon, match the title's line box to the 18px icon so the text
+       centres on it (a leading-none line box sits ~3px high). The description
+       margin shrinks by the added half-leading to keep the same visual gap. */
+    .ir-toast-icon ~ .ir-toast-details .ir-toast-message {
+      @apply leading-[18px];
+    }
+
+    .ir-toast-content .ir-toast-icon ~ .ir-toast-details .ir-toast-description {
+      @apply mt-1;
+    }
+
     .ir-toast-message,
     .ir-toast-description {
       overflow-wrap: anywhere;
