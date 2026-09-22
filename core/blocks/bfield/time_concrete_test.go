@@ -50,6 +50,22 @@ func TestTimeBlockCustomConfigStillUsesCustomPickerByDefault(t *testing.T) {
 	}
 }
 
+func TestTimeBlockCustomConfigHonoursDisplayFormat(t *testing.T) {
+	block := NewTimeBlock()
+	block.CustomConfigMap = map[string]any{
+		"shorthandCurrentMonth": true,
+	}
+	block.DisplayFormatStr = "D, M j, Y"
+
+	config := block.GetCustomConfig()
+	if config["dateFormat"] != "D, M j, Y" {
+		t.Fatalf("dateFormat: got %v want D, M j, Y", config["dateFormat"])
+	}
+	if config["shorthandCurrentMonth"] != true {
+		t.Fatalf("custom option was lost: got %v", config["shorthandCurrentMonth"])
+	}
+}
+
 func TestTimeBlockNativeMobileOverridesCustomConfig(t *testing.T) {
 	block := NewTimeBlock()
 	block.NativeMobileBool = true
