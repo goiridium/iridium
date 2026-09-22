@@ -14,6 +14,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	corecontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
@@ -135,6 +136,55 @@ func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
 	}
 	if got := rec.Header().Get("X-Inner"); got != "inner" {
 		t.Fatalf("expected captured response header to survive, got %q", got)
+	}
+}
+
+func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+	})
+
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
+
+	// This is the real ordering used by a panel: CSRF writes its protected
+	// cookie outside the error-page capture, while rendering the form creates
+	// the independent session that binds encrypted form state.
+	handler := CSRFMiddleware(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := corecontext.NewContext(r, w)
+		if bindingID := ctx.GetFormBindingID(); bindingID == "" {
+			t.Error("stateful form did not establish a form-binding session")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})))
+
+	initial := httptest.NewRecorder()
+	handler.ServeHTTP(initial, httptest.NewRequest(http.MethodGet, "http://localhost/repeaters", nil))
+	if initial.Code != http.StatusNoContent {
+		t.Fatalf("initial form render status = %d, want %d", initial.Code, http.StatusNoContent)
+	}
+
+	cookies := initial.Result().Cookies()
+	csrfCookie := findCookie(cookies, ctxkeys.CSRF)
+	if csrfCookie == nil {
+		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
+	}
+	formSession := findCookie(cookies, ctxkeys.AuthSessionID)
+	if formSession == nil {
+		t.Fatalf("initial form render did not establish the form session: %v", cookies)
+	}
+
+	post := httptest.NewRequest(http.MethodPost, "http://localhost/repeaters/form/action", nil)
+	post.AddCookie(csrfCookie)
+	post.AddCookie(formSession)
+	post.Header.Set("X-CSRF-Token", initial.Header().Get("X-CSRF-Token"))
+	accepted := httptest.NewRecorder()
+	handler.ServeHTTP(accepted, post)
+	if accepted.Code != http.StatusNoContent {
+		t.Fatalf("fresh stateful form submission status = %d, want %d", accepted.Code, http.StatusNoContent)
 	}
 }
 
