@@ -409,6 +409,8 @@ test('switching to the top bar runs three sequential parts', async () => {
     const previousComputed = globalThis.getComputedStyle;
     const animations = [];
     let layoutTransformAtSwitch;
+    let mainPaddingAtSwitch;
+    let headerHeightAtSwitch;
     const fakeHeader = {
         hidden: false,
         style: {},
@@ -454,7 +456,10 @@ test('switching to the top bar runs three sequential parts', async () => {
             if (name === 'nav') return {
                 closeFlyout() {},
                 setLayout(side) {
-                    if (side === 'top') layoutTransformAtSwitch = fakeNav.style.transform;
+                    if (side !== 'top') return;
+                    layoutTransformAtSwitch = fakeNav.style.transform;
+                    mainPaddingAtSwitch = fakeMain.style.paddingTop;
+                    headerHeightAtSwitch = fakeHeader.style.height;
                 },
             };
             return null;
@@ -484,6 +489,10 @@ test('switching to the top bar runs three sequential parts', async () => {
         assert.equal(fakeHeader.style.height, '0px');
         assert.equal(fakeHeader.hidden, true);
         assert.equal(layoutTransformAtSwitch, 'translateY(-101%)');
+        // The top-mode padding must not paint on top of the old header
+        // footprint while Alpine's $nextTick is pending.
+        assert.equal(mainPaddingAtSwitch, '0px');
+        assert.equal(headerHeightAtSwitch, '57px');
         assert.equal(fakeNav.style.transform, '');
         assert.equal(sidebar._headerSwapHold, null);
         assert.equal(sidebar._headerHeight, 57);
@@ -503,6 +512,7 @@ test('switching back to the rail runs three sequential parts', async () => {
     let layoutSide = 'top';
     let mainMarginAtSwitch;
     let mainPaddingAtSwitch;
+    let headerTransformAtSwitch;
     let navTransformAtUnlock;
     const fakeHeader = {
         style: {},
@@ -562,6 +572,7 @@ test('switching back to the rail runs three sequential parts', async () => {
                         layoutTransformAtSwitch = fakeNav.style.transform;
                         mainMarginAtSwitch = fakeMain.style.marginLeft;
                         mainPaddingAtSwitch = fakeMain.style.paddingTop;
+                        headerTransformAtSwitch = fakeHeader.style.transform;
                     }
                 },
             };
@@ -579,15 +590,17 @@ test('switching back to the rail runs three sequential parts', async () => {
 
         assert.equal(sidebar.sideBarInitSide, 'left');
         // 1. top bar slides up  2. header drops in  3. rail slides in.
+        // The header takes its 57px at once, so the padding gives that up
+        // front and only the 7px difference animates.
         assert.equal(animations.length, 5);
         assert.match(animations[0].keyframes[1].transform, /translateY/);
         assert.deepEqual(animations[1], {
             el: 'header',
-            keyframes: [{ transform: 'translateY(-121px)' }, { transform: 'translateY(0)' }],
+            keyframes: [{ transform: 'translateY(-64px)' }, { transform: 'translateY(0)' }],
         });
         assert.deepEqual(animations[2], {
             el: 'main',
-            keyframes: [{ paddingTop: '64px' }, { paddingTop: '0px' }],
+            keyframes: [{ paddingTop: '7px' }, { paddingTop: '0px' }],
         });
         assert.match(animations[3].keyframes[1].transform, /translateX/);
         assert.deepEqual(animations[4], {
@@ -595,8 +608,11 @@ test('switching back to the rail runs three sequential parts', async () => {
             keyframes: [{ marginLeft: '0px' }, { marginLeft: '288px' }],
         });
         assert.equal(layoutTransformAtSwitch, 'translateX(-101%)');
+        // Alpine's $nextTick resolves on a timer, so every hold has to be in
+        // place before the layout changes, not after the await.
         assert.equal(mainMarginAtSwitch, '0px');
-        assert.equal(mainPaddingAtSwitch, '64px');
+        assert.equal(mainPaddingAtSwitch, '7px');
+        assert.equal(headerTransformAtSwitch, 'translateY(-64px)');
         assert.equal(fakeNav.style.transform, '');
         assert.equal(navTransformAtUnlock, '');
         assert.equal(sidebar._headerSwapHold, null);
