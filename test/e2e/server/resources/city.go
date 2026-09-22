@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -21,6 +22,7 @@ import (
 	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/table"
+	tableAction "github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	tableFilter "github.com/iridiumgo/iridium/core/table/filter"
 	"gorm.io/driver/sqlite"
@@ -43,6 +45,13 @@ type City struct {
 	Description        string
 	Notes              string
 	ArchivedPopulation uint
+	FixedSlots         []CityFixedSlot `gorm:"-"`
+}
+
+type CityFixedSlot struct {
+	Label     string
+	StartTime time.Time
+	EndTime   time.Time
 }
 
 func (c City) GetID() uint {
@@ -138,6 +147,14 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 		).
 		Filters(
 			tableFilter.NewTextFilterResolvable[City]("Region").AboveTable(),
+		).
+		BulkActions(
+			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).
+				Label("Verify selected").
+				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
+					return nil
+				}),
 		)
 }
 
@@ -289,6 +306,18 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 					return err
 				}
 			}
+			if err := ctx.SetStateCollection("FixedSlots", []string{"slot-a"}); err != nil {
+				return err
+			}
+			for path, value := range map[string]string{
+				"FixedSlots[0].Label":     "Morning",
+				"FixedSlots[0].StartTime": "0001-01-01T09:00:00.000",
+				"FixedSlots[0].EndTime":   "0001-01-01T12:00:00.000",
+			} {
+				if err := ctx.SetStateValue(path, formstate.Present(value)); err != nil {
+					return err
+				}
+			}
 			return nil
 		}).
 		Schema(
@@ -298,6 +327,19 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 				Duplicable().
 				Schema(
 					components.NewInputResolvable[City, string]("Name"),
+				),
+			repeater.NewRepeaterResolvable[City]("FixedSlots").
+				FixedCount(1).
+				Schema(
+					components.NewInputResolvable[City, string]("Label"),
+					components.NewTimeResolvable[City, time.Time]("StartTime").
+						HideCalendar().
+						DefaultHour(9).
+						DefaultMinute(0),
+					components.NewTimeResolvable[City, time.Time]("EndTime").
+						HideCalendar().
+						DefaultHour(12).
+						DefaultMinute(0),
 				),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
