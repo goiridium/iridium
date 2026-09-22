@@ -34,6 +34,7 @@ templ (s *Select) Component() {
                 Name            string   `json:"name"`
                 SearchingRemote bool     `json:"searchingRemote"`
                 NullableSingle  bool     `json:"nullableSingle"`
+                MaxCount        int      `json:"maxCount"`
                 TableFilter     bool     `json:"tableFilter"`
                 ReadOnly        bool     `json:"readOnly"`
             }
@@ -48,6 +49,7 @@ templ (s *Select) Component() {
                 Name:            s.GetName(),
                 SearchingRemote: s.IsSearchingRemote(),
                 NullableSingle:  s.IsSingleNullable(),
+                MaxCount:        s.GetMaxCount(),
                 TableFilter:     s.IsTableFilter(),
                 ReadOnly:        s.IsReadOnly(),
             })
