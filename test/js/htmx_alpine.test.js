@@ -87,6 +87,49 @@ test('destroys the outgoing page tree before panel content navigation swaps', ()
     unregister();
 });
 
+test('keeps the Alpine tree alive when content is morphed in place', () => {
+    const listeners = new Map();
+    const destroyed = [];
+    const textInput = { tagName: 'INPUT', type: 'text', value: 'kept' };
+    const content = {
+        id: 'content',
+        isConnected: true,
+        matches(selector) { return selector === '[data-content]'; },
+        querySelectorAll(selector) { return selector === '[hx-preserve]' ? [] : [textInput]; },
+    };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = {
+        nextTick() {},
+        initTree() {},
+        destroyTree(element) { destroyed.push(element); },
+    };
+    const htmx = { process() {} };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    const beforeSwap = listeners.get('htmx:before:swap');
+    // ctx.Reload sends HX-Location with swap innerMorph onto #content.
+    beforeSwap({
+        detail: { ctx: { target: content, swap: 'innerMorph' }, tasks: [{ target: content, swapSpec: { style: 'innerMorph' } }] },
+        target: content,
+    });
+    beforeSwap({ detail: { ctx: { target: content, swap: 'outerMorph swap:10ms' } }, target: content });
+
+    assert.deepEqual(destroyed, []);
+    assert.equal(textInput.value, 'kept');
+
+    beforeSwap({
+        detail: { ctx: { target: content, swap: 'innerHTML' }, tasks: [{ target: content, swapSpec: { style: 'innerHTML' } }] },
+        target: content,
+    });
+    assert.deepEqual(destroyed, [content]);
+    unregister();
+});
+
 test('initialises Alpine before HTMX settles swapped component roots', () => {
     const listeners = new Map();
     const processed = [];
