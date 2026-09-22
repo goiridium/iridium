@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -286,12 +287,18 @@ func registerTableBulkAction[T core.Model]() {
 func uniqueSelectionIDs(ids []string) []string {
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		if _, exists := seen[id]; exists {
-			continue
+	for _, raw := range ids {
+		for _, id := range strings.Split(raw, ",") {
+			id = strings.TrimSpace(id)
+			if id == "" {
+				continue
+			}
+			if _, exists := seen[id]; exists {
+				continue
+			}
+			seen[id] = struct{}{}
+			unique = append(unique, id)
 		}
-		seen[id] = struct{}{}
-		unique = append(unique, id)
 	}
 	return unique
 }
