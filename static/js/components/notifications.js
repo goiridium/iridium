@@ -9,11 +9,52 @@ const TOAST_EXIT_DURATION = 220;
 const SPRING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 // Toasts further than this many pixels beyond the viewport are snapped into
 // place instead of animated. With an unbounded stack, only the handful of
-// toasts the user can actually see get a FLIP animation/transition — keeping
-// the compositor from juggling hundreds of off-screen layers at once.
+// toasts the user can actually see get a FLIP animation — keeping the
+// compositor from juggling hundreds of off-screen layers at once.
 const REFLOW_CULL_PADDING = 80;
 
-export default () => ({
+// Every stack position is written as `translate() scale()` so the FLIP start
+// keyframe and the resting transform share one function list and interpolate
+// linearly instead of through matrix decomposition.
+function stackTarget(y, scale, opacity) {
+    return {
+        y,
+        scale,
+        opacity: String(opacity),
+        transform: `translate(0px, ${y}px) scale(${scale})`,
+    };
+}
+
+// A toast's untransformed layout box. The container's origin is included
+// because bottom-anchored stacks grow upward: the container moves while the
+// toasts' offsets inside it stay the same.
+function layoutKey(el, origin) {
+    return `${origin}|${el.offsetLeft},${el.offsetTop},${el.offsetWidth},${el.offsetHeight}`;
+}
+
+function containerOrigin(container) {
+    if (!container?.getBoundingClientRect) return '';
+    const rect = container.getBoundingClientRect();
+    return `${rect.left},${rect.top},${container.scrollTop}`;
+}
+
+function currentOpacity(el) {
+    return typeof getComputedStyle === 'function'
+        ? getComputedStyle(el).opacity
+        : (el.style.opacity || '1');
+}
+
+function sameTarget(a, b) {
+    return a?.transform === b?.transform && a?.opacity === b?.opacity;
+}
+
+export default () => {
+    // Kept out of the returned object so Alpine never wraps them in reactive
+    // proxies (a proxied DOM node throws on native method calls).
+    let container = null;
+    let pendingReflow = null;
+
+    return {
     toasts: [],
     toastsHovered: false,
     expanded: false,
@@ -25,6 +66,7 @@ export default () => ({
     positionScheduled: false,
 
     init() {
+        container = this.$el;
         if(this.layout === 'expanded'){
             this.expanded = true;
         }
@@ -101,6 +143,8 @@ export default () => ({
             });
         }
 
+        // The reflow started by showToast normally positions this element in
+        // the same task; this is only a fallback for inserts that bypass it.
         this.stackToasts();
 
         this.startToastTimer(toast);
@@ -112,68 +156,77 @@ export default () => ({
         let newPosition = detail.position || this.position || 'top-right';
         if (detail.position) this.position = newPosition;
 
-        // Capture viewport positions BEFORE the new toast enters the DOM so the
-        // FLIP animation (expanded mode only) can interpolate the shift.
-        const previousPositions = this.expanded ? this.captureToastPositions() : null;
-
         const timeout = detail.timeout ?? 5000;
-        this.toasts.unshift({
-            id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-            html: detail.html,
-            message: detail.message,
-            description: detail.description,
-            timeout,
-            remainingTimeout: timeout,
-            dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
-            mustBeDismissed: detail.mustBeDismissed || false,
-            type: detail.type || 'default',
-            padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
-            position: newPosition,
-        });
-
-        if (this.expanded) {
-            // Expanded mode switches between absolute and document flow, so the
-            // layout jump must be covered by a FLIP animation.
-            this.afterLayout(() => {
-                this.positionToasts();
-                this.animateToastReflow(previousPositions, true);
+        this.reflow(() => {
+            this.toasts.unshift({
+                id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+                html: detail.html,
+                message: detail.message,
+                description: detail.description,
+                timeout,
+                remainingTimeout: timeout,
+                dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
+                mustBeDismissed: detail.mustBeDismissed || false,
+                type: detail.type || 'default',
+                padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
+                position: newPosition,
             });
-        } else {
-            // Collapsed stack only changes transform/opacity on absolutely
-            // positioned items — the CSS transition on .ir-toast-item drives the
-            // motion on the compositor, so we just write the final styles.
-            this.stackToasts();
+        }, { stagger: this.expanded });
+    },
+
+    // Every change to the stack's shape goes through here. The "before"
+    // snapshot, the DOM change and the start of the FLIP animations all run
+    // before the browser's next paint: Alpine renders x-for in a microtask and
+    // the reflow is queued as a microtask after it. Never defer this with
+    // $nextTick (setTimeout-backed) or requestAnimationFrame — either lets a
+    // frame of the new layout paint with stale transforms, which is what made
+    // the stack jump on hover.
+    reflow(mutate, { stagger = false } = {}) {
+        if (pendingReflow) {
+            // Several changes in one task share the first snapshot, which is
+            // the last state the user actually saw.
+            pendingReflow.stagger ||= stagger;
+            mutate();
+            return;
         }
+
+        pendingReflow = { before: this.snapshotToasts(), stagger };
+        // Mutate before queueing so Alpine's render microtask (queued by the
+        // reactive change) runs ahead of ours.
+        mutate();
+        queueMicrotask(() => {
+            const { before, stagger: shouldStagger } = pendingReflow;
+            pendingReflow = null;
+            this.positionToasts();
+            this.animateToastReflow(before, shouldStagger);
+        });
     },
 
-    captureToastPositions() {
-        const positions = new Map();
+    // Records where each toast is currently drawn — including any in-flight
+    // animation — so an interrupted animation (e.g. hovering in and out
+    // quickly) resumes from the on-screen position instead of jumping.
+    snapshotToasts() {
+        const snapshot = new Map();
+        const origin = containerOrigin(container);
 
-        this.toasts.filter(toast => !toast.isRemoving).forEach(toast => {
+        this.toasts.forEach(toast => {
+            if (toast.isRemoving) return;
             const el = document.getElementById(toast.id);
-            if (!el) return;
+            if (!el?.getBoundingClientRect) return;
 
-            const rect = el.getBoundingClientRect();
-            positions.set(toast.id, {
-                x: rect.x,
-                y: rect.y,
-                top: rect.top,
-                bottom: rect.bottom,
-                opacity: el.style.opacity || '1',
+            snapshot.set(toast.id, {
+                rect: el.getBoundingClientRect(),
+                opacity: currentOpacity(el),
+                layout: layoutKey(el, origin),
+                target: el._irStackTarget,
             });
         });
 
-        return positions;
+        return snapshot;
     },
 
-    animateToastReflow(previousPositions, stagger = false) {
-        if (motionIsDisabled() || !previousPositions?.size) return;
-
-        const activeIndexes = new Map(
-            this.toasts
-                .filter(toast => !toast.isRemoving)
-                .map((toast, index) => [toast.id, index]),
-        );
+    animateToastReflow(before, stagger = false) {
+        if (!before?.size) return;
 
         const viewportH = typeof window !== 'undefined'
             ? window.innerHeight
@@ -181,91 +234,78 @@ export default () => ({
         const offscreen = (rect) =>
             rect.bottom < -REFLOW_CULL_PADDING || rect.top > viewportH + REFLOW_CULL_PADDING;
 
-        // First pass: read each toast's current geometry. Doing all layout
-        // reads up-front (before any animation writes) avoids interleaving
-        // getBoundingClientRect() with WAAPI calls, which would otherwise force
-        // a layout recalculation per element.
-        const moving = [];
-        previousPositions.forEach((previous, id) => {
-            const el = document.getElementById(id);
-            if (!el || !el.animate) return;
+        // Pass 1 (read): find toasts whose layout box or resting transform
+        // changed. Untouched toasts keep any animation they are already running.
+        const changed = [];
+        const origin = containerOrigin(container);
+        let activeIndex = 0;
+        this.toasts.forEach(toast => {
+            if (toast.isRemoving) return;
+            const index = activeIndex++;
+            const el = document.getElementById(toast.id);
+            const previous = before.get(toast.id);
+            if (!el?.animate || !previous || !el._irStackTarget) return;
+            if (layoutKey(el, origin) === previous.layout && sameTarget(el._irStackTarget, previous.target)) return;
 
-            const current = el.getBoundingClientRect();
-
-            // Snap off-screen toasts instead of animating them. When a stack
-            // contains dozens of notifications, expanding only the few the user
-            // can see keeps the compositor from running hundreds of concurrent
-            // animations for invisible layers.
-            if (offscreen(previous) && offscreen(current)) return;
-
-            const deltaX = previous.x - current.x;
-            const deltaY = previous.y - current.y;
-            const targetTransform = el.style.transform || 'none';
-            const targetOpacity = el.style.opacity || '1';
-            if (deltaX === 0 && deltaY === 0 && previous.opacity === targetOpacity) return;
-
-            const activeIndex = activeIndexes.get(id) ?? 0;
-            const delay = stagger
-                ? Math.min(activeIndex * STACK_ANIMATION_STAGGER, 120)
-                : 0;
-
-            const translatedTransform = targetTransform === 'none'
-                ? `translate(${deltaX}px, ${deltaY}px)`
-                : `translate(${deltaX}px, ${deltaY}px) ${targetTransform}`;
-
-            moving.push({ el, previous, translatedTransform, targetTransform, targetOpacity, delay });
+            changed.push({ el, previous, target: el._irStackTarget, index });
         });
 
-        // Second pass: kick off the FLIP animations with no layout reads
-        // in between.
-        moving.forEach(({ el, previous, translatedTransform, targetTransform, targetOpacity, delay }) => {
-            el._irToastReflowAnimation?.cancel();
-            // The .ir-toast-item carries a CSS `transition` for the collapsed
-            // stack (which has no WAAPI). The instant we run a FLIP the two
-            // systems would otherwise both animate the same transform/opacity —
-            // doubling compositor work per toast and producing the stutter seen
-            // on large expanded stacks. Disable the CSS transition for the
-            // duration of the FLIP, then restore it so subsequent collapsed
-            // repositioning keeps interpolating.
-            el.style.transition = 'none';
-            const animation = el.animate([
+        // Pass 2 (write): drop superseded animations so the reads below see
+        // the resting position.
+        changed.forEach(({ el }) => {
+            el._irStackAnimation?.cancel();
+            el._irStackAnimation = null;
+        });
+        if (motionIsDisabled()) return;
+
+        // Pass 3 (read): resting geometry, all in one layout.
+        const moves = changed.map(move => ({ ...move, rect: move.el.getBoundingClientRect() }));
+
+        // Pass 4 (write): FLIP from the snapshot back to the resting transform.
+        // With transform-origin at the centre, `translate(t) scale(s)` draws the
+        // layout box centred at (layout centre + t) and s times its size.
+        moves.forEach(({ el, previous, target, index, rect }) => {
+            if (offscreen(previous.rect) && offscreen(rect)) return;
+
+            const width = rect.width / target.scale;
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2 - target.y;
+            const fromX = previous.rect.left + previous.rect.width / 2 - centerX;
+            const fromY = previous.rect.top + previous.rect.height / 2 - centerY;
+            const fromScale = width ? previous.rect.width / width : target.scale;
+
+            const settled = Math.abs(fromX) < 0.5
+                && Math.abs(fromY - target.y) < 0.5
+                && Math.abs(fromScale - target.scale) < 0.001;
+            if (settled && previous.opacity === target.opacity) return;
+            if (previous.opacity === '0' && target.opacity === '0') return;
+
+            el._irStackAnimation = el.animate([
                 {
                     opacity: previous.opacity,
-                    transform: translatedTransform,
+                    transform: `translate(${fromX}px, ${fromY}px) scale(${fromScale})`,
                 },
-                { opacity: targetOpacity, transform: targetTransform },
+                { opacity: target.opacity, transform: target.transform },
             ], {
                 duration: motionDuration(STACK_ANIMATION_DURATION),
-                delay,
+                delay: stagger ? Math.min(index * STACK_ANIMATION_STAGGER, 120) : 0,
                 easing: SPRING_EASING,
                 fill: 'backwards',
             });
-            const restoreTransition = () => { el.style.transition = ''; };
-            animation.onfinish = restoreTransition;
-            animation.oncancel = restoreTransition;
-            el._irToastReflowAnimation = animation;
         });
     },
 
     setExpanded(expanded) {
         if (this.expanded === expanded) return;
-
-        const previousPositions = this.captureToastPositions();
-        this.expanded = expanded;
-        this.afterLayout(() => {
-            this.positionToasts();
-            this.animateToastReflow(previousPositions, true);
-        });
+        this.reflow(() => this.applyExpanded(expanded), { stagger: true });
     },
 
-    afterLayout(callback) {
-        this.$nextTick(() => {
-            if (typeof requestAnimationFrame === 'function') {
-                requestAnimationFrame(callback);
-            } else {
-                callback();
-            }
-        });
+    applyExpanded(expanded) {
+        this.expanded = expanded;
+        // Written directly as well as through the :data-toast-stacking binding:
+        // the binding only lands on Alpine's next flush, and the reflow must
+        // measure the new flow/absolute layout in this task.
+        if (container) container.dataset.toastStacking = expanded ? 'expanded' : 'default';
     },
 
     startToastTimer(toast) {
@@ -316,26 +356,13 @@ export default () => ({
 
     deleteToastWithId(id){
         this.clearToastTimer(id);
-        for(let i = 0; i < this.toasts.length; i++){
-            if(this.toasts[i].id === id){
-                this.toasts.splice(i, 1);
-                break;
+        this.reflow(() => {
+            this.toasts = this.toasts.filter(t => t.id !== id);
+            if (!this.hasActiveToasts) {
+                this.toastsHovered = false;
+                this.applyExpanded(false);
             }
-        }
-        if (!this.hasActiveToasts) {
-            this.toastsHovered = false;
-            this.expanded = false;
-        }
-        // Reposition once Alpine has removed the node from the DOM. A single
-        // nextTick defers just enough for the x-for to reconcile — no extra
-        // rAF layers, which previously delayed the re-stack by 2+ frames.
-        this.$nextTick(() => this.positionToasts());
-    },
-
-    resetElementStyles(el) {
-        el.style.top = ''; el.style.bottom = '';
-        el.style.transform = ''; el.style.opacity = '';
-        el.style.zIndex = '';
+        });
     },
 
     getToastWithId(id){
@@ -361,8 +388,14 @@ export default () => ({
         if (!toast || toast.isRemoving) return;
 
         this.clearToastTimer(id);
-        toast.isRemoving = true;
         const el = document.getElementById(id);
+
+        // Collapsed: close the gap while the toast fades, so the next toast
+        // slides forward over it. Expanded toasts sit in document flow, so the
+        // stack can only close up once the element is actually removed.
+        const markRemoving = () => { toast.isRemoving = true; };
+        if (this.expanded) markRemoving();
+        else this.reflow(markRemoving);
 
         if (el) {
             el.style.pointerEvents = 'none';
@@ -390,24 +423,13 @@ export default () => ({
         }
 
         setTimeout(() => {
-            if (this.expanded) {
-                const previousPositions = this.captureToastPositions();
+            this.reflow(() => {
                 this.toasts = this.toasts.filter(t => t.id !== id);
                 if (!this.hasActiveToasts) {
                     this.toastsHovered = false;
-                    this.expanded = false;
+                    this.applyExpanded(false);
                 }
-                this.afterLayout(() => {
-                    this.positionToasts();
-                    this.animateToastReflow(previousPositions, true);
-                });
-            } else {
-                this.toasts = this.toasts.filter(t => t.id !== id);
-                if (!this.hasActiveToasts) {
-                    this.toastsHovered = false;
-                }
-                this.stackToasts();
-            }
+            }, { stagger: this.expanded });
         }, motionDuration(TOAST_EXIT_DURATION));
     },
 
@@ -422,10 +444,25 @@ export default () => ({
         });
     },
 
+    // Writes each toast's resting styles. Motion between states is handled
+    // entirely by animateToastReflow; the items deliberately have no CSS
+    // transition, which would otherwise race the FLIP animations.
     positionToasts() {
         const activeToasts = this.toasts.filter(t => !t.isRemoving);
         if (activeToasts.length === 0) return;
         const activeIndexes = new Map(activeToasts.map((toast, index) => [toast.id, index]));
+        const isBottom = this.position.includes('bottom');
+
+        // Collapsed toasts line up on the edge the stack peeks out of (bottoms
+        // for top stacks, tops for bottom stacks) rather than their anchor
+        // edge, so a toast shorter than the one in front still peeks out
+        // instead of hiding behind it. Heights are read before any style
+        // writes so this costs a single layout.
+        const heights = this.expanded ? null : new Map(activeToasts.map(toast => [
+            toast.id,
+            document.getElementById(toast.id)?.offsetHeight || 0,
+        ]));
+        const frontHeight = heights?.get(activeToasts[0].id) ?? 0;
 
         this.toasts.forEach((toast) => {
             const el = document.getElementById(toast.id);
@@ -440,29 +477,37 @@ export default () => ({
             const activeIndex = activeIndexes.get(toast.id);
             if (activeIndex === undefined) return;
 
-            this.resetElementStyles(el);
-            el.style.zIndex = activeToasts.length - activeIndex;
-
+            let target;
             if (this.expanded) {
-                el.style.opacity = '1';
-                el.style.transform = 'scale(1)';
+                target = stackTarget(0, 1, 1);
+                el.style.top = '';
+                el.style.bottom = '';
                 el.style.pointerEvents = 'auto';
             } else {
                 const visualIndex = Math.min(activeIndex, COLLAPSED_PREVIEW_COUNT);
-                el.style.transform = `scale(${1 - visualIndex * COLLAPSED_SCALE_STEP})`;
-                el.style.opacity = activeIndex < COLLAPSED_PREVIEW_COUNT ? '1' : '0';
+                const scale = 1 - visualIndex * COLLAPSED_SCALE_STEP;
+                const peek = visualIndex * COLLAPSED_OFFSET * scale;
+                // Scaling about the centre leaves the peek edge h(1+s)/2 from
+                // the anchor edge; shift it to sit `peek` beyond the front toast.
+                const height = heights.get(toast.id);
+                const alignedEdge = height * (1 + scale) / 2;
+                const y = frontHeight + peek - alignedEdge;
+                target = stackTarget(
+                    isBottom ? -y : y,
+                    scale,
+                    activeIndex < COLLAPSED_PREVIEW_COUNT ? 1 : 0,
+                );
+                el.style.top = isBottom ? '' : '0px';
+                el.style.bottom = isBottom ? '0px' : '';
                 // Only the front toast should own the hitbox while the stack is collapsed.
                 el.style.pointerEvents = activeIndex === 0 ? 'auto' : 'none';
-
-                const offset = visualIndex * COLLAPSED_OFFSET;
-                if (this.position.includes('bottom')) {
-                    el.style.bottom = '0px';
-                    el.style.transform += ` translateY(-${offset}px)`;
-                } else {
-                    el.style.top = '0px';
-                    el.style.transform += ` translateY(${offset}px)`;
-                }
             }
+
+            el.style.zIndex = activeToasts.length - activeIndex;
+            el.style.transform = target.transform;
+            el.style.opacity = target.opacity;
+            el._irStackTarget = target;
         });
     },
-});
+    };
+};
