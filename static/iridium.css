@@ -2806,13 +2806,9 @@ html[data-iridium-animation-mode="none"] {
       @apply absolute w-full sm:max-w-xs;
       pointer-events: auto;
       touch-action: pan-y;
-      /* Compositor-driven movement for the collapsed stack. This is what makes
-         an infinite stack stay smooth: positionToasts() just writes the final
-         transform/opacity, and the GPU interpolates in between — no per-frame
-         layout reads from JS. */
-      transition:
-        transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 200ms ease-out;
+      /* No CSS transition here: every stack movement is a WAAPI FLIP started
+         by the notifications component. A transition on the same transform
+         would race it and skew the FLIP measurements. */
       /* Isolate each toast's layout/style work without forcing a GPU layer.
          With many stacked (incl. opacity-0) toasts this keeps style recalc
          bounded to the single item being repositioned rather than the whole

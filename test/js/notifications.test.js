@@ -152,20 +152,67 @@ test('collapsed preview retains every notification beyond its three visible laye
     }
 });
 
-test('expanded notifications animate from their previous position after insertion', () => {
+test('collapsed notifications of mixed height peek out past the front toast', () => {
     const previousDocument = globalThis.document;
-    let currentY = 84;
-    let animation;
-    const toast = {
-        style: {},
-        getBoundingClientRect() {
-            return { x: 20, y: currentY };
-        },
-        animate(keyframes, options) {
-            animation = { keyframes, options };
-            return { cancel() {} };
+    const elements = {
+        'toast-1': { style: {}, offsetHeight: 70 },
+        'toast-2': { style: {}, offsetHeight: 40 },
+    };
+
+    globalThis.document = {
+        getElementById(id) {
+            return elements[id] ?? null;
         },
     };
+
+    // Visual far edge (from the anchor) of a centre-scaled toast.
+    const farEdge = (el, sign) => {
+        const [, y, scale] = el.style.transform.match(/translate\(0px, (-?[\d.]+)px\) scale\(([\d.]+)\)/).map(Number);
+        return sign * y + el.offsetHeight * (1 + scale) / 2;
+    };
+
+    try {
+        for (const [position, sign] of [['top-right', 1], ['bottom-right', -1]]) {
+            const centre = notifications();
+            centre.position = position;
+            centre.toasts = [{ id: 'toast-1' }, { id: 'toast-2' }];
+            centre.positionToasts();
+
+            const peek = farEdge(elements['toast-2'], sign) - farEdge(elements['toast-1'], sign);
+            assert.ok(Math.abs(peek - 16 * 0.94) < 1e-9, `${position} peek was ${peek}`);
+        }
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+function fakeToastElement(layout, rect) {
+    const element = {
+        style: {},
+        animations: [],
+        get offsetLeft() { return 0; },
+        get offsetTop() { return layout.top; },
+        get offsetWidth() { return 300; },
+        get offsetHeight() { return 50; },
+        getBoundingClientRect() {
+            const { top, width = 300, height = 50 } = rect.current;
+            // Scaling about the centre keeps a narrower rect horizontally centred.
+            return { left: 20 + (300 - width) / 2, top, width, height, bottom: top + height };
+        },
+        animate(keyframes, options) {
+            const animation = { keyframes, options, cancel() {} };
+            element.animations.push(animation);
+            return animation;
+        },
+    };
+    return element;
+}
+
+test('expanded notifications animate from their previous position after insertion', () => {
+    const previousDocument = globalThis.document;
+    const layout = { top: 0 };
+    const rect = { current: { top: 84 } };
+    const toast = fakeToastElement(layout, rect);
 
     globalThis.document = {
         getElementById(id) {
@@ -177,19 +224,66 @@ test('expanded notifications animate from their previous position after insertio
         const centre = notifications();
         centre.expanded = true;
         centre.toasts = [{ id: 'toast-1' }];
-        const previousPositions = centre.captureToastPositions();
-        currentY = 148;
-        centre.animateToastReflow(previousPositions);
+        centre.positionToasts();
+        const before = centre.snapshotToasts();
 
-        assert.deepEqual(animation.keyframes, [
-            { opacity: '1', transform: 'translate(0px, -64px)' },
-            { opacity: '1', transform: 'none' },
+        layout.top = 64;
+        rect.current = { top: 148 };
+        centre.animateToastReflow(before);
+
+        assert.equal(toast.animations.length, 1);
+        assert.deepEqual(toast.animations[0].keyframes, [
+            { opacity: '1', transform: 'translate(0px, -64px) scale(1)' },
+            { opacity: '1', transform: 'translate(0px, 0px) scale(1)' },
         ]);
-        assert.equal(animation.options.duration, 420);
-        assert.equal(animation.options.easing, 'cubic-bezier(0.22, 1, 0.36, 1)');
-        assert.equal(animation.options.fill, 'backwards');
+        assert.equal(toast.animations[0].options.duration, 420);
+        assert.equal(toast.animations[0].options.easing, 'cubic-bezier(0.22, 1, 0.36, 1)');
+        assert.equal(toast.animations[0].options.fill, 'backwards');
     } finally {
         globalThis.document = previousDocument;
+    }
+});
+
+test('hover expansion switches layout and starts the FLIP before the next paint', async () => {
+    const previousDocument = globalThis.document;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const container = { dataset: {} };
+    const layout = { top: 0 };
+    // Collapsed at index 1: drawn at 94% scale, peeking below the front toast.
+    const rect = { current: { top: 40, width: 282, height: 47 } };
+    const toast = fakeToastElement(layout, rect);
+    const front = fakeToastElement({ top: 0 }, { current: { top: 24 } });
+
+    globalThis.document = {
+        getElementById(id) {
+            return id === 'toast-2' ? toast : front;
+        },
+    };
+    // Deferring to a later frame is exactly what painted stale transforms.
+    globalThis.requestAnimationFrame = () => {};
+
+    try {
+        const centre = notifications();
+        centre.$el = container;
+        centre.$watch = () => {};
+        centre.init();
+        centre.toasts = [{ id: 'toast-1' }, { id: 'toast-2' }];
+        centre.positionToasts();
+
+        centre.setExpanded(true);
+        assert.equal(container.dataset.toastStacking, 'expanded');
+
+        layout.top = 66;
+        rect.current = { top: 90, width: 300, height: 50 };
+        await Promise.resolve();
+
+        assert.equal(toast.animations.length, 1);
+        const [from, to] = toast.animations[0].keyframes;
+        assert.equal(from.transform, 'translate(0px, -51.5px) scale(0.94)');
+        assert.equal(to.transform, 'translate(0px, 0px) scale(1)');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
     }
 });
 
