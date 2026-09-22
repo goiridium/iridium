@@ -109,6 +109,7 @@ func NewCityResource() resource.IResource[City] {
 			newViewPage(source),
 			newInfiniteListPage(source),
 			newLayoutPage(source),
+			newQuietFormPage(source),
 			newRepeaterPage(source),
 			newFlyoutFixturePage(),
 		)
@@ -267,6 +268,14 @@ func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
 		Description("Edit a city")
+}
+
+// newQuietFormPage renders the city form with unsaved-change protection
+// explicitly disabled, so E2E can confirm the opt-out.
+func newQuietFormPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelFormPage[City]("quiet", "quiet", getCityForm(driver).WarnOnUnsavedChanges(false)).
+		Title("Quiet Form").
+		Description("City form without unsaved-change protection")
 }
 
 // getLayoutForm builds a form that exercises column spans, grid nesting,

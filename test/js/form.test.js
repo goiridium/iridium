@@ -730,6 +730,234 @@ test('dirty opt-in forms block page navigation but not their own HTMX requests',
     assert.equal(isHtmxNavigationRequest({ ctx: { sourceElement: dirtyForm, target: { id: 'content' } } }), false);
 });
 
+function unsavedChangesHarness({ warn = true, value = 'Unit 1', dataset } = {}) {
+    const windowListeners = new Map();
+    const formListeners = new Map();
+    const control = { tagName: 'INPUT', type: 'text', name: 'Name', value, disabled: false };
+    const form = {
+        dataset: dataset ?? (warn ? { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'false' } : {}),
+        elements: [control],
+        isConnected: true,
+        addEventListener(name, callback) { formListeners.set(name, callback); },
+        removeEventListener(name) { formListeners.delete(name); },
+        dispatchEvent() {},
+    };
+    let settle = () => {};
+    const previousWindow = globalThis.window;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    globalThis.window = {
+        addEventListener(name, callback) { windowListeners.set(name, callback); },
+        removeEventListener(name) { windowListeners.delete(name); },
+    };
+    globalThis.requestAnimationFrame = callback => { settle = callback; };
+    const component = createForm([], {}, warn);
+    component.$el = form;
+    return {
+        component,
+        control,
+        form,
+        formListeners,
+        windowListeners,
+        init() { component.init(); },
+        settle() { settle(); },
+        restore() {
+            globalThis.window = previousWindow;
+            globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+        },
+    };
+}
+
+function liveResponse(form, sourceElement) {
+    return {
+        detail: {
+            ctx: {
+                sourceElement,
+                target: form,
+                sourceEvent: { type: 'change' },
+                response: { status: 200, headers: { get() { return null; } } },
+            },
+        },
+    };
+}
+
+function formsMatching(forms) {
+    return {
+        querySelectorAll(selector) {
+            return forms.filter(form =>
+                (!selector.includes('data-iridium-unsaved-changes="true"') || form.dataset.iridiumUnsavedChanges === 'true') &&
+                (!selector.includes('data-iridium-form-dirty="true"') || form.dataset.iridiumFormDirty === 'true'));
+        },
+    };
+}
+
+const contentNavigation = {
+    ctx: {
+        sourceElement: {
+            closest() { return null; },
+            getAttribute(name) { return name === 'hx-target' ? '#content' : null; },
+            matches() { return false; },
+        },
+        target: { id: 'content' },
+    },
+};
+
+test('opted-out forms never track edits, warn on unload, or block navigation', () => {
+    const harness = unsavedChangesHarness({ warn: false });
+    try {
+        harness.init();
+        harness.settle();
+
+        assert.equal(harness.formListeners.has('input'), false);
+        assert.equal(harness.formListeners.has('htmx:after:settle'), false);
+        assert.equal(harness.windowListeners.has('beforeunload'), false);
+
+        harness.control.value = 'Edited';
+        harness.formListeners.get('change')({ target: harness.control, isTrusted: true });
+        harness.form.dataset.iridiumStateDirty = 'true';
+        harness.formListeners.get('touched')({ detail: { name: 'Name' }, isTrusted: true });
+
+        assert.equal(harness.component.isDirty(), false);
+        assert.equal(harness.form.dataset.iridiumFormDirty, undefined);
+        assert.equal(isFormDirty(harness.form), false);
+        assert.equal(harness.component.isTouched('Name'), true);
+        assert.equal(findUnsavedFormForRequest(contentNavigation, formsMatching([harness.form])), null);
+    } finally {
+        harness.restore();
+    }
+});
+
+test('a dirty marker without the opt-in attribute does not block navigation', () => {
+    const stale = { dataset: { iridiumFormDirty: 'true' } };
+    assert.equal(isFormDirty(stale), false);
+    assert.equal(findUnsavedFormForRequest(contentNavigation, formsMatching([stale])), null);
+});
+
+test('an unedited opt-in form stays clean through settles and live responses', () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, form, formListeners, windowListeners, control } = harness;
+
+        // A live response morphs the form with the same server values and
+        // re-renders the dirty marker; neither is a user edit.
+        formListeners.get('htmx:after:request')(liveResponse(form, control));
+        form.dataset.iridiumFormDirty = 'false';
+        form.dataset.iridiumStateDirty = 'false';
+        formListeners.get('htmx:after:settle')({ detail: { ctx: { target: form } } });
+        formListeners.get('change')({ target: control, isTrusted: false });
+
+        assert.equal(component.isDirty(), false);
+        assert.equal(isFormDirty(form), false);
+        assert.equal(findUnsavedFormForRequest(contentNavigation, formsMatching([form])), null);
+
+        const unload = { prevented: false, preventDefault() { this.prevented = true; } };
+        windowListeners.get('beforeunload')(unload);
+        assert.equal(unload.prevented, false);
+    } finally {
+        harness.restore();
+    }
+});
+
+test('each rendered form node baselines its own values, not the previous page', () => {
+    // Record pages for the same definition share a form id, so navigating
+    // between records renders a same-id form node with different values.
+    const first = unsavedChangesHarness({ value: 'Unit 1' });
+    try {
+        first.init();
+        first.settle();
+    } finally {
+        first.restore();
+    }
+
+    const second = unsavedChangesHarness({ value: 'Unit 2' });
+    try {
+        second.init();
+        second.settle();
+        second.formListeners.get('htmx:after:settle')({ detail: { ctx: { target: second.form } } });
+
+        assert.equal(second.component.isDirty(), false);
+        assert.equal(second.component.unsavedChangesBaseline, serializeFormState(second.form));
+        assert.match(second.component.unsavedChangesBaseline, /Unit 2/);
+    } finally {
+        second.restore();
+    }
+});
+
+test('the server dirty flag marks the form dirty until the server clears it', () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, form, formListeners } = harness;
+
+        form.dataset.iridiumStateDirty = 'true';
+        formListeners.get('htmx:after:settle')({ detail: { ctx: { target: form } } });
+        assert.equal(component.isDirty(), true);
+        assert.equal(isFormDirty(form), true);
+
+        form.dataset.iridiumStateDirty = 'false';
+        formListeners.get('htmx:after:settle')({ detail: { ctx: { target: form } } });
+        assert.equal(component.isDirty(), false);
+        assert.equal(isFormDirty(form), false);
+    } finally {
+        harness.restore();
+    }
+});
+
+test('a server-dirty form rendered fresh starts dirty', () => {
+    const harness = unsavedChangesHarness({
+        dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'false', iridiumStateDirty: 'true' },
+    });
+    try {
+        harness.init();
+        harness.settle();
+        assert.equal(harness.component.isDirty(), true);
+        assert.equal(harness.form.dataset.iridiumFormDirty, 'true');
+    } finally {
+        harness.restore();
+    }
+});
+
+test('resetting a dirty form marks it clean', async () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, control, formListeners } = harness;
+
+        control.value = 'Edited';
+        formListeners.get('input')({ target: control, isTrusted: true });
+        assert.equal(component.isDirty(), true);
+
+        control.value = 'Unit 1';
+        formListeners.get('reset')();
+        await Promise.resolve();
+        assert.equal(component.isDirty(), false);
+    } finally {
+        harness.restore();
+    }
+});
+
+test('reverting an edit makes the form clean again', () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, control, formListeners } = harness;
+
+        control.value = 'Edited';
+        formListeners.get('input')({ target: control, isTrusted: true });
+        assert.equal(component.isDirty(), true);
+
+        control.value = 'Unit 1';
+        formListeners.get('input')({ target: control, isTrusted: true });
+        assert.equal(component.isDirty(), false);
+    } finally {
+        harness.restore();
+    }
+});
+
 test('form state preserves repeated values from multiple fields', () => {
     const form = {
         elements: [
