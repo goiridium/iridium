@@ -138,6 +138,21 @@ func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
 	}
 }
 
+func TestErrorPageDescriptionOnlyFormatsDescriptionsThatNeedStatus(t *testing.T) {
+	badRequest := errorPageDescription(context.Background(), "errors.page.bad_request_desc", http.StatusBadRequest)
+	if badRequest != i18n.T("errors.page.bad_request_desc") {
+		t.Fatalf("bad request description was formatted with an unused status: %q", badRequest)
+	}
+	if strings.Contains(badRequest, "%!") {
+		t.Fatalf("bad request description contains a formatting error: %q", badRequest)
+	}
+
+	defaultDescription := errorPageDescription(context.Background(), "errors.page.default_desc", http.StatusTeapot)
+	if !strings.Contains(defaultDescription, "418") {
+		t.Fatalf("default error description lost its status code: %q", defaultDescription)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Compression
 // ---------------------------------------------------------------------------

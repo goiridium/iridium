@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	stdcontext "context"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -140,7 +141,7 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 		}
 
 		title := i18n.T(r.Context(), titleKey)
-		desc := i18n.T(r.Context(), descKey, statusCode)
+		desc := errorPageDescription(r.Context(), descKey, statusCode)
 
 		ctx := context2.NewContext(r, w)
 		notification.New(title).
@@ -160,6 +161,13 @@ func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	if err := rootComponent.Render(r.Context(), w); err != nil {
 		logger.Error("error_pages: failed to render error page: " + err.Error())
 	}
+}
+
+func errorPageDescription(ctx stdcontext.Context, key string, statusCode int) string {
+	if key == "errors.page.default_desc" {
+		return i18n.T(ctx, key, statusCode)
+	}
+	return i18n.T(ctx, key)
 }
 
 func writeCapturedResponse(w http.ResponseWriter, captured *responseCapture) {
