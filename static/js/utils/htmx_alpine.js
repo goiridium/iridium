@@ -61,6 +61,12 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         // controls so HTMX cannot preserve values such as a shared "Slug"
         // input by DOM identity.
         // Form and table requests target their own roots and are unaffected.
+        // Page-local preserved runtimes must be released as well. FilePond
+        // restores its native input during Alpine teardown; preserving that
+        // restored node would carry a dead uploader into the replacement page.
+        target.querySelectorAll?.('[hx-preserve]').forEach(element => {
+            element.removeAttribute('hx-preserve');
+        });
         Alpine.destroyTree?.(target);
         target.querySelectorAll?.('input, select, textarea').forEach(control => {
             const tagName = String(control.tagName || '').toLowerCase();
