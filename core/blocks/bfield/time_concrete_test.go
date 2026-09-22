@@ -77,3 +77,16 @@ func TestTimeBlockHideCalendarEnablesTimeOnlyPicker(t *testing.T) {
 		t.Fatalf("dateFormat: got %v want H:i", config["dateFormat"])
 	}
 }
+
+func TestTimeBlockWeekNumbersUsesFlatpickrConfigKey(t *testing.T) {
+	block := NewTimeBlock()
+	block.WeekNumbersBool = true
+
+	config := block.GetCustomConfig()
+	if config["weekNumbers"] != true {
+		t.Fatalf("weekNumbers: got %v want true", config["weekNumbers"])
+	}
+	if _, ok := config["showWeekNumbers"]; ok {
+		t.Fatal("week number configuration must use Flatpickr's weekNumbers key")
+	}
+}
