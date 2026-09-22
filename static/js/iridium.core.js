@@ -58,6 +58,7 @@ import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
+import { configureHtmx } from './utils/htmx_config.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
@@ -216,13 +217,7 @@ export function init(Alpine, htmx) {
     Alpine.data('ir_stat_count', statCount);
     Alpine.data('global_body', () => ({ loaded: false, init() { this.loaded = true; } }));
 
-    const clientErrorsWithoutValidation = Array.from(
-        { length: 100 },
-        (_, offset) => 400 + offset,
-    ).filter((status) => status !== 422);
-    htmx.config.noSwap = [204, 304, ...clientErrorsWithoutValidation, '5xx'];
-    htmx.config.preload ??= {};
-    htmx.config.preload.autoBoost = document.body.dataset.htmxPreload === 'true';
+    configureHtmx(htmx, document.body);
 
     document.body.addEventListener('htmx:after:request', function(evt) {
         const ctx = evt.detail?.ctx;
