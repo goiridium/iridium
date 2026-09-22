@@ -190,7 +190,9 @@ func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
 
 // Pattern adds the HTML pattern attribute and mirrors the same expression in
 // server-side Regex validation. Use a Go/JavaScript-compatible expression and
-// include anchors, such as ^[A-Za-z-]+$, when the complete value must match.
+// include anchors, such as ^[A-Za-z\-]+$, when the complete value must match.
+// Browsers compile pattern with the v flag, so escape any literal hyphen in a
+// character class; ^[A-Za-z-]+$ is rejected there even though Go accepts it.
 // An empty pattern removes the browser attribute and skips the automatic rule.
 func (ir *InputResolvable[T, Val]) Pattern(pattern string) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PatternStr, pattern)

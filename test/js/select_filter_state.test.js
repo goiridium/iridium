@@ -415,3 +415,116 @@ test('select removes its external clear listener when destroyed', () => {
         globalThis.window = previousWindow;
     }
 });
+
+// Just enough of the DOM for the hidden-input projection: ordered children
+// with after() and remove(), plus attribute bookkeeping.
+function fakeInput(parent, attrs = {}) {
+    const el = {
+        attrs: { ...attrs },
+        hidden: false,
+        name: attrs.name || '',
+        id: attrs.id || '',
+        value: attrs.value || '',
+        parentNode: parent,
+        get nextSibling() {
+            const list = this.parentNode.children;
+            return list[list.indexOf(this) + 1] || null;
+        },
+        hasAttribute(name) { return name in this.attrs; },
+        setAttribute(name, value) { this.attrs[name] = String(value); },
+        after(node) {
+            const list = this.parentNode.children;
+            const current = list.indexOf(node);
+            if (current !== -1) list.splice(current, 1);
+            node.parentNode = this.parentNode;
+            list.splice(list.indexOf(this) + 1, 0, node);
+        },
+        remove() {
+            const list = this.parentNode.children;
+            list.splice(list.indexOf(this), 1);
+        },
+    };
+    return el;
+}
+
+function projectionFixture(serverExtras = []) {
+    const parent = { children: [] };
+    const primary = fakeInput(parent, { id: 'HeadEnds', name: 'HeadEnds' });
+    parent.children.push(primary);
+    serverExtras.forEach(key => {
+        parent.children.push(fakeInput(parent, {
+            id: `HeadEnds-${key}`,
+            name: 'HeadEnds',
+            value: key,
+            'data-iridium-multiple': '',
+            'data-select-extra-input': '',
+        }));
+    });
+    return { parent, primary };
+}
+
+function withFakeDocument(fn) {
+    const previous = globalThis.document;
+    globalThis.document = { createElement: () => fakeInput({ children: [] }) };
+    try { return fn(); } finally { globalThis.document = previous; }
+}
+
+const extraValues = parent => parent.children
+    .filter(el => el.hasAttribute('data-select-extra-input'))
+    .map(el => [el.id, el.value, el.attrs.value]);
+
+test('repeated hidden inputs follow keys when a value is added', () => withFakeDocument(() => {
+    const { parent, primary } = projectionFixture(['1']);
+    const component = select();
+    component.$refs = { hiddenInput: primary };
+    component.multiple = true;
+    component.keys = ['0', '1', '2'];
+
+    component.syncHiddenInputs();
+
+    assert.deepEqual(extraValues(parent), [
+        ['HeadEnds-1', '1', '1'],
+        ['HeadEnds-2', '2', '2'],
+    ]);
+}));
+
+test('repeated hidden inputs recover a value blanked outside Alpine', () => withFakeDocument(() => {
+    const { parent, primary } = projectionFixture(['1']);
+    parent.children[1].value = '';
+    const component = select();
+    component.$refs = { hiddenInput: primary };
+    component.multiple = true;
+    component.keys = ['0', '1'];
+
+    component.syncHiddenInputs();
+
+    assert.deepEqual(extraValues(parent), [['HeadEnds-1', '1', '1']]);
+}));
+
+test('repeated hidden inputs are removed with their keys', () => withFakeDocument(() => {
+    const { parent, primary } = projectionFixture(['1', '2']);
+    const component = select();
+    component.$refs = { hiddenInput: primary };
+    component.multiple = true;
+    component.keys = ['0', '2'];
+
+    component.syncHiddenInputs();
+
+    assert.deepEqual(extraValues(parent), [['HeadEnds-2', '2', '2']]);
+}));
+
+test('applyServerConfig reprojects repeated inputs from the server keys', () => withFakeDocument(() => {
+    const { parent, primary } = projectionFixture();
+    const component = select();
+    component.$refs = { hiddenInput: primary };
+
+    component.applyServerConfig(JSON.stringify({
+        id: 'HeadEnds',
+        keys: ['0', '1', '2'],
+        values: ['Edmonton', 'Calgary', 'Red Deer'],
+        multiple: true,
+        name: 'HeadEnds',
+    }), { suppressLiveSearch: true });
+
+    assert.deepEqual(extraValues(parent).map(([id]) => id), ['HeadEnds-1', 'HeadEnds-2']);
+}));

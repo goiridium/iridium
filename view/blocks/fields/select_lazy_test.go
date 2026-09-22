@@ -3,6 +3,7 @@ package fields
 import (
 	"bytes"
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -44,7 +45,48 @@ func TestSelectTriggerDoesNotNestInteractiveButtons(t *testing.T) {
 	if strings.Contains(markup, `<template x-if="index > 0">`) {
 		t.Fatalf("expected repeated hidden inputs not to use nested x-if state, got %s", markup)
 	}
-	if !strings.Contains(markup, `x-for="key in keys.slice(1)"`) {
-		t.Fatalf("expected repeated hidden inputs to use stable direct x-for rendering, got %s", markup)
+	if strings.Contains(markup, `x-for="key in keys.slice(1)"`) {
+		t.Fatalf("expected repeated hidden inputs to be server rendered, got %s", markup)
+	}
+}
+
+// A live response is the accepted form state snapshot, so every selected key
+// has to be present in the markup rather than created later by Alpine.
+func TestSelectRendersEveryRepeatedHiddenInput(t *testing.T) {
+	concrete := components.NewSelectConcrete("HeadEnds").Multiple()
+	concrete.AlpineKeysArr = []string{"0", "1", "1", "", "2"}
+
+	var output bytes.Buffer
+	if err := NewSelect(concrete).Component().Render(context.Background(), &output); err != nil {
+		t.Fatalf("render select: %v", err)
+	}
+
+	markup := output.String()
+	// The name comes from the resolved data path, which a bare concrete lacks,
+	// so match on the id and value only.
+	for i, key := range []string{"1", "2"} {
+		if strings.Count(markup, `value="`+key+`" data-iridium-multiple data-select-extra-input>`) != 1 {
+			t.Fatalf("expected exactly one repeated input for %q, got %s", key, markup)
+		}
+		if !strings.Contains(markup, `<input hidden id="HeadEnds-`+strconv.Itoa(i+1)+`" name="" value="`+key+`"`) {
+			t.Fatalf("expected repeated input HeadEnds-%d to hold %q, got %s", i+1, key, markup)
+		}
+	}
+	if strings.Count(markup, "data-select-extra-input") != 2 {
+		t.Fatalf("expected duplicate and empty keys to be skipped, got %s", markup)
+	}
+	if strings.Contains(markup, `value="0" data-iridium-multiple data-select-extra-input`) {
+		t.Fatalf("expected the primary key to stay on the primary input, got %s", markup)
+	}
+}
+
+func TestSelectHiddenKeys(t *testing.T) {
+	primary, extras := selectHiddenKeys([]string{"", "a", "b", "a", "c"})
+	if primary != "a" || strings.Join(extras, ",") != "b,c" {
+		t.Fatalf("got primary %q extras %v", primary, extras)
+	}
+	primary, extras = selectHiddenKeys(nil)
+	if primary != "" || len(extras) != 0 {
+		t.Fatalf("got primary %q extras %v for no keys", primary, extras)
 	}
 }

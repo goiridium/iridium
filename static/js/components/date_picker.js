@@ -32,6 +32,7 @@ export const date_picker = () => ({
     _defaultDate: null,
     _destroyed: false,
     _selectionChanged: false,
+    _externalClearHandler: null,
 
     // applyServerState reconciles this component with the server-rendered
     // picker config after a morph. It updates the selected dates and hidden
@@ -114,6 +115,11 @@ export const date_picker = () => ({
             defaultDate: this.transformDefaultDate(defaultDate),
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: false,
+            // Flatpickr closes a single-date picker before it fires onChange,
+            // so onValueUpdate is the only hook that runs ahead of onClose.
+            onValueUpdate: () => {
+                this._selectionChanged = true;
+            },
             onChange: (selectedDates) => {
                 this._selectionChanged = true;
                 this.updateHiddenInputs(selectedDates);
@@ -160,7 +166,7 @@ export const date_picker = () => ({
             return tableState?.filters?.[inputEl.dataset.name];
         }, (val) => {
             if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) {
-                this.fp.clear();
+                this.fp.clear(false);
                 this.updateHiddenInputs([]);
             }
         });
@@ -237,18 +243,23 @@ export const date_picker = () => ({
         if (this._popoverCloseAllHandler) {
             window.removeEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
         }
+        if (this._externalClearHandler) {
+            window.removeEventListener('table-filter:clear', this._externalClearHandler);
+        }
         this._pointerDistanceCloser?.stop();
         this.fp?.destroy();
+        this.fp = null;
     },
 
 
     listenForExternalClear() {
-        window.addEventListener('table-filter:clear', (e) => {
-            if (e.detail.name === this.$refs.input?.dataset.name && this.fp) {
-                this.fp.clear();
+        this._externalClearHandler = (e) => {
+            if (e.detail?.name === this.$refs.input?.dataset.name && this.fp) {
+                this.fp.clear(false);
                 this.updateHiddenInputs([]);
             }
-        });
+        };
+        window.addEventListener('table-filter:clear', this._externalClearHandler);
     },
 
     finalizeSelectedDates(selectedDates) {
@@ -526,7 +537,4 @@ export const date_picker = () => ({
         this.$el.appendChild(input);
     },
 
-    destroy() {
-        if (this.fp) this.fp.destroy();
-    }
 });
