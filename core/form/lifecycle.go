@@ -379,12 +379,21 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 		}
 	}
 
+	// Resolve once before field mutators so they can observe defaults. Defaults
+	// belong to the resolved field value until a mutator explicitly writes them
+	// into form data; keeping that distinction preserves explicit empty input.
+	resolved := flm.resolveForm()
+
 	// Run field mutators after the form-level hook has finalized the fill data.
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
-				currentState := flm.Data[path]
+				currentState, exists := flm.Data[path]
+				resolvedField, resolvedOK := resolved.FieldsMap[path]
+				if (!exists || currentState == nil) && resolvedOK {
+					currentState = resolvedField.GetValue()
+				}
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
 					return nil, err
