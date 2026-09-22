@@ -59,3 +59,21 @@ func TestTimeBlockNativeMobileOverridesCustomConfig(t *testing.T) {
 		t.Fatal("native mobile opt-in should take precedence over custom Flatpickr config")
 	}
 }
+
+func TestTimeBlockHideCalendarEnablesTimeOnlyPicker(t *testing.T) {
+	block := NewTimeBlock()
+	block.HideCalendarBool = true
+	block.MinuteIncrementInt = 15
+	block.DefaultHourInt = 12
+
+	config := block.GetCustomConfig()
+	if config["enableTime"] != true {
+		t.Fatalf("enableTime: got %v want true", config["enableTime"])
+	}
+	if config["noCalendar"] != true {
+		t.Fatalf("noCalendar: got %v want true", config["noCalendar"])
+	}
+	if config["dateFormat"] != "H:i" {
+		t.Fatalf("dateFormat: got %v want H:i", config["dateFormat"])
+	}
+}
