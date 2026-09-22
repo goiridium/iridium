@@ -454,15 +454,17 @@ func registerFormResolver[T core.Model]() {
 				}
 			}
 
-			// Modal forms are hosted by the current page, so reloading #content
-			// would discard the table's scroll position and client-side state.
-			// Refresh the table body instead and let the modal-close trigger hide
-			// the dialog. Explicit redirects still take precedence for workflows
-			// that intentionally leave the current page.
+			// Modal forms normally refresh the table body and let the modal-close
+			// trigger hide the dialog. Record-page modals can opt into reloading
+			// their hosting page when the changed content is outside a table.
 			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
 			if v.ModalHeaderObj != nil && !navigationResponse {
-				ctx.Writer.Header().Set("HX-Reswap", "none")
-				ctx.AppendHXTrigger("refresh-table", nil)
+				if formDefinition.ReloadModalParentAfterSubmitBool {
+					ctx.Reload()
+				} else {
+					ctx.Writer.Header().Set("HX-Reswap", "none")
+					ctx.AppendHXTrigger("refresh-table", nil)
+				}
 			} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
 				ctx.Reload()
 			}
@@ -503,27 +505,28 @@ func registerFormResolver[T core.Model]() {
 				submitButtonComponent = v.SubmitButtonResolverFn(ctx)
 			}
 			r := &FormDefinitionConcrete[T]{
-				Actionable:                  v.Actionable,
-				OperationStr:                v.OperationStr.Get(&ctx.Context),
-				FieldsArr:                   fields,
-				FieldsMap:                   fieldsMap,
-				GridColumnsMap:              v.GridColumnsMap.Get(ctx),
-				FormHooksArr:                v.FormHooksArr,
-				ModelDriver:                 modelDriver,
-				DisabledBool:                v.DisabledBool.Get(ctx),
-				CardBool:                    v.CardBool.Get(ctx),
-				HideFooterBool:              v.HideFooterBool.Get(ctx),
-				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
-				WarnOnRecordChangeBool:      v.WarnOnRecordChangeBool,
-				SuccessNotificationObj:      v.SuccessNotificationObj,
-				SuccessNotificationDisabled: v.SuccessNotificationDisabled,
-				RequiresConfirmationBool:    requiresConfirmation,
-				ConfirmationTitleStr:        confirmationTitle,
-				ConfirmationMessageStr:      confirmationMessage,
-				SubmitLabelStr:              v.SubmitLabelStr.Get(ctx),
-				SubmitTooltipStr:            v.SubmitTooltipStr.Get(ctx),
-				SubmitButtonComponent:       submitButtonComponent,
-				WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
+				Actionable:                       v.Actionable,
+				OperationStr:                     v.OperationStr.Get(&ctx.Context),
+				FieldsArr:                        fields,
+				FieldsMap:                        fieldsMap,
+				GridColumnsMap:                   v.GridColumnsMap.Get(ctx),
+				FormHooksArr:                     v.FormHooksArr,
+				ModelDriver:                      modelDriver,
+				DisabledBool:                     v.DisabledBool.Get(ctx),
+				CardBool:                         v.CardBool.Get(ctx),
+				HideFooterBool:                   v.HideFooterBool.Get(ctx),
+				ReloadAfterSubmitBool:            v.ReloadAfterSubmitBool.Get(ctx),
+				ReloadModalParentAfterSubmitBool: v.ReloadModalParentAfterSubmitBool.Get(ctx),
+				WarnOnRecordChangeBool:           v.WarnOnRecordChangeBool,
+				SuccessNotificationObj:           v.SuccessNotificationObj,
+				SuccessNotificationDisabled:      v.SuccessNotificationDisabled,
+				RequiresConfirmationBool:         requiresConfirmation,
+				ConfirmationTitleStr:             confirmationTitle,
+				ConfirmationMessageStr:           confirmationMessage,
+				SubmitLabelStr:                   v.SubmitLabelStr.Get(ctx),
+				SubmitTooltipStr:                 v.SubmitTooltipStr.Get(ctx),
+				SubmitButtonComponent:            submitButtonComponent,
+				WarnOnUnsavedChangesBool:         v.warnOnUnsavedChangesEnabled(),
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {

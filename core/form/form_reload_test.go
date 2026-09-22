@@ -124,6 +124,26 @@ func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testin
 	}
 }
 
+func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			return nil
+		}).
+		ReloadModalParentAfterSubmit())
+
+	if location := recorder.Header().Get("HX-Location"); !strings.Contains(location, "/original") {
+		t.Fatalf("expected the modal form to reload its parent page, got %q", location)
+	}
+	if reswap := recorder.Header().Get("HX-Reswap"); reswap != "" {
+		t.Fatalf("parent reload should not suppress the navigation response, got HX-Reswap %q", reswap)
+	}
+	if triggers := recorder.Header().Get("HX-Trigger"); strings.Contains(triggers, `"refresh-table"`) {
+		t.Fatalf("parent reload should not request a table refresh, got HX-Trigger %q", triggers)
+	}
+}
+
 func TestFormActionRedirectTakesPrecedenceOverDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 

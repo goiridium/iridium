@@ -38,6 +38,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	CardBool                           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	ReloadModalParentAfterSubmitBool   tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	WarnOnRecordChangeBool             bool
 	HasExplicitFEIDBool                bool
 	SuccessNotificationObj             *notification.Notification
@@ -65,16 +66,17 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
 	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](d)
 	return &FormDefinitionResolvable[T]{
-		FEIDable:                    id.NewFEIDable(),
-		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
-		FieldsMap:                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
-		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
-		FieldRelationships:          make(map[string]any),
-		Actionable:                  traits2.NewActionable(),
-		FormHooksArr:                NewFormLifecycleHooks[T](),
-		ModelDriver:                 resolvableDriver,
-		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
-		ReloadAfterSubmitBool:       tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
+		FEIDable:                         id.NewFEIDable(),
+		FieldsArr:                        tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
+		FieldsMap:                        tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
+		FieldArrResolutionMutations:      make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
+		FieldRelationships:               make(map[string]any),
+		Actionable:                       traits2.NewActionable(),
+		FormHooksArr:                     NewFormLifecycleHooks[T](),
+		ModelDriver:                      resolvableDriver,
+		HideFooterBool:                   tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
+		ReloadAfterSubmitBool:            tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
+		ReloadModalParentAfterSubmitBool: tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 	}
 }
 
@@ -394,6 +396,14 @@ func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitio
 	return fd
 }
 
+// ReloadModalParentAfterSubmit reloads the page hosting a modal form after a
+// successful action. This is useful when the modal edits a record page rather
+// than a table that can be refreshed in place.
+func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadModalParentAfterSubmitBool, true)
+	return fd
+}
+
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
 // registered.
 func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
@@ -540,6 +550,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		ModelDriver:                        fd.ModelDriver,
 		HideFooterBool:                     fd.HideFooterBool,
 		ReloadAfterSubmitBool:              fd.ReloadAfterSubmitBool,
+		ReloadModalParentAfterSubmitBool:   fd.ReloadModalParentAfterSubmitBool,
 		WarnOnRecordChangeBool:             fd.WarnOnRecordChangeBool,
 		HasExplicitFEIDBool:                fd.HasExplicitFEIDBool,
 		SuccessNotificationObj:             fd.SuccessNotificationObj.Copy(),
