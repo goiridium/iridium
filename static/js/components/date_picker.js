@@ -145,8 +145,20 @@ export const date_picker = () => ({
 
         this.syncMobileInputIconSpacing();
 
-        // Watch for external clears via Alpine (e.g. clearAllFilters sets filters = {})
-        this.$watch(() => this.$el.closest('[x-data]')?.__x?.$data?.filters?.[inputEl.dataset.name], (val) => {
+        this.watchTableFilterClear(inputEl);
+    },
+
+    watchTableFilterClear(inputEl) {
+        const tableRoot = this.$el?.closest?.('[data-table-root]');
+        if (!tableRoot || !inputEl?.dataset?.name) return;
+
+        // Form pickers do not inherit a table filter map. Watching the nearest
+        // Alpine root treated that absence as an external clear and discarded
+        // otherwise valid picker values during hydration.
+        this.$watch(() => {
+            const tableState = tableRoot._x_dataStack?.[0] || tableRoot.__x?.$data;
+            return tableState?.filters?.[inputEl.dataset.name];
+        }, (val) => {
             if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) {
                 this.fp.clear();
                 this.updateHiddenInputs([]);
