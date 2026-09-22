@@ -13,21 +13,24 @@ import { test, expect, Page } from '@playwright/test';
 
 const REPEATER_URL = '/test/city/repeater';
 const LIVE_ROUTE_SUFFIX = '/form/live';
+const ITEMS_ROOT = '[data-field-repeater][data-repeater-name="Items"]';
 
 async function gotoRepeater(page: Page) {
     await page.goto(REPEATER_URL);
     await page.waitForSelector('[data-repeater-card]', { state: 'visible', timeout: 10_000 });
     await page.waitForFunction(
-        () => document.querySelectorAll('[data-repeater-card]').length === 3,
+        selector => document.querySelectorAll(`${selector} [data-repeater-card]`).length === 3,
+        ITEMS_ROOT,
         { timeout: 10_000 },
     );
     // Alpine binds the card buttons' @click handlers during hydration;
     // clicking before the repeater component is live drops the command.
     await page.waitForFunction(
-        () => {
-            const el = document.querySelector('[data-field-repeater]');
+        selector => {
+            const el = document.querySelector(selector);
             return Boolean(el && (el.__x || window.Alpine?.$data(el)?.removeItem));
         },
+        ITEMS_ROOT,
         { timeout: 10_000 },
     );
     // The form self-sync response morphs the form once after hydration.
@@ -39,16 +42,17 @@ async function gotoRepeater(page: Page) {
         setTimeout(resolve, 3000);
     }));
     await page.waitForFunction(
-        () => {
-            const el = document.querySelector('[data-field-repeater]');
+        selector => {
+            const el = document.querySelector(selector);
             return Boolean(el && (el.__x || window.Alpine?.$data(el)?.removeItem));
         },
+        ITEMS_ROOT,
         { timeout: 10_000 },
     );
 }
 
 function cardItemIDs(page: Page) {
-    return page.locator('[data-repeater-card]').evaluateAll(cards =>
+    return page.locator(`${ITEMS_ROOT} [data-repeater-card]`).evaluateAll(cards =>
         cards.map(card => card.getAttribute('data-repeater-item-id') || ''),
     );
 }
@@ -64,8 +68,9 @@ test('reordering a repeater card persists the new order through the live route',
 
     expect(await cardItemIDs(page)).toEqual(['item-a', 'item-b', 'item-c']);
 
-    const handle = page.locator('[data-repeater-card]').nth(0).locator('[data-repeater-handle]');
-    const container = page.locator('.ir-repeater-container');
+    const items = page.locator(ITEMS_ROOT);
+    const handle = items.locator('[data-repeater-card]').nth(0).locator('[data-repeater-handle]');
+    const container = items.locator('.ir-repeater-container');
 
     await container.scrollIntoViewIfNeeded();
     const handleBox = await handle.boundingBox();
@@ -100,7 +105,7 @@ test('reordering a repeater card persists the new order through the live route',
 test('keeps the dragged fallback card under Sortable movement control', async ({ page }) => {
     await gotoRepeater(page);
 
-    const handle = page.locator('[data-repeater-card]').nth(0).locator('[data-repeater-handle]');
+    const handle = page.locator(ITEMS_ROOT).locator('[data-repeater-card]').nth(0).locator('[data-repeater-handle]');
     const handleBox = await handle.boundingBox();
     if (!handleBox) throw new Error('repeater handle is not laid out');
 
@@ -126,7 +131,7 @@ test('keeps the dragged fallback card under Sortable movement control', async ({
 test('removing a repeater card persists through the live route', async ({ page }) => {
     await gotoRepeater(page);
 
-    const removeButton = page.locator('[data-repeater-card]').nth(0).locator('[data-repeater-remove]');
+    const removeButton = page.locator(ITEMS_ROOT).locator('[data-repeater-card]').nth(0).locator('[data-repeater-remove]');
     const liveResponse = page.waitForResponse(response =>
         response.url().includes(LIVE_ROUTE_SUFFIX) && response.request().method() === 'POST',
     );
@@ -140,4 +145,57 @@ test('removing a repeater card persists through the live route', async ({ page }
 
     await expect.poll(() => cardItemIDs(page)).toEqual(['item-b', 'item-c']);
     await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
+});
+
+test('preserves untouched time controls across submit, remove, and add', async ({ page }) => {
+    await gotoRepeater(page);
+
+    const fixedEnd = page.locator(
+        '[data-field-repeater][data-repeater-name="FixedSlots"] input[type="hidden"][name="FixedSlots[0].EndTime"]',
+    );
+    await expect(fixedEnd).toHaveValue(/.+/);
+
+    const submitResponse = page.waitForResponse(response =>
+        response.url().includes('/form/action') && response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    expect((await submitResponse).status()).toBe(200);
+    await expect(fixedEnd).toHaveValue(/.+/);
+
+    const items = page.locator(ITEMS_ROOT);
+    const removeButton = items.locator('[data-repeater-card]').last().locator('[data-repeater-remove]');
+    const removeResponse = page.waitForResponse(response =>
+        response.url().includes(LIVE_ROUTE_SUFFIX) && response.request().method() === 'POST',
+    );
+    await removeButton.click();
+    expect((await removeResponse).status()).toBe(200);
+    await expect(items.locator('[data-repeater-card]')).toHaveCount(2);
+    const queueState = () => page.locator('form').evaluate(form => {
+        const state = form as HTMLFormElement & {
+            __iridiumFormStateCommands?: unknown[];
+            __iridiumFormStateCoordinator?: { active?: unknown; requests?: Map<unknown, unknown>; form?: unknown };
+        };
+        return {
+            commands: state.__iridiumFormStateCommands || [],
+            active: Boolean(state.__iridiumFormStateCoordinator?.active),
+            requests: state.__iridiumFormStateCoordinator?.requests?.size || 0,
+        };
+    });
+    await expect.poll(queueState).toEqual({
+        commands: [],
+        active: false,
+        requests: 0,
+    });
+
+    const addResponse = page.waitForResponse(response =>
+        response.url().includes(LIVE_ROUTE_SUFFIX) && response.request().method() === 'POST',
+    );
+    await items.getByRole('button', { name: 'Add item', exact: true }).click();
+    const add = await addResponse;
+    expect(add.status()).toBe(200);
+    expect(submittedMeta(add).commands).toEqual([{ type: 'add', path: 'Items' }]);
+    await expect(items.locator('[data-repeater-card]')).toHaveCount(3);
+    await expect(fixedEnd).toHaveValue(/.+/);
+    await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
+    await expect(page.locator('.ir-toast-description').filter({ hasText: 'Your request was invalid or malformed' })).toHaveCount(0);
 });
