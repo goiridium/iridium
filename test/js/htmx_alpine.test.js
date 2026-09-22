@@ -30,8 +30,53 @@ test('reprocesses swapped content after Alpine has evaluated dynamic htmx attrib
     assert.deepEqual(processed, [['htmx', root], ['alpine', root]]);
 
     unregister();
+    assert.equal(listeners.has('htmx:before:swap'), false);
     assert.equal(listeners.has('htmx:before:settle'), false);
     assert.equal(listeners.has('htmx:after:settle'), false);
+});
+
+test('destroys the outgoing page tree before panel content navigation swaps', () => {
+    const listeners = new Map();
+    const destroyed = [];
+    const textInput = { tagName: 'INPUT', type: 'text', value: 'stale slug' };
+    const checkbox = { tagName: 'INPUT', type: 'checkbox', checked: true };
+    const option = { selected: true };
+    const select = { tagName: 'SELECT', options: [option], selectedIndex: 0 };
+    const textarea = { tagName: 'TEXTAREA', value: 'stale copy' };
+    const content = {
+        isConnected: true,
+        matches(selector) { return selector === '[data-content]'; },
+        querySelectorAll() { return [textInput, checkbox, select, textarea]; },
+    };
+    const form = {
+        isConnected: true,
+        matches() { return false; },
+    };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = {
+        nextTick() {},
+        initTree() {},
+        destroyTree(element) { destroyed.push(element); },
+    };
+    const htmx = { process() {} };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    const beforeSwap = listeners.get('htmx:before:swap');
+    beforeSwap({ detail: { ctx: { target: content } }, target: content });
+    beforeSwap({ detail: { ctx: { target: form } }, target: form });
+
+    assert.deepEqual(destroyed, [content]);
+    assert.equal(textInput.value, '');
+    assert.equal(checkbox.checked, false);
+    assert.equal(option.selected, false);
+    assert.equal(select.selectedIndex, -1);
+    assert.equal(textarea.value, '');
+    unregister();
 });
 
 test('initialises Alpine before HTMX settles swapped component roots', () => {
@@ -56,6 +101,78 @@ test('initialises Alpine before HTMX settles swapped component roots', () => {
     listeners.get('htmx:before:settle')({ detail: { newContent: [root] }, target: root });
 
     assert.deepEqual(processed, [['htmx', root], ['alpine', root]]);
+    unregister();
+});
+
+test('resets matching page controls after navigation content is inserted', () => {
+    const listeners = new Map();
+    const textInput = { tagName: 'INPUT', type: 'text', value: 'record slug', defaultValue: '' };
+    const checkbox = { tagName: 'INPUT', type: 'checkbox', checked: true, defaultChecked: false };
+    const option = { selected: true, defaultSelected: false };
+    const select = { tagName: 'SELECT', options: [option], selectedIndex: 0 };
+    const newContent = {
+        isConnected: true,
+        matches() { return false; },
+        querySelectorAll() { return [textInput, checkbox, select]; },
+    };
+    const content = {
+        isConnected: true,
+        matches(selector) { return selector === '[data-content]'; },
+    };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = { nextTick() {}, initTree() {}, destroyTree() {} };
+    const htmx = { process() {} };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    listeners.get('htmx:before:settle')({
+        detail: { ctx: { target: content }, newContent: [newContent] },
+        target: content,
+    });
+
+    assert.equal(textInput.value, '');
+    assert.equal(checkbox.checked, false);
+    assert.equal(option.selected, false);
+    unregister();
+});
+
+test('resets page controls after the final navigation settle pass', async () => {
+    const listeners = new Map();
+    const textInput = { tagName: 'INPUT', type: 'text', value: 'record slug', defaultValue: '' };
+    const newContent = {
+        isConnected: true,
+        matches() { return false; },
+        querySelectorAll() { return [textInput]; },
+    };
+    const content = {
+        isConnected: true,
+        matches(selector) { return selector === '[data-content]'; },
+    };
+    const documentRef = {
+        body: {
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            removeEventListener(name) { listeners.delete(name); },
+        },
+    };
+    const Alpine = {
+        nextTick(callback) { callback(); },
+        initTree() {},
+        destroyTree() {},
+    };
+    const htmx = { process() {} };
+
+    const unregister = registerHtmxAlpineProcessing(Alpine, htmx, documentRef);
+    listeners.get('htmx:after:settle')({
+        detail: { newContent: [newContent] },
+        target: content,
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    assert.equal(textInput.value, '');
     unregister();
 });
 
