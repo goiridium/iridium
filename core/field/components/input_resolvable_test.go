@@ -119,12 +119,16 @@ func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	}
 }
 
-func TestRemoteSearchReadsQueryAndFormValues(t *testing.T) {
+func TestSelectSearchValueReadsQueryAndFormValues(t *testing.T) {
 	queryRequest, err := http.NewRequest(http.MethodPost, "/search?q=query-value", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := remoteSearchQuery(queryRequest); got != "query-value" {
+	got, err := selectSearchValue(queryRequest)
+	if err != nil {
+		t.Fatalf("selectSearchValue returned an error: %v", err)
+	}
+	if got != "query-value" {
 		t.Fatalf("expected query-string search, got %q", got)
 	}
 
@@ -137,7 +141,11 @@ func TestRemoteSearchReadsQueryAndFormValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	formRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if got := remoteSearchQuery(formRequest); got != "form-value" {
+	got, err = selectSearchValue(formRequest)
+	if err != nil {
+		t.Fatalf("selectSearchValue returned an error: %v", err)
+	}
+	if got != "form-value" {
 		t.Fatalf("expected form-body search, got %q", got)
 	}
 }
