@@ -164,7 +164,7 @@ func registerTableResolvers[T core.Model]() {
 					visibleColumns = append(visibleColumns, c)
 				}
 			}
-			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
+			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.Page, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
 			loadedFromPage := refreshWindow.FromPage
 			loadedThroughPage := refreshWindow.ThroughPage
 			loadingPreviousPage := ctx.Request.URL.Query().Get("infinite_direction") == "previous"
@@ -524,19 +524,46 @@ type infiniteRefreshWindow struct {
 	Limit       int
 }
 
+// infiniteInitialRows is the minimum number of rows rendered when an infinite
+// table loads from the top. The client sizes the table to at most 10 rows and
+// prefetches 320px ahead of the trigger row, so a single page of 10 would put
+// the trigger in range and immediately fetch page two. Rendering whole pages
+// past that point keeps a fresh load to one request.
+const infiniteInitialRows = 30
+
+// infiniteWindowMaxPages mirrors the client's retained page limit
+// (infiniteWindowMaxPages in table.js); the initial window never exceeds it.
+const infiniteWindowMaxPages = 10
+
 // resolveInfiniteRefreshWindow returns the bounded page range retained by the
 // client. Its row limit is fixed even when the absolute page numbers are high.
-func resolveInfiniteRefreshWindow(r *http.Request, perPage int, infinite bool) infiniteRefreshWindow {
+func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infinite bool) infiniteRefreshWindow {
 	window := infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}
 	path := r.URL.Path
-	isRefreshRoute := strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
-	if !infinite || !isRefreshRoute || perPage < 1 {
+	isRowRoute := strings.HasSuffix(path, "/table/row")
+	isRefreshRoute := strings.HasSuffix(path, "/table/data") || isRowRoute
+	if !infinite || perPage < 1 {
 		return window
 	}
 
 	throughPage, err := strconv.Atoi(r.URL.Query().Get("loaded_through_page"))
-	if err != nil || throughPage < 1 {
-		return window
+	if !isRefreshRoute || err != nil || throughPage < 1 {
+		// Row appends fetch exactly the requested page. Every other render of
+		// the first page starts the client's retained window.
+		if isRowRoute || page > 1 {
+			return window
+		}
+		initialPages := min(infiniteWindowMaxPages, max(1, (infiniteInitialRows+perPage-1)/perPage))
+		if initialPages == 1 {
+			return window
+		}
+		return infiniteRefreshWindow{
+			Active:      true,
+			FromPage:    1,
+			ThroughPage: initialPages,
+			Offset:      0,
+			Limit:       initialPages * perPage,
+		}
 	}
 	maxInt := int(^uint(0) >> 1)
 	throughPage = min(throughPage, maxInt/perPage)

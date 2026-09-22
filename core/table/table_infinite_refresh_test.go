@@ -11,6 +11,7 @@ func TestResolveInfiniteRefreshWindow(t *testing.T) {
 	tests := []struct {
 		name     string
 		path     string
+		page     int
 		perPage  int
 		infinite bool
 		want     infiniteRefreshWindow
@@ -20,8 +21,14 @@ func TestResolveInfiniteRefreshWindow(t *testing.T) {
 		{name: "caps oversized ranges from the end", path: "/events/table/data?loaded_from_page=1&loaded_through_page=100", perPage: 25, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 81, ThroughPage: 100, Offset: 2000, Limit: request.MaxPerPage}},
 		{name: "ignores regular tables", path: "/events/table/data?loaded_through_page=4", perPage: 10, infinite: false, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
 		{name: "supports rows-only refreshes", path: "/events/table/row?loaded_from_page=3&loaded_through_page=4", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 3, ThroughPage: 4, Offset: 20, Limit: 20}},
-		{name: "keeps ordinary row appends inactive", path: "/events/table/row?page=4", perPage: 10, infinite: true, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
-		{name: "rejects invalid depth", path: "/events/table/data?loaded_through_page=invalid", perPage: 10, infinite: true, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
+		{name: "keeps ordinary row appends inactive", path: "/events/table/row?page=4", page: 4, perPage: 10, infinite: true, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
+		{name: "falls back to the initial window for invalid depth", path: "/events/table/data?loaded_through_page=invalid", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 3, Offset: 0, Limit: 30}},
+		{name: "over-fetches the initial page render", path: "/events", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 3, Offset: 0, Limit: 30}},
+		{name: "over-fetches full data reloads from the top", path: "/events/table/data", page: 1, perPage: 25, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 2, Offset: 0, Limit: 50}},
+		{name: "keeps one page when it already fills the initial window", path: "/events", perPage: 50, infinite: true, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
+		{name: "caps the initial window to the client's retained pages", path: "/events", perPage: 1, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 10, Offset: 0, Limit: 10}},
+		{name: "keeps deep-linked pages inactive", path: "/events?page=4", page: 4, perPage: 10, infinite: true, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
+		{name: "ignores the initial render of regular tables", path: "/events", perPage: 10, infinite: false, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
 		{name: "defaults invalid start to page one", path: "/events/table/data?loaded_from_page=invalid&loaded_through_page=4", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 4, Offset: 0, Limit: 40}},
 		{name: "clamps start to final page", path: "/events/table/data?loaded_from_page=12&loaded_through_page=10", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 10, ThroughPage: 10, Offset: 90, Limit: 10}},
 	}
@@ -29,7 +36,7 @@ func TestResolveInfiniteRefreshWindow(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest("GET", tt.path, nil)
-			if got := resolveInfiniteRefreshWindow(req, tt.perPage, tt.infinite); got != tt.want {
+			if got := resolveInfiniteRefreshWindow(req, tt.page, tt.perPage, tt.infinite); got != tt.want {
 				t.Fatalf("expected window %+v, got %+v", tt.want, got)
 			}
 		})

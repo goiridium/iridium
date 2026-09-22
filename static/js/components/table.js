@@ -198,6 +198,9 @@ export default () => ({
         // An explicit URL is authoritative so shared links never get replaced
         // by an older browser-local state.
         if (this.persistLocal) this.restoreInfiniteTableHeightFromLocalStorage();
+        // Snapshot the state the server rendered so a restore that matches it
+        // does not re-request rows the page already contains.
+        const renderedQuery = this.persistLocal ? this.serverStateKey() : '';
         const restoredLocalState = this.persistLocal
             && !this.hasExplicitTableStateInURL()
             && this.restoreStateFromLocalStorage();
@@ -258,7 +261,7 @@ export default () => ({
         if (this.persistLocal) this.persistStateToLocalStorage();
         if (restoredLocalState) {
             this.updateBrowserURL();
-            this.triggerTableUpdate();
+            if (this.serverStateKey() !== renderedQuery) this.triggerTableUpdate();
         }
 
         // Allow sse events (or any client side event) to force refresh the table.
@@ -717,6 +720,14 @@ export default () => ({
         // Column order is resolved server-side (col_order); widths are client-only.
         if (this.columnOrder.length > 0) p.col_order = this.columnOrder.join(',');
         return p;
+    },
+
+    // Order-independent key for the server-side table state, used to detect
+    // whether client state differs from what the server rendered.
+    serverStateKey() {
+        const params = this.getServerParams();
+        delete params.feid;
+        return new URLSearchParams(Object.entries(params).sort(([a], [b]) => a.localeCompare(b))).toString();
     },
 
     // Returns String: "search=foo&ctxPage=1" as an example
@@ -2022,7 +2033,9 @@ export default () => ({
             }
 
             const firstRowHeight = rows[0]?.getBoundingClientRect().height || 44;
-            const visibleRows = Math.max(1, Math.min(rows.length || 1, this.infiniteTableMaxInitialRows));
+            // Size from one page; the server renders extra pages below it so
+            // the next-page trigger starts outside the prefetch range.
+            const visibleRows = Math.max(1, Math.min(rows.length || 1, this.perPage || 1, this.infiniteTableMaxInitialRows));
             const nextHeight = headerHeight + (firstRowHeight * visibleRows) + 2;
 
             this.infiniteTableHeight = Math.ceil(Math.max(96, nextHeight));
