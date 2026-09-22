@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
@@ -141,6 +142,41 @@ func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 	}
 	if triggers := recorder.Header().Get("HX-Trigger"); strings.Contains(triggers, `"refresh-table"`) {
 		t.Fatalf("parent reload should not request a table refresh, got HX-Trigger %q", triggers)
+	}
+}
+
+func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	definition := form.NewForm[TestForm](driver).
+		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			return nil
+		}).
+		RerenderAfterSubmit()
+	resolvable := form.NewFormResolvable[TestForm]("rerender-action", definition)
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest("POST", "/rerender-action/action", strings.NewReader("Name=Updated"))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("HX-Request", "true")
+
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+		recorder,
+		request,
+		resolvers.FormResolverAction,
+		resolvable,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if location := recorder.Header().Get("HX-Location"); location != "" {
+		t.Fatalf("rerendered form should not navigate away, got %q", location)
+	}
+	if len(concrete.FieldsArr) != 1 {
+		t.Fatalf("expected the submitted form field to be rerendered, got %d fields", len(concrete.FieldsArr))
+	}
+	if values := concrete.FieldsArr[0].GetValue(); len(values) != 1 || values[0] != "Updated" {
+		t.Fatalf("expected rerendered field to retain submitted value, got %v", values)
 	}
 }
 

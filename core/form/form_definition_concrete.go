@@ -23,6 +23,7 @@ type FormDefinitionConcrete[T any] struct {
 	HideFooterBool                   bool
 	ReloadAfterSubmitBool            bool
 	ReloadModalParentAfterSubmitBool bool
+	RerenderAfterSubmitBool          bool
 	WarnOnRecordChangeBool           bool
 	SuccessNotificationObj           *notification.Notification
 	SuccessNotificationDisabled      bool

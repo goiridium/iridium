@@ -39,6 +39,7 @@ type FormDefinitionResolvable[T core.Model] struct {
 	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	ReloadModalParentAfterSubmitBool   tools.Resolvable[*ctxForm.FormSubmit[T], bool]
+	RerenderAfterSubmitBool            tools.Resolvable[*ctxForm.FormSubmit[T], bool]
 	WarnOnRecordChangeBool             bool
 	HasExplicitFEIDBool                bool
 	SuccessNotificationObj             *notification.Notification
@@ -77,6 +78,7 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 		HideFooterBool:                   tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 		ReloadAfterSubmitBool:            tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
 		ReloadModalParentAfterSubmitBool: tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
+		RerenderAfterSubmitBool:          tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
 	}
 }
 
@@ -404,6 +406,14 @@ func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit() *FormDefin
 	return fd
 }
 
+// RerenderAfterSubmit keeps the submitted form state in the response after a
+// successful action instead of issuing a full-page reload. This is useful for
+// server-rendered previews or summaries that are part of the form itself.
+func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit() *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, true)
+	return fd
+}
+
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
 // registered.
 func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
@@ -551,6 +561,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		HideFooterBool:                     fd.HideFooterBool,
 		ReloadAfterSubmitBool:              fd.ReloadAfterSubmitBool,
 		ReloadModalParentAfterSubmitBool:   fd.ReloadModalParentAfterSubmitBool,
+		RerenderAfterSubmitBool:            fd.RerenderAfterSubmitBool,
 		WarnOnRecordChangeBool:             fd.WarnOnRecordChangeBool,
 		HasExplicitFEIDBool:                fd.HasExplicitFEIDBool,
 		SuccessNotificationObj:             fd.SuccessNotificationObj.Copy(),
