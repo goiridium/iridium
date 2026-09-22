@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -196,6 +197,29 @@ func TestRunLoad(t *testing.T) {
 	})
 
 	t.Run("test MutateStateBeforeFill", func(t *testing.T) {
+		t.Run("field mutators receive resolved defaults", func(t *testing.T) {
+			f := GetNewTestForm(driver).
+				Schema(
+					components.NewInputResolvable[TestForm, string]("name").
+						DefaultValueFn(func(ctx *ctxForm.Field[TestForm]) string {
+							return "night owl"
+						}).
+						MutateStateBeforeFill(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+							return strings.ReplaceAll(state, " ", "-"), nil
+						}),
+				)
+
+			ctx := basicEmptyCtx()
+			manager := form.NewFormLifecycleManager[TestForm](f.Resolve(ctx), url.Values{}, ctx, options.NewIgnoreAllFieldValidation())
+			result, err := manager.RunLoadLifecycle()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := result.FieldsMap["name"].GetValue(); !arrcmp(got, []string{"night-owl"}) {
+				t.Fatalf("expected the field mutator to receive and transform the default, got %v", got)
+			}
+		})
+
 		t.Run("happy path", func(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
