@@ -129,8 +129,9 @@ templ (row *TableRow[T]) TableRowContent() {
                  Label("").
                  Checkbox().
                  Attributes(map[string]any{
-                    ":checked": "rowSelected",
-                    "@change":  "toggleRow",
+                    ":checked":              "rowSelected",
+                    "@change":               "toggleRow",
+                    "data-table-select-row": true,
                  }).
                  Component()
           </div>

@@ -202,6 +202,35 @@ test('syncing rows preserves selections that are no longer rendered', () => {
     assert.deepEqual(table.selectedRows, ['1', '2', '4']);
 });
 
+test('row reconciliation restores replacement checkboxes from retained selections', () => {
+    const selectAll = { checked: false, indeterminate: false };
+    const selectedControl = { checked: false };
+    const unselectedControl = { checked: true };
+    const table = createTable();
+    table.selectedRows = ['1', '3'];
+    table._infiniteObservers = [];
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-select-all]' ? selectAll : null,
+        querySelectorAll(selector) {
+            if (selector === 'tr[data-row-id]') {
+                return [
+                    { dataset: { rowId: '1' }, querySelector: () => selectedControl },
+                    { dataset: { rowId: '2' }, querySelector: () => unselectedControl },
+                ];
+            }
+            return [];
+        },
+    };
+
+    table.syncRows();
+
+    assert.equal(selectedControl.checked, true);
+    assert.equal(unselectedControl.checked, false);
+    assert.equal(selectAll.checked, false);
+    assert.equal(selectAll.indeterminate, true);
+    assert.deepEqual(table.selectedRows, ['1', '3']);
+});
+
 test('changing pages, search, or filters preserves selected rows', () => {
     globalThis.window = { dispatchEvent() {} };
     const table = createTable();

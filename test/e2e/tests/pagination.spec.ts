@@ -112,6 +112,46 @@ test.describe('Pagination - display', () => {
     await expect(page.locator('table')).toContainText('Calgary');
     await expect(page.locator('table')).toContainText('Jakarta');
   });
+
+  test('restores selected rows after returning to a previous page', async ({ page }) => {
+    await gotoTable(page);
+
+    const table = page.locator('[data-table-root]');
+    const selectAll = table.locator('[data-table-select-all]');
+    const rowSelections = () => table.locator('[data-table-select-row]');
+    const allVisibleRowsAreSelected = () => rowSelections().evaluateAll(inputs =>
+      inputs.length === 10 && inputs.every(input => (input as HTMLInputElement).checked),
+    );
+
+    await selectAll.check();
+    await expect.poll(allVisibleRowsAreSelected).toBe(true);
+    await expect(table.getByText('10 selected', { exact: true })).toBeVisible();
+
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200),
+      table.getByRole('button', { name: '2', exact: true }).click(),
+    ]);
+    await expect(rowSelections()).toHaveCount(5);
+    await expect.poll(() => rowSelections().evaluateAll(inputs =>
+      inputs.every(input => !(input as HTMLInputElement).checked),
+    )).toBe(true);
+    await expect(table.getByText('10 selected', { exact: true })).toBeVisible();
+
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200),
+      table.getByRole('button', { name: 'Previous', exact: true }).click(),
+    ]);
+    await expect.poll(allVisibleRowsAreSelected).toBe(true);
+    await expect(selectAll).toBeChecked();
+
+    const verification = page.waitForResponse(response =>
+      response.url().includes('/bulk-actions/verify-selected') && response.status() === 200,
+    );
+    await table.getByRole('button', { name: 'Verify selected', exact: true }).click();
+    const verificationResponse = await verification;
+    expect(verificationResponse.headers()['x-iridium-e2e-selected-count']).toBe('10');
+    await expect(table.getByText('10 selected', { exact: true })).toHaveCount(0);
+  });
 });
 
 // -----------------------------------------------------------------------
