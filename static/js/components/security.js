@@ -7,7 +7,9 @@ export function registerSecurity(Alpine) {
         keys.forEach(k => sessionStorage.removeItem(k));
     });
 
-    document.body.addEventListener('htmx:config:request', (e) => {
+    // Set headers at dispatch rather than when the request is built: HTMX
+    // can hold a request in its queue while an earlier response replaces it.
+    document.body.addEventListener('htmx:before:request', (e) => {
         const ctx = e.detail?.ctx;
         if (!ctx?.request?.headers) return;
 
@@ -16,8 +18,8 @@ export function registerSecurity(Alpine) {
         if (field) ctx.request.headers['X-Iridium-Field'] = field;
     });
 
-    // Iridium rotates the CSRF token after mutating requests. Keep the Alpine
-    // store current so the next htmx request uses the new token.
+    // The CSRF token lasts for the session, but the server issues a new one
+    // when the session changes. Every response advertises the current token.
     document.body.addEventListener('htmx:after:request', (e) => {
         const newToken = e.detail?.ctx?.response?.headers.get('X-CSRF-Token');
         if (newToken) Alpine.store('security').csrf = newToken;

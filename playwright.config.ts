@@ -45,6 +45,16 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'firefox',
+      testMatch: ['**/form.spec.ts', '**/live_latency.spec.ts', '**/live_widgets.spec.ts'],
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testMatch: ['**/form.spec.ts', '**/live_latency.spec.ts', '**/live_widgets.spec.ts'],
+      use: { ...devices['Desktop Safari'] },
+    },
   ],
 
   /* Start the Go test server before running tests */

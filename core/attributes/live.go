@@ -2,15 +2,17 @@ package attributes
 
 import "strconv"
 
+// Live requests deliberately carry no hx-sync. The browser form state
+// coordinator serializes every request for a form, so each one is built from
+// the latest checkpoint token; HTMX's own queues would send a stale body.
 func LiveToggleFieldAttributes(route, field string) map[string]any {
-	// Discrete controls cannot safely accept another edit while the response
-	// morphs their form. Drop the extra request and let the browser coordinator
-	// hold the control until the server response has settled.
+	// Discrete controls are locked by the browser live-request coordinator
+	// until their response has settled, which also stops a double click from
+	// repeating a live action.
 	return map[string]any{
 		"data-iridium-live-field":  field,
 		"data-iridium-live-policy": "lock",
 		"hx-post":                  route,
-		"hx-sync":                  "this:drop",
 		"hx-trigger":               "change",
 		"hx-target":                "closest form",
 		"hx-swap":                  "outerMorph",
@@ -18,8 +20,8 @@ func LiveToggleFieldAttributes(route, field string) map[string]any {
 }
 
 func LiveFieldAttributes(route, field string, debounceMs uint) map[string]any {
-	// Text input is different from a toggle: the newest debounced value replaces
-	// an older request instead of blocking the user from continuing to type.
+	// Text input is different from a toggle: it stays editable, and the form
+	// state coordinator sends the newest value once the current request ends.
 	trigger := "input changed"
 	if debounceMs > 0 {
 		trigger += " delay:" + strconv.FormatUint(uint64(debounceMs), 10) + "ms"
@@ -28,7 +30,6 @@ func LiveFieldAttributes(route, field string, debounceMs uint) map[string]any {
 		"data-iridium-live-field":  field,
 		"data-iridium-live-policy": "replace",
 		"hx-post":                  route,
-		"hx-sync":                  "this:replace",
 		"hx-trigger":               trigger,
 		"hx-target":                "closest form",
 		"hx-swap":                  "outerMorph",
@@ -40,7 +41,6 @@ func LiveButtonAttributes(route, field string) map[string]any {
 		"data-iridium-live-field":  field,
 		"data-iridium-live-policy": "lock",
 		"hx-post":                  route,
-		"hx-sync":                  "this:drop",
 		"hx-trigger":               "click",
 		"hx-target":                "closest form",
 		"hx-swap":                  "outerMorph",

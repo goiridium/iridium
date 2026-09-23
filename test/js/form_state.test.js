@@ -6,15 +6,10 @@ import {
     buildFormMeta,
     controlStateKey,
     createFormStateCoordinator,
-    isFormStateQueueingEnabled,
+    hasPendingLocalEdit,
     snapshotFormState,
     snapshotsEqual,
-    setFormStateQueueingEnabled,
 } from '../../static/js/components/form_state.js';
-
-// The coordinated path is enabled in the browser by default. Individual
-// tests can still toggle it when checking the explicit opt-out.
-setFormStateQueueingEnabled(true);
 
 function formWith(...controls) {
     return {
@@ -255,9 +250,8 @@ test('claimed repeater commands do not survive an accepted response', () => {
         request: { body: new FormData(), method: 'POST' },
         target: form,
     };
-    const request = coordinator.prepareRequest(ctx.request.body, ctx, 'live');
-
     coordinator.onBeforeRequest({ detail: { ctx } });
+    const request = coordinator.requests.get(ctx);
     assert.equal(form.__iridiumFormStateCommands, undefined);
 
     form.__iridiumFormStateCommands = [{ type: 'add', path: 'Items' }];
@@ -480,46 +474,146 @@ test('a queued edit is dispatched after the in-flight request fails', async () =
     assert.equal(coordinator.pendingIntent, null);
 });
 
-test('queueing is enabled by default and can be explicitly disabled', () => {
-    const previousIridium = globalThis.Iridium;
-    let coordinator;
+test('a submit registers the request and carries the checkpoint metadata', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, name);
+    form.getAttribute = attribute => attribute === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const event = requestEvent({
+        sourceElement: form,
+        sourceEvent: { type: 'submit' },
+        request: { body: new FormData(), method: 'POST', headers: {} },
+        target: form,
+    });
+
+    coordinator.onConfigRequest(event);
+    coordinator.onBeforeRequest(event);
+
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(coordinator.active?.kind, 'submit');
+    assert.notEqual(event.detail.ctx.request.body.get('_iridium_meta'), null);
+    coordinator.destroy();
+});
+
+function requestEvent(ctx) {
+    return {
+        detail: { ctx },
+        defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; },
+    };
+}
+
+function liveContext(source, form) {
+    return {
+        sourceElement: source,
+        sourceEvent: { type: 'change' },
+        request: { body: new FormData(), method: 'POST', headers: {} },
+        target: form,
+    };
+}
+
+test('a request is only registered once HTMX admits it', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const toggle = input('Featured', 'true', { type: 'checkbox', checked: true, dataset: { iridiumLiveField: 'Featured' } });
+    const form = formWith(state, toggle);
+    const coordinator = createFormStateCoordinator(form);
+
+    // HTMX can drop a request after config:request (for example when the
+    // source element's own queue is busy). That request never reaches
+    // before:request, so it must not leave the form marked as busy.
+    const dropped = liveContext(toggle, form);
+    coordinator.onConfigRequest(requestEvent(dropped));
+    assert.equal(coordinator.active, null);
+
+    const admitted = liveContext(toggle, form);
+    const event = requestEvent(admitted);
+    coordinator.onConfigRequest(event);
+    coordinator.onBeforeRequest(event);
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(coordinator.active, coordinator.requests.get(admitted));
+    coordinator.destroy();
+});
+
+test('a second request for a busy form is held until the first finishes', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const toggle = input('Featured', 'true', { type: 'checkbox', checked: true, dataset: { iridiumLiveField: 'Featured' } });
+    const other = input('Region', 'Kamloops', { dataset: { iridiumLiveField: 'Region' } });
+    const form = formWith(state, toggle, other);
+    const coordinator = createFormStateCoordinator(form);
+    coordinator.onBeforeRequest(requestEvent(liveContext(toggle, form)));
+
+    const second = requestEvent(liveContext(other, form));
+    coordinator.onConfigRequest(second);
+    assert.equal(second.defaultPrevented, true);
+    assert.equal(coordinator.pendingIntent?.source, other);
+
+    // A request that reached before:request another way is held as well.
+    const late = requestEvent(liveContext(other, form));
+    coordinator.onBeforeRequest(late);
+    assert.equal(late.defaultPrevented, true);
+    coordinator.destroy();
+});
+
+test('an edit to a plain field during a live request does not queue a request', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const toggle = input('Featured', 'true', { type: 'checkbox', checked: true, dataset: { iridiumLiveField: 'Featured' } });
+    const name = input('Name', 'original');
+    const form = formWith(state, toggle, name);
+    const coordinator = createFormStateCoordinator(form);
+    coordinator.onBeforeRequest(requestEvent(liveContext(toggle, form)));
+
+    name.value = 'typed during flight';
+    coordinator.noteLocalEdit({ target: name, type: 'input' });
+
+    // Replaying the toggle's trigger would ask the server to process a
+    // Featured change that never happened, and the server rejects that.
+    assert.equal(coordinator.pendingIntent, null);
+    assert.equal(coordinator.touchedStable.has('Name'), true);
+    coordinator.destroy();
+});
+
+test('a queued live request is skipped when nothing is left to send', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const population = input('Population', '5', { dataset: { iridiumLiveField: 'Population' } });
+    population.isConnected = true;
+    population.getAttribute = name => name === 'hx-post' ? '/live' : null;
+    const form = formWith(state, population);
+    const coordinator = createFormStateCoordinator(form);
+    let ajaxCalls = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => { ajaxCalls += 1; return Promise.resolve(); } };
     try {
-        const state = input('_iridium_state', 'token', { type: 'hidden' });
-        const name = input('Name', 'value');
-        const form = formWith(state, name);
-        form.getAttribute = attribute => attribute === 'hx-post' ? '/save' : null;
-        coordinator = createFormStateCoordinator(form);
-        delete globalThis.Iridium.formStateQueueingEnabled;
+        coordinator.dispatchIntent({ kind: 'live', eventType: 'change', source: population, field: 'Population' });
+        assert.equal(ajaxCalls, 0);
 
-        let prevented = false;
-        const event = {
-            detail: {
-                ctx: {
-                    sourceElement: form,
-                    sourceEvent: { type: 'submit' },
-                    request: { body: new FormData(), method: 'POST' },
-                    target: form,
-                },
-            },
-            preventDefault() { prevented = true; },
-        };
-
-        coordinator.onConfigRequest(event);
-
-        assert.equal(isFormStateQueueingEnabled(), true);
-        assert.equal(prevented, false);
-        assert.equal(coordinator.active?.kind, 'submit');
-        assert.notEqual(event.detail.ctx.request.body.get('_iridium_meta'), null);
-
-        setFormStateQueueingEnabled(false);
-        coordinator.active = null;
-        coordinator.onConfigRequest(event);
-        assert.equal(isFormStateQueueingEnabled(), false);
-        assert.equal(prevented, false);
+        population.value = '6';
+        coordinator.dispatchIntent({ kind: 'live', eventType: 'change', source: population, field: 'Population' });
+        assert.equal(ajaxCalls, 1);
     } finally {
-        coordinator?.destroy();
-        setFormStateQueueingEnabled(true);
-        if (previousIridium === undefined) delete globalThis.Iridium;
-        else globalThis.Iridium = previousIridium;
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
     }
+});
+
+test('components edited during a request are reported as pending', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const region = input('Region', 'Kamloops', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, region, name);
+    const coordinator = createFormStateCoordinator(form);
+    const component = selectedControls => ({
+        closest: selector => selector === 'form' ? form : null,
+        querySelectorAll: () => selectedControls,
+    });
+
+    assert.equal(hasPendingLocalEdit(component([region])), false);
+    coordinator.settledRestoration = {
+        accepted: new Map(),
+        pending: new Map([['Region', ['Kamloops']]]),
+        edited: new Set(),
+    };
+    assert.equal(hasPendingLocalEdit(component([region])), true);
+    assert.equal(hasPendingLocalEdit(component([name])), false);
+    coordinator.destroy();
 });

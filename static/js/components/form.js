@@ -252,7 +252,9 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this._submitBeforeRequestHandler = event => this.setSubmitInFlight(event);
         this._submitAfterRequestHandler = event => this.clearSubmitInFlight(event);
         this.$el.addEventListener('htmx:before:request', this._submitBeforeRequestHandler);
-        this.$el.addEventListener('htmx:after:request', this._submitAfterRequestHandler);
+        // finally:request fires for every request that reached before:request,
+        // including ones stopped or failed before a response arrived.
+        this.$el.addEventListener('htmx:finally:request', this._submitAfterRequestHandler);
 
         this._focusoutHandler = (e) => {
             const name = e.target.dataset?.name || e.target.name;
@@ -382,7 +384,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         }
         if (this._focusoutHandler) this.$el.removeEventListener?.('focusout', this._focusoutHandler, true);
         if (this._submitBeforeRequestHandler) this.$el.removeEventListener?.('htmx:before:request', this._submitBeforeRequestHandler);
-        if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:after:request', this._submitAfterRequestHandler);
+        if (this._submitAfterRequestHandler) this.$el.removeEventListener?.('htmx:finally:request', this._submitAfterRequestHandler);
         if (this._inputHandler) this.$el.removeEventListener?.('input', this._inputHandler, true);
         if (this._changeHandler) this.$el.removeEventListener?.('change', this._changeHandler, true);
         if (this._fileUploadHandler) this.$el.removeEventListener?.('iridium:file-upload-complete', this._fileUploadHandler, true);

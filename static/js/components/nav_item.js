@@ -88,6 +88,12 @@ export default () => ({
         return this.subUrls.map(u => nav.normalize(u)).includes(cur);
     },
 
+    // Bound to x-effect so the branch opens whenever navigation lands inside
+    // it. A method keeps the expression within Alpine's CSP parser.
+    expandActiveBranch() {
+        if (this.isActiveBranch()) this.expanded = true;
+    },
+
     // The sidebar uses an inline accordion; top navigation uses a flyout.
     toggle() {
         if (this.isTopNavigation()) {

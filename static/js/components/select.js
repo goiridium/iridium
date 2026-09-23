@@ -89,6 +89,8 @@ export const select = () => ({
         const parent = primary?.parentNode;
         if (!parent) return;
 
+        primary.value = this.keys[0] || '';
+
         const extraKeys = this.multiple ? this.keys.slice(1) : [];
         const existing = Array.from(parent.children || [])
             .filter(el => el.hasAttribute?.('data-select-extra-input'));

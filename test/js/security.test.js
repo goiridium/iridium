@@ -35,7 +35,7 @@ test('htmx 4 requests receive current CSRF and live-field headers', () => {
     try {
         registerSecurity(Alpine);
         const headers = {};
-        bodyListeners.get('htmx:config:request')({
+        bodyListeners.get('htmx:before:request')({
             detail: {
                 ctx: {
                     sourceElement: { dataset: { iridiumLiveField: 'Schedule.Start' } },

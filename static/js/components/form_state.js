@@ -14,27 +14,6 @@ export const META_FIELD_NAME = '_iridium_meta';
 export const REQUEST_ID_HEADER_NAME = 'X-Iridium-Request-ID';
 export const SUBMISSION_META_PROTOCOL_VERSION = 1;
 
-// Stateful forms use the coordinator by default. Applications can explicitly
-// set `window.Iridium.formStateQueueingEnabled = false` before hydration when
-// they need the native HTMX request and morph path instead.
-function formStateRuntime() {
-    globalThis.Iridium ??= {};
-    if (typeof globalThis.Iridium.formStateQueueingEnabled !== 'boolean') {
-        globalThis.Iridium.formStateQueueingEnabled = true;
-    }
-    return globalThis.Iridium;
-}
-
-export function isFormStateQueueingEnabled() {
-    return formStateRuntime().formStateQueueingEnabled;
-}
-
-export function setFormStateQueueingEnabled(enabled) {
-    const value = Boolean(enabled);
-    formStateRuntime().formStateQueueingEnabled = value;
-    return value;
-}
-
 const internalNames = new Set([
     STATE_FIELD_NAME,
     META_FIELD_NAME,
@@ -229,7 +208,7 @@ function replaceCompleteControls(formData, form) {
 }
 
 export function queueFormStateCommand(form, command) {
-    if (!isFormStateQueueingEnabled() || !form || !command || !command.type || !command.path) return null;
+    if (!form || !command || !command.type || !command.path) return null;
     form.__iridiumFormStateCommands ||= [];
     const queued = {
         type: String(command.type),
@@ -520,7 +499,6 @@ export function createFormStateCoordinator(form) {
         pendingIntent: null,
         pendingFlushScheduled: false,
         pendingDispatch: false,
-        dispatching: null,
         active: null,
         requests: new Map(),
         settledRestoration: null,
@@ -582,17 +560,11 @@ export function createFormStateCoordinator(form) {
                 form.__iridiumFormStateTouchedStable = this.touchedStable;
                 if (this.settledRestoration) this.settledRestoration.edited.add(key);
             }
-            if (!this.active || this.active.kind === 'submit') return;
-            if (event?.type !== 'iridium-repeater-update' && !usableControl(target)) return;
-            const fallback = this.active.intent;
-            const source = target?.getAttribute?.('hx-post') ? target : fallback?.source;
-            this.queueIntent({
-                kind: fallback?.kind || 'live',
-                eventType: event?.type || fallback?.eventType || 'change',
-                source,
-                field: target?.dataset?.name || target?.dataset?.iridiumLiveField || target?.name || fallback?.field || '',
-                submitter: event?.submitter || null,
-            });
+            // Edits are not requests. A live control's own HTMX trigger is
+            // held by onConfigRequest while another request runs; any other
+            // edit stays in the DOM, survives the response via the pending
+            // snapshot, and travels with the next request. Replaying it
+            // through another field's trigger would name the wrong field.
         },
 
         lockForSubmit(request) {
@@ -629,7 +601,6 @@ export function createFormStateCoordinator(form) {
             this.touchedStable = new Set();
             this.pendingIntent = null;
             this.pendingDispatch = false;
-            this.dispatching = null;
             this.settledRestoration = null;
             form.__iridiumFormStateTouchedStable = this.touchedStable;
             delete form.__iridiumFormStateCommands;
@@ -669,9 +640,6 @@ export function createFormStateCoordinator(form) {
                 request.pendingSnapshot = pendingSnapshot;
                 request.waitingForSwap = responseNeedsSwap(ctx);
                 request.draftID = accepted.draftID || this.draftID;
-                if (pendingSnapshot.size && !this.pendingIntent && request.kind === 'live') {
-                    this.pendingIntent = request.intent;
-                }
             }
 
             const input = stateInputFor(form);
@@ -708,7 +676,6 @@ export function createFormStateCoordinator(form) {
         },
 
         recoverPendingState() {
-            if (!isFormStateQueueingEnabled()) return true;
             const recovery = form.__iridiumFormStateRecovery;
             if (!recovery?.snapshot) return true;
             const remaining = applySnapshotValues(form, recovery.snapshot);
@@ -840,7 +807,7 @@ export function createFormStateCoordinator(form) {
             next.acceptedSnapshot = cloneSnapshot(this.acceptedSnapshot);
             next.acceptedRevision = this.acceptedRevision;
             next.draftID = request.draftID || this.draftID;
-            next.pendingIntent = this.pendingIntent || (request.pendingSnapshot.size ? request.intent : null);
+            next.pendingIntent = this.pendingIntent;
             next.touchedStable = new Set(this.touchedStable);
             next.form.__iridiumFormStateTouchedStable = next.touchedStable;
             applySnapshotValues(replacement, request.accepted?.snapshot);
@@ -896,11 +863,6 @@ export function createFormStateCoordinator(form) {
         },
 
         dispatchPending() {
-            if (!isFormStateQueueingEnabled()) {
-                this.pendingIntent = null;
-                this.pendingDispatch = false;
-                return;
-            }
             if (this.active || this.pendingDispatch || !this.pendingIntent) return;
             const intent = this.pendingIntent;
             this.pendingIntent = null;
@@ -935,25 +897,25 @@ export function createFormStateCoordinator(form) {
                 this.emitRecovery('pending form request is unavailable', null);
                 return;
             }
+            // The server rejects a live request whose field did not change.
+            // The response being dispatched after may already have settled
+            // the value that queued this intent, so only send real changes.
+            if (intent.kind !== 'submit' && source.dataset?.iridiumLiveField &&
+                !form.__iridiumFormStateCommands?.length &&
+                snapshotsEqual(snapshotFormState(form), this.acceptedSnapshot)) {
+                return;
+            }
             const htmx = globalThis.htmx;
-            this.dispatching = { source, action };
             if (htmx?.ajax) {
-                const result = htmx.ajax('POST', action, {
+                Promise.resolve(htmx.ajax('POST', action, {
                     source,
                     target: form,
                     swap: source.getAttribute?.('hx-swap') || form.getAttribute?.('hx-swap') || 'outerMorph',
                     event: dispatchEventFor(intent.eventType, intent.submitter),
-                });
-                Promise.resolve(result).catch(() => {}).finally(() => {
-                    if (this.dispatching?.source === source) this.dispatching = null;
-                });
+                })).catch(() => {});
                 return;
             }
-            try {
-                source.dispatchEvent?.(dispatchEventFor(intent.eventType, intent.submitter));
-            } finally {
-                this.dispatching = null;
-            }
+            source.dispatchEvent?.(dispatchEventFor(intent.eventType, intent.submitter));
         },
 
         schedulePendingFlush() {
@@ -967,13 +929,27 @@ export function createFormStateCoordinator(form) {
             else setTimeout(flush, 0);
         },
 
+        // config:request runs before HTMX admits the request to its
+        // per-element queue, which may still drop or delay it. Only hold
+        // intent here, so a second request for this form never reaches an
+        // HTMX queue that would send a stale body, token, or CSRF header.
         onConfigRequest(event) {
-            if (!isFormStateQueueingEnabled()) return;
+            if (event.defaultPrevented) return;
             const ctx = event.detail?.ctx;
-            if (this.dispatching &&
-                (ctx?.sourceElement === this.dispatching.source || ctx?.request?.action === this.dispatching.action)) {
-                this.dispatching = null;
-            }
+            const intent = requestIntent(ctx, form);
+            const uploading = intent.kind === 'submit' && (form.__iridiumPendingUploads?.size || 0) > 0;
+            if (!this.active && !uploading) return;
+            event.preventDefault?.();
+            this.queueIntent(intent);
+            if (!this.active) this.dispatchPending();
+        },
+
+        // before:request runs once HTMX has admitted the request, and a
+        // request stopped here still ends with htmx:finally:request. Taking
+        // ownership here means `active` is always released.
+        onBeforeRequest(event) {
+            if (event.defaultPrevented) return;
+            const ctx = event.detail?.ctx;
             const intent = requestIntent(ctx, form);
             if (this.active) {
                 event.preventDefault?.();
@@ -982,30 +958,12 @@ export function createFormStateCoordinator(form) {
             }
             const request = this.prepareRequest(ctx?.request?.body, ctx, intent.kind);
             if (!request) return;
-            if (intent.kind === 'submit') {
-                request.submitBarrier = true;
-                if ((form.__iridiumPendingUploads?.size || 0) > 0) {
-                    event.preventDefault?.();
-                    this.pendingIntent = intent;
-                    this.requests.delete(ctx);
-                    this.active = null;
-                    this.dispatchPending();
-                    return;
-                }
-            }
+            if (ctx) ctx.__iridiumFormStateCoordinator = this;
             this.claimRequestCommands(request);
-        },
-
-        onBeforeRequest(event) {
-            if (!isFormStateQueueingEnabled()) return;
-            const ctx = event.detail?.ctx;
-            const request = ctx && this.requests.get(ctx);
-            this.claimRequestCommands(request);
-            if (request?.kind === 'submit') this.lockForSubmit(request);
+            if (request.kind === 'submit') this.lockForSubmit(request);
         },
 
         onAfterRequest(event) {
-            if (!isFormStateQueueingEnabled()) return;
             const ctx = event.detail?.ctx;
             const request = ctx && this.requests.get(ctx);
             if (!request || request.completed) return;
@@ -1020,7 +978,6 @@ export function createFormStateCoordinator(form) {
         },
 
         onAfterSwap(event) {
-            if (!isFormStateQueueingEnabled()) return;
             const ctx = event.detail?.ctx;
             const request = ctx?.__iridiumFormStateRequest;
             if (!request || request.completed) return;
@@ -1028,7 +985,6 @@ export function createFormStateCoordinator(form) {
         },
 
         onFinallyRequest(event) {
-            if (!isFormStateQueueingEnabled()) return;
             const ctx = event.detail?.ctx;
             const request = ctx && this.requests.get(ctx);
             if (!request || request.completed) return;
@@ -1040,7 +996,6 @@ export function createFormStateCoordinator(form) {
         },
 
         onError(event) {
-            if (!isFormStateQueueingEnabled()) return;
             const ctx = event.detail?.ctx;
             const request = ctx && this.requests.get(ctx);
             if (request && !request.completed) this.finishFailure(request, 'network request failed');
@@ -1076,6 +1031,20 @@ export function createFormStateCoordinator(form) {
     coordinator.initListeners();
     form.__iridiumFormStateCoordinator = coordinator;
     return coordinator;
+}
+
+// True while `element` holds a control the user changed after the request
+// that is now swapping was sent. Server-state reconciliation must leave such a
+// component alone: its Alpine state is the only copy of that edit, and the
+// next request carries it to the server.
+export function hasPendingLocalEdit(element) {
+    const form = element?.closest?.('form');
+    const restoration = form?.__iridiumFormStateCoordinator?.settledRestoration;
+    if (!restoration) return false;
+    const keys = new Set([...restoration.pending.keys(), ...restoration.edited]);
+    if (!keys.size) return false;
+    return Array.from(element.querySelectorAll?.('input, select, textarea') || [])
+        .some(control => keys.has(controlStateKey(form, control)));
 }
 
 function nextRemainingCommands(oldForm, newForm, acknowledged) {
@@ -1141,40 +1110,29 @@ export function registerFormStateCoordinator() {
     });
     scheduleInitialisation(globalThis.document.body);
 
-    globalThis.document.body.addEventListener('htmx:config:request', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        if (!stateRequestForContext(ctx, form)) return;
-        createFormStateCoordinator(form)?.onConfigRequest(event);
+    [
+        ['htmx:config:request', 'onConfigRequest'],
+        ['htmx:before:request', 'onBeforeRequest'],
+    ].forEach(([name, handler]) => {
+        globalThis.document.body.addEventListener(name, event => {
+            const ctx = event.detail?.ctx;
+            const form = formForContext(ctx);
+            if (!stateRequestForContext(ctx, form)) return;
+            createFormStateCoordinator(form)?.[handler](event);
+        });
     });
 
-    globalThis.document.body.addEventListener('htmx:before:request', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        form?.__iridiumFormStateCoordinator?.onBeforeRequest(event);
-    });
-
-    globalThis.document.body.addEventListener('htmx:after:request', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        form?.__iridiumFormStateCoordinator?.onAfterRequest(event);
-    });
-
-    globalThis.document.body.addEventListener('htmx:after:swap', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        form?.__iridiumFormStateCoordinator?.onAfterSwap(event);
-    });
-
-    globalThis.document.body.addEventListener('htmx:finally:request', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        form?.__iridiumFormStateCoordinator?.onFinallyRequest(event);
-    });
-
-    globalThis.document.body.addEventListener('htmx:error', event => {
-        const ctx = event.detail?.ctx;
-        const form = formForContext(ctx);
-        form?.__iridiumFormStateCoordinator?.onError(event);
+    // A registered request remembers its coordinator. The morph can detach
+    // the source element, so the form cannot always be found again from it.
+    [
+        ['htmx:after:request', 'onAfterRequest'],
+        ['htmx:after:swap', 'onAfterSwap'],
+        ['htmx:finally:request', 'onFinallyRequest'],
+        ['htmx:error', 'onError'],
+    ].forEach(([name, handler]) => {
+        globalThis.document.body.addEventListener(name, event => {
+            const ctx = event.detail?.ctx;
+            ctx?.__iridiumFormStateCoordinator?.[handler](event);
+        });
     });
 }

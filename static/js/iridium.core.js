@@ -16,7 +16,7 @@ import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
 import filePond from "./components/file_upload"
 import { registerSecurity } from "./components/security.js";
 import form from "./components/form"
-import { registerFormStateCoordinator } from "./components/form_state.js";
+import { hasPendingLocalEdit, registerFormStateCoordinator } from "./components/form_state.js";
 import sse from "./components/sse.js"
 import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
@@ -92,7 +92,16 @@ function registerPageNavigationFeedback() {
 // would otherwise leave stale state behind. After each morph swap, re-read the
 // server-rendered config and reconcile the affected components in place. Plain
 // innerHTML swaps re-initialize components from the server config already, so
-// only morph swaps need this pass.
+// only morph swaps need this pass. A component the user changed while the
+// request was in flight keeps its state; the next request sends that edit.
+const serverStateReconcilers = {
+    global_select: (el, data) => data.applyServerConfig?.(el.dataset.selectConfig, { suppressLiveSearch: true }),
+    global_date_picker: (el, data) => data.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault),
+    global_file_upload: (el, data) => data.syncFromServer?.(),
+    global_range: (el, data) => data.syncFromDOM?.(),
+};
+const serverStateSelector = Object.keys(serverStateReconcilers).map(name => `[x-data="${name}"]`).join(', ');
+
 function registerServerStateReconciliation() {
     document.body.addEventListener('htmx:after:swap', (event) => {
         const ctx = event.detail?.ctx;
@@ -100,32 +109,19 @@ function registerServerStateReconciliation() {
         if (!target) return;
         if (!String(ctx?.swap || '').toLowerCase().includes('morph')) return;
 
-        const selects = [];
-        if (target.matches?.('[x-data="global_select"]')) selects.push(target);
-        selects.push(...(target.querySelectorAll?.('[x-data="global_select"]') || []));
-        selects.forEach((el) => {
-            el._x_dataStack?.[0]?.applyServerConfig?.(el.dataset.selectConfig, { suppressLiveSearch: true });
-        });
-
-        const pickers = [];
-        if (target.matches?.('[x-data="global_date_picker"]')) pickers.push(target);
-        pickers.push(...(target.querySelectorAll?.('[x-data="global_date_picker"]') || []));
-        pickers.forEach((el) => {
-            el._x_dataStack?.[0]?.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault);
-        });
-
-        const uploads = [];
-        if (target.matches?.('[x-data="global_file_upload"]')) uploads.push(target);
-        uploads.push(...(target.querySelectorAll?.('[x-data="global_file_upload"]') || []));
-        uploads.forEach((el) => {
-            el._x_dataStack?.[0]?.syncFromServer?.();
-        });
-
-        const ranges = [];
-        if (target.matches?.('[x-data="global_range"]')) ranges.push(target);
-        ranges.push(...(target.querySelectorAll?.('[x-data="global_range"]') || []));
-        ranges.forEach((el) => {
-            el._x_dataStack?.[0]?.syncFromDOM?.();
+        const components = [
+            ...(target.matches?.(serverStateSelector) ? [target] : []),
+            ...(target.querySelectorAll?.(serverStateSelector) || []),
+        ];
+        components.forEach((el) => {
+            const data = el._x_dataStack?.[0];
+            if (!data) return;
+            if (hasPendingLocalEdit(el)) {
+                // A morph can replace select inputs while Alpine keeps its keys.
+                if (el.getAttribute('x-data') === 'global_select') data.syncHiddenInputs?.();
+                return;
+            }
+            serverStateReconcilers[el.getAttribute('x-data')](el, data);
         });
     });
 }
