@@ -136,6 +136,9 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterCarrier(mux wrapper.IMux
 // prevents slug collisions between sibling sub-pages (e.g. two sub-pages each
 // with a widget "events" become /a/events and /b/events).
 func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux, pageSlug string) {
+	// A page mounted at the panel root has slug "/", which would otherwise
+	// compose "//widget" — an unclean pattern net/http refuses to register.
+	pageSlug = strings.TrimSuffix(pageSlug, "/")
 	register := func(w widget.IWidgetResolvable) {
 		w.SetSlug(pageSlug + w.GetSlug())
 		if aw, ok := w.(interface{ GetActionable() *traits.Actionable }); ok {

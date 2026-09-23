@@ -2,6 +2,7 @@ package page
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -80,8 +81,9 @@ func (p *BasePage) RegisterRoutes(
 
 	if p.CustomRoutesFn != nil {
 		customMux := p.GetPageMux(mux)
-		if p.SlugStr != "" {
-			customMux = wrapper.NewPrefixMux(customMux, p.SlugStr)
+		// Trim so a page at the panel root ("/") does not compose "//route".
+		if slug := strings.TrimSuffix(p.SlugStr, "/"); slug != "" {
+			customMux = wrapper.NewPrefixMux(customMux, slug)
 		}
 		p.CustomRoutesFn(customMux)
 	}
