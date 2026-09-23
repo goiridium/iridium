@@ -178,11 +178,24 @@ export default () => ({
     pond: null,
     _destroyed: false,
     _syncingFromServer: false,
+    _completedUploads: null,
+    _uploadReleases: null,
+
+    beginUpload(form) {
+        const release = beginFormStateUpload(form);
+        this._uploadReleases.add(release);
+        return () => {
+            this._uploadReleases.delete(release);
+            release();
+        };
+    },
 
     async init() {
         const root = this.$root;
         const input = this.$refs.input;
         const parentForm = root.closest('form');
+        this._completedUploads = new Map();
+        this._uploadReleases = new Set();
 
         if (!input) {
             return;
@@ -266,7 +279,8 @@ export default () => ({
             // Upload
             process: (fieldName, file, metadata, load, error, progress, abort, transfer, options) => {
                 const formData = new FormData();
-                const releaseUpload = beginFormStateUpload(parentForm);
+                const releaseUpload = this.beginUpload(parentForm);
+                let serverID = '';
                 formData.append(config.name, file, file.name);
 
                 if (parentForm) {
@@ -291,17 +305,23 @@ export default () => ({
                 };
 
                 request.onload = () => {
-                    // Update CSRF token from response (server rotates after each POST)
+                    if (this._destroyed) {
+                        releaseUpload();
+                        return;
+                    }
+                    // Keep the CSRF token current with the one the server advertises
                     const newToken = request.getResponseHeader('X-CSRF-Token');
                     if (newToken) {
                         try { window.Alpine.store('security').csrf = newToken; } catch(_) {}
                     }
                     if (request.status >= 200 && request.status < 300) {
+                        serverID = request.responseText;
+                        this._completedUploads.set(serverID, releaseUpload);
                         load(request.responseText);
                     } else {
                         error(request.responseText || label('labelFileProcessingError'));
+                        releaseUpload();
                     }
-                    queueMicrotask(releaseUpload);
                 };
 
                 request.onerror = () => {
@@ -316,6 +336,7 @@ export default () => ({
                         request.abort();
 
                         abort();
+                        this._completedUploads.delete(serverID);
                         releaseUpload();
                     },
                 };
@@ -325,7 +346,7 @@ export default () => ({
             remove: (uniqueFileId, load, error) => {
                 // Exact same logic as revert
                 const formData = new FormData();
-                const releaseUpload = beginFormStateUpload(parentForm);
+                const releaseUpload = this.beginUpload(parentForm);
 
                 if (parentForm) {
                     const currentData = new FormData(parentForm);
@@ -360,7 +381,7 @@ export default () => ({
             // Uses manual fetch -> Add headers to the fetch options
             revert: (uniqueFileId, load, error) => {
                 const formData = new FormData();
-                const releaseUpload = beginFormStateUpload(parentForm);
+                const releaseUpload = this.beginUpload(parentForm);
 
                 if (parentForm) {
                     const currentData = new FormData(parentForm);
@@ -461,6 +482,13 @@ export default () => ({
 
         // FilePond owns the input value, so notify HTMX only after the server ID
         // has been accepted and written back to the field.
+        options.onprocessfile = (_error, file) => {
+            const serverID = file?.serverId;
+            const release = this._completedUploads.get(serverID);
+            if (!release) return;
+            this._completedUploads.delete(serverID);
+            release();
+        };
         options.onprocessfiles = () => this.notifyLiveChangeAfterPaint();
         options.onremovefile = (error) => {
             if (!error && !this._syncingFromServer) this.notifyLiveChangeAfterPaint();
@@ -540,6 +568,9 @@ export default () => ({
 
     destroy() {
         this._destroyed = true;
+        for (const release of this._uploadReleases || []) release();
+        this._uploadReleases?.clear();
+        this._completedUploads?.clear();
         if (this._afterSettle) {
             document.body.removeEventListener('htmx:after:settle', this._afterSettle);
         }

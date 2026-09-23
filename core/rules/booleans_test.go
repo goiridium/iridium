@@ -10,9 +10,6 @@ type TestStruct struct{}
 
 func NewFieldContext() *ctxForm.Field[TestStruct] {
 	return &ctxForm.Field[TestStruct]{
-		FormSubmit: ctxForm.FormSubmit[TestStruct]{
-			Data: make(map[string][]string),
-		},
 		GetFn: func(path string, validate bool) (string, error) {
 			return "", nil
 		},
@@ -24,9 +21,6 @@ func NewFieldContext() *ctxForm.Field[TestStruct] {
 
 func NewFieldContextWithData(data map[string][]string) *ctxForm.Field[TestStruct] {
 	return &ctxForm.Field[TestStruct]{
-		FormSubmit: ctxForm.FormSubmit[TestStruct]{
-			Data: data,
-		},
 		GetFn: func(path string, validate bool) (string, error) {
 			if val, exists := data[path]; exists && len(val) > 0 {
 				return val[0], nil

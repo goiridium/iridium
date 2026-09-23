@@ -42,7 +42,7 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		configureCSRFCookie(session.Options, r)
-		rotate := func() string {
+		issue := func() string {
 			t := uuid.New().String()
 			session.Values[key] = t
 			if err := session.Save(r, w); err != nil {
@@ -54,7 +54,7 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 
 		token, ok := session.Values[key].(string)
 		if !ok || token == "" {
-			if token = rotate(); token == "" {
+			if token = issue(); token == "" {
 				return
 			}
 		}
@@ -72,9 +72,10 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 				i18n.Error(r.Context(), w, "errors.csrf_invalid", http.StatusForbidden)
 				return
 			}
-			if token = rotate(); token == "" {
-				return
-			}
+			// The token lives for the session and is replaced on login and
+			// logout. Rotating it on every request would make concurrent
+			// requests from one page reject each other, and an aborted request
+			// would leave the browser holding a token the server discarded.
 		}
 
 		ctx := context.WithValue(r.Context(), ctxkeys.CSRF, token)

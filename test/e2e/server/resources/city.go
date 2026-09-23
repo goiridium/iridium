@@ -45,6 +45,8 @@ type City struct {
 	Description        string
 	Notes              string
 	ArchivedPopulation uint
+	Featured           bool
+	Tags               []string `gorm:"-"`
 	FixedSlots         []CityFixedSlot `gorm:"-"`
 }
 
@@ -111,6 +113,8 @@ func NewCityResource() resource.IResource[City] {
 			newLayoutPage(source),
 			newQuietFormPage(source),
 			newRepeaterPage(source),
+			newLivePage(source),
+			newWidgetsPage(source),
 			newFlyoutFixturePage(),
 		)
 }
@@ -176,6 +180,17 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 		RerenderAfterSubmit().
 		Schema(
 			components.NewInputResolvable[City, string]("Name").Required(),
+			components.NewInputResolvable[City, int]("Population").
+				Numeric().
+				Live().
+				DebounceMs(150).
+				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+					if state > 0 {
+						_ = ctx.Set("Description", "population set")
+					}
+					return state, nil
+				}),
+			components.NewInputResolvable[City, string]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

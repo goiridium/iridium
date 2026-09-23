@@ -234,7 +234,7 @@ test('record advisories are suppressed while a form submit is in flight', () => 
 
         assert.equal(warnings.length, 0);
 
-        elementListeners.get('htmx:after:request')({
+        elementListeners.get('htmx:finally:request')({
             detail: { ctx: { sourceElement: element, sourceEvent: { type: 'submit' } } },
         });
         invalid({ detail: { recordId: '42', changedAt: 400, url: '/customers/42' } });

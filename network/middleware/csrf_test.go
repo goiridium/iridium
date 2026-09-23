@@ -61,3 +61,51 @@ func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
 	}
 	return nil
 }
+
+// A page can have several requests in flight at once (a live form update and a
+// table action, say). Each must be accepted with the token the page holds.
+func TestCSRFMiddlewareAcceptsConcurrentRequestsWithTheSameToken(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+	})
+
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
+
+	handler := CSRFMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	getResponse := httptest.NewRecorder()
+	handler.ServeHTTP(getResponse, httptest.NewRequest(http.MethodGet, "http://localhost/test", nil))
+	csrfCookie := findCookie(getResponse.Result().Cookies(), "ir-csrf")
+	token := getResponse.Header().Get("X-CSRF-Token")
+	if csrfCookie == nil || token == "" {
+		t.Fatal("expected the GET to issue a CSRF cookie and token")
+	}
+
+	for attempt := 1; attempt <= 2; attempt++ {
+		post := httptest.NewRequest(http.MethodPost, "http://localhost/test", nil)
+		post.AddCookie(csrfCookie)
+		post.Header.Set("X-CSRF-Token", token)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, post)
+		if response.Code != http.StatusNoContent {
+			t.Fatalf("POST %d status = %d, want %d", attempt, response.Code, http.StatusNoContent)
+		}
+		if got := response.Header().Get("X-CSRF-Token"); got != token {
+			t.Fatalf("POST %d advertised token %q, want the session token %q", attempt, got, token)
+		}
+	}
+
+	forged := httptest.NewRequest(http.MethodPost, "http://localhost/test", nil)
+	forged.AddCookie(csrfCookie)
+	forged.Header.Set("X-CSRF-Token", "not-the-token")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, forged)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("forged POST status = %d, want %d", response.Code, http.StatusForbidden)
+	}
+}

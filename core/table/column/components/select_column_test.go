@@ -213,7 +213,9 @@ func TestSelectColumnCellDisablesUnauthorizedUpdates(t *testing.T) {
 		t.Fatalf("render unauthorized select column: %v", err)
 	}
 	html := rendered.String()
-	if !strings.Contains(html, " disabled") {
+	// The trigger is a role="button" element, so it is disabled through ARIA
+	// and the component config rather than the native attribute.
+	if !strings.Contains(html, `aria-disabled="true"`) || !strings.Contains(html, `&#34;disabled&#34;:true`) {
 		t.Fatalf("expected unauthorized select column to be disabled, got %s", html)
 	}
 	if strings.Contains(html, "hx-post=") {
