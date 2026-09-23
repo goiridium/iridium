@@ -15,12 +15,12 @@ const REPEATER_URL = '/test/city/repeater';
 const LIVE_ROUTE_SUFFIX = '/form/live';
 const ITEMS_ROOT = '[data-field-repeater][data-repeater-name="Items"]';
 
-async function gotoRepeater(page: Page) {
-    await page.goto(REPEATER_URL);
+async function gotoRepeater(page: Page, url = REPEATER_URL, expectedCards = 3) {
+    await page.goto(url);
     await page.waitForSelector('[data-repeater-card]', { state: 'visible', timeout: 10_000 });
     await page.waitForFunction(
-        selector => document.querySelectorAll(`${selector} [data-repeater-card]`).length === 3,
-        ITEMS_ROOT,
+        ({ selector, count }) => document.querySelectorAll(`${selector} [data-repeater-card]`).length === count,
+        { selector: ITEMS_ROOT, count: expectedCards },
         { timeout: 10_000 },
     );
     // Alpine binds the card buttons' @click handlers during hydration;
@@ -50,6 +50,32 @@ async function gotoRepeater(page: Page) {
         { timeout: 10_000 },
     );
 }
+
+test('deleting the first card keeps validation on the edited second card', async ({ page }) => {
+    await gotoRepeater(page, '/test/city/repeater-validation', 1);
+
+    const items = page.locator(ITEMS_ROOT);
+    for (const count of [2, 3]) {
+        const response = page.waitForResponse(result =>
+            result.url().includes(LIVE_ROUTE_SUFFIX) && result.request().method() === 'POST',
+        );
+        await items.getByRole('button', { name: 'Add item', exact: true }).click();
+        expect((await response).status()).toBe(200);
+        await expect(items.locator('[data-repeater-card]')).toHaveCount(count);
+    }
+
+    await items.locator('[data-repeater-card]').nth(1).locator('input[name="Items[1].Name"]').fill('TEST');
+    const response = page.waitForResponse(result =>
+        result.url().includes(LIVE_ROUTE_SUFFIX) && result.request().method() === 'POST',
+    );
+    await items.locator('[data-repeater-card]').first().locator('[data-repeater-remove]').click();
+    expect((await response).status()).toBe(200);
+
+    await expect(items.locator('[data-repeater-card]')).toHaveCount(2);
+    await expect(items.locator('[data-repeater-card]').first().locator('input[name="Items[0].Name"]')).toHaveValue('TEST');
+    await expect(items.locator('[data-repeater-card]').last().locator('input[name="Items[1].Name"]')).toHaveValue('');
+    await expect(items.getByText('This field is required.')).toHaveCount(0);
+});
 
 function cardItemIDs(page: Page) {
     return page.locator(`${ITEMS_ROOT} [data-repeater-card]`).evaluateAll(cards =>

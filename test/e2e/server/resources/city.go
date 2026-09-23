@@ -113,6 +113,7 @@ func NewCityResource() resource.IResource[City] {
 			newLayoutPage(source),
 			newQuietFormPage(source),
 			newRepeaterPage(source),
+			newRepeaterValidationPage(source),
 			newLivePage(source),
 			newWidgetsPage(source),
 			newFlyoutFixturePage(),
@@ -404,4 +405,19 @@ func newRepeaterPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
 		Title("Repeater Test").
 		Description("Tests repeater structural commands")
+}
+
+func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	definition := form.NewForm[City](driver).
+		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+			return ctx.SetStateCollection("Items", []string{"item-a"})
+		}).
+		Schema(
+			repeater.NewRepeaterResolvable[City]("Items").
+				Deletable().
+				Schema(components.NewInputResolvable[City, string]("Name").Required()),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+	return panel.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
+		Title("Repeater Validation Test")
 }

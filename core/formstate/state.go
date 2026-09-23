@@ -677,6 +677,47 @@ func (s *State) Collections() []Collection {
 	return s.View().Collections()
 }
 
+// RebaseCollectionPaths follows the same item IDs after structural commands
+// change their positional indexes. Paths for removed items are discarded.
+func (s *State) RebaseCollectionPaths(paths []string, previous []Collection) []string {
+	if len(paths) == 0 || len(previous) == 0 {
+		return paths
+	}
+	current := make(map[string]map[string]int, len(previous))
+	for _, collection := range s.Collections() {
+		indexes := make(map[string]int, len(collection.ItemIDs))
+		for index, id := range collection.ItemIDs {
+			indexes[id] = index
+		}
+		current[collection.Path] = indexes
+	}
+	rebased := make([]string, 0, len(paths))
+	for _, path := range paths {
+		keep := true
+		for _, collection := range previous {
+			start, end, oldIndex, matched := collectionIndexInPath(path, collection.Path)
+			if !matched {
+				continue
+			}
+			if oldIndex >= len(collection.ItemIDs) {
+				keep = false
+				break
+			}
+			newIndex, found := current[collection.Path][collection.ItemIDs[oldIndex]]
+			if !found {
+				keep = false
+				break
+			}
+			path = path[:start] + collection.Path + "[" + strconv.Itoa(newIndex) + "]" + path[end:]
+			break
+		}
+		if keep {
+			rebased = append(rebased, path)
+		}
+	}
+	return rebased
+}
+
 func (s *State) AddCollectionItem(path string) (string, error) {
 	collection, ok := s.Collection(path)
 	if !ok {
