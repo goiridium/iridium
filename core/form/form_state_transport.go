@@ -352,10 +352,13 @@ func prepareStatefulSubmission[T core.Model](ctx *ctxForm.FormSubmit[T], v *Form
 		diagnostic.rejection("structural policy", "structural_policy", err)
 		return nil, nil, nil, err
 	}
+	previousCollections := candidateState.Collections()
 	if err := applyStructuralCommands(candidateState, data.Meta.Commands); err != nil {
 		diagnostic.rejection("structural command", "structural_command", err)
 		return nil, nil, nil, err
 	}
+	changedPaths = candidateState.RebaseCollectionPaths(changedPaths, previousCollections)
+	data.Meta.Touched = candidateState.RebaseCollectionPaths(data.Meta.Touched, previousCollections)
 	definition = resolveFormDefinitionReadOnly(ctx, v)
 	return candidateState, definition, changedPaths, nil
 }

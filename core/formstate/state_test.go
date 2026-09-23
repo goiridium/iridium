@@ -1,6 +1,7 @@
 package formstate_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/formstate"
@@ -182,6 +183,24 @@ func TestCollectionCommandsKeepStableIdentityAndTouchedValuesAligned(t *testing.
 	collection, ok := state.Collection("Items")
 	if !ok || len(collection.IDs()) != 2 || collection.IDs()[1] != "item-a" {
 		t.Fatalf("remove produced an invalid collection: %#v, present=%v", collection, ok)
+	}
+}
+
+func TestCollectionPathsFollowItemIdentityAfterRemoval(t *testing.T) {
+	state := formstate.New()
+	if err := state.SetCollection("Items", []string{"item-a", "item-b", "item-c"}); err != nil {
+		t.Fatal(err)
+	}
+	previous := state.Collections()
+	if err := state.RemoveCollectionItem("Items", "item-a"); err != nil {
+		t.Fatal(err)
+	}
+	paths := state.RebaseCollectionPaths([]string{
+		"Items[1].Name", "Items[0].Name", "Items[2].Name", "OtherItems[1].Name", "Items",
+	}, previous)
+	want := []string{"Items[0].Name", "Items[1].Name", "OtherItems[1].Name", "Items"}
+	if !slices.Equal(paths, want) {
+		t.Fatalf("paths after removing first item = %v, want %v", paths, want)
 	}
 }
 
