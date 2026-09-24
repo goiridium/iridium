@@ -166,6 +166,27 @@ func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
 	}
 }
 
+func TestSelectArrayCountBetweenFnConfiguresClientSelectionBounds(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	run := true
+	selectField := NewSelectResolvable[inputResolvableModel, string]("Tags").
+		ArrayCountBetweenFn(func(*ctxForm.Field[inputResolvableModel]) (int, int, bool) {
+			return 1, 3, run
+		})
+
+	if got := selectField.MinCountInt.Get(ctx); got != 1 {
+		t.Fatalf("expected client minimum 1, got %d", got)
+	}
+	if got := selectField.MaxCountInt.Get(ctx); got != 3 {
+		t.Fatalf("expected client maximum 3, got %d", got)
+	}
+
+	run = false
+	if min, max := selectField.MinCountInt.Get(ctx), selectField.MaxCountInt.Get(ctx); min != 0 || max != 0 {
+		t.Fatalf("expected unbounded selection when the rule is skipped, got min %d max %d", min, max)
+	}
+}
+
 func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 

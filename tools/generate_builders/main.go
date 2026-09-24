@@ -89,10 +89,37 @@ const (
 // These methods are unique to the targeted class, they're shared and originate from the embedded structs they all share.
 // (Generic Mixins were a possibility option here, but too much complexity - we're trying to favour explicitness if possible)
 func main() {
-	var dryRun bool
+	var dryRun, check bool
 	flag.BoolVar(&dryRun, "dry-run", false, "Print changes without writing files")
+	flag.BoolVar(&check, "check", false, "Exit non-zero if any generated block is out of date, without writing files")
 	flag.Parse()
 
+	if check {
+		stale, err := staleFiles(builderConfigs())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if len(stale) > 0 {
+			fmt.Fprintf(os.Stderr, "generated builders are out of date; run `go generate ./...`:\n  %s\n", strings.Join(stale, "\n  "))
+			os.Exit(1)
+		}
+		fmt.Println("✓ Generated builders are up to date")
+		return
+	}
+
+	for _, cfg := range builderConfigs() {
+		if err := processFile(cfg, dryRun); err != nil {
+			fmt.Fprintf(os.Stderr, "Error processing %s: %v\n", cfg.FilePath, err)
+			os.Exit(1)
+		}
+	}
+
+	fmt.Println("✓ Successfully generated all builder methods")
+}
+
+// builderConfigs lists every file with a generated builder block.
+func builderConfigs() []FieldConfig {
 	// Configure all field types here.
 	// Each entry generates builder methods (Label, Disabled, ColumnSpan, etc.) and
 	// validation rule convenience methods (Required, Email, etc.) from the RuleGroups.
@@ -100,7 +127,7 @@ func main() {
 	// RuleGroups reference keys in rules.RuleRegistry: "general", "string", "number", "bool", "array", "date"
 	// ExcludeRules omit specific rules from a group (e.g., Input excludes Email/Integer because it has typed sub-inputs).
 	// File rules (MaxFileSize, AllowedExtensions, etc.) use a different type (*FileRule) and are set directly on the resolvable.
-	configs := []FieldConfig{
+	return []FieldConfig{
 		// ── Form Fields ──────────────────────────────────────────────────
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
 		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
@@ -108,7 +135,7 @@ func main() {
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
 		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		{Name: "Color", FilePath: "core/field/components/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength"}},
-		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}},
+		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
 		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "bool"}},
 		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
@@ -172,15 +199,27 @@ func main() {
 		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
 		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: ""},
 	}
+}
 
+// staleFiles returns the files whose generated block differs from what the
+// generator would write. Hand edits inside a generated block show up here
+// instead of being silently discarded on the next run.
+func staleFiles(configs []FieldConfig) ([]string, error) {
+	var stale []string
 	for _, cfg := range configs {
-		if err := processFile(cfg, dryRun); err != nil {
-			fmt.Fprintf(os.Stderr, "Error processing %s: %v\n", cfg.FilePath, err)
-			os.Exit(1)
+		content, err := os.ReadFile(cfg.FilePath)
+		if err != nil {
+			return nil, err
+		}
+		formatted, err := render(cfg, content)
+		if err != nil {
+			return nil, err
+		}
+		if !bytes.Equal(content, formatted) {
+			stale = append(stale, cfg.FilePath)
 		}
 	}
-
-	fmt.Println("✓ Successfully generated all builder methods")
+	return stale, nil
 }
 
 func processFile(cfg FieldConfig, dryRun bool) error {
@@ -188,29 +227,9 @@ func processFile(cfg FieldConfig, dryRun bool) error {
 	if err != nil {
 		return err
 	}
-
-	// 1. Get base template
-	tmpl, ok := templateMap[cfg.TemplateType]
-	if !ok {
-		return fmt.Errorf("no template: %q", cfg.TemplateType)
-	}
-
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, cfg); err != nil {
-		return err
-	}
-
-	// 2. Generate and append validation rules
-	ruleMethods := generateRuleMethods(cfg)
-	generatedMethods := buf.String() + ruleMethods
-	// Replace or insert the generated methods
-	newContent := replaceOrInsertGenerated(string(content), generatedMethods)
-
-	// Format the code
-	formatted, err := format.Source([]byte(newContent))
+	formatted, err := render(cfg, content)
 	if err != nil {
-		// Provide more context on formatting error
-		return fmt.Errorf("formatting code for %s: %w\n--- Generated Code ---\n%s", cfg.FilePath, err, newContent)
+		return err
 	}
 
 	if dryRun {
@@ -226,6 +245,35 @@ func processFile(cfg FieldConfig, dryRun bool) error {
 
 	fmt.Printf("✓ Updated %s\n", cfg.FilePath)
 	return nil
+}
+
+// render returns the file content with its generated block rebuilt.
+func render(cfg FieldConfig, content []byte) ([]byte, error) {
+
+	// 1. Get base template
+	tmpl, ok := templateMap[cfg.TemplateType]
+	if !ok {
+		return nil, fmt.Errorf("no template: %q", cfg.TemplateType)
+	}
+
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, cfg); err != nil {
+		return nil, err
+	}
+
+	// 2. Generate and append validation rules
+	ruleMethods := generateRuleMethods(cfg)
+	generatedMethods := buf.String() + ruleMethods
+	// Replace or insert the generated methods
+	newContent := replaceOrInsertGenerated(string(content), generatedMethods)
+
+	// Format the code
+	formatted, err := format.Source([]byte(newContent))
+	if err != nil {
+		// Provide more context on formatting error
+		return nil, fmt.Errorf("formatting code for %s: %w\n--- Generated Code ---\n%s", cfg.FilePath, err, newContent)
+	}
+	return formatted, nil
 }
 
 func generateRuleMethods(cfg FieldConfig) string {
