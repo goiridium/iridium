@@ -182,7 +182,6 @@ func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
 	return ids
 }
 
-
 // fieldCache stores the index path for a field to avoid name lookups in loops
 type fieldCache struct {
 	index []int
@@ -319,7 +318,7 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 			return &cpy, nil
 		}
 	}
-	return nil, fmt.Errorf("item with ID %s not found", id)
+	return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
 }
 func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if ctx == nil {
@@ -383,7 +382,7 @@ func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			return nil, fmt.Errorf("item does not have an ID field")
 		}
 		if _, visible := visibleIDs[id]; !visible {
-			return nil, fmt.Errorf("item with ID %s not found in driver scope", id)
+			return nil, fmt.Errorf("item with ID %s %w in driver scope", id, driver.ErrNotFound)
 		}
 
 		found := false
@@ -399,7 +398,7 @@ func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			}
 		}
 		if !found {
-			return nil, fmt.Errorf("item with ID %s not found", id)
+			return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
 		}
 	}
 
@@ -459,7 +458,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 			for i := 0; i < d.store.Len(); i++ {
 				existing := d.store.Get(i)
 				if existing != nil && core.GetID[T](existing) == id {
-					return nil, fmt.Errorf("item with ID %s not found in driver scope", id)
+					return nil, fmt.Errorf("item with ID %s %w in driver scope", id, driver.ErrNotFound)
 				}
 			}
 			d.store.Append(item)

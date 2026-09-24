@@ -2,6 +2,7 @@ package drivertest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -122,6 +123,11 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		if err == nil {
 			t.Error("expected error for missing ID, got nil")
 		}
+		// Bulk actions skip rows that no longer exist but fail on real driver
+		// errors, so a missing record must be recognisable.
+		if !errors.Is(err, driver.ErrNotFound) {
+			t.Errorf("missing ID error %v does not wrap driver.ErrNotFound", err)
+		}
 	})
 
 	t.Run("FindByID/empty_store", func(t *testing.T) {
@@ -130,6 +136,9 @@ func runCRUD(t *testing.T, factory DriverFactory) {
 		_, err := d.FindByID(context.Background(), "1")
 		if err == nil {
 			t.Error("expected error on empty store, got nil")
+		}
+		if !errors.Is(err, driver.ErrNotFound) {
+			t.Errorf("empty store error %v does not wrap driver.ErrNotFound", err)
 		}
 	})
 

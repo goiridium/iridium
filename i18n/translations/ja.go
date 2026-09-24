@@ -214,6 +214,8 @@ var Ja = map[string]string{
 	"ui.table.reset_column_widths":      "列の幅をリセット",
 	"ui.table.restore_default_columns":  "既定の列を復元",
 	"ui.table.total_records":            "合計: %s件",
+	"ui.table.bulk_rows_skipped_title":  "選択した行の一部をスキップしました",
+	"ui.table.bulk_rows_skipped":        "利用できなくなった行: %d件。残りの選択行に対して操作を実行しました。",
 	"ui.table.selected_count":           "{0}件選択中",
 	"ui.table.ascending":                "昇順",
 	"ui.table.descending":               "降順",

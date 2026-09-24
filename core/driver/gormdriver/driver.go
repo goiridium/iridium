@@ -2,6 +2,7 @@ package gormdriver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -159,6 +160,9 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 	tableName := d.schemaTableName()
 	pkColumn := d.primaryKeyColumn()
 	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, fmt.Errorf("item with ID %s %w: %w", id, driver.ErrNotFound, err)
+	}
 	if err != nil {
 		return nil, err
 	}

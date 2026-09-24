@@ -214,6 +214,8 @@ var Ar = map[string]string{
 	"ui.table.reset_column_widths":      "إعادة تعيين عرض الأعمدة",
 	"ui.table.restore_default_columns":  "استعادة الأعمدة الافتراضية",
 	"ui.table.total_records":            "الإجمالي: %s سجلًا",
+	"ui.table.bulk_rows_skipped_title":  "تم تخطي بعض الصفوف المحددة",
+	"ui.table.bulk_rows_skipped":        "لم تعد متاحة: %d. تم تنفيذ الإجراء على بقية التحديد.",
 	"ui.table.selected_count":           "تم تحديد {0}",
 	"ui.table.ascending":                "تصاعدي",
 	"ui.table.descending":               "تنازلي",
