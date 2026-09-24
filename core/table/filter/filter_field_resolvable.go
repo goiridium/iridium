@@ -1,6 +1,8 @@
 package filter
 
 import (
+	"maps"
+
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -36,7 +38,9 @@ func NewFilterFieldResolvable(name string) *FilterFieldResolvable {
 // Resolve converts the resolvable field config into its concrete form using the
 // supplied column context.
 func (ff *FilterFieldResolvable) Resolve(ctx *ctxDriver.Column) *FilterField {
-	attrs := ff.AttributesMap.Get(ctx)
+	// Copy: concrete filters add their Alpine bindings to this map while
+	// rendering, and a static map is shared by every request.
+	attrs := maps.Clone(ff.AttributesMap.Get(ctx))
 	if attrs == nil {
 		attrs = make(map[string]any)
 	}
