@@ -165,6 +165,17 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		allStorageFiles = append(allStorageFiles, t)
 	}
 
+	// The file count limit applies to this field's value, not to every
+	// record sharing the storage directory. The directory size limit stays
+	// directory-wide because it guards the disk.
+	var fieldStorageFiles []rules.FileRuleData
+	for _, t := range referencedFiles(storageFiles, i.GetValue()) {
+		fieldStorageFiles = append(fieldStorageFiles, t)
+	}
+	for _, t := range fs {
+		fieldStorageFiles = append(fieldStorageFiles, t)
+	}
+
 	// temp
 	var tempRules []*rules.FileRule
 	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
@@ -186,9 +197,6 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	// storage
 	var storageRules []*rules.FileRule
 	storageRules = append(storageRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	if i.MaxStorageFileCountInt > 0 {
-		storageRules = append(storageRules, rules.MaxFileCount(i.MaxStorageFileCountInt))
-	}
 	storageRules = append(storageRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
 
 	if i.AllowedMIMETypesArr != nil && len(i.AllowedMIMETypesArr) != 0 {
@@ -201,6 +209,11 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		storageRules = append(storageRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
 	}
 
+	if i.MaxStorageFileCountInt > 0 {
+		if err := rules.MaxFileCount(i.MaxStorageFileCountInt).ValidationCallback(ctx, fieldStorageFiles); err != nil {
+			return false, err
+		}
+	}
 	for _, storageRule := range storageRules {
 		if err := storageRule.ValidationCallback(ctx, allStorageFiles); err != nil {
 			return false, err
@@ -344,3 +357,15 @@ func (c *FileUploadConcrete) NoImplicitRules() *FileUploadConcrete {
 }
 
 // END GENERATED METHODS
+
+// referencedFiles returns the stored files whose IDs appear in value, so a
+// field only ever sees the uploads its own record points at.
+func referencedFiles(stored map[string]*files.FileReadData, value []string) map[string]*files.FileReadData {
+	out := make(map[string]*files.FileReadData, len(value))
+	for _, id := range value {
+		if data, ok := stored[id]; ok {
+			out[id] = data
+		}
+	}
+	return out
+}
