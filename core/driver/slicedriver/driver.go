@@ -215,7 +215,10 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 			}
 
 			field, ok := currentType.FieldByName(part)
-			if !ok {
+			// Unexported fields cannot be read through reflection without
+			// panicking, so they are never queryable. Embedded structs stay
+			// traversable because their exported fields are promoted.
+			if !ok || (!field.IsExported() && !field.Anonymous) {
 				isValid = false
 				break
 			}
@@ -513,8 +516,8 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 
 // safeFieldByIndex walks the field index without panicking on a nil pointer or
 // interface along the path (e.g. a relationship field left nil). It returns
-// false when traversal is impossible, in which case the caller treats the
-// value as empty.
+// false when traversal is impossible or the field itself is nil, in which case
+// the caller treats the value as empty.
 func safeFieldByIndex(v reflect.Value, index []int) (reflect.Value, bool) {
 	for _, i := range index {
 		for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
@@ -527,6 +530,18 @@ func safeFieldByIndex(v reflect.Value, index []int) (reflect.Value, bool) {
 			return reflect.Value{}, false
 		}
 		v = v.Field(i)
+	}
+	// Resolve the field itself so *int / any columns filter, search, and sort
+	// by value rather than by pointer address. Struct pointers are kept so a
+	// pointer-receiver String method still formats them.
+	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
+		if v.IsNil() {
+			return reflect.Value{}, false
+		}
+		if v.Kind() == reflect.Pointer && v.Type().Elem().Kind() == reflect.Struct {
+			break
+		}
+		v = v.Elem()
 	}
 	return v, true
 }
@@ -697,7 +712,13 @@ func compareIDStrings(a, b string) int {
 // numerically (2 before 10) rather than lexicographically ("10" before
 // "2"). Otherwise we just fall back to strings.
 func compareReflectValues(a, b reflect.Value) int {
-	switch a.Kind() {
+	// Mixed kinds happen when one side is missing (a nil pointer on the path
+	// is compared as ""); typed accessors would panic, so compare as strings.
+	kind := a.Kind()
+	if kind != b.Kind() {
+		kind = reflect.String
+	}
+	switch kind {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		ai, bi := a.Int(), b.Int()
 		switch {

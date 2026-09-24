@@ -19,7 +19,12 @@ func FastToString(v reflect.Value) string {
 		return strconv.FormatBool(v.Bool())
 	case reflect.Float32, reflect.Float64:
 		return strconv.FormatFloat(v.Float(), 'f', -1, 64)
+	case reflect.Invalid:
+		return ""
 	default:
+		if !v.CanInterface() {
+			return ""
+		}
 		return fmt.Sprintf("%v", v.Interface())
 	}
 }
