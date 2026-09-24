@@ -2,7 +2,6 @@ package navigation
 
 import (
 	"sort"
-	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -145,12 +144,9 @@ func (nb *NavBar) GroupedLinks() *collections.OrderedMap[string, []*NavLinkGroup
 
 func (nb *NavBar) Sort() {
 	// Sort groups
-	sort.Slice(
+	sort.SliceStable(
 		nb.Links, func(i, j int) bool {
-			if nb.Links[i].Order != nb.Links[j].Order {
-				return nb.Links[i].Order < nb.Links[j].Order
-			}
-			return strings.ToLower(nb.Links[i].Link.Name) < strings.ToLower(nb.Links[j].Link.Name)
+			return navLinkGroupLess(nb.Links[i], nb.Links[j])
 		},
 	)
 

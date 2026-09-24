@@ -365,6 +365,13 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 		return
 	}
 	defer f.Close()
+	info, statErr := f.Stat()
+	if statErr == nil && info.IsDir() {
+		// A path registered to a directory is a configuration mistake; serving
+		// it would return an empty 200 body.
+		http.NotFound(w, r)
+		return
+	}
 
 	ct := contentType
 	if ct == "" {
@@ -391,8 +398,8 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 		return
 	}
 	modTime := time.Now()
-	if fi, err := f.Stat(); err == nil {
-		modTime = fi.ModTime()
+	if statErr == nil {
+		modTime = info.ModTime()
 	}
 	http.ServeContent(w, r, path.Base(p), modTime, rs)
 }
