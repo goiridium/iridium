@@ -88,11 +88,13 @@ func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 	return app
 }
 
-func (app *IridiumApp) Serve(mux *http.ServeMux) {
+// Serve initializes the app if needed and blocks serving mux. See the
+// package-level Serve for its return value.
+func (app *IridiumApp) Serve(mux *http.ServeMux) error {
 	if app.initialized == false {
 		app.Initialize(mux)
 	}
-	Serve(mux, app)
+	return Serve(mux, app)
 }
 
 func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {

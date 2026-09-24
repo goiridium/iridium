@@ -36,16 +36,16 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 }
 
 // Serve listens on the configured host and port and blocks until the server
-// stops or a shutdown signal arrives. When the server cannot start or stops
-// with an error, Serve panics with that error instead of exiting the process,
-// so a host application that runs it in a goroutine can recover and run its
-// own cleanup; an unrecovered panic still terminates the process.
-func Serve(mux *http.ServeMux, app *IridiumApp) {
+// stops. It returns nil after a graceful shutdown on SIGINT/SIGTERM, and an
+// error when the server cannot start (invalid port, no port could be bound) or
+// stops unexpectedly. Serve never exits the process; the caller decides what a
+// failure means, e.g. log.Fatal(app.Serve(mux)).
+func Serve(mux *http.ServeMux, app *IridiumApp) error {
 	host := app.Config.AppHost
 	startPort, err := strconv.Atoi(app.Config.AppPort)
 	if err != nil {
 		logger.Error("invalid port: %s", app.Config.AppPort)
-		panic(fmt.Errorf("iridium: invalid port %q: %w", app.Config.AppPort, err))
+		return fmt.Errorf("iridium: invalid port %q: %w", app.Config.AppPort, err)
 	}
 
 	var (
@@ -70,7 +70,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 			startPort+maxPortAttempts-1,
 			listenErr,
 		)
-		panic(fmt.Errorf("iridium: no available ports in range %d–%d: %w", startPort, startPort+maxPortAttempts-1, listenErr))
+		return fmt.Errorf("iridium: no available ports in range %d–%d: %w", startPort, startPort+maxPortAttempts-1, listenErr)
 	}
 
 	// Conservative defaults protect against Slowloris and runaway requests.
@@ -114,15 +114,19 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	case err := <-serveErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("error starting server: %s", err)
-			panic(fmt.Errorf("iridium: server stopped: %w", err))
+			return fmt.Errorf("iridium: server stopped: %w", err)
 		}
+		return nil
 	case <-shutdownCtx.Done():
 		logger.Info("shutdown signal received; draining connections")
 		drainCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		// The shutdown was requested, so an incomplete drain (for example an
+		// open SSE stream) is logged rather than reported as a failure.
 		if err := server.Shutdown(drainCtx); err != nil {
 			logger.Error("graceful shutdown failed: %s", err)
 		}
+		return nil
 	}
 }
 
