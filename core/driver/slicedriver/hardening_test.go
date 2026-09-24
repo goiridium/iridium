@@ -126,3 +126,54 @@ func TestSliceDriver_UnexportedFieldIsNotQueryable(t *testing.T) {
 		assertIDs(t, sorted, 1, 2) // falls through to the ID tie-breaker
 	}
 }
+
+type plainNumericIDRow struct {
+	ID   uint
+	Name string
+}
+
+// A plain model with an integer ID (no GetID/SetID methods) reports its zero
+// ID as "0", which Create treated as an explicit ID: every created row got ID
+// 0, so selections, updates, and deletes hit the wrong row. Zero integer IDs
+// are now "not yet assigned", as in GORM.
+func TestSliceDriverAssignsIDsToZeroNumericIDs(t *testing.T) {
+	var rows []plainNumericIDRow
+	d := slicedriver.NewSliceDriver(&rows, nil)
+
+	a, b := &plainNumericIDRow{Name: "a"}, &plainNumericIDRow{Name: "b"}
+	if _, err := d.Create(context.Background(), a); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Create(context.Background(), b); err != nil {
+		t.Fatal(err)
+	}
+	if a.ID != 1 || b.ID != 2 {
+		t.Fatalf("created IDs = %d, %d; want 1, 2", a.ID, b.ID)
+	}
+
+	c := &plainNumericIDRow{Name: "c"}
+	if _, err := d.Upsert(context.Background(), c); err != nil || c.ID != 3 {
+		t.Fatalf("upserted ID = %d (err %v); want 3", c.ID, err)
+	}
+}
+
+// Create with an explicit ID that already exists used to append a second row
+// with the same ID. It now fails without changing the store.
+func TestSliceDriverCreateRejectsDuplicateExplicitIDs(t *testing.T) {
+	rows := []plainNumericIDRow{{ID: 1, Name: "existing"}}
+	d := slicedriver.NewSliceDriver(&rows, nil)
+
+	if _, err := d.Create(context.Background(), &plainNumericIDRow{ID: 1, Name: "dup"}); err == nil {
+		t.Fatal("expected an error for an existing ID")
+	}
+	if _, err := d.Create(context.Background(),
+		&plainNumericIDRow{ID: 5, Name: "x"}, &plainNumericIDRow{ID: 5, Name: "y"}); err == nil {
+		t.Fatal("expected an error for a repeated ID within one call")
+	}
+	if len(rows) != 1 {
+		t.Fatalf("failed creates changed the store: %+v", rows)
+	}
+	if _, err := d.Create(context.Background(), &plainNumericIDRow{ID: 7, Name: "new"}); err != nil || len(rows) != 2 {
+		t.Fatalf("create with a new explicit ID: err %v, rows %+v", err, rows)
+	}
+}

@@ -158,6 +158,22 @@ func analyzeModel(t reflect.Type) *modelInfo {
 	return info
 }
 
+// HasNumericID reports whether T's ID field is an integer kind. Integer IDs use
+// zero for "not yet assigned", as GORM does.
+func HasNumericID[T any]() bool {
+	info := getModelInfo[T]()
+	if !info.valid {
+		return false
+	}
+	switch info.idKind {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return true
+	default:
+		return false
+	}
+}
+
 func GetIDFieldName[T any]() string {
 	info := getModelInfo[T]()
 	if !info.valid {
