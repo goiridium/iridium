@@ -29,8 +29,10 @@ type Query struct {
 	Filters []Filter
 	Search  Search
 	Sorts   []Sort
-	Offset  int
-	Limit   int
+	// Offset is clamped to 0 or more. Limit must be at least 1: the built-in
+	// drivers treat a smaller value as 1, not as "no limit".
+	Offset int
+	Limit  int
 }
 
 type Field struct {

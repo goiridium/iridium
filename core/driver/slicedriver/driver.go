@@ -334,12 +334,34 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		return nil, fmt.Errorf("invalid args")
 	}
 
+	// Reject explicit IDs that already exist (or repeat within v) before
+	// anything is appended, so a failed Create leaves the store unchanged.
+	existing := make(map[string]struct{}, d.store.Len())
+	for i := 0; i < d.store.Len(); i++ {
+		if stored := d.store.Get(i); stored != nil {
+			existing[core.GetID[T](stored)] = struct{}{}
+		}
+	}
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		id := core.GetID[T](item)
+		if !idAssigned[T](id) {
+			continue
+		}
+		if _, duplicate := existing[id]; duplicate {
+			return nil, fmt.Errorf("item with ID %s already exists", id)
+		}
+		existing[id] = struct{}{}
+	}
+
 	for _, item := range v {
 		if item == nil {
 			continue
 		}
 		currentID := core.GetID[T](item)
-		if currentID == "" {
+		if !idAssigned[T](currentID) {
 			newID := *d.nextID
 			*d.nextID++
 			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
@@ -428,7 +450,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 		}
 		id := core.GetID[T](item)
 
-		if id == "" {
+		if !idAssigned[T](id) {
 			newID := *d.nextID
 			*d.nextID++
 			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
@@ -511,6 +533,12 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	}
 
 	return nil
+}
+
+// idAssigned reports whether id identifies a record. Integer ID fields use zero
+// for "not yet assigned" (as GORM does), so "0" is unassigned for them.
+func idAssigned[T core.Model](id string) bool {
+	return id != "" && !(id == "0" && core.HasNumericID[T]())
 }
 
 // safeFieldByIndex walks the field index without panicking on a nil pointer or
