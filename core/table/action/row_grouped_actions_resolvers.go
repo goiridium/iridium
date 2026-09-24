@@ -28,7 +28,7 @@ func registerGroupedRowActions[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*ctxTable.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, "id", v.Driver)
 			if err != nil {
-				logger.Assert("Could not bind model from request for Row Action")
+				logger.Debug("row action: record lookup failed: %v", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
