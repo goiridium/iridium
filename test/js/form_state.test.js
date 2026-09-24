@@ -280,6 +280,48 @@ test('accepted server values survive the final Alpine settle pass', () => {
     coordinator.destroy();
 });
 
+test('a confirmed submit clears the warning after the saved values settle', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'edited');
+    const form = formWith(state, name);
+    const events = [];
+    form.dispatchEvent = event => events.push(event.type);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'submit');
+    request.accepted = { dirty: false, snapshot: new Map([['Name', ['saved']]]) };
+    request.pendingSnapshot = new Map();
+
+    coordinator.finishAccepted(request, { target: form }, true);
+    coordinator.restoreAfterSettle();
+
+    assert.equal(name.value, 'saved');
+    assert.deepEqual(events, ['iridium:form-saved']);
+    coordinator.destroy();
+});
+
+test('a rejected or newly edited submit keeps the warning', () => {
+    for (const { dirty, pending } of [
+        { dirty: true, pending: new Map() },
+        { dirty: false, pending: new Map([['Name', ['newer edit']]]) },
+    ]) {
+        const state = input('_iridium_state', 'token', { type: 'hidden' });
+        const name = input('Name', 'edited');
+        const form = formWith(state, name);
+        const events = [];
+        form.dispatchEvent = event => events.push(event.type);
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'submit');
+        request.accepted = { dirty, snapshot: new Map([['Name', ['saved']]]) };
+        request.pendingSnapshot = pending;
+
+        coordinator.finishAccepted(request, { target: form }, true);
+        coordinator.restoreAfterSettle();
+
+        assert.equal(events.includes('iridium:form-saved'), false);
+        coordinator.destroy();
+    }
+});
+
 test('settle restoration does not overwrite an edit made after the swap', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const name = input('Name', 'submitted value');

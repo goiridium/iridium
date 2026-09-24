@@ -183,6 +183,8 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
 
     updateDirtyState(event) {
         if (!this.unsavedChangesEnabled) return;
+        if (this._savePending && !event?.isTrusted) return;
+        if (event?.isTrusted) this._savePending = false;
         // Alpine and HTMX use synthetic events while controls are being
         // hydrated. Ignore those until the first settled baseline, while
         // retaining support for a real user edit that happens immediately.
@@ -215,8 +217,31 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
     },
 
+    handleSavedForm() {
+        const editGeneration = this._localEditGeneration;
+        this._savePending = true;
+        this.$el[unsavedChangesBaselineKey] = '';
+        this.serverDirty = false;
+        this.unsavedChangesDirty = false;
+        if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
+        const settle = () => {
+            if (this._localEditGeneration !== editGeneration || this.$el.isConnected === false) return;
+            if (this.$el.dataset?.iridiumStateDirty === 'true') return;
+            this._savePending = false;
+            this.markClean();
+        };
+        // The accepted checkpoint can arrive before Alpine has finished
+        // restoring controls in the morphed form.
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(settle));
+        } else {
+            setTimeout(settle, 0);
+        }
+    },
+
     handleAfterRequest(event) {
         if (!this.unsavedChangesEnabled) return;
+        if (this.$el.__iridiumFormStateCoordinator) return;
         const source = requestSource(event.detail);
         const triggeringEvent = requestEvent(event.detail);
         // A live-field refresh can target the form itself, but it does not save the user's edits.
@@ -247,6 +272,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     },
 
     init() {
+        this._localEditGeneration = 0;
         touchedFields.forEach(name => this.markTouched(name));
 
         this._submitBeforeRequestHandler = event => this.setSubmitInFlight(event);
@@ -263,6 +289,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this.$el.addEventListener('focusout', this._focusoutHandler, true);
 
         this._changeHandler = event => {
+            if (event.isTrusted) this._localEditGeneration++;
             const name = event.target?.dataset?.name || event.target?.name;
             this.markTouched(name);
             if (this.unsavedChangesEnabled) this.updateDirtyState(event);
@@ -271,6 +298,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
 
         // Listen for custom touched events (for components like date picker)
         this._touchedHandler = (e) => {
+            if (!this.unsavedChangesInitialising) this._localEditGeneration++;
             this.markTouched(e.detail?.name);
             if (this.unsavedChangesEnabled) this.updateDirtyState(e);
         };
@@ -294,13 +322,21 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             this.unsavedChangesDirty = this.serverDirty;
             if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = this.serverDirty ? 'true' : 'false';
 
-            this._inputHandler = event => this.updateDirtyState(event);
-            this._fileUploadHandler = event => this.updateDirtyState(event);
+            this._inputHandler = event => {
+                if (event.isTrusted) this._localEditGeneration++;
+                this.updateDirtyState(event);
+            };
+            this._fileUploadHandler = event => {
+                this._localEditGeneration++;
+                this.updateDirtyState(event);
+            };
             this.$el.addEventListener('input', this._inputHandler, true);
             this.$el.addEventListener('iridium:file-upload-complete', this._fileUploadHandler, true);
 
             this._afterRequestHandler = event => this.handleAfterRequest(event);
             this.$el.addEventListener('htmx:after:request', this._afterRequestHandler);
+            this._savedFormHandler = () => this.handleSavedForm();
+            this.$el.addEventListener('iridium:form-saved', this._savedFormHandler);
             // Morph responses re-apply server-rendered data attributes. Reconcile
             // the client dirty marker after the live response has settled.
             this._afterSettleHandler = event => this.updateDirtyState(event);
@@ -390,6 +426,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         if (this._fileUploadHandler) this.$el.removeEventListener?.('iridium:file-upload-complete', this._fileUploadHandler, true);
         if (this._touchedHandler) this.$el.removeEventListener?.('touched', this._touchedHandler, true);
         if (this._afterRequestHandler) this.$el.removeEventListener?.('htmx:after:request', this._afterRequestHandler);
+        if (this._savedFormHandler) this.$el.removeEventListener?.('iridium:form-saved', this._savedFormHandler);
         if (this._afterSettleHandler) this.$el.removeEventListener?.('htmx:after:settle', this._afterSettleHandler);
         if (this._resetHandler) this.$el.removeEventListener?.('reset', this._resetHandler);
         if (this._beforeUnloadHandler) globalThis.window?.removeEventListener?.('beforeunload', this._beforeUnloadHandler);

@@ -3864,6 +3864,37 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-center w-full h-full;
   }
 
+  /* RowBackgroundColor paints the whole <tr> and sets a contrasting text
+     colour. Row controls normally use translucent surfaces, which would take
+     on the row colour and inherit that text colour. Keep the look they have
+     on a card, but over an opaque base. */
+  .ir-table-row[data-row-colored] {
+    --ir-row-control-tint: color-mix(in oklab, var(--input) 30%, transparent);
+
+    .ir-select-trigger,
+    select,
+    input[type="checkbox"]:not([role="switch"]):not(:checked) {
+      color: var(--foreground);
+      background-color: var(--background);
+    }
+  }
+
+  .dark .ir-table-row[data-row-colored] {
+    .ir-select-trigger,
+    input[type="checkbox"]:not([role="switch"]):not(:checked) {
+      background-color: var(--card);
+      background-image: linear-gradient(var(--ir-row-control-tint) 0 0);
+    }
+
+    select {
+      background-color: var(--card);
+      background-image: var(--chevron-down-icon-50), linear-gradient(var(--ir-row-control-tint) 0 0);
+      background-position: center right 0.75rem, 0 0;
+      background-size: 1rem, 100% 100%;
+      background-repeat: no-repeat;
+    }
+  }
+
   .ir-table-row-actions-cell {
     @apply text-right;
   }

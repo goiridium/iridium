@@ -1,9 +1,6 @@
 package table
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/action/actions"
 
@@ -13,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/config"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type TableRowInstance[T core.Model] struct {
@@ -120,7 +118,7 @@ func (tr *TableRowInstance[T]) RowAttributesMergedWithClick(includeClick bool) t
 	if includeClick {
 		clickAttrs = len(tr.RowClickAttributes)
 	}
-	out := make(templ.Attributes, clickAttrs+len(tr.RowAttributes)+4+bgExtra)
+	out := make(templ.Attributes, clickAttrs+len(tr.RowAttributes)+4+2*bgExtra)
 	out["tabindex"] = "-1"
 	out["@pointerdown"] = "activateTableRowFromEvent"
 	out[":data-keyboard-active"] = "isKeyboardActiveRow($el)"
@@ -140,6 +138,7 @@ func (tr *TableRowInstance[T]) RowAttributesMergedWithClick(includeClick bool) t
 	if tr.RowBackgroundColor != "" {
 		textColor := ContrastTextColor(tr.RowBackgroundColor)
 		out["style"] = "background-color: " + tr.RowBackgroundColor + "; color: " + textColor + ";"
+		out["data-row-colored"] = true
 	}
 	// Consumer attributes are applied last so they override everything.
 	for k, v := range tr.RowAttributes {
@@ -150,26 +149,8 @@ func (tr *TableRowInstance[T]) RowAttributesMergedWithClick(includeClick bool) t
 	return out
 }
 
-// ContrastTextColor returns either "#000000" or "#FFFFFF" based on the perceived
-// luminance of the background colour, ensuring readable text on any background.
-// Supports 3- and 6-digit hex colours (with or without a leading "#").
+// ContrastTextColor returns "#000000" or "#FFFFFF", whichever reads better on
+// the background colour. See tools.ContrastTextColor.
 func ContrastTextColor(hex string) string {
-	h := strings.TrimPrefix(hex, "#")
-	if len(h) == 3 {
-		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
-	}
-	if len(h) != 6 {
-		return "#000000"
-	}
-	r, err := strconv.ParseInt(h[0:2], 16, 64)
-	g, err2 := strconv.ParseInt(h[2:4], 16, 64)
-	b, err3 := strconv.ParseInt(h[4:6], 16, 64)
-	if err != nil || err2 != nil || err3 != nil {
-		return "#000000"
-	}
-	luminance := (0.299*float64(r) + 0.587*float64(g) + 0.114*float64(b)) / 255.0
-	if luminance > 0.5 {
-		return "#000000"
-	}
-	return "#FFFFFF"
+	return tools.ContrastTextColor(hex)
 }

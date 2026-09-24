@@ -1,6 +1,8 @@
 package components
 
 import (
+	"strings"
+
 	"github.com/a-h/templ"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -8,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type BadgeColumnInstance[T core.Model] struct {
@@ -20,6 +23,42 @@ func (b *BadgeColumnInstance[T]) GetBadgeClasses() string {
 		return string(config.BadgePrimary)
 	}
 	return string(b.VariantStr)
+}
+
+// GetCustomStyle returns the badge's inline style. CustomColor may be a bare
+// colour ("#ff0000"), which paints the badge, or a CSS declaration list. Either
+// way, a hex background without an explicit text colour gets black or white
+// text, whichever reads better on it.
+func (b *BadgeColumnInstance[T]) GetCustomStyle() string {
+	return badgeCustomStyle(b.CustomColorStr)
+}
+
+func badgeCustomStyle(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ""
+	}
+	if !strings.Contains(value, ":") {
+		return "background-color: " + value + "; border-color: " + value + "; color: " + tools.ContrastTextColor(value) + ";"
+	}
+
+	background := ""
+	for _, declaration := range strings.Split(value, ";") {
+		property, propertyValue, ok := strings.Cut(declaration, ":")
+		if !ok {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(property)) {
+		case "color":
+			return value
+		case "background", "background-color":
+			background = strings.TrimSpace(propertyValue)
+		}
+	}
+	if !strings.HasPrefix(background, "#") || strings.ContainsAny(background, " \t") {
+		return value
+	}
+	return strings.TrimRight(value, "; ") + "; color: " + tools.ContrastTextColor(background) + ";"
 }
 
 func (b *BadgeColumnInstance[T]) Component() templ.Component {

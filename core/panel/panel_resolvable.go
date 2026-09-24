@@ -415,9 +415,13 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	}
 
 	subMux := http.NewServeMux()
+	registerMountedPanelPath(a.path)
 
 	// Inject panel into context before stripping the prefix
 	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if redirectCrossPanelNavigation(w, r, a.path) {
+			return
+		}
 		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
 		if r.URL.Path == a.path {
