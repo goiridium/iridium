@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -19,11 +20,13 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/logger"
+	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	util2 "github.com/iridiumgo/iridium/core/page/util"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -82,13 +85,19 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 				dCtx := ctxDriver.NewResolveContext(w, r)
 				dr, err := fp.Driver.Resolve(dCtx)
 				if err != nil {
-					http.Redirect(w, r, "/", http.StatusInternalServerError)
+					logger.Warn("record page access: driver unavailable: %v", err)
+					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}
 				model, _, err := driver.GetModelFromRequest[T](r, fp.RecordParamStr, dr)
-				if err != nil || model == nil {
-					logger.Warn("Failed to get model from request. User is denied access. Error:", err)
-					http.Redirect(w, r, "/", http.StatusInternalServerError)
+				if err == nil && model == nil {
+					err = &driver.RecordLookupError{Param: fp.RecordParamStr, Err: errors.New("route value is missing")}
+				}
+				if err != nil {
+					// The record is gone or the route is wrong: that is a 404, not
+					// a server error.
+					logger.Debug("record page access: record lookup failed: %v", err)
+					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}
 
