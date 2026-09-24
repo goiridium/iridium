@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -173,7 +174,11 @@ func HeadTags(nonce string) string {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			fmt.Fprintf(&b, "--%s:%s;", html.EscapeString(k), html.EscapeString(reg.cssVars[k]))
+			if !validCustomPropertyName(k) {
+				logger.Warn("asset.RegisterCSSVariables: %q is not a valid CSS custom property name; skipped", k)
+				continue
+			}
+			fmt.Fprintf(&b, "--%s:%s;", k, styleText(reg.cssVars[k]))
 		}
 		b.WriteString(`}</style>`)
 	}
@@ -233,6 +238,27 @@ func HeadTags(nonce string) string {
 	}
 
 	return b.String()
+}
+
+// validCustomPropertyName reports whether name can follow "--" as a CSS custom
+// property name without escaping.
+func validCustomPropertyName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, r := range name {
+		if r != '-' && r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// styleText prepares a value for a raw-text <style> element. HTML entities are
+// not decoded there, so HTML escaping would corrupt quotes and ampersands. Only
+// "<" is rewritten, as the CSS escape \3c, so a value cannot close the element.
+func styleText(value string) string {
+	return strings.ReplaceAll(value, "<", `\3c `)
 }
 
 func writeThemeLink(b *strings.Builder, selected *Asset, themes []themeOption, nonce string) {
