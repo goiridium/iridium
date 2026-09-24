@@ -126,4 +126,3 @@ func TestSliceDriver_UnexportedFieldIsNotQueryable(t *testing.T) {
 		assertIDs(t, sorted, 1, 2) // falls through to the ID tie-breaker
 	}
 }
-

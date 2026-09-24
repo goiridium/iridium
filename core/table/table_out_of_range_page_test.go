@@ -42,7 +42,7 @@ func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*
 // falls back to the last page that has rows.
 func TestTableOutOfRangePageFallsBackToLastPage(t *testing.T) {
 	for _, url := range []string{
-		"/events/table/data?page=5&per_page=10", // client refresh
+		"/events/table/data?page=5&per_page=10",    // client refresh
 		"/events?events_page=5&events_per_page=10", // initial render
 	} {
 		t.Run(url, func(t *testing.T) {
