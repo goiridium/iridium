@@ -280,6 +280,35 @@ func (s *SelectResolvable[T, Val]) MinFn(fn func(ctx *ctxForm.Field[T]) int) *Se
 	return s
 }
 
+// ArrayCountBetween fails if the number of selected items is outside [min, max].
+// It also sets Min and Max so the dropdown cannot offer a selection the server
+// would reject; the server rule remains authoritative.
+func (s *SelectResolvable[T, Val]) ArrayCountBetween(min, max int) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.MinCountInt, min)
+	tools.SetFieldValue(&s.MaxCountInt, max)
+	s.ValidationRulesArr = append(s.ValidationRulesArr, rules.ArrayCountBetween(min, max))
+	return s
+}
+
+// ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min
+// and max per request. When fn reports run=false the selection is unbounded.
+func (s *SelectResolvable[T, Val]) ArrayCountBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.MinCountInt, func(ctx *ctxForm.Field[T]) int {
+		if min, _, run := fn(ctx); run {
+			return min
+		}
+		return 0
+	})
+	tools.SetFieldValue(&s.MaxCountInt, func(ctx *ctxForm.Field[T]) int {
+		if _, max, run := fn(ctx); run {
+			return max
+		}
+		return 0
+	})
+	s.ValidationRulesArr = append(s.ValidationRulesArr, rules.ArrayCountBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+	return s
+}
+
 func (s *SelectResolvable[T, Val]) PrefixIcon(i *icon.Icon) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.PrefixIconObj, i)
 	return s
@@ -795,23 +824,6 @@ func (ir *SelectResolvable[T, Val]) ArrayCount(count int) *SelectResolvable[T, V
 // ArrayCountFn is the dynamic variant of ArrayCount; resolves the required count per request.
 func (ir *SelectResolvable[T, Val]) ArrayCountFn(fn func(ctx *ctxForm.Field[T]) (count int, run bool)) *SelectResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
-	return ir
-}
-
-// ArrayCountBetween fails if the number of non-empty items is outside [min, max].
-func (ir *SelectResolvable[T, Val]) ArrayCountBetween(min, max int) *SelectResolvable[T, Val] {
-	// Keep the client-side selection guard aligned with the server rule. The
-	// server remains authoritative, but allowing an impossible choice in the
-	// dropdown makes the validation contract misleading and hard to discover.
-	ir.MinCountInt = tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: min, IsStatic: true}
-	ir.MaxCountInt = tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: max, IsStatic: true}
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetween(min, max))
-	return ir
-}
-
-// ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min and max per request.
-func (ir *SelectResolvable[T, Val]) ArrayCountBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *SelectResolvable[T, Val] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
 	return ir
 }
 
