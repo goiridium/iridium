@@ -45,8 +45,13 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					Search:  "",
 				})
 				if err != nil {
-					logger.Assert("You had an issue with your search results callback. Reverify")
-					return nil, err
+					// A failed lookup must not take the whole form down: render
+					// the field with its current values (labelled below) only.
+					logger.Error("select %q: search results callback failed: %v", i.Name, err)
+					options = nil
+				}
+				if options == nil {
+					options = collections.NewOrderedMap[string, string]()
 				}
 				for _, x := range baseField.ValueArr {
 					if x != "" {
@@ -171,8 +176,11 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
-					logger.Assert("You had an issue with your search results callback. Reverify")
+					logger.Error("select %q: search results callback failed: %v", v.Name, err)
 					return nil, err
+				}
+				if options == nil {
+					options = collections.NewOrderedMap[string, string]()
 				}
 				var result collections.IOrderedMap[string, string] = options
 				return result, nil

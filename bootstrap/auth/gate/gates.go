@@ -52,60 +52,68 @@ func DefineTypedGate[Ctx context.CustomContext, User user.IUser, Arg any](name s
 			logger.Assert("Target type mismatch... Please check your gate definition.")
 			return false
 		}
-
-		// Check provided user matches globally defined user type
-		var zero User
-		factory := user.UserFactory
-		if factory == nil {
-			logger.Assert("No user type registered... Please call user.RegisterType in your app.")
-			return false
-		}
-		if reflect.TypeOf(zero) != reflect.TypeOf(factory()) {
-			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
-			return false
-		}
-
-		// cast user
-		user, ok := ctx.UserPtr().(User)
+		typedUser, typedCtx, ok := typedGateSubjects[Ctx, User](ctx)
 		if !ok {
-			logger.Assert("User type mismatch... Please check your gate definition.")
 			return false
 		}
-
-		//cast ctx
-		targetCtx, ok := ctx.(Ctx)
-		if !ok {
-			logger.Assert("Context type mismatch... Please check your gate definition.")
-			return false
-		}
-		return gateFunc(targetCtx, user, target)
+		return gateFunc(typedCtx, typedUser, target)
 	})
 }
 
+// DefineSimpleTypedGate defines a typed gate that takes no target, so it is
+// checked with Can(ctx, name).
 func DefineSimpleTypedGate[Ctx context.CustomContext, User user.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
-	DefineTypedGate(name, func(ctx context.CustomContext, user User, target any) bool {
-		// Check provided user matches globally defined user type
-		var zero User
-		if reflect.TypeOf(zero) != reflect.TypeOf(user) {
-			logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
-			return false
-		}
-
-		// cast user
-		user, ok := ctx.UserPtr().(User)
+	DefineGate(name, func(ctx context.CustomContext, _ ...any) bool {
+		typedUser, typedCtx, ok := typedGateSubjects[Ctx, User](ctx)
 		if !ok {
-			logger.Assert("User type mismatch... Please check your gate definition.")
 			return false
 		}
-
-		//cast ctx
-		targetCtx, ok := ctx.(Ctx)
-		if !ok {
-			logger.Assert("Context type mismatch... Please check your gate definition.")
-			return false
-		}
-		return fn(targetCtx, user)
+		return fn(typedCtx, typedUser)
 	})
+}
+
+// typedGateSubjects resolves the typed user and context for a typed gate. A
+// request without an authenticated user is simply denied; type mismatches are
+// gate configuration errors and assert.
+func typedGateSubjects[Ctx context.CustomContext, User user.IUser](ctx context.CustomContext) (User, Ctx, bool) {
+	var zeroUser User
+	var zeroCtx Ctx
+
+	// Check provided user matches globally defined user type
+	factory := user.UserFactory
+	if factory == nil {
+		logger.Assert("No user type registered... Please call user.RegisterType in your app.")
+		return zeroUser, zeroCtx, false
+	}
+	if reflect.TypeOf(zeroUser) != reflect.TypeOf(factory()) {
+		logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
+		return zeroUser, zeroCtx, false
+	}
+
+	current := ctx.UserPtr()
+	if isNilUser(current) {
+		return zeroUser, zeroCtx, false
+	}
+	typedUser, ok := current.(User)
+	if !ok {
+		logger.Assert("User type mismatch... Please check your gate definition.")
+		return zeroUser, zeroCtx, false
+	}
+
+	typedCtx, ok := ctx.(Ctx)
+	if !ok {
+		logger.Assert("Context type mismatch... Please check your gate definition.")
+		return zeroUser, zeroCtx, false
+	}
+	return typedUser, typedCtx, true
+}
+
+func isNilUser(u user.IUser) bool {
+	if u == nil {
+		return true
+	}
+	value := reflect.ValueOf(u)
+	return value.Kind() == reflect.Pointer && value.IsNil()
 }
 
 // Can checks if user is authorized for an ability on a target model

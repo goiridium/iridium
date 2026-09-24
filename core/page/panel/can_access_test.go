@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
 )
 
@@ -79,5 +80,31 @@ func TestRecordCanAccessIsNotEvaluatedWithoutARecord(t *testing.T) {
 	}
 	if called {
 		t.Fatal("record access predicate ran while resolving navigation without a record")
+	}
+}
+
+// A record page's access check answered a missing record (or a failed driver)
+// with http.Redirect(..., 500): a server error for what is a 404.
+func TestRecordCanAccessOnMissingRecordIsNotFound(t *testing.T) {
+	rows := []recordAccessModel{{ID: 1}}
+	page := NewPanelFormRecordPage("Edit", "/{id}/edit",
+		form.NewForm[recordAccessModel](slicedriver.NewSliceDriver(&rows, nil)),
+	).CanAccess(func(*ctxPanel.PanelPageRecord[recordAccessModel]) bool { return true })
+
+	serve := func(id string) (*httptest.ResponseRecorder, bool) {
+		reached := false
+		handler := page.AuthMiddlewareArr[0](http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+		request := httptest.NewRequest(http.MethodGet, "/"+id+"/edit", nil)
+		request.SetPathValue("id", id)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response, reached
+	}
+
+	if response, reached := serve("99"); response.Code != http.StatusNotFound || reached {
+		t.Fatalf("missing record: status %d, reached page %v; want 404", response.Code, reached)
+	}
+	if _, reached := serve("1"); !reached {
+		t.Fatal("an existing, permitted record must reach the page")
 	}
 }

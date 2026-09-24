@@ -199,7 +199,7 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 	s.SearchesRemoteBool = true
 	s.SearchResultsCallback = func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
 		pairs, err := fn(ctx)
-		if err != nil && pairs != nil {
+		if err != nil {
 			return nil, err
 		}
 		return collections.NewOrderedMapFromPairs(pairs), nil
