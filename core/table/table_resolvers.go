@@ -183,6 +183,19 @@ func registerTableResolvers[T core.Model]() {
 			if err != nil {
 				return &TableInstance[T]{}, err
 			}
+			// A page past the end (rows removed since the client last rendered,
+			// or a stale page restored from the URL / persisted state) falls back
+			// to the last page with rows. Infinite tables are excluded: an empty
+			// page past the end is their "no more rows" signal.
+			if lastPage := lastTablePage(page.Total, ctx.TableRequest.PerPage); !concreteTable.InfiniteScrollBool &&
+				len(page.Models) == 0 && ctx.TableRequest.Page > lastPage {
+				ctx.TableRequest.Page = lastPage
+				query = buildDriverQuery(ctx, &concreteTable, visibleColumns)
+				page, err = d.Query(ctx.Request.Context(), query)
+				if err != nil {
+					return &TableInstance[T]{}, err
+				}
+			}
 			data, err := projectTableData(page, visibleColumns, ctx, d)
 			if err != nil {
 				return &TableInstance[T]{}, err
@@ -376,6 +389,14 @@ func registerTableResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+}
+
+// lastTablePage returns the last 1-based page for total rows, or 1 when empty.
+func lastTablePage(total int64, perPage int) int {
+	if perPage < 1 || total <= 0 {
+		return 1
+	}
+	return int(min((total+int64(perPage)-1)/int64(perPage), int64(request.MaxPage)))
 }
 
 type tableQueryData[T core.Model] struct {
