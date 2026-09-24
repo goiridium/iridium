@@ -571,7 +571,7 @@ func registerFormResolver[T core.Model]() {
 					livePaths = append(livePaths, path)
 				}
 			}
-			results, err := lifecycleManager.RunLiveLifecycleBatch(livePaths)
+			results, err := lifecycleManager.runLiveRequestLifecycleBatch(livePaths)
 
 			if err != nil {
 				// Halt: toast already shown by ctx.Halt; re-render the resolved
