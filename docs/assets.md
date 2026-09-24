@@ -47,7 +47,9 @@ func main() {
     registerAssets()
 
     app := iridium.NewIridiumApp(config).RegisterPanels(/* ... */)
-    app.Serve(mux)
+    if err := app.Serve(mux); err != nil {
+        log.Fatal(err)
+    }
 }
 ```
 

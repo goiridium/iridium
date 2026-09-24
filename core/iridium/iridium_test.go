@@ -30,12 +30,11 @@ func TestFrontendURL(t *testing.T) {
 	}
 }
 
-// Serve used to os.Exit(1) when it could not start. Host applications may run
-// Serve in a goroutine and recover from UI failures; os.Exit bypassed that
-// recover and every deferred cleanup, killing the whole process. A realistic
-// trigger is a service starting before its network interface has the
-// configured address. Serve must fail with a recoverable panic instead.
-func TestServeFailsWithRecoverablePanicInsteadOfExiting(t *testing.T) {
+// Serve used to os.Exit(1) when it could not start, which skips the host
+// application's own recovery and deferred cleanup. A realistic trigger is a
+// service starting before its network interface has the configured address.
+// Serve must report the failure to its caller instead.
+func TestServeReturnsErrorWhenItCannotStart(t *testing.T) {
 	cases := map[string]struct{ host, port string }{
 		"invalid port": {host: "127.0.0.1", port: "not-a-port"},
 		// TEST-NET-1 is never assigned to a local interface, so every bind in
@@ -50,15 +49,9 @@ func TestServeFailsWithRecoverablePanicInsteadOfExiting(t *testing.T) {
 			cfg.ShowStartupBanner = false
 			cfg.EnableInternalLogging = false
 
-			defer func() {
-				recovered := recover()
-				err, ok := recovered.(error)
-				if !ok || err == nil {
-					t.Fatalf("expected Serve to panic with an error, got %#v", recovered)
-				}
-			}()
-			Serve(http.NewServeMux(), &IridiumApp{Config: cfg})
-			t.Fatal("Serve returned without serving")
+			if err := Serve(http.NewServeMux(), &IridiumApp{Config: cfg}); err == nil {
+				t.Fatal("expected Serve to return an error")
+			}
 		})
 	}
 }
