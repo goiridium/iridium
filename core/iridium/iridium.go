@@ -35,23 +35,29 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	}
 }
 
+// Serve listens on the configured host and port and blocks until the server
+// stops or a shutdown signal arrives. When the server cannot start or stops
+// with an error, Serve panics with that error instead of exiting the process,
+// so a host application that runs it in a goroutine can recover and run its
+// own cleanup; an unrecovered panic still terminates the process.
 func Serve(mux *http.ServeMux, app *IridiumApp) {
 	host := app.Config.AppHost
 	startPort, err := strconv.Atoi(app.Config.AppPort)
 	if err != nil {
 		logger.Error("invalid port: %s", app.Config.AppPort)
-		os.Exit(1)
+		panic(fmt.Errorf("iridium: invalid port %q: %w", app.Config.AppPort, err))
 	}
 
 	var (
-		ln   net.Listener
-		port = startPort
+		ln        net.Listener
+		port      = startPort
+		listenErr error
 	)
 
 	for range maxPortAttempts {
-		addr := fmt.Sprintf("%s:%d", host, port)
-		ln, err = net.Listen("tcp", addr)
-		if err == nil {
+		addr := net.JoinHostPort(host, strconv.Itoa(port))
+		ln, listenErr = net.Listen("tcp", addr)
+		if listenErr == nil {
 			break
 		}
 		port++
@@ -59,11 +65,12 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 
 	if ln == nil {
 		logger.Error(
-			"no available ports in range %d–%d",
+			"no available ports in range %d–%d: %v",
 			startPort,
 			startPort+maxPortAttempts-1,
+			listenErr,
 		)
-		os.Exit(1)
+		panic(fmt.Errorf("iridium: no available ports in range %d–%d: %w", startPort, startPort+maxPortAttempts-1, listenErr))
 	}
 
 	// Conservative defaults protect against Slowloris and runaway requests.
@@ -107,7 +114,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) {
 	case err := <-serveErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("error starting server: %s", err)
-			os.Exit(1)
+			panic(fmt.Errorf("iridium: server stopped: %w", err))
 		}
 	case <-shutdownCtx.Done():
 		logger.Info("shutdown signal received; draining connections")
