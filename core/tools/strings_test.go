@@ -55,3 +55,17 @@ func TestFastToString_DefaultCase(t *testing.T) {
 		t.Error("expected non-empty result for struct default case")
 	}
 }
+
+func TestFastToString_UnreadableValuesAreEmptyInsteadOfPanicking(t *testing.T) {
+	t.Parallel()
+	type inner struct{ A string }
+	type outer struct{ hidden inner }
+
+	if got := tools.FastToString(reflect.Value{}); got != "" {
+		t.Errorf("invalid value: got %q, want empty", got)
+	}
+	unexported := reflect.ValueOf(outer{hidden: inner{A: "secret"}}).Field(0)
+	if got := tools.FastToString(unexported); got != "" {
+		t.Errorf("unexported struct field: got %q, want empty", got)
+	}
+}
