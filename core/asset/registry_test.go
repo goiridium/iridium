@@ -140,3 +140,43 @@ func TestThemeRejectsReservedDefaultName(t *testing.T) {
 		t.Fatalf("expected %q to remain reserved for the built-in theme", builtInThemeName)
 	}
 }
+
+// CSS variables are rendered inside <style>, a raw-text element where HTML
+// entities are not decoded. They used to be HTML-escaped, so quoted values such
+// as font stacks or url("...") became literal &#34; and broke the rule. Values
+// must reach CSS unchanged, while "<" is still neutralized so a value cannot
+// close the <style> element.
+func TestCSSVariablesRenderValuesVerbatimAndCannotCloseStyle(t *testing.T) {
+	reg.mu.Lock()
+	previous := reg.cssVars
+	reg.cssVars = map[string]string{}
+	reg.mu.Unlock()
+	t.Cleanup(func() {
+		reg.mu.Lock()
+		reg.cssVars = previous
+		reg.mu.Unlock()
+	})
+
+	RegisterCSSVariables(map[string]string{
+		"brand-font": `"IBM Plex Sans", sans-serif`,
+		"hero":       `url("/static/registered/app/a&b.jpg")`,
+		"escape":     `</style><script>alert(1)</script>`,
+		"bad name":   "red",
+	})
+	got := HeadTags("")
+
+	for _, want := range []string{
+		`--brand-font:"IBM Plex Sans", sans-serif;`,
+		`--hero:url("/static/registered/app/a&b.jpg");`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("expected %s in %s", want, got)
+		}
+	}
+	if strings.Count(strings.ToLower(got), "</style") != 1 {
+		t.Errorf("a CSS variable value closed the <style> element: %s", got)
+	}
+	if strings.Contains(got, "bad name") {
+		t.Errorf("an invalid custom property name was rendered: %s", got)
+	}
+}
