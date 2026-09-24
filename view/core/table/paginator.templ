@@ -24,7 +24,9 @@ templ (p *Paginator) Component() {
 			<ul class="ir-paginator-list">
 				<li>
 					if p.HasPrevious {
-						<button @click={ "setPage(page - 1)" } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
+						// Absolute page numbers: the server may have moved an out-of-range
+						// page back to the last page, so the client's page can be stale.
+						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage-1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage-1, 10) } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
 						</button>
 					} else {
@@ -52,7 +54,7 @@ templ (p *Paginator) Component() {
                 }
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(page + 1)" } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
+						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage+1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage+1, 10) } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					} else {

@@ -1247,7 +1247,10 @@ export default () => ({
 		if (!button || button.disabled) return;
 
 		event.preventDefault();
-		this.setPage(this.page + direction);
+		// The rendered button carries the absolute target page; the client page
+		// can be stale after the server moved an out-of-range page back.
+		const targetPage = Number.parseInt(button.dataset?.page, 10);
+		this.setPage(Number.isFinite(targetPage) ? targetPage : this.page + direction);
 	},
 
     isTableKeyboardEvent(event) {

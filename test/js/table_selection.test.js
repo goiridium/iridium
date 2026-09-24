@@ -334,6 +334,27 @@ test('left and right arrow keys move between paginated table pages', () => {
 	delete globalThis.document;
 });
 
+test('pagination arrow keys follow the rendered page when client state is stale', () => {
+	globalThis.document = { querySelectorAll: () => [{}] };
+	const table = createTable();
+	// The server moved an out-of-range page 5 back to page 3 and rendered
+	// previous/next for pages 2 and 4.
+	table.page = 5;
+	table.tableRoot = {
+		querySelector: selector => ({
+			disabled: false,
+			dataset: { page: selector === '.paginator-btn-prev' ? '2' : '4' },
+		}),
+	};
+	const event = key => ({ key, target: {}, preventDefault() {} });
+
+	table.handlePaginationKeydown(event('ArrowLeft'));
+	assert.equal(table.page, 2);
+	table.handlePaginationKeydown(event('ArrowRight'));
+	assert.equal(table.page, 4);
+	delete globalThis.document;
+});
+
 test('pagination arrow keys ignore editable controls and disabled boundaries', () => {
 	globalThis.document = { querySelectorAll: () => [{}] };
 	const table = createTable();
