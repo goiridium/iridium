@@ -419,7 +419,7 @@ templ (c *Table[T]) TableContent() {
 							<col class="ir-table-utility-column"/>
 						}
 						if c.HasLeftGroupedActions() {
-							<col class="ir-table-utility-column"/>
+							<col class="ir-table-utility-column ir-table-grouped-actions-column"/>
 						}
 						for _, column := range c.Columns {
 							if c.IsColumnVisible(column.GetKey()) {
