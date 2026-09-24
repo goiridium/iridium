@@ -11,8 +11,8 @@ templ MetricChart(id string, title string, value string, change string, changePo
 				<div
 					class={
 						"text-sm font-medium",
-						templ.KV("text-green-600", changePositive),
-						templ.KV("text-red-600", !changePositive),
+						templ.KV("text-success", changePositive),
+						templ.KV("text-destructive", !changePositive),
 					}
 				>
 					{ change }

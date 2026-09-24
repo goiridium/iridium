@@ -1,4 +1,4 @@
-import { test, expect, Page, Request } from '@playwright/test';
+import { test, expect, Page, Request } from '../fixtures';
 
 /**
  * Form E2E tests - validates form rendering, server-side validation errors,

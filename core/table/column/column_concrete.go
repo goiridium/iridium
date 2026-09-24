@@ -20,6 +20,7 @@ type ColumnConcrete[T core.Model] struct {
 	HiddenByDefaultBool bool
 	ResizableBool       bool
 	MaxTextWidthPxInt   int
+	NumericBool         bool
 	WidthStr            string
 	ColumnAttributesMap templ.Attributes
 }
@@ -82,6 +83,12 @@ func (bc *ColumnConcrete[T]) IsResizable() bool {
 
 func (bc *ColumnConcrete[T]) GetMaxTextWidth() int {
 	return bc.MaxTextWidthPxInt
+}
+
+// IsNumeric reports whether the column holds numbers, which are right-aligned
+// with tabular figures so digits line up down the column.
+func (bc *ColumnConcrete[T]) IsNumeric() bool {
+	return bc.NumericBool
 }
 
 // Resolver

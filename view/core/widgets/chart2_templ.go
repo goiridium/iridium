@@ -60,8 +60,8 @@ func MetricChart(id string, title string, value string, change string, changePos
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var4 = []any{"text-sm font-medium",
-			templ.KV("text-green-600", changePositive),
-			templ.KV("text-red-600", !changePositive),
+			templ.KV("text-success", changePositive),
+			templ.KV("text-destructive", !changePositive),
 		}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var4...)
 		if templ_7745c5c3_Err != nil {

@@ -23,6 +23,7 @@ type ColumnResolvable[T core.Model] struct {
 	HiddenByDefaultBool bool
 	ResizableBool       bool
 	MaxTextWidthPxInt   int
+	NumericBool         bool
 }
 
 func NewColumnResolvable[T core.Model](key string) *ColumnResolvable[T] {

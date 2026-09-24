@@ -98,6 +98,27 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
+	// Test-only helper: POST /e2e/reset restores the seeded cities and clears
+	// persisted notifications. The Playwright fixture calls it before every
+	// test so no spec depends on what an earlier one changed. ?logo=<file id>
+	// also points city 1's Logo at a stored file the test has written.
+	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
+		if err := resources.SeedCities(db); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if logo := r.URL.Query().Get("logo"); logo != "" {
+			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update("logo", logo).Error; err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+		if err := persistedCentre.DeleteAll(1); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.Handle("GET /e2e/bad-request", middleware.ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 	})))

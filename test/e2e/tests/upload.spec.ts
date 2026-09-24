@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -361,9 +361,9 @@ test.describe('File upload - field configuration', () => {
 // syncFromServer().
 //
 // Scenario (stored-file path, i.e. data-initial-files territory):
-//  1. Seed a file directly in permanent storage (storage/city_logos) so
-//     ListStorageFiles surfaces it and FilePond preloads it.
-//  2. Load the create form; FilePond shows the seeded file.
+//  1. Seed a file directly in permanent storage (storage/city_logos) and point
+//     city 1's Logo at it, so the edit form renders it as the record's file.
+//  2. Load city 1's edit form; FilePond shows the seeded file.
 //  3. Delete the file from disk (simulates the backend removing it in the
 //     same request lifecycle).
 //  4. Trigger a live morph re-render via the Population field.
@@ -374,8 +374,8 @@ test.describe('File upload - backend desync after server-side deletion', () => {
     fs.rmSync(storageDir, { recursive: true, force: true });
     fs.mkdirSync(storageDir, { recursive: true });
 
-    // Seed a stored file so ListStorageFiles (scans storage/city_logos) returns
-    // it and FilePond preloads it as a "local" file via data-initial-files.
+    // Seed a stored file that city 1 references, so FilePond preloads it as a
+    // "local" file via data-initial-files. Unreferenced files are never shown.
     const fileUid = crypto.randomUUID();
     const seededName = `${fileUid}_desync-seeded.png`;
     const seededPath = path.join(storageDir, seededName);
@@ -383,8 +383,11 @@ test.describe('File upload - backend desync after server-side deletion', () => {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
       'base64',
     ));
+    const reset = await page.request.post(`/e2e/reset?logo=${fileUid}`);
+    expect(reset.status()).toBe(204);
 
-    await gotoCreateForm(page);
+    await page.goto('/test/city/1/edit');
+    await page.waitForSelector('.filepond--root', { timeout: 10_000 });
     const uploader = logoUpload(page);
 
     // FilePond preloads the seeded stored file (count == 1) after init.

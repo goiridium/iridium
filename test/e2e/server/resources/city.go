@@ -46,7 +46,7 @@ type City struct {
 	Notes              string
 	ArchivedPopulation uint
 	Featured           bool
-	Tags               []string `gorm:"-"`
+	Tags               []string        `gorm:"-"`
 	FixedSlots         []CityFixedSlot `gorm:"-"`
 }
 
@@ -66,31 +66,57 @@ func InitDB() *gorm.DB {
 	if err != nil {
 		panic("e2e: failed to open database: " + err.Error())
 	}
+	// Every connection to ":memory:" opens its own empty database, so the pool
+	// must never grow past one or a concurrent request would see no data.
+	sqlDB, err := db.DB()
+	if err != nil {
+		panic("e2e: failed to get sql.DB: " + err.Error())
+	}
+	sqlDB.SetMaxOpenConns(1)
 	if err := db.AutoMigrate(&City{}); err != nil {
 		panic("e2e: failed to migrate: " + err.Error())
 	}
-
-	// 15 cities with alphabetically spread names so sort tests are deterministic.
-	cities := []City{
-		{Name: "Auckland", Region: "Edmonton", Population: 1_700_000},
-		{Name: "Berlin", Region: "Edmonton", Population: 3_700_000},
-		{Name: "Calgary", Region: "Edmonton", Population: 1_300_000},
-		{Name: "Dallas", Region: "Edmonton", Population: 1_300_000},
-		{Name: "Edinburgh", Region: "Edmonton", Population: 530_000},
-		{Name: "Frankfurt", Region: "Red Deer", Population: 760_000},
-		{Name: "Glasgow", Region: "Red Deer", Population: 633_000},
-		{Name: "Helsinki", Region: "Red Deer", Population: 660_000},
-		{Name: "Istanbul", Region: "Red Deer", Population: 15_000_000},
-		{Name: "Jakarta", Region: "Red Deer", Population: 10_500_000},
-		// These 5 appear only on page 2 (with default per-page of 10)
-		{Name: "Montreal", Region: "Kamloops", Population: 4_200_000},
-		{Name: "Ottawa", Region: "Kamloops", Population: 1_000_000},
-		{Name: "Toronto", Region: "Kamloops", Population: 4_000_000},
-		{Name: "Vancouver", Region: "Kamloops", Population: 2_000_000},
-		{Name: "Zurich", Region: "Kamloops", Population: 415_000},
+	if err := SeedCities(db); err != nil {
+		panic("e2e: failed to seed: " + err.Error())
 	}
-	db.Create(&cities)
 	return db
+}
+
+// SeedCities replaces every city with the seed data, restarting IDs at 1 so
+// tests can rely on fixed record URLs such as /test/city/1/edit.
+func SeedCities(db *gorm.DB) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Unscoped().Delete(&City{}).Error; err != nil {
+			return err
+		}
+		// sqlite_sequence only exists for AUTOINCREMENT tables; without it,
+		// SQLite already reuses rowids once the table is empty.
+		if tx.Migrator().HasTable("sqlite_sequence") {
+			if err := tx.Exec("DELETE FROM sqlite_sequence WHERE name = ?", "cities").Error; err != nil {
+				return err
+			}
+		}
+		// 15 cities with alphabetically spread names so sort tests are deterministic.
+		cities := []City{
+			{Name: "Auckland", Region: "Edmonton", Population: 1_700_000},
+			{Name: "Berlin", Region: "Edmonton", Population: 3_700_000},
+			{Name: "Calgary", Region: "Edmonton", Population: 1_300_000},
+			{Name: "Dallas", Region: "Edmonton", Population: 1_300_000},
+			{Name: "Edinburgh", Region: "Edmonton", Population: 530_000},
+			{Name: "Frankfurt", Region: "Red Deer", Population: 760_000},
+			{Name: "Glasgow", Region: "Red Deer", Population: 633_000},
+			{Name: "Helsinki", Region: "Red Deer", Population: 660_000},
+			{Name: "Istanbul", Region: "Red Deer", Population: 15_000_000},
+			{Name: "Jakarta", Region: "Red Deer", Population: 10_500_000},
+			// These 5 appear only on page 2 (with default per-page of 10)
+			{Name: "Montreal", Region: "Kamloops", Population: 4_200_000},
+			{Name: "Ottawa", Region: "Kamloops", Population: 1_000_000},
+			{Name: "Toronto", Region: "Kamloops", Population: 4_000_000},
+			{Name: "Vancouver", Region: "Kamloops", Population: 2_000_000},
+			{Name: "Zurich", Region: "Kamloops", Population: 415_000},
+		}
+		return tx.Create(&cities).Error
+	})
 }
 
 // NewCityResource constructs the City resource for the E2E panel.
@@ -150,7 +176,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 	return table.NewTable[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
 			tableFilter.NewTextFilterResolvable[City]("Region").AboveTable(),
@@ -169,7 +195,7 @@ func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefiniti
 	return table.NewTable[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		ClickModalForm(getCityModalForm(driver)).
 		ClickModalTitle("Preview city").
@@ -204,7 +230,7 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 		Live().
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
 			tableFilter.NewSelectFilterResolvable[City]("Region").Hidden(),

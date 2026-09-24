@@ -585,6 +585,9 @@ templ (c *Table[T]) TableHeader() {
 						if column.GetMaxTextWidth() > 0 {
 							data-max-text-width={ strconv.Itoa(column.GetMaxTextWidth()) }
 						}
+						if column.IsNumeric() {
+							data-numeric
+						}
 						x-sort:item
 					>
 						<div class="ir-table-header-cell-inner">

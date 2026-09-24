@@ -60,7 +60,10 @@ func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, 
 				}
 			}
 		}
-		if subConcrete.Visible {
+		// An unlabelled leaf (typically a resource's index page, which the
+		// parent row already links to) would render as a blank row.
+		unlabelledLeaf := strings.TrimSpace(subLink.Name) == "" && len(sub.GetNavigationChildren()) == 0
+		if subConcrete.Visible && !unlabelledLeaf {
 			// Recurse through pages and navigation-only groups at any depth.
 			subGroups = append(subGroups, newNavLinkGroupWithConcrete(prefix, sub, depth+1, ctx, subConcrete))
 		}

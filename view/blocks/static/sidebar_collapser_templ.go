@@ -38,7 +38,7 @@ func SidebarCollapser() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = blocks.NewButton(i18n.T(ctx, "ui.navigation.sidebar")).SetIcon(icons.PanelLeft).SetTooltip(i18n.T(ctx, "ui.navigation.collapse_sidebar")).IconButton().SetStyle(config.ButtonStyleOutline).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.NewButton(i18n.T(ctx, "ui.navigation.sidebar")).SetIcon(icons.PanelLeft).SetTooltip(i18n.T(ctx, "ui.navigation.collapse_sidebar")).IconButton().SetStyle(config.ButtonStyleGhost).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

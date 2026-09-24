@@ -30,6 +30,7 @@ func registerColumnResolvers[T core.Model]() {
 				HiddenByDefaultBool:  rc.HiddenByDefaultBool,
 				ResizableBool:        rc.ResizableBool,
 				MaxTextWidthPxInt:    rc.MaxTextWidthPxInt,
+				NumericBool:          rc.NumericBool,
 				WidthStr:             "w-4",
 			}, nil
 		},
