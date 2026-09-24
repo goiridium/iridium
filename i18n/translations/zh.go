@@ -214,6 +214,8 @@ var Zh = map[string]string{
 	"ui.table.reset_column_widths":      "重置列宽",
 	"ui.table.restore_default_columns":  "恢复默认列",
 	"ui.table.total_records":            "总计：%s 条记录",
+	"ui.table.bulk_rows_skipped_title":  "已跳过部分所选行",
+	"ui.table.bulk_rows_skipped":        "已不可用：%d 行。已对其余所选行执行该操作。",
 	"ui.table.selected_count":           "已选择 {0} 项",
 	"ui.table.ascending":                "升序",
 	"ui.table.descending":               "降序",

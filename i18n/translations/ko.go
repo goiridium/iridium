@@ -214,6 +214,8 @@ var Ko = map[string]string{
 	"ui.table.reset_column_widths":      "열 너비 초기화",
 	"ui.table.restore_default_columns":  "기본 열 복원",
 	"ui.table.total_records":            "합계: %s개 레코드",
+	"ui.table.bulk_rows_skipped_title":  "선택한 행 일부를 건너뛰었습니다",
+	"ui.table.bulk_rows_skipped":        "더 이상 사용할 수 없는 행: %d개. 나머지 선택 항목에 작업을 실행했습니다.",
 	"ui.table.selected_count":           "{0}개 선택됨",
 	"ui.table.ascending":                "오름차순",
 	"ui.table.descending":               "내림차순",

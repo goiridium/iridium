@@ -1,6 +1,9 @@
 package table
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	tableAction "github.com/iridiumgo/iridium/core/table/action"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -48,6 +52,11 @@ type actionRecordsHarness struct {
 // order that used to leave the actions with a nil driver.
 func newActionRecordsHarness(t *testing.T, rows []tableDriverContextModel) *actionRecordsHarness {
 	t.Helper()
+	return newActionRecordsHarnessWithDriver(t, slicedriver.NewSliceDriver(&rows, nil))
+}
+
+func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[tableDriverContextModel]) *actionRecordsHarness {
+	t.Helper()
 	h := &actionRecordsHarness{server: http.NewServeMux(), calls: map[string][]uint{}}
 	record := func(name string) func(*ctxTable.TableRowAction[tableDriverContextModel]) error {
 		return func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) error {
@@ -72,7 +81,7 @@ func newActionRecordsHarness(t *testing.T, rows []tableDriverContextModel) *acti
 		)).
 		Click(record("click")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
-			return slicedriver.NewSliceDriver(&rows, nil), nil
+			return modelDriver, nil
 		})
 
 	h.mux = &recordingMux{GeneralMux: wrapper.NewGeneralMux(h.server)}
@@ -127,7 +136,7 @@ func TestTableActionsUseDriverConfiguredAfterThem(t *testing.T) {
 // A row can disappear between render and click (another user deleted it,
 // or a live table dropped it). The lookup failure used to be a logger.Assert,
 // which panics whenever AppEnv is not production, turning the expected 404
-// into a 500. A bulk selection containing a vanished row returned 500.
+// into a 500. A bulk selection whose rows have all vanished returned 500.
 func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
 	previous := config.Config.EnableInternalAsserts
 	config.Config.EnableInternalAsserts = true
@@ -138,7 +147,7 @@ func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
 		"row":   h.post(t, withID(h.mux.route(t, "/archive"), "99"), nil),
 		"menu":  h.post(t, withID(h.mux.route(t, "/pin"), "99"), nil),
 		"click": h.post(t, withID(h.mux.route(t, "/row-click"), "99"), nil),
-		"bulk":  h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"1,99"}}),
+		"bulk":  h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"98,99"}}),
 	} {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s action on missing record: status %d, want 404 (body %q)", name, rec.Code, rec.Body.String())
@@ -146,5 +155,89 @@ func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
 	}
 	if len(h.calls) != 0 {
 		t.Fatalf("no callback may run when a record is missing, got %v", h.calls)
+	}
+}
+
+type bulkSkipNotice struct {
+	Notify struct {
+		Type        string `json:"type"`
+		Message     string `json:"message"`
+		Description string `json:"description"`
+	} `json:"notify"`
+}
+
+// Selected rows can vanish before a bulk action runs: deleted by another
+// user, auto-removed, or moved out of the table's scope. The action used to
+// fail for the whole selection. It now runs on the rows that still exist and
+// warns that the others were skipped.
+func TestBulkActionSkipsSelectedRowsThatNoLongerExist(t *testing.T) {
+	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}, {ID: 3, Name: "left scope"}}
+	scoped := slicedriver.NewSliceDriver(&rows, nil).
+		WithGlobalQuery(func(get func(i int) *tableDriverContextModel, n int) []int {
+			indices := make([]int, 0, n)
+			for i := 0; i < n; i++ {
+				if get(i).Name == "kept" {
+					indices = append(indices, i)
+				}
+			}
+			return indices
+		})
+	h := newActionRecordsHarnessWithDriver(t, scoped)
+
+	rec := h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"1,99,3,2"}})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d, body %q", rec.Code, rec.Body.String())
+	}
+	if got := h.calls["bulk"]; len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("bulk callback models = %v, want [1 2]", got)
+	}
+	var notice bulkSkipNotice
+	if err := json.Unmarshal([]byte(rec.Header().Get("HX-Trigger")), &notice); err != nil {
+		t.Fatalf("HX-Trigger %q: %v", rec.Header().Get("HX-Trigger"), err)
+	}
+	if notice.Notify.Type != "warning" || notice.Notify.Message == "" ||
+		notice.Notify.Description != i18n.T("ui.table.bulk_rows_skipped", 2) {
+		t.Fatalf("skip notice = %+v, want a warning counting 2 skipped rows", notice.Notify)
+	}
+
+	// A selection where every row still exists raises no warning.
+	h.calls = map[string][]uint{}
+	rec = h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"1,2"}})
+	if rec.Code != http.StatusOK || len(h.calls["bulk"]) != 2 {
+		t.Fatalf("status %d, models %v", rec.Code, h.calls["bulk"])
+	}
+	if trigger := rec.Header().Get("HX-Trigger"); strings.Contains(trigger, "notify") {
+		t.Fatalf("unexpected skip notice %q", trigger)
+	}
+}
+
+type failingLookupDriver struct {
+	driver.IDriver[tableDriverContextModel]
+	failID string
+}
+
+func (d failingLookupDriver) FindByID(ctx context.Context, id string, relationships ...string) (*tableDriverContextModel, error) {
+	if id == d.failID {
+		return nil, errors.New("database unavailable")
+	}
+	return d.IDriver.FindByID(ctx, id, relationships...)
+}
+
+// Only rows the driver reports as missing are skipped. Any other lookup error
+// is a real failure and must stop the whole action rather than silently
+// shrinking the selection.
+func TestBulkActionFailsWholeSelectionOnDriverError(t *testing.T) {
+	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
+	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
+		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		failID:  "2",
+	})
+
+	rec := h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"1,2"}})
+	if rec.Code < 400 {
+		t.Fatalf("status %d, want the action rejected", rec.Code)
+	}
+	if len(h.calls) != 0 {
+		t.Fatalf("callback must not run after a driver error, got %v", h.calls)
 	}
 }

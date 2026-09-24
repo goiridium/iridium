@@ -214,6 +214,8 @@ var Pt = map[string]string{
 	"ui.table.reset_column_widths":      "Redefinir larguras das colunas",
 	"ui.table.restore_default_columns":  "Restaurar colunas padrão",
 	"ui.table.total_records":            "Total: %s registros",
+	"ui.table.bulk_rows_skipped_title":  "Algumas linhas selecionadas foram ignoradas",
+	"ui.table.bulk_rows_skipped":        "Não disponíveis: %d. A ação foi aplicada ao restante da seleção.",
 	"ui.table.selected_count":           "{0} selecionado(s)",
 	"ui.table.ascending":                "crescente",
 	"ui.table.descending":               "decrescente",

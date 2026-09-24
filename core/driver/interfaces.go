@@ -2,9 +2,15 @@ package driver
 
 import (
 	"context"
+	"errors"
 
 	"github.com/iridiumgo/iridium/core"
 )
+
+// ErrNotFound is wrapped by the built-in drivers when a record does not exist
+// or is outside the driver's scope, so callers can tell a missing record apart
+// from a driver failure with errors.Is.
+var ErrNotFound = errors.New("not found")
 
 // IDriver owns persistence for model T. Table presentation and HTTP request
 // state are deliberately excluded so the same definition can switch drivers

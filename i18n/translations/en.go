@@ -218,6 +218,8 @@ var En = map[string]string{
 	"ui.table.reset_column_widths":      "Reset column widths",
 	"ui.table.restore_default_columns":  "Restore default columns",
 	"ui.table.total_records":            "Total: %s records",
+	"ui.table.bulk_rows_skipped_title":  "Some selected rows were skipped",
+	"ui.table.bulk_rows_skipped":        "No longer available: %d. The action ran on the rest of the selection.",
 	"ui.table.selected_count":           "{0} selected",
 	"ui.table.ascending":                "ascending",
 	"ui.table.descending":               "descending",

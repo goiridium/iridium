@@ -20,6 +20,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -253,22 +254,39 @@ func registerTableBulkAction[T core.Model]() {
 			}
 			ids := uniqueSelectionIDs(r.Form["ids"])
 			models := make([]T, 0, len(ids))
+			skipped := 0
 			for _, id := range ids {
-				logger.Debug("bulk action ID: %s", id)
 				model, err := d.FindByID(r.Context(), id)
-				if err != nil || model == nil {
-					// A selected row can be removed before the bulk action runs.
+				if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
+					// The row was deleted, or left the table's scope, after it was
+					// selected. Act on the rows that still exist and warn the user.
+					logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
+					skipped++
+					continue
+				}
+				if err != nil {
 					logger.Debug("bulk action: record lookup failed: %v", err)
 					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
 				models = append(models, *model)
 			}
+			if skipped > 0 && len(models) == 0 {
+				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
+			}
 
-			return &ctxTable.TableBulkAction[T]{
+			bulkCtx := &ctxTable.TableBulkAction[T]{
 				Context:      context.NewContext(r, w),
 				Models:       models,
 				TableRequest: request.NewTableRequestForTable(r, ""),
-			}, nil
+			}
+			if skipped > 0 {
+				bulkCtx.AppendHXTrigger("notify", map[string]any{
+					"type":        "warning",
+					"message":     i18n.T(r.Context(), "ui.table.bulk_rows_skipped_title"),
+					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", skipped),
+				})
+			}
+			return bulkCtx, nil
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](
