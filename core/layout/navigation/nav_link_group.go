@@ -115,11 +115,8 @@ func (ml *NavLinkGroup) SubURLs() []string {
 // Sort orders this group's direct children by Order and recurses so the whole
 // subtree is ordered.
 func (ml *NavLinkGroup) Sort() {
-	sort.Slice(ml.SubGroups, func(a, b int) bool {
-		if ml.SubGroups[a].Order != ml.SubGroups[b].Order {
-			return ml.SubGroups[a].Order < ml.SubGroups[b].Order
-		}
-		return strings.ToLower(ml.SubGroups[a].Link.Name) < strings.ToLower(ml.SubGroups[b].Link.Name)
+	sort.SliceStable(ml.SubGroups, func(a, b int) bool {
+		return navLinkGroupLess(ml.SubGroups[a], ml.SubGroups[b])
 	})
 	for _, sub := range ml.SubGroups {
 		sub.Sort()
@@ -131,6 +128,19 @@ func (ml *NavLinkGroup) Sort() {
 			ml.Link.Navigable = true
 		}
 	}
+}
+
+// navLinkGroupLess orders nav entries by Order, then case-insensitive name,
+// then key, so entries with the same order and name keep a stable position
+// across requests instead of depending on sort internals.
+func navLinkGroupLess(a, b *NavLinkGroup) bool {
+	if a.Order != b.Order {
+		return a.Order < b.Order
+	}
+	if nameA, nameB := strings.ToLower(a.Link.Name), strings.ToLower(b.Link.Name); nameA != nameB {
+		return nameA < nameB
+	}
+	return a.Link.Key < b.Link.Key
 }
 
 func (ml *NavLinkGroup) firstNavigableURL() string {

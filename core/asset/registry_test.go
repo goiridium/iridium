@@ -1,6 +1,8 @@
 package asset
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -178,5 +180,21 @@ func TestCSSVariablesRenderValuesVerbatimAndCannotCloseStyle(t *testing.T) {
 	}
 	if strings.Contains(got, "bad name") {
 		t.Errorf("an invalid custom property name was rendered: %s", got)
+	}
+}
+
+// A file asset registered with a directory path used to answer 200 with an
+// empty body, hiding the configuration mistake. It is now a 404.
+func TestFileAssetRegisteredToDirectoryIsNotFound(t *testing.T) {
+	fsys := fstest.MapFS{"public/app.css": &fstest.MapFile{Data: []byte("body{}")}}
+	rec := httptest.NewRecorder()
+	streamFile(rec, httptest.NewRequest(http.MethodGet, "/public", nil), fsys, "public", "", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d, body %q; want 404", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	streamFile(rec, httptest.NewRequest(http.MethodGet, "/app.css", nil), fsys, "public/app.css", "", nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != "body{}" {
+		t.Fatalf("regular file: status %d, body %q", rec.Code, rec.Body.String())
 	}
 }
