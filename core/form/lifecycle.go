@@ -1089,6 +1089,19 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 // and must remain eligible; other changed fields are retained in state but do
 // not fail the request merely because they have no live callback.
 func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
+	return flm.runLiveLifecycleBatch(changedFieldPaths, true)
+}
+
+// runLiveRequestLifecycleBatch is the live route's variant. The browser renders
+// the trigger from the previous response, so by the time the request arrives
+// the trigger may no longer be live (a LiveFn now returns false) or a changed
+// path may no longer exist (a removed repeater item). Those paths keep their
+// submitted state and the form is re-rendered instead of failing the request.
+func (flm *FormLifecycleManager[T]) runLiveRequestLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
+	return flm.runLiveLifecycleBatch(changedFieldPaths, false)
+}
+
+func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []string, strictTrigger bool) (*field.FormResolutionResult, error) {
 	if err := flm.prepareBrowserState(); err != nil {
 		return nil, err
 	}
@@ -1107,11 +1120,18 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []st
 
 		node, exists := flm.FlatForm[changedFieldPath]
 		if !exists {
-			return nil, errors.New("field not found")
+			if strictTrigger {
+				return nil, errors.New("field not found")
+			}
+			logger.Debug("live request: %q is no longer part of the form; re-rendering", changedFieldPath)
+			continue
 		}
 		if !node.ResolvableField.CanRunLiveCallback(flm.createFieldLevelContext(node)) {
-			if index == 0 {
+			if strictTrigger && index == 0 {
 				return nil, errors.New("live callback not permitted for field")
+			}
+			if index == 0 {
+				logger.Debug("live request: %q is no longer live; re-rendering", changedFieldPath)
 			}
 			continue
 		}
