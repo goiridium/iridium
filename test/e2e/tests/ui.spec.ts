@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
 
 /**
  * UI chrome E2E tests - theme switcher, sidebar toggle, and record view page.

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 
 test('HTMX download extension streams an attachment', async ({ page }) => {
   await page.goto('/test/city');

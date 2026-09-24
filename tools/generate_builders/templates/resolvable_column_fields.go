@@ -123,7 +123,14 @@ func (tcr *{{.Name}}Resolvable[T]) MaxTextWidth(width int) *{{.Name}}Resolvable[
 }
 
 {{end}}
+{{if eq .Name "TextColumn"}}// Numeric marks the column as holding numbers: values are right-aligned, use
+// tabular figures, and are grouped with the request locale's thousands separator.
+func (tcr *{{.Name}}Resolvable[T]) Numeric() *{{.Name}}Resolvable[T] {
+	tcr.NumericBool = true
+	return tcr
+}
 
+{{end}}
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
 func (tcr *{{.Name}}Resolvable[T]) Exclude() *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, true)

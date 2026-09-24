@@ -191,3 +191,20 @@ func TestHiddenFnOnChildPrunesChildNotParent(t *testing.T) {
 		t.Errorf("surviving child = %q, want %q", group.SubGroups[0].Link.Name, "other")
 	}
 }
+
+func TestUnlabelledLeafChildIsNotRendered(t *testing.T) {
+	ctx := testNavCtx()
+
+	parent := IPanel.NewPanelNavElement("parent", "parent")
+	index := IPanel.NewPanelNavElement("", "")
+	other := IPanel.NewPanelNavElement("other", "other")
+	parent.NavigationChildren = []IPanel.IPanelNavElement{index, other}
+
+	group := newNavLinkGroup("/admin", parent, 0, ctx)
+	if len(group.SubGroups) != 1 {
+		t.Fatalf("subgroups = %d, want 1 (the unlabelled leaf would render as a blank row)", len(group.SubGroups))
+	}
+	if group.SubGroups[0].Link.Name != "other" {
+		t.Errorf("surviving child = %q, want %q", group.SubGroups[0].Link.Name, "other")
+	}
+}

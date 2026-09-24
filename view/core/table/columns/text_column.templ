@@ -23,7 +23,7 @@ templ (tc *TextColumn[T]) Component() {
 				class="ir-table-cell-content"
 					{ csp.WithHTMXNonce(ctx, tc.ComponentAttributeMap)... }
 			>
-				{ tc.ValueStr }
+				{ tc.DisplayValue(ctx) }
 			</span>
 		}
 	</td>

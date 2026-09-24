@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../fixtures';
 
 // Navigates the way a boosted sidebar link does: an innerHTML swap of #content.
 // The E2E server runs in CSP mode, so the link borrows the page's hx-nonce;

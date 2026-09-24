@@ -11,10 +11,10 @@
   --sidebar-mobile-width: 18rem;
   --sidebar-flyout-max-height: 28rem;
   --scrollbar-track: transparent;
-  --scrollbar-thumb: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb: color-mix(in oklab, var(--foreground) 30%, transparent);
   --scrollbar-width: 6px;
   --scrollbar-radius: 6px;
-  --validation-error: oklch(57.7% 0.245 27.325);
+  --validation-error: var(--destructive);
   --ir-motion-duration-reduced: 100ms;
   --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
   --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.556 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
@@ -178,8 +178,6 @@ html[data-iridium-animation-mode="none"] {
 }
 
 .dark {
-  --scrollbar-thumb: rgba(255, 255, 255, 0.3);
-  --validation-error: oklch(70.4% 0.191 22.216);
   --chevron-down-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground */
   --chevron-down-icon-50: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0 / 0.5)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down-icon lucide-chevron-down"><path d="m6 9 6 6 6-6"/></svg>'); /* --muted-foreground + 50% opacity */
   --check-icon: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="oklch(0.708 0 0)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check-icon lucide-check"><path d="M20 6 9 17l-5-5"/></svg>'); /* --muted-foreground */
@@ -206,6 +204,9 @@ html[data-iridium-animation-mode="none"] {
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-validation-error: var(--validation-error);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -514,7 +515,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-field-description {
-    @apply text-xs text-zinc-400 dark:text-zinc-500 text-right;
+    @apply text-xs text-muted-foreground text-right;
   }
 
   /* inline description just flows naturally, no right-justify */
@@ -525,7 +526,7 @@ html[data-iridium-animation-mode="none"] {
   /* Required icon */
 
   .ir-required-icon {
-    @apply inline-flex items-center text-red-500;
+    @apply inline-flex items-center text-destructive;
   }
 
   /* Tooltip */
@@ -535,7 +536,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-tooltip-icon {
-    @apply inline-flex items-center text-zinc-400 cursor-default hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors;
+    @apply inline-flex items-center text-muted-foreground cursor-default hover:text-foreground transition-colors;
   }
 
   .ir-tooltip {
@@ -2385,7 +2386,8 @@ html[data-iridium-animation-mode="none"] {
 
   [data-sidebar-link][aria-current="page"],
   [data-sidebar-link]:has(> a[aria-current="page"]) {
-    @apply bg-sidebar-accent font-medium text-sidebar-accent-foreground;
+    @apply font-medium text-sidebar-primary;
+    background-color: color-mix(in oklab, var(--sidebar-primary) 10%, var(--sidebar));
   }
 
   [data-sidebar-link][data-has-active-child="true"] {
@@ -2414,7 +2416,7 @@ html[data-iridium-animation-mode="none"] {
 
   [data-chevron-toggle]::after {
     content: "";
-    @apply inline-block size-3.5 bg-primary transition-transform ease-linear;
+    @apply inline-block size-3.5 bg-muted-foreground transition-transform ease-linear;
     mask-image: var(--chevron-down-icon);
     mask-size: 1rem;
     mask-repeat: no-repeat;
@@ -2904,17 +2906,17 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-icon[data-toast-type="success"] {
-      @apply text-green-500;
+      @apply text-success;
     }
     .ir-toast-icon[data-toast-type="error"],
     .ir-toast-icon[data-toast-type="danger"] {
       @apply text-destructive;
     }
     .ir-toast-icon[data-toast-type="warning"] {
-      @apply text-orange-400;
+      @apply text-warning;
     }
     .ir-toast-icon[data-toast-type="info"] {
-      @apply text-blue-500;
+      @apply text-info;
     }
 
     .ir-toast-message {
@@ -3105,7 +3107,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notification-icon[data-notification-type="success"] {
-    @apply bg-green-500/10 text-green-600 dark:text-green-400;
+    @apply bg-success/10 text-success;
   }
 
   .ir-persisted-notification-icon[data-notification-type="danger"],
@@ -3114,11 +3116,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notification-icon[data-notification-type="warning"] {
-    @apply bg-orange-500/10 text-orange-600 dark:text-orange-400;
+    @apply bg-warning/10 text-warning;
   }
 
   .ir-persisted-notification-icon[data-notification-type="info"] {
-    @apply bg-blue-500/10 text-blue-600 dark:text-blue-400;
+    @apply bg-info/10 text-info;
   }
 
   .ir-persisted-notification-body {
@@ -3530,6 +3532,16 @@ html[data-iridium-animation-mode="none"] {
     @apply block max-w-full truncate;
   }
 
+  /* Numeric columns: right-aligned tabular figures so digits line up. */
+  .ir-table [data-numeric] {
+    @apply text-end tabular-nums;
+  }
+
+  .ir-table th[data-numeric] .ir-table-header-cell-inner,
+  .ir-table th[data-numeric] .ir-table-header-sort-icon {
+    @apply justify-end;
+  }
+
   .ir-table-cell-tooltip {
     @apply block w-full;
   }
@@ -3537,7 +3549,7 @@ html[data-iridium-animation-mode="none"] {
   /* Pinned Filters */
   .ir-table-pinned-filters {
     /* Keep labelled and unlabelled controls aligned on their lower edge. */
-    @apply flex items-end gap-2 mb-1;
+    @apply flex flex-wrap items-end gap-2 mb-3;
   }
 
   /* Table Title */
@@ -3613,7 +3625,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-live-update-toggle[data-live-enabled="true"] .ir-table-live-update-dot {
-    @apply border-blue-500/70 bg-blue-500/50;
+    @apply border-info/70 bg-info/50;
   }
 
   .ir-table-live-update-toggle[data-live-enabled="false"] .ir-table-live-update-dot {
@@ -3621,7 +3633,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-live-update-toggle[data-live-pending="true"] .ir-table-live-update-dot {
-    @apply border-amber-500 bg-amber-400/60;
+    @apply border-warning bg-warning/60;
   }
 
   .ir-table-live-update-toggle[data-live-pulse="true"] .ir-table-live-update-dot {
@@ -3630,15 +3642,15 @@ html[data-iridium-animation-mode="none"] {
 
   @keyframes ir-table-live-update-flash {
     0% {
-      background-color: var(--color-blue-400);
-      border-color: var(--color-blue-400);
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-blue-500) 70%, transparent);
+      background-color: var(--color-info);
+      border-color: var(--color-info);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-info) 70%, transparent);
       transform: scale(1);
     }
     45% {
-      background-color: var(--color-blue-500);
-      border-color: var(--color-blue-500);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-blue-500) 15%, transparent);
+      background-color: var(--color-info);
+      border-color: var(--color-info);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-info) 15%, transparent);
       transform: scale(1.15);
     }
     100% {
@@ -3789,7 +3801,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-footer-info {
-    @apply text-sm text-muted-foreground justify-self-start whitespace-nowrap;
+    @apply flex items-center gap-3 text-sm text-muted-foreground justify-self-start whitespace-nowrap;
   }
 
   .ir-table-footer-center {
@@ -4320,15 +4332,15 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-panel-page-header[data-has-heading="true"] {
-    @apply pb-5;
+    @apply pt-1 pb-6;
   }
 
   .ir-panel-page-header-content {
-    @apply flex flex-col pb-2;
+    @apply flex flex-col gap-1;
   }
 
   .ir-panel-page-title {
-    @apply text-2xl font-bold tracking-tight sm:text-lg md:text-xl;
+    @apply text-xl font-semibold tracking-tight md:text-2xl;
   }
 
   .ir-panel-page-title:focus,
