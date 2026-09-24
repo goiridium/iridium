@@ -405,11 +405,10 @@ func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) (dri
 
 // actionModelDriver adapts the table driver resolver to the base Resolve
 // context that actions still expect. Go's generic types are invariant, so the
-// table-specific resolver cannot be passed directly.
+// table-specific resolver cannot be passed directly. The table driver is read
+// when the action runs, not when the action is attached, so Driver/DriverFn
+// may be called before or after RowActions/BulkActions/Click etc.
 func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
-	if rt.ModelDriver.IsStatic {
-		return driver.Static[*ctxDriver.Resolve, T](rt.ModelDriver.StaticValue)
-	}
 	return driver.Dynamic[*ctxDriver.Resolve, T](
 		func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
 			return rt.ModelDriver.Resolve(&ctxDriver.TableResolve{

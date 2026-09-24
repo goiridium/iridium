@@ -110,7 +110,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, d)
 			if err != nil {
-				logger.Assert("Could not bind model from request for Header Record Action")
+				logger.Debug("header record action: record lookup failed: %v", err)
 				return nil, err
 			}
 			if model == nil {
@@ -179,7 +179,7 @@ func registerTableRowAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
-				logger.Assert("Could not bind model from request for Row Action")
+				logger.Debug("row action: record lookup failed: %v", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
@@ -214,7 +214,7 @@ func registerTableMenuAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
-				logger.Assert("Could not bind model from request for Row Action")
+				logger.Debug("row action: record lookup failed: %v", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
@@ -254,11 +254,12 @@ func registerTableBulkAction[T core.Model]() {
 			ids := uniqueSelectionIDs(r.Form["ids"])
 			models := make([]T, 0, len(ids))
 			for _, id := range ids {
-				logger.Debug("ID: " + id)
+				logger.Debug("bulk action ID: %s", id)
 				model, err := d.FindByID(r.Context(), id)
-				if err != nil {
-					logger.Assert("Could not bind model from request for Row Action")
-					return nil, err
+				if err != nil || model == nil {
+					// A selected row can be removed before the bulk action runs.
+					logger.Debug("bulk action: record lookup failed: %v", err)
+					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
 				models = append(models, *model)
 			}
