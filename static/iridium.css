@@ -3846,6 +3846,32 @@ html[data-iridium-animation-mode="none"] {
       @apply gap-1;
     }
 
+    /* The dense td padding above would otherwise override the utility
+       cells' own spacing. */
+    .ir-table .ir-table-row-grouped-actions-cell,
+    .ir-table .ir-table-header-grouped-actions-cell {
+      @apply w-auto p-0;
+    }
+
+    .ir-table .ir-table-row-checkbox-cell:has(+ .ir-table-row-grouped-actions-cell),
+    .ir-table .ir-table-header-checkbox-cell:has(+ .ir-table-header-grouped-actions-cell) {
+      @apply w-auto pl-2.5 pr-1;
+    }
+
+    .ir-table .ir-table-row-grouped-actions-cell:first-child,
+    .ir-table .ir-table-header-grouped-actions-cell:first-child {
+      @apply pl-1.5;
+    }
+
+    /* Row action buttons shrink with the row so they don't set its height. */
+    .ir-table-row-actions [class*="ir-btn"] {
+      @apply h-7 w-auto gap-1.5 px-2;
+    }
+
+    .ir-table-row-grouped-actions [class*="ir-btn"] {
+      @apply h-7 w-auto px-1.5;
+    }
+
     .ir-table-footer {
       @apply py-1;
     }
@@ -3853,11 +3879,95 @@ html[data-iridium-animation-mode="none"] {
     .ir-table-empty-message {
       @apply py-8;
     }
+
+    /* Inline select columns: the default h-9 trigger would otherwise set the
+       row height on its own, so dense tables shrink the control with them. */
+    .ir-table td {
+      .ir-select-trigger.single {
+        @apply h-7;
+      }
+
+      .ir-select-trigger.multi {
+        @apply min-h-7;
+
+        [data-select-content] {
+          @apply py-0.5;
+        }
+      }
+
+      .ir-select-trigger {
+        [data-select-prefix],
+        [data-select-postfix] {
+          @apply w-7;
+        }
+
+        [data-select-content] {
+          @apply px-2 py-0;
+        }
+
+        [data-select-actions] {
+          @apply px-1.5;
+
+          &:last-child {
+            @apply pr-2;
+          }
+        }
+
+        [data-select-badge] {
+          @apply py-0;
+        }
+      }
+
+      select {
+        @apply h-7 py-0 pl-2 pr-7 bg-position-[center_right_0.5rem];
+      }
+    }
   }
 
   .ir-table-container[data-density="mini"] {
+    .ir-table-row-actions [class*="ir-btn"] {
+      @apply h-6 gap-1 px-1.5 text-xs [&_svg:not([class*='size-'])]:size-3.5;
+    }
+
+    .ir-table-row-grouped-actions [class*="ir-btn"] {
+      @apply h-6 px-1;
+    }
+
     .ir-table td {
       @apply py-0;
+
+      .ir-select-trigger {
+        @apply text-xs md:text-xs;
+
+        &.single {
+          @apply h-6;
+        }
+
+        &.multi {
+          @apply min-h-6;
+
+          [data-select-content] {
+            @apply py-px;
+          }
+        }
+
+        [data-select-prefix],
+        [data-select-postfix] {
+          @apply w-6;
+
+          svg {
+            @apply size-3.5;
+          }
+        }
+
+        [data-select-actions] > svg {
+          @apply size-3.5;
+        }
+      }
+
+      select {
+        @apply h-6 text-xs pr-6 bg-size-[0.875rem];
+      }
     }
   }
 }
@@ -3915,11 +4025,37 @@ html[data-iridium-animation-mode="none"] {
     @apply w-12 p-0;
   }
 
+  /* Left grouped actions hug the selection checkbox: both utility columns
+     shrink to their content instead of each taking a fixed 3rem. */
+  .ir-table col.ir-table-grouped-actions-column,
+  .ir-table col.ir-table-utility-column:has(+ col.ir-table-grouped-actions-column) {
+    width: 1px;
+  }
+
+  .ir-table .ir-table-row-grouped-actions-cell,
+  .ir-table .ir-table-header-grouped-actions-cell {
+    @apply w-auto p-0;
+  }
+
+  .ir-table .ir-table-row-checkbox-cell:has(+ .ir-table-row-grouped-actions-cell),
+  .ir-table .ir-table-header-checkbox-cell:has(+ .ir-table-header-grouped-actions-cell) {
+    @apply w-auto pl-4 pr-1;
+  }
+
+  .ir-table .ir-table-row-grouped-actions-cell:first-child,
+  .ir-table .ir-table-header-grouped-actions-cell:first-child {
+    @apply pl-2;
+  }
+
   .ir-table-row-grouped-actions {
     @apply flex justify-start items-center gap-2 flex-nowrap;
 
     .ir-menu {
       width: auto;
+    }
+
+    [class*="ir-btn"] {
+      @apply h-8 w-auto px-2;
     }
   }
 
