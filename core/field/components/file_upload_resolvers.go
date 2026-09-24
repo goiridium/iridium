@@ -48,12 +48,14 @@ func registerFileUploadResolver[T core.Model]() {
 				}
 			}
 
-			// get inital files data
-			data, err := v.GetFilePondDriver().ListStorageFiles(fup.PathStr)
+			// Only the files this field's value references. The storage
+			// directory is shared by every record, so listing it wholesale
+			// would show other records' (and other users') uploads.
+			stored, err := v.GetFilePondDriver().ListStorageFiles(fup.PathStr)
 			if err != nil {
 				return nil, err
 			}
-			fup.InitialFiles = data
+			fup.InitialFiles = referencedFiles(stored, fup.GetValue())
 			return fup, nil
 		},
 	)
