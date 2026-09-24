@@ -22,7 +22,7 @@ func Numeric() *Rule {
 				if s == "" {
 					continue
 				}
-				if _, err := strconv.ParseFloat(s, 64); err != nil {
+				if _, err := parseFiniteFloat(s); err != nil {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 			}
@@ -63,7 +63,7 @@ func Decimals(maxDecimalPlaces int) *Rule {
 				if v == "" {
 					continue
 				}
-				if _, err := strconv.ParseFloat(v, 64); err != nil {
+				if _, err := parseFiniteFloat(v); err != nil {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
@@ -100,7 +100,7 @@ func NumberBetween(min, max float64) *Rule {
 				if s == "" {
 					continue
 				}
-				n, err := strconv.ParseFloat(s, 64)
+				n, err := parseFiniteFloat(s)
 				if err != nil {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
@@ -348,7 +348,7 @@ func Step(step float64, epsilon ...float64) *Rule {
 					continue
 				}
 
-				n, err := strconv.ParseFloat(s, 64)
+				n, err := parseFiniteFloat(s)
 				if err != nil {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}

@@ -29,6 +29,8 @@ type malformedModel struct {
 	Colour  string
 	Level   int
 	Tags    []string
+	Ratio   float64
+	Qty     int
 }
 
 // Drives a real edit form over HTTP with the common field types and
@@ -41,7 +43,7 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	at := time.Date(2026, 9, 24, 12, 0, 0, 0, time.Local)
-	rows := []malformedModel{{ID: 1, Name: "original", Count: 7, Kind: "x", At: at, Colour: "#000000"}}
+	rows := []malformedModel{{ID: 1, Name: "original", Count: 7, Kind: "x", At: at, Colour: "#000000", Ratio: 2.5, Qty: 3}}
 	definition := form.NewForm[malformedModel](slicedriver.NewSliceDriver(&rows, nil)).
 		FEID("malformed").
 		Operation("edit").
@@ -57,6 +59,8 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 			components.NewRangeResolvable[malformedModel, int]("Level"),
 			components.NewSelectResolvable[malformedModel, []string]("Tags").Multiple().
 				Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}}),
+			components.NewInputResolvable[malformedModel, float64]("Ratio").Numeric().NumberBetween(0, 10),
+			components.NewInputResolvable[malformedModel, int]("Qty").Integer().MinValue(0).MaxValue(99),
 		)
 	resolvable := form.NewFormResolvable("things/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[malformedModel]) error {
@@ -74,6 +78,7 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 	browserDefaults := url.Values{
 		"Name": {"original"}, "Count": {"7"}, "Enabled": {"false"}, "Kind": {"x"},
 		"Notes": {""}, "Colour": {"#000000"}, "Level": {"0"}, "Tags": {""},
+		"Ratio": {"2.5"}, "Qty": {"3"},
 	}
 
 	malformed := map[string]url.Values{
@@ -89,6 +94,9 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 		"huge float range":       {"Level": {"-5e99"}},
 		"NaN range":              {"Level": {"NaN"}},
 		"forged array index":     {"Tags[0]": {"a"}, "Tags[99999999]": {"a"}},
+		"NaN float in range":     {"Ratio": {"NaN"}},
+		"Inf float":              {"Ratio": {"+Inf"}},
+		"NaN bounded int":        {"Qty": {"NaN"}},
 		"indexed scalar":         {"Name[0]": {"x"}},
 		"undeclared deep path":   {"Unknown.Deep[3].Path": {"x"}},
 	}
@@ -123,7 +131,7 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 		}
 	}
 
-	if got := rows[0]; got.Name != "original" || got.Count != 7 || got.Kind != "x" || !got.At.Equal(at) {
+	if got := rows[0]; got.Name != "original" || got.Count != 7 || got.Kind != "x" || !got.At.Equal(at) || got.Ratio != 2.5 || got.Qty != 3 {
 		t.Fatalf("a malformed submission reached the driver: %+v", got)
 	}
 }

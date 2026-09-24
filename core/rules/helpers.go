@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -15,7 +16,7 @@ func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxRules.ICtxRule) string)
 				if s == "" {
 					continue
 				}
-				n, err := strconv.ParseFloat(s, 64)
+				n, err := parseFiniteFloat(s)
 				if err != nil {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
@@ -26,6 +27,20 @@ func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxRules.ICtxRule) string)
 			return nil
 		},
 	}
+}
+
+// parseFiniteFloat parses a submitted number. strconv.ParseFloat also accepts
+// "NaN" and "Inf", which are not user numbers and compare false (NaN) or
+// unbounded (Inf) against every rule bound, so they are rejected here.
+func parseFiniteFloat(s string) (float64, error) {
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsNaN(n) || math.IsInf(n, 0) {
+		return 0, strconv.ErrSyntax
+	}
+	return n, nil
 }
 
 func fmtFloat(f float64) string {

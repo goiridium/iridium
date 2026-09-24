@@ -143,3 +143,29 @@ func TestStep_InValidFloatingPointCases(t *testing.T) {
 		}
 	}
 }
+
+// strconv.ParseFloat accepts "NaN" and "Inf". NaN compares false against
+// every bound, so NumberBetween used to accept it, and Numeric/Decimals/Step
+// treated NaN and ±Inf as valid numbers that then failed (or were stored)
+// downstream. Non-finite values are not user numbers.
+func TestNumberRulesRejectNonFiniteValues(t *testing.T) {
+	ctx := NewFieldContext()
+	rules := map[string]*Rule{
+		"Numeric":         Numeric(),
+		"Decimals":        Decimals(2),
+		"NumberBetween":   NumberBetween(0, 100),
+		"GreaterThan":     GreaterThan(0),
+		"LessThanOrEqual": LessThanOrEqual(100),
+		"Step":            Step(0.5),
+	}
+	for name, rule := range rules {
+		for _, value := range []string{"NaN", "nan", "Inf", "+Inf", "-Inf", "infinity"} {
+			if err := rule.ValidationCallback(ctx, []string{value}); err == nil {
+				t.Errorf("%s accepted %q", name, value)
+			}
+		}
+		if err := rule.ValidationCallback(ctx, []string{"50"}); err != nil {
+			t.Errorf("%s rejected a valid number: %v", name, err)
+		}
+	}
+}
