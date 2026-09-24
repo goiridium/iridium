@@ -99,6 +99,22 @@ test.describe('unsaved changes', () => {
     await expect(form.locator('input[name="Name"]')).toHaveValue('Berlin edited');
   });
 
+  test('a saved record can be left without an unsaved changes warning', async ({ page }) => {
+    await page.goto('/test/city/1/edit');
+    const form = page.locator('#content form');
+    await form.locator('input[name="Name"]').fill('Auckland saved');
+    await expect(form).toHaveAttribute('data-iridium-form-dirty', 'true');
+
+    await form.evaluate((element: HTMLFormElement) => element.requestSubmit());
+    await expect(form).not.toHaveAttribute('data-iridium-state-submitting', 'true');
+    await page.waitForTimeout(800);
+    await expect(form).toHaveAttribute('data-iridium-form-dirty', 'false');
+    await expect(unsavedDialog(page)).toHaveCount(0);
+    await page.locator('[data-sidebar] a[href="/test/city"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(unsavedDialog(page)).toHaveCount(0);
+  });
+
   test('a dirty opted-in form prompts before unload', async ({ page }) => {
     await page.goto('/test/city/create');
     await page.locator('#content form input[name="Name"]').fill('Unsaved city');

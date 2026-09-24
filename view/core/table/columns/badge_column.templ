@@ -22,8 +22,8 @@ templ (bc *BadgeColumn[T]) Component() {
 			if bc.ValueStr != "" {
 				<span
 					class={ bc.GetBadgeClasses() }
-					if bc.CustomColorStr != "" {
-						style={ bc.CustomColorStr }
+					if style := bc.GetCustomStyle(); style != "" {
+						style={ style }
 					}
 					{ csp.WithHTMXNonce(ctx, bc.ComponentAttributeMap)... }
 				>

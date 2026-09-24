@@ -766,6 +766,7 @@ export function createFormStateCoordinator(form) {
                     accepted: cloneSnapshot(request.accepted?.snapshot),
                     pending: cloneSnapshot(request.pendingSnapshot),
                     edited: new Set(),
+                    saved: request.kind === 'submit' && !request.accepted.dirty && !request.pendingSnapshot.size,
                 };
                 const restore = () => this.restoreAfterSettle();
                 if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
@@ -816,6 +817,7 @@ export function createFormStateCoordinator(form) {
                 accepted: cloneSnapshot(request.accepted?.snapshot),
                 pending: cloneSnapshot(request.pendingSnapshot),
                 edited: new Set(),
+                saved: request.kind === 'submit' && !request.accepted.dirty && !request.pendingSnapshot.size,
             };
             const restore = () => next.restoreAfterSettle();
             if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
@@ -859,6 +861,9 @@ export function createFormStateCoordinator(form) {
                     requestID: '',
                 };
                 if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
+            }
+            if (restoration.saved && !restoration.edited.size && !unapplied.size) {
+                form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
             }
         },
 
@@ -972,6 +977,10 @@ export function createFormStateCoordinator(form) {
             if (!acceptedStatus || !this.acceptResponse(ctx?.text || '', ctx)) {
                 this.finishFailure(request, status ? `request failed with status ${status}` : 'checkpoint acknowledgement was missing');
                 return;
+            }
+            if (!request.waitingForSwap && request.kind === 'submit' &&
+                !request.accepted.dirty && !request.pendingSnapshot.size) {
+                form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
             }
             if (!request.waitingForSwap) this.finishAccepted(request, ctx, false);
             else ctx.__iridiumFormStateRequest = request;

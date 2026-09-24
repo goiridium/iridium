@@ -241,8 +241,8 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Deletable(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
-			// E2E submissions exercise the lifecycle without mutating the shared fixture.
-			return nil
+			_, err := ctx.Save()
+			return err
 		})
 }
 
