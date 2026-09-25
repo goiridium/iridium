@@ -132,6 +132,13 @@ var Pt = map[string]string{
 	"errors.notifications_update":          "Não foi possível atualizar a notificação",
 	"errors.page_view":                     "Não foi possível visualizar a página",
 
+	/* Form state */
+	"errors.form_state.invalid":        "Este formulário não pode mais ser continuado. Recarregue-o para continuar.",
+	"errors.form_state.expired":        "Este formulário não pode mais ser continuado. Recarregue-o para continuar.",
+	"errors.form_state.too_large":      "O estado do formulário é grande demais. Recarregue-o para continuar.",
+	"errors.form_state.unavailable":    "O estado do formulário não está disponível. Contate um administrador.",
+	"errors.form_state.change_refused": "Não foi possível aplicar essa alteração.",
+
 	"fields.select.placeholder": "Faça uma seleção",
 	"fields.select.no_options":  "Nenhum resultado encontrado",
 

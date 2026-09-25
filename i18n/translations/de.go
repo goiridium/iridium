@@ -132,6 +132,13 @@ var De = map[string]string{
 	"errors.notifications_update":          "Benachrichtigung konnte nicht aktualisiert werden",
 	"errors.page_view":                     "Seite konnte nicht angezeigt werden",
 
+	/* Form state */
+	"errors.form_state.invalid":        "Dieses Formular kann nicht fortgesetzt werden. Laden Sie es neu, um fortzufahren.",
+	"errors.form_state.expired":        "Dieses Formular kann nicht fortgesetzt werden. Laden Sie es neu, um fortzufahren.",
+	"errors.form_state.too_large":      "Der Formularstatus ist zu groß. Laden Sie das Formular neu, um fortzufahren.",
+	"errors.form_state.unavailable":    "Der Formularstatus ist nicht verfügbar. Wenden Sie sich an einen Administrator.",
+	"errors.form_state.change_refused": "Diese Änderung konnte nicht übernommen werden.",
+
 	"fields.select.placeholder": "Auswahl treffen",
 	"fields.select.no_options":  "Keine Ergebnisse gefunden",
 

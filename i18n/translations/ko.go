@@ -132,6 +132,13 @@ var Ko = map[string]string{
 	"errors.notifications_update":          "알림을 업데이트할 수 없습니다",
 	"errors.page_view":                     "페이지를 표시할 수 없습니다",
 
+	/* Form state */
+	"errors.form_state.invalid":        "이 양식은 더 이상 계속할 수 없습니다. 다시 불러와 계속하세요.",
+	"errors.form_state.expired":        "이 양식은 더 이상 계속할 수 없습니다. 다시 불러와 계속하세요.",
+	"errors.form_state.too_large":      "양식 상태가 너무 큽니다. 다시 불러와 계속하세요.",
+	"errors.form_state.unavailable":    "양식 상태를 사용할 수 없습니다. 관리자에게 문의하세요.",
+	"errors.form_state.change_refused": "해당 변경 사항을 적용할 수 없습니다.",
+
 	"fields.select.placeholder": "선택해 주세요",
 	"fields.select.no_options":  "결과가 없습니다",
 

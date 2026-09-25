@@ -921,36 +921,35 @@ func rewriteCollectionIndex(key, path string, newIndex int) (string, bool) {
 	return key[:start] + path + "[" + strconv.Itoa(newIndex) + "]" + key[end:], true
 }
 
+// collectionIndexInPath finds the row index in a key under the collection at
+// path, e.g. "Items[2].Note" for "Items". Both are full data paths, so the key
+// must start with the collection path: "Archive.Items[2].Note" belongs to a
+// different collection.
 func collectionIndexInPath(key, path string) (int, int, int, bool) {
 	needle := path + "["
-	for offset := 0; offset+len(needle) <= len(key); {
-		relative := strings.Index(key[offset:], needle)
-		if relative < 0 {
-			return 0, 0, 0, false
-		}
-		start := offset + relative
-		if start > 0 && key[start-1] != '.' {
-			offset = start + 1
-			continue
-		}
-		end := strings.IndexByte(key[start+len(needle):], ']')
-		if end < 1 {
-			return 0, 0, 0, false
-		}
-		end += start + len(needle)
-		index, err := strconv.Atoi(key[start+len(needle) : end])
-		if err != nil || index < 0 {
-			offset = start + 1
-			continue
-		}
-		tail := key[end+1:]
-		if tail != "" && !strings.HasPrefix(tail, ".") {
-			offset = start + 1
-			continue
-		}
-		return start, end + 1, index, true
+	if !strings.HasPrefix(key, needle) {
+		return 0, 0, 0, false
 	}
-	return 0, 0, 0, false
+	end := strings.IndexByte(key[len(needle):], ']')
+	if end < 1 {
+		return 0, 0, 0, false
+	}
+	end += len(needle)
+	digits := key[len(needle):end]
+	for i := 0; i < len(digits); i++ {
+		if digits[i] < '0' || digits[i] > '9' {
+			return 0, 0, 0, false
+		}
+	}
+	index, err := strconv.Atoi(digits)
+	if err != nil {
+		return 0, 0, 0, false
+	}
+	tail := key[end+1:]
+	if tail != "" && !strings.HasPrefix(tail, ".") {
+		return 0, 0, 0, false
+	}
+	return 0, end + 1, index, true
 }
 
 // Initialize sets a field only when its entry is absent. The boolean reports

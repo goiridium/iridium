@@ -132,6 +132,13 @@ var Zh = map[string]string{
 	"errors.notifications_update":          "无法更新通知",
 	"errors.page_view":                     "无法显示页面",
 
+	/* Form state */
+	"errors.form_state.invalid":        "此表单无法继续。请重新加载后继续。",
+	"errors.form_state.expired":        "此表单无法继续。请重新加载后继续。",
+	"errors.form_state.too_large":      "表单状态过大。请重新加载后继续。",
+	"errors.form_state.unavailable":    "表单状态不可用。请联系管理员。",
+	"errors.form_state.change_refused": "无法应用该更改。",
+
 	"fields.select.placeholder": "请选择",
 	"fields.select.no_options":  "没有结果",
 
