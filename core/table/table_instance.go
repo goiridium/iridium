@@ -69,6 +69,12 @@ type TableInstance[T core.Model] struct {
 	ViewHooks          map[TableViewHook][]templ.Component
 }
 
+// DefaultPerPage is the page size the table uses when a request does not
+// carry one: the first configured option.
+func (tc *TableInstance[T]) DefaultPerPage() int {
+	return defaultPerPage(tc.PaginationPerPage)
+}
+
 func (tc *TableInstance[T]) HasViewHook(position TableViewHook) bool {
 	return len(tc.ViewHooks[position]) > 0
 }

@@ -49,6 +49,14 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		}
 
 		tableRequest := tableRequestFromInlineUpdate(r)
+		// A column excluded for this request is not rendered, so it cannot be
+		// edited either.
+		columnCtx := ctxDriver.NewColumnContext(r, w, tableRequest)
+		columnCtx.TableFEID = r.URL.Query().Get("feid")
+		if resolvable.ShouldHide(columnCtx) {
+			http.NotFound(w, r)
+			return
+		}
 		d, err := t.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
 			Context:      context2.NewContext(r, w),
 			TableRequest: tableRequest,

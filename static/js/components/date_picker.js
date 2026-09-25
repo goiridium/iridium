@@ -1,6 +1,7 @@
 import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { createFieldValuePayload } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
+import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
 export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, selectedDates) {
     if (!selectionChanged) return false;
@@ -244,7 +245,7 @@ export const date_picker = () => ({
             window.removeEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
         }
         if (this._externalClearHandler) {
-            window.removeEventListener('table-filter:clear', this._externalClearHandler);
+            window.removeEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
         }
         this._pointerDistanceCloser?.stop();
         this.fp?.destroy();
@@ -254,12 +255,16 @@ export const date_picker = () => ({
 
     listenForExternalClear() {
         this._externalClearHandler = (e) => {
-            if (e.detail?.name === this.$refs.input?.dataset.name && this.fp) {
+            const input = this.$refs.input;
+            // Only a table's own filter pickers follow its clears; a form date
+            // field with the same name keeps the user's value.
+            if (input?.dataset.tableFilterBroadcast !== 'true') return;
+            if (isTableFilterClearFor(e, this.$el, input.dataset.name) && this.fp) {
                 this.fp.clear(false);
                 this.updateHiddenInputs([]);
             }
         };
-        window.addEventListener('table-filter:clear', this._externalClearHandler);
+        window.addEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
     },
 
     finalizeSelectedDates(selectedDates) {
