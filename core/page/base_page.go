@@ -126,10 +126,13 @@ func (p *BasePage) CompileRoute(parent string) string {
 	return p.SlugStr
 }
 
+// GetPageMux returns mux wrapped in this page's middleware, for the routes
+// registered beneath the page. The order matches the page's own route: the
+// general middleware runs first, then the access checks.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
 	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
-	middleware = append(middleware, p.AuthMiddlewareArr...)
 	middleware = append(middleware, p.MiddlewareArr...)
+	middleware = append(middleware, p.AuthMiddlewareArr...)
 
 	if len(middleware) == 0 {
 		return mux
