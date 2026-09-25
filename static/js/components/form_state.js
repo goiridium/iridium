@@ -1152,9 +1152,18 @@ export function registerFormStateCoordinator() {
         ['htmx:finally:request', 'onFinallyRequest'],
         ['htmx:error', 'onError'],
     ].forEach(([name, handler]) => {
-        globalThis.document.body.addEventListener(name, event => {
+        const dispatch = event => {
             const ctx = event.detail?.ctx;
             ctx?.__iridiumFormStateCoordinator?.[handler](event);
+        };
+        // Body listeners keep their place ahead of other body handlers that
+        // read coordinator state during the swap.
+        globalThis.document.body.addEventListener(name, dispatch);
+        // Once the morph has detached the source element, htmx dispatches on
+        // `document` itself, which never passes through the body. Without
+        // this the request would never finish and later requests would queue.
+        globalThis.document.addEventListener(name, event => {
+            if (event.target === globalThis.document) dispatch(event);
         });
     });
 }
