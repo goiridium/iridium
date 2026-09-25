@@ -3,12 +3,16 @@ package routes
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Slugify converts a page or route name into a URL-safe slug.
-// Supports route parameters like /users/{id}/edit
+// Supports route parameters like /users/{id}/edit: parameter names are kept
+// as written, since Param and PathValue look them up by that exact name, and
+// a trailing "..." keeps a catch-all parameter. A "{$}" segment is dropped: a
+// page at the root is registered to match the root exactly.
 func Slugify(input string) string {
-	input = strings.TrimSpace(strings.ToLower(input))
+	input = strings.TrimSpace(input)
 
 	if input == "" {
 		return ""
@@ -20,7 +24,23 @@ func Slugify(input string) string {
 	lastWasDash := false
 	lastWasSlash := false
 
-	for _, r := range input {
+	for i := 0; i < len(input); {
+		if input[i] == '{' {
+			if end := strings.IndexByte(input[i:], '}'); end > 0 {
+				if name := routeParameterName(input[i+1 : i+end]); name != "" {
+					out.WriteString("{" + name + "}")
+					lastWasDash = false
+					lastWasSlash = false
+				}
+				i += end + 1
+				continue
+			}
+		}
+
+		r, size := utf8.DecodeRuneInString(input[i:])
+		i += size
+		r = unicode.ToLower(r)
+
 		switch {
 		case r == '{':
 			out.WriteRune('{')
@@ -63,4 +83,26 @@ func Slugify(input string) string {
 		result = "/" + result
 	}
 	return result
+}
+
+// routeParameterName keeps the characters net/http accepts in a wildcard
+// name (letters, digits, underscores) and a trailing "..." for a catch-all.
+func routeParameterName(raw string) string {
+	raw = strings.TrimSpace(raw)
+	catchAll := strings.HasSuffix(raw, "...")
+	raw = strings.TrimSuffix(raw, "...")
+
+	var name strings.Builder
+	for _, r := range raw {
+		if r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) {
+			name.WriteRune(r)
+		}
+	}
+	if name.Len() == 0 {
+		return ""
+	}
+	if catchAll {
+		name.WriteString("...")
+	}
+	return name.String()
 }
