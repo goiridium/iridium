@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/iridiumgo/iridium/config"
@@ -16,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/logger"
 	tableAction "github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -239,5 +242,69 @@ func TestBulkActionFailsWholeSelectionOnDriverError(t *testing.T) {
 	}
 	if len(h.calls) != 0 {
 		t.Fatalf("callback must not run after a driver error, got %v", h.calls)
+	}
+}
+
+type levelLogger struct {
+	mu     sync.Mutex
+	errors []string
+}
+
+func (l *levelLogger) Debug(string, ...any) {}
+func (l *levelLogger) Info(string, ...any)  {}
+func (l *levelLogger) Warn(string, ...any)  {}
+func (l *levelLogger) Error(msg string, args ...any) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
+}
+
+// Row, menu, click and bulk actions answer every failed record lookup with
+// 404, and the lookup was logged at debug level. That is right for a row that
+// was deleted after the page rendered, but it also hid real driver failures
+// (a database outage looked like stale rows).
+func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
+	capture := &levelLogger{}
+	previous := logger.Log
+	logger.SetLogger(capture)
+	t.Cleanup(func() { logger.SetLogger(previous) })
+
+	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
+	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
+		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		failID:  "2",
+	})
+
+	// Missing rows: 404, nothing logged as an error.
+	h.post(t, withID(h.mux.route(t, "/archive"), "99"), nil)
+	h.post(t, withID(h.mux.route(t, "/pin"), "99"), nil)
+	h.post(t, withID(h.mux.route(t, "/row-click"), "99"), nil)
+	h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"99"}})
+	if len(capture.errors) != 0 {
+		t.Fatalf("a missing row was logged as an error: %v", capture.errors)
+	}
+
+	// Driver failures: still rejected, and every one logged as an error.
+	for name, rec := range map[string]*httptest.ResponseRecorder{
+		"row":   h.post(t, withID(h.mux.route(t, "/archive"), "2"), nil),
+		"menu":  h.post(t, withID(h.mux.route(t, "/pin"), "2"), nil),
+		"click": h.post(t, withID(h.mux.route(t, "/row-click"), "2"), nil),
+		"bulk":  h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"2"}}),
+	} {
+		if rec.Code < 400 {
+			t.Errorf("%s action: status %d, want the action rejected", name, rec.Code)
+		}
+	}
+	logged := 0
+	for _, msg := range capture.errors {
+		if strings.Contains(msg, "database unavailable") {
+			logged++
+		}
+	}
+	if logged < 4 {
+		t.Fatalf("driver failures logged as errors: %d of 4 (%v)", logged, capture.errors)
+	}
+	if len(h.calls) != 0 {
+		t.Fatalf("no callback may run when the lookup failed, got %v", h.calls)
 	}
 }

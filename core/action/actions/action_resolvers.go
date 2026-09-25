@@ -19,6 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/request"
@@ -111,7 +112,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, d)
 			if err != nil {
-				logger.Debug("header record action: record lookup failed: %v", err)
+				recordlookup.Log("header record action", err)
 				return nil, err
 			}
 			if model == nil {
@@ -180,7 +181,7 @@ func registerTableRowAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
-				logger.Debug("row action: record lookup failed: %v", err)
+				recordlookup.Log("row action", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
@@ -215,7 +216,7 @@ func registerTableMenuAction[T core.Model]() {
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
 			if err != nil {
-				logger.Debug("row action: record lookup failed: %v", err)
+				recordlookup.Log("row action", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
@@ -265,7 +266,7 @@ func registerTableBulkAction[T core.Model]() {
 					continue
 				}
 				if err != nil {
-					logger.Debug("bulk action: record lookup failed: %v", err)
+					recordlookup.Log("bulk action", err)
 					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
 				models = append(models, *model)
