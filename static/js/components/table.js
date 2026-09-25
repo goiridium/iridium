@@ -1,5 +1,6 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 import { t } from '../utils/i18n.js';
+import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -1450,10 +1451,8 @@ export default () => ({
             this.filters = updated;
             this.page = 1;
         });
-        // Tell any listeners to clear their state - useful for alpine components like time or select
-        window.dispatchEvent(new CustomEvent('table-filter:clear', {
-            detail: { name: col }
-        }));
+        // Tell this table's filter controls (time, select) to clear their state.
+        dispatchTableFilterClear(this.feId, col);
     },
 
     clearAllFilters() {
@@ -1481,9 +1480,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col) || this.isFilterHiddenFromActive(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     clearFilters(keys) {
@@ -1496,9 +1493,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     setSort(col, dir) {

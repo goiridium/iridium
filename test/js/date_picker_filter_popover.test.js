@@ -218,3 +218,46 @@ test('single date selection finalizes even though flatpickr closes before onChan
         globalThis.window = previous;
     }
 });
+
+test('a table filter clear resets only that table\'s own filter picker', () => {
+    const previousWindow = globalThis.window;
+    const clearHandlers = [];
+    globalThis.window = {
+        addEventListener(name, handler) {
+            if (name === 'table-filter:clear') clearHandlers.push(handler);
+        },
+    };
+
+    const mountPicker = (feId, tableFilter) => {
+        const picker = date_picker();
+        const root = feId ? { id: feId } : null;
+        picker.$el = { closest: selector => (selector === '[data-table-root]' ? root : null) };
+        picker.$refs = {
+            input: {
+                dataset: tableFilter
+                    ? { name: 'DueDate', tableFilterBroadcast: 'true' }
+                    : { name: 'DueDate' },
+            },
+        };
+        picker.clears = 0;
+        picker.fp = { clear: () => { picker.clears++; } };
+        picker.updateHiddenInputs = () => {};
+        picker.listenForExternalClear();
+        return picker;
+    };
+
+    try {
+        const ordersFilter = mountPicker('orders', true);
+        const invoicesFilter = mountPicker('invoices', true);
+        // A record form's date field on the same page, named like the filter.
+        const formField = mountPicker(null, false);
+
+        clearHandlers.forEach(handler => handler({ detail: { name: 'DueDate', feId: 'orders' } }));
+
+        assert.equal(ordersFilter.clears, 1);
+        assert.equal(invoicesFilter.clears, 0);
+        assert.equal(formField.clears, 0);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
