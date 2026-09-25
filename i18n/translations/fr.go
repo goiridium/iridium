@@ -132,6 +132,13 @@ var Fr = map[string]string{
 	"errors.notifications_update":          "Impossible de mettre à jour la notification",
 	"errors.page_view":                     "Impossible d'afficher la page",
 
+	/* Form state */
+	"errors.form_state.invalid":        "Ce formulaire ne peut plus être poursuivi. Rechargez-le pour continuer.",
+	"errors.form_state.expired":        "Ce formulaire ne peut plus être poursuivi. Rechargez-le pour continuer.",
+	"errors.form_state.too_large":      "L'état du formulaire est trop volumineux. Rechargez-le pour continuer.",
+	"errors.form_state.unavailable":    "L'état du formulaire est indisponible. Contactez un administrateur.",
+	"errors.form_state.change_refused": "Cette modification n'a pas pu être appliquée.",
+
 	"fields.select.placeholder": "Faire une sélection",
 	"fields.select.no_options":  "Aucun résultat",
 

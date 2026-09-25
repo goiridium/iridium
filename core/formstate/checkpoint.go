@@ -30,6 +30,7 @@ var (
 	ErrExpired       = errors.New("form state expired")
 	ErrTooLarge      = errors.New("form state is too large")
 	ErrConfiguration = errors.New("form state configuration is invalid")
+	ErrRefused       = errors.New("form change refused")
 )
 
 type FailureKind uint8
@@ -39,6 +40,11 @@ const (
 	FailureExpired
 	FailureTooLarge
 	FailureConfiguration
+	// FailureRefused answers a structural change (adding, removing,
+	// duplicating or moving a repeater row) that the form no longer allows,
+	// such as removing a row another tab already removed. Only that change is
+	// dropped: the checkpoint is still valid and the form can continue.
+	FailureRefused
 )
 
 // Failure is intentionally safe to return to a client. Cryptographic and
@@ -53,19 +59,52 @@ func NewFailure(kind FailureKind) error {
 	return &Failure{kind: kind}
 }
 
+// Kind reports which safe protocol failure this is.
+func (e *Failure) Kind() FailureKind {
+	if e == nil {
+		return FailureInvalid
+	}
+	switch e.kind {
+	case FailureExpired, FailureTooLarge, FailureConfiguration, FailureRefused:
+		return e.kind
+	default:
+		return FailureInvalid
+	}
+}
+
+// Error returns the English message. Responses to a browser should use
+// TranslationKey so the message follows the request's locale.
 func (e *Failure) Error() string {
 	if e == nil {
 		return ""
 	}
-	switch e.kind {
+	switch e.Kind() {
 	case FailureExpired:
 		return "This form can no longer be continued. Reload it to continue."
 	case FailureTooLarge:
 		return "Form state is too large. Reload it to continue."
 	case FailureConfiguration:
 		return "Form state is unavailable. Contact an administrator."
+	case FailureRefused:
+		return "That change could not be applied."
 	default:
 		return "This form can no longer be continued. Reload it to continue."
+	}
+}
+
+// TranslationKey returns the i18n key of the message shown to the user.
+func (e *Failure) TranslationKey() string {
+	switch e.Kind() {
+	case FailureExpired:
+		return "errors.form_state.expired"
+	case FailureTooLarge:
+		return "errors.form_state.too_large"
+	case FailureConfiguration:
+		return "errors.form_state.unavailable"
+	case FailureRefused:
+		return "errors.form_state.change_refused"
+	default:
+		return "errors.form_state.invalid"
 	}
 }
 
@@ -80,6 +119,8 @@ func (e *Failure) Unwrap() error {
 		return ErrTooLarge
 	case FailureConfiguration:
 		return ErrConfiguration
+	case FailureRefused:
+		return ErrRefused
 	default:
 		return ErrInvalidState
 	}
