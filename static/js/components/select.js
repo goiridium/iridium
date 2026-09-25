@@ -2,6 +2,7 @@ import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPop
 import { deserializeFieldValue, fieldValuesEqual } from '../utils/field_values.js';
 import { motionIsDisabled } from '../utils/motion.js';
 import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.js';
+import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
 const SELECT_LEAVE_DURATION = 100;
 
@@ -232,11 +233,11 @@ export const select = () => ({
     },
     listenForExternalClear() {
         this._externalClearHandler = (e) => {
-            if (this.tableFilter && e.detail.name === this.name) {
+            if (this.tableFilter && isTableFilterClearFor(e, this.$el, this.name)) {
                 this.removeAllOptions();
             }
         };
-        window.addEventListener('table-filter:clear', this._externalClearHandler);
+        window.addEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
     },
     bindPagination() {
         this.$watch('keys', (value) => {
@@ -311,7 +312,7 @@ export const select = () => ({
         clearTimeout(this._remoteTimer);
         this.clearRenderTimer();
         if (this._externalClearHandler) {
-            window.removeEventListener('table-filter:clear', this._externalClearHandler);
+            window.removeEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
             this._externalClearHandler = null;
         }
         if (this.open) this.notifySelectClosed();

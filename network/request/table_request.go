@@ -37,7 +37,10 @@ type TableRequest struct {
 	Sort    []TableSort
 	Page    int
 	PerPage int
-	Search  string
+	// PerPageSet reports whether the request carried a page size. When it did
+	// not, a table uses the first of its configured page sizes.
+	PerPageSet bool
+	Search     string
 	// HiddenColumns lists the column keys the user has toggled off. Column
 	// visibility is server-side: hidden columns are not rendered (or even
 	// fetched from the driver) at all.
@@ -356,6 +359,7 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 				perPage = MaxPerPage
 			}
 			tr.PerPage = perPage
+			tr.PerPageSet = true
 		}
 	}
 

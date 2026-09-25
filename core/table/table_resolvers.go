@@ -345,11 +345,12 @@ func registerTableResolvers[T core.Model]() {
 			tableFooter.ViewHooks = viewHooks
 
 			return &TableInstance[T]{
-				Title:            v.TableDefinition.TitleStr.Get(ctx),
-				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
-				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
-				FEIDable:         id.StaticFEIDable(feID),
-				BaseSlug:         resolvedTableSlug,
+				Title:             v.TableDefinition.TitleStr.Get(ctx),
+				TitleIcon:         v.TableDefinition.TitleIconObj.Get(ctx),
+				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(ctx),
+				FEIDable:          id.StaticFEIDable(feID),
+				BaseSlug:          resolvedTableSlug,
+				PaginationPerPage: concreteTable.PaginationPerPageArr,
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
 				// still gets the full set via this same slice.

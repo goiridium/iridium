@@ -1,5 +1,6 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 import { t } from '../utils/i18n.js';
+import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -35,6 +36,9 @@ export default () => ({
     search: '',
     page: 1,
     perPage: 10,
+    // defaultPerPage: the page size the server uses when a request carries
+    // none (the table's first per-page option).
+    defaultPerPage: 10,
     hiddenColumns: [],
     defaultHiddenColumns: [],
     allToggleableColumnKeys: [],
@@ -165,10 +169,11 @@ export default () => ({
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
+                this.defaultPerPage = this.normalisePerPage(config.defaultPerPage, 10);
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
                 this.page = initial.page ?? 1;
-                this.perPage = initial.perPage ?? 10;
+                this.perPage = this.normalisePerPage(initial.perPage, this.defaultPerPage);
                 this.filters = initial.filters ?? {};
                 const initialSorts = initial.sorts ?? {};
                 const initialSortOrder = Array.isArray(initial.sortOrder) ? initial.sortOrder : [];
@@ -306,12 +311,13 @@ export default () => ({
             this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
-        // Create event listener for table pagination change
-        this.addWindowListener('table-pagination:change', (e) => {
+        // The page-size select dispatches from inside its own table. Listening on
+        // the root keeps other tables on the page from following it.
+        this.addRootListener('table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
             if (perPage !== undefined) {
                 this.mutateAndRefresh(() => {
-                    this.perPage = perPage;
+                    this.perPage = this.normalisePerPage(perPage, this.perPage);
                     this.page = 1;
                 });
                 return;
@@ -467,6 +473,13 @@ export default () => ({
         return this.feId ? `${this.feId}_${key}` : key;
     },
 
+    // Page sizes arrive as strings from the page-size select and storage.
+    normalisePerPage(value, fallback) {
+        const size = Number.parseInt(value, 10);
+        if (!Number.isFinite(size) || size < 1) return fallback;
+        return Math.min(500, size);
+    },
+
     tableStateStorageKey() {
         return `iridium:table-state:${this.feId}`;
     },
@@ -488,7 +501,7 @@ export default () => ({
         const state = {
             search: String(this.search ?? '').slice(0, 255),
             page: Math.max(1, Number(this.page) || 1),
-            perPage: Math.min(500, Math.max(1, Number(this.perPage) || 10)),
+            perPage: this.normalisePerPage(this.perPage, this.defaultPerPage),
             filters: this.filters,
             sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
@@ -527,7 +540,7 @@ export default () => ({
 
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
-            this.perPage = Math.min(500, Math.max(1, Number.parseInt(state.perPage, 10) || 10));
+            this.perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).
@@ -665,7 +678,7 @@ export default () => ({
         // Set new values (Namespaced)
         if (this.search) urlParams.set(this.paramKey('search'), this.search);
         if (this.page > 1) urlParams.set(this.paramKey('page'), this.page);
-        if (this.perPage !== 10) urlParams.set(this.paramKey('per_page'), this.perPage);
+        if (this.perPage !== this.defaultPerPage) urlParams.set(this.paramKey('per_page'), this.perPage);
 
         Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, serializeFieldValue(v)));
         const sorts = this.sortStateForCurrentMode();
@@ -706,7 +719,9 @@ export default () => ({
         if (this.feId) p.feid = this.feId;
         if (this.search) p.search = this.search;
         if (this.page > 1) p.page = this.page;
-        if (this.perPage !== 10) p.per_page = this.perPage;
+        // Always sent: without it the server falls back to the table's default
+        // page size, which is only right while the user has not picked another.
+        p.per_page = this.perPage;
 
         Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = serializeFieldValue(v)));
         const sorts = this.sortStateForCurrentMode();
@@ -1226,7 +1241,7 @@ export default () => ({
 
     setSearch(v) { this.search = v; this.page = 1; },
     setPage(v) { this.page = Math.max(1, v); },
-    setPerPage(v) { this.perPage = v; this.page = 1; },
+    setPerPage(v) { this.perPage = this.normalisePerPage(v, this.perPage); this.page = 1; },
 
 	handlePaginationKeydown(event) {
 		if (this.isInfinite || event.defaultPrevented || event.repeat) return;
@@ -1436,10 +1451,8 @@ export default () => ({
             this.filters = updated;
             this.page = 1;
         });
-        // Tell any listeners to clear their state - useful for alpine components like time or select
-        window.dispatchEvent(new CustomEvent('table-filter:clear', {
-            detail: { name: col }
-        }));
+        // Tell this table's filter controls (time, select) to clear their state.
+        dispatchTableFilterClear(this.feId, col);
     },
 
     clearAllFilters() {
@@ -1467,9 +1480,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col) || this.isFilterHiddenFromActive(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     clearFilters(keys) {
@@ -1482,9 +1493,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     setSort(col, dir) {
