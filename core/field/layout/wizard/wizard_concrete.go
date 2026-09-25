@@ -10,10 +10,8 @@ import (
 )
 
 // WizardConcrete is the resolved wizard ready for the view.  Its
-// .Fields slice holds *WizardStepConcrete entries — anything else
-// shouldn't appear here in well-formed schemas (the resolvable rejects
-// non-step children at validation time, but the view treats unknowns
-// as inert).
+// .Fields slice holds *WizardStepConcrete entries (WizardResolvable.Schema
+// rejects any other child).
 type WizardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
 	SkippableBool  bool
