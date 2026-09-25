@@ -245,21 +245,22 @@ func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error
 	case reflect.Bool:
 		b, err := strconv.ParseBool(s)
 		return reflect.ValueOf(b), err
+	// Parse with the target's size so a value that does not fit is an error
+	// rather than wrapping around (300 as an int8 would become 44).
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		i, err := strconv.ParseInt(s, 10, 64)
+		i, err := strconv.ParseInt(s, 10, targetType.Bits())
 		if err != nil {
 			return reflect.Value{}, err
 		}
-		// Convert the int64 to the specific int type (e.g. int8)
 		return reflect.ValueOf(i).Convert(targetType), nil
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		u, err := strconv.ParseUint(s, 10, 64)
+		u, err := strconv.ParseUint(s, 10, targetType.Bits())
 		if err != nil {
 			return reflect.Value{}, err
 		}
 		return reflect.ValueOf(u).Convert(targetType), nil
 	case reflect.Float64, reflect.Float32:
-		f, err := strconv.ParseFloat(s, 64)
+		f, err := strconv.ParseFloat(s, targetType.Bits())
 		if err != nil {
 			return reflect.Value{}, err
 		}

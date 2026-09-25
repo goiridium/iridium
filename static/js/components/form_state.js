@@ -263,6 +263,19 @@ function removeAcknowledgedCommands(commands, acknowledged) {
     return remaining;
 }
 
+// The queue left once the server accepted a request. A request that claimed
+// its commands at dispatch already took them out, so an equal command still
+// queued is a later click: another add or duplicate must still be sent, while
+// a second remove of the same row or the same reorder would only be refused
+// or do nothing.
+function commandsAfterAccepted(commands, request) {
+    if (!request?.commandsClaimed) return removeAcknowledgedCommands(commands, request?.commands);
+    const settled = new Set(Array.from(request.commands || [])
+        .filter(command => command.type === 'remove' || command.type === 'reorder')
+        .map(commandKey));
+    return Array.from(commands || []).filter(command => !settled.has(commandKey(command)));
+}
+
 function connected(element) {
     return Boolean(element) && element.isConnected !== false;
 }
@@ -790,7 +803,7 @@ export function createFormStateCoordinator(form) {
                 if (current === request) this.requests.delete(currentCtx);
             }
             if (request.commands.length) {
-                const remaining = removeAcknowledgedCommands(form.__iridiumFormStateCommands, request.commands);
+                const remaining = commandsAfterAccepted(form.__iridiumFormStateCommands, request);
                 if (remaining.length) form.__iridiumFormStateCommands = remaining;
                 else delete form.__iridiumFormStateCommands;
             }
@@ -840,7 +853,7 @@ export function createFormStateCoordinator(form) {
                 };
                 if (replacement.dataset) replacement.dataset.iridiumStateRecovery = 'true';
             }
-            nextRemainingCommands(form, replacement, request.commands);
+            nextRemainingCommands(form, replacement, request);
             if (form.__iridiumPendingUploads) replacement.__iridiumPendingUploads = form.__iridiumPendingUploads;
             this.pendingIntent = null;
             this.active = null;
@@ -1069,8 +1082,8 @@ export function hasPendingLocalEdit(element) {
         .some(control => keys.has(controlStateKey(form, control)));
 }
 
-function nextRemainingCommands(oldForm, newForm, acknowledged) {
-    const remaining = removeAcknowledgedCommands(oldForm.__iridiumFormStateCommands, acknowledged);
+function nextRemainingCommands(oldForm, newForm, request) {
+    const remaining = commandsAfterAccepted(oldForm.__iridiumFormStateCommands, request);
     if (remaining.length) newForm.__iridiumFormStateCommands = remaining;
     else delete newForm.__iridiumFormStateCommands;
 }
