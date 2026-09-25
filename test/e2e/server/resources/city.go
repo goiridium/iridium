@@ -205,8 +205,14 @@ func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefiniti
 func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		RerenderAfterSubmit().
+		// A date-only picker holding a timed value. The browser must send a
+		// disabled picker back unchanged, not re-rendered at midnight.
+		MutateStateBeforeFill(func(ctx *ctxForm.FormSubmit[City]) error {
+			return ctx.SetStateValue("Founded", formstate.Present("2026-09-22T13:05:56.000"))
+		}).
 		Schema(
 			components.NewInputResolvable[City, string]("Name").Required(),
+			components.NewTimeResolvable[City, time.Time]("Founded").Disabled(),
 			components.NewInputResolvable[City, int]("Population").
 				Numeric().
 				Live().
