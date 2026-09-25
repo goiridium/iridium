@@ -1,6 +1,7 @@
 package field
 
 import (
+	"maps"
 	"net/url"
 	"strconv"
 	"strings"
@@ -48,7 +49,11 @@ func registerBaseFieldResolver[T core.Model]() {
 				}
 			}
 
-			attributes := bf.AttributesMap.Get(ctx)
+			// Copy: a static Attributes map (and the empty default every field
+			// starts with) is shared by every request, and the concrete owns
+			// what it is given - writing into the shared map from concurrent
+			// renders is a fatal "concurrent map writes".
+			attributes := maps.Clone(bf.AttributesMap.Get(ctx))
 			if attributes == nil {
 				attributes = templ.Attributes{}
 			}
