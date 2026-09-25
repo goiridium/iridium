@@ -7,6 +7,7 @@ import {
     controlStateKey,
     createFormStateCoordinator,
     hasPendingLocalEdit,
+    registerFormStateCoordinator,
     snapshotFormState,
     snapshotsEqual,
 } from '../../static/js/components/form_state.js';
@@ -706,4 +707,39 @@ test('structural commands survive failures that may succeed on retry', () => {
     coordinator.onError({ detail: { ctx } });
     assert.deepEqual(form.__iridiumFormStateCommands, [command], 'a network failure keeps the command');
     coordinator.destroy();
+});
+
+// htmx dispatches on `document` once the morph has detached the request's
+// source element. A coordinator listening only on the body never finished
+// such a request, so every later request for the form stayed queued.
+test('a request whose source was detached still finishes its coordinator', () => {
+    const previousDocument = globalThis.document;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const documentTarget = new EventTarget();
+    const body = new EventTarget();
+    documentTarget.body = body;
+    globalThis.document = documentTarget;
+    globalThis.requestAnimationFrame = () => {};
+    try {
+        registerFormStateCoordinator();
+        const calls = [];
+        const ctx = {
+            __iridiumFormStateCoordinator: {
+                onFinallyRequest: () => calls.push('finally'),
+                onAfterSwap: () => calls.push('swap'),
+            },
+        };
+        const htmxEvent = type => Object.assign(new Event(type), { detail: { ctx } });
+
+        documentTarget.dispatchEvent(htmxEvent('htmx:after:swap'));
+        documentTarget.dispatchEvent(htmxEvent('htmx:finally:request'));
+        assert.deepEqual(calls, ['swap', 'finally']);
+
+        // An attached source still reaches the coordinator through the body.
+        body.dispatchEvent(htmxEvent('htmx:finally:request'));
+        assert.deepEqual(calls, ['swap', 'finally', 'finally']);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+    }
 });
