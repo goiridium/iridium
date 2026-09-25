@@ -1,0 +1,97 @@
+package fieldUtil
+
+import (
+	"reflect"
+	"strings"
+
+	"github.com/iridiumgo/iridium/core/form/formConfig"
+)
+
+// ModelCollectionLen returns the length of the slice or array at a form data
+// path (e.g. a repeater's name) on model. Names resolve the way the form
+// decoder resolves them: the `form` tag, else the Go field name, with
+// anonymous structs flattened. A nil slice has length 0.
+func ModelCollectionLen(model any, path string) (int, bool) {
+	value, ok := modelPath(model, path)
+	if !ok {
+		return 0, false
+	}
+	for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
+		if value.IsNil() {
+			return 0, true
+		}
+		value = value.Elem()
+	}
+	switch value.Kind() {
+	case reflect.Slice, reflect.Array:
+		return value.Len(), true
+	}
+	return 0, false
+}
+
+// PadModelCollection extends the slice at path on model with zero values until
+// it has n elements. Arrays, shorter paths and unresolvable paths are left as
+// they are.
+func PadModelCollection(model any, path string, n int) {
+	value, ok := modelPath(model, path)
+	if !ok || value.Kind() != reflect.Slice || !value.CanSet() || value.Len() >= n {
+		return
+	}
+	value.Set(reflect.AppendSlice(value, reflect.MakeSlice(value.Type(), n-value.Len(), n-value.Len())))
+}
+
+func modelPath(model any, path string) (reflect.Value, bool) {
+	if model == nil {
+		return reflect.Value{}, false
+	}
+	value := reflect.ValueOf(model)
+	if value.Kind() == reflect.Pointer && value.IsNil() {
+		return reflect.Value{}, false
+	}
+	for _, part := range strings.Split(path, formConfig.DataPathDelimiter) {
+		var ok bool
+		if value, ok = formField(value, part); !ok {
+			return reflect.Value{}, false
+		}
+	}
+	return value, true
+}
+
+func formField(value reflect.Value, name string) (reflect.Value, bool) {
+	for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
+		if value.IsNil() {
+			return reflect.Value{}, false
+		}
+		value = value.Elem()
+	}
+	if value.Kind() != reflect.Struct {
+		return reflect.Value{}, false
+	}
+	typ := value.Type()
+	var embedded []int
+	for i := range typ.NumField() {
+		f := typ.Field(i)
+		if f.Anonymous {
+			embedded = append(embedded, i)
+		}
+		if !f.IsExported() && !f.Anonymous {
+			continue
+		}
+		tag, _, _ := strings.Cut(f.Tag.Get("form"), ",")
+		if tag == "-" {
+			continue
+		}
+		if tag == "" {
+			tag = f.Name
+		}
+		if tag == name {
+			return value.Field(i), true
+		}
+	}
+	for _, i := range embedded {
+		if found, ok := formField(value.Field(i), name); ok {
+			return found, true
+		}
+	}
+	return reflect.Value{}, false
+}
