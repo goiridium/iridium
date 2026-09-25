@@ -659,3 +659,51 @@ test('components edited during a request are reported as pending', () => {
     assert.equal(hasPendingLocalEdit(component([name])), false);
     coordinator.destroy();
 });
+
+function claimCommands(coordinator, form, commands) {
+    form.__iridiumFormStateCommands = commands;
+    const ctx = {
+        sourceElement: form,
+        sourceEvent: { type: 'change' },
+        request: { body: new FormData(), method: 'POST' },
+        target: form,
+    };
+    coordinator.onBeforeRequest({ detail: { ctx } });
+    assert.equal(form.__iridiumFormStateCommands, undefined, 'the request claims the queued commands');
+    return ctx;
+}
+
+// A structural command the server refused (e.g. removing a row at MinCount, or
+// a row another tab already removed) was put back in the queue and re-sent
+// with every later request, so each of them failed until the page was
+// reloaded. A refusal is final; only transport or server failures retry.
+test('structural commands the server refused are not re-sent', () => {
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }));
+    const coordinator = createFormStateCoordinator(form);
+
+    for (const status of [400, 403, 404, 413, 422]) {
+        const ctx = claimCommands(coordinator, form, [{ type: 'remove', path: 'Items', item_id: 'item-a' }]);
+        ctx.response = { status };
+        coordinator.onAfterRequest({ detail: { ctx } });
+        assert.equal(form.__iridiumFormStateCommands, undefined, `status ${status} must drop the refused command`);
+    }
+    coordinator.destroy();
+});
+
+test('structural commands survive failures that may succeed on retry', () => {
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }));
+    const coordinator = createFormStateCoordinator(form);
+    const command = { type: 'remove', path: 'Items', item_id: 'item-a' };
+
+    for (const status of [500, 502, 503, 408, 429]) {
+        const ctx = claimCommands(coordinator, form, [command]);
+        ctx.response = { status };
+        coordinator.onAfterRequest({ detail: { ctx } });
+        assert.deepEqual(form.__iridiumFormStateCommands, [command], `status ${status} keeps the command`);
+    }
+
+    const ctx = claimCommands(coordinator, form, [command]);
+    coordinator.onError({ detail: { ctx } });
+    assert.deepEqual(form.__iridiumFormStateCommands, [command], 'a network failure keeps the command');
+    coordinator.destroy();
+});
