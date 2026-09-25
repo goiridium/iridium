@@ -36,6 +36,23 @@ func (g *RepeaterConcrete) GetSchema() []field.IField {
 	return g.Fields
 }
 
+// SetFields attaches the resolved cards and hides the per-card controls the
+// server would reject at the current count: remove at MinCount, duplicate at
+// MaxCount. A rejected structural command is re-sent by the client with every
+// later request, so a button that is sure to fail leaves the form stuck until
+// it is reloaded.
+func (g *RepeaterConcrete) SetFields(fields []field.IField) {
+	g.BaseFormFieldLayoutConcrete.SetFields(fields)
+	canRemove := g.CanRemove()
+	canDuplicate := g.CanDuplicate() && g.CanAdd()
+	for _, f := range fields {
+		if card, ok := f.(*RepeaterCardConcrete); ok {
+			card.DeletableBool = card.DeletableBool && canRemove
+			card.DuplicableBool = card.DuplicableBool && canDuplicate
+		}
+	}
+}
+
 func (g *RepeaterConcrete) IsRepeaterStateLayout() {}
 
 func (g *RepeaterConcrete) RepeaterStatePath() string {
