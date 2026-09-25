@@ -631,6 +631,22 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		modelData[path] = state
 	}
 
+	// The model paths this form writes. Layouts own no value of their own.
+	owned := newOwnedPaths()
+	for path := range allowedFields {
+		if _, isLayout := flm.currentResults.FieldsMap[path].(field.IFormLayout); isLayout {
+			continue
+		}
+		owned.add(path)
+	}
+	for _, collection := range collections {
+		owned.add(collection.Path)
+	}
+	idField := core.GetIDFieldName[T]()
+	if idField != "" && flm.FormCtx.TargetID != "" {
+		owned.add(idField)
+	}
+
 	recordData := make(url.Values)
 	record, err := flm.FormCtx.Record()
 	if err != nil {
@@ -660,17 +676,27 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 			}
 		}
 	}
+	// Record values outside the owned paths are copied from the record below;
+	// only the rest of a map the form partly edits is needed here.
+	for key := range recordData {
+		if !owned.covers(key) {
+			delete(recordData, key)
+		}
+	}
 	modelData = AutoBindArrays(allowedFields, modelData)
 	for key, values := range modelData {
 		recordData[key] = append([]string(nil), values...)
 	}
-	if idField := core.GetIDFieldName[T](); idField != "" && flm.FormCtx.TargetID != "" {
+	if idField != "" && flm.FormCtx.TargetID != "" {
 		recordData[idField] = []string{flm.FormCtx.TargetID}
 	}
 
 	model, err := FormValuesToType[T](recordData)
 	if err != nil {
 		return model, err
+	}
+	if record != nil {
+		model = overlayOwnedFields(record, model, owned)
 	}
 	// A row whose values are all empty has no key in the draft, and the
 	// decoder sizes a slice by its highest key, so trailing empty rows were
