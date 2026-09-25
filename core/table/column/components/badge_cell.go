@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -18,8 +17,8 @@ type BadgeColumnCellResolvable[T core.Model] struct {
 	CustomColorStr tools.Resolvable[*ctxDriver.TableCell[T], string]
 }
 
-func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BadgeColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxForm.Field[T]](
+func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *BadgeColumnCellConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.BadgeColumnResolver, bccr,
 	)
 }
