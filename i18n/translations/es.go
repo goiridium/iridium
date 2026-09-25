@@ -132,6 +132,13 @@ var Es = map[string]string{
 	"errors.notifications_update":          "No se puede actualizar la notificación",
 	"errors.page_view":                     "No se puede ver la página",
 
+	/* Form state */
+	"errors.form_state.invalid":        "Este formulario ya no se puede continuar. Recárguelo para continuar.",
+	"errors.form_state.expired":        "Este formulario ya no se puede continuar. Recárguelo para continuar.",
+	"errors.form_state.too_large":      "El estado del formulario es demasiado grande. Recárguelo para continuar.",
+	"errors.form_state.unavailable":    "El estado del formulario no está disponible. Contacte con un administrador.",
+	"errors.form_state.change_refused": "No se pudo aplicar ese cambio.",
+
 	"fields.select.placeholder": "Seleccione una opción",
 	"fields.select.no_options":  "No se encontraron resultados",
 

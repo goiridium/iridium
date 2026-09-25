@@ -134,6 +134,13 @@ var En = map[string]string{
 	"errors.notifications_update":          "Unable to update notification",
 	"errors.page_view":                     "Could not view page",
 
+	/* Form state */
+	"errors.form_state.invalid":        "This form can no longer be continued. Reload it to continue.",
+	"errors.form_state.expired":        "This form can no longer be continued. Reload it to continue.",
+	"errors.form_state.too_large":      "Form state is too large. Reload it to continue.",
+	"errors.form_state.unavailable":    "Form state is unavailable. Contact an administrator.",
+	"errors.form_state.change_refused": "That change could not be applied.",
+
 	/* Fields */
 	"fields.select.placeholder": "Make a selection",
 	"fields.select.no_options":  "No results found",

@@ -132,6 +132,13 @@ var Ar = map[string]string{
 	"errors.notifications_update":          "تعذر تحديث الإشعار",
 	"errors.page_view":                     "تعذر عرض الصفحة",
 
+	/* Form state */
+	"errors.form_state.invalid":        "لم يعد من الممكن متابعة هذا النموذج. أعد تحميله للمتابعة.",
+	"errors.form_state.expired":        "لم يعد من الممكن متابعة هذا النموذج. أعد تحميله للمتابعة.",
+	"errors.form_state.too_large":      "حالة النموذج كبيرة جدًا. أعد تحميله للمتابعة.",
+	"errors.form_state.unavailable":    "حالة النموذج غير متاحة. تواصل مع المسؤول.",
+	"errors.form_state.change_refused": "تعذّر تطبيق هذا التغيير.",
+
 	"fields.select.placeholder": "اختر خيارًا",
 	"fields.select.no_options":  "لا توجد نتائج",
 
