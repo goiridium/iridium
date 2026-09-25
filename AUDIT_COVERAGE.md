@@ -8,7 +8,7 @@ Scope: non-test `.go` files, excluding `*_templ.go` (generated from `.templ`). "
 
 Behavioural coverage beyond reading: fuzzing of `core/formstate` parsers; HTTP-level probes of form fill/live/action routes, repeater structural commands, table actions and table pagination; `go test -race ./...`.
 
-Pattern coverage beyond reading: the cross-cutting sweeps X1–X18 in `AUDIT.md` searched **every** non-test Go file (and templ views where relevant) for each bug pattern found so far. A file marked Not read here has still been checked for those patterns.
+Pattern coverage beyond reading: the cross-cutting sweeps X1–X19 in `AUDIT.md` searched **every** non-test Go file (and templ views where relevant) for each bug pattern found so far. A file marked Not read here has still been checked for those patterns.
 
 ## Totals (lines of non-test Go)
 
@@ -1164,35 +1164,151 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 
 ## Non-Go sources
 
-| Area | Files | Status |
-|---|---|---|
-| `static/js/**/*.js` | 60 | Not read, except the partial reads listed below |
-| `view/**/*.templ` | 78 | Not read, except the partial reads listed below; grepped for unguarded indexing |
+Every `.templ` view and every hand-written `static/js` file (the built bundle in `static/assets` is excluded).
 
-| File | Status | Read |
-|---|---|---|
-| static/js/components/table.js | Partial | state init/restore, table reload, pagination keyboard, reconcile |
-| static/js/components/notifications.js | Partial | handleNotify, showToast |
-| static/js/components/confirm_dialog.js | Partial | form confirmation handler |
-| static/js/iridium.core.js | Partial | htmx error toasts |
-| view/core/table/paginator.templ | Full |  |
-| view/core/field/layout/tab_container.templ | Full |  |
-| view/core/field/layout/card.templ | Full |  |
-| view/core/field/layout/fieldset.templ | Full |  |
-| view/core/field/layout/grid.templ | Full |  |
-| view/core/field/layout/tab.templ | Full |  |
-| view/core/field/layout/repeater.templ | Full |  |
-| view/core/field/layout/repeater_card.templ | Full |  |
-| static/js/components/wizard.js | Full |  |
-| static/js/components/form_card.js | Full |  |
-| static/js/components/tab_button.js | Partial | validation reveal |
-| static/js/components/validation_message.js | Full |  |
-| static/js/components/layouts/repeater.js | Full |  |
-| static/js/components/form_state.js | Partial | command queue, request failure/accept handling, pending dispatch |
-| view/core/field/layout/wizard.templ | Full |  |
-| view/core/field/layout/wizard_step.templ | Full |  |
-| view/core/widgets/form_widget.templ | Full |  |
-| view/root/page/panel_page.templ | Partial | header/footer widgets |
-| view/blocks/fields/radio.templ | Partial | read-only attributes |
-| view/blocks/fields/field_wrapper.templ | Partial | ValidationMessages |
+| Kind | Full | Partial | Grep only | Not read | Total lines |
+|---|---|---|---|---|---|
+| `view/**/*.templ` | 762 | 401 | 0 | 4969 | 6132 |
+| `static/js/**/*.js` | 227 | 4828 | 0 | 6134 | 11189 |
+
+| File | Lines | Status | Read |
+|---|---|---|---|
+| view/blocks/button.templ | 140 | Not read |  |
+| view/blocks/fields/color.templ | 48 | Not read |  |
+| view/blocks/fields/field_wrapper.templ | 170 | Partial | ValidationMessages |
+| view/blocks/fields/radio.templ | 105 | Partial | read-only attributes |
+| view/blocks/fields/range.templ | 50 | Not read |  |
+| view/blocks/fields/select.templ | 380 | Not read |  |
+| view/blocks/fields/select_native.templ | 45 | Not read |  |
+| view/blocks/fields/switch.templ | 42 | Not read |  |
+| view/blocks/fields/text_area.templ | 45 | Not read |  |
+| view/blocks/fields/text_input.templ | 152 | Not read |  |
+| view/blocks/fields/time.templ | 115 | Not read |  |
+| view/blocks/static/database_notification_trigger.templ | 9 | Not read |  |
+| view/blocks/static/sidebar_collapser.templ | 15 | Not read |  |
+| view/blocks/static/sidebar_switcher.templ | 25 | Not read |  |
+| view/blocks/static/theme_switcher.templ | 26 | Not read |  |
+| view/blocks/tab_button.templ | 9 | Not read |  |
+| view/blocks/tab_buttons.templ | 48 | Not read |  |
+| view/blocks/tooltip.templ | 120 | Not read |  |
+| view/core/field/components/color.templ | 18 | Not read |  |
+| view/core/field/components/file_upload.templ | 118 | Not read |  |
+| view/core/field/components/input.templ | 16 | Not read |  |
+| view/core/field/components/radio.templ | 15 | Not read |  |
+| view/core/field/components/range.templ | 17 | Not read |  |
+| view/core/field/components/select.templ | 18 | Not read |  |
+| view/core/field/components/select_native.templ | 16 | Not read |  |
+| view/core/field/components/switch.templ | 17 | Not read |  |
+| view/core/field/components/text_area.templ | 17 | Not read |  |
+| view/core/field/components/time_picker.templ | 20 | Not read |  |
+| view/core/field/layout/card.templ | 119 | Full |  |
+| view/core/field/layout/fieldset.templ | 36 | Full |  |
+| view/core/field/layout/grid.templ | 32 | Full |  |
+| view/core/field/layout/menu.templ | 169 | Not read |  |
+| view/core/field/layout/menu_action.templ | 68 | Not read |  |
+| view/core/field/layout/repeater.templ | 71 | Full |  |
+| view/core/field/layout/repeater_card.templ | 85 | Full |  |
+| view/core/field/layout/tab.templ | 33 | Full |  |
+| view/core/field/layout/tab_container.templ | 100 | Full |  |
+| view/core/field/layout/wizard.templ | 166 | Full |  |
+| view/core/field/layout/wizard_step.templ | 23 | Full |  |
+| view/core/form/form.templ | 168 | Not read |  |
+| view/core/modal/confirmation.templ | 18 | Not read |  |
+| view/core/modal/modal.templ | 49 | Not read |  |
+| view/core/modal/modal_form.templ | 42 | Not read |  |
+| view/core/navigation/footer.templ | 15 | Not read |  |
+| view/core/navigation/nav_link.templ | 219 | Not read |  |
+| view/core/navigation/nav_top_menu.templ | 37 | Not read |  |
+| view/core/navigation/navbar.templ | 102 | Not read |  |
+| view/core/notification/global_notifications.templ | 89 | Not read |  |
+| view/core/notification/persisted.templ | 236 | Not read |  |
+| view/core/notification/toast.templ | 32 | Not read |  |
+| view/core/table/actions/grouped_actions.templ | 26 | Not read |  |
+| view/core/table/columns/badge_column.templ | 41 | Not read |  |
+| view/core/table/columns/custom_column.templ | 30 | Not read |  |
+| view/core/table/columns/icon_column.templ | 33 | Not read |  |
+| view/core/table/columns/image_column.templ | 31 | Not read |  |
+| view/core/table/columns/select_column.templ | 26 | Not read |  |
+| view/core/table/columns/text_column.templ | 30 | Not read |  |
+| view/core/table/filters/tab_filters.templ | 81 | Not read |  |
+| view/core/table/paginator.templ | 69 | Full |  |
+| view/core/table/table.templ | 933 | Not read |  |
+| view/core/table/table_footer.templ | 53 | Not read |  |
+| view/core/table/table_row.templ | 213 | Not read |  |
+| view/core/widgets/chart.templ | 91 | Not read |  |
+| view/core/widgets/chart2.templ | 145 | Not read |  |
+| view/core/widgets/form_widget.templ | 28 | Full |  |
+| view/core/widgets/stat_widget.templ | 33 | Not read |  |
+| view/core/widgets/table_widget.templ | 25 | Not read |  |
+| view/root/app/app_content.templ | 60 | Not read |  |
+| view/root/app/header.templ | 31 | Not read |  |
+| view/root/external_root.templ | 7 | Not read |  |
+| view/root/page/base_page.templ | 21 | Not read |  |
+| view/root/page/crud_page_wrapper.templ | 40 | Not read |  |
+| view/root/page/curd_page.templ | 19 | Not read |  |
+| view/root/page/errors.templ | 116 | Not read |  |
+| view/root/page/panel_page.templ | 126 | Partial | header/footer widgets |
+| view/root/root.templ | 61 | Not read |  |
+| view/root/root_tags.templ | 31 | Not read |  |
+| view/utils/rendering_error.templ | 7 | Not read |  |
+| static/js/charts.js | 3 | Not read |  |
+| static/js/components/apex_chart.js | 116 | Not read |  |
+| static/js/components/apex_chart_options.js | 86 | Not read |  |
+| static/js/components/confirm_dialog.js | 390 | Partial | form confirmation handler |
+| static/js/components/date_picker.js | 540 | Not read |  |
+| static/js/components/field_broadcast.js | 47 | Not read |  |
+| static/js/components/file_upload.js | 582 | Not read |  |
+| static/js/components/filter_popover.js | 69 | Not read |  |
+| static/js/components/form.js | 454 | Not read |  |
+| static/js/components/form_card.js | 15 | Full |  |
+| static/js/components/form_state.js | 1160 | Partial | command queue, request failure/accept handling, pending dispatch |
+| static/js/components/input.js | 65 | Not read |  |
+| static/js/components/layouts/repeater.js | 88 | Full |  |
+| static/js/components/menu.js | 109 | Not read |  |
+| static/js/components/modal.js | 185 | Not read |  |
+| static/js/components/nav_bar.js | 29 | Not read |  |
+| static/js/components/nav_item.js | 276 | Not read |  |
+| static/js/components/nav_link.js | 29 | Not read |  |
+| static/js/components/notifications.js | 513 | Partial | handleNotify, showToast |
+| static/js/components/panel_routes.js | 21 | Not read |  |
+| static/js/components/persisted_notifications.js | 174 | Not read |  |
+| static/js/components/range.js | 18 | Not read |  |
+| static/js/components/security.js | 56 | Not read |  |
+| static/js/components/select.js | 496 | Not read |  |
+| static/js/components/select_option.js | 31 | Not read |  |
+| static/js/components/sidebar.js | 586 | Not read |  |
+| static/js/components/sse.js | 237 | Not read |  |
+| static/js/components/stat_count.js | 41 | Not read |  |
+| static/js/components/tab_button.js | 25 | Partial | validation reveal |
+| static/js/components/tab_container.js | 19 | Not read |  |
+| static/js/components/tab_filter.js | 48 | Not read |  |
+| static/js/components/table.js | 2474 | Partial | state init/restore, table reload, pagination keyboard, reconcile |
+| static/js/components/table_row_action_menu.js | 218 | Not read |  |
+| static/js/components/table_row_check.js | 18 | Not read |  |
+| static/js/components/table_sort.js | 26 | Not read |  |
+| static/js/components/toast_item.js | 115 | Not read |  |
+| static/js/components/tooltip.js | 103 | Not read |  |
+| static/js/components/validation_message.js | 33 | Full |  |
+| static/js/components/wizard.js | 91 | Full |  |
+| static/js/date_picker.js | 5 | Not read |  |
+| static/js/iridium.core.js | 266 | Partial | htmx error toasts |
+| static/js/iridium.csp.js | 14 | Not read |  |
+| static/js/iridium.js | 5 | Not read |  |
+| static/js/utils/alpine_refs.js | 17 | Not read |  |
+| static/js/utils/badge_pulse.js | 63 | Not read |  |
+| static/js/utils/dark_mode.js | 100 | Not read |  |
+| static/js/utils/field_values.js | 40 | Not read |  |
+| static/js/utils/general.js | 31 | Not read |  |
+| static/js/utils/htmx_alpine.js | 78 | Not read |  |
+| static/js/utils/htmx_config.js | 19 | Not read |  |
+| static/js/utils/i18n.js | 148 | Not read |  |
+| static/js/utils/live_request.js | 249 | Not read |  |
+| static/js/utils/loading_bar.js | 40 | Not read |  |
+| static/js/utils/mobile.js | 36 | Not read |  |
+| static/js/utils/motion.js | 33 | Not read |  |
+| static/js/utils/nav.js | 163 | Not read |  |
+| static/js/utils/popovers.js | 89 | Not read |  |
+| static/js/utils/shake.js | 14 | Not read |  |
+| static/js/utils/shortcut.js | 72 | Not read |  |
+| static/js/utils/theme.js | 121 | Not read |  |
 
