@@ -302,3 +302,43 @@ func TestGetPageMux_WithMiddlewareReturnsWrappedMux(t *testing.T) {
 		t.Error("expected a wrapped mux when middleware is configured")
 	}
 }
+
+// Custom routes prefixed the page slug onto the whole pattern, so a
+// method-qualified pattern ("POST /sync") became "/reportsPOST /sync" and
+// net/http refused it at boot.
+func TestCustomRoutesAcceptMethodPatterns(t *testing.T) {
+	bp := page.NewBasePage("Reports", "reports")
+	bp.CustomRoutesFn = func(mux wrapper.IMux) {
+		mux.HandleFunc("GET /export", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		})
+		mux.Handle("POST /sync", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusAccepted)
+		}))
+	}
+
+	serveMux := http.NewServeMux()
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("registering method-qualified custom routes panicked: %v", r)
+			}
+		}()
+		bp.RegisterRoutes(wrapper.NewGeneralMux(serveMux), nopGetComponent)
+	}()
+
+	for _, test := range []struct {
+		method, target string
+		want           int
+	}{
+		{http.MethodGet, "/reports/export", http.StatusOK},
+		{http.MethodPost, "/reports/sync", http.StatusAccepted},
+		{http.MethodGet, "/reports/sync", http.StatusMethodNotAllowed},
+	} {
+		response := httptest.NewRecorder()
+		serveMux.ServeHTTP(response, httptest.NewRequest(test.method, test.target, nil))
+		if response.Code != test.want {
+			t.Errorf("%s %s: status = %d, want %d", test.method, test.target, response.Code, test.want)
+		}
+	}
+}
