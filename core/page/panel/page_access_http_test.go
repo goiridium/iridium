@@ -95,3 +95,43 @@ func TestDeniedPagesAnswerWithTheForbiddenError(t *testing.T) {
 		})
 	}
 }
+
+func requestHas(header string) func(*ctxPanel.PanelPage) bool {
+	return func(ctx *ctxPanel.PanelPage) bool { return ctx.Request.Header.Get(header) == "yes" }
+}
+
+// Calling CanAccess twice kept only the last check: a page gated to
+// administrators by a shared helper and then to editors let every editor in.
+func TestCanAccessCalledTwiceRequiresBothChecks(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	page := panel.NewCustomPanelPage("Payroll", "/payroll").
+		CanAccess(requestHas("X-Admin")).
+		CanAccess(requestHas("X-Editor"))
+	page.CompileRoute("")
+	mux := http.NewServeMux()
+	page.RegisterRoutes(wrapper.NewGeneralMux(mux))
+
+	for _, test := range []struct {
+		headers []string
+		want    int
+	}{
+		{headers: []string{"X-Editor"}, want: http.StatusForbidden},
+		{headers: []string{"X-Admin"}, want: http.StatusForbidden},
+		{headers: []string{"X-Admin", "X-Editor"}, want: http.StatusOK},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/payroll", nil)
+		for _, header := range test.headers {
+			request.Header.Set(header, "yes")
+		}
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != test.want {
+			t.Errorf("headers %v: status = %d, want %d", test.headers, response.Code, test.want)
+		}
+
+		locked := page.ResolveNavElement(ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())).Locked
+		if wantLocked := test.want != http.StatusOK; locked != wantLocked {
+			t.Errorf("headers %v: sidebar locked = %v, want %v", test.headers, locked, wantLocked)
+		}
+	}
+}

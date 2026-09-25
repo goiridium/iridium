@@ -75,6 +75,9 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 	)
 }
 
+// CanAccess installs a record-aware auth gate on this page and everything
+// registered beneath it. fn receives the page's record; false answers with the
+// 403 access-denied error. Each call adds a check: a request must pass every one.
 func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
 	// A sidebar request has no record to authorize. Keep record-aware access
 	// checks on the route middleware instead of invoking fn with a nil model

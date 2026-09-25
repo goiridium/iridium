@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -53,6 +54,15 @@ func (ppr *PanelPageResolvable[PageContext, T]) URL(r *http.Request, values ...r
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) IsPanelGroupChild() {}
+
+// addNavigationAccessCheck adds a CanAccess predicate to the sidebar lock.
+// Every check must pass, as on the page's routes.
+func addNavigationAccessCheck(nav *IPanel.PanelNavElement, fn func(ctx *ctxPanel.PanelPage) bool) {
+	previous := nav.NavigationAccessBool
+	tools.SetFieldValue(&nav.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+		return previous.Get(ctx) && fn(ctx)
+	})
+}
 
 // denyPageAccess answers a request that a page's CanAccess check refused,
 // with the same access-denied error as actions and other denials.
