@@ -225,9 +225,12 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         this.unsavedChangesDirty = false;
         if (this.$el.dataset) this.$el.dataset.iridiumFormDirty = 'false';
         const settle = () => {
+            // Always release the hold: a stuck _savePending would ignore every
+            // later edit that arrives as a synthetic event (date pickers,
+            // custom selects, uploads), so the form could never turn dirty.
+            this._savePending = false;
             if (this._localEditGeneration !== editGeneration || this.$el.isConnected === false) return;
             if (this.$el.dataset?.iridiumStateDirty === 'true') return;
-            this._savePending = false;
             this.markClean();
         };
         // The accepted checkpoint can arrive before Alpine has finished
