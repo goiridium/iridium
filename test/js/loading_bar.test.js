@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createLoadingBarController } from '../../static/js/utils/loading_bar.js';
+import { createLoadingBarController, trackHtmxRequests } from '../../static/js/utils/loading_bar.js';
 
 test('loading bar tracks concurrent requests', () => {
     const classes = new Set();
@@ -38,5 +38,25 @@ test('loading bar never goes below zero on unmatched request ends', () => {
 
     controller.requestEnd();
 
+    assert.equal(controller.activeCount, 0);
+});
+
+// htmx 4 dispatches on `document` once the source element is detached, so the
+// end of a request that swapped out its own trigger never bubbles through body.
+test('loading bar ends a request whose source element was swapped out', () => {
+    const documentRoot = new EventTarget();
+    const controller = createLoadingBarController({ classList: { add() {}, remove() {}, toggle() {} } });
+    trackHtmxRequests(documentRoot, controller);
+
+    const ctx = {};
+    const event = (type, detail) => Object.assign(new Event(type), { detail });
+    documentRoot.dispatchEvent(event('htmx:before:request', { ctx }));
+    assert.equal(controller.activeCount, 1);
+
+    documentRoot.dispatchEvent(event('htmx:finally:request', { ctx: {} }));
+    assert.equal(controller.activeCount, 1, 'another request ending must not end this one');
+
+    documentRoot.dispatchEvent(event('htmx:finally:request', { ctx }));
+    documentRoot.dispatchEvent(event('htmx:finally:request', { ctx }));
     assert.equal(controller.activeCount, 0);
 });
