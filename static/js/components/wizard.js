@@ -17,6 +17,9 @@ export default (opts = {}) => ({
     // keeps the wizard's "guided" intent intact while still letting
     // users go back to a previous step to fix something.
     furthest: 0,
+    // revealing is the step opened by revealStep in the current burst of
+    // validation events (null outside one).
+    revealing: null,
 
     init() {
         // No-op for now; placeholder for any persistence we'd want to
@@ -50,6 +53,30 @@ export default (opts = {}) => ({
         this.active = target;
         if (this.active > this.furthest) {
             this.furthest = this.active;
+        }
+    },
+
+    // revealStep opens the step holding a field whose validation error just
+    // became visible - a server message after submit, or the browser's own
+    // `invalid` check - so an error on an earlier step is not left hidden
+    // behind the active one (Submit only shows on the last step). Bound on
+    // each step section, whose data-step-index names the step. Several errors
+    // can surface at once; the earliest step wins.
+    revealStep(event) {
+        const index = Number(event?.currentTarget?.dataset?.stepIndex);
+        if (!Number.isInteger(index) || index < 0 || index >= this.stepCount) {
+            return;
+        }
+        if (this.revealing !== null && this.revealing <= index) {
+            return;
+        }
+        if (this.revealing === null) {
+            queueMicrotask(() => { this.revealing = null; });
+        }
+        this.revealing = index;
+        this.active = index;
+        if (index > this.furthest) {
+            this.furthest = index;
         }
     },
 
