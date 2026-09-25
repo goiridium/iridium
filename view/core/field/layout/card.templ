@@ -24,14 +24,16 @@ templ (s *Card) Component() {
         }
 
         canCollapse := s.CollapsibleBool && !s.InlineBool && !s.AsideBool
-        collapsibleByte, _ := json.Marshal(!s.CollapsibleBool)
+        // A collapsible card starts open unless StartCollapsed; other cards
+        // are always open.
+        startExpanded, _ := json.Marshal(!(canCollapse && s.StartCollapsedBool))
     }}
 
     <div data-form-card
         data-inline={ s.InlineBool }
         data-aside={ s.AsideBool }
         data-header-position={ s.HeaderPositionStr }
-        data-expanded={ string(collapsibleByte) }
+        data-expanded={ string(startExpanded) }
         x-data="global_form_card"
         @iridium:validation-error-visible="openFromValidationError">
         if !s.NoHeaderBool {
