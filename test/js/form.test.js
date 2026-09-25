@@ -1003,3 +1003,55 @@ test('form state captures file metadata and native multiple selections', () => {
         ['statuses', ['draft', 'published']],
     ]));
 });
+
+test('a saved form turns clean and still tracks later picker edits', () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, control, form, formListeners } = harness;
+
+        control.value = 'Edited';
+        formListeners.get('input')({ target: control, isTrusted: true });
+        assert.equal(component.isDirty(), true);
+
+        form.dataset.iridiumStateDirty = 'false';
+        formListeners.get('iridium:form-saved')();
+        harness.settle();
+        harness.settle();
+        assert.equal(component.isDirty(), false);
+        assert.equal(isFormDirty(form), false);
+
+        // Date pickers and custom selects report edits with synthetic events.
+        control.value = 'Picked';
+        formListeners.get('touched')({ target: control, isTrusted: false, detail: { name: 'Name' } });
+        assert.equal(component.isDirty(), true);
+    } finally {
+        harness.restore();
+    }
+});
+
+test('a save that does not settle clean does not stop tracking synthetic edits', () => {
+    const harness = unsavedChangesHarness();
+    try {
+        harness.init();
+        harness.settle();
+        const { component, control, form, formListeners } = harness;
+
+        control.value = 'Edited';
+        formListeners.get('input')({ target: control, isTrusted: true });
+        formListeners.get('iridium:form-saved')();
+        // The server still reports the draft dirty when the frames run, so
+        // this is not a clean save point.
+        form.dataset.iridiumStateDirty = 'true';
+        harness.settle();
+        harness.settle();
+
+        form.dataset.iridiumStateDirty = 'false';
+        control.value = 'Picked';
+        formListeners.get('touched')({ target: control, isTrusted: false, detail: { name: 'Name' } });
+        assert.equal(component.isDirty(), true, 'synthetic edits must be tracked once the save settles');
+    } finally {
+        harness.restore();
+    }
+});
