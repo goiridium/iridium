@@ -493,7 +493,13 @@ export const date_picker = () => ({
         const container = this.$el;
         if (!container || !this.$refs.input) return;
 
-        container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`).forEach(el => el.remove());
+        const existing = container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`);
+        // A disabled picker cannot change its value. Keep the server-rendered
+        // inputs: rebuilding them would drop `disabled` and normalise the value
+        // (a date-only picker forces midnight), which the server rejects as an
+        // edit to a non-editable field.
+        if (this.$refs.input.disabled && existing.length) return;
+        existing.forEach(el => el.remove());
 
         if (!selectedDates || selectedDates.length === 0) {
             this.addHiddenInput('');
@@ -534,6 +540,7 @@ export const date_picker = () => ({
         input.name = this.$refs.input.dataset.name;
         if (this.isMultipleOrRange) input.dataset.iridiumMultiple = '';
         input.value = value;
+        input.disabled = Boolean(this.$refs.input.disabled);
         this.$el.appendChild(input);
     },
 

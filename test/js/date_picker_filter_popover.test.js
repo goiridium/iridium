@@ -218,3 +218,36 @@ test('single date selection finalizes even though flatpickr closes before onChan
         globalThis.window = previous;
     }
 });
+
+test('a disabled picker keeps its server-rendered hidden inputs', () => {
+    const serverInput = { value: '2026-09-22T13:05:56.000', disabled: true, removed: false, remove() { this.removed = true; } };
+    const appended = [];
+    const picker = date_picker();
+    picker._config = { enableTime: false };
+    picker.$refs = { input: { disabled: true, dataset: { name: 'StartDate' } } };
+    picker.$el = { querySelectorAll: () => [serverInput], appendChild: el => appended.push(el) };
+
+    picker.updateHiddenInputs([new Date('2026-09-22T13:05:56')]);
+
+    assert.equal(serverInput.removed, false);
+    assert.equal(serverInput.value, '2026-09-22T13:05:56.000');
+    assert.equal(appended.length, 0);
+});
+
+test('hidden inputs created for a disabled picker stay disabled', () => {
+    const appended = [];
+    const picker = date_picker();
+    picker._config = { enableTime: false };
+    picker.$refs = { input: { disabled: true, dataset: { name: 'StartDate' } } };
+    picker.$el = { querySelectorAll: () => [], appendChild: el => appended.push(el) };
+    const previousDocument = globalThis.document;
+    globalThis.document = { createElement: () => ({ dataset: {} }) };
+    try {
+        picker.updateHiddenInputs([new Date('2026-09-22T13:05:56')]);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+
+    assert.equal(appended.length, 1);
+    assert.equal(appended[0].disabled, true);
+});
