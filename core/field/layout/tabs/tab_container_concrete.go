@@ -30,47 +30,57 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TabContainer, tcc)
 }
 
+// VisibleTabs returns the tabs to render, in order. A tab hidden with
+// Hidden/HiddenFn/VisibleFn gets neither a tab button nor a panel.
+func (tcc *TabContainerConcrete) VisibleTabs() []*TabConcrete {
+	visible := make([]*TabConcrete, 0, len(tcc.Fields))
+	for _, f := range tcc.Fields {
+		if tab, ok := f.(*TabConcrete); ok && !tab.IsHidden() {
+			visible = append(visible, tab)
+		}
+	}
+	return visible
+}
+
+// GetDefaultTabKey returns the tab to open first: the configured default when
+// it is visible and enabled, otherwise the first visible enabled tab, or ""
+// when there is none.
 func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
-	findByKey := func(key string) (*TabConcrete, bool) {
-		for _, tab := range tcc.Fields {
-			tc, ok := tab.(*TabConcrete)
-			if ok && tc.GetID() == key {
-				return tc, true
+	visible := tcc.VisibleTabs()
+	firstEnabled := func() string {
+		for _, tab := range visible {
+			if !tab.IsDisabled() {
+				return tab.IDStr
 			}
 		}
-		return nil, false
+		return ""
 	}
 
-	findNotDisabled := func() (*TabConcrete, bool) {
-		for _, tab := range tcc.Fields {
-			tc, ok := tab.(*TabConcrete)
-			if ok && tc.IsDisabled() == false {
-				return tc, true
+	if tcc.DefaultTabStr == "" {
+		return firstEnabled()
+	}
+	for _, tab := range visible {
+		if tab.GetID() == tcc.DefaultTabStr {
+			if tab.IsDisabled() {
+				return firstEnabled()
 			}
-		}
-		return nil, false
-	}
-
-	if tcc.DefaultTabStr != "" {
-		tab, found := findByKey(tcc.DefaultTabStr)
-		if !found {
-			logger.Assert("Your default tab key of %s does not belong to a tab.", tcc.DefaultTabStr)
-		}
-		if !tab.IsDisabled() {
 			return tab.IDStr
 		}
-		fallback, found := findNotDisabled()
-		if !found {
-			return ""
-		}
-		return fallback.IDStr
 	}
-	if len(tcc.Fields) > 0 {
-		tab, found := findNotDisabled()
-		if !found {
-			return ""
-		}
-		return tab.IDStr
+	// A default hidden for this request is expected (HiddenFn); a key that
+	// matches no tab at all is a configuration or DefaultTabFn mistake. Either
+	// way the form still renders with the first usable tab open.
+	if !tcc.hasTab(tcc.DefaultTabStr) {
+		logger.Warn("tab container %q: default tab %q does not match any tab", tcc.GetName(), tcc.DefaultTabStr)
 	}
-	return ""
+	return firstEnabled()
+}
+
+func (tcc *TabContainerConcrete) hasTab(key string) bool {
+	for _, f := range tcc.Fields {
+		if tab, ok := f.(*TabConcrete); ok && tab.GetID() == key {
+			return true
+		}
+	}
+	return false
 }

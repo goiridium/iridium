@@ -17,10 +17,11 @@ func NewTabContainer(u *tabs.TabContainerConcrete) *TabContainer {
 
 templ (tc *TabContainer) Component() {
     {{
-            defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
-            if len(tc.Fields) == 0 {
+            visibleTabs := tc.VisibleTabs()
+            if len(visibleTabs) == 0 {
                 return
             }
+            defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
     }}
 
         <div class={ "ir-tabs", templ.KV("ir-tabs-disabled", tc.IsDisabled()) }
@@ -31,9 +32,8 @@ templ (tc *TabContainer) Component() {
 
             <div class="ir-tabs-nav-wrapper">
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
-                    for _, tab := range tc.Fields {
+                    for _, tab := range visibleTabs {
                         {{
-                            tab := tab.(*tabs.TabConcrete)
                             x, _ := json.Marshal(tab.GetID())
                             tabId := string(x)
                         }}
@@ -69,7 +69,7 @@ templ (tc *TabContainer) Component() {
             </div>
 
             <div class="ir-card">
-                for _, tab := range tc.Fields {
+                for _, tab := range visibleTabs {
                     {{
                         x, _ := json.Marshal(tab.GetID())
                         tabId := string(x)
