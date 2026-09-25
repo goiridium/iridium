@@ -44,12 +44,11 @@ func (i *SelectConcrete) OptionsUnordered(options map[string]string) *SelectConc
 func (i *SelectConcrete) DefaultValue(value string) *SelectConcrete {
 	i.AlpineKeysArr = []string{value}
 	// try to get label
+	label := value
 	if i.OptionsMap == nil {
-		logger.Assert("The concrete select variant requires the options method call to precede the default value. You likely have them reversed!")
-	}
-	label, ok := i.OptionsMap.Get(value)
-	if !ok {
-		label = value
+		logger.Assert("SelectConcrete.DefaultValue: the options map is nil (Options was given a nil map)")
+	} else if optionLabel, ok := i.OptionsMap.Get(value); ok {
+		label = optionLabel
 	}
 	i.AlpineLabelsArr = []string{label}
 	return i

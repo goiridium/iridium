@@ -40,7 +40,12 @@ func GetID[T any](v *T) string {
 		return ""
 	}
 
-	f := val.FieldByIndex(info.idFieldIndex)
+	// FieldByIndex panics when the ID is promoted through a nil embedded
+	// pointer (type M struct{ *Base }); such a model has no ID yet.
+	f, err := val.FieldByIndexErr(info.idFieldIndex)
+	if err != nil {
+		return ""
+	}
 	return fieldToString(f, info.idKind)
 }
 
@@ -60,7 +65,10 @@ func SetID[T any](v *T, id string) error {
 	}
 
 	val := reflect.ValueOf(v).Elem()
-	f := val.FieldByIndex(info.idFieldIndex)
+	f, err := val.FieldByIndexErr(info.idFieldIndex)
+	if err != nil {
+		return fmt.Errorf("cannot set the ID of %T: %w", *v, err)
+	}
 	if !f.CanSet() {
 		return fmt.Errorf("ID field is not settable")
 	}
