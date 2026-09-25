@@ -1014,6 +1014,17 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	}
 	flm.undoActionPreparation()
 
+	// An Action that returns without error has completed the submit, so the
+	// accepted draft is clean. ctx.Save() already does this; a custom action
+	// that persists some other way must not leave the form reporting unsaved
+	// changes. This runs after the preparation undo so file staging for
+	// custom actions is unchanged.
+	if flm.FormHooks.Action != nil && !flm.FormCtx.StateCleanRequested() && flm.State != nil {
+		if err := flm.FormCtx.MarkStateClean(); err != nil {
+			return nil, err
+		}
+	}
+
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification
 		if successNotification == nil {
