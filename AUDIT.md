@@ -296,13 +296,15 @@ X16), and widget `SetHidden` (**PG4**, found while checking X18).
 
 ## Continuing the audit
 
-For the agents finishing the audit (added 2026-09-25). This phase audits **Iridium as a standalone framework**:
-it is not for any particular app, so nothing is prioritised by one app's usage — every feature, driver (GORM
+For the agents finishing the audit (added 2026-09-25). This phase audits **Iridium as a standalone framework**,
+and is the **last review before its first public alpha**: work as if it ships publicly the moment the run ends.
+It is not for any particular app, so nothing is prioritised by one app's usage — every feature, driver (GORM
 included) and configuration gets the same bar.
 
 Goal: **100% read coverage** with the same hardening bar as above — panics, data loss, wrong behaviour on realistic
-paths, concurrency, error handling, edge cases. Not new features, refactors or architecture. Security is not the
-focus, except the CSP work below, which the owner asked for.
+paths, concurrency, error handling, edge cases, and APIs that invite misuse. Not new features or refactors for
+taste. Security is not the main goal (known gaps are tracked separately), but a public alpha must not ship an
+obvious hole: fix or flag any vulnerability you come across. The CSP work below is in scope at the owner's request.
 
 **Setup** (fresh checkout of branch `audit/hardening`): Go 1.27 (`GOTOOLCHAIN=auto` fetches it), `npm ci`.
 `GOWORK=off` is harmless outside the forge workspace. Templ is pinned in `go.mod`: `go tool templ generate -f <file>`.
@@ -314,10 +316,12 @@ Rebuild the embedded frontend with `npm run build` after JS/CSS changes.
 **Rules**
 - Every fix gets a regression test that **fails on the old code** — verify by reverting only the fix — and passes
   with it. Test real paths (HTTP, lifecycle, rendering), not implementation trivia.
-- Keep the public API compatible for framework users: don't rename or remove exported API; add the new form and
-  keep the old one as a deprecated wrapper.
-- Unsure, or the fix changes defaults, conventions or visible UX: don't change it — record it as `INPUT` with the
-  options and your recommendation.
+- **Breaking changes are allowed when genuinely required**: to fix a bug, remove an API that invites misuse, or
+  make an API consistent with the rest (see Widget API below). Make them now, before launch: no deprecated
+  wrappers; update every caller, test, doc (`docs/`) and example; and list each under a **Breaking changes**
+  section in this file (create it) with a one-line migration. Don't break APIs for taste.
+- Product decisions with no clear right answer (defaults, visible UX, conventions) stay with the owner: record them
+  as `INPUT` with the options and your recommendation instead of changing them.
 - Commit small, one fix per commit; subject `Area: what changed`, body = failure and fix. Commit `_templ.go` with
   its `.templ`. Don't commit rebuilt `static/assets` from parallel branches (chunk names collide); the lead rebuilds
   once after merging.
@@ -330,6 +334,11 @@ largest: `core/field/components`, `core/form` + `core/formstate` internals, `cor
 (+ `views`, `auth`), `network`, `i18n`, `config`, `cmd` + `tools` (the generator), all templ views, all of
 `static/js`. Also fix the `FLAG` rows in "Still to fix" whose fix sketch is unambiguous; the rest stay `INPUT`.
 
+**Order** (riskiest first, so the most valuable work lands first): `core/form` + `core/formstate` internals,
+`core/field/components`, `static/js` (`form_state.js` and `table.js` first), `core/page/panel` + `core/panel`,
+`core/table/column/components` + `filter`, the CSP work, then everything else. Translation catalogs, `cmd`/`tools`,
+example pages and test servers last.
+
 **Also requested by the owner**
 1. **CSP (templ):** with `config.CSPMode = true` every view must work under a strict policy: no inline
    `<script>`/`<style>` without the request nonce, no inline event-handler or `style=` attributes the policy would
@@ -341,12 +350,13 @@ largest: `core/field/components`, `core/form` + `core/formstate` internals, `cor
    Iridium's setup against them: `configureHtmx` in `static/js/iridium.core.js`, the CSP bundle's evaluator, and the
    nonce attributes from `core/security/csp`. Fix gaps or document them.
 3. **Widget API style:** widget builders use `SetName`, `SetHidden`/`SetHiddenFn`, `SetLazyLoad` while fields and
-   pages use `Label`/`LabelFn`, `Hidden`/`HiddenFn`/`Visible`/`VisibleFn` and generated builders. Align them (keep
-   the old names as deprecated wrappers) and settle WG1 (lazy-load builders that do nothing).
+   pages use `Label`/`LabelFn`, `Hidden`/`HiddenFn`/`Visible`/`VisibleFn` and generated builders. Align them with
+   the rest of the API — a breaking change is fine here: replace the old names rather than wrapping them — and
+   remove builders that do nothing (WG1: lazy loading) unless making them work is small and clearly intended.
 
 **Done when**: the ledger shows every Go file Full and every templ/JS file read; every `FIXED` row is verified
-against the old code; build, vet, tests, race, JS and e2e are green; the executive summary and "Still to fix" are
-current (only `INPUT` items left, each with options).
+against the old code; build, vet, tests, race, JS and e2e are green; the executive summary, "Still to fix" (only
+`INPUT` items left, each with options) and "Breaking changes" (each with a migration) are current.
 
 ---
 
