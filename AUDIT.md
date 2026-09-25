@@ -383,6 +383,23 @@ second auditor has reviewed these branches. Each auditor's findings, files read 
 Files an auditor marked Partial or did not reach are listed in its notes; `AUDIT_COVERAGE.md` has **not** been
 updated from the notes yet.
 
+**Round 1 result** (merged into `audit/hardening` at the commits after `5a662e4`): 23 fixes, each with a regression
+test its author ran against the old code; the frontend bundle rebuilt once (`dfb71fc`).
+
+| Area | Fixed | Most important | Open (see notes) |
+|---|---|---|---|
+| Forms | 1 | FORM-1 (P1, data loss): every edit save rebuilt the model from form values, so fields the form doesn't show changed (nil `*time.Time` → year 1, `form:"-"` fields and decimals zeroed, timestamps truncated) | 5 fixes written but **never run** (FORM-2…6, four of them P1: cleared optional date saves year 1; a committed save revalidated and answered 422, risking a duplicate create; a custom action's promoted uploads deleted; a locked upload field makes every save 400; form disabled while open → 500) are kept as `audit-notes/pending/form-unverified.patch`, **not applied**. FORM-7 and FM9 have fix sketches (FM9's test is in `audit-notes/pending/`). FORM-8 and FORM-9 (P1, uploads) are unconfirmed. |
+| Form state + client | 5 | FST-1 (P1, data loss): a command on repeater `Items` also changed a nested `Archive.Items`. FST-2 (P1): the failing repeater e2e tests were real: htmx morph's `setAttribute` throws on Alpine's `@click` in older Chromium (141), leaving a half-applied swap; an extension now copies those attributes safely | FST-11 (P1?, create form: the next request after a re-render answers 400) and FST-12 (P2?, `ctx.Save()` stores a model without an ID and then errors) are unconfirmed; FM19's wiring in `core/form` is still to do |
+| Fields | 4 | FLD-1 (P1): the timezone bug below. FLD-2 (P1): time-only values drifted on every save and reload | 13 FLAG, among them FLD-7 (**security**: remote-search selects accept any submitted key), FLD-10 (`FileRules` never applied), FLD-13 (step counted from 0, not from min), FLD-15; 4 INPUT |
+| Tables | 5 | TBL-5 (P2, **security**): the inline-update route let a user edit a column `Exclude`/`ExcludeFn` hides from them. TBL-2/TBL-4: one table's page size or filter clear changed other tables and a same-named form date field | 8 FLAG (TBL-6: `GET <slug>/table` always 500), 2 INPUT |
+| Pages, widgets | 8 | PG5, PG1 (403 page), PG2 (`CanAccess` composes), sub-route middleware order, `CustomRoutes` method patterns, a root page answering every unknown URL, `Slugify` rewriting route parameter names, stats widget without icon | **Security**: a hidden widget's routes are still reachable (a hidden table widget serves its rows). The 401 error page panics. **Widget API (owner request 3) not started**: the rename plan is in the notes. L2, L3, WG1 still FLAG |
+
+The swap review was skipped, so none of these commits has had a second reader yet.
+
+Checks after merging (2026-09-25): `go build ./...` and `go vet ./...` clean; `TZ=UTC go test -count=1 ./...` clean;
+`TZ=America/Toronto go test -count=1 ./core/form/ ./core/field/...` clean; `npm run test:js` 368 passing. **Not run
+after round 1:** `go test -race ./...` and the full e2e suite (the auditors ran only the targeted repeater specs).
+
 ### Next steps, in order
 
 1. Fold `audit-notes/*.md` into the findings tables with final IDs (FM20+, T7+, PG6+, …), add a **Breaking
@@ -415,14 +432,14 @@ updated from the notes yet.
   process runs in America/Toronto (the owner's machine) and fails under `TZ=UTC`, `Europe/Berlin` or
   `America/Vancouver`: a time field's datetime default with a `Location`/`Timezone` renders shifted by the
   server's own UTC offset (for example 06:30 instead of 10:30 on a UTC server). Most servers run UTC, so this is
-  P1. Assigned to the fields auditor; see `audit-notes/fields.md` for its state. **Run the Go suite under
+  P1. Fixed in round 1 (FLD-1, `149e92c`). **Run the Go suite under
   `TZ=UTC` (use `-count=1`: TZ changes don't invalidate Go's test cache)**, since earlier "clean" runs were all on
   a Toronto machine.
 - **E2E was never part of the earlier verification.** On Chromium, main @ 962ee879 and this branch both fail 4 of
   193 tests: `repeater.spec.ts:54` and `:157` (a repeater remove answers 200 but the cards don't change),
   `live_latency.spec.ts:255` (an extra card plus a "Request failed" toast), and `form.spec.ts:114` (CSP form after
-  reload and back navigation). The repeater ones were assigned to the form state auditor (see its notes). They may
-  be real (a remove that silently doesn't apply is P1) or an artefact of the container's older Chromium (see below).
+  reload and back navigation). The repeater ones were real on older Chromium builds and are fixed in round 1 (FST-2,
+  `17ca55a`); the full e2e suite has not been re-run since. `form.spec.ts:114` is still open (round 2, CSP).
 - **Running e2e in a container.** The project's Playwright expects Chromium build 1217. Where only another build
   is installed, use a local, uncommitted config that spreads `playwright.config.ts` and sets
   `launchOptions.executablePath` on the chromium project. Firefox and WebKit were not run.
@@ -433,6 +450,24 @@ updated from the notes yet.
   delete it.
 - `REBASE_REVIEW.md` and `todo.txt` are internal working notes in the repository root. Recommendation: move
   what's still open into issues and delete them before the alpha is public.
+
+---
+
+## Breaking changes
+
+Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No deprecated wrappers were kept.
+
+| Change | Migration |
+|---|---|
+| `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). | Wrap the fields in a `WizardStep(...)`; they were never rendered before. |
+| Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). | Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. |
+| Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). | Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. |
+| Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). | Read route params by the name declared in the route. |
+| A page at `/` no longer answers unknown URLs beneath the panel. | Register an explicit catch-all route if one was relied on. |
+| A denied page request answers with the translated 403 error page instead of `Redirect(403)` (PG1). | None, unless a client parsed the old `Location` header. |
+| `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). | `if err := app.Serve(mux); err != nil { log.Fatal(err) }` |
+
+Still to come: the Widget API rename (owner request 3; plan in `audit-notes/pages.md`).
 
 ---
 
