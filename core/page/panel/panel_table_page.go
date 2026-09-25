@@ -60,11 +60,12 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 // True => user can view the page, False => the request is answered with the
 // 403 access-denied error (a notification for HTMX requests when the panel
 // uses the ErrorPages middleware).
+// Each call adds a check: a request must pass every one.
 // The predicate is also stored so the sidebar can render this page locked
 // (greyed out, not clickable) when access is denied; use NavigationHidden to
 // remove it from the sidebar entirely.
 func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
-	tools.SetFieldValue(&pfp.PanelPageResolvable.NavigationAccessBool, fn)
+	addNavigationAccessCheck(pfp.PanelPageResolvable.PanelNavElement, fn)
 	pfp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {

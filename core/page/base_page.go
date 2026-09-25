@@ -95,13 +95,13 @@ func (p *BasePage) GetSkipPanel() bool                      { return p.SkipPanel
 func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthBool }
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
-// AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
-// Please use `CanAccess` for your page instead.
-// This simply exists to allow users to use their `CanAccess` method and set general custom middleware
-// without accidentally overriding their authentication middleware and exposing their pages unintentionally...
-// Otherwise we'd have to place `CanAccess` middleware in the same array as their general middleware. They may overwrite this unintentionally
+// AuthMiddleware adds authentication middleware to this page. It isn't meant
+// to be used by applications: use the page's CanAccess instead.
+// It is kept apart from the general middleware so that setting Middleware can
+// never drop an access check. Each call adds to the checks already installed,
+// so a request must pass all of them.
 func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
-	p.AuthMiddlewareArr = middleware
+	p.AuthMiddlewareArr = append(p.AuthMiddlewareArr, middleware...)
 	return p
 }
 

@@ -79,12 +79,12 @@ func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 // access-denied error. Use this for per-page authorization that's not
 // covered by your panel-wide auth middleware.
 //
-// Replaces any previously-set auth middleware on this page. The predicate is
+// Each call adds a check: a request must pass every one. The predicate is
 // also stored so the sidebar can render this page locked (greyed out, not
 // clickable) when access is denied; use NavigationHidden to remove it from the
 // sidebar entirely.
 func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
-	tools.SetFieldValue(&fp.PanelPageResolvable.NavigationAccessBool, fn)
+	addNavigationAccessCheck(fp.PanelPageResolvable.PanelNavElement, fn)
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
