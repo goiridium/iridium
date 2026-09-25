@@ -574,9 +574,24 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		allowedFields.Add(path)
 	}
 	stateValues := flm.State.View().Values()
+	collections := flm.State.Collections()
+	// Repeater rows are rebuilt wholesale from the draft (the record's rows are
+	// dropped below so a deleted row cannot come back). A field the draft may
+	// not change there (hidden, disabled, read-only) therefore cannot fall back
+	// to the record's value as it does elsewhere, and was saved empty; use its
+	// server-owned draft value, which was loaded from the record and moves
+	// with its row.
+	inCollection := func(key string) bool {
+		for _, collection := range collections {
+			if strings.HasPrefix(key, collection.Path+"[") {
+				return true
+			}
+		}
+		return false
+	}
 	modelData := make(url.Values, len(stateValues))
 	for key, value := range stateValues {
-		if !allowedFields.Contains(key) {
+		if !allowedFields.Contains(key) && !inCollection(key) {
 			continue
 		}
 		switch value.Kind() {
@@ -637,7 +652,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	// A persisted record may still contain rows that the current draft removed.
 	// Replace every collection-owned subtree before overlaying the candidate so
 	// a trailing numeric key cannot recreate a deleted repeater item.
-	for _, collection := range flm.State.Collections() {
+	for _, collection := range collections {
 		prefix := collection.Path + "["
 		for key := range recordData {
 			if key == collection.Path || strings.HasPrefix(key, prefix) {
@@ -653,7 +668,17 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		recordData[idField] = []string{flm.FormCtx.TargetID}
 	}
 
-	return FormValuesToType[T](recordData)
+	model, err := FormValuesToType[T](recordData)
+	if err != nil {
+		return model, err
+	}
+	// A row whose values are all empty has no key in the draft, and the
+	// decoder sizes a slice by its highest key, so trailing empty rows were
+	// dropped. Give each repeater's slice one element per row.
+	for _, collection := range collections {
+		fieldUtil.PadModelCollection(model, collection.Path, collection.Len())
+	}
+	return model, nil
 }
 
 // reconcileSavedModel replaces the persisted portion of the draft with the

@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -265,19 +266,42 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	return rg
 }
 
+// repeaterStateCount returns how many cards to render. Items that already
+// exist are never cut to MaxCount: the cap limits what the user can add (add
+// and duplicate are rejected at the cap), and cutting would delete the extra
+// items from the record on the next save.
 func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, minCount, maxCount int) int {
+	var count int
 	if collection, exists := ctx.State().Collection(name); exists {
-		return clamp(collection.Len(), minCount, maxCount)
-	}
-
-	seen := make(map[int]struct{})
-	for path := range ctx.State().Values() {
-		index, ok := extractRepeaterIndex(path, name)
-		if ok {
-			seen[index] = struct{}{}
+		count = collection.Len()
+	} else {
+		// First render. Draft entries (e.g. from FillState) count up to the
+		// highest index, bounded by the cap. The model's items always count:
+		// the initial draft leaves out empty values, so an item whose fields
+		// are all empty (or nil) has no entry, and counting entries dropped
+		// it - and every item after it - on the next save.
+		count = clamp(highestStateIndex(ctx, name)+1, minCount, maxCount)
+		if n, ok := fieldUtil.ModelCollectionLen(ctx.Model, name); ok && n > count {
+			count = n
 		}
 	}
-	return clamp(len(seen), minCount, maxCount)
+	if count < minCount {
+		count = minCount
+	}
+	if maxCount > 0 && count > maxCount {
+		logger.Warn("repeater %q: the form has %d items, more than its maximum of %d; showing all of them", name, count, maxCount)
+	}
+	return count
+}
+
+func highestStateIndex[T core.Model](ctx *ctxForm.FormSubmit[T], name string) int {
+	highest := -1
+	for path := range ctx.State().Values() {
+		if index, ok := extractRepeaterIndex(path, name); ok && index > highest {
+			highest = index
+		}
+	}
+	return highest
 }
 
 // buildCardForIndex generates a fully-wired card for the given index by
