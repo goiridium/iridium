@@ -25,6 +25,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 			logger.Error("Unable to load persisted table state: %v", err)
 		} else if loaded != nil {
 			normalized := request.NormalizeTableRequest(*loaded)
+			// A stored page size counts as chosen even when the store only
+			// kept the number.
+			normalized.PerPageSet = normalized.PerPageSet || loaded.PerPage > 0
 			persistedState = &normalized
 			if !incomingIsExplicit {
 				state = normalized
@@ -32,6 +35,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 		}
 	}
 
+	if !state.PerPageSet {
+		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(ctx))
+	}
 	state = request.NormalizeTableRequest(state)
 	if definition.OnTableRequestFn != nil {
 		state = request.NormalizeTableRequest(definition.OnTableRequestFn(ctx, state))
@@ -39,7 +45,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 	state = limitTableSorts(state, definition.MultiSortBool.Get(ctx))
 	ctx.TableRequest = state
 
-	if persist && incomingIsExplicit && (persistedState == nil || !reflect.DeepEqual(*persistedState, state)) {
+	if persist && incomingIsExplicit && (persistedState == nil || !sameTableState(*persistedState, state)) {
 		saver := definition.SaveTableStateFn
 		if saver == nil {
 			return
@@ -48,6 +54,22 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 			logger.Error("Unable to save persisted table state: %v", err)
 		}
 	}
+}
+
+// sameTableState reports whether two states show the same table. Whether the
+// page size came from the request or the table default does not matter.
+func sameTableState(a, b request.TableRequest) bool {
+	a.PerPageSet, b.PerPageSet = false, false
+	return reflect.DeepEqual(a, b)
+}
+
+// defaultPerPage is the page size a table shows until the user picks one: the
+// first configured option, or 10 when there are none.
+func defaultPerPage(options []uint) int {
+	if len(options) == 0 || options[0] == 0 {
+		return 10
+	}
+	return int(min(options[0], uint(request.MaxPerPage)))
 }
 
 func limitTableSorts(state request.TableRequest, multiSort bool) request.TableRequest {

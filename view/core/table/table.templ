@@ -60,6 +60,7 @@ templ (c *Table[T]) Component() {
 			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
+			DefaultPerPage       int                          `json:"defaultPerPage"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		filters := make(map[string]any, len(c.TableRequest.Filters))
@@ -109,6 +110,7 @@ templ (c *Table[T]) Component() {
 			}(),
 			DragSelectRows:       c.DragSelectRows,
 			PersistLocal:         c.PersistClientState,
+			DefaultPerPage:       c.DefaultPerPage(),
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,
