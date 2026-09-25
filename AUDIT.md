@@ -360,6 +360,82 @@ against the old code; build, vet, tests, race, JS and e2e are green; the executi
 
 ---
 
+## Phase 2 run log (2026-09-25) and handoff
+
+The first phase 2 run was stopped early when its budget ran out, partway through round 1. Everything it
+produced is on `audit/hardening`. **Start here when picking the audit back up.**
+
+### Where it stopped
+
+Round 1 ran five auditors in parallel on the riskiest areas, each in its own worktree and branch. The swap review
+(step 3 of the plan) was skipped for budget: each fix was verified by its author against the old code, but no
+second auditor has reviewed these branches. Each auditor's findings, files read and "left to do" are in
+`audit-notes/<area>.md`. They are **not yet folded** into the findings tables above and have only temporary IDs:
+
+| Area | Notes | Scope |
+|---|---|---|
+| Forms | `audit-notes/form.md` | `core/form` (lifecycle, transport, resolvers, definition); `REBASE_REVIEW.md` follow-ups; FM9 |
+| Form state + client | `audit-notes/formstate.md` | `core/formstate`, `core/context/ctxForm`, `core/types`, `form_state.js`, `form.js`, `live_request.js`, `field_values.js`; FM19; the failing repeater e2e tests |
+| Fields | `audit-notes/fields.md` | `core/field/**` incl. every component; the timezone bug below; FM17, FM18 |
+| Tables | `audit-notes/tables.md` | `core/table/**` (definition, instance, columns, filters), `table.js`, `table_sort.js`, `table_row_check.js` |
+| Pages, panels, widgets | `audit-notes/pages.md` | `core/page`, `core/page/panel`, `core/panel`, `core/resource`, `core/widget/**`; owner request 3 (Widget API); PG1, PG2, PG5, WG1, L2, L3 |
+
+Files an auditor marked Partial or did not reach are listed in its notes; `AUDIT_COVERAGE.md` has **not** been
+updated from the notes yet.
+
+### Next steps, in order
+
+1. Fold `audit-notes/*.md` into the findings tables with final IDs (FM20+, T7+, PG6+, …), add a **Breaking
+   changes** section from the notes, move each file's read status into `scripts/audit_coverage.py` and regenerate
+   the ledger, then delete `audit-notes/`.
+2. Swap-review the round 1 commits (`git log 7aada58..audit/hardening`): re-run each regression test against the
+   reverted fix, read the changed code and its callers.
+3. Finish each round 1 area's "Left to do".
+4. Round 2 (planned, not started), five areas:
+   - **CSP (owner requests 1 and 2):** every `.templ` view, `core/security/csp`, `static/js/iridium.core.js`,
+     `iridium.csp.js`, `iridium.js`, `utils/htmx_alpine.js`, `components/security.js`; confirm in the browser.
+     Also the e2e failure `form.spec.ts:114` (CSP form after reload and back navigation). HTMX 4 docs: `four.htmx.org`
+     was blocked by this run's network policy, but `raw.githubusercontent.com/bigskysoftware/htmx/four/...` (source,
+     `src/ext/hx-csp.js`, `www/`) and the npm package (`node_modules/htmx.org/dist/ext/hx-csp.js`,
+     `dist/skills/*.md`) are readable.
+   - **Rules, blocks, actions:** `core/rules`, `core/blocks` + `bfield`, `core/action/**`, `core/attributes`.
+   - **Network, notifications, context:** `network/**`, `core/notification/**`, `core/context/**` (not `ctxForm`),
+     `bootstrap/auth`, `core/auth`, `core/files`; flags S3, S5, SSE1, MW1, NT1.
+   - **Bootstrap and support:** `bootstrap/**` (+ `views`), `config`, `i18n/translator.go`, `core/collections`,
+     `core/tools`, `core/iridium/id`, `core/driver/gormdriver`, `core/driver/drivertest`, `core/enum`, `view/theme`,
+     `view/utils`; flags R1, LG1, A3, A4.
+   - **Remaining JS:** every `static/js` file not yet read (`select.js`, `date_picker.js`, `file_upload.js`,
+     `sidebar.js`, `notifications.js`, `confirm_dialog.js`, `sse.js`, `modal.js`, `nav_item.js`, the utils, …).
+5. Round 3: `tools/generate_builders` (covers every generated builder section), `cmd`, `i18n/translations`
+   (placeholder and key parity across the 9 locales), `test/e2e/server`, `test/integration`, `core/page/example`.
+
+### Baseline found by this run (not caused by the audit)
+
+- **Timezone-dependent test = real bug.** `go test ./core/form -run TestTimeFieldTimezone` passes only when the
+  process runs in America/Toronto (the owner's machine) and fails under `TZ=UTC`, `Europe/Berlin` or
+  `America/Vancouver`: a time field's datetime default with a `Location`/`Timezone` renders shifted by the
+  server's own UTC offset (for example 06:30 instead of 10:30 on a UTC server). Most servers run UTC, so this is
+  P1. Assigned to the fields auditor; see `audit-notes/fields.md` for its state. **Run the Go suite under
+  `TZ=UTC` (use `-count=1`: TZ changes don't invalidate Go's test cache)**, since earlier "clean" runs were all on
+  a Toronto machine.
+- **E2E was never part of the earlier verification.** On Chromium, main @ 962ee879 and this branch both fail 4 of
+  193 tests: `repeater.spec.ts:54` and `:157` (a repeater remove answers 200 but the cards don't change),
+  `live_latency.spec.ts:255` (an extra card plus a "Request failed" toast), and `form.spec.ts:114` (CSP form after
+  reload and back navigation). The repeater ones were assigned to the form state auditor (see its notes). They may
+  be real (a remove that silently doesn't apply is P1) or an artefact of the container's older Chromium (see below).
+- **Running e2e in a container.** The project's Playwright expects Chromium build 1217. Where only another build
+  is installed, use a local, uncommitted config that spreads `playwright.config.ts` and sets
+  `launchOptions.executablePath` on the chromium project. Firefox and WebKit were not run.
+
+### INPUT: repository hygiene before the public release
+
+- `playwright.tmp.config.ts` points `testDir` at a path on the owner's machine (`/Users/...`). Recommendation:
+  delete it.
+- `REBASE_REVIEW.md` and `todo.txt` are internal working notes in the repository root. Recommendation: move
+  what's still open into issues and delete them before the alpha is public.
+
+---
+
 ## Decisions
 
 Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best"); Q3 is an application setting.
