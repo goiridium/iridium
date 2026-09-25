@@ -436,10 +436,8 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
-			}
-
+			// A form that became disabled while open (the record was locked
+			// meanwhile) re-renders disabled; its fields refuse further edits.
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
 			)
@@ -511,7 +509,8 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
@@ -663,7 +662,8 @@ func registerFormResolver[T core.Model]() {
 			confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
