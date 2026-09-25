@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/widget/stats"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -75,6 +76,23 @@ func TestPageRoutesKeepParameterNames(t *testing.T) {
 		if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), test.want) {
 			t.Errorf("%s: status %d, want 200 with title %q; body %.200q", test.route, response.Code, test.want, response.Body.String())
 		}
+	}
+}
+
+// A stat without an icon (Icon is optional) panicked the stats widget view
+// with a nil-pointer dereference halfway through rendering the page.
+func TestStatsWidgetRendersStatsWithoutIcons(t *testing.T) {
+	visits := stats.NewStatsWidgetResolvable("visits").Stats(
+		stats.NewStatResolvable("today").Title("Visits today").Description("42"),
+	)
+	page := panel.NewCustomPanelPage("Dashboard", "/dashboard").HeaderWidgets(visits)
+
+	response, panicked := servePage(t, page, http.MethodGet, "/dashboard")
+	if panicked != nil {
+		t.Fatalf("rendering the page panicked: %v", panicked)
+	}
+	if !strings.Contains(response.Body.String(), "Visits today") {
+		t.Fatalf("stat missing from the page: %.300q", response.Body.String())
 	}
 }
 
