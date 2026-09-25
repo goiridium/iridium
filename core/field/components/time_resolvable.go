@@ -124,6 +124,29 @@ func parseTimeState(value string, location *time.Location) (time.Time, error) {
 	return time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
 }
 
+// parseClockState reads the value of a time-only field. A clock has no date
+// to carry it across zones, so its wall clock is kept exactly as written and
+// only takes the field's location.
+func parseClockState(value string, location *time.Location) (time.Time, error) {
+	if value == "" {
+		return time.Time{}, nil
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		return time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
+	}
+	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), parsed.Hour(), parsed.Minute(), parsed.Second(), parsed.Nanosecond(), location), nil
+}
+
+// stateParser picks how this field reads its state: a time-only field keeps
+// its wall clock, every other mode reads an instant.
+func (i *TimeResolvable[T, Val]) stateParser(ctx *ctxForm.Field[T]) func(string, *time.Location) (time.Time, error) {
+	if i.HideCalendarBool.Get(ctx) {
+		return parseClockState
+	}
+	return parseTimeState
+}
+
 func parseModelTimeState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
@@ -158,17 +181,18 @@ func (i *TimeResolvable[T, Val]) StateCodecVersion() string {
 
 func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T], target reflect.Type) (any, error) {
 	location := i.resolvedLocation(ctx)
+	parse := i.stateParser(ctx)
 	if target == timeType {
 		if len(state) == 0 {
 			return time.Time{}, nil
 		}
-		return parseTimeState(state[0], location)
+		return parse(state[0], location)
 	}
 	if target == timePointerType {
 		if len(state) == 0 || state[0] == "" {
 			return (*time.Time)(nil), nil
 		}
-		parsed, err := parseTimeState(state[0], location)
+		parsed, err := parse(state[0], location)
 		if err != nil {
 			return nil, err
 		}
@@ -178,7 +202,7 @@ func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T
 	if target.Elem() == timeType {
 		result := make([]time.Time, 0, len(state))
 		for _, value := range state {
-			parsed, err := parseTimeState(value, location)
+			parsed, err := parse(value, location)
 			if err != nil {
 				return nil, err
 			}
@@ -193,7 +217,7 @@ func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T
 			result = append(result, nil)
 			continue
 		}
-		parsed, err := parseTimeState(value, location)
+		parsed, err := parse(value, location)
 		if err != nil {
 			return nil, err
 		}
@@ -243,9 +267,18 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 
 func (i *TimeResolvable[T, Val]) StateFromBrowser(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
+	timeOnly := i.HideCalendarBool.Get(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
+			continue
+		}
+		if timeOnly {
+			clock, err := parseClockState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = clock.Format(globals.DateTimeLocalMilli)
 			continue
 		}
 		parsed, err := parseTimeState(value, location)
@@ -262,9 +295,18 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 	// application's configured location. That is different from a browser
 	// picker value, whose wall clock belongs to this field's configured zone.
 	modelLocation := appconfig.Config.GetLocation()
+	timeOnly := i.HideCalendarBool.Get(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
+			continue
+		}
+		if timeOnly {
+			clock, err := parseClockState(value, modelLocation)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = clock.Format(globals.DateTimeLocalMilli)
 			continue
 		}
 		parsed, err := parseModelTimeState(value, modelLocation)
@@ -286,7 +328,10 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, value)
 		if err != nil {
-			parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, appconfig.Config.GetLocation())
+			// A bare wall clock in the draft has not been through the browser
+			// codec yet (a field default is one): like a browser value, it
+			// belongs to this field's zone, not the server's.
+			parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
 		}
 		if err != nil {
 			return nil, err
@@ -302,8 +347,23 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 
 func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
+	timeOnly := i.HideCalendarBool.Get(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
+		if timeOnly {
+			// The model decoder reads a bare wall clock in the application's
+			// zone, which is also how ParseTypeToValues writes it back, so the
+			// clock survives a save and reload unchanged.
+			if value == "" {
+				continue
+			}
+			clock, err := parseClockState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = clock.Format(globals.DateTimeLocalMilli)
+			continue
+		}
 		parsed, err := parseTimeState(value, location)
 		if err != nil {
 			return nil, err

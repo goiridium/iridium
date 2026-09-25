@@ -711,7 +711,17 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}
 	})
 
+	// The server's own zone must not leak into a default: pin it away from the
+	// picker's zone so these hold on any machine.
+	pinServerZone := func(t *testing.T, location *time.Location) {
+		t.Helper()
+		originalLocation := config.Config.TimeZone
+		config.Config.TimeZone = location
+		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+	}
+
 	t.Run("datetime defaults render in the resolved picker location", func(t *testing.T) {
+		pinServerZone(t, time.UTC)
 		defaultTime := time.Date(2026, time.July, 1, 14, 30, 0, 0, time.UTC)
 		f := GetNewTestForm(driver).
 			Schema(
@@ -735,6 +745,11 @@ func TestTimeFieldTimezone(t *testing.T) {
 	})
 
 	t.Run("callback defaults use the resolved picker location", func(t *testing.T) {
+		tokyo, err := time.LoadLocation("Asia/Tokyo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pinServerZone(t, tokyo)
 		defaultTime := time.Date(2026, time.January, 15, 15, 30, 0, 0, time.UTC)
 		f := GetNewTestForm(driver).
 			Schema(
