@@ -75,9 +75,9 @@ func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 }
 
 // CanAccess installs an auth gate that runs before the page renders.
-// Return true from fn to allow access; return false to redirect to "/"
-// with a 403.  Use this for per-page authorization that's not covered
-// by your panel-wide auth middleware.
+// Return true from fn to allow access; false answers with the 403
+// access-denied error. Use this for per-page authorization that's not
+// covered by your panel-wide auth middleware.
 //
 // Replaces any previously-set auth middleware on this page. The predicate is
 // also stored so the sidebar can render this page locked (greyed out, not
@@ -92,7 +92,7 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 					next.ServeHTTP(w, r)
 					return
 				}
-				http.Redirect(w, r, "/", http.StatusForbidden)
+				denyPageAccess(w, r)
 			},
 		)
 	})

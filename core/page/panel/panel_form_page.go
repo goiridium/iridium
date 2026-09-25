@@ -77,7 +77,8 @@ func (pfp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request
 }
 
 // CanAccess installs an auth gate on this page.  fn returns true to
-// allow the request through; false redirects to "/" with a 403.  Useful
+// allow the request through; false answers with the 403 access-denied
+// error.  Useful
 // for page-level authorization that's stricter than the panel's default
 // auth middleware.  Replaces any auth middleware previously set on this
 // page. The predicate is also stored so the sidebar can render this page
@@ -94,7 +95,7 @@ func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Pa
 					next.ServeHTTP(w, r)
 					return
 				}
-				http.Redirect(w, r, "/", http.StatusForbidden)
+				denyPageAccess(w, r)
 				return
 			},
 		)

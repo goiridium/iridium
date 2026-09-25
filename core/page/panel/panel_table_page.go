@@ -57,7 +57,9 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 }
 
 // CanAccess determine whether the currently logged in user can access this page.
-// True => user can view the page, False => user cannot view the page and receives a notification.
+// True => user can view the page, False => the request is answered with the
+// 403 access-denied error (a notification for HTMX requests when the panel
+// uses the ErrorPages middleware).
 // The predicate is also stored so the sidebar can render this page locked
 // (greyed out, not clickable) when access is denied; use NavigationHidden to
 // remove it from the sidebar entirely.
@@ -72,7 +74,7 @@ func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *
 					next.ServeHTTP(w, r)
 					return
 				}
-				http.Redirect(w, r, "/", http.StatusForbidden)
+				denyPageAccess(w, r)
 				return
 			},
 		)
