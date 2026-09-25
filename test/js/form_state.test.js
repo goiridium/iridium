@@ -707,3 +707,28 @@ test('structural commands survive failures that may succeed on retry', () => {
     assert.deepEqual(form.__iridiumFormStateCommands, [command], 'a network failure keeps the command');
     coordinator.destroy();
 });
+
+// Clicking "Add item" again while the first add was in flight queued a second,
+// identical add. Accepting the first response removed the sent commands from
+// the queue a second time, which took the new click with them: two clicks
+// added one row. Only a repeated remove or reorder, which could no longer
+// apply, is dropped.
+test('a structural command repeated during a request is still sent', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const add = { type: 'add', path: 'Items' };
+    const duplicate = { type: 'duplicate', path: 'Items', item_id: 'item-a' };
+    const remove = { type: 'remove', path: 'Items', item_id: 'item-b' };
+    const ctx = claimCommands(coordinator, form, [add, duplicate, remove]);
+    const request = coordinator.requests.get(ctx);
+
+    form.__iridiumFormStateCommands = [{ ...add }, { ...duplicate }, { ...remove }];
+    request.accepted = { snapshot: new Map([['Name', ['value']]]) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.deepEqual(form.__iridiumFormStateCommands, [add, duplicate]);
+    coordinator.destroy();
+});
