@@ -286,7 +286,10 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, value)
 		if err != nil {
-			parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, appconfig.Config.GetLocation())
+			// A bare wall clock in the draft has not been through the browser
+			// codec yet (a field default is one): like a browser value, it
+			// belongs to this field's zone, not the server's.
+			parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
 		}
 		if err != nil {
 			return nil, err
