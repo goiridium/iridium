@@ -465,6 +465,27 @@ func TestParse_UintVariants(t *testing.T) {
 	})
 }
 
+// A value that does not fit the target type is an error, never a wrapped
+// number (300 as an int8 used to parse as 44).
+func TestParse_RejectsValuesOutsideTheTargetType(t *testing.T) {
+	_, err := Parse[int8]([]string{"300"})
+	assert.Error(t, err)
+	_, err = Parse[int16]([]string{"-40000"})
+	assert.Error(t, err)
+	_, err = Parse[uint8]([]string{"256"})
+	assert.Error(t, err)
+	_, err = Parse[*int32]([]string{"2147483648"})
+	assert.Error(t, err)
+	_, err = Parse[[]uint16]([]string{"1", "65536"})
+	assert.Error(t, err)
+	_, err = Parse[float32]([]string{"1e39"})
+	assert.Error(t, err)
+
+	value, err := Parse[int8]([]string{"-128"})
+	require.NoError(t, err)
+	assert.Equal(t, int8(-128), value)
+}
+
 func TestParse_Time(t *testing.T) {
 	// Note: This test assumes globals.RFC3339MilliNoZ is defined
 	// You may need to adjust the time format string based on your actual format
