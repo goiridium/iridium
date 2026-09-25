@@ -61,7 +61,13 @@ func (p *BasePage) RegisterRoutes(
 		}
 
 		logger.Info("Registering page %s", p.SlugStr)
-		mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
+		pattern := p.SlugStr
+		if pattern == "/" {
+			// net/http treats "/" as a catch-all; a root page must not answer
+			// every unknown URL beneath the panel.
+			pattern = "/{$}"
+		}
+		mux.HandleFunc(pattern, finalHandler.ServeHTTP)
 	}
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
@@ -95,13 +101,13 @@ func (p *BasePage) GetSkipPanel() bool                      { return p.SkipPanel
 func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthBool }
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
-// AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
-// Please use `CanAccess` for your page instead.
-// This simply exists to allow users to use their `CanAccess` method and set general custom middleware
-// without accidentally overriding their authentication middleware and exposing their pages unintentionally...
-// Otherwise we'd have to place `CanAccess` middleware in the same array as their general middleware. They may overwrite this unintentionally
+// AuthMiddleware adds authentication middleware to this page. It isn't meant
+// to be used by applications: use the page's CanAccess instead.
+// It is kept apart from the general middleware so that setting Middleware can
+// never drop an access check. Each call adds to the checks already installed,
+// so a request must pass all of them.
 func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
-	p.AuthMiddlewareArr = middleware
+	p.AuthMiddlewareArr = append(p.AuthMiddlewareArr, middleware...)
 	return p
 }
 
@@ -126,10 +132,13 @@ func (p *BasePage) CompileRoute(parent string) string {
 	return p.SlugStr
 }
 
+// GetPageMux returns mux wrapped in this page's middleware, for the routes
+// registered beneath the page. The order matches the page's own route: the
+// general middleware runs first, then the access checks.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
 	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
-	middleware = append(middleware, p.AuthMiddlewareArr...)
 	middleware = append(middleware, p.MiddlewareArr...)
+	middleware = append(middleware, p.AuthMiddlewareArr...)
 
 	if len(middleware) == 0 {
 		return mux

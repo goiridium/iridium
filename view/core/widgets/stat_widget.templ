@@ -22,7 +22,9 @@ templ (sw *StatWidgets) Component() {
 						<p class="ir-stat-widget-description" x-data="ir_stat_count" data-count-to={ stat.Description } x-text="displayValue">{ stat.Description }</p>
 					</div>
 					<div class="ir-stat-widget-icon">
-						@stat.Icon.Component()
+						if stat.Icon != nil {
+							@stat.Icon.Component()
+						}
 					</div>
 				</div>
 				if stat.Name != "" {
