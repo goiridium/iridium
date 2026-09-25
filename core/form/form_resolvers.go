@@ -132,12 +132,13 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		if node == nil {
 			node = lifecycleManager.FlatForm[statePath]
 		}
-		if node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
+		// A field the user may not change still carries the record's stored
+		// files, which are checked below like any other; it can never bring
+		// in a new upload.
+		locked := node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
 			effectiveFieldHidden(lifecycleManager, node, result) ||
 			effectiveFieldDisabled(lifecycleManager, node, result) ||
-			effectiveFieldReadOnly(lifecycleManager, node, result) {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
-		}
+			effectiveFieldReadOnly(lifecycleManager, node, result)
 
 		stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
 		if err != nil {
@@ -158,6 +159,9 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 					return nil, formstate.NewFailure(formstate.FailureInvalid)
 				}
 				continue
+			}
+			if locked {
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 			if !temporaryLoaded {
 				temporary, err = uploader.Driver.ListTempFilesForOwner(uploader.PathStr, owner)

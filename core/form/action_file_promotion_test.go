@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
@@ -142,5 +143,64 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 	}
 	if _, ok := uploads.storage["upload-1"]; !ok {
 		t.Fatalf("the stored record references a file that is gone (deleted: %v)", uploads.deleted)
+	}
+}
+
+type lockedAttachmentModel struct {
+	ID       uint
+	Name     string
+	Document string
+}
+
+type lockedUpload = components.FileUploadResolvable[lockedAttachmentModel, string]
+
+// A record with an attachment could not be saved while its upload field was
+// disabled, read-only or hidden (a contract shown read-only to most users):
+// the stored reference loaded from the record was refused as if the user had
+// submitted it, and every save answered 400.
+func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
+	for name, lock := range map[string]func(*lockedUpload) *lockedUpload{
+		"disabled":  func(f *lockedUpload) *lockedUpload { return f.Disabled() },
+		"read-only": func(f *lockedUpload) *lockedUpload { return f.ReadOnly() },
+		"hidden":    func(f *lockedUpload) *lockedUpload { return f.Hidden() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[lockedAttachmentModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := newPromotionFileDriver()
+			uploads.storage["stored-1"] = &files.FileReadData{}
+			rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
+			definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+				FEID("locked-upload").
+				Operation("edit").
+				Schema(
+					components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+					lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+				)
+			resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+
+			initial := httptest.NewRequest(http.MethodGet, "/locked-upload/1/form", nil)
+			initial.SetPathValue("id", "1")
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+			request := statefulFormRequest[lockedAttachmentModel](t, http.MethodPost, "/locked-upload/1/form/action?feid=locked-upload", checkpoint, cookies, "",
+				url.Values{"Name": {"new"}}, []string{"Name"}, nil)
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Current-URL", "/locked-upload/1/edit")
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+			if response.Code != http.StatusOK {
+				t.Fatalf("save: status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
+			}
+			if rows[0].Name != "new" || rows[0].Document != "stored-1" {
+				t.Fatalf("saved %+v, want the new name and the attachment kept", rows[0])
+			}
+			if _, ok := uploads.storage["stored-1"]; !ok {
+				t.Fatal("the stored attachment was deleted")
+			}
+		})
 	}
 }
