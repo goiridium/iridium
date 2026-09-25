@@ -439,7 +439,7 @@ func Same(other string) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
-				logger.Error("Same rule error: failed to get other field value", "field", other, "error", err)
+				logger.Error("Same rule: failed to get the value of field %q: %v", other, err)
 				return NewValidationError(i18n.T(ctx, "validation.general"))
 			}
 			if len(ov) != len(value) {

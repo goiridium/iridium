@@ -202,8 +202,15 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 
 		ctx, err := builder(tracked, request, v)
 		if err != nil {
-			logger.Error("context factory failed: %v", err)
-			i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			// A 4xx is the request's fault (for example a row deleted after
+			// the page rendered); factories log their own server-side causes.
+			status := coreNet.ErrorStatus(err)
+			if status >= http.StatusInternalServerError {
+				logger.Error("context factory failed: %v", err)
+			} else {
+				logger.Warn("action request rejected (%d): %v", status, err)
+			}
+			i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), status)
 			return
 		}
 

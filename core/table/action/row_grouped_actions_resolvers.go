@@ -9,7 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -28,7 +28,7 @@ func registerGroupedRowActions[T core.Model]() {
 		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*ctxTable.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, "id", v.Driver)
 			if err != nil {
-				logger.Debug("row action: record lookup failed: %v", err)
+				recordlookup.Log("grouped row action", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
