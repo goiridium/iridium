@@ -30,6 +30,24 @@ func servePage(t *testing.T, page interface {
 	return response, panicked
 }
 
+// A page at the panel root was registered with the pattern "/", which
+// net/http treats as a catch-all: every unknown URL under the panel (a
+// mistyped link, a stale HTMX route) rendered the root page with a 200
+// instead of a 404.
+func TestRootPageDoesNotCatchUnknownURLs(t *testing.T) {
+	dashboard := panel.NewCustomPanelPage("Dashboard", "/")
+
+	if response, panicked := servePage(t, dashboard, http.MethodGet, "/"); panicked != nil || response.Code != http.StatusOK {
+		t.Fatalf("root: status %d, panic %v; want 200", response.Code, panicked)
+	}
+	for _, target := range []string{"/missing", "/reports/2024"} {
+		response, panicked := servePage(t, dashboard, http.MethodGet, target)
+		if panicked != nil || response.Code != http.StatusNotFound {
+			t.Errorf("%s: status %d, panic %v; want 404", target, response.Code, panicked)
+		}
+	}
+}
+
 // A page tab whose route needs a value the current request lacks (here a list
 // page sharing its tabs with a record sub-page) failed to resolve the page
 // chrome. The page resolvers used the Must variant, which logs and returns nil,
