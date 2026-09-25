@@ -186,20 +186,29 @@ func registerPageResolvers[T core.Model]() {
 
 }
 
+// resolvePageWidgets resolves a page's widgets for this request. A widget
+// hidden with SetHidden/SetHiddenFn is left out, and one whose content could
+// not be resolved keeps its slot with the inline rendering error.
+func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
+	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
+	for _, wid := range widgets {
+		concrete := widget.OrUnavailable(wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()), wid.GetSlug())
+		if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
+			continue
+		}
+		resolved = append(resolved, concrete)
+	}
+	return resolved
+}
+
 func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
 		headerActions = append(headerActions, a.Resolve(ctx))
 	}
 
-	var headerWidgets = make([]widget.IWidgetConcrete, 0, len(v.HeaderWidgetsArr))
-	for _, wid := range v.HeaderWidgetsArr {
-		headerWidgets = append(headerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
-	}
-	var footerWidgets = make([]widget.IWidgetConcrete, 0, len(v.FooterWidgetsArr))
-	for _, wid := range v.FooterWidgetsArr {
-		footerWidgets = append(footerWidgets, wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()))
-	}
+	headerWidgets := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
+	footerWidgets := resolvePageWidgets(ctx, v.FooterWidgetsArr)
 
 	headerColumns := v.HeaderColumnsMap.Get(ctx)
 	footerColumns := v.FooterColumnsMap.Get(ctx)

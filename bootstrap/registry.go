@@ -112,11 +112,15 @@ func safeIsNil(i any) bool {
 // ---------- Registration: Static Views ----------
 
 func RegisterStaticView(name string, component templ.Component) {
+	// With internal asserts off these only log, so don't register the bad
+	// view: a nil component would panic on every render that uses it.
 	if component == nil {
 		logger.Assert("You can not register a static view with a nil component")
+		return
 	}
 	if name == "" {
 		logger.Assert("You can not register a static view with a empty name")
+		return
 	}
 
 	ensureInitialized()
@@ -142,9 +146,11 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 
 	if name == "" {
 		logger.Assert("You can not register a named view with a empty name")
+		return
 	}
 	if fn == nil {
 		logger.Assert("You can not register a named view with a nil fn")
+		return
 	}
 
 	uType := reflect.TypeFor[U]()
@@ -511,7 +517,10 @@ func MustResolveComponentFromResolvableWithRequest[T any, M any, C context.Custo
 ) templ.Component {
 	comp, err := ResolveComponentFromResolvableWithRequest[T, M, C](w, r, resolverName, viewName, v)
 	if err != nil {
-		logger.Assert("MustResolveComponentFromResolvableWithRequest failed: %v", err)
+		// A request-time failure (a driver or fill error), not a programming
+		// error: log it and render the inline error, as the WithContext
+		// variant does.
+		logger.Error("MustResolveComponentFromResolvableWithRequest failed: %v", err)
 		return utils.RenderingError()
 	}
 	return comp
