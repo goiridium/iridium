@@ -1024,11 +1024,14 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	}
 
 	// The action has completed, so the submission was accepted, whether the
-	// action stored the model with ctx.Save (which already stops the rules)
-	// or through its own code. Later reads (FormModel in AfterAction, the
-	// rendered response) show that result without running the rules again: a
-	// rule that checks the store ("already taken") now sees the new record and
-	// would report the completed save as a failed submission.
+	// action stored the model with ctx.Save or through its own code. Keep its
+	// promoted uploads: the stored record may reference them, and removing
+	// them would leave it pointing at missing files. Later reads (FormModel in
+	// AfterAction, the rendered response) show the result without running the
+	// rules again (ctx.Save has already stopped them): a rule that checks the
+	// store ("already taken") now sees the new record and would report the
+	// completed save as a failed submission.
+	flm.actionPreparationUndo = nil
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 
 	if flm.FormHooks.AfterAction != nil {
@@ -1047,7 +1050,6 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 		}
 		results = flm.resolveForm()
 	}
-	flm.undoActionPreparation()
 
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification

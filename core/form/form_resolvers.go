@@ -89,8 +89,8 @@ type actionFilePromotion struct {
 // current resolved field graph before the action callback can call Save. Only
 // references in the authenticated draft namespace are promoted; existing
 // stored references must already belong to the current record at that field.
-// The returned undo function is used when the action fails before it reports a
-// successful durable completion.
+// The returned undo function removes the promoted files again when the action
+// fails without having saved.
 func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifecycleManager *FormLifecycleManager[T]) (func(), error) {
 	if ctx == nil || lifecycleManager == nil || lifecycleManager.State == nil || lifecycleManager.currentResults == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
