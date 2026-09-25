@@ -1,0 +1,401 @@
+# Iridium-core Hardening Audit
+
+Branch: `audit/hardening` (worktree `.worktrees/iridium-core-audit-hardening`, based on `main` @ 962ee879).
+Dirty changes on `main` were intentionally **not** included.
+
+Goal: harden iridium-core ahead of its first production deployments (phase 1). Phase 2 audits all of Iridium to
+the same bar — see [Continuing the audit](#continuing-the-audit).
+
+Phase 1 scope: panics, missing guards, obvious edge cases and broken behaviour on the most-used paths.
+Out of scope: new features, architecture/refactors, security (known gaps are tracked elsewhere).
+
+Phase 1 priority: slice driver, tables (filters/sort/pagination/actions/inline columns), forms + formstate,
+pages/panels, actions, notifications, SSE. The GORM driver and less-used features got a lighter pass.
+
+Legend — Status: `FIXED` (commit on this branch) · `INPUT` (needs owner decision, skipped) ·
+`FLAG` (noted, not changed) · `OPEN` (not yet handled) · `ACCEPTED` (owner reviewed and accepted)
+Severity: `P0` crash reachable from normal use · `P1` wrong behaviour likely in prod · `P2` edge case / robustness · `P3` hygiene
+
+Every `FIXED` finding has a regression test that fails on `main` and passes on this branch.
+
+---
+
+## Executive summary
+
+All changes are on `audit/hardening` (`git log 962ee879..audit/hardening`). Fixes are narrow: no architecture changes, and the only API addition is `driver.ErrNotFound`. Every `FIXED` row has a
+regression test that was confirmed to fail on `main` @ 962ee879 and pass here (see Verification).
+
+Most important, in order:
+
+1. **F1 — process crash (P0).** A table filter configured with static `Attributes(...)` shared one map across
+   requests and wrote into it while rendering → Go's fatal `concurrent map writes` on concurrent first renders.
+   A fatal map error is not a panic: `RecoveryMiddleware` cannot catch it and the whole server exits.
+2. **FM6 — process crash (P0), same class as F1, found by the cross-cutting sweep.** Every form field starts
+   with one shared attribute map, and `Broadcast()` wrote into it on every render: two concurrent renders of a
+   broadcasting field → fatal `concurrent map writes`.
+3. **FM10 / FM11 / FM12 — repeaters deleted rows on save (P1, data loss).** Found in the layouts section. Saving
+   any change to a record deleted repeater rows when (a) a row's values were all empty — it and every row after
+   it (a list of comments with one blank entry lost the rest on the next save), (b) there were more than `MaxCount` rows (default 100), or (c) the repeater was disabled, hidden or had
+   read-only fields — the whole list was saved empty.
+4. **D1 — sort panic (P0).** Sorting a nested column through a pointer (`Owner.Rank`) panicked as soon as one
+   row had a nil relation — recovered as a 500, but the table could not render with that sort (and a persisted
+   sort would bring it back on every visit).
+5. **T1 — "no records" on a page that no longer exists (P1).** After a bulk delete / live refresh shrank the
+   data, or a stale page came back from URL/localStorage, the table showed empty with Prev appearing stuck.
+6. **T2 / T3 / T4 — table actions (P1/P2).** Actions attached before `Driver`/`DriverFn` had no driver; a row
+   removed between render and click produced an assert panic (500) instead of a 404 whenever `AppEnv` is not
+   production; bulk selections with a vanished row returned 500 (they now run on the rows that still exist and
+   warn about the rest).
+7. **D3 — pointer columns (P1).** `*int` / `any` columns were filtered, searched and sorted by memory address.
+8. **S1 — the UI library ended the host process (P1).** `Serve` called `os.Exit` when it could not bind (for
+   example the network interface not up yet at boot), skipping the host's recovery and cleanup. It now returns
+   an error (see S1 for the migration).
+9. **D7 — slice driver gave every new row ID 0 (P1).** Plain models with an integer `ID` never got IDs assigned,
+   so all created rows shared ID 0. Affects any iridium app creating records through the slice driver.
+
+10. **PG3 / PG4 — page widgets (P2).** A widget whose content failed to resolve (e.g. a form widget whose store
+   is down) crashed any page with a widget grid (500), and `SetHidden`/`SetHiddenFn` on widgets did nothing.
+11. **FM7 — tabs (P2).** Hidden tabs still showed their tab button; an unknown default tab panicked.
+12. **T5 — numeric columns (P2).** In Arabic, a numeric cell showed a different number (`1234567.50` →
+    `١٬٢٣٤٬٥٦٧١٫٥50`).
+13. **FM13 / FM15 — stuck forms (P2).** A repeater card's remove button at `MinCount` (or duplicate at
+    `MaxCount`) sent a command the server rejects, and the client re-sends a rejected command with every later
+    request, so the form failed until reloaded; a wizard hid validation errors on earlier steps.
+
+Decisions: Q1 and Q2 were delegated and are implemented (see Decisions). Q3 is a deployment note: an app running
+with any `AppEnv` other than `"production"` keeps internal asserts on, so every remaining `logger.Assert` panics
+at runtime (turned into a 500 by `RecoveryMiddleware` on request paths).
+
+What was *not* found: no panics or 5xx from malformed form submissions, forged repeater commands, or ~3.3M
+fuzzed state/meta payloads; request parsing (pagination/sort/filter/search) is already bounded; the race
+detector is clean.
+
+---
+
+## Progress log
+
+- [x] Worktree created, baseline `go build` / `go vet` / `go test ./...` — all clean (run with `GOWORK=off`)
+- [x] Mapped the most-used paths (slice driver, tables, forms) to prioritise phase 1
+- [x] `core/driver` + `core/driver/slicedriver`
+- [x] `network/request` + `network/helpers` (table/form request parsing) — no findings; bounds/clamps already in place
+- [x] `core/table` (resolvers, pagination, state, rows, infinite scroll)
+- [x] `core/table/filter`
+- [x] `core/table/column` + `components` — no findings beyond T/F rows
+- [x] `core/table/action`, `core/action/actions`
+- [x] `core/table/column` inline select column (`HandleInlineUpdate`) — no findings
+- [x] `core/form` — HTTP-level probes of fill/action/live routes with malformed values and forged repeater commands; no panics, no 5xx on fill/action
+- [x] `core/formstate` — added fuzz targets (checkpoint payload/header decoders, submission meta, submitted values); ~3.3M execs, no crashes
+- [x] `core/field` common components (Input, Switch, Select, Time, TextArea, Color, Range, Repeater incl. `FixedCount` over Go arrays) — covered by the probes above
+- [x] `core/field` remaining layouts (tabs, wizard) — light pass; step/tab selection is client-side, no server index handling
+- [x] `core/routes` — reviewed; `core/page`, `core/page/panel`, `core/panel` — light pass (record lookups, page resolvers, `CanAccess`, persisted-notification handlers); `core/resource` not reviewed
+- [x] `core/notification/slicestore` + panel notification handlers — NT1
+- [x] `network/sse` — non-blocking dispatch, self-restarting broker; no findings
+- [x] `network/middleware` — recovery, auth, compression reviewed (MW1); csrf/cors/spa/error_pages skimmed; `network/wrapper` not reviewed (thin)
+- [x] `core/widget` (stats, table, chart) — light pass, no findings (table widget with failing driver → N1)
+- [x] `core/collections` (OrderedMap, CowMap), `core/tools` (FastToString → D2, contrast), `core/context` (User, Reload) — partial; `core/types` not reviewed
+- [x] `core/files` — light; only the shared upload handler (`core/form/file_net.go`) was reviewed in depth
+- [x] `core/rules` — numeric rules (FM4); regex rules compile with error handling
+- [x] `bootstrap` registry (`Must*` fallbacks, lazy resolver registration → R1), gates (G1), `config` (asserts / cookie defaults → Q3) — partial
+- [x] `core/driver/gormdriver` — light pass (query building, identifier checks); no findings
+- [x] `go test -race ./...` — clean (see Verification)
+
+- [x] `core/iridium` (server lifecycle: startup, bind, timeouts, graceful shutdown) — S1–S5
+- [x] `core/layout` (menu, navigation) — read in full; L1–L3
+- [x] `core/asset` — read in full; A1–A4
+- [x] Per-file coverage ledger: [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) (`python3 scripts/audit_coverage.py`)
+- [x] 2026-09-25: full `go test -race ./...` re-run at 32ab9471 — clean (79 packages)
+- [x] 2026-09-25: cross-cutting sweeps X1–X18 (X19 added later) — every pattern behind an earlier finding searched across all
+  non-test Go (and templ where relevant); see [Cross-cutting sweeps](#cross-cutting-sweeps). New: FM6 (P0), FM7,
+  FM8, T5, T6, PG3, PG4, R2, D8 fixed; PG5, WG1, LG1, FM9 flagged
+- [x] 2026-09-25: `core/field/layout` (repeater, tabs, wizard, card, fieldset, grid) and their views/JS read in
+  full, with the repeater's save path in `core/form` (`currentFormModel`) and the client command queue
+  (`form_state.js` failure handling). FM10–FM16 fixed (FM16 decided by the owner); FM17–FM19 flagged
+
+Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
+(grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
+
+---
+
+## Findings
+
+### Drivers (`core/driver`, `core/driver/slicedriver`)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| D1 | P0 | slicedriver/driver.go `compareReflectValues` | Sorting a declared nested column through a pointer (e.g. `Owner.Rank`) panicked with `reflect.Value.Int on string Value` whenever one row had a nil relation: the missing side was compared as `""` against an int. Mixed kinds now fall back to string compare (missing sorts as empty, i.e. first ascending). | FIXED 0a764c3b |
+| D2 | P2 | slicedriver/driver.go `getFieldIndices`, tools/strings.go `FastToString` | A column/filter key naming an unexported field (or a path through one) panicked in `reflect.Value.Interface`. Unexported non-embedded fields are now not queryable; `FastToString` returns `""` for invalid / non-interfaceable values. | FIXED 0a764c3b |
+| D3 | P1 | slicedriver/driver.go `safeFieldByIndex` | `*int` / `any` columns were stringified with `%v` → filtered, searched, and sorted by **pointer address**. The field itself is now dereferenced (struct pointers kept so pointer-receiver `String()` still applies); a nil value is empty and never matches a filter. | FIXED 0a764c3b |
+| D4 | P2 | slicedriver/driver.go `Create` | Create with an explicit ID that already exists appended a duplicate row (GORM rejects it with a unique-key error); FindByID/Update then hit the first match and Delete removed both. Create now rejects an ID that exists or repeats within the call, before changing the store. | FIXED f4b290ec |
+| D7 | **P1** | slicedriver/driver.go `Create`/`Upsert`; core/interfaces.go | A plain model with an integer ID (no `GetID`/`SetID` methods) reports a zero ID as `"0"`, which Create treated as an explicit ID: **every created row got ID 0**, so selections, updates and deletes hit the wrong row. The shared driver suite missed it because its `TestModel` implements `GetID()` returning `""` for zero. Zero integer IDs are now "not yet assigned", as in GORM (`core.HasNumericID`). | FIXED f4b290ec |
+| D5 | P3 | slicedriver/driver.go `nextID` | `uint(n)+1` wraps to 0 if an ID of `MaxUint64` is stored. Unreachable in practice. | ACCEPTED (no change) |
+| D8 | P3 | core/interfaces.go `GetID` / `SetID` | A model whose ID is promoted through an embedded **pointer** (`type M struct{ *Base }`) panicked in `FieldByIndex` while the pointer was nil (`reflect: indirection through nil pointer to embedded struct`). `GetID` runs for every table row, so one such row broke the table. `GetID` now returns `""` and `SetID` an error. (Sweep X7.) | FIXED a5b10c6d |
+| D6 | P3 | slicedriver/driver.go `applyPagination` / gormdriver | `Limit <= 0` is treated as 1 (not "all") in both drivers. Consistent; now documented on `driver.Query`. | DOCUMENTED f4b290ec |
+
+### Tables (`core/table`)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| T1 | P1 | table_resolvers.go list resolver; paginator.templ; table.js `handlePaginationKeydown` | A paginated table on a page that no longer exists (rows removed by a bulk delete or a live refresh, or a stale page restored from the URL / localStorage) rendered **"no records"** while the footer showed the clamped last page; Prev then went to `page - 1` of the stale client page, so it looked stuck. The server now re-queries the last page with rows (not infinite tables — an empty page past the end is their end-of-data signal), and prev/next buttons and the arrow-key shortcut go to absolute rendered pages. | FIXED d350f7d2 |
+| T2 | P1 | table_definition.go `actionModelDriver` | Row / bulk / header / grouped / click actions copied the table driver **when attached**. `NewTable(nil).RowActions(...).DriverFn(...)` (or `.Driver(...)` after actions) left every action with a nil driver → "row action requires a driver" (assert panic in development). The action driver now reads the table driver at request time. | FIXED f0ccf82b |
+| T3 | P1 | action_resolvers.go, row_grouped_actions_resolvers.go | Record lookup failures in row / menu / click / header-record actions were `logger.Assert`, which **panics whenever `AppEnv` isn't production**. A row removed between render and click (another user, live refresh, auto-remove) gave a 500 + stack trace instead of 404. Now a debug log + the existing 404. | FIXED f0ccf82b |
+| T4 | P2 | action_resolvers.go bulk factory; slicedriver / gormdriver `FindByID` | A bulk selection containing a row that no longer exists failed the whole action (**500** on `main`). **Decided (Q1):** rows the driver reports as missing — deleted, auto-removed, or moved out of the table's scope (e.g. a row that no longer matches the table's filter scope) — are skipped; the action runs on the rest and the user gets a warning toast ("Some selected rows were skipped" / "No longer available: N. The action ran on the rest of the selection.", translated in all 9 locales). If every selected row is gone → 404 and the callback does not run. Any other lookup error still fails the whole action. Both built-in drivers now wrap the new `driver.ErrNotFound`, so a missing row can be told apart from a driver failure (asserted in the shared driver suite). Custom drivers that don't wrap it keep the conservative whole-action failure. The toast is sent as an `HX-Trigger` `notify` event (checked in the response header; htmx 4 dispatches it on `document` if the bulk button was swapped out) — not clicked through in a browser. | FIXED f0ccf82b, aefab00f |
+
+| T5 | P2 | column/components/text_column_instance.go `formatNumber` | Numeric text columns found the decimal separator by trimming `"1"` and `"5"` off a localised `1.5`, which only works for Latin digits. In **Arabic** (one of the 9 shipped locales) `1234567.50` rendered as `١٬٢٣٤٬٥٦٧١٫٥50` — the localised "1.5" spliced in, reading as a different number. The separator is now whatever sits between the digits, and the fraction uses the locale's digits. The test checks that every shipped locale reads back as the same number. | FIXED cce1da00 |
+| T6 | P3 | action_resolvers.go, row_grouped_actions_resolvers.go, bootstrap/registry.go `RegisterAction` | After T3 removed the assert, every failed action record lookup was logged at **debug** — including real driver failures (a database outage looked like stale rows) — while the action handler logged every context-factory error, a routine stale row included, as an **error** without its cause (`RecordLookupError` keeps the driver error out of its public message). Stale rows are now debug, other lookup errors are logged as errors with the driver's cause (`core/internal/recordlookup`), and the handler logs 4xx rejections as warnings. The response is unchanged (404 for any lookup failure). (Sweep X9.) | FIXED 0d51f359 |
+
+### Table filters (`core/table/filter`)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| F1 | **P0** | filter_field_resolvable.go `Resolve`; select/switch/text/time `*_filter_concrete.go` `Component()` | A filter configured with static `Attributes(map)` passed that **same map** to every request's concrete filter, and `Component()` wrote its Alpine bindings (`x-model`, `@change`, `:checked`, `data-table-filter-broadcast`) into it. Concurrent first renders of the same table could hit Go's **fatal `concurrent map writes`** (not recoverable: the process exits). Each request now gets its own copy. | FIXED f11ce5f8 |
+
+### Forms (`core/form`, `core/formstate`, `core/field`)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| FM1 | P3 | lifecycle.go `RunLiveLifecycleBatch`; form_resolvers.go live route | A live request whose trigger is no longer live (its `LiveFn` now returns false — e.g. it depends on a non-live field the user just changed), or whose changed path no longer exists (a removed repeater item), returned a generic **500**. (Fields that became disabled / read-only were already rejected with a 400 by `validateCurrentSubmissionPolicy`.) **Decided (Q2):** the live route keeps the submitted values, skips that callback and re-renders (200) — no forced reload. The exported `RunLiveLifecycleBatch` keeps its strict contract; only the HTTP live route is tolerant. | FIXED 8efc6466 |
+| FM2 | P3 | select_resolvers.go | A select whose `SearchResultsCallback` failed hit `logger.Assert` (panics outside production), taking the whole form down; a callback returning `(nil, nil)` with a selected value nil-dereferenced. The field now renders its current value (labelled via `OptionLabelFromValue`) and the error is logged; the remote-search endpoint returns the error instead of asserting. | FIXED 32ab9471 |
+| FM5 | P2 | select_resolvable.go `SearchResultsUsing` | Inverted check `err != nil && pairs != nil`: a callback that failed the usual way (`return nil, err`) had its error swallowed and showed as "no results", never logged. | FIXED 32ab9471 |
+| FM4 | P3 | rules/numbers.go, rules/helpers.go | `strconv.ParseFloat` accepts `NaN`/`Inf`. `NumberBetween` accepted `NaN` (every comparison is false), and `Numeric`/`Decimals`/`Step`/`GreaterThan`/`LessThanOrEqual` accepted `NaN`/`±Inf` as numbers. Typed numeric fields were already protected end-to-end (the float/int value codec rejects them → 422, verified), so this only bit string-backed fields or direct rule use. Rules now reject non-finite values. Hex floats (`0x1p4`) are still accepted by `Numeric` — left as-is. | FIXED 32694b6c |
+| FM6 | **P0** | field/base_field_resolvers.go | Same class as F1, found by sweep X1. The base field resolver wrote `data-broadcast` into `AttributesMap.Get(ctx)` — the **field's static attribute map**, shared by every request (every field starts with one shared empty map from its constructor; a static `Attributes(map)` is shared too). Any field with `Broadcast()` therefore wrote into shared state on every render, and two concurrent renders are Go's **fatal `concurrent map writes`** (process exit; not recoverable). Each render now copies the attributes. The test checks the configured and default maps are untouched after concurrent renders; on the old code it fails and `-race` reports 13 races. | FIXED b1492830 |
+| FM7 | P2 | field/layout/tabs `TabContainerConcrete.GetDefaultTabKey`, tab_container.templ | A tab hidden with `Hidden`/`HiddenFn`/`VisibleFn` still rendered its **tab button** (clicking it showed an empty panel) and could be picked as the default tab. A default tab key matching no tab (a typo, or a `DefaultTabFn` returning a stale key) **asserted and then dereferenced the missing tab**: a panic in development and a nil-pointer panic in production. Hidden tabs now get no button or panel; an unknown or hidden default falls back to the first visible enabled tab (an unknown key is logged as a warning). (Sweep X2.) | FIXED 70104a39 |
+| FM8 | P3 | field/components/select_concrete.go `DefaultValue` | After `Options(nil)` (an app passing on a lookup that returned no map) `DefaultValue` asserted and then read the nil map anyway — a nil-pointer panic when internal asserts are off, which is the production setting. It now labels the value with itself. (Sweep X2, "assert then continue".) | FIXED a5b10c6d |
+| FM9 | P3 | form/lifecycle.go `createFieldLevelContext` Get/Set | `ctx.Get`/`ctx.Set` with a path that doesn't resolve asserts (panic in development). Right for typos, but a path addressing a repeater row by index (`items/3/name`) resolves only while that row exists, so it can depend on data. Relative paths within a row are unaffected. | FLAG |
+| FM10 | **P1** | field/layout/repeater `repeaterStateCount`; form/lifecycle.go `currentFormModel` | **Data loss.** The card count came from the draft's value keys (`len` of the indexes seen), and the first render's draft **leaves out empty values even on edit forms** (`initialValuesToState` keeps only non-empty strings). A row whose values were all empty — or all nil pointers, which the encoder skips — had no key: `[a, "", c, ""]` rendered 2 cards, the next pass kept only those cards' values and rendered 1, and saving any change deleted `""`, `"c"` and `""`. A trailing empty row was also lost at save: the decoder sizes a slice by its highest key. A `FillModel` settings form whose action stores `ctx.FormModel()` turned `[a, "", c]` into `[a]`. Fixed: the first render also counts the model's rows (`fieldUtil.ModelCollectionLen`, resolving `form` tags and embedded structs like the decoder), draft-only counts use the highest index, and `FormModel` pads each repeater slice to its row count. Tests include that settings-form shape. | FIXED 5fe2dc13 |
+| FM11 | **P1** | field/layout/repeater `repeaterStateCount` | **Data loss.** `MaxCount` (default **100**) also cut the rows that already existed: a record with 120 rows rendered 100 cards, and saving any change deleted the other 20. The cap now only limits adding (add/duplicate are still rejected at the cap; a warning is logged when data exceeds it). | FIXED 5fe2dc13 |
+| FM12 | **P1** | form/lifecycle.go `currentFormModel` | **Data loss.** The saved model is built from the fields the user may change, overlaid on the record — but every repeater's rows are first removed from the record (so a deleted row cannot come back). A **disabled or hidden repeater, or one whose fields are read-only**, contributed no fields, so saving any other change saved that list **empty**. Fields inside a repeater that the user may not change now take their server-owned draft value (loaded from the record, moved with its row by structural commands). | FIXED 5fe2dc13 |
+| FM13 | P2 | field/layout/repeater `RepeaterConcrete.SetFields`; repeater_card.templ | Each card rendered its remove button at `MinCount` and its duplicate button at `MaxCount`. The server rejects both (400, "This form can no longer be continued"), and the client re-queues a rejected command onto every later request (FM16), so one click left the form failing until reloaded. The repeater now hides the controls its count would reject. | FIXED cdbdd000 |
+| FM14 | P3 | view/core/field/layout/card.templ | Since 4461d3ba the card's initial state came from "collapsible" instead of `StartCollapsed`: every collapsible card started closed and `StartCollapsed()` did nothing. A collapsible card now starts open unless `StartCollapsed`. | FIXED f1697f67 |
+| FM15 | P2 | view/core/field/layout/wizard.templ, static/js/components/wizard.js | Submit only shows on a wizard's last step, so a validation error on an earlier step stayed hidden: the submit appeared to do nothing, and the browser's own required-field check could not focus the hidden field. Tabs and cards already listen for `iridium:validation-error-visible`; wizard steps now do too, opening the earliest step with an error. Frontend assets rebuilt. | FIXED 67506337 |
+| FM16 | P2 | static/js/components/form_state.js `finishFailure`, `onAfterRequest` | On a failed request the client put its structural commands back in the queue — right for a network failure, but a command the server **refused** (4xx: a row already removed in another tab, a stale limit) then rode along with every later request, which failed again, until the page was reloaded. FM13 closed the normal-use way to get there. **Decided (owner, 2026-09-25):** a refusal (any 4xx except 408/429) drops the request's commands; network errors, 408/429 and 5xx still re-queue them. The user still sees the error toast; its text ("Reload it to continue") is now more pessimistic than needed for this case — see FM19. | FIXED 699936ad |
+| FM19 | P3 | formstate `Failure` messages | A refused structural command answers with the generic `FailureInvalid` text "This form can no longer be continued. Reload it to continue.", although after FM16 the form keeps working. Fix sketch: a distinct failure kind/message for refused structural commands ("That change could not be applied."). | FLAG |
+| FM17 | P3 | field/layout/wizard `WizardResolvable.Schema` | Non-step children are accepted and then silently left out of the render (`GetSteps` filters them), though `WizardConcrete`'s comment says the resolvable rejects them. `TabContainerResolvable.Schema` panics at boot with a clear message for the same mistake; do the same here. | FLAG |
+| FM18 | P3 | field/layout `CardConcrete` / `FieldSetConcrete` `GetGridClasses`, `GetSpanClasses` | Unused (the views use `fieldUtil.BuildGridColsClass`), and they build classes from map iteration order. Dead code; remove. | FLAG |
+| FM3 | P3 | form decoder (`go-playground/form`) | Verified: out-of-range / negative / huge indexes into fixed Go arrays (`[2]T`, as behind a `FixedCount(2)` repeater) are ignored or error, never panic. | ACCEPTED (no change) |
+
+### Reviewed, no change needed (regression guards added)
+
+| ID | Area | Note |
+|---|---|---|
+| N1 | table page / table widget with a failing driver | A `DriverFn` error (e.g. rejecting a bad route parameter) yields a nil `TableInstance`; the view registry already renders the inline "error rendering this component" instead of panicking. Guarded by `TestTableRenderWithFailingDriverShowsRenderingError`. |
+| N3 | form submissions | `TestMalformedFormSubmissionsAreRejectedWithoutServerErrors`: real edit form over HTTP with Input(string/int), Switch, Select (single/multi), Time, TextArea, Color, Range; 14 malformed payloads × fill/action routes → always 4xx, never persisted. |
+| N4 | repeater structural commands | `TestRepeaterStructuralCommandsRejectForgedIntent`: forged add/remove/duplicate/reorder commands against a Deletable+Reorderable slice repeater and a `FixedCount(2)` array repeater → 4xx on live/action/fill, nothing persisted; a valid remove still saves. |
+| N2 | formstate parsers | Fuzz targets in `core/formstate/fuzz_test.go`; seeds run with `go test`. Run longer with `go test ./core/formstate -run '^$' -fuzz FuzzParseSubmissionMeta`. |
+
+### Server lifecycle (`core/iridium`)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| S1 | P1 | iridium.go `Serve`, app.go `IridiumApp.Serve` | `Serve` called `os.Exit(1)` when the port was invalid, when no port in the fallback range could be bound, or when the server stopped with an error — a library ending the host process, skipping its recovery and every `defer` (realistic trigger: the service starts before the network interface has the configured host address). First fixed as a panic (1aa6f1fb); **revised** to the idiomatic framework contract (398a7384): `Serve` returns an `error` for failures to start or unexpected stops, and `nil` after a signal-initiated shutdown (even if the drain times out, so `log.Fatal(app.Serve(mux))` does not fail on a normal stop). **Migration:** callers that ignore the result now exit 0 instead of 1 on a startup failure — use `if err := app.Serve(mux); err != nil { log.Fatal(err) }`. Apps that run `Serve` in a goroutine and recover UI failures can `panic(err)` on the returned error to keep that recover path. `docs/assets.md` updated. | FIXED 1aa6f1fb, 398a7384 |
+| S2 | P3 | iridium.go `Serve` | The listen address was built with `"%s:%d"`, so an IPv6 `AppHost` (e.g. `::1`) produced `::1:3333`, which never binds. Now `net.JoinHostPort`. | FIXED 1aa6f1fb |
+| S3 | P2 | iridium.go `Serve` shutdown | On SIGINT/SIGTERM, `server.Shutdown` waits for active requests, and an open SSE stream never finishes — so any open browser tab makes shutdown wait the full 30 s drain and then log "graceful shutdown failed". Under Docker's default 10 s stop timeout the process is SIGKILLed. Fix sketch: `server.RegisterOnShutdown` to close SSE streams via the broker. | FLAG |
+| S4 | P2 | iridium.go `Serve` port fallback | If the configured port is busy, the UI silently binds the next free port (up to +9). Behind a firewall that allows only the configured port, the UI is then unreachable with no error. Failing instead of moving (at least in production) would be a config option — owner decision. | FLAG |
+| S5 | P3 | iridium.go `Serve` timeouts | `ReadTimeout: 30s` covers the whole request body, so a large upload over a slow link is cut off. | FLAG |
+
+### Layout (`core/layout/menu`, `core/layout/navigation`)
+
+Read in full. No panics found: nil nav elements and nil/hidden menu actions are guarded, and nav resolvers never return nil.
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| L1 | P3 | nav_bar.go / nav_link_group.go `Sort` | Entries with the same order and name used `sort.Slice` (not stable), so their relative position could change between requests. Now stable with the key as a final tie-breaker. | FIXED 2ac6445c |
+| L2 | P3 | nav_link.go / nav_link_group.go | Sidebar URLs are the element's raw slug, so a nav-visible page with route parameters (e.g. `/teams/{team}/members`) renders a literal `{team}` href, and a resource whose first accessible sub-page is a record page (`{id}/edit`) links there. Record pages default to hidden, so it is a developer footgun rather than a common failure. Fix sketch: skip children whose pattern still contains `{` when choosing a resource's link, and resolve or reject patterned slugs for nav-visible pages. | FLAG |
+| L3 | P3 | nav_link_group.go `newNavLinkGroupWithConcrete` | The nav tree recursion has no cycle guard; a page listed as its own descendant would overflow the stack (fatal) on first render. Programmer error, caught immediately in development. | FLAG |
+
+### Assets (`core/asset`)
+
+Read in full.
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| A1 | P2 | registry.go `HeadTags` | `RegisterCSSVariables` values were HTML-escaped inside `<style>`, a raw-text element where entities are not decoded: quoted values (font stacks, `url("...")`) and `&` rendered as `&#34;` / `&amp;` and broke the rule. Values are now written verbatim with `<` rewritten as the CSS escape `\3c` (so a value cannot close the element); invalid property names are skipped with a warning. | FIXED 0c4f8ed4 |
+| A2 | P3 | registry.go `streamFile` | A file asset registered to a directory answered 200 with an empty body, hiding the mistake. Now 404. | FIXED 2ac6445c |
+| A3 | P3 | asset.go `FileAsset.ContentType`/`Header` | Options are mutated after the asset is stored in the registry, without the lock, and read by the handler at request time; calling them after `Serve` starts is a data race. Boot-time API in practice. Fix sketch: copy options into the handler at `RegisterRoutes` time, or lock. | FLAG |
+| A4 | P3 | registry.go `streamFile` caching | Outside production every registered asset is `Cache-Control: no-cache`, and `embed.FS` files have a zero modification time, so there is no `Last-Modified`/`ETag` to revalidate against: every full page load re-downloads every registered asset (an app deployed with a non-production `AppEnv` gets this in production too). Fix sketch: send an `ETag` from a content hash computed once per file. | FLAG |
+
+### Other areas (pages, widgets, bootstrap, auth, misc.)
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| G1 | P3 | bootstrap/auth/gate/gates.go typed gates | Typed gates asserted (panic outside production) when the request had no authenticated user; they now deny. Also `DefineSimpleTypedGate` was built on `DefineTypedGate` and asserted "Target not provided" whenever it was checked — as designed — without a target, so simple typed gates were unusable in development; it no longer requires a target. Type mismatches still assert (configuration errors). First tests for the package. | FIXED 32ab9471 |
+| R1 | P3 | 18× `dynamic_resolvers.go` `register*Once` | Lazy resolver registration marks a type as registered *before* registering it. A second request racing the very first use of a type can resolve before registration finishes and get a one-off rendering error. Not changed: the obvious `sync.Once` conversion deadlocks any registration that re-enters itself. Only matters if resolvables are first constructed during requests (apps usually build them at boot). | FLAG |
+| NT1 | P3 | notification/slicestore `List` | Returns the shared record pointers; rendering reads `ReadAt` after the lock is released while `MarkRead` may write it. A word-sized pointer, so no torn reads, but the race detector would flag it. | FLAG |
+| SSE1 | P3 | network/sse Notifier buffer (10) / client buffer (20) | Bursts beyond the buffers drop events (logged as a warning). Debounced table refreshes rarely hit it; the exposure is edge-triggered events (sent only on change) — a dropped one leaves the UI stale until the next change. | FLAG |
+| MW1 | P3 | network/middleware/compression.go | If a handler panics after >512 bytes were written, the gzip stream has started and `RecoveryMiddleware` then writes its plain-text error into the same response → garbled output. Only on a panic path. | FLAG |
+| P1 | P3 | page/panel/panel_form_record_page.go `CanAccess` | A missing record (or a failed driver) was answered with `http.Redirect(..., 500)`; now the normal 404 / mapped status, and the log call has its format verb. The denial response is the project-wide `Redirect(403)` convention — see PG1. | FIXED 32ab9471 |
+| PG1 | P3 | page/panel `CanAccess` (all six page types) | A denied request is answered with `http.Redirect(w, r, "/", http.StatusForbidden)`: a 403 with a `Location` header and a bare "Forbidden" link body (browsers don't follow non-3xx redirects; HTMX shows an error toast). Consistent across page types, so left for a deliberate change: render the 403 error page, or redirect with 303 for full page loads. | FLAG |
+| PG3 | P2 | page/panel/resolvers.go `resolveBasePanelPage`; core/widget/unavailable.go | A widget whose content could not be resolved (e.g. a **form widget** whose `FillModel`/record store fails) came back from `ResolveViaRequest` as a typed-nil concrete. On a page with a widget grid (`HeaderColumns`/`FooterColumns`) the page then called `GetColumnSpan` on it: **nil-pointer panic → the whole page was a 500** for one failing widget. It now keeps its slot and renders the inline rendering error, as a failing table already did (N1). | FIXED 3e434d62 |
+| PG4 | P2 | core/widget `SetHidden` / `SetHiddenFn` | Resolved onto the widget concrete and **never read**: "hidden" widgets rendered anyway (e.g. a widget meant only for administrators). Pages now leave hidden widgets out. | FIXED 3e434d62 |
+| PG5 | P3 | page/panel `buildPageTabs` + page resolvers | A visible page tab whose slug needs a route parameter the current request lacks (e.g. a list page sharing tabs with `/{id}` sub-pages) makes `resolveBasePanelPage` fail; the page resolvers use `PanelPageResolvable.Resolve` (a `Must*` that returns nil on error), so the view then panics on the nil page concrete → 500 with a stack trace instead of a clean error. Deterministic per page (a configuration mistake), so flagged. Fix sketch: call `resolveBasePanelPage` directly in the four page resolvers and return its error. | FLAG |
+| R2 | P3 | bootstrap/registry.go | `MustResolveComponentFromResolvableWithRequest` (behind the public `Widget.Component(w, r)`) **asserted** on a resolve failure — a request-time error such as a failing form widget — where its `WithContext` twin logs; it now logs and renders the inline error. `RegisterStaticView`/`RegisterNamedView` stored a nil component / nil view func after the assert when asserts are off, so every later render using it panicked; bad registrations are no longer stored. (Sweep X2.) | FIXED 3e434d62 |
+| WG1 | P3 | core/widget `SetLazyLoad` / `SetLazyLoadFn` | Resolved onto the concrete and never read: lazy loading is not implemented. A missing feature rather than a bug; document it or remove the builders. | FLAG |
+| LG1 | P3 | core/logger | Every logger call is formatted with `Printf`, and 27 call sites concatenate error text into the format string (`logger.Error("…: " + err.Error())`), so a `%` in the error (URL-encoded paths) prints as `%!x(MISSING)`. Cosmetic. Fix sketch: pass the error as an argument (`"…: %v", err`). | FLAG |
+| PG2 | P3 | page/base_page.go `AuthMiddleware` | `AuthMiddleware` replaces the page's list and every `CanAccess` is built on it, so calling `CanAccess` twice keeps only the last check. Documented as internal, but worth composing (or asserting on a second call). | FLAG |
+
+### Still to fix (consolidated)
+
+Everything found and not yet fixed, with a fix sketch, so a later pass can finish it:
+
+| ID | Sev | What | Fix sketch |
+|---|---|---|---|
+| S3 | P2 | Shutdown waits the full 30 s drain whenever an SSE stream is open, then logs an error; Docker's default 10 s stop timeout SIGKILLs first. | `server.RegisterOnShutdown` → a new `Broker.Close()` that closes a channel `ServeHTTP` selects on, so SSE handlers return and the drain completes. |
+| S4 | P2 | If the configured port is busy the UI silently moves to port+1…+9; behind a firewall it becomes unreachable. | Config option to disable the fallback (default off in production), or fail with a clear error. Owner decision. |
+| S5 | P3 | `ReadTimeout: 30s` covers whole uploads. | Per-route timeouts via `http.ResponseController.SetReadDeadline` on upload routes, or a configurable `ReadTimeout`. |
+| SSE1 | P3 | Notifier buffer 10 / client buffer 20 drop events on bursts; edge-triggered events then stay stale. | Coalesce per event type, or re-send current state on reconnect / periodically. |
+| R1 | P3 | Lazy resolver registration: a concurrent first use can resolve before registration finishes (18 `register*Once` copies). | Register eagerly at construction, or a per-type once that tolerates re-entrant registration. |
+| NT1 | P3 | Notification slice store returns shared record pointers; `MarkRead` writes `ReadAt` while a render reads it. | Return copies (needs a clone method on the model) or read under the store lock. |
+| MW1 | P3 | Compression + panic after 512 bytes: gzip stream started, then plain-text error → garbled response. | Buffer until the handler returns, or have `RecoveryMiddleware` run inside compression. |
+| L2, L3 | P3 | Patterned slugs in nav hrefs; no nav cycle guard. | See Layout. |
+| A3, A4 | P3 | Asset option race; no validators for embedded assets. | See Assets. |
+| PG1, PG2 | P3 | `Redirect(403)` denial convention; `CanAccess` replaces instead of composing. | See Other flags. |
+| FM19 | P3 | Refused structural commands answer "Reload it to continue" though the form keeps working. | Distinct failure message for refused commands. |
+| FM17 | P3 | Wizard accepts non-step children and silently drops them. | Panic at boot like `TabContainerResolvable.Schema`. |
+| FM18 | P3 | Dead `GetGridClasses`/`GetSpanClasses` on card and fieldset. | Remove. |
+| PG5 | P3 | A page tab needing a missing route parameter → nil page concrete → 500 with a panic. | Call `resolveBasePanelPage` directly in the page resolvers and return its error. |
+| WG1 | P3 | Widget lazy loading builders do nothing. | Implement, or remove/document the builders. |
+| LG1 | P3 | Error text concatenated into printf format strings. | Pass errors as `%v` arguments. |
+| FM9 | P3 | Form `Get`/`Set` asserts on unresolvable paths, which can be data-dependent for absolute repeater-row paths. | Return the error without asserting when the path goes through a repeater index. |
+| FM1 note | — | `Numeric()` still accepts hex floats (`0x1p4`). | Reject non-decimal syntax if that matters. |
+| Q3 | — | Apps deployed with a non-production `AppEnv` keep internal asserts on (panics) and dev asset caching. | Document: set `EnableInternalAsserts = false` for production deployments. |
+
+---
+
+## Cross-cutting sweeps
+
+Recorded 2026-09-25. Each earlier finding was a pattern, so each pattern was searched across **every non-test Go
+file** (templ views where relevant), and every hit was classified. A sweep row with no finding means every hit
+was checked and is safe; it does not mean the surrounding code was reviewed (see the coverage ledger for that).
+
+| ID | Pattern (from) | Search | Result |
+|---|---|---|---|
+| X1 | Shared map written during a request (F1) | Writes into attribute/option maps (`…Attributes…[k] =`, `maps.Copy(dst, …)`, `.Set(` on option maps), consumers of every map-typed `tools.Resolvable`, `{{ }}` blocks in templ | **FM6** (form field attributes + `Broadcast`). Everything else copies first: `csp.WithHTMXNonce`, `GenerateLive*Attributes`, cell attributes, action attributes, datetime config, persisted-notification buttons. `SearchResultsUsing` always builds a fresh options map; column-span maps are replaced, never mutated; tab-filter maps are read-only. |
+| X2 | `logger.Assert` on request-time conditions (T3, FM2, G1), and "assert, then continue into a crash" when asserts are off | All 39 `logger.Assert` calls classified | Request-time: **FM7** (default tab), **R2** (`Widget.Component(w, r)`). Assert-then-crash: **FM7**, **FM8**, **R2** (view registration). The rest are configuration/boot errors that return or degrade after the assert: gate type mismatches, asset registration, `SetFieldValue` type mismatch, record page without `{id}`, "Driver not set" (a `DriverFn` returning `(nil, nil)`), panel missing from context, typed-default serialization. Form `Get`/`Set` on an unresolvable path → **FM9** (flag). |
+| X3 | Goroutine without `recover` (a panic there exits the process) | `go func`, `go f()` | 4 sites: SSE broker (self-restarting), `Serve`, file janitor (walk + remove only), example rate limiter. No finding. |
+| X4 | Package-level map written at runtime without a lock | package-level `map` vars | Gates, policies, register-once registry: locked. i18n catalogs: read-only. No finding. |
+| X5 | Non-stable ordering of visible lists (L1) | `sort.Slice`, `sort.Sort`, `slices.Sort*` | 2 left, both over unique keys (form array indexes, state-contract paths). No finding. |
+| X6 | NaN/Inf accepted as numbers (FM4) | `ParseFloat` | Rules fixed earlier; form transport only compares with 0; slice driver only compares. `types.Parse[float64]` (typed `ctx.Get`) accepts NaN but reads state that already passed field validation. No finding. |
+| X7 | Reflection panics (D1–D3) | `.Interface()`, `FieldByName`/`FieldByIndex`, `.Elem()` outside the slice driver | **D8** (`GetID`/`SetID` through a nil embedded pointer). GORM's nested-field walk guards nil pointers; policy results and value conversions are type-checked. |
+| X8 | Swallowed or inverted error checks (FM5) | `err != nil &&`, `err == nil \|\|` | 4 hits, all correct (EOF handling, empty error message). No finding. |
+| X9 | Record lookups mapped to the right status (P1, T3, T4) | `FindByID(`, `GetModelFromRequest` | All callers answer 404 through `RecordLookupError` (any driver error, deliberately). Logging hid driver failures → **T6**. |
+| X10 | New record decided from the ID string (D7) | `GetID(` callers, `== ""` / `"0"` checks | Create vs edit comes from the form operation, not the ID. No finding. |
+| X11 | Library ending the process (S1) | `os.Exit`, `log.Fatal`, `panic(` | Only `cmd/`, `tools/`, test servers, plus deliberate builder-time panics with clear messages (invalid timezone, tab-container schema, duplicate form data paths, nested page segment). No finding. |
+| X12 | `host:port` built by hand (S2) | `"%s:%d"` | None left. |
+| X13 | Escaping inside raw-text elements (A1) | `<script>` / `<style>` with `{ }` interpolation in templ | None. |
+| X14 | Unguarded indexing | `[0]`, `[1]` in non-test Go (templ views were grepped earlier) | All guarded by length checks. No finding. |
+| X15 | Unchecked type assertions | single-value `x.(T)` | All safe by construction (generic type switches, codecs gated by `SupportsStateType`, rule context always `*ctxForm.Field[T]`). No finding. |
+| X16 | Integer request values used unchecked | `Atoi`, `ParseInt`, `ParseUint` | Bounded everywhere: route params min/max, table page/per-page ≥ 1, repeater indexes ≥ 0 and checked against length, `go-playground/form` max array size. No finding. |
+| X17 | Log arguments that don't match the format | printf-style `logger.*` calls | One slog-style call (`rules.Same`, fixed with T6); concatenated error text → **LG1** (flag). |
+| X18 | Nil concrete from a `Must*` resolver used by the caller (found while checking X2) | callers of `MustResolveConcrete*` that dereference or call the result | **PG3** (page widgets). The one dereferenced result (`base_form_field_layout_resolvers.go`) comes from a resolver that never errors. Page resolvers taking `PanelPageResolvable.Resolve` → **PG5** (flag). Table instance: already handled (N1). |
+
+| X19 | Structure inferred from draft keys, which omit empty values (FM10, found in the layouts section) | every iteration over `State().Values()` / `View().Values()` / `FormValues()` | Only the repeater count inferred structure (FM10). The other loops prune or retain values by declared path (contract building, `syncDisplayValues`, `pruneNonRetainedState`, FillState tracking). No further finding. |
+
+Also verified in passing: the numeric column formatter across all shipped locales (**T5**, found while checking
+X16), and widget `SetHidden` (**PG4**, found while checking X18).
+
+---
+
+## Continuing the audit
+
+For the agents finishing the audit (added 2026-09-25). This phase audits **Iridium as a standalone framework**:
+it is not for any particular app, so nothing is prioritised by one app's usage — every feature, driver (GORM
+included) and configuration gets the same bar.
+
+Goal: **100% read coverage** with the same hardening bar as above — panics, data loss, wrong behaviour on realistic
+paths, concurrency, error handling, edge cases. Not new features, refactors or architecture. Security is not the
+focus, except the CSP work below, which the owner asked for.
+
+**Setup** (fresh checkout of branch `audit/hardening`): Go 1.27 (`GOTOOLCHAIN=auto` fetches it), `npm ci`.
+`GOWORK=off` is harmless outside the forge workspace. Templ is pinned in `go.mod`: `go tool templ generate -f <file>`.
+
+**Checks**: `go build ./... && go vet ./... && go test ./...`; `go test -race ./...` (on a small machine:
+`-p 2 -gcflags='-c=1'`); `npm run test:js`; `npm run test:e2e` (Playwright; the e2e server runs with `CSPMode = true`).
+Rebuild the embedded frontend with `npm run build` after JS/CSS changes.
+
+**Rules**
+- Every fix gets a regression test that **fails on the old code** — verify by reverting only the fix — and passes
+  with it. Test real paths (HTTP, lifecycle, rendering), not implementation trivia.
+- Keep the public API compatible for framework users: don't rename or remove exported API; add the new form and
+  keep the old one as a deprecated wrapper.
+- Unsure, or the fix changes defaults, conventions or visible UX: don't change it — record it as `INPUT` with the
+  options and your recommendation.
+- Commit small, one fix per commit; subject `Area: what changed`, body = failure and fix. Commit `_templ.go` with
+  its `.templ`. Don't commit rebuilt `static/assets` from parallel branches (chunk names collide); the lead rebuilds
+  once after merging.
+- Record what you read in `scripts/audit_coverage.py` (Full = every hand-written line; generated builder sections are
+  covered by reviewing `tools/generate_builders` once). Extend the script to track `.templ` and `static/js` files too.
+
+**Coverage left**: every file marked Partial / Grep only / Not read in [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md). The
+largest: `core/field/components`, `core/form` + `core/formstate` internals, `core/page/panel`, `core/panel`,
+`core/table` (+ `column/components`, `filter`), `core/blocks`, `core/action`, `core/notification`, `bootstrap`
+(+ `views`, `auth`), `network`, `i18n`, `config`, `cmd` + `tools` (the generator), all templ views, all of
+`static/js`. Also fix the `FLAG` rows in "Still to fix" whose fix sketch is unambiguous; the rest stay `INPUT`.
+
+**Also requested by the owner**
+1. **CSP (templ):** with `config.CSPMode = true` every view must work under a strict policy: no inline
+   `<script>`/`<style>` without the request nonce, no inline event-handler or `style=` attributes the policy would
+   block, Alpine directives valid for Alpine's CSP build (registered `Alpine.data` components; only expressions its
+   parser supports — check object literals such as `x-sort:config` and calls with arguments), no evaluated HTMX
+   attributes (`hx-on`, `js:` values, trigger filters) outside the nonce-backed evaluator. Check every `.templ`
+   file; confirm in the browser with the e2e server (CSP violations in the console).
+2. **HTMX 4 CSP mode:** read the current HTMX 4 docs (https://four.htmx.org) on CSP and security, and check
+   Iridium's setup against them: `configureHtmx` in `static/js/iridium.core.js`, the CSP bundle's evaluator, and the
+   nonce attributes from `core/security/csp`. Fix gaps or document them.
+3. **Widget API style:** widget builders use `SetName`, `SetHidden`/`SetHiddenFn`, `SetLazyLoad` while fields and
+   pages use `Label`/`LabelFn`, `Hidden`/`HiddenFn`/`Visible`/`VisibleFn` and generated builders. Align them (keep
+   the old names as deprecated wrappers) and settle WG1 (lazy-load builders that do nothing).
+
+**Done when**: the ledger shows every Go file Full and every templ/JS file read; every `FIXED` row is verified
+against the old code; build, vet, tests, race, JS and e2e are green; the executive summary and "Still to fix" are
+current (only `INPUT` items left, each with options).
+
+---
+
+## Decisions
+
+Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best"); Q3 is an application setting.
+
+- **Q1 (T4) — bulk actions with a vanished row → skip and warn.** Rejecting the whole selection meant a user's
+  bulk action also failed for every row that still existed. The action now runs on
+  the rows that still exist. A warning toast says rows were skipped, so a row that silently left the table (for
+  example one that no longer matches its filter scope) is not mistaken for one that was acted on. Real driver errors still
+  fail the whole action.
+- **Q2 (FM1) — live request from a field that is no longer live → re-render.** The request is authenticated and
+  its values are valid; only the field's live wiring is stale. Forcing a "reload this form" would throw away the
+  user's edits for what is usually a timing race, so the live route keeps the values and re-renders.
+- **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
+  anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
+  panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
+  Recommendation: set `config.EnableInternalAsserts = false` for production. Do **not** switch `AppEnv` to
+  `"production"` without also setting `CookieSecure`: production defaults session cookies to `Secure`, which
+  breaks login over plain HTTP.
+
+---
+
+## Verification
+
+The full runs below (all packages, race detector, JS) were first done at 8efc6466. Commits
+1aa6f1fb → 32ab9471 were verified per package at the time; the full
+`go test -race ./...` was re-run at 32ab9471 (2026-09-25): clean, 79 packages. Regression tests for D7/D4, L1, A1
+and A2 were confirmed to fail on the previous code; for G1, FM2/FM5 and P1 the old-code failure follows from the
+code (assert panic, swallowed error, 500) but was not re-run.
+
+Sweep fixes (b1492830 → 0d51f359) and layouts fixes (5fe2dc13 → cdbdd000): every regression test was run
+against the old code by reverting only the fix, and failed there with the documented symptom (FM6 also under
+`-race`: 13 data races; FM10 with the settings-form shape: 3 comments → 1), then passed with the fix. The JS
+suite (360 tests) passes with the wizard change, and the bundle diff is only the rebuilt chunk.
+
+Final full run at cdbdd000 (2026-09-25): `go test -race ./...` clean (79 packages).
+
+Note: on a machine short of memory the `core/form` test binary's compile can be killed;
+`go test -p 1 -gcflags='-c=1' ./core/form/` builds it reliably.
+
+Run with `GOWORK=off` when inside a Go workspace that does not include this module.
+
+| Check | Result |
+|---|---|
+| `go build ./...`, `go vet ./...` | clean |
+| `go test ./...` | clean |
+| `go test -race ./...` | clean (last full run at cdbdd000; `-p 2 -gcflags=-c=1` to fit in memory) |
+| `npm run test:js` (362 tests) | clean (run `npm ci` first). |
+| Frontend assets | rebuilt with `npm run build` for T1's `table.js` change (f594eed6). Rebuilding the base commit reproduces the committed bundle byte-for-byte, so the diff is only this change. CSS is unchanged. |
+
