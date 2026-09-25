@@ -61,7 +61,13 @@ func (p *BasePage) RegisterRoutes(
 		}
 
 		logger.Info("Registering page %s", p.SlugStr)
-		mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
+		pattern := p.SlugStr
+		if pattern == "/" {
+			// net/http treats "/" as a catch-all; a root page must not answer
+			// every unknown URL beneath the panel.
+			pattern = "/{$}"
+		}
+		mux.HandleFunc(pattern, finalHandler.ServeHTTP)
 	}
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
