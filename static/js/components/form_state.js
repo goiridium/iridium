@@ -350,6 +350,14 @@ function requestIntent(ctx, form) {
     };
 }
 
+// Structural commands are re-sent after a failure only when the request may
+// not have reached the server or failed on its side. A refusal (4xx) is final:
+// the command is out of date (e.g. a row already removed) or not allowed.
+function commandsWorthRetrying(status) {
+    if (!status || status === 408 || status === 429) return true;
+    return status < 400 || status >= 500;
+}
+
 function responseNeedsSwap(ctx) {
 	const status = Number(ctx?.response?.status || 0);
 	const validation = ctx?.response?.headers?.get?.('X-Iridium-Validation') === 'true';
@@ -693,7 +701,10 @@ export function createFormStateCoordinator(form) {
             return true;
         },
 
-        finishFailure(request, reason) {
+        // retryCommands is false when the server refused the request (4xx):
+        // re-sending its structural commands would only fail again, taking
+        // every later request down with them until the form is reloaded.
+        finishFailure(request, reason, { retryCommands = true } = {}) {
             if (!request || request.completed) return;
             const sent = request.sentSnapshot || this.acceptedSnapshot;
             const pending = snapshotsChangedSince(sent, this.acceptedSnapshot);
@@ -705,7 +716,7 @@ export function createFormStateCoordinator(form) {
                 };
                 if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
             }
-            if (request.commandsClaimed && request.commands.length) {
+            if (retryCommands && request.commandsClaimed && request.commands.length) {
                 form.__iridiumFormStateCommands = [
                     ...request.commands,
                     ...(form.__iridiumFormStateCommands || []),
@@ -975,7 +986,9 @@ export function createFormStateCoordinator(form) {
             const status = Number(ctx?.response?.status || 0);
             const acceptedStatus = (status >= 200 && status < 400) || status === 422;
             if (!acceptedStatus || !this.acceptResponse(ctx?.text || '', ctx)) {
-                this.finishFailure(request, status ? `request failed with status ${status}` : 'checkpoint acknowledgement was missing');
+                this.finishFailure(request, status ? `request failed with status ${status}` : 'checkpoint acknowledgement was missing', {
+                    retryCommands: commandsWorthRetrying(status),
+                });
                 return;
             }
             if (!request.waitingForSwap && request.kind === 'submit' &&
