@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/formstate"
@@ -87,5 +88,68 @@ func TestBroadcastFieldsDoNotWriteIntoSharedAttributes(t *testing.T) {
 	}
 	if shared := withDefaults.AttributesMap.StaticValue; len(shared) != 0 {
 		t.Fatalf("render wrote into the field's shared default attributes: %v", shared)
+	}
+}
+
+type repeaterLimitsModel struct {
+	Name    string
+	Owner   string
+	General string
+	Secret  string
+	Items   []struct{ Text string }
+}
+
+func init() {
+	batch.RegisterUserType[repeaterLimitsModel]()
+}
+
+// Per-card remove and duplicate buttons ignored the count limits: at MinCount
+// remove still showed, and at MaxCount duplicate still showed. The server
+// rejects both, and the client re-sends a rejected structural command with
+// every later request, leaving the form stuck until it is reloaded.
+func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
+	cardControls := func(items int) (removable, duplicable []bool) {
+		ctx := ctxForm.NewFormSubmitContext(
+			httptest.NewRequest(http.MethodGet, "/", nil),
+			httptest.NewRecorder(),
+			&repeaterLimitsModel{Items: make([]struct{ Text string }, items)},
+			enum.FormOperationEdit,
+			nil,
+		)
+		state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+		ctx.SetState(state)
+		definition := form.NewForm[repeaterLimitsModel](nil).Schema(
+			repeater.NewRepeaterResolvable[repeaterLimitsModel]("Items").
+				Deletable().Duplicable().MinCount(1).MaxCount(3).
+				Schema(components.NewInputResolvable[repeaterLimitsModel, string]("Text")),
+		)
+		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range result.FieldsMap {
+			if r, ok := f.(*repeater.RepeaterConcrete); ok {
+				for _, c := range r.Fields {
+					card := c.(*repeater.RepeaterCardConcrete)
+					removable = append(removable, card.DeletableBool)
+					duplicable = append(duplicable, card.DuplicableBool)
+				}
+			}
+		}
+		return removable, duplicable
+	}
+
+	removable, duplicable := cardControls(1)
+	if len(removable) != 1 || removable[0] || !duplicable[0] {
+		t.Fatalf("at MinCount: remove %v duplicate %v, want remove hidden and duplicate shown", removable, duplicable)
+	}
+	removable, duplicable = cardControls(2)
+	if !removable[0] || !duplicable[0] {
+		t.Fatalf("between the limits: remove %v duplicate %v, want both shown", removable, duplicable)
+	}
+	removable, duplicable = cardControls(3)
+	if !removable[0] || duplicable[0] {
+		t.Fatalf("at MaxCount: remove %v duplicate %v, want remove shown and duplicate hidden", removable, duplicable)
 	}
 }
