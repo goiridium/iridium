@@ -306,8 +306,9 @@ export default () => ({
             this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
-        // Create event listener for table pagination change
-        this.addWindowListener('table-pagination:change', (e) => {
+        // The page-size select dispatches from inside its own table. Listening on
+        // the root keeps other tables on the page from following it.
+        this.addRootListener('table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
             if (perPage !== undefined) {
                 this.mutateAndRefresh(() => {
