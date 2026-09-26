@@ -89,8 +89,8 @@ type actionFilePromotion struct {
 // current resolved field graph before the action callback can call Save. Only
 // references in the authenticated draft namespace are promoted; existing
 // stored references must already belong to the current record at that field.
-// The returned undo function is used when the action fails before it reports a
-// successful durable completion.
+// The returned undo function removes the promoted files again when the action
+// fails without having saved.
 func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifecycleManager *FormLifecycleManager[T]) (func(), error) {
 	if ctx == nil || lifecycleManager == nil || lifecycleManager.State == nil || lifecycleManager.currentResults == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
@@ -132,12 +132,13 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		if node == nil {
 			node = lifecycleManager.FlatForm[statePath]
 		}
-		if node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
+		// A field the user may not change still carries the record's stored
+		// files, which are checked below like any other; it can never bring
+		// in a new upload.
+		locked := node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
 			effectiveFieldHidden(lifecycleManager, node, result) ||
 			effectiveFieldDisabled(lifecycleManager, node, result) ||
-			effectiveFieldReadOnly(lifecycleManager, node, result) {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
-		}
+			effectiveFieldReadOnly(lifecycleManager, node, result)
 
 		stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
 		if err != nil {
@@ -158,6 +159,9 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 					return nil, formstate.NewFailure(formstate.FailureInvalid)
 				}
 				continue
+			}
+			if locked {
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 			if !temporaryLoaded {
 				temporary, err = uploader.Driver.ListTempFilesForOwner(uploader.PathStr, owner)
@@ -432,10 +436,8 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
-			}
-
+			// A form that became disabled while open (the record was locked
+			// meanwhile) re-renders disabled; its fields refuse further edits.
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
 			)
@@ -507,7 +509,8 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
@@ -659,7 +662,8 @@ func registerFormResolver[T core.Model]() {
 			confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)

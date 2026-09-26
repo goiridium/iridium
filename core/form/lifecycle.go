@@ -754,6 +754,11 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 		}
 	}
 	flm.stateCanonical = true
+	// The draft now holds what was stored. Later reads in this request
+	// (FormModel, the rendered response) show it without running the rules
+	// again: a rule that checks the store ("already taken") now sees the saved
+	// record and would report the completed save as a failed submission.
+	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 	return flm.syncDisplayValues()
 }
 
@@ -1018,6 +1023,17 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 		return results, err
 	}
 
+	// The action has completed, so the submission was accepted, whether the
+	// action stored the model with ctx.Save or through its own code. Keep its
+	// promoted uploads: the stored record may reference them, and removing
+	// them would leave it pointing at missing files. Later reads (FormModel in
+	// AfterAction, the rendered response) show the result without running the
+	// rules again (ctx.Save has already stopped them): a rule that checks the
+	// store ("already taken") now sees the new record and would report the
+	// completed save as a failed submission.
+	flm.actionPreparationUndo = nil
+	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
+
 	if flm.FormHooks.AfterAction != nil {
 		if err := flm.FormHooks.AfterAction(flm.FormCtx); err != nil {
 			return nil, err
@@ -1033,12 +1049,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 			return nil, err
 		}
 		results = flm.resolveForm()
-		if !results.AllValidationPassed {
-			results.TouchedFields = flm.preparedTouched
-			return results, nil
-		}
 	}
-	flm.undoActionPreparation()
 
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification
