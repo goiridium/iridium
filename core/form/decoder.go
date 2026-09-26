@@ -34,6 +34,10 @@ func init() {
 	}, time.Time{})
 
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+		// An empty value is no time at all, as for other pointer fields.
+		if len(vals) == 0 || vals[0] == "" {
+			return (*time.Time)(nil), nil
+		}
 		t, err := parseFunc(vals)
 		if err != nil {
 			return nil, err
