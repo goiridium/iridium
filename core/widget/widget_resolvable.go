@@ -1,10 +1,13 @@
 package widget
 
 import (
+	"net/http"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -38,6 +41,19 @@ func (rw *WidgetResolvable[Context]) IsLazyLoad(ctx Context) bool {
 
 func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 	return rw.Hidden.Get(ctx)
+}
+
+// HiddenFor reports whether the widget is hidden for this request. It reads
+// only the widget's own settings, never its content, so a page can refuse a
+// hidden widget's routes before they reach its data. A widget whose context
+// cannot be built for the request counts as hidden.
+func (rw *WidgetResolvable[Context]) HiddenFor(w http.ResponseWriter, r *http.Request) bool {
+	ctx, err := bootstrap.ResolveContextFromRequest[*WidgetResolvable[Context], Context](resolvers.WidgetResolver, w, r, rw)
+	if err != nil {
+		logger.Error("widget %q: cannot check whether it is hidden: %v", rw.Slug, err)
+		return true
+	}
+	return rw.IsHidden(ctx)
 }
 
 // GetColumnSpan resolves the per-breakpoint column span for the widget.
@@ -75,12 +91,17 @@ func (rw *WidgetResolvable[Context]) SetLazyLoadFn(fn func(ctx Context) bool) *W
 	return rw
 }
 
+// SetHidden hides the widget: a page leaves it out and refuses its routes
+// (data, rows, forms, actions) with 403, so it can keep a widget from users
+// who should not see its data.
 func (rw *WidgetResolvable[Context]) SetHidden(hidden bool) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Hidden, hidden)
 	return rw
 }
 
-// SetHiddenFn resolves the widget's hidden flag per request.
+// SetHiddenFn resolves the widget's hidden flag per request, for example from
+// the current user. It is checked again on every request to the widget's
+// routes.
 func (rw *WidgetResolvable[Context]) SetHiddenFn(fn func(ctx Context) bool) *WidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Hidden, fn)
 	return rw
