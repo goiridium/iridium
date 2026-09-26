@@ -642,10 +642,6 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for _, collection := range collections {
 		owned.add(collection.Path)
 	}
-	idField := core.GetIDFieldName[T]()
-	if idField != "" && flm.FormCtx.TargetID != "" {
-		owned.add(idField)
-	}
 
 	recordData := make(url.Values)
 	record, err := flm.FormCtx.Record()
@@ -687,9 +683,6 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for key, values := range modelData {
 		recordData[key] = append([]string(nil), values...)
 	}
-	if idField != "" && flm.FormCtx.TargetID != "" {
-		recordData[idField] = []string{flm.FormCtx.TargetID}
-	}
 
 	model, err := FormValuesToType[T](recordData)
 	if err != nil {
@@ -712,13 +705,18 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 			restoreRecordRows(record, model, collection, flm.collectionRowFields(collection.Path))
 		}
 	}
-	// A record-backed form saves into the record its route names. The lines
-	// above only cover an ID decoded under its field name; a form field on
-	// the ID (a tagged ID, or a key the create form lets users choose) must
-	// never point the save at another record either.
-	if flm.FormCtx.TargetID != "" && modelHasID(model) {
-		if err := core.SetID(model, flm.FormCtx.TargetID); err != nil {
-			return nil, err
+	// A record-backed form saves into the record its route loaded. A form
+	// field on the ID (a tagged ID, or a key the create form lets users
+	// choose) must never point the save at another record, so the ID is the
+	// record's own, copied as it is (any key type, a UUID too). Without a
+	// stored ID, the route's is parsed.
+	if flm.FormCtx.TargetID != "" {
+		if record == nil || core.GetID(record) == "" || !core.CopyID(model, record) {
+			if modelHasID(model) {
+				if err := core.SetID(model, flm.FormCtx.TargetID); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 	return model, nil
