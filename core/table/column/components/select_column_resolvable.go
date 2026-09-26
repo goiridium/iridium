@@ -3,6 +3,7 @@ package components
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -225,6 +226,13 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue("id"), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if concrete.HasFailedValidation() {
 		_ = concrete.Component().Render(r.Context(), w)
+		return
+	}
+	// The select drops a value that is not among its options before it
+	// validates, so a value outside them (one this user may not pick) passes
+	// validation. Store only a value the field kept.
+	if !slices.Equal(concrete.GetValue(), updated) {
+		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
 	inlineCtx.State = updated
