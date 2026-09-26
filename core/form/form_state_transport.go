@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/formstate"
@@ -1411,9 +1413,22 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 			repeater.SetRepeaterStateItemIDs(itemIDs.IDs())
 			continue
 		}
+		// Rows loaded from the record remember which stored row they are, so
+		// a save can keep the row fields the repeater does not show.
+		var stored reflect.Value
+		hasStored := false
+		if record, err := flm.FormCtx.Record(); err == nil && record != nil {
+			stored, hasStored = fieldUtil.ModelCollection(record, path)
+		}
 		ids := make([]string, 0, len(repeater.GetFields()))
-		for range repeater.GetFields() {
-			itemID, err := formstate.NewItemID()
+		for index := range repeater.GetFields() {
+			var itemID string
+			var err error
+			if hasStored && index < stored.Len() {
+				itemID, err = formstate.NewRecordItemID(index, recordRowKey(stored.Index(index)))
+			} else {
+				itemID, err = formstate.NewItemID()
+			}
 			if err != nil {
 				return formstate.NewFailure(formstate.FailureConfiguration)
 			}

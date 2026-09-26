@@ -704,6 +704,14 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for _, collection := range collections {
 		fieldUtil.PadModelCollection(model, collection.Path, collection.Len())
 	}
+	// The repeater writes only the row fields it shows. Each row loaded from
+	// the record keeps the rest of its stored row (its own ID, timestamps,
+	// fields tagged `form:"-"`) instead of losing them on every save.
+	if record != nil {
+		for _, collection := range collections {
+			restoreRecordRows(record, model, collection, flm.collectionRowFields(collection.Path))
+		}
+	}
 	// A record-backed form saves into the record its route names. The lines
 	// above only cover an ID decoded under its field name; a form field on
 	// the ID (a tagged ID, or a key the create form lets users choose) must
@@ -714,6 +722,28 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		}
 	}
 	return model, nil
+}
+
+// collectionRowFields returns the model paths, relative to one row, that the
+// repeater at path declares for its rows (e.g. "Note" for "Items[0].Note").
+// Layouts own no value of their own.
+func (flm *FormLifecycleManager[T]) collectionRowFields(path string) *ownedPaths {
+	owned := newOwnedPaths()
+	prefix := path + "["
+	for key := range flm.FlatForm {
+		rest, found := strings.CutPrefix(key, prefix)
+		if !found {
+			continue
+		}
+		if _, isLayout := flm.currentResults.FieldsMap[key].(field.IFormLayout); isLayout {
+			continue
+		}
+		_, relative, found := strings.Cut(rest, "].")
+		if found && relative != "" {
+			owned.add(relative)
+		}
+	}
+	return owned
 }
 
 // modelHasID reports whether core.SetID can write the model's ID, through a
@@ -771,6 +801,12 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 			return err
 		}
 	}
+	// The saved rows are the record's rows now, in the draft's order. Point
+	// each repeater row at its new stored position, so a later save from a
+	// form that stays open finds the right stored row.
+	if err := flm.rebaseRecordItemIDs(model); err != nil {
+		return err
+	}
 	flm.stateCanonical = true
 	// The draft now holds what was stored. Later reads in this request
 	// (FormModel, the rendered response) show it without running the rules
@@ -778,6 +814,39 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 	// record and would report the completed save as a failed submission.
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 	return flm.syncDisplayValues()
+}
+
+// rebaseRecordItemIDs gives every repeater row of a saved model the item
+// identity of the stored row it now is. Rows already pointing at their own
+// position keep their identity.
+func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
+	for _, collection := range flm.State.Collections() {
+		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
+		if !ok || rows.Len() != collection.Len() {
+			continue
+		}
+		ids := collection.IDs()
+		changed := false
+		for index := range ids {
+			key := recordRowKey(rows.Index(index))
+			if origin, fingerprint, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index &&
+				fingerprint == formstate.RecordRowKeyFingerprint(key) {
+				continue
+			}
+			itemID, err := formstate.NewRecordItemID(index, key)
+			if err != nil {
+				return err
+			}
+			ids[index] = itemID
+			changed = true
+		}
+		if changed {
+			if err := flm.State.SetCollection(collection.Path, ids); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
