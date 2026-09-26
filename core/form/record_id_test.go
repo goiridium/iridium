@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core"
@@ -88,4 +89,41 @@ func saveWithSubmittedID[T core.Model](t *testing.T, rows *[]T, routeID, otherID
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 	return response.Code
+}
+
+type uuidKeyedModel struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// An edit form over a model keyed by a UUID (or any other array key) could
+// never be saved: the route's ID string was decoded into the [16]byte ID
+// field, which fails, so every submit answered 500 and nothing was stored.
+func TestEditFormSavesAUUIDKeyedRecord(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[uuidKeyedModel]()
+	viewdefaults.RegisterDefaultViews()
+	id := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
+	other := uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+	rows := []uuidKeyedModel{{ID: id, Name: "old"}, {ID: other, Name: "other"}}
+	definition := form.NewForm[uuidKeyedModel](slicedriver.NewSliceDriver(&rows, nil)).
+		FEID("uuid").
+		Operation("edit").
+		Schema(components.NewInputResolvable[uuidKeyedModel, string]("Name"))
+	resolvable := form.NewFormResolvable("uuid/{id}", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+
+	initial := httptest.NewRequest(http.MethodGet, "/uuid/"+id.String()+"/form", nil)
+	initial.SetPathValue("id", id.String())
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+	request := statefulFormRequest[uuidKeyedModel](t, http.MethodPost, "/uuid/"+id.String()+"/form/action?feid=uuid", checkpoint, cookies, "",
+		url.Values{"Name": {"new"}}, []string{"Name"}, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", "/uuid/"+id.String()+"/edit")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	if response.Code != http.StatusOK || rows[0] != (uuidKeyedModel{ID: id, Name: "new"}) || rows[1] != (uuidKeyedModel{ID: other, Name: "other"}) {
+		t.Fatalf("status %d, body %q, rows %+v; want the UUID-keyed record saved", response.Code, firstBodyLine(response.Body.String()), rows)
+	}
 }
