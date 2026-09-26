@@ -25,25 +25,26 @@ type SelectBlockResolvable[Ctx context.CustomContext] struct {
 	NullableSingleBool           tools.Resolvable[Ctx, bool]
 	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
 	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
+	// OptionLabelFromValueCallback looks up the label of a key outside the
+	// loaded options. Nil means no lookup; an error means the key is unknown.
 	OptionLabelFromValueCallback func(ctx Ctx, value string) (string, error)
 	SearchesRemoteBool           bool
 	MaxCountInt                  tools.Resolvable[Ctx, int]
 	MinCountInt                  tools.Resolvable[Ctx, int]
-	HasCustomKeyValidation       bool
-	PrefixIconObj                tools.Resolvable[Ctx, *icon.Icon]
-	PostfixIconObj               tools.Resolvable[Ctx, *icon.Icon]
+	// HasCustomKeyValidation is set by ValidateKey: the developer's rule, not
+	// the loaded options, decides which keys a remote-search select accepts.
+	HasCustomKeyValidation bool
+	PrefixIconObj          tools.Resolvable[Ctx, *icon.Icon]
+	PostfixIconObj         tools.Resolvable[Ctx, *icon.Icon]
 }
 
 func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 
 		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: config.Config.GetInputDebounceMs(), IsStatic: true},
-		OptionLabelFromValueCallback: func(ctx Ctx, value string) (string, error) {
-			return value, nil
-		},
-		OptionsArr:            tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		DisabledOptionKeysArr: tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
-		GroupedOptionsArr:     tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		OptionsArr:                tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		DisabledOptionKeysArr:     tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
+		GroupedOptionsArr:         tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr: tools.Resolvable[Ctx, string]{
 			Resolver: func(ctx Ctx) string { return i18n.T(ctx, "fields.select.placeholder") },
 		},

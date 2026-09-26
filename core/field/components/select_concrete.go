@@ -140,10 +140,10 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
-	// If users use remote searching, they need to specify how to enforce the key selection themselves
-	// That is often just checking the key (usually an ID) is present in the target table. I don't want to do this for them
-	// right now since it'll probably just screw up and piss people off.
-	if !i.HasCustomKeyValidation && !i.SearchesRemoteBool {
+	// A remote-search select's options are its first results plus the current
+	// keys OptionLabelFromValue knows, so the options rule rejects any other
+	// key. ValidateKey replaces that rule with the developer's own check.
+	if !i.SearchesRemoteBool || !i.HasCustomKeyValidation {
 		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
 	}
 	if len(i.DisabledOptionKeysArr) > 0 {
