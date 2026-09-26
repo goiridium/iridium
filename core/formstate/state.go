@@ -1154,6 +1154,55 @@ func NewItemID() (string, error) {
 	return hex.EncodeToString(random[:]), nil
 }
 
+// NewRecordItemID returns an item identity for a repeater row loaded from the
+// stored record. Besides being unique, it remembers which record row the item
+// came from: its index, and a fingerprint of the row's own key when it has
+// one (rowKey ""). Item IDs are minted by the server and sealed in the
+// checkpoint, so a request cannot change what they say. The fingerprint is
+// not a secret; it only tells rows apart.
+func NewRecordItemID(index int, rowKey string) (string, error) {
+	if index < 0 {
+		return "", errors.New("record row index cannot be negative")
+	}
+	random, err := NewItemID()
+	if err != nil {
+		return "", err
+	}
+	return "r" + strconv.Itoa(index) + "-" + RecordRowKeyFingerprint(rowKey) + "-" + random, nil
+}
+
+// RecordItemOrigin reports the record row an item ID from NewRecordItemID
+// was loaded from. Items added or duplicated in the draft have no origin.
+func RecordItemOrigin(itemID string) (index int, keyFingerprint string, ok bool) {
+	rest, found := strings.CutPrefix(itemID, "r")
+	if !found {
+		return 0, "", false
+	}
+	indexText, rest, found := strings.Cut(rest, "-")
+	if !found {
+		return 0, "", false
+	}
+	keyFingerprint, _, found = strings.Cut(rest, "-")
+	if !found {
+		return 0, "", false
+	}
+	index, err := strconv.Atoi(indexText)
+	if err != nil || index < 0 {
+		return 0, "", false
+	}
+	return index, keyFingerprint, true
+}
+
+// RecordRowKeyFingerprint is the short fingerprint NewRecordItemID keeps of a
+// record row's key; "" for a row without one.
+func RecordRowKeyFingerprint(rowKey string) string {
+	if rowKey == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(rowKey))
+	return hex.EncodeToString(sum[:8])
+}
+
 func cloneStrings(values []string) []string {
 	if values == nil {
 		return []string{}
