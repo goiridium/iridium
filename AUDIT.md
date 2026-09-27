@@ -400,31 +400,57 @@ Checks after merging (2026-09-25): `go build ./...` and `go vet ./...` clean; `T
 `TZ=America/Toronto go test -count=1 ./core/form/ ./core/field/...` clean; `npm run test:js` 368 passing. **Not run
 after round 1:** `go test -race ./...` and the full e2e suite (the auditors ran only the targeted repeater specs).
 
-### Next steps, in order
+### Pair run (2026-09-26 → 27): section 1 in progress
 
-1. Fold `audit-notes/*.md` into the findings tables with final IDs (FM20+, T7+, PG6+, …), add a **Breaking
-   changes** section from the notes, move each file's read status into `scripts/audit_coverage.py` and regenerate
-   the ledger, then delete `audit-notes/`.
-2. Swap-review the round 1 commits (`git log 7aada58..audit/hardening`): re-run each regression test against the
-   reverted fix, read the changed code and its callers.
-3. Finish each round 1 area's "Left to do".
-4. Round 2 (planned, not started), five areas:
-   - **CSP (owner requests 1 and 2):** every `.templ` view, `core/security/csp`, `static/js/iridium.core.js`,
-     `iridium.csp.js`, `iridium.js`, `utils/htmx_alpine.js`, `components/security.js`; confirm in the browser.
-     Also the e2e failure `form.spec.ts:114` (CSP form after reload and back navigation). HTMX 4 docs: `four.htmx.org`
-     was blocked by this run's network policy, but `raw.githubusercontent.com/bigskysoftware/htmx/four/...` (source,
-     `src/ext/hx-csp.js`, `www/`) and the npm package (`node_modules/htmx.org/dist/ext/hx-csp.js`,
-     `dist/skills/*.md`) are readable.
-   - **Rules, blocks, actions:** `core/rules`, `core/blocks` + `bfield`, `core/action/**`, `core/attributes`.
-   - **Network, notifications, context:** `network/**`, `core/notification/**`, `core/context/**` (not `ctxForm`),
-     `bootstrap/auth`, `core/auth`, `core/files`; flags S3, S5, SSE1, MW1, NT1.
-   - **Bootstrap and support:** `bootstrap/**` (+ `views`), `config`, `i18n/translator.go`, `core/collections`,
-     `core/tools`, `core/iridium/id`, `core/driver/gormdriver`, `core/driver/drivertest`, `core/enum`, `view/theme`,
-     `view/utils`; flags R1, LG1, A3, A4.
-   - **Remaining JS:** every `static/js` file not yet read (`select.js`, `date_picker.js`, `file_upload.js`,
-     `sidebar.js`, `notifications.js`, `confirm_dialog.js`, `sse.js`, `modal.js`, `nav_item.js`, the utils, …).
-5. Round 3: `tools/generate_builders` (covers every generated builder section), `cmd`, `i18n/translations`
-   (placeholder and key parity across the 9 locales), `test/e2e/server`, `test/integration`, `core/page/example`.
+After round 1 the audit continued as a **pair**, one section at a time: an implementer fixes (one commit per fix, each
+with a regression test verified against the old code) and a reviewer re-verifies every commit against the old code,
+reads the callers, and between reviews reads the section's code for more bugs. The pair's brief, the section 1 scope,
+the reviewer's verdicts (`RV-*`) and suspects (`SC-*`), and the commit log are in `audit-notes/pair/`.
+
+**Section 1 (finish round 1) — state when the weekly usage limit stopped the pair (2026-09-27 15:40 UTC):**
+- Branch `audit/s1-followups` (pushed; tip `4c1c0c3`), 20 commits on `audit/hardening` @ `e387ce6`. The first 5
+  (FORM-2 to FORM-6, reviewed OK) are already merged into `audit/hardening` (`e9af683`); the rest are **not merged yet**.
+- Fixed on the branch, among others: FORM-12 (**P1 security**: an edit form could save into another record through a
+  tagged ID field), FLD-7 (**security**: remote-search selects accepted any key; breaking), SC-1 (**security**: an
+  inline select column saved any value), PGS-9 (hidden widgets' routes refused per request; owner decision), FLD-10
+  (`FileRules` enforced), PGS-10 (401 page panic), RV-1 (P1: repeater rows lost the fields the repeater doesn't
+  show), RV-2, SC-3 (P1: UUID-keyed edit forms answered 500, a regression from the FORM-12 fix caught in review),
+  RV-9 (middleware order), SC-2 (P1: a value that doesn't fit its field's type answered 500).
+- Review: 39 verdicts, 8 suspects, 37 answered. The reviewer's second read of all 23 round 1 fixes is complete.
+- **Left in section 1:** review of `4c1c0c3` (SC-2) and anything after it; the implementer's unfinished test for the
+  RV-1 row-ID note (`audit-notes/pair/s1-implementer-wip.patch`, apply on `audit/s1-followups`); SC-4 (read-only
+  switch can be flipped), SC-5 (native select with an empty/stale value), SC-6 (locked upload field renders a working
+  uploader), SC-7 (textarea leading newline); the remaining scope items the notes list as open (see
+  `audit-notes/s1-followups.md` on the branch). Then merge the branch, run the full suite under `TZ=UTC`, rebuild the
+  bundle, push.
+
+### Next steps, in order (owner direction 2026-09-27: finish the Go code first; CSP and JS-only work deferred)
+
+1. Finish section 1 (above) and merge it.
+2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
+   lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
+   `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
+3. **Section 3 — rules, actions, blocks:** `core/rules`, `core/action/**`, `core/blocks/**` + `bfield`,
+   `core/attributes`.
+4. **Section 4 — Widget API (owner request 3) + pages leftovers:** the rename plan is in `audit-notes/pages.md`;
+   L2, L3, WG1, `SkipAuth` on resource/nav-group pages, action routes doubled across panels, the stats widget's
+   `Component(w, r)`, dead `chart2.templ`.
+5. **Section 5 — bootstrap, config, drivers, support:** `bootstrap/**` (+ `views`), `config`, `i18n/translator.go`,
+   `core/collections`, `core/tools`, `core/iridium/id`, `core/driver/gormdriver`, `core/driver/drivertest`,
+   `core/enum`, `view/theme`, `view/utils`; flags R1, LG1, A3, A4.
+6. **Section 6 — generator, CLI, translations, examples:** `tools/generate_builders` (covers every generated builder
+   section), `cmd`, `i18n/translations` (key and placeholder parity across the 9 locales), `test/e2e/server`,
+   `test/integration`, `core/page/example`.
+7. **Final:** fold `audit-notes/*.md` into the findings tables with final IDs, the Breaking changes and Decisions
+   sections, `scripts/audit_coverage.py` and the ledger; delete `audit-notes/`; run build, vet, `TZ=UTC` tests,
+   race, JS and the Chromium e2e suite; push.
+
+**Deferred by the owner:** CSP (owner requests 1 and 2; the inventory is in
+`audit-notes/pair/deferred-csp-inventory.md`: nothing in the framework mounts the security headers, so `CSPMode`
+alone blocks every htmx interaction, and `docs/assets.md` overclaims), and the JS files not yet read.
+
+**Machine notes:** a `core/form` test compile needs 4–6.5 GB, so serialize those runs (the pair used
+`flock <scratchpad>/pair/core-form.lock go test …`); on 4 cores / 15 GB, two agents is the practical maximum.
 
 ### Baseline found by this run (not caused by the audit)
 
@@ -483,6 +509,9 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
 - **Q2 (FM1) — live request from a field that is no longer live → re-render.** The request is authenticated and
   its values are valid; only the field's live wiring is stale. Forcing a "reload this form" would throw away the
   user's edits for what is usually a timing race, so the live route keeps the values and re-renders.
+- **Q4 (PGS-9) — hidden widgets → their routes are refused.** Owner, 2026-09-26: "Hidden means prevent the
+  routes." `Hidden`/`HiddenFn` can be per user, so the check runs per request on every route the widget registers
+  and answers like a failed action `Can`.
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
