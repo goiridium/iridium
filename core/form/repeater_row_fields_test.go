@@ -1,10 +1,14 @@
 package form_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -215,6 +219,26 @@ func TestRepeaterRowsFollowTheirRecordRow(t *testing.T) {
 		h.save(t, rerendered, cookies, []string{"b2"})
 		expectRows(t, h.rows[0].Items, []keptRow{storedRow(12, "b2", "s2")})
 	})
+}
+
+// A repeater's item IDs are in the page. The fingerprint of each row's key
+// they carry must not give the key away: trying every small integer against
+// a plain hash would recover row IDs the form never shows.
+func TestRepeaterItemIDsDoNotRevealRowKeys(t *testing.T) {
+	h := newKeptRowsHarness(t)
+	_, _, ids := h.render(t)
+	if len(ids) != 2 {
+		t.Fatalf("item IDs = %v", ids)
+	}
+	for key := range 10000 {
+		sum := sha256.Sum256([]byte(strconv.Itoa(key)))
+		plain := hex.EncodeToString(sum[:8])
+		for _, id := range ids {
+			if strings.Contains(id, plain) {
+				t.Fatalf("item ID %q reveals row key %d", id, key)
+			}
+		}
+	}
 }
 
 type keylessRow struct {

@@ -1425,7 +1425,7 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 			var itemID string
 			var err error
 			if hasStored && index < stored.Len() {
-				itemID, err = formstate.NewRecordItemID(index, recordRowKey(stored.Index(index)))
+				itemID, err = formstate.NewRecordItemID(index, rowKeyFingerprint(stored.Index(index)))
 			} else {
 				itemID, err = formstate.NewItemID()
 			}
