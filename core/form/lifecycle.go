@@ -890,12 +890,11 @@ func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
 		ids := collection.IDs()
 		changed := false
 		for index := range ids {
-			key := recordRowKey(rows.Index(index))
-			if origin, fingerprint, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index &&
-				fingerprint == formstate.RecordRowKeyFingerprint(key) {
+			fingerprint := rowKeyFingerprint(rows.Index(index))
+			if origin, recorded, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index && recorded == fingerprint {
 				continue
 			}
-			itemID, err := formstate.NewRecordItemID(index, key)
+			itemID, err := formstate.NewRecordItemID(index, fingerprint)
 			if err != nil {
 				return err
 			}

@@ -1,10 +1,14 @@
 package form
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"reflect"
 	"strings"
 
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/formstate"
 )
@@ -194,14 +198,14 @@ func recordRowFor(stored reflect.Value, itemID string) (int, bool) {
 	if !ok {
 		return 0, false
 	}
-	if index < stored.Len() && formstate.RecordRowKeyFingerprint(recordRowKey(stored.Index(index))) == fingerprint {
+	if index < stored.Len() && rowKeyFingerprint(stored.Index(index)) == fingerprint {
 		return index, true
 	}
 	if fingerprint == "" {
 		return 0, false
 	}
 	for candidate := range stored.Len() {
-		if formstate.RecordRowKeyFingerprint(recordRowKey(stored.Index(candidate))) == fingerprint {
+		if rowKeyFingerprint(stored.Index(candidate)) == fingerprint {
 			return candidate, true
 		}
 	}
@@ -230,6 +234,21 @@ func restoreRow(dst, src reflect.Value, owned *ownedPaths) {
 		overlayStruct(row.Elem(), from, owned)
 		dst.Set(row)
 	}
+}
+
+// rowKeyFingerprint is the fingerprint of a repeater row's own key that its
+// item ID keeps, or "" for a row without a key. Item IDs are visible in the
+// page, so it is keyed with a secret derived from the app's encryption key:
+// a small integer key cannot be recovered from it.
+func rowKeyFingerprint(row reflect.Value) string {
+	key := recordRowKey(row)
+	if key == "" || config.Config == nil || config.Config.AppEncryptionKey == "" {
+		return ""
+	}
+	secret := sha256.Sum256([]byte("iridium repeater row key v1\x00" + config.Config.AppEncryptionKey))
+	mac := hmac.New(sha256.New, secret[:])
+	mac.Write([]byte(key))
+	return hex.EncodeToString(mac.Sum(nil)[:8])
 }
 
 // recordRowKey returns a repeater row's own key, its GetID() or the value of
