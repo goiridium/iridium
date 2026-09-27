@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	goform "github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -21,6 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
@@ -722,6 +724,68 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	return model, nil
 }
 
+// failUnreadableValue records a field whose value a typed callback could not
+// read as its Go type, as a validation message on that field, and reports
+// whether err was such a failure.
+func (flm *FormLifecycleManager[T]) failUnreadableValue(path string, err error) bool {
+	var parseErr *fieldUtil.StateParseError
+	if !errors.As(err, &parseErr) {
+		return false
+	}
+	flm.failFieldValue(path)
+	return true
+}
+
+// failUndecodableFields records each field whose value the model decoder
+// rejected, as a validation message on that field. It reports false when err
+// is not a decoding failure or names a value no field of this form owns.
+func (flm *FormLifecycleManager[T]) failUndecodableFields(err error) bool {
+	var decodeErrs goform.DecodeErrors
+	if !errors.As(err, &decodeErrs) || len(decodeErrs) == 0 {
+		return false
+	}
+	paths := make([]string, 0, len(decodeErrs))
+	for namespace := range decodeErrs {
+		path, ok := flm.fieldForNamespace(namespace)
+		if !ok {
+			return false
+		}
+		paths = append(paths, path)
+	}
+	for _, path := range paths {
+		flm.failFieldValue(path)
+	}
+	return true
+}
+
+// fieldForNamespace finds the field that owns a decoder namespace: the field
+// at that path, or for a plain array field ("Tags[1]") the field at its base.
+func (flm *FormLifecycleManager[T]) fieldForNamespace(namespace string) (string, bool) {
+	if _, ok := flm.FlatForm[namespace]; ok {
+		return namespace, true
+	}
+	if start := strings.LastIndex(namespace, "["); start > 0 && strings.HasSuffix(namespace, "]") {
+		base := namespace[:start]
+		for path := range flm.FlatForm {
+			if path == base || strings.HasPrefix(path, base+"[") && !strings.Contains(path[len(base):], ".") {
+				return path, true
+			}
+		}
+	}
+	return "", false
+}
+
+// failFieldValue adds the "not a valid value" message to a field once.
+func (flm *FormLifecycleManager[T]) failFieldValue(path string) {
+	message := i18n.T(flm.FormCtx, "validation.invalid_value")
+	for _, existing := range flm.fieldFailures[path] {
+		if existing == message {
+			return
+		}
+	}
+	flm.fieldFailures[path] = append(flm.fieldFailures[path], message)
+}
+
 // collectionRowFields returns the model paths, relative to one row, that the
 // repeater at path declares for its rows (e.g. "Note" for "Items[0].Note").
 // Layouts own no value of their own.
@@ -1012,6 +1076,9 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {
+				if flm.failUnreadableValue(path, err) {
+					continue
+				}
 				return nil, err
 			}
 			if err := flm.setBrowserFieldState(path, newState); err != nil {
@@ -1043,8 +1110,17 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 	}
 
 	// Build the effective state now so malformed model data fails before any
-	// action hook executes.
+	// action hook executes. A value the model field's type cannot hold ("abc"
+	// or 12.5 for an int) is the user's input: it fails on its field.
 	if _, err := flm.FormCtx.FormModel(); err != nil {
+		if flm.failUndecodableFields(err) {
+			// The failure shows only where fields are validated; otherwise
+			// the request still fails as it did.
+			if failed := flm.resolveForm(); !failed.AllValidationPassed {
+				failed.TouchedFields = touched
+				return failed, nil
+			}
+		}
 		return nil, err
 	}
 	for path := range flm.FlatForm {
@@ -1320,6 +1396,9 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 
 			newState, err := hook(f.GetValue(), fieldCtx)
 			if err != nil {
+				if flm.failUnreadableValue(changedFieldPath, err) {
+					continue
+				}
 				return nil, err
 			}
 			if err := flm.State.SetPresent(changedFieldPath, newState); err != nil {

@@ -59,6 +59,7 @@ var Pt = map[string]string{
 	"validation.hour_increment":             "Os minutos devem estar em incrementos de %d",
 	"validation.in":                         "Todos os valores devem ser um destes: %s",
 	"validation.integer":                    "Deve ser um número inteiro",
+	"validation.invalid_value":              "Insira um valor válido",
 	"validation.ip_address":                 "Endereço IP inválido",
 	"validation.ip_address_with_port":       "Endereço IP com porta inválido",
 	"validation.json":                       "JSON inválido",

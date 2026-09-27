@@ -50,7 +50,7 @@ func TestTypedStateHookRefusesAValueOutsideItsType(t *testing.T) {
 	if rows[0].Level != 5 {
 		t.Fatalf("an out-of-range int8 was saved as %d (status %d)", rows[0].Level, rec.Code)
 	}
-	if rec.Code == http.StatusOK && rec.Header().Get("X-Iridium-Validation") != "true" {
-		t.Fatalf("an out-of-range int8 was accepted: status %d", rec.Code)
+	if rec.Code != http.StatusUnprocessableEntity || rec.Header().Get("X-Iridium-Validation") != "true" {
+		t.Fatalf("an out-of-range int8 was not refused as a validation error: status %d", rec.Code)
 	}
 }

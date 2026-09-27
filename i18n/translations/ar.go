@@ -59,6 +59,7 @@ var Ar = map[string]string{
 	"validation.hour_increment":             "يجب إدخال الدقائق بزيادات قدرها %d",
 	"validation.in":                         "يجب أن تكون جميع القيم إحدى القيم الآتية: %s",
 	"validation.integer":                    "يجب أن يكون عددًا صحيحًا",
+	"validation.invalid_value":              "يرجى إدخال قيمة صالحة",
 	"validation.ip_address":                 "عنوان IP غير صالح",
 	"validation.ip_address_with_port":       "عنوان IP والمنفذ غير صالحين",
 	"validation.json":                       "JSON غير صالح",

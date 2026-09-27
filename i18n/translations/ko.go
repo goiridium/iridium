@@ -59,6 +59,7 @@ var Ko = map[string]string{
 	"validation.hour_increment":             "분은 %d 단위로 입력해야 합니다",
 	"validation.in":                         "모든 값은 다음 중 하나여야 합니다: %s",
 	"validation.integer":                    "정수여야 합니다",
+	"validation.invalid_value":              "올바른 값을 입력하세요",
 	"validation.ip_address":                 "IP 주소가 올바르지 않습니다",
 	"validation.ip_address_with_port":       "IP 주소와 포트가 올바르지 않습니다",
 	"validation.json":                       "JSON이 올바르지 않습니다",

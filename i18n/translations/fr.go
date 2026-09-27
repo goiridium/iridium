@@ -59,6 +59,7 @@ var Fr = map[string]string{
 	"validation.hour_increment":             "Les minutes doivent être des multiples de %d",
 	"validation.in":                         "Toutes les valeurs doivent être parmi : %s",
 	"validation.integer":                    "Doit être un entier",
+	"validation.invalid_value":              "Veuillez saisir une valeur valide",
 	"validation.ip_address":                 "Adresse IP invalide",
 	"validation.ip_address_with_port":       "Adresse IP avec port invalide",
 	"validation.json":                       "JSON invalide",

@@ -59,6 +59,7 @@ var Zh = map[string]string{
 	"validation.hour_increment":             "分钟必须按 %d 的增量输入",
 	"validation.in":                         "所有值必须是以下值之一：%s",
 	"validation.integer":                    "必须是整数",
+	"validation.invalid_value":              "请输入有效的值",
 	"validation.ip_address":                 "IP 地址无效",
 	"validation.ip_address_with_port":       "IP 地址和端口无效",
 	"validation.json":                       "JSON 无效",

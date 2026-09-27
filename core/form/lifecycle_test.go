@@ -1090,13 +1090,13 @@ func TestRunValidationLifecycle(t *testing.T) {
 			})
 			ctx := basicEmptyCtx()
 			data := map[string][]string{"Age": {"This is not a number!"}}
-			manager := newLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+			manager := newLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
 			result, err := manager.RunActionLifecycle()
-			if err == nil {
-				t.Errorf("Expected error, got nil")
+			if err != nil {
+				t.Errorf("A value the model cannot hold is a validation failure, got error %v", err)
 			}
-			if result != nil {
-				t.Errorf("Expected nil result on error")
+			if result == nil || result.AllValidationPassed || !result.FieldsMap["Age"].HasFailedValidation() {
+				t.Errorf("Expected the Age field to fail validation")
 			}
 			if actionRan {
 				t.Errorf("Expected action callback to NOT fire")
@@ -1111,7 +1111,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				return errors.New("error")
 			})
 			ctx := basicEmptyCtx()
-			data := map[string][]string{"Age": {"This is not a number!"}}
+			data := map[string][]string{"Age": {"42"}}
 			manager := newLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 			result, err := manager.RunActionLifecycle()
 			if err == nil {
@@ -1125,11 +1125,13 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					components.NewInputResolvable[TestForm, string]("Age"),
-				).AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+				).Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+				return nil
+			}).AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 				return errors.New("error")
 			})
 			ctx := basicEmptyCtx()
-			data := map[string][]string{"Age": {"This is not a number!"}}
+			data := map[string][]string{"Age": {"42"}}
 			manager := newLifecycleManager[TestForm](f.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 			result, err := manager.RunActionLifecycle()
 			if err == nil {

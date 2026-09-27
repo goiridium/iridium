@@ -59,6 +59,7 @@ var De = map[string]string{
 	"validation.hour_increment":             "Minuten müssen in Schritten von %d liegen",
 	"validation.in":                         "Alle Werte müssen einem dieser Werte entsprechen: %s",
 	"validation.integer":                    "Muss eine Ganzzahl sein",
+	"validation.invalid_value":              "Bitte einen gültigen Wert eingeben",
 	"validation.ip_address":                 "Ungültige IP-Adresse",
 	"validation.ip_address_with_port":       "Ungültige IP-Adresse mit Port",
 	"validation.json":                       "Ungültiges JSON",
