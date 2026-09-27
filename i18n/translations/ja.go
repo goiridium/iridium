@@ -59,6 +59,7 @@ var Ja = map[string]string{
 	"validation.hour_increment":             "分は%d分単位で入力してください",
 	"validation.in":                         "次のいずれかを入力してください: %s",
 	"validation.integer":                    "整数を入力してください",
+	"validation.invalid_value":              "有効な値を入力してください",
 	"validation.ip_address":                 "IPアドレスが無効です",
 	"validation.ip_address_with_port":       "IPアドレスとポートが無効です",
 	"validation.json":                       "JSONが無効です",
