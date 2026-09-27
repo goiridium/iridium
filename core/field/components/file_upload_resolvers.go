@@ -36,6 +36,7 @@ func registerFileUploadResolver[T core.Model]() {
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
 				Driver:                   v.GetFilePondDriver(),
+				FileRulesArr:             v.RulesArr,
 			}
 			if !fup.DisabledBool && !fup.ReadOnlyBool {
 				var err error
