@@ -21,6 +21,9 @@ type FileUploadConcrete struct {
 	DraggableBool     bool
 	InitialFiles      map[string]*files.FileReadData
 	Driver            files.FilePondDriver
+	// FileRulesArr are the developer's own rules (FileRules), checked with
+	// the built-in limits on every upload.
+	FileRulesArr []*rules.FileRule
 }
 
 func (i *FileUploadConcrete) GetName() string {
@@ -221,6 +224,16 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 	for _, tempRule := range tempRules {
 		if err := tempRule.ValidationCallback(ctx, allTempFiles); err != nil {
+			return false, err
+		}
+	}
+	// The developer's rules see this field's files with the new upload, so
+	// a count rule counts the field and a type rule checks the new file.
+	for _, fileRule := range i.FileRulesArr {
+		if fileRule == nil || fileRule.ValidationCallback == nil {
+			continue
+		}
+		if err := fileRule.ValidationCallback(ctx, fieldStorageFiles); err != nil {
 			return false, err
 		}
 	}
