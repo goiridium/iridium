@@ -1454,15 +1454,6 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	if !ok {
 		return "", errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", fileUploader.GetFormName()))
 	}
-	fctx := flm.createFieldLevelContext(targetedFieldNode)
-	passed, err := fileUploader.Validate(fctx, metaFiles)
-	if err != nil {
-		return "", err
-	}
-	if !passed {
-		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
-	}
-
 	// Run the driver implementation in the authenticated draft namespace. A
 	// temporary file must not be claimable merely because another form uses the
 	// same storage path.
@@ -1475,6 +1466,15 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	})
 	if !scoped || owner == "" {
 		return "", errors.New("file uploader does not support draft-owned temporary files")
+	}
+
+	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	passed, err := fileUploader.Validate(fctx, metaFiles, owner)
+	if err != nil {
+		return "", err
+	}
+	if !passed {
+		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
 	uuid, err = uploader.ProcessForOwner(metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
