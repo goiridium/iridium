@@ -101,6 +101,14 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 
+	// The record's stored files as loaded, so the files the submission drops
+	// can be deleted once the saved record no longer references them.
+	var recordValues map[string][]string
+	if record, err := ctx.Record(); err == nil && record != nil {
+		recordValues, _ = ParseTypeToValues(record)
+	}
+	dropped := make([]actionFilePromotion, 0)
+
 	planned := make([]actionFilePromotion, 0)
 	plannedKeys := make(map[string]struct{})
 	result := lifecycleManager.currentResults
@@ -123,6 +131,15 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		}
 		if value.IsInvalid() {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+		kept := make(map[string]struct{}, len(value.Values()))
+		for _, fileID := range value.Values() {
+			kept[fileID] = struct{}{}
+		}
+		for _, fileID := range recordValues[uploader.GetFormName()] {
+			if _, ok := kept[fileID]; fileID != "" && !ok {
+				dropped = append(dropped, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
+			}
 		}
 		if !value.IsPresent() || len(value.Values()) == 0 {
 			continue
@@ -199,6 +216,20 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 			return nil, err
 		}
 		promoted = append(promoted, item)
+	}
+
+	// A dropped file is deleted only when the record the action leaves no
+	// longer references it: an action that did not store the record keeps
+	// it (a leak, never a record pointing at a missing file).
+	lifecycleManager.actionPreparationCommit = func() {
+		for _, item := range dropped {
+			if recordReferencesFile(ctx, item.fileID) {
+				continue
+			}
+			if err := item.uploader.Driver.Delete(item.fileID, item.path); err != nil {
+				logger.Error("removed file cleanup failed: " + err.Error())
+			}
+		}
 	}
 
 	return func() {
