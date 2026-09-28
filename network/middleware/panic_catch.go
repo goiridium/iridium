@@ -17,7 +17,7 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 					panic(err)
 				}
 				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
-				if tracked.started {
+				if tracked.started && !discardUnsent(w) {
 					// Part of the response (a compressed or streamed body) is
 					// already on its way, and an error message now would be
 					// appended to it. Abort the connection instead, so the
@@ -29,6 +29,20 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(tracked, r)
 	})
+}
+
+// unsentDiscarder is a writer that holds back what it is given (Spa's page
+// capture, ErrorPages' held error, Compression's first bytes) and can drop it
+// while none of it has reached the client.
+type unsentDiscarder interface {
+	discardUnsent() bool
+}
+
+// discardUnsent drops what a panicking handler wrote to w, reporting whether
+// nothing of it had been sent, so the error can still replace it.
+func discardUnsent(w http.ResponseWriter) bool {
+	discarder, ok := w.(unsentDiscarder)
+	return ok && discarder.discardUnsent()
 }
 
 // startedResponseWriter records whether a response has started (its status

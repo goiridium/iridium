@@ -108,6 +108,17 @@ func (w *compressionResponseWriter) Flush() {
 	}
 }
 
+// discardUnsent drops the buffered start of the body while nothing has been
+// written to the writer beneath.
+func (w *compressionResponseWriter) discardUnsent() bool {
+	if w.wroteHeader || w.compressing || w.passthrough {
+		return false
+	}
+	w.buffer = nil
+	w.status = http.StatusOK
+	return true
+}
+
 func (w *compressionResponseWriter) Close() {
 	if w.compressing {
 		_ = w.gzipWriter.Close()

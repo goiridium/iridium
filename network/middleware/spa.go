@@ -31,6 +31,14 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
 }
 
+// discardUnsent drops the captured page; none of it is sent before the
+// handler returns.
+func (rw *responseWriter) discardUnsent() bool {
+	rw.body.Reset()
+	rw.status = http.StatusOK
+	return true
+}
+
 // Spa is the panel's full-page/partial response dispatcher. On HTMX, JSON, or
 // explicit Wrap=false requests it streams the inner handler's response
 // unchanged (partial). On regular navigations and refreshes it buffers the

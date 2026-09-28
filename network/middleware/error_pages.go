@@ -202,6 +202,24 @@ func (rc *responseCapture) Unwrap() http.ResponseWriter {
 	return rc.ResponseWriter
 }
 
+// discardUnsent starts the response over when nothing the handler wrote has
+// been sent: it was held here, or the writer beneath dropped it too.
+func (rc *responseCapture) discardUnsent() bool {
+	if rc.committed {
+		if !discardUnsent(rc.ResponseWriter) {
+			return false
+		}
+		// The committed headers already live on the writer beneath.
+		rc.header = make(http.Header)
+	}
+	rc.committed = false
+	rc.headerWritten = false
+	rc.intercepted = false
+	rc.status = http.StatusOK
+	rc.body.Reset()
+	return true
+}
+
 // commit copies the handler's headers to the real writer and sends the status.
 func (rc *responseCapture) commit() {
 	if rc.committed {
