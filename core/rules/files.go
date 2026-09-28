@@ -3,6 +3,7 @@ package rules
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
@@ -121,7 +122,8 @@ func MaxFilenameLength(length int) *FileRule {
 		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if len(f.GetName()) > length {
+				// Characters, as the uploader counts them, not bytes.
+				if utf8.RuneCountInString(f.GetName()) > length {
 					return NewValidationError(i18n.T(ctx, "validation.file_name_max_length", length))
 				}
 			}
