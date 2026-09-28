@@ -13,6 +13,7 @@ var Zh = map[string]string{
 	"validation.exact_length":               "必须正好包含 %d 个字符",
 	"validation.between_length":             "必须包含 %d 到 %d 个字符",
 	"validation.step":                       "必须是 %s 的倍数",
+	"validation.step_from":                  "必须从 {1} 开始以 {0} 为步长",
 	"validation.step_invalid":               "步长必须大于 0",
 	"validation.single":                     "请选择一个选项",
 	"validation.accepted":                   "必须接受",

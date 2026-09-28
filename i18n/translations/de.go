@@ -13,6 +13,7 @@ var De = map[string]string{
 	"validation.exact_length":               "Muss genau %d Zeichen enthalten",
 	"validation.between_length":             "Muss zwischen %d und %d Zeichen enthalten",
 	"validation.step":                       "Muss ein Vielfaches von %s sein",
+	"validation.step_from":                  "Muss in Schritten von {0} ab {1} liegen",
 	"validation.step_invalid":               "Der Schritt muss größer als 0 sein",
 	"validation.single":                     "Bitte wählen Sie eine Option aus",
 	"validation.accepted":                   "Muss akzeptiert werden",

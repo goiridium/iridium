@@ -13,6 +13,7 @@ var Ar = map[string]string{
 	"validation.exact_length":               "يجب أن يكون بالضبط %d حرفًا",
 	"validation.between_length":             "يجب أن يتراوح بين %d و%d حرفًا",
 	"validation.step":                       "يجب أن يكون من مضاعفات %s",
+	"validation.step_from":                  "يجب أن يكون بخطوات قدرها {0} بدءًا من {1}",
 	"validation.step_invalid":               "يجب أن تكون الخطوة أكبر من 0",
 	"validation.single":                     "يرجى تحديد خيار واحد",
 	"validation.accepted":                   "يجب القبول",

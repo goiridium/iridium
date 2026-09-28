@@ -13,6 +13,7 @@ var Ja = map[string]string{
 	"validation.exact_length":               "ちょうど%d文字で入力してください",
 	"validation.between_length":             "%d文字から%d文字の間で入力してください",
 	"validation.step":                       "%sの倍数で入力してください",
+	"validation.step_from":                  "{1}から{0}刻みで入力してください",
 	"validation.step_invalid":               "ステップは0より大きくしてください",
 	"validation.single":                     "1つ選択してください",
 	"validation.accepted":                   "承認してください",
