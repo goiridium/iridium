@@ -47,6 +47,9 @@ with your own regression test first, then fix. Order:
    (probe `zz_reviewer_modal_can_test.go`). Fix it together with the **owner decision on hidden/disabled actions**
    (section 3 SCOPE, "Owner decisions"): `Can`, `Hidden`/`HiddenFn` and `Disabled`/`DisabledFn` evaluated per request
    on every route an action registers. Read `core/action/actions` as needed (the reviewer's sec3 notes help).
+1b. **sec5 SC-1 (P1 data loss, pulled forward):** `GormDriver.Delete` with no items or a zero-ID model on a
+   `WithGlobalQuery`-scoped driver deletes every row in the scope (err=nil). Fix at the driver (refuse empty/keyless
+   deletes and check Update), where bulk contexts allow zero IDs, and add the case to `drivertest`.
 2. Proven security bugs: SC-1 (expired or copied sessions keep receiving SSE events), SC-4 (a deleted account passes
    `RequireUserAccount`), SC-7 (`RemoveTrailingSlash` open redirect), SC-3 (CSRF cookie deleted with the wrong path).
 3. SC-6 (`ErrorPages` hides `http.Flusher`: SSE never connects in the scaffold's order; drops headers; toast to all
