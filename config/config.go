@@ -161,6 +161,13 @@ type IridiumConfig struct {
 	// Defaults to 8 hours.
 	SessionMaxAge time.Duration
 
+	// StrictTransportSecurity is the Strict-Transport-Security header the
+	// security header middleware sends in production. Empty sends
+	// "max-age=31536000" (one year, this host only). includeSubDomains and
+	// preload bind every subdomain, and preload the browsers' built-in list,
+	// for a long time, so add them here only once that is what you want.
+	StrictTransportSecurity string
+
 	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
 	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
 	// and Iridium avoids its optional evaluated attributes.
@@ -310,6 +317,15 @@ func (c *IridiumConfig) GetCookieSameSite() http.SameSite {
 		return *c.CookieSameSite
 	}
 	return http.SameSiteStrictMode
+}
+
+// GetStrictTransportSecurity returns the HSTS header value to send in
+// production (see StrictTransportSecurity).
+func (c *IridiumConfig) GetStrictTransportSecurity() string {
+	if c != nil && c.StrictTransportSecurity != "" {
+		return c.StrictTransportSecurity
+	}
+	return "max-age=31536000"
 }
 
 // GetCookiePath returns the path Iridium's cookies are written with: CookiePath,
