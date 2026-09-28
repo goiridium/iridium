@@ -444,9 +444,66 @@ rebuilt (`7b65033`). Chromium e2e (`playwright.local.config.ts`): **192 passed, 
 `form.spec.ts:114` (CSP form after reload and back navigation), which fails on main too and belongs to the CSP section.
 The baseline was 189/4; the three repeater failures are fixed (FST-2). Firefox and WebKit were not run (not installed).
 
+### Section 2 finished (2026-09-29) — network, sessions, auth, notifications
+
+Merged into `audit/hardening` and frozen as branch **`audit/s2-complete`** (it includes section 1). Same pair method as
+section 1. Files: `audit-notes/s2-network.md` (findings S2-1 to S2-29, regression verification, breaking changes, owner
+decisions, INPUT), `audit-notes/pair/sec2/review.md` (RV-1 to RV-41, all OK; the reviewer's SC items).
+
+**What's in it (29 fixes):**
+- **P1 (4):** S2-1 **(security)** an action's `Can` guarded only its callback route; modal form routes skipped it, and
+  `Hidden`/`Disabled` were visual only (now refused on every route per Q5); S2-2 **(data loss)** a GORM `Delete` with
+  no key on a `WithGlobalQuery`-scoped driver deleted every row in the scope (also: bulk actions refuse an empty
+  selection); S2-8 `ErrorPages` broke SSE in the scaffold's middleware order; S2-27 a create form that stays after
+  saving answered its next request with 400 (Q8: it now shows a fresh create draft).
+- **P2 (8):** S2-3 expired sessions still resolved to their user (and kept receiving SSE events); S2-4 a user lookup
+  returning no user passed `RequireUserAccount`; S2-5 `AppKey` accepted at any length (forgeable sessions); S2-6 open
+  redirect in `RemoveTrailingSlash`; S2-9 record-change broadcasts reached every panel; S2-10 the scaffold named a
+  middleware that doesn't exist; S2-12 no way to send the security headers without the CSP (`SecurityHeaders`);
+  S2-17 shutdown waited out the drain with an SSE stream open (AUDIT S3).
+- **P3 (16):** CSRF cookie path/domain (S2-7), HSTS default without `preload`/`includeSubDomains` (S2-11), recovery
+  after a started or compressed response (S2-14, AUDIT MW1), Spa and dotted panel paths, static assets `Vary` and no
+  directory listings, notification store copies (AUDIT NT1), `Reload` panel prefix, `HX-Trigger` merging, oversized
+  notification actions, `PersistAll` pings, recipient locale, temporary action token key, uploads served as
+  attachments unless safe inline, CORS refuses `null`, stored repeater keys pinned (Q9), configurable `ReadTimeout`
+  (AUDIT S5).
+- Q11 (owner): sessions stay stateless; `docs/sessions.md` says logout doesn't revoke a copied cookie and lists the
+  storage-free mitigations.
+
+**Still open from section 2:** INPUT S2-13 (login throttling and bcrypt cost) and SC-8 (what a new panel mounts by
+default), both with options in the notes; FLAG SC-12 (typed context keys, an API break) and SSE1 (burst events dropped).
+
+**Checks at the merge (`20ab77ce`):** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 -cover ./...` clean
+(`core/form` run on its own with `-gcflags=-c=1`: its coverage build is killed for memory in a parallel run);
+`TZ=America/Toronto` over form, field, notification and context clean; `npm run test:js` 370 passing; Chromium e2e
+192 passed, 1 failed (the known CSP test `form.spec.ts:114`). No JS or view changes, so no bundle rebuild.
+
+**Statement coverage per package (own tests only; `-cover` at `20ab77ce`):** highest `core/attributes/shortcuts` 98.6%,
+`core/tools` 93.8%, `core/types` 91.1%, `core/driver/slicedriver` 86.5%, `core/notification` 84.9%, `network/middleware`
+79.8%, `core/form` 78.3%, `core/formstate` 75.6%, `network/sse` 76.1%, `core/driver/gormdriver` 66.4% (SQLite only),
+`core/table` 64.5%, `core/rules` 63.5%; lowest `core/field/components` 10.8%, `core/field/layout/tabs` 13.6%,
+`core/blocks` 15.7%, `core/field/layout` 17.4%, `core/table/column/components` 25.1%, `core/files` 27.0%. Field and
+column packages are mostly exercised through `core/form` and `core/table` tests, which per-package `-cover` doesn't
+credit; a `-coverpkg=./...` run in the final checks will give the cross-package figure.
+
+### Proposed test audit (owner: hold for a later, separate audit)
+
+Recorded 2026-09-28 at the owner's request; not part of this run.
+1. **Security test matrix:** one table-driven test that walks every route type (page, action, modal form, widget,
+   table data, inline edit, upload, SSE, notification action) with refused, hidden and disabled users. Today each fixed
+   route has its own "refused user is refused" test, but a new route type could still ship without its check.
+2. **Full shared driver suite:** filters, search, sort, scoped updates and deletes for both drivers (section 5 adds
+   parity cases for the bugs it fixes), and a GORM run against Postgres (`scripts/test-all.sh` with
+   `docker-compose.test.yml`), which hasn't been run in this audit.
+3. **CI matrix:** the repo has no CI config. A workflow running build, vet, tests under `TZ=UTC` and a non-UTC zone,
+   `-race`, JS tests, e2e on Chromium, Firefox and WebKit, and Postgres as a service.
+4. **More fuzzing:** only the form-state parsers have fuzz targets; add the table request and filter parsers and upload
+   file names.
+
 ### Next steps, in order (owner direction 2026-09-28: finish the whole run to full coverage, Go sections first)
 
 1. ~~Finish section 1 and merge it.~~ Done (above).
+2. ~~Section 2.~~ Done (above).
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -536,6 +593,30 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `MaxFilenameLength` counts characters; the local driver shortens stored names past 255 bytes; a refused upload answers the limit's message. | None. |
 | A hidden custom field or repeater renders nothing, and a hidden wizard step is left out of the step list. | None. |
 
+
+**Section 2 (pair run, 2026-09-29):**
+
+| Change | Migration |
+|---|---|
+| An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). | None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. |
+| `IDriver.Delete` returns an error, deleting nothing, when a model has no ID or when it is given no (non-nil) model; the slice driver used to skip keyless models and accept an empty list. | Skip the call when there is nothing to delete; check the error. |
+| A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. | None; the table only offers bulk actions for a selection. |
+| `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. | None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). |
+| The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. | Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. |
+| `CookiePath` and `CookieDomain` now apply to every Iridium cookie (auth session, CSRF token, anonymous ID), not only the CSRF cookie. | None unless they were set for the CSRF cookie alone. After the upgrade, a session cookie written with `Path=/` survives the first logout: rotate `AppKey` or wait out `SessionMaxAge`. |
+| `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. | None; code that watched SSE for these notifications should read the response. |
+| Production HSTS is `max-age=31536000` instead of `max-age=31536000; includeSubDomains; preload`. | Set `config.StrictTransportSecurity` to the old value to keep it. |
+| `RecoveryMiddleware` aborts the connection when a panic comes after part of the response was sent, instead of appending its message to it. Its 500 no longer carries the HX-* and Content-Disposition headers the handler had set. | None. |
+| A panel path with a dot in it is a page: on a full navigation it is wrapped in the panel shell (HTML) and gets `Cache-Control: no-store` and `Vary: HX-Request`. An app's own dotted non-HTML panel route (`/admin/reports/export.csv`) is now buffered whole like other non-HTML panel routes. | Set `Cache-Control` on such a response if it should be cached, or serve large downloads outside the panel. |
+| `/static/assets/` no longer lists directories. | None. |
+| An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. | Put an ID in the payload and load the rest in the action. |
+| `PersistAll` pings only its recipients' streams, not every client. | None. |
+| Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. | None; send the notification again if it matters. |
+| `LocalFileUploader.Load` serves only raster images, PDFs and plain text inline; other files download (`Content-Disposition: attachment`), all with `X-Content-Type-Options: nosniff`. | Serve a file that must open in the browser from your own handler with your own headers. |
+| CORS never allows the `"null"` origin or an empty one, even when listed. | Serve the local tool from a real origin and list that. |
+| A create form on a route without a record parameter that stays after saving shows a fresh create form, not the saved values (owner decision Q8). | To show the new record, redirect to its page from the form's action. |
+| On repeater rows loaded from the record, a shown key field (`ID`/`Id`, or what `GetID` reads) is read-only; a submission changing it is refused (owner decision Q9). | To give a stored row a new key, remove it and add a new row. |
+
 Still to come: the Widget API rename (owner request 3; plan in `audit-notes/pages.md`).
 
 ---
@@ -562,6 +643,13 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
 - **Q6 (SC-10) — no default upload storage directory limit.** Owner, 2026-09-28: apps opt in with `StorageMaxDirSize`.
 - **Q7 (RV-48) — a stored select value that is no longer an enabled option fails validation** until the user changes
   it. Owner, 2026-09-28, matching Filament's Select.
+- **Q8 (FST-11) — a create form that stays after saving shows a fresh create draft.** Owner, 2026-09-28.
+- **Q9 (S1-4) — stored repeater row keys are pinned** (read-only on rows from the record). Owner, 2026-09-28.
+- **Q10 (sec5 SC-6) — secure by default:** only an explicit development `AppEnv` (`development`, `dev`, `local`,
+  `test`) relaxes the safety defaults; unset means production settings, with a startup warning in development. Owner,
+  2026-09-28; to be implemented in section 5.
+- **Q11 (session revocation) — keep stateless cookie sessions and document them.** Owner, 2026-09-28: Iridium needs no
+  files or services to run; a revocation store may be revisited later.
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
