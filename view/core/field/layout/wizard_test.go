@@ -13,6 +13,28 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/wizard"
 )
 
+// A hidden step rendered nothing inside, but it stayed in the step list: its
+// label and marker showed, it counted towards the steps, and the user could
+// move to it and find it empty.
+func TestWizardLeavesHiddenStepsOut(t *testing.T) {
+	step := func(name string, hidden bool) field.IField {
+		s := &wizard.WizardStepConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name), LabelStr: name}
+		s.HiddenBool = hidden
+		return s
+	}
+	w := &wizard.WizardConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete("Setup")}
+	w.Fields = []field.IField{step("Account", false), step("Billing", true), step("Profile", false)}
+
+	var rendered bytes.Buffer
+	if err := NewWizard(w).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render wizard: %v", err)
+	}
+	out := rendered.String()
+	if strings.Contains(out, "Billing") || !strings.Contains(out, "stepCount: 2") || strings.Contains(out, `data-step-index="2"`) {
+		t.Fatalf("the hidden step is still in the wizard: %s", out)
+	}
+}
+
 // A wizard step rendered its children without checking Hidden, and a custom
 // field (like a repeater) did not check it either, so a hidden custom field
 // inside a step was rendered with its content.
