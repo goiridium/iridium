@@ -20,7 +20,9 @@ To limit that without adding storage:
   good until the expiry it was issued with.
 - Rotate `AppKey` to sign every user out at once, for example after a
   suspected leak. Every existing session cookie stops verifying, so all users
-  sign in again.
+  sign in again. `AppKey` signs Iridium's other cookies too: anonymous
+  sessions start over, open forms must be reloaded, and notification action
+  buttons already sent stop working.
 
 ```go
 cfg := config.NewIridiumConfig()
