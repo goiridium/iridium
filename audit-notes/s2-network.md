@@ -36,6 +36,16 @@ it in) and answered under Review below. Items pulled in from other sections keep
 | core/notification/notification.go | Partial | New, Send, Notify, NotifyTo |
 | cmd/iridium/templates/admin_panel.go, cmd/iridium/cmd/create-project.go | Full | |
 | static/js/iridium.core.js | Partial | htmx:response:error handler (the toast for an error response) |
+| network/middleware/compression.go, spa.go, cors.go | Full | |
+| network/http.go | Full | static asset handler |
+| core/iridium/iridium.go | Partial | `Serve`: timeouts, shutdown |
+| core/notification/action.go, action_temporary.go, action_request.go, action_resolver.go, persisted.go, slicestore/store.go | Full | |
+| core/files/local_file_upload.go | Partial | `Load` |
+| core/form/record_overlay.go | Full | row origins, `restoreRow`, row keys |
+| core/form/lifecycle.go | Partial | `currentFormModel`, `reconcileSavedModel`, `resolveForm`, `collectionRowFields` |
+| core/form/form_state_transport.go | Partial | submission policy, state contract, `setRepeaterStateMetadata` |
+| core/form/form_resolvers.go | Partial | context factories, fill resolver, action resolver after a save |
+| core/field/base_field_concrete.go, base_field_resolvers.go | Partial | read-only fields |
 | Section 2 file list (`pair/sec2/files.txt`) | Full (reviewer) | the reviewer read every file in the list; see its SEARCH line |
 
 ## Findings
@@ -54,6 +64,25 @@ it in) and answered under Review below. Items pulled in from other sections keep
 | S2-11 | P3 (security) | network/middleware/headers.go | (SC-8.) Production HSTS was always `max-age=31536000; includeSubDomains; preload`: subdomains and preload are the app owner's decision. Default `max-age=31536000`; `config.StrictTransportSecurity` sets the whole value. | FIXED 5b9b2e32 |
 | S2-12 | P2 (security, clickjacking) | network/middleware/headers.go | (SC-8.) The only middleware sending X-Frame-Options/nosniff/referrer/opener/HSTS also sends a CSP whose script-src stops the regular Alpine build, so a panel outside CSPMode (the default) had no frame protection. New `middleware.SecurityHeaders` sends them without a CSP; `SecurityHeadersMiddleware` is unchanged apart from sharing the code. | FIXED 4ecd8899 |
 | S2-13 | P2 (security) | core/context/cookie.go `LoginUser` | (SC-2.) No login throttling (`ErrTooManyAttempts` is declared, never used), and every attempt costs a bcrypt comparison at cost 14 (about a CPU-second), so unauthenticated login posts are a CPU-exhaustion lever and guessing is unlimited. The example limiter counts every request through the login page (page load, live, submit) and keys on `RemoteAddr` (one bucket behind a proxy). | INPUT (below) |
+| S2-14 | P3 | network/middleware/panic_catch.go, compression.go, spa.go, error_pages.go | (AUDIT MW1, with the RV-16 follow-ups.) A panic after Compression had started its gzip body got `RecoveryMiddleware`'s plain-text 500 appended to it (a 200 whose gzip stream ended in text). Recovery now aborts the connection once part of the response is out. Compression no longer flushes a panicking handler's buffer on the way out, and the writers that hold output back (Spa's page capture, ErrorPages' held error, Compression's first 512 bytes) can drop it unsent, so Recovery mounted inside them (`AppendPanelMiddleware`) still answers a clean 500 while nothing has been sent. The 500 no longer carries the headers the handler set for its unfinished response (HX-Trigger, HX-Redirect, HX-Location, Content-Disposition), which htmx acted on as if the request had succeeded (RV-31, pre-existing). | FIXED 423de542, 4286f9c4, 01b006fa, bb4b700d |
+| S2-15 | P3 | network/middleware/spa.go | (SC-9.) Spa passed any panel path with a dot through as a static file: a record page such as `/admin/users/a.b@example.com` got no page shell on reload and no `no-store`. Static assets are served outside the panel, so a dotted path is now a page like any other. | FIXED d4e9939c |
+| S2-16 | P3 | network/http.go | (SC-10.) Precompressed `.br`/`.gz` static assets were sent without `Vary: Accept-Encoding` (a shared cache could serve brotli to a client that cannot read it), and `/static/assets/` listed its directories. | FIXED 796f04d0 |
+| S2-17 | P2 | core/iridium/iridium.go `Serve`, network/sse/sse.go | (AUDIT S3.) An open SSE stream never finishes, so shutdown waited out the whole 30 s drain whenever a tab was open, then logged "graceful shutdown failed" (Docker's 10 s stop timeout kills first). `Broker.Close` ends every stream and refuses new ones; `Serve` calls it through `RegisterOnShutdown`. | FIXED c589befc |
+| S2-18 | P3 | core/notification/slicestore/store.go | (AUDIT NT1.) `List`/`Get` handed out the stored record pointers that `MarkRead` writes under the lock: a data race with the inbox render. They now return shallow copies. | FIXED 18377eb2 (test split 5f6612bc) |
+| S2-19 | P3 | core/context/context.go `Reload` | (SC-5.) Without `HX-Current-URL` (a plain form post, an HTMX request without the header), `Reload` sent the client to the path with the panel prefix stripped: `/settings` instead of `/admin/settings`, a 404. | FIXED bae6bacb |
+| S2-20 | P3 | core/context/ctxTable/table.go, core/context/context.go | (SC-17.) `RefreshTable` replaced `HX-Trigger`, dropping a notification or navigation refresh added before it, and `AppendHXTrigger` dropped a header holding bare event names. | FIXED e3ab3724 |
+| S2-21 | P3 | core/notification/action.go `Invocation` | (SC-16a.) An action payload over 8 KiB (its size depends on user data) panicked the request after the change it reported was saved. The action is now left off the notification, with an error log. | FIXED 19df42ab |
+| S2-22 | P3 | core/notification/persisted.go `PersistAll` | (SC-16b.) `PersistAll` broadcast `persisted-notifications-changed` to every client of every panel, so all of them refetched their unread count. It now pings each recipient. | FIXED 370fac6c |
+| S2-23 | P3 | core/notification/notification.go | (SC-14.) A notification sent to a user was rendered in the app's default language, not the recipient's (`user.LocaleProvider`). Fixed. The other two points: the recipient's context has no panel path, which the client's relative-action fix-up already covers (ACCEPTED); an anonymous visitor with no anonymous cookie yet gets a new ID that no stream listens on, only before its first SSE connection sets one (ACCEPTED). | FIXED 82017c17 |
+| S2-24 | P3 (security) | core/notification/action_temporary.go, action.go | (SC-11a, SC-11b.) Temporary action tokens were a bare HMAC under `AppKey`, which also signs the session cookies; they are now signed with a key derived for this purpose. A token can be used again until it expires (24 hours by default); `ValidFor` now says so, and an action that must not run twice checks the state it changes (ACCEPTED as documented; single use would need server-side state). | FIXED 20713cd9 |
+| S2-25 | P3 (security) | core/files/local_file_upload.go `Load` | (SC-11c.) `Load` served every stored upload `inline`. The upload field's own route cannot be opened by navigation (sealed state and a header), but an app that serves uploads through `Load` on its own route rendered an uploaded HTML or SVG file in its origin. Only raster images, PDFs and plain text are inline now, everything else is an attachment, with `nosniff`. (The commit body says the load URL could be opened; that is only true of app routes.) | FIXED 7041265a |
+| S2-26 | P3 (security) | network/middleware/cors.go | (SC-11d.) Listing `"null"` (or an empty entry) in `AllowedOrigins` admitted sandboxed frames and `file:` pages with credentials and the CSRF token header. Both are refused even when listed. | FIXED bcfac545 |
+| S2-27 | P1 | core/form/form_resolvers.go | (FST-11 = FORM-11, owner decision Q8.) A create form on a route without a record parameter that stays after saving came back bound to the new record while still posting to the create route; its next live update or save answered 400. It now comes back as a fresh create draft after the save's success notification. | FIXED 5ddf86c4 |
+| S2-28 | P3 (security; only a repeater that shows its row key) | core/form/record_overlay.go, lifecycle.go, form_state_transport.go | (S1-4, owner decision Q9.) A repeater that shows its rows' key took a stored row's key from the draft, so a submission could give that row another row's key and the save wrote it over the other row. On rows loaded from the record, the fields the key comes from (an `ID`/`Id` field, or whatever `GetID` reads) are read-only, a browser change to them is refused like any read-only field's, and the save keeps the stored key regardless. Rows added in the draft keep an editable key. | FIXED eed4ca70 |
+| S2-29 | P3 | core/iridium/iridium.go `Serve` | (AUDIT S5.) `ReadTimeout` (30 s) covers the whole request body, so a large upload over a slow link is cut off, and it could not be changed. `config.ReadTimeout` now sets it (30 s when unset). A longer deadline on the upload route alone (`http.ResponseController.SetReadDeadline`) would also need every writer in front of the route to unwrap, which Compression's does not, so the setting is server-wide. | FIXED 5a3657a3 |
+| SC-16c | P3 | core/notification/action_resolver.go | The toast action token travels in the query string, so it reaches access logs. It is bound to the recipient's user or anonymous session and checked against the request's cookie, so a logged token is useless alone; moving it to the body would also need the modal form routes of an action to carry it. | ACCEPTED |
+| SC-12 | P3 | core/context/ctxkeys/ctxkeys.go | Request-context keys are exported untyped strings (`"ir-user"`, …), so another package using the same string collides (staticcheck SA1029). A typed key changes the constants' type: every app that passes one where a string is expected stops compiling, and some of them (`AuthSessionID`, `AnonSessionID`, `FormBindingID`) are cookie and session names, not context keys. Sketch for a major version: `type Key string` for the context keys only, with accessors. | FLAG |
+| SSE1 | P3 | network/sse/sse.go | (AUDIT SSE1.) The broker's buffers (10 queued messages, 20 per client) drop events under a burst, with a warning; an edge-triggered event (sent only on a change) then leaves the page stale until the next change. Sketch: coalesce per client by event type (the latest `persisted-notifications-changed` or table refresh replaces a queued one) and send current state on reconnect. A behaviour change in delivery, so left for a decision. | FLAG |
 
 ## Regression verification
 | ID | Test | Old-code failure |
@@ -70,6 +99,23 @@ it in) and answered under Review below. Items pulled in from other sections keep
 | S2-10 | cmd/iridium/templates `TestAdminPanelTemplateNamesExistingMiddleware` | `the scaffold uses middleware.SetPanel, which network/middleware does not define` |
 | S2-11 | network/middleware `TestProductionHSTSLeavesSubdomainsAndPreloadToTheApp` | `default Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload", want max-age=31536000 only` |
 | S2-12 | network/middleware `TestSecurityHeadersWithoutACSP` | new API: cannot compile on the old code (the capability did not exist) |
+| S2-14 | network/middleware `TestRecoveryAbortsAResponseThatHasStarted`, `TestRecoveryAnswersAPanicBehindAnUnsentCompressionBuffer`, `TestRecoveryInsideThePanelMiddlewareAnswersWith500`, `TestRecoveryDropsTheHeadersOfTheUnfinishedResponse` (`TestRecoveryAnswersAPanicBeforeTheResponse`, `TestCompressionSeesSpaThroughRecovery` and the "already compressed" case guard the rest) | `the error message was appended to the started gzip body (Content-Encoding "gzip")`; `the connection was aborted (net/http: abort Handler); nothing had been sent`; full page, full page over the compression buffer, HTMX fragment: `connection aborted: true, want false (status 200)`; `Recovery outside, htmx=false: the 500 carries HX-Trigger: "{\"notify\":{\"message\":\"Saved\"}}"` (and HX-Redirect, Content-Disposition, in every order) |
+| S2-15 | network/middleware `TestSpaTreatsADottedRecordPathAsAPage` | `/admin/users/a.b@example.com: went through page wrapping false, Cache-Control ""` (and `/admin/releases/v1.2`) |
+| S2-16 | network `TestStaticAssetsVaryOnEncodingAndListNoDirectories` | `Accept-Encoding "br": status 200, Vary []`; `/static/assets/js/: status 200 ... <pre><a hre…` |
+| S2-17 | core/iridium `TestServeShutsDownPromptlyWithAnOpenSSEStream` | `Serve was still draining 5 s after SIGTERM with an SSE stream open` |
+| S2-18 | core/notification/slicestore `TestListedRecordsDoNotChangeUnderTheReader`, `TestListingWhileMarkingReadIsRaceFree` (`-race`) | `a record handed to a reader changed when the store marked it read`; under `-race`: `WARNING: DATA RACE` |
+| S2-19 | core/context `TestReloadKeepsThePanelPrefix` | `non-HTMX Reload redirected to "/settings?tab=mail", want /admin/settings?tab=mail`; HTMX: `HX-Location` path `/settings` |
+| S2-20 | core/context `TestAppendHXTriggerKeepsBareEvents`; core/context/ctxTable `TestRefreshTableKeepsTheOtherTriggers` | `HX-Trigger lost "refresh-table": map[notify:map[message:Saved]]`; `HX-Trigger is not JSON: "refresh-table"` |
+| S2-4 (RV-6) | core/context `TestUserRefusesUserIDZero` | `User() = (&{0 unsaved@example.com }, true) for a session with user_id 0` |
+| S2-21 | core/notification `TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads` (updated) | `panic: notification action payload exceeds 8 KiB` |
+| S2-22 | core/notification `TestPersistAllPingsOnlyItsRecipients` | `a user who received nothing was pinged: data: {"type":"persisted-notifications-changed","payload":null}` |
+| S2-23 | core/notification `TestNotificationSentToAUserUsesTheirLanguage` | `the toast is not in the recipient's language (want "Ignorer la notification")` (the button read "Dismiss notification") |
+| S2-24 | core/notification `TestTemporaryActionTokensAreSignedWithTheirOwnKey` | `a token signed with the bare AppKey was accepted` |
+| S2-25 | core/files `TestLoadServesOnlySafeTypesInline` | `page.html: Content-Disposition "inline; filename=page.html", want attachment with its file name` (also logo.svg, notes.xhtml); `no X-Content-Type-Options: nosniff` for every file |
+| S2-26 | network/middleware `TestCORSNeverAllowsTheNullOrigin` | `Origin "null" was allowed (Access-Control-Allow-Origin "null")` (and `""`) |
+| S2-27 | core/form `TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving` (RerenderAfterSubmit, DisableReloadAfterSubmit: save, live update, second save, success notification) | `the form after saving still holds the saved values; want a fresh create draft`; `live update on the form shown after saving: status 400, body "This form can no longer be continued. Reload it to continue."` |
+| S2-29 | core/iridium `TestServerReadTimeoutComesFromTheConfig` | new option: does not compile on the old code (`undefined: newServer`, `cfg.ReadTimeout undefined`); the 30 s was hard-coded in `Serve` |
+| S2-28 | core/form `TestRestoredRowKeepsItsStoredKey` (internal: `ID` and `GetID` keys), `TestRepeaterKeepsTheKeysOfItsStoredRows` (read-only on stored rows, editable on an added row, forged submission) | `ID-keyed row saved as {ID:12 Note:changed}, want ID 11`; `GetID-keyed row saved as {Code:B-2 …}, want code A-1`; `Items[0].ID of a stored row is editable`; `rows after the submission: [{ID:12 Note:forged … Secret:s1} {ID:12 Note:b … Secret:s2}]; want row 11 kept and row 12 untouched` |
 
 ## Review
 - RV-1 (9089ffc5) OK, note: every modal request (live updates, select searches) now builds the action's context, one
@@ -86,6 +132,25 @@ it in) and answered under Review below. Items pulled in from other sections keep
   survives the first logout after it. Migration line added under Breaking changes.
 - RV-10 (02e737a0) OK, note: the capture writer has `Unwrap` but no `Hijacker`, as before (`http.ResponseController`
   reaches the underlying writer through `Unwrap`). ACCEPTED.
+- RV-11 (da1d02f3) OK, note: only the framework's record-change broadcast is panel-scoped; an app's own
+  `Broadcast`/`UpdateByFEID` stays app-wide unless it goes through `ForPanel`. The `Broadcast` doc comment now says so (49045aaf).
+- RV-12 to RV-15, RV-18, RV-19, RV-21, RV-24 to RV-26, RV-28, RV-29 OK.
+- RV-16 (423de542) OK with two P3 follow-ups, both done: (a) Compression no longer flushes a panicking handler's
+  buffer (4286f9c4); (b) Recovery inside Spa, ErrorPages or Compression answers 500 while their output is unsent
+  (01b006fa). See S2-14.
+- RV-17 (d4e9939c) OK, note: an app's own dotted non-HTML panel route (`/admin/reports/export.csv`) is now wrapped
+  like every other non-HTML panel route (buffered, `no-store` unless it sets its own). Listed under Breaking changes.
+- RV-20 (18377eb2) OK, test note: the concurrent half could not run on the old store after the first half failed;
+  split into `TestListingWhileMarkingReadIsRaceFree` (5f6612bc), which reports the race on the old store.
+- RV-22 (e3ab3724) OK, note: the ctxTable test name in commits.md fixed (`TestRefreshTableKeepsTheOtherTriggers`).
+- RV-23 (0e009fe1) closes RV-6.
+- RV-27 (20713cd9) OK, breaking note: listed under Breaking changes.
+- RV-30, RV-32, RV-33 OK (RV-33: the early return for a fresh create draft skips only re-sealing the old draft's
+  token; no server-side cleanup is lost).
+- RV-31 (01b006fa) OK, P3 note (pre-existing, every order): headers the handler set before panicking (HX-Trigger's
+  success toast, HX-Redirect/HX-Location, Content-Disposition) went out with the 500. Fixed in bb4b700d.
+- The reviewer's probe without registered views: the ErrorPages full-page case still aborts, because rendering the
+  error page panics inside Recovery's defer. Only a bare test setup has no views; ACCEPTED.
 - Side finds from fixing SC-6: `bootstrap.ResolveStaticView` panics on a nil registry when no view was ever registered
   (already sec5 SC-9); the scaffold's `SetPanel` became S2-10.
 
@@ -100,6 +165,24 @@ it in) and answered under Review below. Items pulled in from other sections keep
 | `CookiePath` and `CookieDomain` now apply to every Iridium cookie (auth session, CSRF token, anonymous ID), not only the CSRF cookie. | None unless they were set for the CSRF cookie alone. After the upgrade, a session cookie written with `Path=/` survives the first logout: rotate `AppKey` or wait out `SessionMaxAge`. |
 | `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. | None; code that watched SSE for these notifications should read the response. |
 | Production HSTS is `max-age=31536000` instead of `max-age=31536000; includeSubDomains; preload`. | Set `config.StrictTransportSecurity` to the old value to keep it. |
+| `RecoveryMiddleware` aborts the connection when a panic comes after part of the response was sent, instead of appending its message to it. Its 500 no longer carries the HX-* and Content-Disposition headers the handler had set. | None. |
+| A panel path with a dot in it is a page: on a full navigation it is wrapped in the panel shell (HTML) and gets `Cache-Control: no-store` and `Vary: HX-Request`. An app's own dotted non-HTML panel route (`/admin/reports/export.csv`) is now buffered whole like other non-HTML panel routes. | Set `Cache-Control` on such a response if it should be cached, or serve large downloads outside the panel. |
+| `/static/assets/` no longer lists directories. | None. |
+| An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. | Put an ID in the payload and load the rest in the action. |
+| `PersistAll` pings only its recipients' streams, not every client. | None. |
+| Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. | None; send the notification again if it matters. |
+| `LocalFileUploader.Load` serves only raster images, PDFs and plain text inline; other files download (`Content-Disposition: attachment`), all with `X-Content-Type-Options: nosniff`. | Serve a file that must open in the browser from your own handler with your own headers. |
+| CORS never allows the `"null"` origin or an empty one, even when listed. | Serve the local tool from a real origin and list that. |
+| A create form on a route without a record parameter that stays after saving shows a fresh create form, not the saved values (owner decision Q8). | To show the new record, redirect to its page from the form's action. |
+| On repeater rows loaded from the record, a shown key field (`ID`/`Id`, or what `GetID` reads) is read-only; a submission changing it is refused (owner decision Q9). | To give a stored row a new key, remove it and add a new row. |
+
+## Owner decisions
+- **Q8 (2026-09-28), FST-11 = FORM-11, option (a):** a create form that re-renders after saving re-renders a fresh
+  create draft with the success notification. Done as S2-27; the HTTP test saves, updates the re-rendered form live
+  and saves it again (two records, never a 400).
+- **Q9 (2026-09-28), S1-4, option (a):** pin stored repeater row keys: on rows from the record a shown key field is
+  read-only and the stored key wins over a submitted one; new rows stay editable. Done as S2-28; the test forges a
+  submission giving a stored row another row's key and checks neither row is overwritten.
 
 ## INPUT
 - **S2-13 / SC-2: login throttling and password-check cost.** Options: (a) a limiter inside `LoginUser` counting
@@ -125,8 +208,9 @@ it in) and answered under Review below. Items pulled in from other sections keep
   scaffold.
 
 ## Left to do
-Order from the lead: owner decisions FST-11 (Q8) and S1-4 (Q9); AUDIT.md flags S3, S5, SSE1, MW1, NT1; the P3 suspects
-(SC-5, SC-9 to SC-12, SC-14, SC-16, SC-17) and RV-6.
+Nothing in this section's scope: every item is FIXED, INPUT, FLAG or ACCEPTED above. Open for the owner: INPUT S2-13
+(login throttling), session revocation and what the scaffold mounts; FLAG SC-12 (typed context keys) and SSE1
+(dropped events).
 
 For section 3: the rendered button of an action `Can` refuses is still shown (sec3 SC-11, second half); hiding it would
 need `Can` evaluated with the button's context, a visible UX change to decide there. A panel menu action over a model
@@ -134,10 +218,11 @@ other than `any` (`MenuActionResolvable[*ctxPanel.PanelMenu, T]`) registers its 
 that only exists for `any` (menu_action_resolvers.go registers `*ActionResolvable[…PanelMenu…, any]`), to check there.
 
 ## Checks run
-- `go build ./...`; `go vet` on the touched packages.
-- `TZ=UTC go test -count=1 -p 2` on `./bootstrap/... ./core/action/... ./core/table/... ./core/page/... ./core/panel/...
-  ./core/widget/... ./core/resource/... ./test/integration/... ./core/driver/... ./core/context/... ./core/auth/...
-  ./network/... ./core/notification/... ./core/iridium/... ./config/ ./cmd/... ./view/...`: clean.
-- `./core/form/` record-change tests (under the lock).
+- At 49045aaf, under the core/form lock: `go build ./...`, `go vet ./...`, `TZ=UTC go test -count=1 ./...` clean;
+  `TZ=America/Toronto go test -count=1 ./core/form/... ./core/field/... ./core/notification/... ./core/context/...`
+  clean.
+- After bb4b700d (network/middleware only): `go vet ./network/middleware/`, `TZ=UTC go test -count=1 ./network/...`
+  clean.
+- `go test -race` on ./core/notification/slicestore/ (both store tests).
 - Chromium e2e: `notifications.spec.ts` 21/21; `form.spec.ts`, `nav.spec.ts`, `repeater.spec.ts` 56/57, the failure is
   the known `form.spec.ts:114` (CSP, fails on main).
