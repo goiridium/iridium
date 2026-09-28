@@ -37,8 +37,11 @@ type ActionInvocation struct {
 	Lifetime time.Duration   `json:"lifetime,omitempty"`
 }
 
-// ValidFor overrides how long this temporary notification action may be used.
-// Persisted actions are resolved from their stored notification instead.
+// ValidFor overrides how long this temporary notification action may be used
+// (24 hours by default). Until then its button can be used more than once by
+// the user or anonymous session it was sent to, so an action that must not
+// run twice should check the state it changes. Persisted actions are resolved
+// from their stored notification instead.
 func (a ActionInvocation) ValidFor(duration time.Duration) ActionInvocation {
 	if duration <= 0 {
 		panic("notification action lifetime must be greater than zero")
