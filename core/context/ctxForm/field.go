@@ -136,26 +136,48 @@ func (ctx *Field[M]) PendingFailures() []string {
 	return nil
 }
 
+// errDetachedField is returned by the state accessors of a Field context
+// built outside a form lifecycle (an app unit-testing a callback, say).
+var errDetachedField = errors.New("field context is not attached to a form lifecycle")
+
 func (ctx *Field[M]) Get(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
 	return ctx.GetFn(target, true)
 }
 
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
 	return ctx.GetArrFn(target, true)
 }
 
 func (ctx *Field[M]) GetRaw(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
 	return ctx.GetFn(target, false)
 }
 
 func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
 	return ctx.GetArrFn(target, false)
 }
 
 func (ctx *Field[M]) Set(target string, value string) error {
+	if ctx.SetFn == nil {
+		return errDetachedField
+	}
 	return ctx.SetFn(target, value)
 }
 func (ctx *Field[M]) SetArr(target string, value []string) error {
+	if ctx.SetArrFn == nil {
+		return errDetachedField
+	}
 	return ctx.SetArrFn(target, value)
 }
 func (ctx *Field[M]) WillValidate() bool {
