@@ -49,8 +49,10 @@ func Spa(next http.Handler) http.Handler {
 			w.Header().Add("Vary", "HX-Request")
 			accept := r.Header.Get("Accept")
 
-			// Serve static files normally
-			if strings.Contains(r.URL.Path, ".") || strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
+			// Uploads stream to and from the uploader untouched. Static assets
+			// are served outside the panel, so a dot in the path (a record key
+			// such as an email address or a version) is still a panel page.
+			if strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
 				next.ServeHTTP(w, r)
 				return
 			}
