@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
@@ -61,7 +62,8 @@ func (a *Context) GetWriter() http.ResponseWriter {
 // per request and stashes it on the request context under ctxkeys.User. We
 // prefer that so repeated calls don't re-hit the session store and database.
 // The session fallback below still covers routes that resolve a user without
-// that middleware in front of them.
+// that middleware in front of them, and applies the same checks (expiry
+// included) through user.SessionUser.
 func (a *Context) User() (user.IUser, bool) {
 	if v := a.GetRequest().Context().Value(ctxkeys.User); v != nil {
 		if u, ok := v.(user.IUser); ok {
@@ -73,26 +75,11 @@ func (a *Context) User() (user.IUser, bool) {
 	if err != nil {
 		return nil, false
 	}
-	var userID any
-	if userID = session.Values["user_id"]; userID == nil {
-		return nil, false
-	}
-	if user.UserFactory == nil {
-		return nil, false
-	}
-	userType := user.UserFactory()
-	if userType == nil {
-		return nil, false
-	}
-	id, ok := user.SessionUserID(userID)
-	if !ok {
-		return nil, false
-	}
-	user, err := userType.GetByID(id)
+	u, err := user.SessionUser(session.Values, time.Now())
 	if err != nil {
 		return nil, false
 	}
-	return user, true
+	return u, true
 }
 
 func (a *Context) UserPtr() user.IUser {
