@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -67,72 +68,25 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		// Check session not expired
-		expires_at, ok := session.Values["expires_at"]
-		if !ok {
-			redirectToLogin(w, r, loginPath)
-			return
-		}
-		expiresAtUnix, ok := expires_at.(int64)
-		if !ok {
-			redirectToLogin(w, r, loginPath)
-			return
-		}
-		if expiresAtUnix <= time.Now().Unix() {
-			redirectToLogin(w, r, loginPath)
-			return
-		}
-
-		// Extract user ID from session.
-		// Multiple integer types are accepted because gob and json session
-		// codecs decode numeric values differently; logging non-standard types
-		// surfaces inconsistencies in session write paths. Negative values are
-		// treated as an explicit auth failure, not a silent no-op.
-		rawUserID := session.Values["user_id"]
-		var userID uint
-		switch v := rawUserID.(type) {
-		case uint:
-			userID = v
-		case int:
-			if v < 0 {
-				logger.Warn("[All] negative user_id in session: %d", v)
-				redirectToLogin(w, r, loginPath)
-				return
-			}
-			logger.Warn("[All] session user_id stored as int (expected uint): %d", v)
-			userID = uint(v)
-		case int64:
-			if v < 0 {
-				logger.Warn("[All] negative user_id in session: %d", v)
-				redirectToLogin(w, r, loginPath)
-				return
-			}
-			logger.Warn("[All] session user_id stored as int64 (expected uint): %d", v)
-			userID = uint(v)
-		default:
-			if rawUserID != nil {
-				logger.Warn("[All] unexpected user_id type in session: %T", rawUserID)
-			}
-			redirectToLogin(w, r, loginPath)
-			return
-		}
-
-		// Load users from factory.
-		if user.UserFactory == nil {
-			logger.Error("[All] user.UserFactory is not configured")
+		// The session must be unexpired and name a user that still exists;
+		// user.SessionUser is the same check ctx.User() makes elsewhere.
+		u, err := user.SessionUser(session.Values, time.Now())
+		switch {
+		case errors.Is(err, user.ErrNoUserType):
+			logger.Error("[All] no user type is registered (user.RegisterType)")
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
-		}
-		userType := user.UserFactory()
-		user, err := userType.GetByID(userID)
-		if err != nil {
-			logger.Warn("[All] User not found (id=%d)", userID)
+		case errors.Is(err, user.ErrNoSessionUser), errors.Is(err, user.ErrSessionExpired):
+			redirectToLogin(w, r, loginPath)
+			return
+		case err != nil:
+			logger.Warn("[All] session user not found: %v", err)
 			redirectToLogin(w, r, loginPath)
 			return
 		}
 
 		// ---- Attach user to request context ----
-		ctx := context.WithValue(r.Context(), ctxkeys.User, user)
+		ctx := context.WithValue(r.Context(), ctxkeys.User, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
