@@ -628,35 +628,53 @@ func validateCurrentStructuralPolicy[T core.Model](definition *FormDefinitionCon
 				}
 			}
 		}
-		if !ok || !nodeExists || effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
+		if !ok || !nodeExists {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
-		if !exists {
+		if !exists || !structuralCommandWellFormed(command) {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
+		// A well-formed command the form does not allow now (a repeater that
+		// was hidden or disabled, a capability that is off, a row that is no
+		// longer there) is refused: the page drops it and keeps working.
+		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
+			return formstate.NewFailure(formstate.FailureRefused)
+		}
+		allowed := false
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !repeater.RepeaterStateCanAdd() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanAdd()
 		case formstate.StructuralCommandRemove:
-			if !repeater.RepeaterStateCanRemove() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanRemove() && containsItem(collection.IDs(), command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !repeater.RepeaterStateCanDuplicate() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanDuplicate() && containsItem(collection.IDs(), command.ItemID)
 		case formstate.StructuralCommandReorder:
-			if !repeater.RepeaterStateCanReorder() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		default:
-			return formstate.NewFailure(formstate.FailureInvalid)
+			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
+		}
+		if !allowed {
+			return formstate.NewFailure(formstate.FailureRefused)
 		}
 	}
 	return nil
+}
+
+// structuralCommandWellFormed reports whether a command has the shape of its
+// type. Only a forged request sends one that does not.
+func structuralCommandWellFormed(command formstate.StructuralCommand) bool {
+	if command.NewItemID != "" {
+		return false
+	}
+	switch command.Type {
+	case formstate.StructuralCommandAdd:
+		return command.ItemID == "" && len(command.Order) == 0
+	case formstate.StructuralCommandRemove, formstate.StructuralCommandDuplicate:
+		return command.ItemID != "" && len(command.Order) == 0
+	case formstate.StructuralCommandReorder:
+		return command.ItemID == ""
+	default:
+		return false
+	}
 }
 
 func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand) error {
@@ -672,7 +690,7 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 	}
 	for _, command := range commands {
 		item, ok := byPath[command.Path]
-		if !ok || item.Omission != formstate.OmissionAccept {
+		if !ok || !structuralCommandWellFormed(command) {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
@@ -683,36 +701,36 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 		if !ok {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
+		// A well-formed command the rendered repeater did not allow (locked,
+		// capability off, a count limit, a row that is no longer there) is
+		// refused: the page drops it and keeps working.
+		if item.Omission != formstate.OmissionAccept {
+			return formstate.NewFailure(formstate.FailureRefused)
+		}
+		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if _, err := state.AddCollectionItem(command.Path); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			_, err = state.AddCollectionItem(command.Path)
 		case formstate.StructuralCommandRemove:
-			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if err := state.RemoveCollectionItem(command.Path, command.ItemID); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if _, err := state.DuplicateCollectionItem(command.Path, command.ItemID); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			_, err = state.DuplicateCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandReorder:
-			if !parameterBool(item.Parameters, "reorder") || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "reorder") || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if err := state.ReorderCollection(command.Path, command.Order); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		default:
+			err = state.ReorderCollection(command.Path, command.Order)
+		}
+		if err != nil {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		if err := state.Touch(command.Path); err != nil {
