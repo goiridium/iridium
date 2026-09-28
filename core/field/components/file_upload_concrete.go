@@ -147,6 +147,16 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 	return outRules
 }
 
+// UploadRefusedError reports an upload the field's limits refuse. Its
+// message is the rule's, written for the user.
+type UploadRefusedError struct {
+	Err error
+}
+
+func (e *UploadRefusedError) Error() string { return e.Err.Error() }
+
+func (e *UploadRefusedError) Unwrap() error { return e.Err }
+
 // Validate checks the files a draft is uploading against the field's limits
 // before the driver stores them. owner is the draft whose temporary files
 // the upload joins.
@@ -214,28 +224,28 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 
 	if i.MaxStorageFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxStorageFileCountInt).ValidationCallback(ctx, fieldStorageFiles); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	for _, rule := range perFileRules {
 		if err := rule.ValidationCallback(ctx, newFiles); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	// A size or count limit of 0 is off.
 	if i.MaxStorageDirSizeBytesInt > 0 {
 		if err := rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt).ValidationCallback(ctx, allStorageFiles); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	if i.MaxTempFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, draftTempFiles); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	if i.MaxTempDirBytesInt > 0 {
 		if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, draftTempFiles); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	// The developer's rules see this field's files with the draft's pending
@@ -250,7 +260,7 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 			checked = newFiles
 		}
 		if err := fileRule.ValidationCallback(ctx, checked); err != nil {
-			return false, err
+			return false, &UploadRefusedError{Err: err}
 		}
 	}
 	return true, nil

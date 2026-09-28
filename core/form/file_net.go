@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/core"
@@ -119,6 +120,12 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			}
 			uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
 			if err != nil {
+				// A limit's refusal says why; the uploader shows the body.
+				var refused *components.UploadRefusedError
+				if errors.As(err, &refused) {
+					http.Error(w, refused.Error(), http.StatusBadRequest)
+					return
+				}
 				logger.Error("file upload failed: " + err.Error())
 				w.WriteHeader(http.StatusBadRequest)
 				_, _ = w.Write([]byte(i18n.T(ctx, "errors.bad_request")))
