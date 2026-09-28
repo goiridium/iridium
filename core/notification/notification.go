@@ -142,9 +142,15 @@ func (n *Notification) Description(description string) *Notification {
 	return n
 }
 
-// Actions attaches registered action invocations to this notification.
+// Actions attaches registered action invocations to this notification. An
+// empty invocation (one Invoke refused, such as an oversized payload) is left
+// out.
 func (n *Notification) Actions(invocations ...ActionInvocation) *Notification {
-	n.ActionsArr = append(n.ActionsArr, invocations...)
+	for _, invocation := range invocations {
+		if invocation.Key != "" {
+			n.ActionsArr = append(n.ActionsArr, invocation)
+		}
+	}
 	return n
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -110,7 +111,11 @@ func (a *registeredNotificationAction[T]) Invocation(payload ...any) ActionInvoc
 		panic("notification action payload could not be encoded: " + err.Error())
 	}
 	if len(data) > maxActionPayloadBytes {
-		panic("notification action payload exceeds 8 KiB")
+		// The size depends on the data (a comment, a file name), so a large
+		// one must not take the request down with it: the notification goes
+		// out without this action (Notification.Actions skips it).
+		logger.Error("notification action %q: payload is %d bytes, over the 8 KiB limit; the action is left off the notification", a.GetName(), len(data))
+		return ActionInvocation{}
 	}
 	return ActionInvocation{ID: uuid.NewString(), Key: a.GetName(), Payload: data}
 }

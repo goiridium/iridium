@@ -549,9 +549,15 @@ func TestNotificationActionPublicAPIRejectsInvalidDefinitionsAndPayloads(t *test
 	expectNotificationActionPanic(t, "could not be encoded", func() {
 		Invoke(registered, func() {})
 	})
-	expectNotificationActionPanic(t, "exceeds 8 KiB", func() {
-		Invoke(registered, strings.Repeat("x", maxActionPayloadBytes))
-	})
+	// A payload's size depends on the data in it, so an oversized one leaves the
+	// action off the notification instead of panicking the request.
+	oversized := Invoke(registered, strings.Repeat("x", maxActionPayloadBytes))
+	if oversized.Key != "" || oversized.ID != "" {
+		t.Fatalf("an oversized payload produced an invocation: %+v", oversized)
+	}
+	if actions := New("Comment added").Actions(oversized, Invoke(registered)).ActionsArr; len(actions) != 1 || actions[0].Key != "payload-constraints" {
+		t.Fatalf("expected only the valid invocation on the notification, got %+v", actions)
+	}
 }
 
 func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *testing.T) {
