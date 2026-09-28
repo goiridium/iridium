@@ -21,6 +21,7 @@ import (
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
@@ -381,13 +382,15 @@ func restoreFormRecord[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvab
 	if err == nil && record != nil {
 		return nil
 	}
-	var lookup *driver.RecordLookupError
-	if errors.As(err, &lookup) {
-		return err
-	}
 	// The route's record is gone (deleted while the form was open): answer
-	// 404 like opening the form for it does.
-	return &driver.RecordLookupError{Param: v.RecordParamStr, Err: err}
+	// 404 like opening the form for it does, and log a driver failure with
+	// its cause.
+	var lookup *driver.RecordLookupError
+	if !errors.As(err, &lookup) {
+		err = &driver.RecordLookupError{Param: v.RecordParamStr, Err: err}
+	}
+	recordlookup.Log("form", err)
+	return err
 }
 
 // openFormState authenticates a checkpoint without decoding form controls.
