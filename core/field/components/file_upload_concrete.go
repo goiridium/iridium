@@ -181,14 +181,19 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	allStorageFiles = append(allStorageFiles, newFiles...)
 
 	// The file count limit applies to this field's value, not to every
-	// record sharing the storage directory: its stored files, the draft's
-	// pending uploads and the new ones. The directory size limit stays
+	// record sharing the storage directory: the stored and pending files it
+	// references, and the new ones. The draft's directory is shared by every
+	// field with the same path, so its other files are not this field's. The
+	// saved value is counted again on save. The directory size limit stays
 	// directory-wide because it guards the disk.
 	var fieldStorageFiles []rules.FileRuleData
 	for _, t := range referencedFiles(storageFiles, i.GetValue()) {
 		fieldStorageFiles = append(fieldStorageFiles, t)
 	}
-	fieldStorageFiles = append(fieldStorageFiles, draftTempFiles...)
+	for _, t := range referencedFiles(draftFiles, i.GetValue()) {
+		fieldStorageFiles = append(fieldStorageFiles, t)
+	}
+	fieldStorageFiles = append(fieldStorageFiles, newFiles...)
 
 	// Size, type and name limits judge the new upload only. Stored files were
 	// checked when they were uploaded, and the directory is shared with other

@@ -35,9 +35,12 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 		"TempMaxDirSize(40), 16-byte files": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
 			return f.TempMaxDirSize(40)
 		}, 2},
-		"StorageMaxFileCount(2)": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
-			return f.StorageMaxFileCount(2)
-		}, 2},
+		// The pending uploads the value does not reference yet are bounded by
+		// the temporary count StorageMaxFileCount implies (three times it);
+		// the saved value is counted on save.
+		"StorageMaxFileCount(1), temporary count 3": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+			return f.StorageMaxFileCount(1)
+		}, 3},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
@@ -85,6 +88,42 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+type identityDocumentsModel struct {
+	ID    uint
+	Front string
+	Back  string
+}
+
+// Fields with the same Path share the draft's temporary directory, so the
+// storage count limit must count only the files a field's value references,
+// not the other field's pending upload.
+func TestUploadFieldsSharingAPathCountTheirOwnFiles(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[identityDocumentsModel]()
+	viewdefaults.RegisterDefaultViews()
+
+	root := t.TempDir()
+	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
+	var rows []identityDocumentsModel
+	definition := form.NewForm[identityDocumentsModel](slicedriver.NewSliceDriver(&rows, nil)).
+		FEID("identity").
+		Operation("create").
+		Schema(
+			components.NewFileUploadResolvable[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
+			components.NewFileUploadResolvable[identityDocumentsModel]("Back", driver).Path("identity").StorageMaxFileCount(1),
+		)
+	resolvable := form.NewFormResolvable("identity", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/identity/form", nil))
+
+	front := postUploadFor(t, mux, "/identity/form/upload?feid=identity", "", "Front", checkpoint, cookies, "front.pdf")
+	back := postUploadFor(t, mux, "/identity/form/upload?feid=identity", "", "Back", checkpoint, cookies, "back.pdf")
+	if front.Code != http.StatusOK || back.Code != http.StatusOK {
+		t.Fatalf("one file per field: Front status %d, Back status %d %q; want both accepted", front.Code, back.Code, firstBodyLine(back.Body.String()))
 	}
 }
 
