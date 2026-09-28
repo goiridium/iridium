@@ -26,6 +26,7 @@ type internalMessage struct {
 	Content         string  // The JSON string to send
 	TargetUserID    *uint   // Target specific Logged In User
 	TargetSessionID *string // Target specific Anonymous Session
+	TargetPanel     string  // Only connections opened in this panel ("" for any)
 }
 
 type Broker struct {
@@ -41,6 +42,9 @@ type Broker struct {
 	// middleware). Unauthorized connections still receive events targeted at
 	// their own user or anonymous session. NoAuth disables the restriction.
 	RequiresAuth bool
+
+	// panel scopes what this broker value sends (see ForPanel).
+	panel string
 }
 
 type clientConnection struct {
@@ -50,6 +54,9 @@ type clientConnection struct {
 	// Authorized reports whether the connection passed the panel's auth
 	// middleware and may therefore receive broadcasts.
 	Authorized bool
+	// PanelPath is the path of the panel the stream was opened in, "" when
+	// it was not opened through a panel.
+	PanelPath string
 }
 
 type authorizedKey struct{}
@@ -83,10 +90,27 @@ func NewBroker() *Broker {
 }
 
 // NoAuth delivers broadcasts to every connection, including anonymous ones.
-// The broker is shared by all panels, so this applies process-wide.
+// The broker is shared by all panels, so this applies process-wide: every
+// panel's unscoped broadcasts reach anonymous connections, the login page's
+// included. A panel without auth middleware does not need it, since its
+// connections already count as authorized.
 func (b *Broker) NoAuth() *Broker {
 	b.RequiresAuth = false
 	return b
+}
+
+// ForPanel returns a view of the broker whose messages reach only streams
+// opened in the panel mounted at panelPath (for example "/admin"). The broker
+// is shared by every panel, so an event about one panel's data (a record
+// change, a table refresh) should go through the panel's view: otherwise the
+// users of every other panel receive it too. An empty panelPath returns b.
+func (b *Broker) ForPanel(panelPath string) *Broker {
+	if b == nil || panelPath == "" {
+		return b
+	}
+	scoped := *b
+	scoped.panel = panelPath
+	return &scoped
 }
 
 // Start runs the broker loop in a goroutine. Needs to be called at startup.
@@ -132,7 +156,9 @@ func (b *Broker) listen() {
 			for clientChan, clientInfo := range b.Clients {
 				shouldSend := false
 
-				if msg.TargetUserID == nil && msg.TargetSessionID == nil {
+				if msg.TargetPanel != "" && msg.TargetPanel != clientInfo.PanelPath {
+					// Sent through a panel's view: other panels' streams skip it.
+				} else if msg.TargetUserID == nil && msg.TargetSessionID == nil {
 					// 1. Broadcast (No specific targets). Broadcasts carry
 					// panel-wide data, so only authorized connections get them.
 					shouldSend = clientInfo.Authorized || !b.RequiresAuth
@@ -190,6 +216,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		UserID:     userID,
 		SessionID:  sessionID,
 		Authorized: isAuthorized(r),
+		PanelPath:  ctx.GetPanelPath(),
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
@@ -567,7 +594,8 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 	}
 
 	internalMsg := internalMessage{
-		Content: string(jsonBytes),
+		Content:     string(jsonBytes),
+		TargetPanel: b.panel,
 	}
 
 	// Determine routing

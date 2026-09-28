@@ -826,10 +826,13 @@ func registerFormResolver[T core.Model]() {
 				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
 			}
 			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
+				// Only the panel the form belongs to hears about its records;
+				// the broker is shared by every panel of the app.
+				broker := sse.GlobalBroker.ForPanel(ctx.GetPanelPath())
 				if prefix := v.FEIDable.Prefix; prefix != "" {
-					sse.GlobalBroker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
 				} else {
-					sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
 				}
 			}
 
