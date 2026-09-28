@@ -110,3 +110,133 @@ test('shortcut directive updates hints and binds the platform primary key', () =
         globalThis.getComputedStyle = previousGetComputedStyle;
     }
 });
+
+// Mounts the directive on a fake button and returns a function that presses a
+// key, reporting whether the button was clicked and the keystroke prevented.
+function mountShortcut(dataset, { documentRef } = {}) {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const previousGetComputedStyle = globalThis.getComputedStyle;
+    const listeners = new Map();
+    let directive;
+    let clicked = 0;
+
+    globalThis.window = {
+        addEventListener(name, handler) { listeners.set(name, handler); },
+        removeEventListener(name) { listeners.delete(name); },
+    };
+    globalThis.document = documentRef;
+    globalThis.getComputedStyle = () => ({ position: 'static' });
+
+    const element = {
+        dataset,
+        disabled: false,
+        offsetParent: {},
+        getAttribute: () => null,
+        querySelectorAll: () => [],
+        click() { clicked++; },
+    };
+
+    function restore() {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousGetComputedStyle;
+    }
+
+    try {
+        registerShortcutDirective({ directive(_name, callback) { directive = callback; } }, { platform: 'Linux x86_64' });
+        directive(element, {}, { cleanup() {} });
+    } catch (error) {
+        restore();
+        throw error;
+    }
+
+    function press(event) {
+        const before = clicked;
+        let prevented = false;
+        listeners.get('keydown')({
+            shiftKey: false,
+            ctrlKey: false,
+            metaKey: false,
+            altKey: false,
+            repeat: false,
+            ...event,
+            preventDefault() { prevented = true; },
+        });
+        return { clicked: clicked > before, prevented };
+    }
+
+    return { element, press, restore };
+}
+
+const textInput = { tagName: 'INPUT', type: 'text', isContentEditable: false };
+const pageBody = { tagName: 'BODY', isContentEditable: false };
+
+test('a shortcut without Ctrl, Cmd or Alt leaves keys typed into a field alone', () => {
+    for (const [name, dataset, event] of [
+        ['D typed into a text input', { shortcutKey: 'D' }, { key: 'd', target: textInput }],
+        ['a capital N typed into a textarea', { shortcutKey: 'N', shortcutShift: 'true' }, { key: 'N', shiftKey: true, target: { tagName: 'TEXTAREA' } }],
+        ['Delete pressed in a text input', { shortcutKey: 'Delete' }, { key: 'Delete', target: textInput }],
+        ['Enter pressed in a number input', { shortcutKey: 'Enter' }, { key: 'Enter', target: { tagName: 'INPUT', type: 'number' } }],
+        ['a letter typed into a select', { shortcutKey: 'A' }, { key: 'a', target: { tagName: 'SELECT' } }],
+        ['a letter typed into a rich text editor', { shortcutKey: 'B' }, { key: 'b', target: { tagName: 'DIV', isContentEditable: true } }],
+        ['a letter typed into a field inside a shadow root', { shortcutKey: 'D' }, { key: 'd', target: { tagName: 'X-EDITOR' }, composedPath: () => [textInput] }],
+    ]) {
+        const shortcut = mountShortcut(dataset);
+        try {
+            const { clicked, prevented } = shortcut.press(event);
+            assert.equal(clicked, false, `${name}: the button was clicked`);
+            assert.equal(prevented, false, `${name}: the keystroke was swallowed`);
+        } finally {
+            shortcut.restore();
+        }
+    }
+});
+
+test('shortcuts still fire outside fields, and with Ctrl, Cmd or Alt inside them', () => {
+    for (const [name, dataset, event] of [
+        ['D pressed on the page', { shortcutKey: 'D' }, { key: 'd', target: pageBody }],
+        ['D pressed on a focused button', { shortcutKey: 'D' }, { key: 'd', target: { tagName: 'BUTTON' } }],
+        ['D pressed on a submit input', { shortcutKey: 'D' }, { key: 'd', target: { tagName: 'INPUT', type: 'submit' } }],
+        ['Ctrl+K pressed in a text input', { shortcutKey: 'K', shortcutPrimary: 'true' }, { key: 'k', ctrlKey: true, target: textInput }],
+        ['Alt+N pressed in a textarea', { shortcutKey: 'N', shortcutAlt: 'true' }, { key: 'n', altKey: true, target: { tagName: 'TEXTAREA' } }],
+    ]) {
+        const shortcut = mountShortcut(dataset);
+        try {
+            const { clicked, prevented } = shortcut.press(event);
+            assert.equal(clicked, true, `${name}: the button was not clicked`);
+            assert.equal(prevented, true, `${name}: the keystroke was not taken`);
+        } finally {
+            shortcut.restore();
+        }
+    }
+});
+
+test('while a modal is open only the buttons inside it answer shortcuts', () => {
+    const inside = [];
+    const openModal = { getClientRects: () => [{}], contains: (el) => inside.includes(el) };
+    const closedModal = { getClientRects: () => [], contains: () => false };
+    let modals = [closedModal];
+    const documentRef = {
+        querySelectorAll(selector) {
+            assert.equal(selector, '[aria-modal="true"]');
+            return modals;
+        },
+    };
+
+    const shortcut = mountShortcut({ shortcutKey: 'N', shortcutPrimary: 'true' }, { documentRef });
+    try {
+        const key = { key: 'n', ctrlKey: true, target: pageBody };
+        assert.equal(shortcut.press(key).clicked, true, 'no modal open: the page button was not clicked');
+
+        modals = [closedModal, openModal];
+        const { clicked, prevented } = shortcut.press(key);
+        assert.equal(clicked, false, 'a modal is open: the page button behind it was clicked');
+        assert.equal(prevented, false, 'a modal is open: the keystroke was swallowed');
+
+        inside.push(shortcut.element);
+        assert.equal(shortcut.press(key).clicked, true, 'the button inside the open modal was not clicked');
+    } finally {
+        shortcut.restore();
+    }
+});
