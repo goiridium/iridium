@@ -334,12 +334,40 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 		return err
 	}
 	var zero T
+	statement := &gorm.Statement{DB: d.db}
+	if err := statement.Parse(&zero); err != nil {
+		return err
+	}
+	primaryKey := statement.Schema.PrioritizedPrimaryField
+	if primaryKey == nil {
+		return fmt.Errorf("delete: %T has no primary key", zero)
+	}
+	// The key condition is built here rather than left to GORM, which drops it
+	// for a model whose key is zero. With a global query the scope's WHERE
+	// would then be the only condition, and every row in the scope would go.
+	keys := make([]any, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		key, isZero := primaryKey.ValueOf(ctx, reflect.ValueOf(item).Elem())
+		if isZero {
+			return fmt.Errorf("delete: a %T without a primary key cannot be deleted", zero)
+		}
+		keys = append(keys, key)
+	}
+	if len(keys) == 0 {
+		return errors.New("delete: no records to delete")
+	}
+
 	query := d.db.WithContext(ctx).Model(&zero)
 	if globalQuery := d.globalQuery(); globalQuery != nil {
 		query = globalQuery(query)
 	}
-	// GORM handles slice delete natively
-	return query.Delete(v).Error
+	return query.Where(clause.IN{
+		Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
+		Values: keys,
+	}).Delete(&zero).Error
 }
 
 func contextErr(ctx context.Context) error {
