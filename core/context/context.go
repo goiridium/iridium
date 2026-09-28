@@ -215,12 +215,15 @@ func (a *Context) AppendHXTrigger(key string, value any) {
 	var triggers map[string]any
 
 	if existing := header.Get("HX-Trigger"); existing != "" {
-		// If the existing header wasn't set as a JSON object (e.g. a bare
-		// event name written directly), discard it so we don't emit a
-		// partially-populated map. The previous value is replaced by the
-		// new JSON-form trigger below.
 		if err := json.Unmarshal([]byte(existing), &triggers); err != nil {
-			triggers = nil
+			// A header set directly holds bare, comma-separated event names;
+			// keep them as events without detail.
+			triggers = make(map[string]any)
+			for _, name := range strings.Split(existing, ",") {
+				if name = strings.TrimSpace(name); name != "" {
+					triggers[name] = map[string]any{}
+				}
+			}
 		}
 	}
 
