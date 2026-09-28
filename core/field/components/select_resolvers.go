@@ -141,6 +141,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				SelectNativeBlock: &bfield.SelectNativeBlock{
 					OptionsArr:            v.OptionsArr.Get(ctx),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
+					PlaceholderStr:        v.PlaceholderStr.Get(ctx),
 				},
 			}
 			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())

@@ -18,6 +18,7 @@ func NewSelectNative(u bfield.ISelectNativeBlock) *SelectNative {
 templ (s *SelectNative) Component() {
     {{
         currentValue := s.GetSingleValue()
+        known := s.HasOption(currentValue)
     	}}
     	 @FieldWrapper(s) {
             if s.IsReadOnly() {
@@ -31,9 +32,12 @@ templ (s *SelectNative) Component() {
                     required?={ s.IsRequired() }
                     {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
                 >
+                    if s.ShowsEmptyOption(currentValue, s.IsRequired()) {
+                        <option value="" selected?={ !known }>{ s.GetPlaceholder() }</option>
+                    }
                     for _, pair := range s.GetOptions().Items() {
                         <option value={ pair.Key }
-                            selected?={currentValue == pair.Key}
+                            selected?={ currentValue == pair.Key || (!known && pair.Key == "") }
 							disabled?={s.IsOptionDisabled(pair.Key)}
                         >
                             { pair.Value }

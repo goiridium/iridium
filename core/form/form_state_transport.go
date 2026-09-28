@@ -1387,20 +1387,23 @@ func radioBrowserValues(radio *components.RadioConcrete, values []string) []stri
 }
 
 func nativeSelectBrowserValues(selectField *components.SelectNativeConcrete, values []string) []string {
-	if selectField == nil || selectField.GetOptions() == nil {
+	if selectField == nil {
 		return firstBrowserValue(values)
 	}
 	current := firstNonEmptyBrowserValue(values)
-	for _, option := range selectField.GetOptions().Items() {
-		if option.Key == current {
-			return []string{current}
-		}
+	// A read-only select renders a text input holding the value.
+	if selectField.IsReadOnly() {
+		return []string{current}
 	}
-	items := selectField.GetOptions().Items()
-	if len(items) == 0 {
+	// A value that is not an option selects the empty option.
+	if !selectField.HasOption(current) {
+		current = ""
+	}
+	// A selected disabled option is not submitted.
+	if selectField.IsOptionDisabled(current) {
 		return nil
 	}
-	return []string{items[0].Key}
+	return []string{current}
 }
 
 func timePickerIsRepeated(timeField *components.TimeConcrete) bool {
