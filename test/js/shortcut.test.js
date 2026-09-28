@@ -48,6 +48,31 @@ test('primary shortcuts match Meta on Apple and Control elsewhere', () => {
     assert.equal(shortcutMatches(windowsEvent, primaryK, false), true);
 });
 
+test('a shortcut does not fire when Ctrl, Cmd or Alt is held and it names none of them', () => {
+    const noModifiers = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false };
+    const plainC = shortcutConfig({ shortcutKey: 'C' });
+    for (const [name, event, apple] of [
+        ['Ctrl+C (copy) on Windows', { key: 'c', ctrlKey: true }, false],
+        ['Cmd+C (copy) on a Mac', { key: 'c', metaKey: true }, true],
+        ['Alt+C', { key: 'c', altKey: true }, false],
+    ]) {
+        assert.equal(shortcutMatches({ ...noModifiers, ...event }, plainC, apple), false, `${name} matched the shortcut C`);
+    }
+
+    const ctrlK = shortcutConfig({ shortcutKey: 'K', shortcutCtrl: 'true' });
+    assert.equal(shortcutMatches({ ...noModifiers, key: 'k', ctrlKey: true, altKey: true }, ctrlK, false), false, 'Ctrl+Alt+K matched Ctrl+K');
+    assert.equal(shortcutMatches({ ...noModifiers, key: 'k', ctrlKey: true, metaKey: true }, primaryK, true), false, 'Cmd+Ctrl+K matched Cmd+K on a Mac');
+
+    // Shift stays optional: the hint shows letters in capitals, and symbols such as ? need it.
+    assert.equal(shortcutMatches({ ...noModifiers, key: 'C', shiftKey: true }, plainC, false), true, 'Shift+C did not match C');
+    assert.equal(shortcutMatches({ ...noModifiers, key: '?', shiftKey: true }, shortcutConfig({ shortcutKey: '?' }), false), true, 'Shift+/ did not match ?');
+    assert.equal(shortcutMatches({ ...noModifiers, key: 'c' }, plainC, false), true, 'c did not match C');
+
+    // AltGr (reported as Ctrl+Alt) types characters such as @ on many layouts.
+    const altGraphAt = { ...noModifiers, key: '@', ctrlKey: true, altKey: true, getModifierState: (name) => name === 'AltGraph' };
+    assert.equal(shortcutMatches(altGraphAt, shortcutConfig({ shortcutKey: '@' }), false), true, 'AltGr+Q (@) did not match @');
+});
+
 test('explicit Meta remains the OS Meta key on every platform', () => {
     const config = shortcutConfig({ shortcutKey: 'L', shortcutMeta: 'true' });
     const event = { key: 'l', metaKey: true, ctrlKey: false, repeat: false };
@@ -209,6 +234,18 @@ test('shortcuts still fire outside fields, and with Ctrl, Cmd or Alt inside them
         } finally {
             shortcut.restore();
         }
+    }
+});
+
+test('copying with Ctrl+C on the page leaves a button with the shortcut C alone', () => {
+    const shortcut = mountShortcut({ shortcutKey: 'C' });
+    try {
+        const { clicked, prevented } = shortcut.press({ key: 'c', ctrlKey: true, target: pageBody });
+        assert.equal(clicked, false, 'Ctrl+C clicked the button');
+        assert.equal(prevented, false, 'Ctrl+C was swallowed');
+        assert.equal(shortcut.press({ key: 'c', target: pageBody }).clicked, true, 'C alone did not click the button');
+    } finally {
+        shortcut.restore();
     }
 });
 
