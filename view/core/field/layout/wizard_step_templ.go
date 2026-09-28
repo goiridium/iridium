@@ -46,9 +46,11 @@ func (s *WizardStep) Component() templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		for _, f := range s.Fields {
-			templ_7745c5c3_Err = f.Component().Render(ctx, templ_7745c5c3_Buffer)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
+			if !f.IsHidden() {
+				templ_7745c5c3_Err = f.Component().Render(ctx, templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
 			}
 		}
 		return nil
