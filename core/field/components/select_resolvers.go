@@ -83,7 +83,9 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				filtered := filterSelectValues(baseField.ValueArr, options)
 				if !sameSelectValues(baseField.ValueArr, filtered) {
 					if ctx.CanMutateState() {
-						if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
+						// "." is this field in the form tree; its data path
+						// ("Lines[0].Status" inside a repeater) is not a tree path.
+						if err := ctx.SetArr(".", filtered); err != nil {
 							return nil, err
 						}
 					}
