@@ -39,6 +39,41 @@ export function shortcutMatches(event, config, applePlatform) {
     );
 }
 
+// Input types that take no typing; every other input type is a text field.
+const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'image']);
+
+// A key pressed in a field belongs to the field: a plain `D` or `Delete` is
+// typing there, not a command.
+export function isTypingTarget(target) {
+    if (!target || typeof target !== 'object') return false;
+    if (target.isContentEditable) return true;
+    const tag = String(target.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag !== 'INPUT') return false;
+    return !BUTTON_INPUT_TYPES.has(String(target.type || '').toLowerCase());
+}
+
+// Ctrl, Cmd and Alt turn a key into a command that types nothing, so those
+// shortcuts still work while a field has focus (Ctrl+S from a text input).
+export function hasCommandModifier(config) {
+    return config.primary || config.meta || config.ctrl || config.alt;
+}
+
+// The element the key was pressed in, looking through open shadow roots.
+function keyEventTarget(event) {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : null;
+    return path?.[0] ?? event.target;
+}
+
+// While a modal dialog is open it covers the page, so only the controls
+// inside it answer shortcuts.
+export function isBehindOpenModal(el, documentRef = globalThis.document) {
+    if (!documentRef?.querySelectorAll) return false;
+    const open = Array.from(documentRef.querySelectorAll('[aria-modal="true"]'))
+        .filter((modal) => modal.getClientRects?.().length > 0);
+    return open.length > 0 && !open.some((modal) => modal.contains(el));
+}
+
 export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navigator) {
     const applePlatform = isApplePlatform(navigatorRef);
 
@@ -62,6 +97,8 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
 
         const handler = (event) => {
             if (!shortcutMatches(event, config, applePlatform) || isInactive()) return;
+            if (!hasCommandModifier(config) && isTypingTarget(keyEventTarget(event))) return;
+            if (isBehindOpenModal(el)) return;
             event.preventDefault();
             el.click();
         };

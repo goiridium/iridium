@@ -265,9 +265,11 @@ func (b *Button) Element() templ.Component {
 
 // ShortcutAttrs emits the data-shortcut-* attributes plus the x-shortcut
 // directive when this button has a shortcut configured. The x-shortcut Alpine
-// directive (see static/js/utils/general.js) registers a window keydown
+// directive (see static/js/utils/shortcut.js) registers a window keydown
 // listener that clicks this element on a match — and is a no-op when the
-// element is disabled or not visible. Returns nil (no attributes) when no
+// element is disabled or not visible, when a modal it is not in is open, and,
+// for a shortcut without Ctrl, Cmd or Alt, when the key was pressed in a
+// field. Returns nil (no attributes) when no
 // shortcut is set. Note: a hidden button is never rendered (Component returns
 // early), so its directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
@@ -371,7 +373,7 @@ func ShortcutHint(s *shortcuts.Shortcut, className string) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(s.ToDisplayString(shortcuts.PlatformOther))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/button.templ`, Line: 126, Col: 96}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/button.templ`, Line: 128, Col: 96}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {
