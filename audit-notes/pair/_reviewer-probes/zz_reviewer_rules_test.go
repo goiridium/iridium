@@ -3,6 +3,7 @@ package rules
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // Reviewer probe: Step with a small step and large, valid values.
@@ -52,6 +53,30 @@ func TestReviewerMaxLengthCountsLineBreaksAsTheBrowserDoes(t *testing.T) {
 	t.Logf("MaxLength(9) %q → %v", posted, err)
 	if err != nil {
 		t.Errorf("a value the browser's maxlength=9 allowed was refused")
+	}
+}
+
+// Reviewer probe: rule messages render their arguments cleanly.
+func TestReviewerRuleMessagesFormatTheirArguments(t *testing.T) {
+	ctx := NewFieldContext()
+	after := time.Date(2026, 3, 1, 9, 30, 0, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		value string
+	}{
+		"Digits(3) with 12":    {Digits(3), "12"},
+		"TimeAfter(2026-03-01)": {TimeAfter(after), "2026-02-01T00:00:00.000"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := tc.rule.ValidationCallback(ctx, []string{tc.value})
+			t.Logf("%q → %v", tc.value, err)
+			if err == nil {
+				t.Fatalf("accepted %q", tc.value)
+			}
+			if strings.Contains(err.Error(), "%!") || strings.Contains(err.Error(), "+0000") {
+				t.Errorf("message shows a formatting artefact: %q", err.Error())
+			}
+		})
 	}
 }
 
