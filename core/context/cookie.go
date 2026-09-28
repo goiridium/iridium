@@ -50,6 +50,8 @@ func loginTimebox() time.Duration {
 
 // LoginUser will attempt to login a user a generate the correct session for them based off their credentials.
 // It accepts an identifier (username or email as an example) and a password.
+// The session lives in a signed, encrypted cookie that expires after
+// config SessionMaxAge (8 hours by default); nothing is stored on the server.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -102,7 +104,11 @@ func HashPassword(password string) (string, error) {
 	return string(b), err
 }
 
-// LogoutUser logs out an authenticated user.
+// LogoutUser logs out an authenticated user by clearing the session cookie in
+// this browser. Sessions are not stored on the server, so this does not revoke
+// a copy of the cookie taken earlier: it keeps working until it expires. A
+// shorter SessionMaxAge limits that; rotating AppKey signs every user out.
+// See docs/sessions.md.
 func (a *Context) LogoutUser() error {
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
 	if err != nil {
