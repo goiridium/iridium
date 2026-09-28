@@ -31,6 +31,8 @@ type IridiumConfig struct {
 	// at least 32 bytes (MinAppKeyBytes); the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 64
 	// Never commit this value to source control. Use an environment variable.
+	// Changing it signs every user out: existing session cookies stop
+	// verifying.
 	AppKey string
 	// AppEncryptionKey is the secret key used to encrypt your session cookies.
 	// This is provided as the second argument to gorrila/sessions NewCookieStore method
@@ -158,7 +160,9 @@ type IridiumConfig struct {
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
 	// SessionMaxAge sets the lifetime of the authenticated session.
-	// Defaults to 8 hours.
+	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
+	// server, so signing out does not revoke a copy of the cookie: it works
+	// until this lifetime ends. See docs/sessions.md.
 	SessionMaxAge time.Duration
 
 	// StrictTransportSecurity is the Strict-Transport-Security header the
