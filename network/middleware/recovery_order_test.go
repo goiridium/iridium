@@ -74,3 +74,48 @@ func TestRecoveryInsideThePanelMiddlewareAnswersWith500(t *testing.T) {
 		})
 	}
 }
+
+// Headers a handler set for the response it did not finish must not go out
+// with the 500: htmx would still follow HX-Redirect and fire HX-Trigger's
+// success toast, and Content-Disposition would name a file that is not there.
+func TestRecoveryDropsTheHeadersOfTheUnfinishedResponse(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("HX-Trigger", `{"notify":{"message":"Saved"}}`)
+		w.Header().Set("HX-Redirect", "/admin/orders/7")
+		w.Header().Set("Content-Disposition", `attachment; filename="orders.csv"`)
+		_, _ = w.Write([]byte("<p>partial</p>"))
+		panic("export failed")
+	})
+	cases := []struct {
+		name  string
+		chain http.Handler
+		htmx  []bool
+	}{
+		{"Recovery outside", RecoveryMiddleware(Compression(Spa(ErrorPages(handler)))), []bool{false, true}},
+		{"Recovery inside ErrorPages", Compression(Spa(ErrorPages(RecoveryMiddleware(handler)))), []bool{false, true}},
+		// An HTMX response here is written straight out, so it is aborted.
+		{"Recovery inside Spa, no ErrorPages", Spa(RecoveryMiddleware(handler)), []bool{false}},
+	}
+	for _, c := range cases {
+		name, chain := c.name, c.chain
+		for _, htmx := range c.htmx {
+			request := httptest.NewRequest(http.MethodPost, "/admin/orders/export", nil)
+			request = request.WithContext(context.WithValue(request.Context(), ctxkeys.Panel, &panel.Panel{}))
+			request.Header.Set("Accept-Encoding", "gzip")
+			if htmx {
+				request.Header.Set("HX-Request", "true")
+			}
+			recorder := httptest.NewRecorder()
+			chain.ServeHTTP(recorder, request)
+			if recorder.Code != http.StatusInternalServerError {
+				t.Errorf("%s, htmx=%v: status %d, want 500", name, htmx, recorder.Code)
+			}
+			for _, header := range []string{"HX-Trigger", "HX-Redirect", "Content-Disposition"} {
+				if value := recorder.Header().Get(header); value != "" {
+					t.Errorf("%s, htmx=%v: the 500 carries %s: %q", name, htmx, header, value)
+				}
+			}
+		}
+	}
+}

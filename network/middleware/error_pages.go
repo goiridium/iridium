@@ -210,6 +210,7 @@ func (rc *responseCapture) discardUnsent() bool {
 			return false
 		}
 		// The committed headers already live on the writer beneath.
+		dropHandlerHeaders(rc.ResponseWriter.Header())
 		rc.header = make(http.Header)
 	}
 	rc.committed = false

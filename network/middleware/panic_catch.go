@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"runtime/debug"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
@@ -24,11 +25,25 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 					// client sees a failed response rather than a garbled one.
 					panic(http.ErrAbortHandler)
 				}
+				dropHandlerHeaders(w.Header())
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			}
 		}()
 		next.ServeHTTP(tracked, r)
 	})
+}
+
+// dropHandlerHeaders removes the headers a panicking handler set for the
+// response it did not finish: sent with the 500, htmx would still follow
+// HX-Redirect or HX-Location and fire HX-Trigger's events (a success toast),
+// and Content-Disposition would describe a body that is not there.
+func dropHandlerHeaders(header http.Header) {
+	for key := range header {
+		canonical := http.CanonicalHeaderKey(key)
+		if strings.HasPrefix(canonical, "Hx-") || canonical == "Content-Disposition" {
+			delete(header, key)
+		}
+	}
 }
 
 // unsentDiscarder is a writer that holds back what it is given (Spa's page
