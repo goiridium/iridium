@@ -15,6 +15,11 @@ func NewTextArea(u bfield.ITextAreaBlock) *TextArea {
 }
 
 templ (ta *TextArea) Component() {
+    {{
+        // The HTML parser drops one newline right after <textarea>, so one is
+        // always written there and a value that starts with a newline keeps it.
+        content := "\n" + ta.GetSingleValue()
+    }}
     @FieldWrapper(ta) {
         <textarea id={ta.GetID()}
             name={ta.GetName()}
@@ -35,11 +40,7 @@ templ (ta *TextArea) Component() {
                 rows={ta.GetRows()}
             }
             {csp.WithHTMXNonce(ctx, ta.GetAttributes())...}
-        >
-            if len(ta.GetSingleValue()) > 0 {
-                {ta.GetSingleValue()}
-            }
-        </textarea>
+        >{ content }</textarea>
     }
 
 }
