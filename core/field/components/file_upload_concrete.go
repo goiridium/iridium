@@ -208,6 +208,9 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	if len(i.BlockedExtensionsArr) != 0 {
 		perFileRules = append(perFileRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
 	}
+	if i.MaxFilenameLengthInt > 0 {
+		perFileRules = append(perFileRules, rules.MaxFilenameLength(i.MaxFilenameLengthInt))
+	}
 
 	if i.MaxStorageFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxStorageFileCountInt).ValidationCallback(ctx, fieldStorageFiles); err != nil {
