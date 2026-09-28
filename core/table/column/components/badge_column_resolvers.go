@@ -30,7 +30,8 @@ func registerBadgeColumnResolvers[T core.Model]() {
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
 			return &BadgeColumnInstance[T]{
-				ColumnInstance: *v.ColumnConcrete.Resolve(ctx),
+				ColumnInstance:          *v.ColumnConcrete.Resolve(ctx),
+				BadgeColumnCellConcrete: *v.BadgeColumnCellResolvable.Resolve(ctx),
 			}, nil
 		},
 	)
