@@ -1581,7 +1581,10 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			// typo, or a reference to a field that isn't on this form), not a
 			// runtime condition. Assert so it panics in development and is
 			// loudly logged (then degrades to the returned error) in production.
-			logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
+			// A missing repeater row depends on the data and is only returned.
+			if !errors.Is(err, errMissingRow) {
+				logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
+			}
 			return []string{}, err
 		}
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
@@ -1611,7 +1614,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if err != nil {
 			// Same rationale as getArrFn: an unresolvable Set path is a
 			// programmer error — panic in dev, log + return the error in prod.
-			logger.Assert("Set: no field found at path %q on form. Check the path string.", path)
+			if !errors.Is(err, errMissingRow) {
+				logger.Assert("Set: no field found at path %q on form. Check the path string.", path)
+			}
 			return err
 		}
 
