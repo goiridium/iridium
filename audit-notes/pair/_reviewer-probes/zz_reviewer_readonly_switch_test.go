@@ -68,15 +68,21 @@ func TestReviewerTextAreaLeadingNewline(t *testing.T) {
 // switch still toggles in the browser. What does the server answer to the
 // post a browser sends after the user flips it?
 func TestReviewerReadOnlySwitchFlippedInTheBrowser(t *testing.T) {
-	for name, active := range map[string][]string{
-		"not flipped": {"false"},
-		"flipped":     {"true", "false"},
+	for name, tc := range map[string]struct {
+		stored bool
+		posted []string
+	}{
+		"not flipped":                      {false, []string{"false"}},
+		"flipped (old markup)":             {false, []string{"true", "false"}},
+		"checked, new markup hidden only":  {true, []string{"true"}},
+		"checked, old markup both inputs":  {true, []string{"true", "false"}},
 	} {
+		active := tc.posted
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
 			batch.RegisterUserType[rvSwitchModel]()
 			viewdefaults.RegisterDefaultViews()
-			rows := []rvSwitchModel{{ID: 1, Name: "old", Active: false}}
+			rows := []rvSwitchModel{{ID: 1, Name: "old", Active: tc.stored}}
 			definition := form.NewForm[rvSwitchModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("switch").
 				Operation("edit").
@@ -97,8 +103,8 @@ func TestReviewerReadOnlySwitchFlippedInTheBrowser(t *testing.T) {
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, request)
 			t.Logf("status %d body %q rows %+v", response.Code, firstBodyLine(response.Body.String()), rows)
-			if response.Code != http.StatusOK || rows[0].Name != "new" || rows[0].Active {
-				t.Fatalf("status %d, rows %+v; want the save to go through and Active to stay false", response.Code, rows)
+			if response.Code != http.StatusOK || rows[0].Name != "new" || rows[0].Active != tc.stored {
+				t.Fatalf("status %d, rows %+v; want the save to go through and Active to stay %t", response.Code, rows, tc.stored)
 			}
 		})
 	}
