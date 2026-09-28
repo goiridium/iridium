@@ -304,6 +304,15 @@ func registerTableBulkAction[T core.Model]() {
 	)
 }
 
+// emptyBulkSelection reports whether ctx is a bulk action's context without
+// any selected record. The table only offers bulk actions for a selection, so
+// such a request is forged or raced, and a callback that acts on "the
+// selection" (deleting it, say) must not run with nothing selected.
+func emptyBulkSelection[RoutingContext context.CustomContext, T core.Model](ctx RoutingContext) bool {
+	bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T])
+	return ok && len(bulk.Models) == 0
+}
+
 func uniqueSelectionIDs(ids []string) []string {
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))

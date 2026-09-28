@@ -285,6 +285,30 @@ func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 	}
 }
 
+// A bulk action never runs with nothing selected: its callback would act on
+// "the selection", and a driver scoped to a tenant once deleted the whole
+// scope when asked to delete an empty list.
+func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
+	orders := []refundOrder{{ID: 1, Note: "open"}}
+	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
+	called := false
+	action := tableAction.NewBulkActionResolvable[refundOrder]("delete-selected", orderDriver).
+		Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {
+			called = true
+			return nil
+		})
+	mux := serveActionRoutes(action.GetActionable())
+	for _, body := range []url.Values{{}, {"ids": {""}}, {"ids": {" , "}}} {
+		response := serve(mux, http.MethodPost, "/table/bulk-actions/delete-selected", body)
+		if response.Code != http.StatusBadRequest || called {
+			t.Fatalf("bulk action with ids %q: status %d, callback ran %v; want 400 and not run", body["ids"], response.Code, called)
+		}
+	}
+	if response := serve(mux, http.MethodPost, "/table/bulk-actions/delete-selected", url.Values{"ids": {"1"}}); response.Code != http.StatusOK || !called {
+		t.Fatalf("bulk action with a selection: status %d, callback ran %v; want 200 and run", response.Code, called)
+	}
+}
+
 func TestHiddenMenuActionRefusesItsCallback(t *testing.T) {
 	called := false
 	action := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any]("Sign out everywhere").
