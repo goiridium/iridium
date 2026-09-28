@@ -40,3 +40,31 @@ func TestTimeInputRendersItsFormName(t *testing.T) {
 		t.Fatalf("expected the display input to have no form name, got %s", rendered)
 	}
 }
+
+func TestTimeInputMarksAReadOnlyPickerOnItsRoot(t *testing.T) {
+	pickerRoot := func(readOnly bool) string {
+		timeField := components.NewTimeConcrete("Occurrences")
+		timeField.DataPathStr = "Occurrences"
+		timeField.ReadOnlyBool = readOnly
+
+		var html bytes.Buffer
+		if err := fields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
+			t.Fatalf("render time input: %v", err)
+		}
+		rendered := html.String()
+		rootStart := strings.Index(rendered, `x-data="global_date_picker"`)
+		if rootStart < 0 {
+			t.Fatalf("expected to find the picker root, got %s", rendered)
+		}
+		return rendered[rootStart : rootStart+strings.Index(rendered[rootStart:], `>`)]
+	}
+
+	// Flatpickr sets readonly on every input it manages, so the picker reads
+	// Iridium's read-only state from its root.
+	if root := pickerRoot(true); !strings.Contains(root, ` data-picker-readonly`) {
+		t.Fatalf("expected a read-only picker to mark its root, got %s", root)
+	}
+	if root := pickerRoot(false); strings.Contains(root, ` data-picker-readonly`) {
+		t.Fatalf("expected an editable picker to leave its root unmarked, got %s", root)
+	}
+}

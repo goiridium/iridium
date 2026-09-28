@@ -96,7 +96,7 @@ function registerPageNavigationFeedback() {
 // request was in flight keeps its state; the next request sends that edit.
 const serverStateReconcilers = {
     global_select: (el, data) => data.applyServerConfig?.(el.dataset.selectConfig, { suppressLiveSearch: true }),
-    global_date_picker: (el, data) => data.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault),
+    global_date_picker: (el, data) => data.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault, el.dataset.pickerReadonly),
     global_file_upload: (el, data) => data.syncFromServer?.(),
     global_range: (el, data) => data.syncFromDOM?.(),
 };
