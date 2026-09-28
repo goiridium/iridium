@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"reflect"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -1014,12 +1015,29 @@ func fileReferenceOwnedByRecord[T core.Model](ctx *ctxForm.FormSubmit[T], path, 
 	if err != nil {
 		return false
 	}
-	for _, value := range values[path] {
-		if value == fileID {
-			return true
+	// Inside a repeater a stored file moves with its row (a reorder, a row
+	// removed above it), so it belongs to the record at any row of the same
+	// field.
+	field := rowAgnosticPath(path)
+	for heldPath, held := range values {
+		if heldPath != path && rowAgnosticPath(heldPath) != field {
+			continue
+		}
+		for _, value := range held {
+			if value == fileID {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+var rowIndexPattern = regexp.MustCompile(`\[\d+\]`)
+
+// rowAgnosticPath drops the row indexes from a field path
+// ("Items[3].Doc" becomes "Items[].Doc").
+func rowAgnosticPath(path string) string {
+	return rowIndexPattern.ReplaceAllString(path, "[]")
 }
 
 // validateCurrentSubmissionPolicy checks the candidate against the current field
