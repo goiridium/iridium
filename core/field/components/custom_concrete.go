@@ -23,7 +23,7 @@ func NewCustomConcrete(name string) *CustomConcrete {
 }
 
 func (cc *CustomConcrete) Component() templ.Component {
-	if cc.TemplComponent == nil {
+	if cc.HiddenBool || cc.TemplComponent == nil {
 		return templ.NopComponent
 	}
 	return cc.TemplComponent

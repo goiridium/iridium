@@ -18,6 +18,8 @@ func NewWizardStep(u *wizard.WizardStepConcrete) *WizardStep {
 
 templ (s *WizardStep) Component() {
     for _, f := range s.Fields {
-        @f.Component()
+        if !f.IsHidden() {
+            @f.Component()
+        }
     }
 }
