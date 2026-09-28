@@ -12,6 +12,8 @@ type Table[M core.Model] struct {
 	TableFEID    string
 }
 
+// RefreshTable asks the client to refresh its tables, keeping the other
+// triggers already on the response (notifications, navigation refresh).
 func (tcm *Table[M]) RefreshTable() {
-	tcm.Writer.Header().Set("HX-Trigger", "refresh-table")
+	tcm.AppendHXTrigger("refresh-table", nil)
 }
