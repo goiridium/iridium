@@ -1746,6 +1746,7 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassed,
 	}
+	flm.lockStoredRowKeys(result)
 	flm.currentResults = result
 	flm.resolvedGeneration = flm.State.Generation()
 	return result

@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/formstate"
 )
@@ -213,13 +215,13 @@ func recordRowFor(stored reflect.Value, itemID string) (int, bool) {
 }
 
 // restoreRow replaces the draft row dst with a copy of the stored row src
-// whose owned fields come from dst.
+// whose owned fields come from dst. The stored row keeps its key.
 func restoreRow(dst, src reflect.Value, owned *ownedPaths) {
 	switch dst.Kind() {
 	case reflect.Struct:
 		row := reflect.New(dst.Type()).Elem()
 		row.Set(src)
-		overlayStruct(row, dst, owned)
+		overlayStruct(row, dst, withoutRowKey(src, dst, owned))
 		dst.Set(row)
 	case reflect.Pointer:
 		if dst.Type().Elem().Kind() != reflect.Struct || src.IsNil() {
@@ -231,9 +233,50 @@ func restoreRow(dst, src reflect.Value, owned *ownedPaths) {
 		if !dst.IsNil() {
 			from = dst.Elem()
 		}
-		overlayStruct(row.Elem(), from, owned)
+		overlayStruct(row.Elem(), from, withoutRowKey(src.Elem(), from, owned))
 		dst.Set(row)
 	}
+}
+
+// withoutRowKey returns owned without the row fields the stored row's key
+// comes from, so a row loaded from the record keeps its key whatever the
+// draft holds: a changed key would save the row over another one.
+func withoutRowKey(stored, draft reflect.Value, owned *ownedPaths) *ownedPaths {
+	key := recordRowKey(rowCopy(stored))
+	if key == "" || owned == nil || owned.whole || len(owned.children) == 0 {
+		return owned
+	}
+	kept := &ownedPaths{children: make(map[string]*ownedPaths, len(owned.children))}
+	for name, node := range owned.children {
+		if changesRowKey(stored, reflect.Zero(stored.Type()), name, key) || changesRowKey(stored, draft, name, key) {
+			continue
+		}
+		kept.children[name] = node
+	}
+	return kept
+}
+
+// isRowKeyField reports whether the stored row's key comes from its field
+// name (as the form decoder names it): clearing that field changes the key.
+func isRowKeyField(stored reflect.Value, name string) bool {
+	key := recordRowKey(rowCopy(stored))
+	return key != "" && changesRowKey(stored, reflect.Zero(stored.Type()), name, key)
+}
+
+// changesRowKey reports whether the stored row's key would differ from key
+// with its field name taken from src.
+func changesRowKey(stored, src reflect.Value, name, key string) bool {
+	trial := rowCopy(stored)
+	overlayStruct(trial, src, &ownedPaths{children: map[string]*ownedPaths{name: {whole: true}}})
+	return recordRowKey(trial) != key
+}
+
+// rowCopy returns an addressable copy of a struct row, so a GetID method on
+// its pointer answers for it.
+func rowCopy(row reflect.Value) reflect.Value {
+	copied := reflect.New(row.Type()).Elem()
+	copied.Set(row)
+	return copied
 }
 
 // rowKeyFingerprint is the fingerprint of a repeater row's own key that its
@@ -296,4 +339,67 @@ func overlayPointer(dst, src reflect.Value, owned *ownedPaths) {
 		from = src.Elem()
 	}
 	overlayStruct(copied.Elem(), from, owned)
+}
+
+// lockStoredRowKeys makes the fields a repeater row's key comes from
+// read-only on rows loaded from the record: saving keeps a stored row's key
+// (restoreRow), so the page must not offer to change it, and a browser change
+// to it is refused like one to any read-only field. Rows added in the draft
+// keep their key fields editable.
+func (flm *FormLifecycleManager[T]) lockStoredRowKeys(result *field.FormResolutionResult) {
+	if flm == nil || flm.State == nil || flm.FormCtx == nil || result == nil {
+		return
+	}
+	var record *T
+	for _, collection := range flm.State.Collections() {
+		prefix := collection.Path + "["
+		for path, concrete := range result.FieldsMap {
+			rest, found := strings.CutPrefix(path, prefix)
+			if !found {
+				continue
+			}
+			indexText, relative, found := strings.Cut(rest, "].")
+			if !found {
+				continue
+			}
+			index, err := strconv.Atoi(indexText)
+			if err != nil || index < 0 || index >= len(collection.ItemIDs) {
+				continue
+			}
+			itemID := collection.ItemIDs[index]
+			if _, _, fromRecord := formstate.RecordItemOrigin(itemID); !fromRecord {
+				continue
+			}
+			lockable, ok := concrete.(interface{ SetReadOnly(bool) })
+			if !ok {
+				continue
+			}
+			if record == nil {
+				loaded, err := flm.FormCtx.Record()
+				if err != nil || loaded == nil {
+					return
+				}
+				record = loaded
+			}
+			stored, ok := fieldUtil.ModelCollection(record, collection.Path)
+			if !ok {
+				break
+			}
+			origin, found := recordRowFor(stored, itemID)
+			if !found {
+				continue
+			}
+			row := stored.Index(origin)
+			for (row.Kind() == reflect.Pointer || row.Kind() == reflect.Interface) && !row.IsNil() {
+				row = row.Elem()
+			}
+			name := relative
+			if cut := strings.IndexAny(relative, ".["); cut >= 0 {
+				name = relative[:cut]
+			}
+			if row.Kind() == reflect.Struct && isRowKeyField(row, name) {
+				lockable.SetReadOnly(true)
+			}
+		}
+	}
 }

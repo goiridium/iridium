@@ -208,6 +208,12 @@ func (bf *BaseFieldConcrete) IsReadOnly() bool {
 	return bf.ReadOnlyBool
 }
 
+// SetReadOnly changes whether the resolved field is read-only, as the form
+// does for the key of a repeater row loaded from the record.
+func (bf *BaseFieldConcrete) SetReadOnly(readOnly bool) {
+	bf.ReadOnlyBool = readOnly
+}
+
 func (bf *BaseFieldConcrete) IsInline() bool {
 	return bf.InlineBool
 }
