@@ -4,19 +4,24 @@ import (
 	"bytes"
 	stdcontext "context"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
-	context2 "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/notification"
 	"github.com/iridiumgo/iridium/view/root"
 )
 
-// ErrorPages middleware intercepts error responses and replaces them with custom pages
+// maxErrorMessageBytes bounds how much of an error response's own body is
+// kept to be passed on as an HTMX request's error message.
+const maxErrorMessageBytes = 4 << 10
+
+// ErrorPages middleware intercepts error responses and replaces them with
+// custom pages. Other responses (streams such as SSE and downloads included)
+// pass straight through as they are written.
 func ErrorPages(next http.Handler) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -25,135 +30,95 @@ func ErrorPages(next http.Handler) http.Handler {
 				return
 			}
 
-			// Capture the response
 			captured := &responseCapture{
 				ResponseWriter: w,
-				body:           &bytes.Buffer{},
-				status:         http.StatusOK, // Default to 200
-				headerWritten:  false,
+				status:         http.StatusOK,
 				header:         make(http.Header), // separate header map
 			}
-
-			// Call the next handler
 			next.ServeHTTP(captured, r)
 
-			// Validation responses contain field markup that HTMX needs to swap into the form.
-			if captured.status == http.StatusUnprocessableEntity && captured.header.Get("X-Iridium-Validation") == "true" {
-				writeCapturedResponse(w, captured)
+			if !captured.intercepted {
+				// A handler that wrote nothing still answers 200 with its headers.
+				captured.commit()
 				return
 			}
 
-			// Handle different error status codes
+			// The error's own headers (Allow, Retry-After, WWW-Authenticate,
+			// cookies, HX-Trigger) stay; those that describe its body go, since
+			// the page replaces the body.
+			copyErrorHeaders(w.Header(), captured.header)
+
+			if r.Header.Get("HX-Request") == "true" {
+				writeHTMXError(w, r, captured)
+				return
+			}
+
+			view := views.ErrorInternalServerErrorView
 			switch captured.status {
 			case http.StatusNotFound:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorNotFoundView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
+				view = views.ErrorNotFoundView
 			case http.StatusForbidden:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorForbiddenPageView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
+				view = views.ErrorForbiddenPageView
 			case http.StatusUnauthorized:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorUnauthorizedView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
+				view = views.ErrorUnauthorizedView
 			case http.StatusBadRequest:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorBadRequestView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
+				view = views.ErrorBadRequestView
 			case http.StatusServiceUnavailable:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorServiceUnavailableView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
-			case http.StatusInternalServerError:
-				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
-				return
-
+				view = views.ErrorServiceUnavailableView
 			}
-			// Fallback page for other errors.
-			if captured.status > 400 {
-				comp, err := bootstrap.ResolveStaticView(views.ErrorInternalServerErrorView)
-				if err != nil {
-					i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-					return
-				}
-				handleErrorPage(w, r, captured.status, comp)
+			comp, err := bootstrap.ResolveStaticView(view)
+			if err != nil {
+				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}
-
-			writeCapturedResponse(w, captured)
+			renderErrorPage(w, r, captured.status, comp)
 		},
 	)
 }
 
-func handleErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
-	if r.Header.Get("HX-Request") == "true" {
-		titleKey := ""
-		descKey := ""
-
-		switch statusCode {
-		case http.StatusNotFound:
-			titleKey = "errors.not_found"
-			descKey = "errors.page.not_found_desc"
-		case http.StatusInternalServerError:
-			titleKey = "errors.internal"
-			descKey = "errors.page.internal_desc"
-		case http.StatusForbidden:
-			titleKey = "errors.forbidden"
-			descKey = "errors.page.forbidden_desc"
-		case http.StatusUnauthorized:
-			titleKey = "errors.unauthorized"
-			descKey = "errors.page.unauthorized_desc"
-		case http.StatusBadRequest:
-			titleKey = "errors.bad_request"
-			descKey = "errors.page.bad_request_desc"
-		case http.StatusServiceUnavailable:
-			titleKey = "errors.service_unavailable"
-			descKey = "errors.page.service_unavailable_desc"
-		default:
-			titleKey = "errors.default"
-			descKey = "errors.page.default_desc"
-		}
-
-		title := i18n.T(r.Context(), titleKey)
-		desc := errorPageDescription(r.Context(), descKey, statusCode)
-
-		ctx := context2.NewContext(r, w)
-		notification.New(title).
-			Description(desc).
-			Position(notification.TopRight).
-			Type(notification.Danger).Send(&ctx)
-
-		w.WriteHeader(statusCode)
-		return
+// errorMessageKeys returns the translation keys of the title and description
+// shown for an error status.
+func errorMessageKeys(statusCode int) (titleKey, descKey string) {
+	switch statusCode {
+	case http.StatusNotFound:
+		return "errors.not_found", "errors.page.not_found_desc"
+	case http.StatusInternalServerError:
+		return "errors.internal", "errors.page.internal_desc"
+	case http.StatusForbidden:
+		return "errors.forbidden", "errors.page.forbidden_desc"
+	case http.StatusUnauthorized:
+		return "errors.unauthorized", "errors.page.unauthorized_desc"
+	case http.StatusBadRequest:
+		return "errors.bad_request", "errors.page.bad_request_desc"
+	case http.StatusServiceUnavailable:
+		return "errors.service_unavailable", "errors.page.service_unavailable_desc"
+	default:
+		return "errors.default", "errors.page.default_desc"
 	}
+}
 
-	// Regular (non-HTMX) request → render full error page
+// writeHTMXError answers an HTMX request's error in the response itself: the
+// client shows the body of an error response as its error toast, in the tab
+// that made the request. A client error's own plain-text message (a
+// translated i18n.Error such as a form state failure) is kept; anything else,
+// and every server error, gets the translated description for the status so
+// no internal detail reaches the page.
+func writeHTMXError(w http.ResponseWriter, r *http.Request, captured *responseCapture) {
+	message := ""
+	if captured.status < http.StatusInternalServerError && strings.HasPrefix(captured.header.Get("Content-Type"), "text/plain") {
+		message = strings.TrimSpace(captured.body.String())
+	}
+	if message == "" {
+		_, descKey := errorMessageKeys(captured.status)
+		message = errorPageDescription(r.Context(), descKey, captured.status)
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(captured.status)
+	_, _ = w.Write([]byte(message))
+}
+
+func renderErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 
@@ -170,43 +135,93 @@ func errorPageDescription(ctx stdcontext.Context, key string, statusCode int) st
 	return i18n.T(ctx, key)
 }
 
-func writeCapturedResponse(w http.ResponseWriter, captured *responseCapture) {
-	applyCapturedHeaders(w.Header(), captured.header)
-
-	if captured.headerWritten && captured.status != http.StatusOK {
-		w.WriteHeader(captured.status)
-	}
-
-	if captured.body.Len() > 0 {
-		_, _ = w.Write(captured.body.Bytes())
-	}
-}
-
+// responseCapture decides at WriteHeader time what happens to a response. An
+// error status ErrorPages replaces is held back (its body is dropped, apart
+// from a short message kept for HTMX); any other response is committed to the
+// real writer and written through from then on, flushes included, so
+// streaming responses work behind the middleware.
 type responseCapture struct {
 	http.ResponseWriter
-	body          *bytes.Buffer
+	header        http.Header // headers the handler sets before the status is known
 	status        int
 	headerWritten bool
-	header        http.Header // separate header map to avoid mutating the real writer
-}
-
-func (rc *responseCapture) Write(b []byte) (int, error) {
-	// If WriteHeader hasn't been called yet, mark as 200
-	if !rc.headerWritten {
-		rc.WriteHeader(http.StatusOK)
-	}
-	return rc.body.Write(b)
-}
-
-func (rc *responseCapture) WriteHeader(statusCode int) {
-	if !rc.headerWritten {
-		rc.status = statusCode
-		rc.headerWritten = true
-	}
+	intercepted   bool
+	committed     bool
+	body          bytes.Buffer // an intercepted response's message
 }
 
 func (rc *responseCapture) Header() http.Header {
+	if rc.committed {
+		return rc.ResponseWriter.Header()
+	}
 	return rc.header
+}
+
+func (rc *responseCapture) WriteHeader(statusCode int) {
+	if rc.headerWritten || statusCode < http.StatusOK {
+		return
+	}
+	rc.status = statusCode
+	rc.headerWritten = true
+	if interceptsStatus(statusCode, rc.header) {
+		rc.intercepted = true
+		return
+	}
+	rc.commit()
+}
+
+func (rc *responseCapture) Write(b []byte) (int, error) {
+	if !rc.headerWritten {
+		rc.WriteHeader(http.StatusOK)
+	}
+	if rc.intercepted {
+		if room := maxErrorMessageBytes - rc.body.Len(); room > 0 {
+			rc.body.Write(b[:min(len(b), room)])
+		}
+		return len(b), nil
+	}
+	return rc.ResponseWriter.Write(b)
+}
+
+// Flush sends what the handler has written so far. It commits a response
+// that has not chosen a status yet, as http.ResponseWriter's Flush does.
+func (rc *responseCapture) Flush() {
+	if !rc.headerWritten {
+		rc.WriteHeader(http.StatusOK)
+	}
+	if rc.intercepted {
+		return
+	}
+	if flusher, ok := rc.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// Unwrap gives http.ResponseController the underlying writer.
+func (rc *responseCapture) Unwrap() http.ResponseWriter {
+	return rc.ResponseWriter
+}
+
+// commit copies the handler's headers to the real writer and sends the status.
+func (rc *responseCapture) commit() {
+	if rc.committed {
+		return
+	}
+	rc.committed = true
+	applyCapturedHeaders(rc.ResponseWriter.Header(), rc.header)
+	if rc.headerWritten && rc.status != http.StatusOK {
+		rc.ResponseWriter.WriteHeader(rc.status)
+	}
+}
+
+// interceptsStatus reports whether ErrorPages replaces a response with this
+// status. Validation responses (422 marked X-Iridium-Validation) carry field
+// markup HTMX swaps into the form, so they pass through.
+func interceptsStatus(statusCode int, header http.Header) bool {
+	if statusCode < http.StatusBadRequest {
+		return false
+	}
+	return statusCode != http.StatusUnprocessableEntity || header.Get("X-Iridium-Validation") != "true"
 }
 
 // applyCapturedHeaders replaces headers written by the inner response without
@@ -227,4 +242,29 @@ func applyCapturedHeaders(dst, src http.Header) {
 			dst.Add(k, v)
 		}
 	}
+}
+
+// bodyHeaders describe a response's body, which an error page replaces.
+var bodyHeaders = map[string]bool{
+	"Content-Type":        true,
+	"Content-Length":      true,
+	"Content-Encoding":    true,
+	"Content-Range":       true,
+	"Content-Disposition": true,
+	"Content-Language":    true,
+	"Etag":                true,
+	"Last-Modified":       true,
+	"Accept-Ranges":       true,
+}
+
+// copyErrorHeaders keeps an intercepted error's headers on the page that
+// replaces it, except those describing the body it no longer has.
+func copyErrorHeaders(dst, src http.Header) {
+	kept := make(http.Header, len(src))
+	for k, vv := range src {
+		if !bodyHeaders[http.CanonicalHeaderKey(k)] {
+			kept[k] = vv
+		}
+	}
+	applyCapturedHeaders(dst, kept)
 }

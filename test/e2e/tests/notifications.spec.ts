@@ -387,11 +387,15 @@ test.describe('Notifications - SSE transport', () => {
   test('bad-request notification does not expose formatting arguments', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
-    const status = await page.evaluate(async (url: string) => {
-      const response = await fetch(url, { headers: { 'HX-Request': 'true' } });
-      return response.status;
+    // The error page middleware answers an HTMX error in the response; the
+    // client shows it as a toast in this tab.
+    const response = page.waitForResponse(BAD_REQUEST_URL);
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
     }, BAD_REQUEST_URL);
-    expect(status).toBe(400);
+    expect((await response).status()).toBe(400);
 
     await waitForToast(page);
     await expect(page.locator('.ir-toast-description').last()).toHaveText(
