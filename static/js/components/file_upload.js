@@ -174,9 +174,24 @@ function syncServerFileInputs(root, name) {
     });
 }
 
+// A disabled or read-only upload field shows its files but takes no new ones
+// and removes none; the server refuses both anyway.
+export function fileUploadLockOptions(locked, draggable) {
+    return {
+        disabled: locked,
+        allowBrowse: !locked,
+        allowDrop: !locked && draggable,
+        allowPaste: !locked,
+        allowRemove: !locked,
+        allowRevert: !locked,
+        allowReplace: !locked,
+    };
+}
+
 export default () => ({
     pond: null,
     _destroyed: false,
+    _locked: false,
     _syncingFromServer: false,
     _completedUploads: null,
     _uploadReleases: null,
@@ -206,7 +221,6 @@ export default () => ({
             name: root.dataset.name || '',
             allowMultiple: root.dataset.allowMultiple === 'true',
             maxFiles: parseInt(root.dataset.maxFiles) || 0,
-            minFiles: parseInt(root.dataset.minFiles) || 0,
             maxFileSize: root.dataset.maxFileSize || null,
             maxFilenameLength: parseInt(root.dataset.maxFilenameLength) || 0,
             acceptedTypes: this.parseJSON(root.dataset.acceptedTypes, []),
@@ -219,8 +233,10 @@ export default () => ({
         };
 
         this._syncServerFileInputs = () => syncServerFileInputs(root, config.name);
+        this._locked = root.dataset.locked === 'true';
         this._afterSettle = () => {
             window.requestAnimationFrame(this._syncServerFileInputs);
+            this.syncLock();
         };
         document.body.addEventListener('htmx:after:settle', this._afterSettle);
 
@@ -233,11 +249,11 @@ export default () => ({
         const options = {
             ...locale,
             allowMultiple: config.allowMultiple,
-            allowDrop: config.draggable,
             allowDownloadByUrl: true,
             labelFileProcessingError: function(serverError) {
                 return serverError.body || label('labelFileProcessingError');
-            }
+            },
+            ...fileUploadLockOptions(this._locked, config.draggable),
         };
 
         if (!config.draggable) {
@@ -246,11 +262,6 @@ export default () => ({
 
         if (config.maxFiles > 0) {
             options.maxFiles = config.maxFiles;
-        }
-
-        if (config.minFiles > 0) {
-            options.required = true;
-            options.minFiles = config.minFiles;
         }
 
         if (config.maxFileSize) {
@@ -533,6 +544,15 @@ export default () => ({
                 // FilePond reports load failures through its own error state.
             }
         }
+    },
+
+    // syncLock applies the field's lock when a later render of the form
+    // disabled or re-enabled it; the pond itself is preserved across renders.
+    syncLock() {
+        const locked = this.$root?.dataset?.locked === 'true';
+        if (!this.pond || locked === this._locked) return;
+        this._locked = locked;
+        this.pond.setOptions(fileUploadLockOptions(locked, this.$root.dataset.draggable === 'true'));
     },
 
     notifyLiveChangeAfterPaint() {

@@ -46,8 +46,9 @@ templ NotFoundPage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }
 
 templ InternalServerErrorPage() {
@@ -59,8 +60,9 @@ templ InternalServerErrorPage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }
 
 templ ForbiddenPage() {
@@ -72,12 +74,13 @@ templ ForbiddenPage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }
 
 templ UnauthorizedPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, ErrorPageData{
+	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
 	StatusCode:     "401",
 	TitleStr:       i18n.T(ctx, "errors.unauthorized"),
 	DescriptionStr: i18n.T(ctx, "errors.page.unauthorized_desc"),
@@ -85,8 +88,9 @@ templ UnauthorizedPage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }
 
 templ BadRequestPage() {
@@ -98,8 +102,9 @@ templ BadRequestPage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }
 
 templ ServiceUnavailablePage() {
@@ -111,6 +116,7 @@ templ ServiceUnavailablePage() {
 	}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
+	} else {
+		@comp
 	}
-	@comp
 }

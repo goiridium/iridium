@@ -134,6 +134,48 @@ func TestPageSubRoutesRunPageMiddlewareBeforeTheAccessCheck(t *testing.T) {
 	}
 }
 
+type tenantKey struct{}
+
+// Page middleware runs first listed first on every route of the page. The
+// page's own route ran its list backwards while the routes beneath it ran it
+// forwards, so two middlewares that depend on each other (load the tenant,
+// then require it) failed on one of them whichever order they were listed in.
+func TestPageMiddlewareRunsInListedOrderOnEveryRoute(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	loadTenant := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(stdcontext.WithValue(r.Context(), tenantKey{}, "acme")))
+		})
+	}
+	requireTenant := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Context().Value(tenantKey{}) == nil {
+				http.Error(w, "no tenant", http.StatusTeapot)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	page := panel.NewCustomPanelPage("Billing", "/billing").
+		Middleware(loadTenant, requireTenant).
+		CustomRoutes(func(mux wrapper.IMux) {
+			mux.HandleFunc("/invoices", func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			})
+		})
+	page.CompileRoute("")
+	mux := http.NewServeMux()
+	page.RegisterRoutes(wrapper.NewGeneralMux(mux))
+
+	for target, want := range map[string]int{"/billing": http.StatusOK, "/billing/invoices": http.StatusNoContent} {
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, target, nil))
+		if response.Code != want {
+			t.Errorf("%s: status = %d, want %d", target, response.Code, want)
+		}
+	}
+}
+
 func requestHas(header string) func(*ctxPanel.PanelPage) bool {
 	return func(ctx *ctxPanel.PanelPage) bool { return ctx.Request.Header.Get(header) == "yes" }
 }

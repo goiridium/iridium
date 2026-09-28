@@ -2,6 +2,7 @@ package form
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/iridiumgo/iridium/core"
@@ -40,6 +41,29 @@ func (fn *FormNode[T]) GetNode(path string) (*FormNode[T], error) {
 	return node, err
 }
 
+// errMissingRow reports a path through a repeater row ("Lines/[2]/Text")
+// that does not exist. Whether such a path resolves depends on the data, so
+// it is a runtime condition, not a mistyped path.
+var errMissingRow = errors.New("the repeater row does not exist")
+
+// isRowSegment reports whether a path segment names a repeater row ("[2]").
+func isRowSegment(segment string) bool {
+	index, ok := strings.CutPrefix(segment, "[")
+	if !ok {
+		return false
+	}
+	index, ok = strings.CutSuffix(index, "]")
+	if !ok || index == "" {
+		return false
+	}
+	for _, digit := range index {
+		if digit < '0' || digit > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], error) {
 	if path == "" {
 		return fn, errors.New("you can not navigate to an empty path")
@@ -64,6 +88,9 @@ func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], error) {
 		default:
 			child, exists := node.SubFields.Get(cmd)
 			if !exists {
+				if isRowSegment(cmd) {
+					return nil, fmt.Errorf("%w: %s", errMissingRow, cmd)
+				}
 				return nil, errors.New("could not find field: " + cmd)
 			}
 			node = child

@@ -195,6 +195,10 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsingUnordered(options map[strin
 	return s
 }
 
+// SearchResultsUsing makes the select search on the server as the user types.
+// The results for an empty search are the options every request starts from.
+// A submitted key outside them is accepted only when OptionLabelFromValue
+// knows it or ValidateKey accepts it; otherwise the field fails validation.
 func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T, Val] {
 	s.SearchesRemoteBool = true
 	s.SearchResultsCallback = func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
@@ -230,7 +234,11 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 	return s
 }
 
+// ValidateKey decides which keys a remote-search select accepts, for apps
+// that cannot look a key up with OptionLabelFromValue. Without either, only
+// keys among the first search results are accepted.
 func (s *SelectResolvable[T, Val]) ValidateKey(fn func(ctx *ctxForm.Field[T], value string) bool) *SelectResolvable[T, Val] {
+	s.HasCustomKeyValidation = true
 	s.CustomValidationRulesArr = append(s.CustomValidationRulesArr, &rules.CustomRule[T]{
 		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) error {
 			for _, x := range value {
@@ -255,6 +263,10 @@ func (s *SelectResolvable[T, Val]) Native() *SelectResolvable[T, Val] {
 	return s
 }
 
+// OptionLabelFromValue looks up the label of a key that is not among the
+// loaded options, such as a stored value beyond a remote search's first
+// results. Return an error for a key the current user may not pick: a
+// remote-search select only accepts keys its results or this lookup know.
 func (s *SelectResolvable[T, Val]) OptionLabelFromValue(fn func(ctx *ctxForm.Field[T], value string) (string, error)) *SelectResolvable[T, Val] {
 	s.OptionLabelFromValueCallback = fn
 	return s

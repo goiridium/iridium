@@ -53,15 +53,26 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				if options == nil {
 					options = collections.NewOrderedMap[string, string]()
 				}
+				// A current value outside the first results becomes an option
+				// only when it is known: OptionLabelFromValue finds it, or
+				// ValidateKey decides instead of the options. Any other key
+				// (a forged one, another tenant's record) fails the options
+				// rule.
 				for _, x := range baseField.ValueArr {
-					if x != "" {
-						if _, ok := options.Get(x); !ok {
-							label, err := i.OptionLabelFromValueCallback(ctx, x)
-							if err != nil {
-								label = x
-							}
-							options.Set(x, label)
+					if x == "" {
+						continue
+					}
+					if _, ok := options.Get(x); ok {
+						continue
+					}
+					label, known := x, i.HasCustomKeyValidation
+					if i.OptionLabelFromValueCallback != nil {
+						if found, err := i.OptionLabelFromValueCallback(ctx, x); err == nil {
+							label, known = found, true
 						}
+					}
+					if known {
+						options.Set(x, label)
 					}
 				}
 			} else {
@@ -72,7 +83,9 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				filtered := filterSelectValues(baseField.ValueArr, options)
 				if !sameSelectValues(baseField.ValueArr, filtered) {
 					if ctx.CanMutateState() {
-						if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
+						// "." is this field in the form tree; its data path
+						// ("Lines[0].Status" inside a repeater) is not a tree path.
+						if err := ctx.SetArr(".", filtered); err != nil {
 							return nil, err
 						}
 					}
@@ -130,6 +143,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				SelectNativeBlock: &bfield.SelectNativeBlock{
 					OptionsArr:            v.OptionsArr.Get(ctx),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
+					PlaceholderStr:        v.PlaceholderStr.Get(ctx),
 				},
 			}
 			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())
@@ -236,7 +250,7 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		var err error
 		label, ok := options.Get(key)
 		if !ok {
-			if i.SearchResultsCallback != nil && i.SearchesRemoteBool {
+			if i.SearchResultsCallback != nil && i.SearchesRemoteBool && i.OptionLabelFromValueCallback != nil {
 				// if we don't have a matching key in our first batch of options, we need to use the callback to get the label
 				label, err = i.OptionLabelFromValueCallback(ctx, key)
 				if err != nil {

@@ -3,6 +3,7 @@ package rules
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
@@ -22,10 +23,16 @@ type RuleValidationCallback func(
 
 type FileRule struct {
 	ValidationCallback RuleValidationCallback
+	// PerFile marks a rule that judges each file on its own (size, type,
+	// name). An upload field runs it on the new upload only; files already
+	// stored were checked when they were uploaded. Other rules see the whole
+	// set, such as the field's stored files plus the new upload.
+	PerFile bool
 }
 
 func MaxFileSize(sizeBytes int64) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if f.GetSize() > sizeBytes {
@@ -67,6 +74,7 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 func AllowedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
@@ -82,6 +90,7 @@ func AllowedExtensions(extensions []string) *FileRule {
 func BlockedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
@@ -96,6 +105,7 @@ func BlockedExtensions(extensions []string) *FileRule {
 
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if !slices.Contains(mimeTypes, f.GetMIMEType()) {
@@ -109,9 +119,11 @@ func AllowedMIMETypes(mimeTypes []string) *FileRule {
 
 func MaxFilenameLength(length int) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if len(f.GetName()) > length {
+				// Characters, as the uploader counts them, not bytes.
+				if utf8.RuneCountInString(f.GetName()) > length {
 					return NewValidationError(i18n.T(ctx, "validation.file_name_max_length", length))
 				}
 			}

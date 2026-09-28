@@ -964,6 +964,9 @@ func (s *State) Initialize(path string, value Value) (bool, error) {
 	if value.kind == KindMissing {
 		return false, errors.New("missing value cannot be stored")
 	}
+	if s.values == nil {
+		s.values = make(map[string]Value)
+	}
 	s.values[path] = value.clone()
 	if s.baseline.IsSet() {
 		if s.baseline.fieldDigests == nil {
@@ -1152,6 +1155,49 @@ func NewItemID() (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(random[:]), nil
+}
+
+// NewRecordItemID returns an item identity for a repeater row loaded from the
+// stored record. Besides being unique, it remembers which record row the item
+// came from: its index, and a fingerprint of the row's own key when it has
+// one ("" when not). Item IDs are minted by the server and sealed in the
+// checkpoint, so a request cannot change what they say. They are visible in
+// the page, so the caller passes a keyed fingerprint that does not reveal the
+// key; it must be lowercase hex.
+func NewRecordItemID(index int, keyFingerprint string) (string, error) {
+	if index < 0 {
+		return "", errors.New("record row index cannot be negative")
+	}
+	if len(keyFingerprint) > 64 || strings.Trim(keyFingerprint, "0123456789abcdef") != "" {
+		return "", errors.New("record row key fingerprint must be lowercase hex")
+	}
+	random, err := NewItemID()
+	if err != nil {
+		return "", err
+	}
+	return "r" + strconv.Itoa(index) + "-" + keyFingerprint + "-" + random, nil
+}
+
+// RecordItemOrigin reports the record row an item ID from NewRecordItemID
+// was loaded from. Items added or duplicated in the draft have no origin.
+func RecordItemOrigin(itemID string) (index int, keyFingerprint string, ok bool) {
+	rest, found := strings.CutPrefix(itemID, "r")
+	if !found {
+		return 0, "", false
+	}
+	indexText, rest, found := strings.Cut(rest, "-")
+	if !found {
+		return 0, "", false
+	}
+	keyFingerprint, _, found = strings.Cut(rest, "-")
+	if !found {
+		return 0, "", false
+	}
+	index, err := strconv.Atoi(indexText)
+	if err != nil || index < 0 {
+		return 0, "", false
+	}
+	return index, keyFingerprint, true
 }
 
 func cloneStrings(values []string) []string {

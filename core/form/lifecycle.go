@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	goform "github.com/go-playground/form"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -21,6 +22,7 @@ import (
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
@@ -121,6 +123,9 @@ type FormLifecycleManager[T core.Model] struct {
 	// finished, but before the user action can persist the model.
 	actionPreparation     func() (func(), error)
 	actionPreparationUndo func()
+	// actionPreparationCommit finishes the staged changes once the action
+	// has completed.
+	actionPreparationCommit func()
 }
 
 // markStateCanonical records that the resolver has already converted the
@@ -180,7 +185,19 @@ func (flm *FormLifecycleManager[T]) refreshDefinition() {
 	}
 }
 
+// commitActionPreparation keeps the staged changes of a completed action and
+// finishes them.
+func (flm *FormLifecycleManager[T]) commitActionPreparation() {
+	commit := flm.actionPreparationCommit
+	flm.actionPreparationCommit = nil
+	flm.actionPreparationUndo = nil
+	if commit != nil {
+		commit()
+	}
+}
+
 func (flm *FormLifecycleManager[T]) undoActionPreparation() {
+	flm.actionPreparationCommit = nil
 	if flm.actionPreparationUndo == nil {
 		return
 	}
@@ -642,10 +659,6 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for _, collection := range collections {
 		owned.add(collection.Path)
 	}
-	idField := core.GetIDFieldName[T]()
-	if idField != "" && flm.FormCtx.TargetID != "" {
-		owned.add(idField)
-	}
 
 	recordData := make(url.Values)
 	record, err := flm.FormCtx.Record()
@@ -687,9 +700,6 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for key, values := range modelData {
 		recordData[key] = append([]string(nil), values...)
 	}
-	if idField != "" && flm.FormCtx.TargetID != "" {
-		recordData[idField] = []string{flm.FormCtx.TargetID}
-	}
 
 	model, err := FormValuesToType[T](recordData)
 	if err != nil {
@@ -704,7 +714,122 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	for _, collection := range collections {
 		fieldUtil.PadModelCollection(model, collection.Path, collection.Len())
 	}
+	// The repeater writes only the row fields it shows. Each row loaded from
+	// the record keeps the rest of its stored row (its own ID, timestamps,
+	// fields tagged `form:"-"`) instead of losing them on every save.
+	if record != nil {
+		for _, collection := range collections {
+			restoreRecordRows(record, model, collection, flm.collectionRowFields(collection.Path))
+		}
+	}
+	// A record-backed form saves into the record its route loaded. A form
+	// field on the ID (a tagged ID, or a key the create form lets users
+	// choose) must never point the save at another record, so the ID is the
+	// record's own, copied as it is (any key type, a UUID too). Without a
+	// stored ID, the route's is parsed.
+	if flm.FormCtx.TargetID != "" {
+		if record == nil || core.GetID(record) == "" || !core.CopyID(model, record) {
+			if modelHasID(model) {
+				if err := core.SetID(model, flm.FormCtx.TargetID); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
 	return model, nil
+}
+
+// failUnreadableValue records a field whose value a typed callback could not
+// read as its Go type, as a validation message on that field, and reports
+// whether err was such a failure.
+func (flm *FormLifecycleManager[T]) failUnreadableValue(path string, err error) bool {
+	var parseErr *fieldUtil.StateParseError
+	if !errors.As(err, &parseErr) {
+		return false
+	}
+	flm.failFieldValue(path)
+	return true
+}
+
+// failUndecodableFields records each field whose value the model decoder
+// rejected, as a validation message on that field. It reports false when err
+// is not a decoding failure or names a value no field of this form owns.
+func (flm *FormLifecycleManager[T]) failUndecodableFields(err error) bool {
+	var decodeErrs goform.DecodeErrors
+	if !errors.As(err, &decodeErrs) || len(decodeErrs) == 0 {
+		return false
+	}
+	paths := make([]string, 0, len(decodeErrs))
+	for namespace := range decodeErrs {
+		path, ok := flm.fieldForNamespace(namespace)
+		if !ok {
+			return false
+		}
+		paths = append(paths, path)
+	}
+	for _, path := range paths {
+		flm.failFieldValue(path)
+	}
+	return true
+}
+
+// fieldForNamespace finds the field that owns a decoder namespace: the field
+// at that path, or for a plain array field ("Tags[1]") the field at its base.
+func (flm *FormLifecycleManager[T]) fieldForNamespace(namespace string) (string, bool) {
+	if _, ok := flm.FlatForm[namespace]; ok {
+		return namespace, true
+	}
+	if start := strings.LastIndex(namespace, "["); start > 0 && strings.HasSuffix(namespace, "]") {
+		base := namespace[:start]
+		for path := range flm.FlatForm {
+			if path == base || strings.HasPrefix(path, base+"[") && !strings.Contains(path[len(base):], ".") {
+				return path, true
+			}
+		}
+	}
+	return "", false
+}
+
+// failFieldValue adds the "not a valid value" message to a field once.
+func (flm *FormLifecycleManager[T]) failFieldValue(path string) {
+	message := i18n.T(flm.FormCtx, "validation.invalid_value")
+	for _, existing := range flm.fieldFailures[path] {
+		if existing == message {
+			return
+		}
+	}
+	flm.fieldFailures[path] = append(flm.fieldFailures[path], message)
+}
+
+// collectionRowFields returns the model paths, relative to one row, that the
+// repeater at path declares for its rows (e.g. "Note" for "Items[0].Note").
+// Layouts own no value of their own.
+func (flm *FormLifecycleManager[T]) collectionRowFields(path string) *ownedPaths {
+	owned := newOwnedPaths()
+	prefix := path + "["
+	for key := range flm.FlatForm {
+		rest, found := strings.CutPrefix(key, prefix)
+		if !found {
+			continue
+		}
+		if _, isLayout := flm.currentResults.FieldsMap[key].(field.IFormLayout); isLayout {
+			continue
+		}
+		_, relative, found := strings.Cut(rest, "].")
+		if found && relative != "" {
+			owned.add(relative)
+		}
+	}
+	return owned
+}
+
+// modelHasID reports whether core.SetID can write the model's ID, through a
+// SetID method or an ID field.
+func modelHasID[T core.Model](model *T) bool {
+	if _, ok := any(model).(interface{ SetID(string) }); ok {
+		return true
+	}
+	return core.GetIDFieldName[T]() != ""
 }
 
 // reconcileSavedModel replaces the persisted portion of the draft with the
@@ -753,6 +878,12 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 			return err
 		}
 	}
+	// The saved rows are the record's rows now, in the draft's order. Point
+	// each repeater row at its new stored position, so a later save from a
+	// form that stays open finds the right stored row.
+	if err := flm.rebaseRecordItemIDs(model); err != nil {
+		return err
+	}
 	flm.stateCanonical = true
 	// The draft now holds what was stored. Later reads in this request
 	// (FormModel, the rendered response) show it without running the rules
@@ -760,6 +891,38 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 	// record and would report the completed save as a failed submission.
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 	return flm.syncDisplayValues()
+}
+
+// rebaseRecordItemIDs gives every repeater row of a saved model the item
+// identity of the stored row it now is. Rows already pointing at their own
+// position keep their identity.
+func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
+	for _, collection := range flm.State.Collections() {
+		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
+		if !ok || rows.Len() != collection.Len() {
+			continue
+		}
+		ids := collection.IDs()
+		changed := false
+		for index := range ids {
+			fingerprint := rowKeyFingerprint(rows.Index(index))
+			if origin, recorded, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index && recorded == fingerprint {
+				continue
+			}
+			itemID, err := formstate.NewRecordItemID(index, fingerprint)
+			if err != nil {
+				return err
+			}
+			ids[index] = itemID
+			changed = true
+		}
+		if changed {
+			if err := flm.State.SetCollection(collection.Path, ids); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // halt records a Halt(msg) request from a user callback and returns the
@@ -927,6 +1090,9 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {
+				if flm.failUnreadableValue(path, err) {
+					continue
+				}
 				return nil, err
 			}
 			if err := flm.setBrowserFieldState(path, newState); err != nil {
@@ -958,8 +1124,17 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 	}
 
 	// Build the effective state now so malformed model data fails before any
-	// action hook executes.
+	// action hook executes. A value the model field's type cannot hold ("abc"
+	// or 12.5 for an int) is the user's input: it fails on its field.
 	if _, err := flm.FormCtx.FormModel(); err != nil {
+		if flm.failUndecodableFields(err) {
+			// The failure shows only where fields are validated; otherwise
+			// the request still fails as it did.
+			if failed := flm.resolveForm(); !failed.AllValidationPassed {
+				failed.TouchedFields = touched
+				return failed, nil
+			}
+		}
 		return nil, err
 	}
 	for path := range flm.FlatForm {
@@ -1031,7 +1206,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	// rules again (ctx.Save has already stopped them): a rule that checks the
 	// store ("already taken") now sees the new record and would report the
 	// completed save as a failed submission.
-	flm.actionPreparationUndo = nil
+	flm.commitActionPreparation()
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 
 	if flm.FormHooks.AfterAction != nil {
@@ -1235,6 +1410,9 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 
 			newState, err := hook(f.GetValue(), fieldCtx)
 			if err != nil {
+				if flm.failUnreadableValue(changedFieldPath, err) {
+					continue
+				}
 				return nil, err
 			}
 			if err := flm.State.SetPresent(changedFieldPath, newState); err != nil {
@@ -1291,15 +1469,6 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	if !ok {
 		return "", errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", fileUploader.GetFormName()))
 	}
-	fctx := flm.createFieldLevelContext(targetedFieldNode)
-	passed, err := fileUploader.Validate(fctx, metaFiles)
-	if err != nil {
-		return "", err
-	}
-	if !passed {
-		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
-	}
-
 	// Run the driver implementation in the authenticated draft namespace. A
 	// temporary file must not be claimable merely because another form uses the
 	// same storage path.
@@ -1312,6 +1481,15 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	})
 	if !scoped || owner == "" {
 		return "", errors.New("file uploader does not support draft-owned temporary files")
+	}
+
+	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	passed, err := fileUploader.Validate(fctx, metaFiles, owner)
+	if err != nil {
+		return "", err
+	}
+	if !passed {
+		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
 	uuid, err = uploader.ProcessForOwner(metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
@@ -1403,7 +1581,10 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			// typo, or a reference to a field that isn't on this form), not a
 			// runtime condition. Assert so it panics in development and is
 			// loudly logged (then degrades to the returned error) in production.
-			logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
+			// A missing repeater row depends on the data and is only returned.
+			if !errors.Is(err, errMissingRow) {
+				logger.Assert("Get: no field found at path %q on form. Check the path string.", path)
+			}
 			return []string{}, err
 		}
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
@@ -1433,7 +1614,9 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		if err != nil {
 			// Same rationale as getArrFn: an unresolvable Set path is a
 			// programmer error — panic in dev, log + return the error in prod.
-			logger.Assert("Set: no field found at path %q on form. Check the path string.", path)
+			if !errors.Is(err, errMissingRow) {
+				logger.Assert("Set: no field found at path %q on form. Check the path string.", path)
+			}
 			return err
 		}
 

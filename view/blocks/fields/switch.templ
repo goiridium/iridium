@@ -17,6 +17,13 @@ func NewSwitch(i bfield.ISwitchBlock) *Switch {
 templ (s *Switch) Component() {
     {{
         checked := s.IsSwitched()
+        // Browsers ignore readonly on a checkbox, so a read-only switch is
+        // rendered disabled and its value travels in the hidden input.
+        locked := s.IsDisabled() || s.IsReadOnly()
+        submitted := "false"
+        if s.IsReadOnly() && checked {
+            submitted = "true"
+        }
     }}
     @FieldWrapper(s) {
         <input type="checkbox"
@@ -26,7 +33,7 @@ templ (s *Switch) Component() {
                 value="true"
                 checked?={checked}
                 readonly?={s.IsReadOnly()}
-                disabled?={ s.IsDisabled() }
+                disabled?={ locked }
                 required?={ s.IsRequired() }
                 if !s.IsCheckbox() {
                     role="switch"
@@ -37,6 +44,6 @@ templ (s *Switch) Component() {
         // Placing this after the checkbox ensures the submission order is
         // ["true","false"] when checked vs ["false"] when unchecked, so the
         // decoder (which uses the first value) always sees the correct state.
-        <input type="hidden" name={s.GetName()} value="false" disabled?={s.IsDisabled()}/>
+        <input type="hidden" name={s.GetName()} value={submitted} disabled?={s.IsDisabled()}/>
     }
 }

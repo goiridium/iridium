@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -51,14 +52,9 @@ func (p *BasePage) RegisterRoutes(
 ) {
 
 	register := func(h http.HandlerFunc) {
-		var finalHandler http.Handler = h
-
-		for _, mw := range p.AuthMiddlewareArr {
-			finalHandler = mw(finalHandler)
-		}
-		for _, mw := range p.MiddlewareArr {
-			finalHandler = mw(finalHandler)
-		}
+		// The same middleware, in the same order, as the routes beneath the
+		// page (GetPageMux): first listed runs first, access checks last.
+		finalHandler := tools.ChainHandlers(h, p.pageMiddleware()...)
 
 		logger.Info("Registering page %s", p.SlugStr)
 		pattern := p.SlugStr
@@ -133,15 +129,19 @@ func (p *BasePage) CompileRoute(parent string) string {
 }
 
 // GetPageMux returns mux wrapped in this page's middleware, for the routes
-// registered beneath the page. The order matches the page's own route: the
-// general middleware runs first, then the access checks.
+// registered beneath the page. The page's own route uses the same list.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
-	middleware = append(middleware, p.MiddlewareArr...)
-	middleware = append(middleware, p.AuthMiddlewareArr...)
-
+	middleware := p.pageMiddleware()
 	if len(middleware) == 0 {
 		return mux
 	}
 	return mux.WithMiddleware(middleware...)
+}
+
+// pageMiddleware is the page's middleware in the order it runs: the general
+// middleware first, then the access checks, each first listed first.
+func (p *BasePage) pageMiddleware() []func(http.Handler) http.Handler {
+	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware = append(middleware, p.MiddlewareArr...)
+	return append(middleware, p.AuthMiddlewareArr...)
 }

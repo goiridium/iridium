@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"reflect"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,11 +15,14 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
@@ -175,7 +180,7 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 		if !present {
 			values = nil
 		}
-		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(values)
+		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(shownBrowserValues(item, values))
 	}
 	return state.SetSubmissionContract(contract)
 }
@@ -374,7 +379,18 @@ func restoreFormRecord[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvab
 		}
 		ctx.Driver = modelDriver
 	}
-	_, err := ctx.Record()
+	record, err := ctx.Record()
+	if err == nil && record != nil {
+		return nil
+	}
+	// The route's record is gone (deleted while the form was open): answer
+	// 404 like opening the form for it does, and log a driver failure with
+	// its cause.
+	var lookup *driver.RecordLookupError
+	if !errors.As(err, &lookup) {
+		err = &driver.RecordLookupError{Param: v.RecordParamStr, Err: err}
+	}
+	recordlookup.Log("form", err)
 	return err
 }
 
@@ -489,6 +505,7 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 			}
 			continue
 		}
+		values = shownBrowserValues(item, values)
 		fingerprint := formstate.BrowserFingerprint(values)
 		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
 			continue
@@ -515,6 +532,32 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 		}
 	}
 	return changed, nil
+}
+
+// Browsers send a textarea's line breaks as CRLF in a multipart body (every
+// form posts one) and show them as LF, whatever the stored value uses.
+const lineBreaksParameter = "line_breaks"
+
+// shownBrowserValues returns the submitted values as the browser showed
+// them: a textarea's line breaks as LF, which is also what its maxlength
+// counted. They are compared with the render and stored when changed.
+func shownBrowserValues(item formstate.FieldContract, values []string) []string {
+	if item.Parameters[lineBreaksParameter] != "lf" {
+		return values
+	}
+	return normalizeLineBreaks(values)
+}
+
+func normalizeLineBreaks(values []string) []string {
+	if values == nil {
+		return nil
+	}
+	normalized := make([]string, len(values))
+	for index, value := range values {
+		value = strings.ReplaceAll(value, "\r\n", "\n")
+		normalized[index] = strings.ReplaceAll(value, "\r", "\n")
+	}
+	return normalized
 }
 
 func normalizeSwitchSubmission(values []string) ([]string, error) {
@@ -586,35 +629,53 @@ func validateCurrentStructuralPolicy[T core.Model](definition *FormDefinitionCon
 				}
 			}
 		}
-		if !ok || !nodeExists || effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
+		if !ok || !nodeExists {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
-		if !exists {
+		if !exists || !structuralCommandWellFormed(command) {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
+		// A well-formed command the form does not allow now (a repeater that
+		// was hidden or disabled, a capability that is off, a row that is no
+		// longer there) is refused: the page drops it and keeps working.
+		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
+			return formstate.NewFailure(formstate.FailureRefused)
+		}
+		allowed := false
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !repeater.RepeaterStateCanAdd() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanAdd()
 		case formstate.StructuralCommandRemove:
-			if !repeater.RepeaterStateCanRemove() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanRemove() && containsItem(collection.IDs(), command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !repeater.RepeaterStateCanDuplicate() || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			allowed = repeater.RepeaterStateCanDuplicate() && containsItem(collection.IDs(), command.ItemID)
 		case formstate.StructuralCommandReorder:
-			if !repeater.RepeaterStateCanReorder() || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		default:
-			return formstate.NewFailure(formstate.FailureInvalid)
+			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
+		}
+		if !allowed {
+			return formstate.NewFailure(formstate.FailureRefused)
 		}
 	}
 	return nil
+}
+
+// structuralCommandWellFormed reports whether a command has the shape of its
+// type. Only a forged request sends one that does not.
+func structuralCommandWellFormed(command formstate.StructuralCommand) bool {
+	if command.NewItemID != "" {
+		return false
+	}
+	switch command.Type {
+	case formstate.StructuralCommandAdd:
+		return command.ItemID == "" && len(command.Order) == 0
+	case formstate.StructuralCommandRemove, formstate.StructuralCommandDuplicate:
+		return command.ItemID != "" && len(command.Order) == 0
+	case formstate.StructuralCommandReorder:
+		return command.ItemID == ""
+	default:
+		return false
+	}
 }
 
 func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand) error {
@@ -630,7 +691,7 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 	}
 	for _, command := range commands {
 		item, ok := byPath[command.Path]
-		if !ok || item.Omission != formstate.OmissionAccept {
+		if !ok || !structuralCommandWellFormed(command) {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
@@ -641,36 +702,36 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 		if !ok {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
+		// A well-formed command the rendered repeater did not allow (locked,
+		// capability off, a count limit, a row that is no longer there) is
+		// refused: the page drops it and keeps working.
+		if item.Omission != formstate.OmissionAccept {
+			return formstate.NewFailure(formstate.FailureRefused)
+		}
+		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != 0 {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if _, err := state.AddCollectionItem(command.Path); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			_, err = state.AddCollectionItem(command.Path)
 		case formstate.StructuralCommandRemove:
-			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "remove") || collection.Len() <= minCount || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if err := state.RemoveCollectionItem(command.Path, command.ItemID); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || command.ItemID == "" || command.NewItemID != "" || len(command.Order) != 0 || !containsItem(collection.IDs(), command.ItemID) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if _, err := state.DuplicateCollectionItem(command.Path, command.ItemID); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
+			_, err = state.DuplicateCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandReorder:
-			if !parameterBool(item.Parameters, "reorder") || command.ItemID != "" || command.NewItemID != "" || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
-				return formstate.NewFailure(formstate.FailureInvalid)
+			if !parameterBool(item.Parameters, "reorder") || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
+				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			if err := state.ReorderCollection(command.Path, command.Order); err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		default:
+			err = state.ReorderCollection(command.Path, command.Order)
+		}
+		if err != nil {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		if err := state.Touch(command.Path); err != nil {
@@ -917,6 +978,31 @@ func fileReferenceInStorage(uploader *components.FileUploadConcrete, fileID, pat
 	return exists
 }
 
+// recordReferencesFile reports whether any field of the request's record
+// holds fileID. When the record cannot be read it answers true, so the
+// file is kept.
+func recordReferencesFile[T core.Model](ctx *ctxForm.FormSubmit[T], fileID string) bool {
+	if ctx == nil {
+		return true
+	}
+	record, err := ctx.Record()
+	if err != nil || record == nil {
+		return true
+	}
+	values, err := ParseTypeToValues(record)
+	if err != nil {
+		return true
+	}
+	for _, held := range values {
+		for _, value := range held {
+			if value == fileID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func fileReferenceOwnedByRecord[T core.Model](ctx *ctxForm.FormSubmit[T], path, fileID string) bool {
 	if ctx == nil || path == "" || fileID == "" {
 		return false
@@ -929,12 +1015,29 @@ func fileReferenceOwnedByRecord[T core.Model](ctx *ctxForm.FormSubmit[T], path, 
 	if err != nil {
 		return false
 	}
-	for _, value := range values[path] {
-		if value == fileID {
-			return true
+	// Inside a repeater a stored file moves with its row (a reorder, a row
+	// removed above it), so it belongs to the record at any row of the same
+	// field.
+	field := rowAgnosticPath(path)
+	for heldPath, held := range values {
+		if heldPath != path && rowAgnosticPath(heldPath) != field {
+			continue
+		}
+		for _, value := range held {
+			if value == fileID {
+				return true
+			}
 		}
 	}
 	return false
+}
+
+var rowIndexPattern = regexp.MustCompile(`\[\d+\]`)
+
+// rowAgnosticPath drops the row indexes from a field path
+// ("Items[3].Doc" becomes "Items[].Doc").
+func rowAgnosticPath(path string) string {
+	return rowIndexPattern.ReplaceAllString(path, "[]")
 }
 
 // validateCurrentSubmissionPolicy checks the candidate against the current field
@@ -1198,6 +1301,8 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 		case *components.FileUploadConcrete:
 			parameters["missing"] = "retain"
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
+		case *components.TextAreaConcrete:
+			parameters[lineBreaksParameter] = "lf"
 		}
 		retainsState := true
 		if retention, ok := concrete.(field.IFieldStateRetention); ok {
@@ -1278,6 +1383,8 @@ func (flm *FormLifecycleManager[T]) browserValuesForContract(path string, node *
 		return firstBrowserValue(values), nil
 	case *components.SelectNativeConcrete:
 		return nativeSelectBrowserValues(typed, values), nil
+	case *components.TextAreaConcrete:
+		return normalizeLineBreaks(firstBrowserValue(values)), nil
 	case *components.RangeConcrete:
 		if value := firstNonEmptyBrowserValue(values); value != "" {
 			return []string{value}, nil
@@ -1356,20 +1463,23 @@ func radioBrowserValues(radio *components.RadioConcrete, values []string) []stri
 }
 
 func nativeSelectBrowserValues(selectField *components.SelectNativeConcrete, values []string) []string {
-	if selectField == nil || selectField.GetOptions() == nil {
+	if selectField == nil {
 		return firstBrowserValue(values)
 	}
 	current := firstNonEmptyBrowserValue(values)
-	for _, option := range selectField.GetOptions().Items() {
-		if option.Key == current {
-			return []string{current}
-		}
+	// A read-only select renders a text input holding the value.
+	if selectField.IsReadOnly() {
+		return []string{current}
 	}
-	items := selectField.GetOptions().Items()
-	if len(items) == 0 {
+	// A value that is not an option selects the empty option.
+	if !selectField.HasOption(current) {
+		current = ""
+	}
+	// A selected disabled option is not submitted.
+	if selectField.IsOptionDisabled(current) {
 		return nil
 	}
-	return []string{items[0].Key}
+	return []string{current}
 }
 
 func timePickerIsRepeated(timeField *components.TimeConcrete) bool {
@@ -1411,9 +1521,22 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 			repeater.SetRepeaterStateItemIDs(itemIDs.IDs())
 			continue
 		}
+		// Rows loaded from the record remember which stored row they are, so
+		// a save can keep the row fields the repeater does not show.
+		var stored reflect.Value
+		hasStored := false
+		if record, err := flm.FormCtx.Record(); err == nil && record != nil {
+			stored, hasStored = fieldUtil.ModelCollection(record, path)
+		}
 		ids := make([]string, 0, len(repeater.GetFields()))
-		for range repeater.GetFields() {
-			itemID, err := formstate.NewItemID()
+		for index := range repeater.GetFields() {
+			var itemID string
+			var err error
+			if hasStored && index < stored.Len() {
+				itemID, err = formstate.NewRecordItemID(index, rowKeyFingerprint(stored.Index(index)))
+			} else {
+				itemID, err = formstate.NewItemID()
+			}
 			if err != nil {
 				return formstate.NewFailure(formstate.FailureConfiguration)
 			}
