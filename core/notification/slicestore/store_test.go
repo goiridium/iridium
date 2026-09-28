@@ -38,8 +38,16 @@ func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 	if unread, _ := store.UnreadCount(7); unread != 1 {
 		t.Fatalf("the store lost the read mark: %d unread, want 1", unread)
 	}
+}
 
-	// The same thing concurrently, for the race detector.
+// The same thing concurrently, for the race detector (go test -race).
+func TestListingWhileMarkingReadIsRaceFree(t *testing.T) {
+	records := []*notification.Record{
+		{ID: "1", UserID: 7, Title: "Invoice paid", CreatedAt: time.Now()},
+		{ID: "2", UserID: 7, Title: "Invoice due", CreatedAt: time.Now()},
+	}
+	store := slicestore.New(&records, nil)
+
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
