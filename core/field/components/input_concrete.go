@@ -236,7 +236,8 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 			}
 			outRules = append(outRules, rules.StepFrom(base, i.NumericStepFlt))
 
-			precision := rules.GetDecimalPlaces(i.NumericStepFlt)
+			// Its steps carry the minimum's decimals as well as the step's.
+			precision := max(rules.GetDecimalPlaces(i.NumericStepFlt), rules.GetDecimalPlaces(base))
 			outRules = append(outRules, rules.Decimals(precision))
 		}
 	default:

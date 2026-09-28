@@ -16,9 +16,10 @@ import (
 )
 
 type steppedModel struct {
-	ID    uint
-	Level float64
-	Count int
+	ID     uint
+	Level  float64
+	Count  int
+	Amount float64
 }
 
 // A browser counts a number or range input's steps from its min, but the
@@ -46,6 +47,20 @@ func TestStepsCountFromTheMinimum(t *testing.T) {
 		"number input, off the steps": {
 			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().MinValue(5).NumericStep(10),
 			control: "Count", value: "30", accepted: false,
+		},
+		// The browser's steps carry the minimum's decimals as well as the
+		// step's, so the decimals rule allows both.
+		"number input, a minimum with more decimals than the step": {
+			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.5).NumericStep(1),
+			control: "Amount", value: "1.5", accepted: true,
+		},
+		"number input, a minimum with decimals, off the steps": {
+			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.5).NumericStep(1),
+			control: "Amount", value: "1.25", accepted: false,
+		},
+		"number input, decimal step from a decimal minimum": {
+			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.25).NumericStep(0.5),
+			control: "Amount", value: "0.75", accepted: true,
 		},
 		"number input without a minimum counts from 0": {
 			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().NumericStep(10),
