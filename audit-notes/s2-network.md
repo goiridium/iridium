@@ -124,8 +124,8 @@ it in) and answered under Review below. Items pulled in from other sections keep
   `Delete` now errors ("has no primary key"). `core.Model` is single-ID and `FindByID`/`Update` never supported
   composite keys either; ACCEPTED, noted here.
 - RV-3, RV-4, RV-8 OK.
-- RV-5 (e0e977db) OK, INPUT: a session cookie copied before logout stays valid until `expires_at` (stateless cookie
-  store). See INPUT.
+- RV-5 (e0e977db) OK, note: a session cookie copied before logout stays valid until `expires_at` (stateless cookie
+  store). Owner decision Q11: keep and document (26f61d31).
 - RV-6 (31eb9db2) OK, note: `user_id` 0 is still accepted; to refuse it in `SessionUser` (P3, with the P3 batch).
 - RV-7 (9d6a15de) OK, note: a short `AppKey` now stops an existing deployment from starting. Listed under Breaking changes.
 - RV-9 (6e8e36f7) OK, note: with a non-"/" `CookiePath`, the session cookie an app wrote with `Path=/` before upgrading
@@ -183,6 +183,14 @@ it in) and answered under Review below. Items pulled in from other sections keep
 - **Q9 (2026-09-28), S1-4, option (a):** pin stored repeater row keys: on rows from the record a shown key field is
   read-only and the stored key wins over a submitted one; new rows stay editable. Done as S2-28; the test forges a
   submission giving a stored row another row's key and checks neither row is overwritten.
+- **Q11 (2026-09-28), SC-1 / RV-5 session revocation, option (c):** keep the stateless cookie sessions and document
+  them. A session cookie copied before logout keeps working until its `expires_at`. Options considered: (a) a
+  per-user session version stored in the session at login and compared in `user.SessionUser`, bumped on logout,
+  password change or "sign out everywhere" (needs the user model or a table); (b) a server-side session store. Reason:
+  Iridium runs with no files or services, and the owner wants to keep that; a server-side revocation list may be
+  revisited later. Documented in 26f61d31: `docs/sessions.md` and the doc comments on `LoginUser`, `LogoutUser`,
+  `SessionMaxAge` and `AppKey` (logout clears the cookie in that browser only; mitigations: a shorter
+  `SessionMaxAge`, 8 hours by default, and rotating `AppKey` to sign every user out). No code change.
 
 ## INPUT
 - **S2-13 / SC-2: login throttling and password-check cost.** Options: (a) a limiter inside `LoginUser` counting
@@ -193,11 +201,7 @@ it in) and answered under Review below. Items pulled in from other sections keep
   comparisons (a semaphore of about half the CPUs) so a flood of login posts cannot take the whole server's CPU; (d)
   bcrypt cost 14 → 12 for new hashes (stored hashes keep their own cost; optionally rehash on the next login).
   Recommendation: (a) + (c) + (d).
-- **SC-1 / RV-5: revoking a session.** A cookie copied before logout stays valid until its `expires_at` (up to
-  `SessionMaxAge`, 8 hours by default), since the store keeps no server-side state. Options: (a) a per-user session
-  version (the user model or a small table) stored in the session at login and compared in `user.SessionUser`, bumped
-  on logout, password change or "sign out everywhere"; (b) a server-side session store; (c) accept and document.
-  Recommendation: (a), since `SessionUser` is now the one place every request checks.
+- **SC-1 / RV-5: revoking a session.** Decided: owner decision Q11 above (keep stateless sessions, documented).
 - **SC-8: what the scaffold mounts.** The scaffold's panel mounts Compression, Spa and ErrorPages only, with no auth
   middleware (`AuthMiddleware()` empty), no CSRF check, no panic recovery and no security headers, and generates no
   login page; nothing in the docs or README says what to add. Options: (a) the scaffold mounts `RecoveryMiddleware`,
@@ -209,7 +213,7 @@ it in) and answered under Review below. Items pulled in from other sections keep
 
 ## Left to do
 Nothing in this section's scope: every item is FIXED, INPUT, FLAG or ACCEPTED above. Open for the owner: INPUT S2-13
-(login throttling), session revocation and what the scaffold mounts; FLAG SC-12 (typed context keys) and SSE1
+(login throttling) and what the scaffold mounts; FLAG SC-12 (typed context keys) and SSE1
 (dropped events).
 
 For section 3: the rendered button of an action `Can` refuses is still shown (sec3 SC-11, second half); hiding it would
