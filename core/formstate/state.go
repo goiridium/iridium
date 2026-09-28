@@ -964,6 +964,9 @@ func (s *State) Initialize(path string, value Value) (bool, error) {
 	if value.kind == KindMissing {
 		return false, errors.New("missing value cannot be stored")
 	}
+	if s.values == nil {
+		s.values = make(map[string]Value)
+	}
 	s.values[path] = value.clone()
 	if s.baseline.IsSet() {
 		if s.baseline.fieldDigests == nil {
