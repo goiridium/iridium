@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"reflect"
 	"time"
 )
 
@@ -14,6 +15,9 @@ var (
 	ErrSessionExpired = errors.New("session has expired")
 	// ErrNoUserType means no user type is registered (see RegisterType).
 	ErrNoUserType = errors.New("no user type registered")
+	// ErrUserNotFound means the session's user no longer exists: the lookup
+	// returned no user, or a user with another ID.
+	ErrUserNotFound = errors.New("session user not found")
 )
 
 // SessionUser returns the user a decoded auth session belongs to. The session
@@ -40,5 +44,26 @@ func SessionUser(values map[any]any, now time.Time) (IUser, error) {
 	if userType == nil {
 		return nil, ErrNoUserType
 	}
-	return userType.GetByID(id)
+	u, err := userType.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+	// A lookup that finds nothing without saying so (GORM's Find, a nil
+	// pointer, a zero value) must not count as a signed-in user.
+	if isNilUser(u) || u.GetID() != id {
+		return nil, ErrUserNotFound
+	}
+	return u, nil
+}
+
+func isNilUser(u IUser) bool {
+	if u == nil {
+		return true
+	}
+	v := reflect.ValueOf(u)
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice:
+		return v.IsNil()
+	}
+	return false
 }
