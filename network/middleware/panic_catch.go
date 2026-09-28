@@ -10,12 +10,54 @@ import (
 
 func RecoveryMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tracked := &startedResponseWriter{ResponseWriter: w}
 		defer func() {
 			if err := recover(); err != nil {
+				if err == http.ErrAbortHandler {
+					panic(err)
+				}
 				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
+				if tracked.started {
+					// Part of the response (a compressed or streamed body) is
+					// already on its way, and an error message now would be
+					// appended to it. Abort the connection instead, so the
+					// client sees a failed response rather than a garbled one.
+					panic(http.ErrAbortHandler)
+				}
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			}
 		}()
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(tracked, r)
 	})
+}
+
+// startedResponseWriter records whether a response has started (its status
+// or any of its body written), passing everything through.
+type startedResponseWriter struct {
+	http.ResponseWriter
+	started bool
+}
+
+func (w *startedResponseWriter) WriteHeader(statusCode int) {
+	if statusCode >= http.StatusOK {
+		w.started = true
+	}
+	w.ResponseWriter.WriteHeader(statusCode)
+}
+
+func (w *startedResponseWriter) Write(b []byte) (int, error) {
+	w.started = true
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *startedResponseWriter) Flush() {
+	w.started = true
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// Unwrap gives http.ResponseController the underlying writer.
+func (w *startedResponseWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }

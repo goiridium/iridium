@@ -178,9 +178,20 @@ func shouldSkipCompressionRequest(r *http.Request) bool {
 	return false
 }
 
+// isSpaCaptureWriter reports whether w is Spa's capture writer, looking
+// through writers that wrap it (recovery, error pages) via Unwrap.
 func isSpaCaptureWriter(w http.ResponseWriter) bool {
-	_, ok := w.(*responseWriter)
-	return ok
+	for w != nil {
+		if _, ok := w.(*responseWriter); ok {
+			return true
+		}
+		unwrapper, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return false
+		}
+		w = unwrapper.Unwrap()
+	}
+	return false
 }
 
 func isCompressibleContentType(contentType string) bool {
