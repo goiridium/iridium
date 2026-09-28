@@ -1,0 +1,50 @@
+== reverted
+    upload_draft_limits_test.go:84: statuses [200 200 200 200]; want the first 2 uploads accepted and the rest refused
+    upload_draft_limits_test.go:84: statuses [200 200 200 200]; want the first 2 uploads accepted and the rest refused
+    upload_draft_limits_test.go:84: statuses [200 200 200 200]; want the first 2 uploads accepted and the rest refused
+--- FAIL: TestUploadLimitsCountTheDraftsUploads (0.01s)
+    --- FAIL: TestUploadLimitsCountTheDraftsUploads/TempMaxFileCount(2) (0.01s)
+    --- FAIL: TestUploadLimitsCountTheDraftsUploads/TempMaxDirSize(40),_16-byte_files (0.00s)
+    --- FAIL: TestUploadLimitsCountTheDraftsUploads/StorageMaxFileCount(2) (0.01s)
+    upload_draft_limits_test.go:127: posted 3 files: status 200, action ran true; want accepted false
+--- FAIL: TestUploadStorageCountIsCheckedOnSave (0.00s)
+    --- PASS: TestUploadStorageCountIsCheckedOnSave/within_the_limit (0.00s)
+    --- FAIL: TestUploadStorageCountIsCheckedOnSave/over_the_limit (0.00s)
+    zz_reviewer_shared_path_limits_test.go:78: Front: 200 "58c3ee49-a077-4c34-b79d-94b61711ecfc"; Back: 200 "92e7ba72-1878-4d8f-834f-a29ed02a7526"
+--- PASS: TestReviewerFieldsSharingAPathCountOnlyTheirOwnUploads (0.00s)
+    zz_reviewer_temp_limits_test.go:73: statuses [200 200 200 200 200]; temporary files on disk: 5 (first: tmp/documents/.drafts/f122adca2a92ebc0f23c0624ab96394b/0bbc0c8a-35be-4a78-b965-19e5ad57ee5f_report-1.pdf)
+    zz_reviewer_temp_limits_test.go:81: one draft stored 5 temporary uploads, limit 1: statuses [200 200 200 200 200]
+    zz_reviewer_temp_limits_test.go:73: statuses [200 200 200 200 200]; temporary files on disk: 5 (first: tmp/documents/.drafts/7b167e590431cd264a15f7863415124b/1488ca7d-9aa4-43a7-998d-baea6a382f2a_report-1.pdf)
+    zz_reviewer_temp_limits_test.go:81: one draft stored 5 temporary uploads, limit 1: statuses [200 200 200 200 200]
+    zz_reviewer_temp_limits_test.go:73: statuses [200 200 200 200 200]; temporary files on disk: 5 (first: tmp/documents/.drafts/303286cac5e792c3c58879907ebafc7e/0b475b65-92d9-434e-84b0-c4a5aa9fb918_report-4.pdf)
+    zz_reviewer_temp_limits_test.go:81: one draft stored 5 temporary uploads, limit 3: statuses [200 200 200 200 200]
+--- FAIL: TestReviewerTempLimitsCountTheDraftsUploads (0.01s)
+    --- FAIL: TestReviewerTempLimitsCountTheDraftsUploads/TempMaxFileCount(1) (0.00s)
+    --- FAIL: TestReviewerTempLimitsCountTheDraftsUploads/TempMaxDirSize(20_bytes),_16-byte_files (0.00s)
+    --- FAIL: TestReviewerTempLimitsCountTheDraftsUploads/StorageMaxFileCount(1)_(temp_count_3) (0.00s)
+FAIL
+FAIL	github.com/iridiumgo/iridium/core/form	1.212s
+FAIL
+== restored
+--- PASS: TestCustomActionKeepsPromotedUploads (0.00s)
+--- PASS: TestFailedActionRemovesItsPromotedUploads (0.01s)
+--- PASS: TestLockedUploadFieldDoesNotBlockSaving (0.01s)
+--- PASS: TestLockedUploadFieldRefusesForgedReferences (0.01s)
+--- PASS: TestUploadFieldEnforcesItsFileRules (0.00s)
+--- PASS: TestUploadRulesJudgeTheNewFileOnly (0.01s)
+--- PASS: TestUploadLimitsCountTheDraftsUploads (0.01s)
+--- PASS: TestUploadStorageCountIsCheckedOnSave (0.00s)
+--- PASS: TestUploadFieldRunsItsRules (0.01s)
+    zz_reviewer_shared_path_limits_test.go:78: Front: 200 "607f3757-7d98-4e92-9ff8-df7545f3bea9"; Back: 400 "Bad request"
+    zz_reviewer_shared_path_limits_test.go:80: one file per field was refused: Front 200, Back 400
+--- FAIL: TestReviewerFieldsSharingAPathCountOnlyTheirOwnUploads (0.00s)
+    zz_reviewer_temp_limits_test.go:73: statuses [200 400 400 400 400]; temporary files on disk: 1 (first: tmp/documents/.drafts/279c064d5d0fc33f6b8c073f42434bd1/3cfec006-a2be-4dad-9aa6-2f0241e44cad_report-0.pdf)
+    zz_reviewer_temp_limits_test.go:73: statuses [200 400 400 400 400]; temporary files on disk: 1 (first: tmp/documents/.drafts/3205618490e2ab47295168daeb35d6e1/f37a82a7-254e-462e-aa2f-bed93438123b_report-0.pdf)
+    zz_reviewer_temp_limits_test.go:73: statuses [200 400 400 400 400]; temporary files on disk: 1 (first: tmp/documents/.drafts/967943450b0823eac32bf5c001c24e3a/f04f8aaf-4a2e-480b-9f75-b0fc18a0abe4_report-0.pdf)
+--- PASS: TestReviewerTempLimitsCountTheDraftsUploads (0.01s)
+FAIL
+FAIL	github.com/iridiumgo/iridium/core/form	1.235s
+FAIL
+== suites
+ok  	github.com/iridiumgo/iridium/core/form	2.028s
+== done
