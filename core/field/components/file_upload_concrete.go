@@ -152,21 +152,22 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		return false, err
 	}
 
+	var newFiles []rules.FileRuleData
+	for _, t := range fs {
+		newFiles = append(newFiles, t)
+	}
+
 	var allTempFiles []rules.FileRuleData
 	for _, t := range tmpFiles {
 		allTempFiles = append(allTempFiles, t)
 	}
-	for _, t := range fs {
-		allTempFiles = append(allTempFiles, t)
-	}
+	allTempFiles = append(allTempFiles, newFiles...)
 
 	var allStorageFiles []rules.FileRuleData
 	for _, t := range storageFiles {
 		allStorageFiles = append(allStorageFiles, t)
 	}
-	for _, t := range fs {
-		allStorageFiles = append(allStorageFiles, t)
-	}
+	allStorageFiles = append(allStorageFiles, newFiles...)
 
 	// The file count limit applies to this field's value, not to every
 	// record sharing the storage directory. The directory size limit stays
@@ -175,41 +176,20 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	for _, t := range referencedFiles(storageFiles, i.GetValue()) {
 		fieldStorageFiles = append(fieldStorageFiles, t)
 	}
-	for _, t := range fs {
-		fieldStorageFiles = append(fieldStorageFiles, t)
-	}
+	fieldStorageFiles = append(fieldStorageFiles, newFiles...)
 
-	// temp
-	var tempRules []*rules.FileRule
-	tempRules = append(tempRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	if i.MaxTempFileCountInt > 0 {
-		tempRules = append(tempRules, rules.MaxFileCount(i.MaxTempFileCountInt))
+	// Size, type and name limits judge the new upload only. Stored files were
+	// checked when they were uploaded, and the directory is shared with other
+	// records and fields, so a file there must not block this upload.
+	perFileRules := []*rules.FileRule{rules.MaxFileSize(i.MaxFileSizeBytesInt)}
+	if len(i.AllowedMIMETypesArr) != 0 {
+		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
 	}
-	tempRules = append(tempRules, rules.MaxDirSizeBytes(i.MaxTempDirBytesInt))
-
-	if i.AllowedMIMETypesArr != nil && len(i.AllowedMIMETypesArr) != 0 {
-		tempRules = append(tempRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
+	if len(i.AllowedExtensionsArr) != 0 {
+		perFileRules = append(perFileRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
 	}
-	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
-		tempRules = append(tempRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
-	}
-	if i.BlockedExtensionsArr != nil && len(i.BlockedExtensionsArr) != 0 {
-		tempRules = append(tempRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
-	}
-
-	// storage
-	var storageRules []*rules.FileRule
-	storageRules = append(storageRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
-	storageRules = append(storageRules, rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt))
-
-	if i.AllowedMIMETypesArr != nil && len(i.AllowedMIMETypesArr) != 0 {
-		storageRules = append(storageRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
-	}
-	if i.AllowedExtensionsArr != nil && len(i.AllowedExtensionsArr) != 0 {
-		storageRules = append(storageRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
-	}
-	if i.BlockedExtensionsArr != nil && len(i.BlockedExtensionsArr) != 0 {
-		storageRules = append(storageRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
+	if len(i.BlockedExtensionsArr) != 0 {
+		perFileRules = append(perFileRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
 	}
 
 	if i.MaxStorageFileCountInt > 0 {
@@ -217,23 +197,33 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 			return false, err
 		}
 	}
-	for _, storageRule := range storageRules {
-		if err := storageRule.ValidationCallback(ctx, allStorageFiles); err != nil {
+	for _, rule := range perFileRules {
+		if err := rule.ValidationCallback(ctx, newFiles); err != nil {
 			return false, err
 		}
 	}
-	for _, tempRule := range tempRules {
-		if err := tempRule.ValidationCallback(ctx, allTempFiles); err != nil {
+	if err := rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt).ValidationCallback(ctx, allStorageFiles); err != nil {
+		return false, err
+	}
+	if i.MaxTempFileCountInt > 0 {
+		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, allTempFiles); err != nil {
 			return false, err
 		}
 	}
-	// The developer's rules see this field's files with the new upload, so
-	// a count rule counts the field and a type rule checks the new file.
+	if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, allTempFiles); err != nil {
+		return false, err
+	}
+	// The developer's rules see this field's files with the new upload, so a
+	// count rule counts the field; a per-file rule sees the new upload only.
 	for _, fileRule := range i.FileRulesArr {
 		if fileRule == nil || fileRule.ValidationCallback == nil {
 			continue
 		}
-		if err := fileRule.ValidationCallback(ctx, fieldStorageFiles); err != nil {
+		checked := fieldStorageFiles
+		if fileRule.PerFile {
+			checked = newFiles
+		}
+		if err := fileRule.ValidationCallback(ctx, checked); err != nil {
 			return false, err
 		}
 	}
