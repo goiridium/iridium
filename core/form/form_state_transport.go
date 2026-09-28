@@ -177,7 +177,7 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 		if !present {
 			values = nil
 		}
-		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(values)
+		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(comparableBrowserValues(item, values))
 	}
 	return state.SetSubmissionContract(contract)
 }
@@ -491,7 +491,7 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 			}
 			continue
 		}
-		fingerprint := formstate.BrowserFingerprint(values)
+		fingerprint := formstate.BrowserFingerprint(comparableBrowserValues(item, values))
 		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
 			continue
 		}
@@ -517,6 +517,31 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 		}
 	}
 	return changed, nil
+}
+
+// Browsers send a textarea's line breaks as CRLF in a multipart body (every
+// form posts one) and show them as LF, whatever the stored value uses.
+const lineBreaksParameter = "line_breaks"
+
+// comparableBrowserValues returns the submitted values in the form their
+// fingerprint is compared in: line breaks as LF for a textarea.
+func comparableBrowserValues(item formstate.FieldContract, values []string) []string {
+	if item.Parameters[lineBreaksParameter] != "lf" {
+		return values
+	}
+	return normalizeLineBreaks(values)
+}
+
+func normalizeLineBreaks(values []string) []string {
+	if values == nil {
+		return nil
+	}
+	normalized := make([]string, len(values))
+	for index, value := range values {
+		value = strings.ReplaceAll(value, "\r\n", "\n")
+		normalized[index] = strings.ReplaceAll(value, "\r", "\n")
+	}
+	return normalized
 }
 
 func normalizeSwitchSubmission(values []string) ([]string, error) {
@@ -1200,6 +1225,8 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 		case *components.FileUploadConcrete:
 			parameters["missing"] = "retain"
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
+		case *components.TextAreaConcrete:
+			parameters[lineBreaksParameter] = "lf"
 		}
 		retainsState := true
 		if retention, ok := concrete.(field.IFieldStateRetention); ok {
@@ -1280,6 +1307,8 @@ func (flm *FormLifecycleManager[T]) browserValuesForContract(path string, node *
 		return firstBrowserValue(values), nil
 	case *components.SelectNativeConcrete:
 		return nativeSelectBrowserValues(typed, values), nil
+	case *components.TextAreaConcrete:
+		return normalizeLineBreaks(firstBrowserValue(values)), nil
 	case *components.RangeConcrete:
 		if value := firstNonEmptyBrowserValue(values); value != "" {
 			return []string{value}, nil
