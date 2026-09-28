@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -36,8 +37,11 @@ type ActionInvocation struct {
 	Lifetime time.Duration   `json:"lifetime,omitempty"`
 }
 
-// ValidFor overrides how long this temporary notification action may be used.
-// Persisted actions are resolved from their stored notification instead.
+// ValidFor overrides how long this temporary notification action may be used
+// (24 hours by default). Until then its button can be used more than once by
+// the user or anonymous session it was sent to, so an action that must not
+// run twice should check the state it changes. Persisted actions are resolved
+// from their stored notification instead.
 func (a ActionInvocation) ValidFor(duration time.Duration) ActionInvocation {
 	if duration <= 0 {
 		panic("notification action lifetime must be greater than zero")
@@ -110,7 +114,11 @@ func (a *registeredNotificationAction[T]) Invocation(payload ...any) ActionInvoc
 		panic("notification action payload could not be encoded: " + err.Error())
 	}
 	if len(data) > maxActionPayloadBytes {
-		panic("notification action payload exceeds 8 KiB")
+		// The size depends on the data (a comment, a file name), so a large
+		// one must not take the request down with it: the notification goes
+		// out without this action (Notification.Actions skips it).
+		logger.Error("notification action %q: payload is %d bytes, over the 8 KiB limit; the action is left off the notification", a.GetName(), len(data))
+		return ActionInvocation{}
 	}
 	return ActionInvocation{ID: uuid.NewString(), Key: a.GetName(), Payload: data}
 }

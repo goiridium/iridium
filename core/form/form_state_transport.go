@@ -1547,6 +1547,8 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 		}
 		repeater.SetRepeaterStateItemIDs(ids)
 	}
+	// The first render gives rows their item IDs only now.
+	flm.lockStoredRowKeys(result)
 	return nil
 }
 

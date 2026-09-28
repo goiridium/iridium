@@ -35,6 +35,12 @@ func RunBehaviouralSuite(t *testing.T, factory DriverFactory) {
 	t.Run("StateCallback", func(t *testing.T) {
 		runStateCallback(t, factory)
 	})
+	t.Run("DeleteWithoutKeys", func(t *testing.T) {
+		runDeleteWithoutKeys(t, func(t *testing.T) (driver.IDriver[TestModel], driver.IDriver[TestModel]) {
+			d := factory(t)
+			return d, d
+		})
+	})
 }
 
 // -----------------------------------------------------------------------

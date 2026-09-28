@@ -1,6 +1,7 @@
 package slicestore
 
 import (
+	"reflect"
 	"sort"
 	"sync"
 	"time"
@@ -46,7 +47,7 @@ func (s *Store[T]) List(userID uint, limit int) ([]T, error) {
 	result := make([]T, 0, len(*s.records))
 	for _, record := range *s.records {
 		if record.GetNotificationUserID() == userID {
-			result = append(result, record)
+			result = append(result, snapshot(record))
 		}
 	}
 	sort.SliceStable(result, func(i, j int) bool {
@@ -63,11 +64,26 @@ func (s *Store[T]) Get(userID uint, id string) (T, error) {
 	defer s.mu.RUnlock()
 	for _, record := range *s.records {
 		if record.GetNotificationUserID() == userID && record.GetNotificationID() == id {
-			return record, nil
+			return snapshot(record), nil
 		}
 	}
 	var zero T
 	return zero, notification.ErrPersistedNotificationNotFound
+}
+
+// snapshot copies a stored record for a reader. Records are pointers the
+// store keeps mutating under its lock (MarkRead sets ReadAt), while a caller
+// reads what List or Get returned after the lock is released, so handing out
+// the stored pointer is a data race. The copy is shallow: the store replaces
+// the fields it changes instead of writing through them.
+func snapshot[T notification.PersistedModel](record T) T {
+	value := reflect.ValueOf(record)
+	if value.Kind() != reflect.Pointer || value.IsNil() || value.Elem().Kind() != reflect.Struct {
+		return record
+	}
+	copied := reflect.New(value.Elem().Type())
+	copied.Elem().Set(value.Elem())
+	return copied.Interface().(T)
 }
 
 func (s *Store[T]) UnreadCount(userID uint) (int64, error) {

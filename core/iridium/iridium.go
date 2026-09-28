@@ -14,9 +14,11 @@ import (
 
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
+	"github.com/iridiumgo/iridium/network/sse"
 )
 
 const maxPortAttempts = 10
@@ -33,6 +35,37 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
 	}
+}
+
+// newServer builds the HTTP server Serve runs.
+//
+// Conservative defaults protect against Slowloris and runaway requests.
+// WriteTimeout is deliberately unset so SSE long-lived streams aren't
+// killed mid-connection; tune here if you introduce non-SSE long polls.
+// ReadTimeout covers a whole request body, uploads included, so it comes
+// from the config (30 seconds unless set).
+//
+// MaxHeaderBytes caps per-connection header size - this applies to the
+// SSE handshake (and any future WebSocket upgrade), not the streamed
+// body that follows. Go's default is 1 MiB, which is a Slowloris-style
+// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
+// CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
+func newServer(mux *http.ServeMux, cfg *config.IridiumConfig) *http.Server {
+	server := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       cfg.GetReadTimeout(),
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 16, // 64 KiB
+	}
+	// An open SSE stream never finishes by itself, so Shutdown would wait out
+	// the whole drain for any open tab; closing the broker ends the streams.
+	server.RegisterOnShutdown(func() {
+		if sse.GlobalBroker != nil {
+			sse.GlobalBroker.Close()
+		}
+	})
+	return server
 }
 
 // Serve listens on the configured host and port and blocks until the server
@@ -73,22 +106,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 		return fmt.Errorf("iridium: no available ports in range %d–%d: %w", startPort, startPort+maxPortAttempts-1, listenErr)
 	}
 
-	// Conservative defaults protect against Slowloris and runaway requests.
-	// WriteTimeout is deliberately unset so SSE long-lived streams aren't
-	// killed mid-connection; tune here if you introduce non-SSE long polls.
-	//
-	// MaxHeaderBytes caps per-connection header size - this applies to the
-	// SSE handshake (and any future WebSocket upgrade), not the streamed
-	// body that follows. Go's default is 1 MiB, which is a Slowloris-style
-	// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
-	// CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
-	server := &http.Server{
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		MaxHeaderBytes:    1 << 16, // 64 KiB
-	}
+	server := newServer(mux, app.Config)
 	app.Config.AppPort = strconv.Itoa(port)
 	frontEndURL := frontendURL(app.Config.AppHost, app.Config.AppPort)
 

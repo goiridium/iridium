@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"runtime/debug"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
@@ -10,12 +11,82 @@ import (
 
 func RecoveryMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tracked := &startedResponseWriter{ResponseWriter: w}
 		defer func() {
 			if err := recover(); err != nil {
+				if err == http.ErrAbortHandler {
+					panic(err)
+				}
 				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
+				if tracked.started && !discardUnsent(w) {
+					// Part of the response (a compressed or streamed body) is
+					// already on its way, and an error message now would be
+					// appended to it. Abort the connection instead, so the
+					// client sees a failed response rather than a garbled one.
+					panic(http.ErrAbortHandler)
+				}
+				dropHandlerHeaders(w.Header())
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			}
 		}()
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(tracked, r)
 	})
+}
+
+// dropHandlerHeaders removes the headers a panicking handler set for the
+// response it did not finish: sent with the 500, htmx would still follow
+// HX-Redirect or HX-Location and fire HX-Trigger's events (a success toast),
+// and Content-Disposition would describe a body that is not there.
+func dropHandlerHeaders(header http.Header) {
+	for key := range header {
+		canonical := http.CanonicalHeaderKey(key)
+		if strings.HasPrefix(canonical, "Hx-") || canonical == "Content-Disposition" {
+			delete(header, key)
+		}
+	}
+}
+
+// unsentDiscarder is a writer that holds back what it is given (Spa's page
+// capture, ErrorPages' held error, Compression's first bytes) and can drop it
+// while none of it has reached the client.
+type unsentDiscarder interface {
+	discardUnsent() bool
+}
+
+// discardUnsent drops what a panicking handler wrote to w, reporting whether
+// nothing of it had been sent, so the error can still replace it.
+func discardUnsent(w http.ResponseWriter) bool {
+	discarder, ok := w.(unsentDiscarder)
+	return ok && discarder.discardUnsent()
+}
+
+// startedResponseWriter records whether a response has started (its status
+// or any of its body written), passing everything through.
+type startedResponseWriter struct {
+	http.ResponseWriter
+	started bool
+}
+
+func (w *startedResponseWriter) WriteHeader(statusCode int) {
+	if statusCode >= http.StatusOK {
+		w.started = true
+	}
+	w.ResponseWriter.WriteHeader(statusCode)
+}
+
+func (w *startedResponseWriter) Write(b []byte) (int, error) {
+	w.started = true
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *startedResponseWriter) Flush() {
+	w.started = true
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+// Unwrap gives http.ResponseController the underlying writer.
+func (w *startedResponseWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }

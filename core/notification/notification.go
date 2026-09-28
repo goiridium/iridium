@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/sse"
 )
 
@@ -118,6 +119,13 @@ func (w *notificationResponseWriter) WriteHeader(int) {}
 
 func newRecipientNotificationContext(recipient user.IUser) context.Context {
 	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
+	// Render in the recipient's language, as the Lang middleware would for
+	// their own requests, not in the sender's or the app's default.
+	locale := i18n.DefaultLocale()
+	if provider, ok := recipient.(user.LocaleProvider); ok {
+		locale = i18n.ResolveLocale(provider.GetLocale(), locale)
+	}
+	requestContext = stdcontext.WithValue(requestContext, ctxkeys.Locale, locale)
 	request := (&http.Request{
 		Method: http.MethodGet,
 		URL:    &url.URL{Path: "/"},
@@ -142,9 +150,15 @@ func (n *Notification) Description(description string) *Notification {
 	return n
 }
 
-// Actions attaches registered action invocations to this notification.
+// Actions attaches registered action invocations to this notification. An
+// empty invocation (one Invoke refused, such as an oversized payload) is left
+// out.
 func (n *Notification) Actions(invocations ...ActionInvocation) *Notification {
-	n.ActionsArr = append(n.ActionsArr, invocations...)
+	for _, invocation := range invocations {
+		if invocation.Key != "" {
+			n.ActionsArr = append(n.ActionsArr, invocation)
+		}
+	}
 	return n
 }
 

@@ -26,6 +26,23 @@ func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
 	})
 }
 
+func TestArrayDriver_ScopedSuite(t *testing.T) {
+	drivertest.RunScopedSuite(t, func(t *testing.T) (driver.IDriver[drivertest.TestModel], driver.IDriver[drivertest.TestModel]) {
+		data := make([]drivertest.TestModel, 0)
+		mu := &sync.RWMutex{}
+		scoped := slicedriver.NewSliceDriver(&data, mu).WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+			visible := make([]int, 0, n)
+			for i := 0; i < n; i++ {
+				if get(i).Status == drivertest.ScopeStatus {
+					visible = append(visible, i)
+				}
+			}
+			return visible
+		})
+		return scoped, slicedriver.NewSliceDriver(&data, mu)
+	})
+}
+
 func TestArrayDriver_CancelledContextStopsCRUD(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})

@@ -1,0 +1,30 @@
+# Sessions and signing out
+
+Iridium keeps a signed-in user's session in a cookie, signed with `AppKey` and
+encrypted with `AppEncryptionKey`. Nothing is stored on the server, so Iridium
+needs no database table, cache or other service for sessions.
+
+`ctx.LoginUser` writes the cookie with an expiry of `SessionMaxAge` (8 hours by
+default). Every request checks that expiry and that the user still exists.
+
+## What signing out does
+
+`ctx.LogoutUser` clears the session cookie in the browser that signs out. It
+does not revoke the session itself: a copy of the cookie taken before signing
+out (from another device, a backup, or a stolen browser profile) keeps working
+until it expires.
+
+To limit that without adding storage:
+
+- Shorten the session lifetime with `SessionMaxAge`. A copied cookie is only
+  good until the expiry it was issued with.
+- Rotate `AppKey` to sign every user out at once, for example after a
+  suspected leak. Every existing session cookie stops verifying, so all users
+  sign in again. `AppKey` signs Iridium's other cookies too: anonymous
+  sessions start over, open forms must be reloaded, and notification action
+  buttons already sent stop working.
+
+```go
+cfg := config.NewIridiumConfig()
+cfg.SessionMaxAge = 2 * time.Hour
+```
