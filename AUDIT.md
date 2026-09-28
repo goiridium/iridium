@@ -402,7 +402,7 @@ after round 1:** `go test -race ./...` and the full e2e suite (the auditors ran 
 
 ### Section 1 finished (2026-09-28) — review guide
 
-Section 1 ("finish round 1") is merged into `audit/hardening` and frozen as branch **`audit/s1-complete`** (see its tip;
+Section 1 ("finish round 1") is merged into `audit/hardening` and frozen as branch **`audit/s1-complete`** at **`6f927e7`** (the commit that added this guide;
 recorded below). Merge that branch to take everything up to the end of section 1; `audit/hardening` keeps moving.
 
 **How it was done:** a pair. The implementer proved each bug with a regression test on a real path, fixed it (one commit
