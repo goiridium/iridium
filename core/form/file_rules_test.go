@@ -223,3 +223,38 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 		})
 	}
 }
+
+// MaxFilenameLength was only passed to FilePond; the upload route never
+// checked it, so any client could store a longer name.
+func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
+	for name, tc := range map[string]struct {
+		filename string
+		accepted bool
+	}{
+		"a name within the limit": {"short.pdf", true},
+		"a longer name":           {"a-much-longer-name.pdf", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[ruledUploadModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
+			definition := form.NewForm[ruledUploadModel](nil).
+				FEID("named-uploads").
+				Operation("create").
+				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+					Path("documents").
+					MaxFilenameLength(12))
+			resolvable := form.NewFormResolvable("named-uploads", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/named-uploads/form", nil))
+
+			response := postUpload(t, mux, "/named-uploads/form/upload?feid=named-uploads", "", checkpoint, cookies, tc.filename)
+			if accepted := response.Code == http.StatusOK && len(uploads.processed) == 1; accepted != tc.accepted {
+				t.Fatalf("%s: status %d, processed %v; want accepted %v", tc.filename, response.Code, uploads.processed, tc.accepted)
+			}
+		})
+	}
+}
