@@ -100,6 +100,10 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 						i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
 						return nil
 					}
+					if emptyBulkSelection[RoutingContext, T](ctx) {
+						i18n.Error(ctx, ctx.GetWriter(), "errors.bad_request", http.StatusBadRequest)
+						return nil
+					}
 					return mar.CallbackFn(ctx)
 				},
 				mar,
