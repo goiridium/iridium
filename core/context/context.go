@@ -153,7 +153,9 @@ func (a *Context) HXRedirectRaw(url string) {
 func (a *Context) Reload() {
 	currentURL := a.Request.Header.Get("HX-Current-Url")
 	if currentURL == "" {
-		currentURL = a.Request.URL.RequestURI()
+		// Inside a panel the request's path has the panel prefix stripped;
+		// put it back, as HardReload does.
+		currentURL = joinPanelPath(a.GetPanelPath(), a.Request.URL.RequestURI())
 	}
 
 	if a.Request.Header.Get("HX-Request") != "true" {
