@@ -35,7 +35,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 
 		if config.Config.IsProduction() {
-			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
+			w.Header().Set("Strict-Transport-Security", config.Config.GetStrictTransportSecurity())
 		}
 
 		next.ServeHTTP(w, r.WithContext(ctx))
