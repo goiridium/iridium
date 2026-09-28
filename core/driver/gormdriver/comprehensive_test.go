@@ -71,6 +71,16 @@ func TestGormDriver_BehaviouralSuite_SQLite(t *testing.T) {
 	})
 }
 
+func TestGormDriver_ScopedSuite_SQLite(t *testing.T) {
+	drivertest.RunScopedSuite(t, func(t *testing.T) (driver.IDriver[drivertest.TestModel], driver.IDriver[drivertest.TestModel]) {
+		db := newSQLiteDB(t, &drivertest.TestModel{})
+		scoped := gormdriver.NewGormDriver[drivertest.TestModel](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+			return q.Where("status = ?", drivertest.ScopeStatus)
+		})
+		return scoped, gormdriver.NewGormDriver[drivertest.TestModel](db)
+	})
+}
+
 // -----------------------------------------------------------------------
 // GlobalQuery scope
 // -----------------------------------------------------------------------

@@ -504,21 +504,34 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(v) == 0 || d.store == nil {
+	if d.store == nil {
 		return fmt.Errorf("invalid args")
+	}
+	// Every model must name a record before anything is deleted, as in the
+	// GORM driver.
+	ids := make([]string, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		id := core.GetID[T](item)
+		if !idAssigned[T](id) {
+			return fmt.Errorf("delete: a %T without an ID cannot be deleted", *item)
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return fmt.Errorf("delete: no records to delete")
 	}
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
 
 	// Build a set for O(1) lookups instead of O(n*m) nested loops
-	toDelete := make(map[string]struct{}, len(v))
-	for _, item := range v {
-		if item != nil {
-			if _, visible := visibleIDs[core.GetID[T](item)]; !visible {
-				continue
-			}
-			toDelete[core.GetID[T](item)] = struct{}{}
+	toDelete := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if _, visible := visibleIDs[id]; visible {
+			toDelete[id] = struct{}{}
 		}
 	}
 
