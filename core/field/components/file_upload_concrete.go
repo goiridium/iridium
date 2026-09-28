@@ -214,16 +214,21 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 			return false, err
 		}
 	}
-	if err := rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt).ValidationCallback(ctx, allStorageFiles); err != nil {
-		return false, err
+	// A size or count limit of 0 is off.
+	if i.MaxStorageDirSizeBytesInt > 0 {
+		if err := rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt).ValidationCallback(ctx, allStorageFiles); err != nil {
+			return false, err
+		}
 	}
 	if i.MaxTempFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, draftTempFiles); err != nil {
 			return false, err
 		}
 	}
-	if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, draftTempFiles); err != nil {
-		return false, err
+	if i.MaxTempDirBytesInt > 0 {
+		if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, draftTempFiles); err != nil {
+			return false, err
+		}
 	}
 	// The developer's rules see this field's files with the draft's pending
 	// uploads, so a count rule counts the field; a per-file rule sees the new

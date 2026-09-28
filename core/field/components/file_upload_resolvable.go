@@ -161,7 +161,10 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxForm.Fie
 	return i
 }
 
-// MaxFileCountStorage determines the maximum number of files that can be uploaded.
+// StorageMaxFileCount limits how many files the field holds: its stored files
+// plus the draft's pending uploads, checked on every upload and on save. 0
+// (the default) is no limit. Unless TempMaxFileCount is set, it also sets that
+// to three times count.
 func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageFileCountInt, count)
 	if !i.setTempMaxFileCount {
@@ -181,6 +184,8 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctx
 	return i
 }
 
+// TempMaxFileCount limits how many uploads one draft keeps waiting before the
+// form is saved. 0 is no limit.
 func (i *FileUploadResolvable[T, Val]) TempMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxTempFileCountInt, count)
 	i.setTempMaxFileCount = true
@@ -193,6 +198,11 @@ func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxFor
 	return i
 }
 
+// StorageMaxDirSize limits the total size in bytes of the storage directory
+// for the field's Path. Every record, field and form using that path shares
+// the directory, so this is an app-wide quota: once it is reached, every
+// upload to the path is refused. There is no limit by default. Unless
+// TempMaxDirSize is set, it also sets that to twice max.
 func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	if !i.setTempMaxDirSize {
@@ -211,6 +221,8 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxForm.
 	return i
 }
 
+// TempMaxDirSize limits the total size in bytes of the uploads one draft keeps
+// waiting before the form is saved (100 MB by default). 0 is no limit.
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxTempDirBytesInt, max)
 	i.setTempMaxDirSize = true
