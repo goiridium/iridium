@@ -138,12 +138,23 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 	if i.ImplicitRulesBool == false {
 		return []rules.IRule{}
 	}
-	return i.BaseFormFieldConcrete.GenerateImplicitRules()
+	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
+	// The upload route counts files one upload at a time; the saved value
+	// can still reference more, so the count is checked on it too.
+	if i.MaxStorageFileCountInt > 0 {
+		outRules = append(outRules, rules.ArrayMaxCount(i.MaxStorageFileCountInt))
+	}
+	return outRules
 }
 
-func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata) (bool, error) {
-	// combine the proposed files with the existing temp and storage files
-	tmpFiles, err := i.Driver.ListTempFiles(i.PathStr)
+// Validate checks the files a draft is uploading against the field's limits
+// before the driver stores them. owner is the draft whose temporary files
+// the upload joins.
+func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata, owner string) (bool, error) {
+	// Uploads wait in the draft's own temporary directory until the form is
+	// saved, so the temporary limits count that draft's files: other drafts'
+	// uploads are kept apart and must not count against this one.
+	draftFiles, err := i.Driver.ListTempFilesForOwner(i.PathStr, owner)
 	if err != nil {
 		return false, err
 	}
@@ -157,11 +168,11 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		newFiles = append(newFiles, t)
 	}
 
-	var allTempFiles []rules.FileRuleData
-	for _, t := range tmpFiles {
-		allTempFiles = append(allTempFiles, t)
+	var draftTempFiles []rules.FileRuleData
+	for _, t := range draftFiles {
+		draftTempFiles = append(draftTempFiles, t)
 	}
-	allTempFiles = append(allTempFiles, newFiles...)
+	draftTempFiles = append(draftTempFiles, newFiles...)
 
 	var allStorageFiles []rules.FileRuleData
 	for _, t := range storageFiles {
@@ -170,13 +181,14 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	allStorageFiles = append(allStorageFiles, newFiles...)
 
 	// The file count limit applies to this field's value, not to every
-	// record sharing the storage directory. The directory size limit stays
+	// record sharing the storage directory: its stored files, the draft's
+	// pending uploads and the new ones. The directory size limit stays
 	// directory-wide because it guards the disk.
 	var fieldStorageFiles []rules.FileRuleData
 	for _, t := range referencedFiles(storageFiles, i.GetValue()) {
 		fieldStorageFiles = append(fieldStorageFiles, t)
 	}
-	fieldStorageFiles = append(fieldStorageFiles, newFiles...)
+	fieldStorageFiles = append(fieldStorageFiles, draftTempFiles...)
 
 	// Size, type and name limits judge the new upload only. Stored files were
 	// checked when they were uploaded, and the directory is shared with other
@@ -206,15 +218,16 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		return false, err
 	}
 	if i.MaxTempFileCountInt > 0 {
-		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, allTempFiles); err != nil {
+		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, draftTempFiles); err != nil {
 			return false, err
 		}
 	}
-	if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, allTempFiles); err != nil {
+	if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, draftTempFiles); err != nil {
 		return false, err
 	}
-	// The developer's rules see this field's files with the new upload, so a
-	// count rule counts the field; a per-file rule sees the new upload only.
+	// The developer's rules see this field's files with the draft's pending
+	// uploads, so a count rule counts the field; a per-file rule sees the new
+	// upload only.
 	for _, fileRule := range i.FileRulesArr {
 		if fileRule == nil || fileRule.ValidationCallback == nil {
 			continue
