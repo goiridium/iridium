@@ -10,6 +10,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
@@ -36,6 +37,36 @@ func (d *recordingUploadDriver) ProcessForOwner(uploads []*files.FileMetadata, _
 	id := "upload-" + strconv.Itoa(len(d.processed))
 	d.temp[id] = &files.FileReadData{}
 	return id, nil
+}
+
+// postUpload sends one file to a form's upload route, as FilePond does.
+func postUpload(t *testing.T, mux http.Handler, target, id string, checkpoint *form.FormConcrete, cookies []*http.Cookie, filename string) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	if err := writer.WriteField(form.StateFieldName, checkpoint.StateTokenStr); err != nil {
+		t.Fatal(err)
+	}
+	part, err := writer.CreateFormFile("Document", filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = part.Write([]byte("%PDF-1.4 content"))
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, target, &body)
+	if id != "" {
+		request.SetPathValue("id", id)
+	}
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	request.Header.Set("Upload-File-Name", "Document")
+	for _, cookie := range cookies {
+		request.AddCookie(cookie)
+	}
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	return response
 }
 
 // An upload field's FileRules (the developer's allowed types, sizes and
@@ -66,28 +97,7 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
 			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/ruled-uploads/form", nil))
 
-			var body bytes.Buffer
-			writer := multipart.NewWriter(&body)
-			if err := writer.WriteField(form.StateFieldName, checkpoint.StateTokenStr); err != nil {
-				t.Fatal(err)
-			}
-			part, err := writer.CreateFormFile("Document", tc.filename)
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, _ = part.Write([]byte("%PDF-1.4 content"))
-			if err := writer.Close(); err != nil {
-				t.Fatal(err)
-			}
-			request := httptest.NewRequest(http.MethodPost, "/ruled-uploads/form/upload?feid=ruled-uploads", &body)
-			request.Header.Set("Content-Type", writer.FormDataContentType())
-			request.Header.Set("Upload-File-Name", "Document")
-			for _, cookie := range cookies {
-				request.AddCookie(cookie)
-			}
-			response := httptest.NewRecorder()
-			mux.ServeHTTP(response, request)
-
+			response := postUpload(t, mux, "/ruled-uploads/form/upload?feid=ruled-uploads", "", checkpoint, cookies, tc.filename)
 			if tc.accepted {
 				if response.Code != http.StatusOK || len(uploads.processed) != 1 {
 					t.Fatalf("status %d, processed %v; want the upload accepted", response.Code, uploads.processed)
@@ -96,6 +106,112 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 			}
 			if response.Code != http.StatusBadRequest || len(uploads.processed) != 0 {
 				t.Fatalf("status %d, processed %v; want the upload refused before it is stored", response.Code, uploads.processed)
+			}
+		})
+	}
+}
+
+// Size, type and name limits used to run on every file in the storage and
+// temporary directories as well as the new upload, so a file stored earlier
+// (by another record or field sharing the directory, or before a rule was
+// tightened) made the field refuse every upload. They now judge the new file
+// only; count limits still count the field's files.
+func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
+	type configure func(*components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string]
+	pdfOnly := func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+		return f.AllowedExtensions([]string{".pdf"})
+	}
+	pdfOnlyRule := func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+		return f.FileRules(rules.AllowedExtensions([]string{".pdf"}))
+	}
+	for name, tc := range map[string]struct {
+		configure configure
+		stored    map[string]*files.FileReadData
+		temp      map[string]*files.FileReadData
+		document  string
+		filename  string
+		accepted  bool
+	}{
+		"type limit, another record's file in the directory": {
+			configure: pdfOnly,
+			stored:    map[string]*files.FileReadData{"other-1": {Name: "photo.png", Extension: ".png", MIME: "image/png"}},
+			filename:  "report.pdf",
+			accepted:  true,
+		},
+		"type limit, another draft's upload in the temporary directory": {
+			configure: pdfOnly,
+			temp:      map[string]*files.FileReadData{"draft-1": {Name: "photo.png", Extension: ".png", MIME: "image/png"}},
+			filename:  "report.pdf",
+			accepted:  true,
+		},
+		"size limit, a larger file already stored": {
+			configure: func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+				return f.MaxSizeBytes(1000)
+			},
+			stored:   map[string]*files.FileReadData{"other-1": {Name: "big.pdf", Extension: ".pdf", Size: 5000}},
+			filename: "report.pdf",
+			accepted: true,
+		},
+		"FileRules type rule, this record's older file": {
+			configure: pdfOnlyRule,
+			stored:    map[string]*files.FileReadData{"old-1": {Name: "old.docx", Extension: ".docx", MIME: "application/zip"}},
+			document:  "old-1",
+			filename:  "report.pdf",
+			accepted:  true,
+		},
+		"type limit still refuses the new file": {
+			configure: pdfOnly,
+			stored:    map[string]*files.FileReadData{"old-1": {Name: "old.pdf", Extension: ".pdf"}},
+			document:  "old-1",
+			filename:  "tool.exe",
+		},
+		"FileRules type rule still refuses the new file": {
+			configure: pdfOnlyRule,
+			filename:  "tool.exe",
+		},
+		"FileRules count rule still counts the field's files": {
+			configure: func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+				return f.FileRules(rules.MaxFileCount(1))
+			},
+			stored:   map[string]*files.FileReadData{"old-1": {Name: "old.pdf", Extension: ".pdf"}},
+			document: "old-1",
+			filename: "report.pdf",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[ruledUploadModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
+			for id, file := range tc.stored {
+				uploads.storage[id] = file
+			}
+			for id, file := range tc.temp {
+				uploads.temp[id] = file
+			}
+			rows := []ruledUploadModel{{ID: 1, Document: tc.document}}
+			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
+			definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
+				FEID("ruled").
+				Operation("edit").
+				Schema(field)
+			resolvable := form.NewFormResolvable("ruled/{id}", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			initial := httptest.NewRequest(http.MethodGet, "/ruled/1/form", nil)
+			initial.SetPathValue("id", "1")
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+
+			response := postUpload(t, mux, "/ruled/1/form/upload?feid=ruled", "1", checkpoint, cookies, tc.filename)
+			if tc.accepted {
+				if response.Code != http.StatusOK || len(uploads.processed) != 1 {
+					t.Fatalf("%s: status %d %q, processed %v; want the upload accepted", tc.filename, response.Code, firstBodyLine(response.Body.String()), uploads.processed)
+				}
+				return
+			}
+			if response.Code != http.StatusBadRequest || len(uploads.processed) != 0 {
+				t.Fatalf("%s: status %d, processed %v; want the upload refused before it is stored", tc.filename, response.Code, uploads.processed)
 			}
 		})
 	}
