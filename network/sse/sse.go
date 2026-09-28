@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -45,6 +46,14 @@ type Broker struct {
 
 	// panel scopes what this broker value sends (see ForPanel).
 	panel string
+	// closed ends every stream when closed (see Close). The broker's panel
+	// views share it.
+	closed *closeSignal
+}
+
+type closeSignal struct {
+	once sync.Once
+	ch   chan struct{}
 }
 
 type clientConnection struct {
@@ -84,9 +93,30 @@ func NewBroker() *Broker {
 		ClosingClients: make(chan chan string),
 		Clients:        make(map[chan string]clientConnection),
 		RequiresAuth:   true,
+		closed:         &closeSignal{ch: make(chan struct{})},
 	}
 
 	return GlobalBroker
+}
+
+// Close ends every open stream and refuses new ones. A browser keeps its
+// stream open for as long as the tab is, so without this a server shutdown
+// waits out its whole drain timeout whenever a tab is open. Iridium's Serve
+// calls it when the server shuts down.
+func (b *Broker) Close() {
+	if b == nil || b.closed == nil {
+		return
+	}
+	b.closed.once.Do(func() { close(b.closed.ch) })
+}
+
+// closing is closed once Close has been called (nil, which never fires, for a
+// broker not made by NewBroker).
+func (b *Broker) closing() <-chan struct{} {
+	if b == nil || b.closed == nil {
+		return nil
+	}
+	return b.closed.ch
 }
 
 // NoAuth delivers broadcasts to every connection, including anonymous ones.
@@ -197,6 +227,12 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i18n.Error(r.Context(), w, "errors.streaming_unsupported", http.StatusInternalServerError)
 		return
 	}
+	select {
+	case <-b.closing():
+		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+		return
+	default:
+	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -224,6 +260,8 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case <-r.Context().Done():
 		return
+	case <-b.closing():
+		return
 	}
 
 	defer func() {
@@ -245,6 +283,8 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-notify:
+			return
+		case <-b.closing():
 			return
 		case <-heartbeat.C:
 			// Send a keepalive message

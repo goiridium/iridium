@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
+	"github.com/iridiumgo/iridium/network/sse"
 )
 
 const maxPortAttempts = 10
@@ -89,6 +90,13 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    1 << 16, // 64 KiB
 	}
+	// An open SSE stream never finishes by itself, so Shutdown would wait out
+	// the whole drain for any open tab; closing the broker ends the streams.
+	server.RegisterOnShutdown(func() {
+		if sse.GlobalBroker != nil {
+			sse.GlobalBroker.Close()
+		}
+	})
 	app.Config.AppPort = strconv.Itoa(port)
 	frontEndURL := frontendURL(app.Config.AppHost, app.Config.AppPort)
 
