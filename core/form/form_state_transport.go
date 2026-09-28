@@ -959,6 +959,31 @@ func fileReferenceInStorage(uploader *components.FileUploadConcrete, fileID, pat
 	return exists
 }
 
+// recordReferencesFile reports whether any field of the request's record
+// holds fileID. When the record cannot be read it answers true, so the
+// file is kept.
+func recordReferencesFile[T core.Model](ctx *ctxForm.FormSubmit[T], fileID string) bool {
+	if ctx == nil {
+		return true
+	}
+	record, err := ctx.Record()
+	if err != nil || record == nil {
+		return true
+	}
+	values, err := ParseTypeToValues(record)
+	if err != nil {
+		return true
+	}
+	for _, held := range values {
+		for _, value := range held {
+			if value == fileID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func fileReferenceOwnedByRecord[T core.Model](ctx *ctxForm.FormSubmit[T], path, fileID string) bool {
 	if ctx == nil || path == "" || fileID == "" {
 		return false

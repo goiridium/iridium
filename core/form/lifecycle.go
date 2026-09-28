@@ -123,6 +123,9 @@ type FormLifecycleManager[T core.Model] struct {
 	// finished, but before the user action can persist the model.
 	actionPreparation     func() (func(), error)
 	actionPreparationUndo func()
+	// actionPreparationCommit finishes the staged changes once the action
+	// has completed.
+	actionPreparationCommit func()
 }
 
 // markStateCanonical records that the resolver has already converted the
@@ -182,7 +185,19 @@ func (flm *FormLifecycleManager[T]) refreshDefinition() {
 	}
 }
 
+// commitActionPreparation keeps the staged changes of a completed action and
+// finishes them.
+func (flm *FormLifecycleManager[T]) commitActionPreparation() {
+	commit := flm.actionPreparationCommit
+	flm.actionPreparationCommit = nil
+	flm.actionPreparationUndo = nil
+	if commit != nil {
+		commit()
+	}
+}
+
 func (flm *FormLifecycleManager[T]) undoActionPreparation() {
+	flm.actionPreparationCommit = nil
 	if flm.actionPreparationUndo == nil {
 		return
 	}
@@ -1191,7 +1206,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	// rules again (ctx.Save has already stopped them): a rule that checks the
 	// store ("already taken") now sees the new record and would report the
 	// completed save as a failed submission.
-	flm.actionPreparationUndo = nil
+	flm.commitActionPreparation()
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 
 	if flm.FormHooks.AfterAction != nil {
