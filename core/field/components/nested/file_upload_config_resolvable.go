@@ -30,11 +30,11 @@ type FileUploadConfigResolvable[T core.Model] struct {
 
 func NewFileUploadConfigResolvable[T core.Model]() *FileUploadConfigResolvable[T] {
 	return &FileUploadConfigResolvable[T]{
-		MultipleBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
-		MaxFilenameLengthInt:      tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
-		MaxFileSizeBytesInt:       tools.Resolvable[*ctxForm.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
-		MaxStorageFileCountInt:    tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
-		MaxTempFileCountInt:       tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
+		MultipleBool:           tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: false, IsStatic: true},
+		MaxFilenameLengthInt:   tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFilenameLength, IsStatic: true},
+		MaxFileSizeBytesInt:    tools.Resolvable[*ctxForm.Field[T], int64]{StaticValue: MaxFileSizeBytes, IsStatic: true},
+		MaxStorageFileCountInt: tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount, IsStatic: true},
+		MaxTempFileCountInt:    tools.Resolvable[*ctxForm.Field[T], int]{StaticValue: MaxFileCount * 3, IsStatic: true},
 		// The storage directory is shared by every record and field using the
 		// same path, so a size limit there is an app-wide quota: off unless
 		// the app sets one. The temporary limit applies to one draft's uploads.

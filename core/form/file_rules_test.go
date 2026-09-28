@@ -39,15 +39,22 @@ func (d *recordingUploadDriver) ProcessForOwner(uploads []*files.FileMetadata, _
 	return id, nil
 }
 
-// postUpload sends one file to a form's upload route, as FilePond does.
+// postUpload sends one file for the Document field to a form's upload route,
+// as FilePond does.
 func postUpload(t *testing.T, mux http.Handler, target, id string, checkpoint *form.FormConcrete, cookies []*http.Cookie, filename string) *httptest.ResponseRecorder {
+	t.Helper()
+	return postUploadFor(t, mux, target, id, "Document", checkpoint, cookies, filename)
+}
+
+// postUploadFor sends one file for the named field.
+func postUploadFor(t *testing.T, mux http.Handler, target, id, fieldName string, checkpoint *form.FormConcrete, cookies []*http.Cookie, filename string) *httptest.ResponseRecorder {
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	if err := writer.WriteField(form.StateFieldName, checkpoint.StateTokenStr); err != nil {
 		t.Fatal(err)
 	}
-	part, err := writer.CreateFormFile("Document", filename)
+	part, err := writer.CreateFormFile(fieldName, filename)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +67,7 @@ func postUpload(t *testing.T, mux http.Handler, target, id string, checkpoint *f
 		request.SetPathValue("id", id)
 	}
 	request.Header.Set("Content-Type", writer.FormDataContentType())
-	request.Header.Set("Upload-File-Name", "Document")
+	request.Header.Set("Upload-File-Name", fieldName)
 	for _, cookie := range cookies {
 		request.AddCookie(cookie)
 	}
