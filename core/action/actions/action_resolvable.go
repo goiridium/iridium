@@ -96,7 +96,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 				route,
 				func(ctx RoutingContext) error {
-					if mar.CanFn != nil && !mar.CanFn(ctx) {
+					if mar.refuses(ctx) {
 						i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
 						return nil
 					}
@@ -120,8 +120,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute
 	return route
 }
 
-// Can authorizes this action against its request context before its callback runs.
-// Hidden and Disabled only affect the rendered button and are not security controls.
+// Can authorizes every request to this action's routes (its callback, and its
+// modal form with the form's own actions) before they run; a refused request
+// gets 403. Hidden and Disabled refuse the routes the same way.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx RoutingContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	if fn == nil {
 		panic("action authorization callback cannot be nil")
@@ -230,27 +231,31 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortc
 	return mar
 }
 
-// Disabled does a client side disabled of this action. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
+// Disabled renders the action's button disabled and refuses the action's
+// routes (its callback and modal form) with 403.
 // Use DisabledFn for a per-request decision.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
 	return mar
 }
 
-// DisabledFn is a callback alias for Disabled
+// DisabledFn is a callback alias for Disabled. It is checked on every request
+// to the action's routes as well as when the button renders.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabled func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
 
-// Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
+// Hidden leaves the action's button out and refuses the action's routes (its
+// callback and modal form) with 403.
 // Use HiddenFn for a per-request decision.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
 	return mar
 }
 
-// HiddenFn is a callback alias for Hidden
+// HiddenFn is a callback alias for Hidden. It is checked on every request to
+// the action's routes as well as when the button renders.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(ctx ButtonContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
 	return mar
@@ -470,11 +475,14 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definit
 		},
 	)
 
-	modalRoute := mar.registrationRoute("modal")
-	mar.Actionable.PrefixedSubActionable(modalRoute, f.GetActionable())
-	mar.Actionable.Register(modalRoute, func(route string, mux wrapper.IMux) {
+	// The form's routes and its fields' actions answer to the action's Can,
+	// Hidden and Disabled on every request, as the callback route does.
+	fieldActions := traits.NewActionable().SubActionable(f.GetActionable())
+	mar.Actionable.Register(mar.registrationRoute("modal"), func(route string, mux wrapper.IMux) {
+		guarded := mux.WithMiddleware(mar.refuseRequests(strings.TrimSuffix(route, "/modal")))
+		traits.NewActionable().PrefixedSubActionable(route, fieldActions).Execute(guarded)
 		f.SetSlug(route)
-		f.RegisterRoutes(mux)
+		f.RegisterRoutes(guarded)
 	})
 	mar.Registerable = f
 	mar.applyModalChromeIfRegistered()

@@ -104,13 +104,15 @@ func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Contex
 	return mar
 }
 
-// Hidden hides the button from the front-end. IT DOES NOT PREVENT USERS FROM CALLING THE ROUTE DIRECTLY. THIS IS CLIENT SIDE.
+// Hidden leaves the menu item out and refuses the action's routes (its
+// callback and modal form) with 403.
 func (mar *MenuActionResolvable[Context, T]) Hidden() *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Hidden()
 	return mar
 }
 
-// HiddenFn is a callback alias for Hidden
+// HiddenFn is a callback alias for Hidden. It is checked on every request to
+// the action's routes as well as when the menu renders.
 func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
 	return mar
