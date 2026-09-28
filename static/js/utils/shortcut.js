@@ -27,12 +27,17 @@ export function shortcutDisplay(config, applePlatform) {
     return parts.join('');
 }
 
+// Ctrl, Cmd and Alt must be exactly the ones the shortcut names, so a plain
+// `C` leaves Ctrl+C (copy) alone. Shift is only required when named: letters
+// are shown in capitals and symbols such as `?` need it.
 export function shortcutMatches(event, config, applePlatform) {
+    const ctrl = config.ctrl || (config.primary && !applePlatform);
+    const meta = config.meta || (config.primary && applePlatform);
+    // AltGr arrives as Ctrl+Alt and types characters such as @ on many layouts.
+    const altGraph = event.getModifierState?.('AltGraph') === true;
     return (
-        (!config.primary || (applePlatform ? event.metaKey : event.ctrlKey)) &&
-        (!config.meta || event.metaKey) &&
-        (!config.ctrl || event.ctrlKey) &&
-        (!config.alt || event.altKey) &&
+        (altGraph || (!!event.ctrlKey === ctrl && !!event.altKey === config.alt)) &&
+        !!event.metaKey === meta &&
         (!config.shift || event.shiftKey) &&
         event.key.toLowerCase() === config.key.toLowerCase() &&
         !event.repeat
