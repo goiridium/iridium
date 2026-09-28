@@ -313,7 +313,9 @@ func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 	b.send(userID, nil, eventName, payload)
 }
 
-// Broadcast sends to everyone
+// Broadcast sends to everyone: every authorized stream of every panel, since
+// the broker is shared. Send an event about one panel's data through
+// ForPanel.
 func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send(0, nil, eventName, payload)
 }
