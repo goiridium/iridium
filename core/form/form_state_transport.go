@@ -14,6 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -376,8 +377,17 @@ func restoreFormRecord[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvab
 		}
 		ctx.Driver = modelDriver
 	}
-	_, err := ctx.Record()
-	return err
+	record, err := ctx.Record()
+	if err == nil && record != nil {
+		return nil
+	}
+	var lookup *driver.RecordLookupError
+	if errors.As(err, &lookup) {
+		return err
+	}
+	// The route's record is gone (deleted while the form was open): answer
+	// 404 like opening the form for it does.
+	return &driver.RecordLookupError{Param: v.RecordParamStr, Err: err}
 }
 
 // openFormState authenticates a checkpoint without decoding form controls.
