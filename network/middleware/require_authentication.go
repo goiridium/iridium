@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -56,10 +56,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			// to login so the user can establish a fresh, valid session.
 			logger.Warn("[All] Failed to load session, clearing stale cookie: %v", err)
 			if session != nil {
-				if session.Options == nil {
-					session.Options = &sessions.Options{Path: "/"}
-				}
-				session.Options.MaxAge = -1
+				session.Options = config.Config.CookieOptions(r, -1)
 				if saveErr := session.Save(r, w); saveErr != nil {
 					logger.Error("[All] Failed to clear stale session cookie: %v", saveErr)
 				}

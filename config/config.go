@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -144,6 +145,10 @@ type IridiumConfig struct {
 	AllowedOrigins []string
 
 	// AUTH //
+	// CookiePath, CookieHTTPOnly, CookieSecure, CookieSameSite and CookieDomain
+	// apply to every cookie Iridium writes: the auth session, the CSRF token
+	// and the anonymous session ID (see CookieOptions). CookiePath defaults to
+	// "/" and CookieDomain to the request's host only.
 	CookiePath     string
 	CookieHTTPOnly *bool
 	CookieSecure   *bool
@@ -305,6 +310,33 @@ func (c *IridiumConfig) GetCookieSameSite() http.SameSite {
 		return *c.CookieSameSite
 	}
 	return http.SameSiteStrictMode
+}
+
+// GetCookiePath returns the path Iridium's cookies are written with: CookiePath,
+// or "/" when it is not set.
+func (c *IridiumConfig) GetCookiePath() string {
+	if c != nil && c.CookiePath != "" {
+		return c.CookiePath
+	}
+	return "/"
+}
+
+// CookieOptions returns the options for every cookie Iridium writes (the auth
+// session, the CSRF token and the anonymous session ID), so a cookie is
+// always deleted with the same path and domain it was set with. A negative
+// maxAge deletes the cookie.
+func (c *IridiumConfig) CookieOptions(r *http.Request, maxAge int) *sessions.Options {
+	if c == nil {
+		return &sessions.Options{Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	}
+	return &sessions.Options{
+		Path:     c.GetCookiePath(),
+		Domain:   c.CookieDomain,
+		MaxAge:   maxAge,
+		HttpOnly: c.GetCookieHTTPOnly(),
+		Secure:   c.GetCookieSecureForRequest(r),
+		SameSite: c.GetCookieSameSite(),
+	}
 }
 
 func (c *IridiumConfig) GetSessionMaxAge() int {

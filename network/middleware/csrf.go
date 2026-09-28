@@ -14,19 +14,18 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
-func configureCSRFCookie(sessionOptions *sessions.Options, request *http.Request) {
-	if sessionOptions == nil || config.Config == nil {
+// configureCSRFCookie gives the CSRF cookie the options every Iridium cookie
+// uses (config.CookieOptions), keeping the store's lifetime, so that
+// DestroyCSRFToken deletes the same cookie.
+func configureCSRFCookie(session *sessions.Session, request *http.Request) {
+	if config.Config == nil {
 		return
 	}
-	if config.Config.CookiePath != "" {
-		sessionOptions.Path = config.Config.CookiePath
+	maxAge := 0
+	if session.Options != nil {
+		maxAge = session.Options.MaxAge
 	}
-	if config.Config.CookieDomain != "" {
-		sessionOptions.Domain = config.Config.CookieDomain
-	}
-	sessionOptions.HttpOnly = config.Config.GetCookieHTTPOnly()
-	sessionOptions.Secure = config.Config.GetCookieSecureForRequest(request)
-	sessionOptions.SameSite = config.Config.GetCookieSameSite()
+	session.Options = config.Config.CookieOptions(request, maxAge)
 }
 
 func CSRFMiddleware(next http.Handler) http.Handler {
@@ -41,7 +40,7 @@ func CSRFMiddleware(next http.Handler) http.Handler {
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
-		configureCSRFCookie(session.Options, r)
+		configureCSRFCookie(session, r)
 		issue := func() string {
 			t := uuid.New().String()
 			session.Values[key] = t
