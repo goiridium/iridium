@@ -176,7 +176,11 @@ func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.
 	if err := c.store.CreateMany(records); err != nil {
 		return fmt.Errorf("persist notification for all recipients: %w", err)
 	}
-	c.notifyAllChanged()
+	// Only the recipients' inboxes changed; a broadcast would make every
+	// connected client of every panel refetch its unread count.
+	for _, userID := range userIDs {
+		c.notifyChanged(userID)
+	}
 	return nil
 }
 
@@ -265,12 +269,6 @@ func (c *persistedCentre[T]) DeleteAll(userID uint) error {
 func (c *persistedCentre[T]) notifyChanged(userID uint) {
 	if sse.GlobalBroker != nil {
 		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
-	}
-}
-
-func (c *persistedCentre[T]) notifyAllChanged() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.Broadcast("persisted-notifications-changed", nil)
 	}
 }
 

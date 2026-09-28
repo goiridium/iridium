@@ -250,6 +250,15 @@ func resolveFormDefinitionReadOnly[T core.Model](ctx *ctxForm.FormSubmit[T], v *
 	return definition
 }
 
+// createdRecordOutsideRoute reports whether this request was a create whose
+// save moved the draft to a new record that the form's route cannot address
+// (the route has no record parameter), so the draft cannot continue there.
+func createdRecordOutsideRoute[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) bool {
+	return ctx.Operation == enum.FormOperationCreate.String() &&
+		ctx.TargetID != "" &&
+		ctx.Request.PathValue(v.RecordParamStr) == ""
+}
+
 func hasNavigationResponse(header http.Header) bool {
 	return header.Get("HX-Location") != "" ||
 		header.Get("HX-Redirect") != "" ||
@@ -826,16 +835,30 @@ func registerFormResolver[T core.Model]() {
 				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
 			}
 			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
+				// Only the panel the form belongs to hears about its records;
+				// the broker is shared by every panel of the app.
+				broker := sse.GlobalBroker.ForPanel(ctx.GetPanelPath())
 				if prefix := v.FEIDable.Prefix; prefix != "" {
-					sse.GlobalBroker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
 				} else {
-					sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
 				}
 			}
 
 			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
 			var rerendered *FormConcrete
-			if (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse {
+			stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
+			if stays && createdRecordOutsideRoute(ctx, v) {
+				// The save moved this create draft to the new record, but the
+				// form still posts to a create route that cannot address it.
+				// Answer with a fresh create draft instead: a "create another"
+				// form. An app that wants to keep editing the new record
+				// redirects to its edit page from the action.
+				return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+					ctx.Writer, ctx.Request, resolvers.FormResolverFill, v,
+				)
+			}
+			if stays {
 				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
 				if err != nil {
 					return nil, err

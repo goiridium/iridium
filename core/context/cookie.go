@@ -50,6 +50,8 @@ func loginTimebox() time.Duration {
 
 // LoginUser will attempt to login a user a generate the correct session for them based off their credentials.
 // It accepts an identifier (username or email as an example) and a password.
+// The session lives in a signed, encrypted cookie that expires after
+// config SessionMaxAge (8 hours by default); nothing is stored on the server.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -88,13 +90,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	session.Values["user_id"] = user.GetID()
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix()
-	session.Options = &sessions.Options{
-		MaxAge:   config.Config.GetSessionMaxAge(),
-		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
-		SameSite: config.Config.GetCookieSameSite(),
-		Path:     "/",
-	}
+	session.Options = config.Config.CookieOptions(c.Request, config.Config.GetSessionMaxAge())
 	err = session.Save(c.Request, c.Writer)
 	return user, err
 }
@@ -108,7 +104,11 @@ func HashPassword(password string) (string, error) {
 	return string(b), err
 }
 
-// LogoutUser logs out an authenticated user.
+// LogoutUser logs out an authenticated user by clearing the session cookie in
+// this browser. Sessions are not stored on the server, so this does not revoke
+// a copy of the cookie taken earlier: it keeps working until it expires. A
+// shorter SessionMaxAge limits that; rotating AppKey signs every user out.
+// See docs/sessions.md.
 func (a *Context) LogoutUser() error {
 	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
 	if err != nil {
@@ -116,7 +116,7 @@ func (a *Context) LogoutUser() error {
 	}
 
 	session.Values = make(map[any]any)
-	session.Options.MaxAge = -1
+	session.Options = config.Config.CookieOptions(a.Request, -1)
 	err = session.Save(a.Request, a.Writer)
 	if err != nil {
 		return err
@@ -141,17 +141,8 @@ func (a *Context) GetAnonSession() string {
 	}
 
 	newID := uuid.New().String()
-	// Set a cookie
-	http.SetCookie(a.Writer, &http.Cookie{
-		Name:     ctxkeys.AnonSessionID,
-		Value:    newID,
-		MaxAge:   config.Config.GetAnonCookieMaxAge(),
-		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecureForRequest(a.Request),
-		SameSite: config.Config.GetCookieSameSite(),
-		Path:     "/",
-	})
-
+	http.SetCookie(a.Writer, sessions.NewCookie(ctxkeys.AnonSessionID, newID,
+		config.Config.CookieOptions(a.Request, config.Config.GetAnonCookieMaxAge())))
 	return newID
 }
 
@@ -180,13 +171,7 @@ func (a *Context) GetFormBindingID() string {
 		if _, authenticated := session.Values["user_id"]; !authenticated {
 			maxAge = config.Config.GetAnonCookieMaxAge()
 		}
-		session.Options = &sessions.Options{
-			MaxAge:   maxAge,
-			HttpOnly: config.Config.GetCookieHTTPOnly(),
-			Secure:   config.Config.GetCookieSecureForRequest(a.Request),
-			SameSite: config.Config.GetCookieSameSite(),
-			Path:     "/",
-		}
+		session.Options = config.Config.CookieOptions(a.Request, maxAge)
 	}
 	if err := session.Save(a.Request, a.Writer); err != nil {
 		return ""
@@ -195,29 +180,12 @@ func (a *Context) GetFormBindingID() string {
 }
 
 func (c *Context) DestroyAnonSession() {
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     ctxkeys.AnonSessionID,
-		Value:    "",
-		Path:     "/",
-		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
-		SameSite: config.Config.GetCookieSameSite(),
-		MaxAge:   -1,
-		Expires:  time.Unix(0, 0),
-	})
+	http.SetCookie(c.Writer, sessions.NewCookie(ctxkeys.AnonSessionID, "", config.Config.CookieOptions(c.Request, -1)))
 }
 
 func (c *Context) DestroyCSRFToken() {
 	// Deleting client-controlled state must not require decoding it first. The
 	// cookie may be corrupt or signed with a key from an older deployment.
-	http.SetCookie(c.Writer, &http.Cookie{
-		Name:     string(ctxkeys.CSRF),
-		Value:    "",
-		Path:     "/",
-		HttpOnly: config.Config.GetCookieHTTPOnly(),
-		Secure:   config.Config.GetCookieSecureForRequest(c.Request),
-		SameSite: config.Config.GetCookieSameSite(),
-		MaxAge:   -1,
-		Expires:  time.Unix(0, 0),
-	})
+	// It is deleted with the path and domain the CSRF middleware set it with.
+	http.SetCookie(c.Writer, sessions.NewCookie(string(ctxkeys.CSRF), "", config.Config.CookieOptions(c.Request, -1)))
 }

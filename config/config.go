@@ -3,11 +3,13 @@ package config
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,13 +27,17 @@ type IridiumConfig struct {
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// at least 32 bytes (MinAppKeyBytes); the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 64
 	// Never commit this value to source control. Use an environment variable.
+	// Changing it signs every user out: existing session cookies stop
+	// verifying.
 	AppKey string
 	// AppEncryptionKey is the secret key used to encrypt your session cookies.
 	// This is provided as the second argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// exactly 32 bytes; the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
@@ -141,6 +147,10 @@ type IridiumConfig struct {
 	AllowedOrigins []string
 
 	// AUTH //
+	// CookiePath, CookieHTTPOnly, CookieSecure, CookieSameSite and CookieDomain
+	// apply to every cookie Iridium writes: the auth session, the CSRF token
+	// and the anonymous session ID (see CookieOptions). CookiePath defaults to
+	// "/" and CookieDomain to the request's host only.
 	CookiePath     string
 	CookieHTTPOnly *bool
 	CookieSecure   *bool
@@ -150,8 +160,22 @@ type IridiumConfig struct {
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
 	// SessionMaxAge sets the lifetime of the authenticated session.
-	// Defaults to 8 hours.
+	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
+	// server, so signing out does not revoke a copy of the cookie: it works
+	// until this lifetime ends. See docs/sessions.md.
 	SessionMaxAge time.Duration
+
+	// StrictTransportSecurity is the Strict-Transport-Security header the
+	// security header middleware sends in production. Empty sends
+	// "max-age=31536000" (one year, this host only). includeSubDomains and
+	// preload bind every subdomain, and preload the browsers' built-in list,
+	// for a long time, so add them here only once that is what you want.
+	StrictTransportSecurity string
+
+	// ReadTimeout is how long the server waits for a whole request, its body
+	// included. Defaults to 30 seconds; an app taking large uploads over slow
+	// links needs longer. Serve reads it at start.
+	ReadTimeout time.Duration
 
 	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
 	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
@@ -233,11 +257,21 @@ func (c *IridiumConfig) GetInputDebounceMs() uint {
 	return c.InputDebounceMs
 }
 
+// MinAppKeyBytes is the shortest AppKey accepted, in bytes after base64
+// decoding. The key signs every session cookie with HMAC-SHA256, so a shorter
+// one makes sessions easier to forge.
+const MinAppKeyBytes = 32
+
+const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
+
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get them: openssl rand -base64 64, openssl rand -base64 32")
+		panic("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
+	}
+	if err := Config.validateKeys(); err != nil {
+		panic(err.Error() + ". " + keyHelp)
 	}
 	if _, err := Config.NewFormStateCodec(); err != nil {
 		panic("form-state configuration is invalid: " + err.Error())
@@ -294,6 +328,50 @@ func (c *IridiumConfig) GetCookieSameSite() http.SameSite {
 	return http.SameSiteStrictMode
 }
 
+// GetStrictTransportSecurity returns the HSTS header value to send in
+// production (see StrictTransportSecurity).
+func (c *IridiumConfig) GetStrictTransportSecurity() string {
+	if c != nil && c.StrictTransportSecurity != "" {
+		return c.StrictTransportSecurity
+	}
+	return "max-age=31536000"
+}
+
+// GetReadTimeout returns ReadTimeout, or 30 seconds when it is not set.
+func (c *IridiumConfig) GetReadTimeout() time.Duration {
+	if c != nil && c.ReadTimeout > 0 {
+		return c.ReadTimeout
+	}
+	return 30 * time.Second
+}
+
+// GetCookiePath returns the path Iridium's cookies are written with: CookiePath,
+// or "/" when it is not set.
+func (c *IridiumConfig) GetCookiePath() string {
+	if c != nil && c.CookiePath != "" {
+		return c.CookiePath
+	}
+	return "/"
+}
+
+// CookieOptions returns the options for every cookie Iridium writes (the auth
+// session, the CSRF token and the anonymous session ID), so a cookie is
+// always deleted with the same path and domain it was set with. A negative
+// maxAge deletes the cookie.
+func (c *IridiumConfig) CookieOptions(r *http.Request, maxAge int) *sessions.Options {
+	if c == nil {
+		return &sessions.Options{Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	}
+	return &sessions.Options{
+		Path:     c.GetCookiePath(),
+		Domain:   c.CookieDomain,
+		MaxAge:   maxAge,
+		HttpOnly: c.GetCookieHTTPOnly(),
+		Secure:   c.GetCookieSecureForRequest(r),
+		SameSite: c.GetCookieSameSite(),
+	}
+}
+
 func (c *IridiumConfig) GetSessionMaxAge() int {
 	if c.SessionMaxAge > 0 {
 		return int(c.SessionMaxAge.Seconds())
@@ -306,6 +384,27 @@ func (c *IridiumConfig) GetAnonCookieMaxAge() int {
 		return int(c.AnonCookieMaxAge.Seconds())
 	}
 	return 24 * 60 * 60 * 30
+}
+
+// validateKeys checks the keys before the app uses them: AppKey must be at
+// least MinAppKeyBytes long, and AppEncryptionKey exactly 32 bytes (the form
+// state cipher's key size, and AES-256 for the session cookies).
+func (c *IridiumConfig) validateKeys() error {
+	appKey, err := base64.StdEncoding.DecodeString(c.AppKey)
+	if err != nil {
+		return errors.New("app_key could not be base64 decoded: " + err.Error())
+	}
+	if len(appKey) < MinAppKeyBytes {
+		return fmt.Errorf("app_key is %d bytes; it signs every session cookie and must be at least %d random bytes", len(appKey), MinAppKeyBytes)
+	}
+	encryptionKey, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
+	if err != nil {
+		return errors.New("app_encryption_key could not be base64 decoded: " + err.Error())
+	}
+	if len(encryptionKey) != 32 {
+		return fmt.Errorf("app_encryption_key is %d bytes; it must be exactly 32 random bytes", len(encryptionKey))
+	}
+	return nil
 }
 
 func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {

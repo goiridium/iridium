@@ -25,9 +25,17 @@ func CompressionMiddleware(next http.Handler) http.Handler {
 			ResponseWriter: w,
 			status:         http.StatusOK,
 		}
-		defer cw.Close()
+		completed := false
+		defer func() {
+			// While a panic unwinds, what is still buffered has not been sent;
+			// leave it unsent so recovery can answer with a clean error.
+			if completed {
+				cw.Close()
+			}
+		}()
 
 		next.ServeHTTP(cw, r)
+		completed = true
 	})
 }
 
@@ -98,6 +106,17 @@ func (w *compressionResponseWriter) Flush() {
 	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
 		flusher.Flush()
 	}
+}
+
+// discardUnsent drops the buffered start of the body while nothing has been
+// written to the writer beneath.
+func (w *compressionResponseWriter) discardUnsent() bool {
+	if w.wroteHeader || w.compressing || w.passthrough {
+		return false
+	}
+	w.buffer = nil
+	w.status = http.StatusOK
+	return true
 }
 
 func (w *compressionResponseWriter) Close() {
@@ -178,9 +197,20 @@ func shouldSkipCompressionRequest(r *http.Request) bool {
 	return false
 }
 
+// isSpaCaptureWriter reports whether w is Spa's capture writer, looking
+// through writers that wrap it (recovery, error pages) via Unwrap.
 func isSpaCaptureWriter(w http.ResponseWriter) bool {
-	_, ok := w.(*responseWriter)
-	return ok
+	for w != nil {
+		if _, ok := w.(*responseWriter); ok {
+			return true
+		}
+		unwrapper, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return false
+		}
+		w = unwrapper.Unwrap()
+	}
+	return false
 }
 
 func isCompressibleContentType(contentType string) bool {

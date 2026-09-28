@@ -31,6 +31,14 @@ func (rw *responseWriter) WriteHeader(statusCode int) {
 	rw.status = statusCode
 }
 
+// discardUnsent drops the captured page; none of it is sent before the
+// handler returns.
+func (rw *responseWriter) discardUnsent() bool {
+	rw.body.Reset()
+	rw.status = http.StatusOK
+	return true
+}
+
 // Spa is the panel's full-page/partial response dispatcher. On HTMX, JSON, or
 // explicit Wrap=false requests it streams the inner handler's response
 // unchanged (partial). On regular navigations and refreshes it buffers the
@@ -49,8 +57,10 @@ func Spa(next http.Handler) http.Handler {
 			w.Header().Add("Vary", "HX-Request")
 			accept := r.Header.Get("Accept")
 
-			// Serve static files normally
-			if strings.Contains(r.URL.Path, ".") || strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
+			// Uploads stream to and from the uploader untouched. Static assets
+			// are served outside the panel, so a dot in the path (a record key
+			// such as an email address or a version) is still a panel page.
+			if strings.HasSuffix(r.URL.Path, routes.FormFileUploadRoute) {
 				next.ServeHTTP(w, r)
 				return
 			}
