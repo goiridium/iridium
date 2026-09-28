@@ -168,6 +168,11 @@ type IridiumConfig struct {
 	// for a long time, so add them here only once that is what you want.
 	StrictTransportSecurity string
 
+	// ReadTimeout is how long the server waits for a whole request, its body
+	// included. Defaults to 30 seconds; an app taking large uploads over slow
+	// links needs longer. Serve reads it at start.
+	ReadTimeout time.Duration
+
 	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
 	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
 	// and Iridium avoids its optional evaluated attributes.
@@ -326,6 +331,14 @@ func (c *IridiumConfig) GetStrictTransportSecurity() string {
 		return c.StrictTransportSecurity
 	}
 	return "max-age=31536000"
+}
+
+// GetReadTimeout returns ReadTimeout, or 30 seconds when it is not set.
+func (c *IridiumConfig) GetReadTimeout() time.Duration {
+	if c != nil && c.ReadTimeout > 0 {
+		return c.ReadTimeout
+	}
+	return 30 * time.Second
 }
 
 // GetCookiePath returns the path Iridium's cookies are written with: CookiePath,
