@@ -17,7 +17,6 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		PanelItems().
 		Pages().
 		Middleware(
-			middleware.SetPanel,
 			middleware.Compression,
 			middleware.Spa,
 			middleware.ErrorPages,
