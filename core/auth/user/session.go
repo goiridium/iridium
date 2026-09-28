@@ -33,8 +33,9 @@ func SessionUser(values map[any]any, now time.Time) (IUser, error) {
 	if expiresAt <= now.Unix() {
 		return nil, ErrSessionExpired
 	}
+	// Zero is a model's unsaved ID, never a signed-in user's.
 	id, ok := SessionUserID(values["user_id"])
-	if !ok {
+	if !ok || id == 0 {
 		return nil, ErrNoSessionUser
 	}
 	if UserFactory == nil {
