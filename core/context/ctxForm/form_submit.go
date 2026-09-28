@@ -553,8 +553,10 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 	if len(saved) != 1 || saved[0] == nil {
 		return nil, fmt.Errorf("form save expected one persisted model, got %d", len(saved))
 	}
-	if fs.TargetID == "" {
-		fs.TargetID = core.GetID(saved[0])
+	// A model without an ID (an append-only store, a table without a primary
+	// key) has no record to move the draft to: the form stays a create form.
+	if id := core.GetID(saved[0]); fs.TargetID == "" && id != "" {
+		fs.TargetID = id
 		if err := fs.ensureState().TransitionRecord(fs.TargetID); err != nil {
 			return nil, err
 		}
