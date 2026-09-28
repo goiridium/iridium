@@ -47,6 +47,18 @@ func sealedSessionRequest(t *testing.T, values map[any]any) *http.Request {
 	return request
 }
 
+// A session naming user 0 (a model's unsaved ID) is nobody's, even when the
+// app's lookup answers for ID 0.
+func TestUserRefusesUserIDZero(t *testing.T) {
+	unsaved := &loginTestUser{id: 0, identifier: "unsaved@example.com"}
+	useSessionTestStore(t, func() user.IUser { return unsaved })
+	request := sealedSessionRequest(t, map[any]any{"user_id": uint(0), "expires_at": time.Now().Add(time.Hour).Unix()})
+	ctx := NewContext(request, httptest.NewRecorder())
+	if u, ok := ctx.User(); ok || u != nil {
+		t.Fatalf("User() = (%v, %v) for a session with user_id 0", u, ok)
+	}
+}
+
 // A route without the auth middleware (a public page, the SSE stream) asks
 // ctx.User() who the request's user is; an expired session must not answer.
 func TestUserChecksTheSessionExpiry(t *testing.T) {
