@@ -25,9 +25,17 @@ func CompressionMiddleware(next http.Handler) http.Handler {
 			ResponseWriter: w,
 			status:         http.StatusOK,
 		}
-		defer cw.Close()
+		completed := false
+		defer func() {
+			// While a panic unwinds, what is still buffered has not been sent;
+			// leave it unsent so recovery can answer with a clean error.
+			if completed {
+				cw.Close()
+			}
+		}()
 
 		next.ServeHTTP(cw, r)
+		completed = true
 	})
 }
 

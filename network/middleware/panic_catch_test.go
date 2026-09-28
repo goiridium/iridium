@@ -70,3 +70,31 @@ func TestCompressionSeesSpaThroughRecovery(t *testing.T) {
 		t.Fatalf("the Spa capture was compressed (Content-Encoding %q)", got)
 	}
 }
+
+// A panic before Compression's 512-byte buffer fills has sent nothing, so the
+// client must get a clean 500, not an aborted connection or the partial
+// fragment followed by the error.
+func TestRecoveryAnswersAPanicBehindAnUnsentCompressionBuffer(t *testing.T) {
+	handler := RecoveryMiddleware(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte("<p>partial</p>"))
+		panic("renderer failed")
+	})))
+	request := httptest.NewRequest(http.MethodGet, "/admin/users", nil)
+	request.Header.Set("Accept-Encoding", "gzip")
+	request.Header.Set("HX-Request", "true")
+	recorder := httptest.NewRecorder()
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				t.Fatalf("the connection was aborted (%v); nothing had been sent", recovered)
+			}
+		}()
+		handler.ServeHTTP(recorder, request)
+	}()
+
+	if recorder.Code != http.StatusInternalServerError || strings.Contains(recorder.Body.String(), "partial") {
+		t.Fatalf("status %d, body %q; want a clean 500", recorder.Code, recorder.Body.String())
+	}
+}
