@@ -332,8 +332,15 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 		FormSubmit:       *formSubmit,
 		WillValidateBool: validate,
 	}
+	// "." names the field itself, as in a form field's context.
+	statePath := func(path string) string {
+		if path == "." {
+			return key
+		}
+		return path
+	}
 	getState := func(path string) []string {
-		value, ok := stateInstance.Get(path)
+		value, ok := stateInstance.Get(statePath(path))
 		if !ok {
 			return nil
 		}
@@ -359,10 +366,10 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 		return getState(path), nil
 	}
 	ctx.SetFn = func(path, value string) error {
-		return stateInstance.SetPresent(path, []string{value})
+		return stateInstance.SetPresent(statePath(path), []string{value})
 	}
 	ctx.SetArrFn = func(path string, value []string) error {
-		return stateInstance.SetPresent(path, value)
+		return stateInstance.SetPresent(statePath(path), value)
 	}
 	var failures []string
 	ctx.FailFn = func(message string) { failures = append(failures, message) }
