@@ -12,6 +12,20 @@ import (
 	"github.com/iridiumgo/iridium/i18n"
 )
 
+// SecurityHeaders sends the security headers every panel should have, apart
+// from a Content-Security-Policy: framing only by the same origin
+// (X-Frame-Options, against clickjacking), no MIME sniffing, a strict
+// referrer policy, a same-origin opener, no camera, microphone or
+// geolocation, and HSTS in production. It works with the regular Alpine
+// build; SecurityHeadersMiddleware sends the same headers plus a CSP for
+// CSPMode.
+func SecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setSecurityHeaders(w.Header())
+		next.ServeHTTP(w, r)
+	})
+}
+
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
@@ -26,20 +40,23 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 			nonce,
 		))
 		w.Header().Add("Vary", "HX-Request-Type")
-
-		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-XSS-Protection", "0")
-		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
-		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-
-		if config.Config.IsProduction() {
-			w.Header().Set("Strict-Transport-Security", config.Config.GetStrictTransportSecurity())
-		}
+		setSecurityHeaders(w.Header())
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func setSecurityHeaders(header http.Header) {
+	header.Set("X-Frame-Options", "SAMEORIGIN")
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("X-XSS-Protection", "0")
+	header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	header.Set("Cross-Origin-Opener-Policy", "same-origin")
+	header.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+
+	if config.Config.IsProduction() {
+		header.Set("Strict-Transport-Security", config.Config.GetStrictTransportSecurity())
+	}
 }
 
 func newNonce() (string, error) {
