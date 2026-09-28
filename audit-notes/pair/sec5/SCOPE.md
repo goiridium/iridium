@@ -29,3 +29,11 @@ shared driver suite `drivertest`; the slice driver was read in phase 1), `core/e
 
 Read the files in full and record suspects as `SC-<n>` in `review.md` here, with evidence and a suggested test; prove
 the important ones with probes.
+
+## Owner decisions for this section
+
+- **sec5 SC-6 (2026-09-28): secure by default (option a).** Only an explicit development value (`development`, `dev`,
+  `local`, `test`) relaxes the safety defaults; anything else, including an unset `AppEnv`, gets production settings
+  (`Secure` session cookies, internal asserts off, no `./test_files` storage path). Log a clear startup warning when
+  running with development settings. Breaking change: list it with the migration "set `AppEnv` to `development` for
+  local work". Check the scaffold (`cmd/iridium` templates), docs, examples, e2e and integration servers set it.

@@ -55,6 +55,8 @@ with your own regression test first, then fix. Order:
 3. SC-6 (`ErrorPages` hides `http.Flusher`: SSE never connects in the scaffold's order; drops headers; toast to all
    tabs), SC-13 (one global SSE broker leaks record-change broadcasts across panels), SC-8 (scaffold mounts no
    security headers/CSRF/recovery; HSTS always `preload`), SC-2 (no login throttling; bcrypt cost 14).
+3b. **Owner decisions from section 1 (2026-09-28):** FST-11 (a) a re-rendered create form becomes a fresh create
+   draft; S1-4 (a) stored repeater row keys are pinned (read-only on stored rows). Details in s1-followups.md INPUT.
 4. The AUDIT.md flags S3, S5, SSE1, MW1, NT1, then the P3 suspects.
 
 Anything that is a product decision (e.g. throttling defaults, what the scaffold mounts): INPUT with options.
