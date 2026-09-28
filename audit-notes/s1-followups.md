@@ -109,6 +109,7 @@ and suspects are in the pair's `review.md` and answered under Review below.
 | S1-9 | P3 | field/components select_resolvers.go | The custom select silently drops a stored value that is no longer among its options, while the owner decided (RV-48 a) that a native select keeps it and fails validation until the user changes it (as Filament does). The two selects now differ; for the fields work: make the custom select keep and fail it too. | FLAG |
 | S1-10 | P3 | input number / range step base (RV-57 note) | Without `min`, a browser takes a number input's step base from its `value` attribute, so a stored value off the steps from 0 is refused by the server on its next save. Rare; worth a line in the docs. The absolute step epsilon (`Step(0.01)` refusing `1234567.89`) is section 3's SC-5. | FLAG |
 | S1-11 | P3 | form textarea values (RV-49 note) | A custom action that reads `r.FormValue` directly still gets CRLF line breaks from a textarea (the multipart body); only the form state normalises them. Docs line. | FLAG |
+| S1-12 | P3 | field/components `UploadRefusedError`; rules/types.go (RV-72 note) | Since f95363d the upload route answers a limit's refusal with the rule's message. A developer's own `FileRule` callback returns any error, so its raw text (which may be an internal error rather than a message for the user) reaches the client too. Fix sketch: make `rules.NewValidationError` return a typed error and surface only that type, answering "Bad request" for anything else. | FLAG |
 
 ## Regression verification
 | ID | Test | Old-code failure (observed by reverting only the fix) |
@@ -203,6 +204,8 @@ and suspects are in the pair's `review.md` and answered under Review below.
 | SC-11 | FIXED c1db044 |
 | SC-12 | FIXED f95363d |
 | SC-13 | FIXED 05e115e |
+| RV-70, RV-71, RV-73 | OK, nothing to do |
+| RV-72 | OK; its note is S1-12 (FLAG) |
 
 ## Breaking changes
 | Change | Migration |
