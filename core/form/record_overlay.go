@@ -1,8 +1,16 @@
 package form
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/iridiumgo/iridium/core/formstate"
 )
 
 // ownedPaths is a tree of the model paths a form writes, named the way the
@@ -157,6 +165,124 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 	default:
 		dst.Set(src)
 	}
+}
+
+// restoreRecordRows gives each repeater row loaded from the record the stored
+// row it came from, with only the repeater's own row fields (owned, relative
+// to a row) taken from the draft. Rows added or duplicated in the draft, and
+// rows whose record row is gone, keep only their draft values.
+func restoreRecordRows(record, model any, collection formstate.Collection, owned *ownedPaths) {
+	stored, ok := fieldUtil.ModelCollection(record, collection.Path)
+	if !ok {
+		return
+	}
+	rows, ok := fieldUtil.ModelCollection(model, collection.Path)
+	if !ok {
+		return
+	}
+	for index, itemID := range collection.ItemIDs {
+		if index >= rows.Len() {
+			break
+		}
+		if origin, found := recordRowFor(stored, itemID); found {
+			restoreRow(rows.Index(index), stored.Index(origin), owned)
+		}
+	}
+}
+
+// recordRowFor finds the stored row an item was loaded from: the row at its
+// recorded index, or, when the record's rows changed meanwhile, the row with
+// the same key.
+func recordRowFor(stored reflect.Value, itemID string) (int, bool) {
+	index, fingerprint, ok := formstate.RecordItemOrigin(itemID)
+	if !ok {
+		return 0, false
+	}
+	if index < stored.Len() && rowKeyFingerprint(stored.Index(index)) == fingerprint {
+		return index, true
+	}
+	if fingerprint == "" {
+		return 0, false
+	}
+	for candidate := range stored.Len() {
+		if rowKeyFingerprint(stored.Index(candidate)) == fingerprint {
+			return candidate, true
+		}
+	}
+	return 0, false
+}
+
+// restoreRow replaces the draft row dst with a copy of the stored row src
+// whose owned fields come from dst.
+func restoreRow(dst, src reflect.Value, owned *ownedPaths) {
+	switch dst.Kind() {
+	case reflect.Struct:
+		row := reflect.New(dst.Type()).Elem()
+		row.Set(src)
+		overlayStruct(row, dst, owned)
+		dst.Set(row)
+	case reflect.Pointer:
+		if dst.Type().Elem().Kind() != reflect.Struct || src.IsNil() {
+			return
+		}
+		row := reflect.New(dst.Type().Elem())
+		row.Elem().Set(src.Elem())
+		from := reflect.New(dst.Type().Elem()).Elem()
+		if !dst.IsNil() {
+			from = dst.Elem()
+		}
+		overlayStruct(row.Elem(), from, owned)
+		dst.Set(row)
+	}
+}
+
+// rowKeyFingerprint is the fingerprint of a repeater row's own key that its
+// item ID keeps, or "" for a row without a key. Item IDs are visible in the
+// page, so it is keyed with a secret derived from the app's encryption key:
+// a small integer key cannot be recovered from it.
+func rowKeyFingerprint(row reflect.Value) string {
+	key := recordRowKey(row)
+	if key == "" || config.Config == nil || config.Config.AppEncryptionKey == "" {
+		return ""
+	}
+	secret := sha256.Sum256([]byte("iridium repeater row key v1\x00" + config.Config.AppEncryptionKey))
+	mac := hmac.New(sha256.New, secret[:])
+	mac.Write([]byte(key))
+	return hex.EncodeToString(mac.Sum(nil)[:8])
+}
+
+// recordRowKey returns a repeater row's own key, its GetID() or the value of
+// a field named ID or Id, or "" when it has none or it is zero.
+func recordRowKey(row reflect.Value) string {
+	for row.Kind() == reflect.Pointer || row.Kind() == reflect.Interface {
+		if row.IsNil() {
+			return ""
+		}
+		row = row.Elem()
+	}
+	if row.Kind() != reflect.Struct {
+		return ""
+	}
+	if row.CanAddr() {
+		if identified, ok := row.Addr().Interface().(interface{ GetID() string }); ok {
+			return identified.GetID()
+		}
+	}
+	if identified, ok := row.Interface().(interface{ GetID() string }); ok {
+		return identified.GetID()
+	}
+	for _, name := range []string{"ID", "Id"} {
+		field, ok := row.Type().FieldByName(name)
+		if !ok || !field.IsExported() {
+			continue
+		}
+		value, err := row.FieldByIndexErr(field.Index)
+		if err != nil || value.IsZero() {
+			return ""
+		}
+		return fmt.Sprint(value.Interface())
+	}
+	return ""
 }
 
 // overlayPointer points dst at a copy of the record's struct before writing

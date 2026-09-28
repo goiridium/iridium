@@ -130,6 +130,24 @@ func TestStep_ValidFloatingPointCases(t *testing.T) {
 	}
 }
 
+// A browser counts steps from the input's min, so a min of 5 and a step of
+// 10 offers 5, 15, 25 and refuses 10 and 20.
+func TestStepFrom_CountsFromTheBase(t *testing.T) {
+	for _, value := range []string{"5", "15", "25", "-5", "0.5e1"} {
+		if err := StepFrom(5, 10).ValidationCallback(nil, []string{value}); err != nil {
+			t.Errorf("%s: %v; want it valid from 5 in steps of 10", value, err)
+		}
+	}
+	for _, value := range []string{"10", "20", "0", "16"} {
+		if err := StepFrom(5, 10).ValidationCallback(nil, []string{value}); err == nil {
+			t.Errorf("%s passed; want it off the steps from 5", value)
+		}
+	}
+	if err := StepFrom(0.5, 0.25).ValidationCallback(nil, []string{"1.25"}); err != nil {
+		t.Errorf("1.25 from 0.5 in steps of 0.25: %v", err)
+	}
+}
+
 func TestStep_InValidFloatingPointCases(t *testing.T) {
 	tests := map[float64][]string{
 		0.1: []string{"0.01", "0.1"}, // One is wrong

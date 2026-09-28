@@ -384,55 +384,31 @@ func repeaterItemIDs[T core.Model](ctx *ctxForm.FormSubmit[T], path string, coun
 	return ids
 }
 
-// extractRepeaterIndex pulls the card index out of a repeater field's
-// data-path key. The key always contains "<name>[<n>]." (e.g.
-// "Items[0].Name" for a top-level repeater, "Orders[0].Lines[2].SKU"
-// for the inner repeater of a nested pair) - we scan for that pattern
-// anywhere in the key so an outer repeater's prefix doesn't trip the
-// inner repeater up.
-//
-// Edge-case guard: the bracket pattern must sit at a segment boundary
-// (start of key, or right after "."), so a field literally named
-// "MyItems" doesn't match a query for "Items".
+// extractRepeaterIndex pulls the card index out of a draft key belonging to
+// the repeater whose data path is name: "Items[0].Name" gives 0 for "Items".
+// The key must start with the repeater's path, as formstate matches its
+// collections: a repeater "Archive.Items" is another collection, not rows of
+// "Items" (nested repeaters are rejected at boot, so a repeater's rows never
+// sit under another path).
 func extractRepeaterIndex(key, name string) (int, bool) {
-	needle := name + "["
-	search := key
-	offset := 0
-	for {
-		pos := strings.Index(search, needle)
-		if pos < 0 {
-			return 0, false
-		}
-		absPos := offset + pos
-		if absPos > 0 {
-			before := key[absPos-1]
-			if before != '.' {
-				search = key[absPos+1:]
-				offset = absPos + 1
-				continue
-			}
-		}
-		rest := key[absPos+len(needle):]
-		end := strings.Index(rest, "]")
-		if end <= 0 {
-			return 0, false
-		}
-		n, err := strconv.Atoi(rest[:end])
-		if err != nil || n < 0 {
-			search = key[absPos+1:]
-			offset = absPos + 1
-			continue
-		}
-		// Must be followed by "." (the boundary into a child segment)
-		// or end-of-key (the repeater itself as a value, which currently
-		// doesn't happen but is harmless to allow).
-		tail := rest[end+1:]
-		if tail == "" || strings.HasPrefix(tail, formConfig.DataPathDelimiter) {
-			return n, true
-		}
-		search = key[absPos+1:]
-		offset = absPos + 1
+	rest, found := strings.CutPrefix(key, name+"[")
+	if !found {
+		return 0, false
 	}
+	end := strings.Index(rest, "]")
+	if end <= 0 {
+		return 0, false
+	}
+	n, err := strconv.Atoi(rest[:end])
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	// Followed by "." (a row field) or the end of the key (the row itself).
+	tail := rest[end+1:]
+	if tail == "" || strings.HasPrefix(tail, formConfig.DataPathDelimiter) {
+		return n, true
+	}
+	return 0, false
 }
 
 // findNestedDataShapingLayout recursively walks the given fields (and any

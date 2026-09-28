@@ -63,18 +63,19 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 				formCtx,
 				options.NewIncludeAllFieldValidation(),
 			)
-			_, err := manager.RunActionLifecycle()
+			result, err := manager.RunActionLifecycle()
+			if err != nil {
+				t.Fatal(err)
+			}
 			if tt.wantError {
-				if err == nil {
-					t.Fatal("expected model hydration to fail")
+				// A value the model field cannot hold fails on its field.
+				if result.AllValidationPassed || !result.FieldsMap["Amount"].HasFailedValidation() {
+					t.Fatal("expected the value to fail validation on its field")
 				}
 				if submitted != nil {
 					t.Fatal("expected action not to run after failed model hydration")
 				}
 				return
-			}
-			if err != nil {
-				t.Fatal(err)
 			}
 			if submitted == nil {
 				t.Fatal("expected action to receive hydrated model")

@@ -331,6 +331,13 @@ func LessThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bo
 
 // Step fails if any non-empty value is not a multiple of step.
 func Step(step float64, epsilon ...float64) *Rule {
+	return StepFrom(0, step, epsilon...)
+}
+
+// StepFrom fails if any non-empty value is not base plus a multiple of step.
+// A browser counts a number or range input's steps from its min, so a field
+// with a minimum validates its step from there.
+func StepFrom(base, step float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
@@ -353,9 +360,12 @@ func Step(step float64, epsilon ...float64) *Rule {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
-				q := n / step
+				q := (n - base) / step
 				if math.Abs(q-math.Round(q)) > e {
-					return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
+					if base == 0 {
+						return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
+					}
+					return NewValidationError(i18n.T(ctx, "validation.step_from", fmtFloat(step), fmtFloat(base)))
 				}
 			}
 

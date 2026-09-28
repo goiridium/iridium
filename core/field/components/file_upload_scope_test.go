@@ -23,6 +23,10 @@ func (d sharedStorageDriver) ListTempFiles(string) (map[string]*files.FileReadDa
 	return map[string]*files.FileReadData{}, nil
 }
 
+func (d sharedStorageDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
+	return map[string]*files.FileReadData{}, nil
+}
+
 func TestReferencedFilesOnlyReturnsTheFieldsOwnFiles(t *testing.T) {
 	stored := map[string]*files.FileReadData{
 		"mine":   {Name: "mine.png"},
@@ -49,11 +53,11 @@ func TestStorageFileCountIsScopedToTheFieldValue(t *testing.T) {
 	}
 
 	// Another record's stored file must not count against this field's limit.
-	if ok, err := uploader.Validate(nil, nil); !ok || err != nil {
+	if ok, err := uploader.Validate(nil, nil, "draft"); !ok || err != nil {
 		t.Fatalf("expected the field's single file to pass a limit of 1, got ok=%v err=%v", ok, err)
 	}
 	// A second file on this field does exceed it.
-	if ok, _ := uploader.Validate(nil, []*files.FileMetadata{{}}); ok {
+	if ok, _ := uploader.Validate(nil, []*files.FileMetadata{{}}, "draft"); ok {
 		t.Fatal("expected a second file on the same field to exceed the limit")
 	}
 }

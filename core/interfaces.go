@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -76,6 +77,33 @@ func SetID[T any](v *T, id string) error {
 	return stringToField(f, info.idKind, id)
 }
 
+// CopyID gives dst the ID of src, whatever the ID's type: the value is
+// copied as it is, so a key SetID cannot parse from text (an array ID)
+// works too. It reports whether T has an ID it could copy.
+func CopyID[T any](dst, src *T) bool {
+	if dst == nil || src == nil {
+		return false
+	}
+	if setter, ok := any(dst).(interface{ SetID(string) }); ok {
+		setter.SetID(GetID(src))
+		return true
+	}
+	info := getModelInfo[T]()
+	if !info.valid {
+		return false
+	}
+	from, err := reflect.ValueOf(src).Elem().FieldByIndexErr(info.idFieldIndex)
+	if err != nil {
+		return false
+	}
+	to, err := reflect.ValueOf(dst).Elem().FieldByIndexErr(info.idFieldIndex)
+	if err != nil || !to.CanSet() {
+		return false
+	}
+	to.Set(from)
+	return true
+}
+
 func fieldToString(f reflect.Value, kind reflect.Kind) string {
 	switch kind {
 	case reflect.String:
@@ -90,6 +118,15 @@ func fieldToString(f reflect.Value, kind reflect.Kind) string {
 }
 
 func stringToField(f reflect.Value, kind reflect.Kind, id string) error {
+	// A key type that parses its own text form (uuid.UUID and similar).
+	if f.CanAddr() {
+		if unmarshaler, ok := f.Addr().Interface().(encoding.TextUnmarshaler); ok {
+			if err := unmarshaler.UnmarshalText([]byte(id)); err != nil {
+				return fmt.Errorf("cannot parse %q as %s ID: %w", id, f.Type(), err)
+			}
+			return nil
+		}
+	}
 	switch kind {
 	case reflect.String:
 		f.SetString(id)

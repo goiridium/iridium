@@ -1,6 +1,7 @@
 package form
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/core"
@@ -119,6 +120,12 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			}
 			uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
 			if err != nil {
+				// A limit's refusal says why; the uploader shows the body.
+				var refused *components.UploadRefusedError
+				if errors.As(err, &refused) {
+					http.Error(w, refused.Error(), http.StatusBadRequest)
+					return
+				}
 				logger.Error("file upload failed: " + err.Error())
 				w.WriteHeader(http.StatusBadRequest)
 				_, _ = w.Write([]byte(i18n.T(ctx, "errors.bad_request")))
@@ -178,11 +185,14 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
-			// The client may ask us to delete a file that currently lives in either
-			// the processed-files path (Delete) or the pending-upload path (Revert).
-			// Attempt both; succeed if either one reports deletion, so the caller
-			// gets a 200 regardless of which side the file ended up on.
-			deleteErr := concreteFileUploader.Driver.Delete(fileUID, targetedPath)
+			// The record's stored file only leaves the draft here. It is deleted
+			// once a save stores the record without it, so leaving the form (or
+			// a save that fails) keeps the file the record still references.
+			if fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			// A pending upload of this draft is removed at once.
 			scopedUploader, scoped := concreteFileUploader.Driver.(interface {
 				RevertForOwner(string, string, string) error
 			})
@@ -190,9 +200,8 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}
-			revertErr := scopedUploader.RevertForOwner(fileUID, targetedPath, restoredState.Identity().DraftID)
-			if deleteErr != nil && revertErr != nil {
-				logger.Error("file delete failed: " + deleteErr.Error() + "; revert failed: " + revertErr.Error())
+			if err := scopedUploader.RevertForOwner(fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
+				logger.Error("file revert failed: " + err.Error())
 				http.Error(w, i18n.T(ctx, "errors.internal"), http.StatusInternalServerError)
 				return
 			}

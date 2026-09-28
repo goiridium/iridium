@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -28,6 +29,31 @@ func ownerTempDirectory(tmpDirectory, owner string) (string, error) {
 		return "", errors.New("invalid file draft owner")
 	}
 	return filepath.Join(tmpDirectory, ".drafts", owner), nil
+}
+
+// maxFileNameBytes is the usual file system limit for one file name.
+const maxFileNameBytes = 255
+
+// storedFileName shortens name to at most maxBytes bytes, keeping its
+// extension and whole characters, so any name the field allows can be
+// written after its UUID prefix.
+func storedFileName(name string, maxBytes int) string {
+	if len(name) <= maxBytes {
+		return name
+	}
+	ext := filepath.Ext(name)
+	if len(ext) > maxBytes/2 {
+		ext = ""
+	}
+	base := name[:len(name)-len(ext)]
+	cut := maxBytes - len(ext)
+	if cut > len(base) {
+		cut = len(base)
+	}
+	for cut > 0 && !utf8.RuneStart(base[cut]) {
+		cut--
+	}
+	return base[:cut] + ext
 }
 
 func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCORSEnabled bool) *LocalFileUploader {
@@ -70,7 +96,7 @@ func (l *LocalFileUploader) process(fileHeaders []*FileMetadata, tmpDirectory st
 
 	uid, prefix := l.uuidPrefix()
 
-	filePath := filepath.Join(folderPath, prefix+targetFile.FilenameUnsafe)
+	filePath := filepath.Join(folderPath, prefix+storedFileName(targetFile.FilenameUnsafe, maxFileNameBytes-len(prefix)))
 
 	dst, err := os.Create(filePath)
 	if err != nil {

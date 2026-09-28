@@ -105,3 +105,25 @@ func TestFormDisabledWhileOpenIsNotAServerError(t *testing.T) {
 		})
 	}
 }
+
+// A record deleted while its edit form is open made the form's next refresh,
+// live update or submit answer 500 with the driver's lookup error, while
+// opening the form for it answers 404.
+func TestRecordDeletedWhileFormIsOpenAnswersNotFound(t *testing.T) {
+	for name, route := range map[string]struct{ path, trigger string }{
+		"refresh": {"/lockable/1/form", ""},
+		"live":    {"/lockable/1/form/live", "Name"},
+		"action":  {"/lockable/1/form/action", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newLockableHarness(t)
+			checkpoint, cookies := h.render(t)
+			h.rows = h.rows[:0]
+
+			response := h.post(t, route.path, route.trigger, checkpoint, cookies)
+			if response.Code != http.StatusNotFound {
+				t.Fatalf("%s after the record was deleted: status %d, body %q", name, response.Code, firstBodyLine(response.Body.String()))
+			}
+		})
+	}
+}

@@ -1,8 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, parseFileSize } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, fileUploadLockOptions, parseFileSize } from '../../static/js/components/file_upload.js';
 import fileUpload from '../../static/js/components/file_upload.js';
+
+test('a locked upload field takes no new files and removes none', () => {
+    const locked = fileUploadLockOptions(true, true);
+    assert.equal(locked.disabled, true);
+    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+        assert.equal(locked[option], false, option);
+    }
+    const editable = fileUploadLockOptions(false, true);
+    assert.equal(editable.disabled, false);
+    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+        assert.equal(editable[option], true, option);
+    }
+    assert.equal(fileUploadLockOptions(false, false).allowDrop, false);
+});
+
+test('a later render that locks or unlocks the field updates the pond', () => {
+    const applied = [];
+    const component = fileUpload();
+    component.pond = { setOptions: options => applied.push(options) };
+    component.$root = { dataset: { locked: 'true', draggable: 'true' } };
+
+    component.syncLock();
+    component.syncLock();
+    assert.equal(applied.length, 1);
+    assert.equal(applied[0].disabled, true);
+    assert.equal(applied[0].allowRemove, false);
+
+    component.$root.dataset.locked = 'false';
+    component.syncLock();
+    assert.equal(applied.length, 2);
+    assert.equal(applied[1].disabled, false);
+    assert.equal(applied[1].allowDrop, true);
+});
 
 test('formatted upload limits are converted to bytes for FilePond', () => {
     assert.equal(parseFileSize('5.00MB'), 5 * 1024 * 1024);

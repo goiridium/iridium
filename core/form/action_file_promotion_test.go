@@ -146,6 +146,45 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 	}
 }
 
+// An action that fails or halts removes the uploads its submission promoted:
+// nothing references them.
+func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
+	for name, fail := range map[string]func(*ctxForm.FormSubmit[attachmentModel]) error{
+		"error": func(*ctxForm.FormSubmit[attachmentModel]) error { return errors.New("payment failed") },
+		"halt":  func(ctx *ctxForm.FormSubmit[attachmentModel]) error { return ctx.Halt("Payment failed") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[attachmentModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := newPromotionFileDriver("upload-1")
+			definition := form.NewForm[attachmentModel](nil).
+				FEID("attachment").
+				Operation("create").
+				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+				Action(fail)
+			resolvable := form.NewFormResolvable("attachments", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/attachments/form", nil))
+			request := statefulFormRequest[attachmentModel](t, http.MethodPost, "/attachments/form/action?feid=attachment", checkpoint, cookies, "",
+				url.Values{"Document": {"upload-1"}}, []string{"Document"}, nil)
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Current-URL", "/attachments/create")
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+			if response.Code < 400 {
+				t.Fatalf("a failed action answered %d", response.Code)
+			}
+			if _, kept := uploads.storage["upload-1"]; kept || len(uploads.deleted) != 1 {
+				t.Fatalf("the failed action's upload stayed in storage (deleted: %v)", uploads.deleted)
+			}
+		})
+	}
+}
+
 type lockedAttachmentModel struct {
 	ID       uint
 	Name     string
@@ -202,5 +241,57 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 				t.Fatal("the stored attachment was deleted")
 			}
 		})
+	}
+}
+
+// A locked upload field keeps the record's own file: a request cannot put a
+// new upload or another record's stored file into it.
+func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
+	for lockName, lock := range map[string]func(*lockedUpload) *lockedUpload{
+		"disabled":  func(f *lockedUpload) *lockedUpload { return f.Disabled() },
+		"read-only": func(f *lockedUpload) *lockedUpload { return f.ReadOnly() },
+		"hidden":    func(f *lockedUpload) *lockedUpload { return f.Hidden() },
+	} {
+		for forgedName, forged := range map[string]string{"new upload": "temp-1", "other record's file": "stored-2"} {
+			t.Run(lockName+"/"+forgedName, func(t *testing.T) {
+				configureStatefulForms(t)
+				batch.RegisterUserType[lockedAttachmentModel]()
+				viewdefaults.RegisterDefaultViews()
+
+				uploads := newPromotionFileDriver("temp-1")
+				uploads.storage["stored-1"] = &files.FileReadData{}
+				uploads.storage["stored-2"] = &files.FileReadData{}
+				rows := []lockedAttachmentModel{
+					{ID: 1, Name: "old", Document: "stored-1"},
+					{ID: 2, Name: "other", Document: "stored-2"},
+				}
+				definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+					FEID("locked-upload").
+					Operation("edit").
+					Schema(
+						components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+						lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+					)
+				resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
+				mux := http.NewServeMux()
+				form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+
+				initial := httptest.NewRequest(http.MethodGet, "/locked-upload/1/form", nil)
+				initial.SetPathValue("id", "1")
+				checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+				request := statefulFormRequest[lockedAttachmentModel](t, http.MethodPost, "/locked-upload/1/form/action?feid=locked-upload", checkpoint, cookies, "",
+					url.Values{"Name": {"new"}, "Document": {forged}}, []string{"Name", "Document"}, nil)
+				request.Header.Set("HX-Request", "true")
+				request.Header.Set("HX-Current-URL", "/locked-upload/1/edit")
+				response := httptest.NewRecorder()
+				mux.ServeHTTP(response, request)
+				if response.Code != http.StatusBadRequest || rows[0] != (lockedAttachmentModel{ID: 1, Name: "old", Document: "stored-1"}) {
+					t.Fatalf("status %d, record %+v; want 400 and the record unchanged", response.Code, rows[0])
+				}
+				if _, promoted := uploads.storage["temp-1"]; promoted {
+					t.Fatal("a forged upload was promoted into storage")
+				}
+			})
+		}
 	}
 }
