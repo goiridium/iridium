@@ -13,6 +13,7 @@ var Ko = map[string]string{
 	"validation.exact_length":               "정확히 %d자여야 합니다",
 	"validation.between_length":             "%d자에서 %d자 사이여야 합니다",
 	"validation.step":                       "%s의 배수여야 합니다",
+	"validation.step_from":                  "{1}부터 {0} 단위여야 합니다",
 	"validation.step_invalid":               "단계는 0보다 커야 합니다",
 	"validation.single":                     "옵션 하나를 선택해 주세요",
 	"validation.accepted":                   "동의해야 합니다",

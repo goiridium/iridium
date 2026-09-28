@@ -229,7 +229,12 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 		outRules = append(outRules, rules.Numeric())
 		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
 		if i.NumericStepFlt > 0 {
-			outRules = append(outRules, rules.Step(i.NumericStepFlt))
+			// The browser counts steps from min when the input renders one.
+			base := 0.0
+			if i.HasMinValue() {
+				base = i.MinValueFlt
+			}
+			outRules = append(outRules, rules.StepFrom(base, i.NumericStepFlt))
 
 			precision := rules.GetDecimalPlaces(i.NumericStepFlt)
 			outRules = append(outRules, rules.Decimals(precision))

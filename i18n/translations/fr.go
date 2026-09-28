@@ -13,6 +13,7 @@ var Fr = map[string]string{
 	"validation.exact_length":               "Doit contenir exactement %d caractères",
 	"validation.between_length":             "Doit contenir entre %d et %d caractères",
 	"validation.step":                       "Doit être un multiple de %s",
+	"validation.step_from":                  "Doit aller par pas de {0} à partir de {1}",
 	"validation.step_invalid":               "Le pas doit être supérieur à 0",
 	"validation.single":                     "Veuillez sélectionner une option",
 	"validation.accepted":                   "Doit être accepté",

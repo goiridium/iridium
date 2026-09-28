@@ -13,6 +13,7 @@ var Pt = map[string]string{
 	"validation.exact_length":               "Deve ter exatamente %d caracteres",
 	"validation.between_length":             "Deve ter entre %d e %d caracteres",
 	"validation.step":                       "Deve ser múltiplo de %s",
+	"validation.step_from":                  "Deve seguir passos de {0} a partir de {1}",
 	"validation.step_invalid":               "O passo deve ser maior que 0",
 	"validation.single":                     "Selecione uma opção",
 	"validation.accepted":                   "Deve ser aceito",

@@ -51,7 +51,8 @@ func (i *RangeConcrete) GenerateImplicitRules() []rules.IRule {
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 	outRules = append(outRules, rules.Single())
 	outRules = append(outRules, rules.NumberBetween(float64(i.MinFloat), float64(i.MaxFloat)))
-	outRules = append(outRules, rules.Step(float64(i.StepFloat)))
+	// The browser counts the range's steps from its min.
+	outRules = append(outRules, rules.StepFrom(float64(i.MinFloat), float64(i.StepFloat)))
 	return outRules
 }
 
