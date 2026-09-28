@@ -177,7 +177,7 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 		if !present {
 			values = nil
 		}
-		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(comparableBrowserValues(item, values))
+		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(shownBrowserValues(item, values))
 	}
 	return state.SetSubmissionContract(contract)
 }
@@ -491,7 +491,8 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 			}
 			continue
 		}
-		fingerprint := formstate.BrowserFingerprint(comparableBrowserValues(item, values))
+		values = shownBrowserValues(item, values)
+		fingerprint := formstate.BrowserFingerprint(values)
 		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
 			continue
 		}
@@ -523,9 +524,10 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 // form posts one) and show them as LF, whatever the stored value uses.
 const lineBreaksParameter = "line_breaks"
 
-// comparableBrowserValues returns the submitted values in the form their
-// fingerprint is compared in: line breaks as LF for a textarea.
-func comparableBrowserValues(item formstate.FieldContract, values []string) []string {
+// shownBrowserValues returns the submitted values as the browser showed
+// them: a textarea's line breaks as LF, which is also what its maxlength
+// counted. They are compared with the render and stored when changed.
+func shownBrowserValues(item formstate.FieldContract, values []string) []string {
 	if item.Parameters[lineBreaksParameter] != "lf" {
 		return values
 	}
