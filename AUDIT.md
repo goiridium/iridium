@@ -444,7 +444,7 @@ rebuilt (`7b65033`). Chromium e2e (`playwright.local.config.ts`): **192 passed, 
 `form.spec.ts:114` (CSP form after reload and back navigation), which fails on main too and belongs to the CSP section.
 The baseline was 189/4; the three repeater failures are fixed (FST-2). Firefox and WebKit were not run (not installed).
 
-### Section 2 finished (2026-09-29) — network, sessions, auth, notifications
+### Section 2 finished (2026-09-28) — network, sessions, auth, notifications
 
 Merged into `audit/hardening` and frozen as branch **`audit/s2-complete`** (it includes section 1). Same pair method as
 section 1. Files: `audit-notes/s2-network.md` (findings S2-1 to S2-29, regression verification, breaking changes, owner
@@ -594,7 +594,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | A hidden custom field or repeater renders nothing, and a hidden wizard step is left out of the step list. | None. |
 
 
-**Section 2 (pair run, 2026-09-29):**
+**Section 2 (pair run, 2026-09-28):**
 
 | Change | Migration |
 |---|---|
