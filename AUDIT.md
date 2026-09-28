@@ -400,33 +400,53 @@ Checks after merging (2026-09-25): `go build ./...` and `go vet ./...` clean; `T
 `TZ=America/Toronto go test -count=1 ./core/form/ ./core/field/...` clean; `npm run test:js` 368 passing. **Not run
 after round 1:** `go test -race ./...` and the full e2e suite (the auditors ran only the targeted repeater specs).
 
-### Pair run (2026-09-26 → 27): section 1 in progress
+### Section 1 finished (2026-09-28) — review guide
 
-After round 1 the audit continued as a **pair**, one section at a time: an implementer fixes (one commit per fix, each
-with a regression test verified against the old code) and a reviewer re-verifies every commit against the old code,
-reads the callers, and between reviews reads the section's code for more bugs. The pair's brief, the section 1 scope,
-the reviewer's verdicts (`RV-*`) and suspects (`SC-*`), and the commit log are in `audit-notes/pair/`.
+Section 1 ("finish round 1") is merged into `audit/hardening` and frozen as branch **`audit/s1-complete`** (see its tip;
+recorded below). Merge that branch to take everything up to the end of section 1; `audit/hardening` keeps moving.
 
-**Section 1 (finish round 1) — state when the weekly usage limit stopped the pair (2026-09-27 15:40 UTC):**
-- Branch `audit/s1-followups` (pushed; tip `4c1c0c3`), 20 commits on `audit/hardening` @ `e387ce6`. The first 5
-  (FORM-2 to FORM-6, reviewed OK) are already merged into `audit/hardening` (`e9af683`); the rest are **not merged yet**.
-- Fixed on the branch, among others: FORM-12 (**P1 security**: an edit form could save into another record through a
-  tagged ID field), FLD-7 (**security**: remote-search selects accepted any key; breaking), SC-1 (**security**: an
-  inline select column saved any value), PGS-9 (hidden widgets' routes refused per request; owner decision), FLD-10
-  (`FileRules` enforced), PGS-10 (401 page panic), RV-1 (P1: repeater rows lost the fields the repeater doesn't
-  show), RV-2, SC-3 (P1: UUID-keyed edit forms answered 500, a regression from the FORM-12 fix caught in review),
-  RV-9 (middleware order), SC-2 (P1: a value that doesn't fit its field's type answered 500).
-- Review: 39 verdicts, 8 suspects, 37 answered. The reviewer's second read of all 23 round 1 fixes is complete.
-- **Left in section 1:** review of `4c1c0c3` (SC-2) and anything after it; the implementer's unfinished test for the
-  RV-1 row-ID note (`audit-notes/pair/s1-implementer-wip.patch`, apply on `audit/s1-followups`); SC-4 (read-only
-  switch can be flipped), SC-5 (native select with an empty/stale value), SC-6 (locked upload field renders a working
-  uploader), SC-7 (textarea leading newline); the remaining scope items the notes list as open (see
-  `audit-notes/s1-followups.md` on the branch). Then merge the branch, run the full suite under `TZ=UTC`, rebuild the
-  bundle, push.
+**How it was done:** a pair. The implementer proved each bug with a regression test on a real path, fixed it (one commit
+per fix) and recorded the old-code failure; the reviewer then re-verified every commit against the old code, read the
+changed code and its callers, and searched ahead. Their files: `audit-notes/s1-followups.md` (findings, regression
+verification, breaking changes, INPUT, decided, left to do), `audit-notes/pair/s1-review.md` (RV-1 to RV-74 and the
+reviewer's SC items), `audit-notes/pair/s1-commits.md` (every fix commit with its test and observed failure).
 
-### Next steps, in order (owner direction 2026-09-27: finish the Go code first; CSP and JS-only work deferred)
+**What's in it (43 fixes; 7 security):**
+- **P1 (15):** FORM-2 (cleared optional date saved year 1), FORM-3 (committed save revalidated → 422, duplicate-create
+  risk), FORM-4 (custom action's promoted uploads deleted), FORM-5 (locked upload field made every save 400),
+  **FORM-12 (security: an edit form could save into another record)**, **FLD-7 (security: remote-search selects
+  accepted any key)**, **SC-1 (security: inline select column saved any value)**, **FLD-10 (`FileRules` never
+  enforced)**, RV-1 (repeater rows lost the fields the repeater doesn't show on every edit save), SC-3 (UUID-keyed edit
+  forms answered 500, a regression from FORM-12 caught in review), SC-2 (a value that doesn't fit its field's type
+  answered 500), S1-6 (upload fields never ran `Required`/`Rules`), FLD-13 (steps counted from 0, so `Min(5).Step(10)`
+  refused every browser value), FORM-8 (removing a stored upload deleted it before the save), FORM-9 (reordered
+  repeater rows with uploads failed the ownership check).
+- **P2 (18):** **PGS-9 (security, owner decision: hidden widgets refuse their routes)**, PGS-10 (401 page panic), RV-2,
+  RV-9 (middleware order), SC-4 (read-only switch could be flipped), SC-5 (native select with an empty/stale value),
+  SC-6 (locked upload field rendered a working uploader), SC-8/SC-9 (upload limits judged other records' files and
+  missed the draft's own), SC-10 (owner decision: no default storage limit), SC-11/S1-5 (textarea CRLF and leading
+  newline), SC-13, FLD-15 (hidden custom fields rendered in wizard steps), FORM-7 (deleted record → 404, not 500),
+  FST-12 (ID-less model save errored after storing), FORM-10.
+- **P3 (10):** RV-36(2), SC-7, SC-12 (filename length), RV-45(c), RV-56, TBL-6 (full table route always 500), FST-6,
+  FST-7, FM9, FM19 (refused changes get their own translated message).
+- Two regressions introduced during the section were caught before merging: `a406c7f` (fields sharing a `Path` counted
+  each other's uploads; fixed in `5e48890`) and `021107b` (inline select column; fixed in `a485cef`).
 
-1. Finish section 1 (above) and merge it.
+**Breaking changes:** 18, listed in the Breaking changes section below with migrations.
+
+**Still open from section 1:** INPUT S1-4 (editable repeater row keys) and FST-11 (a create form that re-renders after
+saving answers 400 on its next submit), both with options and recommendations in the notes; FLAG S1-1 to S1-3 and
+S1-7 to S1-12 (P3, fix sketches in the notes).
+
+**Checks at the merge:** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 ./...` clean;
+`TZ=America/Toronto go test -count=1 ./core/form/... ./core/field/...` clean; `npm run test:js` 370 passing; bundle
+rebuilt (`7b65033`). Chromium e2e (`playwright.local.config.ts`): **192 passed, 1 failed**: the failure is
+`form.spec.ts:114` (CSP form after reload and back navigation), which fails on main too and belongs to the CSP section.
+The baseline was 189/4; the three repeater failures are fixed (FST-2). Firefox and WebKit were not run (not installed).
+
+### Next steps, in order (owner direction 2026-09-28: finish the whole run to full coverage, Go sections first)
+
+1. ~~Finish section 1 and merge it.~~ Done (above).
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -445,7 +465,7 @@ the reviewer's verdicts (`RV-*`) and suspects (`SC-*`), and the commit log are i
    sections, `scripts/audit_coverage.py` and the ledger; delete `audit-notes/`; run build, vet, `TZ=UTC` tests,
    race, JS and the Chromium e2e suite; push.
 
-**Deferred by the owner:** CSP (owner requests 1 and 2; the inventory is in
+**After the Go sections** (deferred earlier, now back in scope for full coverage): CSP (owner requests 1 and 2; the inventory is in
 `audit-notes/pair/deferred-csp-inventory.md`: nothing in the framework mounts the security headers, so `CSPMode`
 alone blocks every htmx interaction, and `docs/assets.md` overclaims), and the JS files not yet read.
 
@@ -493,6 +513,29 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | A denied page request answers with the translated 403 error page instead of `Redirect(403)` (PG1). | None, unless a client parsed the old `Location` header. |
 | `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). | `if err := app.Serve(mux); err != nil { log.Fatal(err) }` |
 
+**Section 1 (pair run, 2026-09-28):**
+
+| Change | Migration |
+|---|---|
+| A remote-search select (`SearchResultsUsing`) only accepts keys among its empty-search results, keys `OptionLabelFromValue` finds, or keys `ValidateKey` accepts; the default label lookup that accepted every key is gone (`OptionLabelFromValueCallback` is nil unless set). | Add `OptionLabelFromValue` that looks the key up (returning an error for keys the user may not pick), or `ValidateKey`. |
+| A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. | None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. |
+| An upload field's `FileRules` now apply: an upload that breaks them is refused (400). | Check the rules on existing upload fields and drop any that were never meant to refuse. |
+| A page's own route now runs its middleware and access checks first listed first, as the routes beneath it already did. | Reverse the list if a page relied on the old order on its own route. |
+| A value that does not fit its field's Go type is now a field validation failure (422, `validation.invalid_value`), not an error from the action/live lifecycle; a typed state hook's parse failure no longer fails the request. `FieldStateTypeConverter` errors are now `*fieldUtil.StateParseError`. | Read the field's error instead of the request error; use `errors.As` (or `errors.Unwrap`) where code compared the converter's error directly. |
+| An edit form saves into the ID of the record it loaded (or `FillModel` returned) instead of the route ID parsed again; `core.SetID` tries `encoding.TextUnmarshaler` before its built-in kinds. | None for route-loaded records; a custom `FillModel` must return the record the form edits. |
+| A read-only switch renders its checkbox `disabled`, with its value in the hidden input. | None; CSS or scripts that expected an enabled read-only checkbox should use `[readonly]`, which it keeps. |
+| Upload size, type, extension and name limits judge only the new upload; `rules.FileRule` has `PerFile`, which the built-in per-file rules set. | A custom per-file `FileRule` should set `PerFile: true`; without it, it sees the field's stored files plus the new one, as before. |
+| A native select starts with an empty option (labelled with its placeholder) when it is optional or its value is not an option; `bfield.ISelectNativeBlock` gains `HasOption`, `ShowsEmptyOption` and `GetPlaceholder`. | Custom implementations of the interface embed `bfield.SelectNativeBlock`. Set `Required()` on a select that must not be cleared. |
+| An edited textarea value is stored with LF line breaks (browsers post CRLF in the multipart body). | None unless code expects CRLF in stored values; code reading `r.FormValue` itself still gets CRLF. |
+| Upload fields run their `Required`, `Rules` and `ValidateFn`, and `StorageMaxFileCount` is also checked on the saved value. | Check the rules on existing upload fields; a record holding more files than its limit fails validation until files are removed. |
+| `FileUploadConcrete.Validate` takes the draft owner: `Validate(ctx, files, owner)`; temporary limits apply per draft. | Pass the draft ID (`State.Identity().DraftID`) if you call it yourself. |
+| Upload fields have no default storage directory size limit (was 100 MB per path); a size or count limit of 0 is off. | Set `StorageMaxDirSize(n)` to keep a per-path quota. |
+| A range's and a number input's step is counted from their minimum (new `rules.StepFrom`, message key `validation.step_from`); a number input's decimals rule allows the minimum's decimals. | None for forms whose minimum is a multiple of the step; others now accept the values the browser offers. |
+| Removing a stored file in the uploader no longer deletes it; it is deleted after a completed action if the record no longer references it. | None; an action that stores through its own code keeps the file (S1-7). |
+| A refused repeater change answers "That change could not be applied." (`errors.form_state.change_refused`), and form state failures are written in the request's language. | Tests or scripts matching the English reload message for refused changes should match the new key's text. |
+| `MaxFilenameLength` counts characters; the local driver shortens stored names past 255 bytes; a refused upload answers the limit's message. | None. |
+| A hidden custom field or repeater renders nothing, and a hidden wizard step is left out of the step list. | None. |
+
 Still to come: the Widget API rename (owner request 3; plan in `audit-notes/pages.md`).
 
 ---
@@ -512,6 +555,13 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
 - **Q4 (PGS-9) — hidden widgets → their routes are refused.** Owner, 2026-09-26: "Hidden means prevent the
   routes." `Hidden`/`HiddenFn` can be per user, so the check runs per request on every route the widget registers
   and answers like a failed action `Can`.
+- **Q5 (actions) — hidden and disabled actions refuse their routes.** Owner, 2026-09-28: `HiddenFn` acts like
+  middleware on the action's routes; keep it consistent with Q4. Filament does the same (an action's `isDisabled()` is
+  true when disabled, hidden or unauthorized, and it refuses to mount or call it). To be implemented with the action
+  `Can` fix in the next section.
+- **Q6 (SC-10) — no default upload storage directory limit.** Owner, 2026-09-28: apps opt in with `StorageMaxDirSize`.
+- **Q7 (RV-48) — a stored select value that is no longer an enabled option fails validation** until the user changes
+  it. Owner, 2026-09-28, matching Filament's Select.
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").

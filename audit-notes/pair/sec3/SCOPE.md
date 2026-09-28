@@ -30,3 +30,12 @@ context; re-read them only where a finding touches them.
 
 Read the files in full and record suspects as `SC-<n>` in `review.md` here (same header format as section 1), with
 evidence and a suggested test; prove the important ones with probe tests, as in section 2.
+
+## Owner decisions for this section
+
+- **sec3 SC-11 (2026-09-28): hidden and disabled actions refuse their routes.** Owner: "when it's hidden, that
+  HiddenFn function essentially acts like a middleware on that route ... block hidden action routes", consistent with
+  PGS-9 for widgets. Filament does the same: an action's `isDisabled()` is true when it is disabled, hidden or
+  unauthorized, and `mountAction`/`callMountedAction` refuse it. So `Hidden`/`HiddenFn` and `Disabled`/`DisabledFn`
+  (and `Can`, see SC-12) are evaluated per request on every route an action registers (callback, modal form fill,
+  live and action routes, confirmations, bulk and menu actions), answering like a failed `Can`.

@@ -35,3 +35,23 @@ storage, metadata, read), `core/net`.
 
 Read the files above in full and record suspects as `SC-<n>` in `review.md` here, with evidence and a suggested
 test, so the implementer starts section 2 with a proven-out list.
+
+## Implementer order (set by the lead once section 1 merged)
+
+The reviewer has read every file here in full; its suspects are `SC-1`..`SC-17` in `review.md` (five proven by probes
+in `audit-notes/pair/_reviewer-probes/zz_reviewer_sec2_test.go`: copy into `network/middleware` to run). Prove each
+with your own regression test first, then fix. Order:
+
+1. **sec3 SC-12 (P1 security, pulled forward from section 3):** an action's `Can` guards only its callback route;
+   the routes a `ModalForm` registers skip it, so a refused user can open and submit the form and its Action runs
+   (probe `zz_reviewer_modal_can_test.go`). Fix it together with the **owner decision on hidden/disabled actions**
+   (section 3 SCOPE, "Owner decisions"): `Can`, `Hidden`/`HiddenFn` and `Disabled`/`DisabledFn` evaluated per request
+   on every route an action registers. Read `core/action/actions` as needed (the reviewer's sec3 notes help).
+2. Proven security bugs: SC-1 (expired or copied sessions keep receiving SSE events), SC-4 (a deleted account passes
+   `RequireUserAccount`), SC-7 (`RemoveTrailingSlash` open redirect), SC-3 (CSRF cookie deleted with the wrong path).
+3. SC-6 (`ErrorPages` hides `http.Flusher`: SSE never connects in the scaffold's order; drops headers; toast to all
+   tabs), SC-13 (one global SSE broker leaks record-change broadcasts across panels), SC-8 (scaffold mounts no
+   security headers/CSRF/recovery; HSTS always `preload`), SC-2 (no login throttling; bcrypt cost 14).
+4. The AUDIT.md flags S3, S5, SSE1, MW1, NT1, then the P3 suspects.
+
+Anything that is a product decision (e.g. throttling defaults, what the scaffold mounts): INPUT with options.
