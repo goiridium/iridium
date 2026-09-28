@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -25,13 +26,15 @@ type IridiumConfig struct {
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// at least 32 bytes (MinAppKeyBytes); the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 64
 	// Never commit this value to source control. Use an environment variable.
 	AppKey string
 	// AppEncryptionKey is the secret key used to encrypt your session cookies.
 	// This is provided as the second argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// exactly 32 bytes; the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
@@ -233,11 +236,21 @@ func (c *IridiumConfig) GetInputDebounceMs() uint {
 	return c.InputDebounceMs
 }
 
+// MinAppKeyBytes is the shortest AppKey accepted, in bytes after base64
+// decoding. The key signs every session cookie with HMAC-SHA256, so a shorter
+// one makes sessions easier to forge.
+const MinAppKeyBytes = 32
+
+const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
+
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get them: openssl rand -base64 64, openssl rand -base64 32")
+		panic("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
+	}
+	if err := Config.validateKeys(); err != nil {
+		panic(err.Error() + ". " + keyHelp)
 	}
 	if _, err := Config.NewFormStateCodec(); err != nil {
 		panic("form-state configuration is invalid: " + err.Error())
@@ -306,6 +319,27 @@ func (c *IridiumConfig) GetAnonCookieMaxAge() int {
 		return int(c.AnonCookieMaxAge.Seconds())
 	}
 	return 24 * 60 * 60 * 30
+}
+
+// validateKeys checks the keys before the app uses them: AppKey must be at
+// least MinAppKeyBytes long, and AppEncryptionKey exactly 32 bytes (the form
+// state cipher's key size, and AES-256 for the session cookies).
+func (c *IridiumConfig) validateKeys() error {
+	appKey, err := base64.StdEncoding.DecodeString(c.AppKey)
+	if err != nil {
+		return errors.New("app_key could not be base64 decoded: " + err.Error())
+	}
+	if len(appKey) < MinAppKeyBytes {
+		return fmt.Errorf("app_key is %d bytes; it signs every session cookie and must be at least %d random bytes", len(appKey), MinAppKeyBytes)
+	}
+	encryptionKey, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
+	if err != nil {
+		return errors.New("app_encryption_key could not be base64 decoded: " + err.Error())
+	}
+	if len(encryptionKey) != 32 {
+		return fmt.Errorf("app_encryption_key is %d bytes; it must be exactly 32 random bytes", len(encryptionKey))
+	}
+	return nil
 }
 
 func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {
