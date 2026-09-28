@@ -10,12 +10,16 @@ func CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 
-		// Check if origin is allowed
+		// Check if origin is allowed. "null" is never allowed, even if listed:
+		// sandboxed frames, file: pages and some redirects all send it, so it
+		// would admit any of them with credentials and the CSRF token header.
 		allowed := false
-		for _, o := range config.Config.AllowedOrigins {
-			if o == origin {
-				allowed = true
-				break
+		if origin != "" && origin != "null" {
+			for _, o := range config.Config.AllowedOrigins {
+				if o == origin {
+					allowed = true
+					break
+				}
 			}
 		}
 
