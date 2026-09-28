@@ -36,12 +36,18 @@ func GeneralRoutes(mux *http.ServeMux) {
 		}
 	}
 
+	// Serve files only: http.FileServer would list a directory's contents.
+	fileSystem = filesOnly{fileSystem}
+
 	mux.Handle(
 		"/static/assets/", http.StripPrefix(
 			"/static/assets/",
 			http.HandlerFunc(
 				func(w http.ResponseWriter, r *http.Request) {
-					if config.Config.AppEnv == "production" {
+					if config.Config.IsProduction() {
+						// The same URL is answered brotli, gzip or plain depending
+						// on Accept-Encoding, so a shared cache must key on it.
+						w.Header().Add("Vary", "Accept-Encoding")
 						path := r.URL.Path
 						// Prefer Brotli if supported
 						if strings.Contains(r.Header.Get("Accept-Encoding"), "br") {
@@ -92,4 +98,22 @@ func GeneralRoutes(mux *http.ServeMux) {
 			),
 		),
 	)
+}
+
+// filesOnly is a FileSystem that reports directories as missing, so the file
+// server answers 404 for them instead of listing their contents.
+type filesOnly struct {
+	http.FileSystem
+}
+
+func (f filesOnly) Open(name string) (http.File, error) {
+	file, err := f.FileSystem.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	if info, err := file.Stat(); err != nil || info.IsDir() {
+		_ = file.Close()
+		return nil, fs.ErrNotExist
+	}
+	return file, nil
 }
