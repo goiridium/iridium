@@ -37,8 +37,8 @@ progress and is not folded into these tables yet.
 Round 1 and sections 1–6 added **193 finding rows**: **143 fixed** (24 P1, 62 P2, 56 P3, 1 unrated; about 30 of
 them security fixes), 8 accepted after checking, and 29 `FLAG` and 13 `INPUT` still open (see [Still to
 fix](#still-to-fix-consolidated)). No P0 was found in phase 2. They came with about **90 breaking changes** (each with
-a one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q15 (under
-[Decisions](#decisions); Q13–Q15 were taken for section 7).
+a one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q34 (under
+[Decisions](#decisions); Q13–Q15 were taken for section 7, Q16–Q34 for the open list after section 6).
 
 Most important, in order:
 
@@ -1411,6 +1411,30 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
 - **Q14 (browser A3) — drop `'strict-dynamic'` from the CSP's `script-src`.** Owner, 2026-09-29.
 - **Q15 (browser E1) — close a hidden tab's SSE stream and reconnect immediately when it is visible again.** Owner,
   2026-09-29 (so many tabs over HTTP/1.1 don't exhaust the browser's connection limit).
+- **Q16–Q34 (the open list after sections 1–6).** Owner, 2026-09-29. Every other `FLAG` in [Still to
+  fix](#still-to-fix-consolidated) is to be fixed as sketched, including the docs lines FM83 and FM84.
+
+  | Q | ID | Decision |
+  |---|---|---|
+  | Q16 | D16 | `gormdriver.Get[T]` returns a fresh driver on the global database on every call. |
+  | Q17 | D17 | Skip for the alpha: filters keep exact matching. Filter match modes are recorded as later work. |
+  | Q18 | T20 | Disabled and hidden filters ignore request values and apply their default. |
+  | Q19 | FM47 | Time-only values are stored with year 0. |
+  | Q20 | FM48 | Date-only fields use calendar-date semantics, with no zone conversion. |
+  | Q21 | FM61 | Text inputs have no default maximum length. |
+  | Q22 | FM90 | Keep: a locked row field with a legacy value that breaks a newer rule still blocks the save; the app fixes its data. Documented. |
+  | Q23 | S4 | A busy port fails with a clear error; the port+1…+9 fallback stays for development only. |
+  | Q24 | SSE1 | Coalesce live events per client by type, and resend the current state on reconnect. |
+  | Q25 | WG11 | The default stats, table and form widget views show `Label` as a heading when it is set. |
+  | Q26 | WG12 | Remove `Panel.Widgets`. |
+  | Q27 | AU8 | Login throttling in the framework: an in-memory failure limiter, a cap on concurrent password checks, and bcrypt cost 12 for new hashes. No throttling in development. |
+  | Q28 | RU10 | Keep: a rule's error text is user-facing. Documented (wrap internal failures). |
+  | Q29 | RU11 | `Input.URL()` attaches a `rules.URL` rule that allows http and https by default. |
+  | Q30 | AC13 | Hide a refused action's button where the contexts match; bulk actions keep it, documented. |
+  | Q31 | H | Not now: apps that want a strict `style-src` can adjust the middleware. |
+  | Q32 | NW11 | Typed request-context keys now, before the public release. |
+  | Q33 | AC7 | Remove `shortcuts.ToJavaScript`; warn on unknown modifiers. |
+  | Q34 | T13, T14 | Fix the `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn` callback types. |
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
