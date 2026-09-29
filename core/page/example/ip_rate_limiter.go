@@ -16,10 +16,13 @@ type IPRateLimiterConfig struct {
 	// within Window before it is blocked.
 	MaxAttempts int
 	// Window is how long a failed sign-in counts against its address.
-	Window        time.Duration
+	Window time.Duration
+	// BlockDuration is how long a blocked address is refused.
 	BlockDuration time.Duration
-	MaxEntries    int
-	OnBlocked     func(w http.ResponseWriter, r *http.Request)
+	// MaxEntries caps how many addresses are tracked at once.
+	MaxEntries int
+	// OnBlocked answers a request from a blocked address.
+	OnBlocked func(w http.ResponseWriter, r *http.Request)
 	// TrustedProxies are the reverse proxies and load balancers in front of
 	// the app; write a single address as a /32 or /128 prefix. A request from
 	// one of them is counted against the client it forwards: the rightmost
@@ -30,14 +33,19 @@ type IPRateLimiterConfig struct {
 	TrustedProxies []netip.Prefix
 }
 
-var DefaultConfig = IPRateLimiterConfig{
-	MaxAttempts:   10,
-	Window:        10 * time.Minute,
-	BlockDuration: 15 * time.Minute,
-	MaxEntries:    5000,
-	OnBlocked: func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, i18n.T(r.Context(), "errors.too_many_attempts"), http.StatusTooManyRequests)
-	},
+// DefaultConfig is what NewDefaultIPRateLimiter, and so UserLoginPage, use.
+var DefaultConfig = defaultLimits()
+
+func defaultLimits() IPRateLimiterConfig {
+	return IPRateLimiterConfig{
+		MaxAttempts:   10,
+		Window:        10 * time.Minute,
+		BlockDuration: 15 * time.Minute,
+		MaxEntries:    5000,
+		OnBlocked: func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, i18n.T(r.Context(), "errors.too_many_attempts"), http.StatusTooManyRequests)
+		},
+	}
 }
 
 type ipEntry struct {
@@ -60,10 +68,27 @@ func NewDefaultIPRateLimiter() *IPRateLimiter {
 }
 
 // NewIPRateLimiter constructs a rate limiter and starts its background
-// cleanup goroutine. Call Stop() to halt the goroutine when the limiter is
+// cleanup goroutine. Settings left at zero get the values of a fresh
+// DefaultConfig. Call Stop() to halt the goroutine when the limiter is
 // no longer needed (shutdown, hot reload, test teardown); otherwise it
 // runs until process exit.
 func NewIPRateLimiter(cfg IPRateLimiterConfig) *IPRateLimiter {
+	defaults := defaultLimits()
+	if cfg.MaxAttempts <= 0 {
+		cfg.MaxAttempts = defaults.MaxAttempts
+	}
+	if cfg.Window <= 0 {
+		cfg.Window = defaults.Window
+	}
+	if cfg.BlockDuration <= 0 {
+		cfg.BlockDuration = defaults.BlockDuration
+	}
+	if cfg.MaxEntries <= 0 {
+		cfg.MaxEntries = defaults.MaxEntries
+	}
+	if cfg.OnBlocked == nil {
+		cfg.OnBlocked = defaults.OnBlocked
+	}
 	rl := &IPRateLimiter{
 		entries: make(map[string]*ipEntry),
 		config:  cfg,
