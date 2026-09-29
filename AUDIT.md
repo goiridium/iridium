@@ -582,6 +582,42 @@ clean; `TZ=America/Toronto` over form, config, drivers, i18n and the server clea
 or view changes (a CSS rebuild picked up class-like strings from the reviewer's probe scripts under `audit-notes/`
 and was discarded); Chromium e2e **196 passed, 1 failed** (the known CSP test).
 
+### Section 6 finished (2026-09-29) — generator, CLI, translations, examples, test servers
+
+Merged into `audit/hardening` and frozen as branch **`audit/s6-complete`** (includes sections 1–5; **every Go section
+is done**). Files: `audit-notes/s6-tools.md`, `audit-notes/pair/sec6/review.md` (RV-1 to RV-28, all OK).
+
+**What's in it (25 commits):**
+- **Scaffold quick update (owner decisions; the full rework is the owner's planned follow-up):** SC-1 `iridium init`
+  wrote a panel that didn't compile; it now compiles and mounts `RecoveryMiddleware`, `SecurityHeaders` and the CSRF
+  middleware (Q12), with a commented auth block (login page and `RequireUserAccount`) that its test enables. SC-2
+  `make:resource` output didn't compile, silently overwrote hand-edited files (now needs `--force`), panicked without
+  arguments, and wrote outside the resources directory for names like `../../x`. Both tests generate into a temporary
+  module and build and serve the result. `iridium init` still writes only the panel package; a runnable project layout
+  is part of the rework.
+- **Example login limiter** (fixed as bugs; framework-level throttling stays the owner's decision S2-13): it counted
+  every request (now failed sign-ins only, through `Begin`, which reserves the attempt before the password check, so
+  parallel sign-ins can't pass the limit: RV-7), never expired attempts while an address kept visiting, let fresh
+  addresses evict an active block, shared one bucket behind a proxy (new `TrustedProxies`), counted IPv6 per address
+  (now per /64) and crashed on zero config values.
+- **S6-5 (P2 security, found reviewing the generator):** the panel and page middleware setters kept the caller's
+  slice, so a list reused with spare capacity made every tier, panel or page run whichever middleware was appended
+  last; a panel could run another panel's access check. The setters now copy.
+- SC-5 `Rules(...)` replaced every rule set earlier on a field (now appends); SC-6 the hour-increment message said
+  "minutes" in all 9 locales; SC-7 the builder generator ignored template errors and left a stray directory; SC-8 the
+  e2e server listened on all interfaces with a user signed in (now loopback only) and the integration app mounted no
+  security middleware; SC-3 alias generator flags; SC-9 the leftover `short` command.
+- **Builder generator review:** the generator was reviewed once for all `GENERATED METHODS` sections (spot-checked
+  against generated code in several packages); `go generate` leaves no drift and the generator's `-check` passes.
+
+**Still open from section 6:** FLAG S6-6 (a dead actions template in `tools/generate_builders`; delete it).
+
+**Checks at the merge (`57e98963`):** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 -gcflags=-c=1 ./...`
+clean; `TZ=America/Toronto` over form, CLI, pages and i18n clean; `npm run test:js` 380 passing; no JS or view
+changes (the CSS rebuild again picked up class-like words from `audit-notes/` and was discarded); Chromium e2e **196
+passed, 1 failed** (`form.spec.ts:114`, which the reviewer found is a timing race in the test, not a CSP problem: see the
+browser-side plan).
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -603,6 +639,7 @@ Recorded 2026-09-28 at the owner's request; not part of this run.
 3. ~~Section 3.~~ Done (above).
 4. ~~Section 4 (Widget API + pages).~~ Done (above).
 5. ~~Section 5.~~ Done (above).
+6. ~~Section 6.~~ Done (above). All Go sections are done.
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -777,6 +814,16 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | The GORM driver's `Update` wraps `driver.ErrNotFound` for a record outside the scope; a scoped `Upsert` refuses a key that exists outside the scope (soft-deleted rows included) with `driver.ErrNotFound` instead of overwriting it, and refuses a model without a single primary key. | Check `errors.Is(err, driver.ErrNotFound)`; an app that meant to move records between scopes with `Upsert`, or to upsert composite-key models through a scoped driver, must use an unscoped driver. |
 | A logger message without arguments is passed to an `ILogger` as `"%s"` and the message. | A custom `ILogger` must format `msg` with `args` (as the built-in one does). |
 | The GORM driver's default search is `LOWER(col) LIKE LOWER(?) ESCAPE '!'`: `%` and `_` in the typed text match themselves, and non-text columns are cast to text. | None; a search meant to use LIKE wildcards needs a custom `WithSearch`. |
+
+**Section 6 (pair run, 2026-09-29):**
+
+| Change | Migration |
+|---|---|
+| `Rules(...)` on form fields, the custom field and the inline select column adds to the field's rules instead of replacing them | Code that called `Rules` to discard rules set earlier in the chain: build the chain without them. |
+| `core/page/example`: `IPRateLimiter.BasicIPRateLimiter` no longer counts requests; failures are reserved with the new `Begin(r)` and its `done(failed)` (the example login form does this) | A copied limiter used as plain middleware: call `Begin` before checking the password and `done(errors.Is(err, ErrInvalidCredentials))` after. |
+| `make:resource` generates `<Model>Resource(d driver.IDriver[M])` and `List/View/Create/Edit(d)` pages (the old output never compiled) | Pass the resource's driver, for example `gormdriver.Get[M]()`. |
+| The alias generator's `-type` is required, `-group` and `-templates` are exclusive, and unknown names are errors | `go:generate` lines passing a nonexistent group or template name fix the name. |
+| `iridium short` removed | None (it printed "short called"). |
 
 
 ---
