@@ -185,7 +185,7 @@ templ (row *TableRow[T]) TableRowContent() {
                     x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
                     class="ir-menu-popover ir-table-context-menu"
                     :data-menu-mode="menuMode"
-                    :style="`left: ${menuX}px; top: ${menuY}px;`"
+                    :style="menuPositionStyle()"
                 >
                     <div class="ir-menu-panel">
                         if row.GroupedActions.Menu.GetTitle() != "" {
