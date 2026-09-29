@@ -67,8 +67,14 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
 	var locked []request.TableFilter
 	for _, f := range definition.ResolveFilters(ctx).Values() {
-		if d, ok := any(f).(interface{ IsDisabled() bool }); ok && d.IsDisabled() {
-			locked = append(locked, request.TableFilter{Name: f.GetKey(), Values: disabledFilterValues[T](f)})
+		if isDisabledFilter[T](f) {
+			values := disabledFilterValues[T](f)
+			multiple, _ := any(f).(interface{ IsMultiple() bool })
+			locked = append(locked, request.TableFilter{
+				Name:     f.GetKey(),
+				Values:   values,
+				Multiple: len(values) > 1 || multiple != nil && multiple.IsMultiple(),
+			})
 		}
 	}
 	if len(locked) == 0 {
@@ -86,12 +92,18 @@ func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableD
 	}
 	for _, f := range locked {
 		if len(f.Values) > 0 {
-			f.Multiple = len(f.Values) > 1
 			filters = append(filters, f)
 		}
 	}
 	state.Filters = filters
 	return state
+}
+
+// isDisabledFilter reports whether a resolved filter is disabled for this
+// request.
+func isDisabledFilter[T core.Model](f filter.ITableFilter[T]) bool {
+	d, ok := any(f).(interface{ IsDisabled() bool })
+	return ok && d.IsDisabled()
 }
 
 // disabledFilterValues returns the values a disabled filter is locked to: its

@@ -227,12 +227,18 @@ func (tc *TableInstance[T]) FilterValueLabels() map[string]map[string]string {
 
 // RequiredFilterDefaults returns, per required (non-dismissable) filter key, the
 // default value the client should fall back to instead of removing the filter.
-// Only filters that report IsFilterRequired() are included.
+// Filters that report IsFilterRequired() are included, and disabled filters
+// with a default: the server applies that default whatever the client sends
+// (see lockDisabledFilters), so their chip can't be dismissed either.
 func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 	out := make(map[string]string)
 	for _, f := range tc.Filters {
 		if req, ok := f.(filter.IRequiredFilter); ok && req.IsFilterRequired() {
 			out[f.GetKey()] = req.GetRequiredDefault()
+		} else if isDisabledFilter[T](f) {
+			if v := filterDefaultValue[T](f); v != "" {
+				out[f.GetKey()] = v
+			}
 		}
 	}
 	return out
