@@ -283,6 +283,28 @@ func TestIPRateLimiterMiddlewareRefusesBlockedClients(t *testing.T) {
 	}
 }
 
+// Settings left at zero take the defaults: a zero Window used to crash the
+// process from the cleanup goroutine (time.NewTicker(0)), a zero MaxEntries
+// left every failure uncounted and a nil OnBlocked panicked on a blocked
+// request.
+func TestIPRateLimiterFillsInUnsetSettings(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{MaxAttempts: 2})
+	t.Cleanup(rl.Stop)
+	time.Sleep(20 * time.Millisecond) // let the cleanup goroutine start
+
+	client := newLimiterClient(rl, "203.0.113.30:1000")
+	client.fail()
+	if client.refused() {
+		t.Fatal("blocked after 1 failure, want MaxAttempts 2")
+	}
+	client.fail()
+	rec := httptest.NewRecorder()
+	client.handler.ServeHTTP(rec, client.request())
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("request after 2 failures = %d, want 429", rec.Code)
+	}
+}
+
 // An IPv6 host usually has a whole /64 to itself, so the limiter counts the
 // /64: rotating through its addresses must not reset the count.
 func TestIPRateLimiterCountsAnIPv6ClientByItsSlash64(t *testing.T) {
