@@ -51,3 +51,28 @@ func TestEmbeddedAssetsCanBeRevalidated(t *testing.T) {
 		t.Fatal("different content has the same ETag")
 	}
 }
+
+// changingFS is a comparable file system whose content can change, unlike
+// an embed.FS.
+type changingFS struct{ files *fstest.MapFS }
+
+func (c changingFS) Open(name string) (fs.File, error) { return c.files.Open(name) }
+
+// Only an embed.FS can't change while the program runs; another file system
+// without modification times gets a tag from its current content, or a
+// browser would be told its stale copy is current.
+func TestAChangedFileGetsANewETag(t *testing.T) {
+	files := fstest.MapFS{"app.css": &fstest.MapFile{Data: []byte("body{}")}}
+	fsys := changingFS{files: &files}
+	first := httptest.NewRecorder()
+	streamFile(first, httptest.NewRequest(http.MethodGet, "/asset.css", nil), fsys, "app.css", "", nil)
+
+	files["app.css"] = &fstest.MapFile{Data: []byte("body{color:red}")}
+	request := httptest.NewRequest(http.MethodGet, "/asset.css", nil)
+	request.Header.Set("If-None-Match", first.Header().Get("ETag"))
+	second := httptest.NewRecorder()
+	streamFile(second, request, fsys, "app.css", "", nil)
+	if second.Code != http.StatusOK || second.Body.String() != "body{color:red}" {
+		t.Fatalf("after the file changed: status %d, body %q; want 200 with the new content", second.Code, second.Body.String())
+	}
+}

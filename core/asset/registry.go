@@ -2,6 +2,7 @@ package asset
 
 import (
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -11,7 +12,6 @@ import (
 	"mime"
 	"net/http"
 	"path"
-	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -415,21 +415,21 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 	http.ServeContent(w, r, path.Base(p), modTime, rs)
 }
 
-// contentTags remembers the ETag of each file contentTag has hashed, for file
-// systems that can be map keys. Such a file has no modification time (an
-// embed.FS), so its content can't change while the program runs.
+// contentTags remembers the ETag of each embed.FS file contentTag has hashed:
+// that content can't change while the program runs. A file from any other
+// file system is hashed on every request.
 var contentTags sync.Map
 
 type contentTagKey struct {
-	fsys fs.FS
+	fsys embed.FS
 	path string
 }
 
 // contentTag returns an ETag from the file's content, rewinding content to its
 // start; "" when it can't be read.
 func contentTag(fsys fs.FS, p string, content io.ReadSeeker) string {
-	cacheable := reflect.TypeOf(fsys).Comparable()
-	key := contentTagKey{fsys: fsys, path: p}
+	embedded, cacheable := fsys.(embed.FS)
+	key := contentTagKey{fsys: embedded, path: p}
 	if cacheable {
 		if tag, ok := contentTags.Load(key); ok {
 			return tag.(string)
