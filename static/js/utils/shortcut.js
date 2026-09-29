@@ -44,6 +44,12 @@ export function shortcutMatches(event, config, applePlatform) {
     );
 }
 
+// Whether a key press matches the shortcut of an enabled x-shortcut element.
+export function elementShortcutMatches(el, event, navigatorRef = globalThis.navigator) {
+    const config = shortcutConfig(el?.dataset || {});
+    return Boolean(config.key) && !el.disabled && shortcutMatches(event, config, isApplePlatform(navigatorRef));
+}
+
 // Input types that take no typing; every other input type is a text field.
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'image']);
 

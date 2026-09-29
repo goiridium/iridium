@@ -474,6 +474,51 @@ test('typing while navigating rows moves input into the table search', () => {
     }
 });
 
+test('a row action shortcut on the focused row takes its key before the table search', () => {
+    const previousDocument = globalThis.document;
+    let focused = false;
+    const searchInput = {
+        value: '',
+        focus() { focused = true; },
+    };
+    const table = createTable();
+    table.search = '';
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = { querySelector: () => null, querySelectorAll: () => [table.tableRoot] };
+    const editButton = { dataset: { shortcutKey: 'E' }, disabled: false };
+    const row = {
+        closest: selector => selector === 'tr[data-row-id]' ? row : null,
+        querySelectorAll: selector => selector === '[x-shortcut]' ? [editButton] : [],
+    };
+    const keydown = key => ({
+        key,
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        repeat: false,
+        target: row,
+        preventDefault() { this.defaultPrevented = true; },
+    });
+
+    try {
+        const shortcutKey = keydown('e');
+        table.handleRowNavigationKeydown(shortcutKey);
+        assert.equal(table.search, '', 'the row action\'s key was typed into the table search');
+        assert.equal(focused, false, 'the table search took focus from the row');
+        assert.equal(shortcutKey.defaultPrevented, undefined, 'the table swallowed the row action\'s key');
+
+        const otherKey = keydown('x');
+        table.handleRowNavigationKeydown(otherKey);
+        assert.equal(table.search, 'x', 'a key without a row shortcut no longer searches');
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 test('shifted typing searches with the resulting uppercase character', () => {
     const previousDocument = globalThis.document;
     const searchInput = {
