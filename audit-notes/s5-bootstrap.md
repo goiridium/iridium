@@ -32,7 +32,9 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | core/context/ctxForm/field.go | Partial | ParseState, GetTyped (the types.Parse callers) |
 | core/field/base_form_field_layout_resolvers.go, base_form_field_resolver.go, base_form_field_resolvable.go | Partial | the dereferenced Must* result (SC-9) |
 | core/collections/cow.go | Partial | Load on an uninitialised map |
-| core/*/dynamic_resolvers.go (18) | Full | R1 |
+| core/*/dynamic_resolvers.go (18), core/notification/action_resolver.go | Full | R1 (19 register-once copies) |
+| core/context/ctxForm/form_submit.go | Partial | Save (the only framework caller of Update; nothing calls Upsert) |
+| core/internal/recordlookup/recordlookup.go | Full | ErrNotFound consumers |
 | core/asset/asset.go, registry.go | Partial | FileAsset options, RegisterRoutes, streamFile (A3, A4) |
 | core/logger/logging.go | Full | LG1 |
 | network/http.go | Partial | GeneralRoutes (the core bundle's caching, S5-1) |
@@ -53,7 +55,10 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | SC-10 | P3 | core/types/value.go `Parse`, `parseSingleReflect` | `Parse[time.Time]` (fast path) accepted only the state layout, while `Parse[*time.Time]`/`[]time.Time` (reflection) also accepted RFC 3339; floats accepted NaN and the infinities. One `parseTime` for both paths (layout, then RFC 3339); non-finite floats refused. Empty slice entries were checked and agree already (0 for `[]int` on both paths, nil for `[]*int`); not changed. | FIXED 63450e35 |
 | LG1 | P3 | core/logger/logging.go | Every logger call used its message as a printf format, and ~27 call sites concatenate error text into it (`logger.Error("file load failed: " + err.Error())`), as do the registry errors that pre-format a name: a `%` (URL-encoded path, percentage) printed as `%!q(MISSING)`, garbling the line that explains a failure, an assert's panic message too. Fixed at the root: the package functions pass a message without arguments to the logger as `"%s"` and the message; a message with arguments is still a format, and custom `ILogger`s keep receiving a format and its arguments. The call sites are left as they are. | FIXED d4c3f299 |
 | A3 | P3 | core/asset/asset.go `FileAsset.ContentType`/`Header`; registry.go `RegisterRoutes` | The options changed the asset the registry holds without its lock while the handler read them and ranged over the header map per request: a data race after `Serve` started (and a concurrent map read and write the runtime can end the process for). Options are set under the registry lock; the handler reads the content type and a copy of the headers under it. | FIXED c0408b09 |
-| A4 | P3 (performance) | core/asset/registry.go `streamFile` | A file in an `embed.FS` has no modification time, so registered assets, files and the favicon had no `Last-Modified` or `ETag`: with `no-cache` in development and after the hour of `max-age` in production, every page load downloaded them again. A file without a modification time now gets an `ETag` from a hash of its content (remembered per file for comparable file systems such as `embed.FS`), unless a `Header` call set one; a matching `If-None-Match` gets 304. | FIXED 643ee574 |
+| A4 | P3 (performance) | core/asset/registry.go `streamFile` | A file in an `embed.FS` has no modification time, so registered assets, files and the favicon had no `Last-Modified` or `ETag`: with `no-cache` in development and after the hour of `max-age` in production, every page load downloaded them again. A file without a modification time now gets an `ETag` from a hash of its content, unless a `Header` call set one; a matching `If-None-Match` gets 304. RV-16: the tag was remembered for any comparable file system, so a custom one with changing content kept a stale tag (304 for new content); now only `embed.FS` tags are remembered, others are hashed per request. | FIXED 643ee574, fa4c3034 |
+| R1 | P3 | 19 register-once helpers (`core/**/dynamic_resolvers.go`, `core/notification/action_resolver.go`) | Resolvers are registered the first time a type is constructed, which can be during a request (a schema built by a callback). The helpers marked a type registered before registering it, so a second request using the type at the same moment returned at once and resolved it before its resolvers existed (a one-off rendering error). All 19 now use `bootstrap.Registrations`: the first caller registers, any other waits until it has finished. The phase 1 note feared a `sync.Once`-style wait deadlocks a registration that re-enters its own key; an instrumented run of the core, test and bootstrap suites (60 packages, every registration routed through a probe that recorded any key found started but unfinished) recorded none. The wait is still bounded (5 s, logged, naming the key) so an untested re-entrant registration continues instead of hanging. | FIXED 344c424f |
+| S5-2 | P3 | core/driver/gormdriver/driver.go `Update` | `driver.ErrNotFound` is documented as wrapped by the built-in drivers for a record that doesn't exist or is outside the scope; GORM's `Update` answered both with a plain error (the slice driver wraps it), so `errors.Is(err, driver.ErrNotFound)` differed by driver. Both errors wrap it. The form's save (the only framework caller) answers 500 either way; this is for apps checking the error. Noted, not changed: `Update` treats `RowsAffected != 1` as not found, which MySQL reports as 0 for an update that changes nothing (without `CLIENT_FOUND_ROWS`). | FIXED b070a8b9 |
+| S5-3 | P2 (security: scope escape) | core/driver/gormdriver/driver.go `Upsert` | `Upsert` on a driver scoped with `WithGlobalQuery` ran `INSERT ... ON CONFLICT DO UPDATE`, which takes no WHERE: a model whose key belonged to a record outside the scope overwrote that record and moved it into the scope, so a driver scoped to tenant A given tenant B's ID took over B's row (the slice driver refuses). Nothing in the framework calls `Upsert`; an app importing or syncing records with IDs from a request does. Under a global query, `Upsert` now looks the keys up with and without the scope in the write's transaction and refuses a key that exists only outside it (`driver.ErrNotFound`, nothing written). | FIXED 14f25eb0 |
 | S5-1 | P3 (performance) | network/http.go `GeneralRoutes` (`/static/assets/`) | Same as A4 for Iridium's own bundle (iridium.js, iridium.css, charts, date picker; entry names aren't content-hashed): served from `embed.FS` by `http.FileServer` or `ServeContent` with a zero modification time and no `Cache-Control`, so there is no validator and no freshness: every full page load downloads the bundle again (HTMX navigations don't reload it). Section 2's file; not changed here. Fix sketch: the same content `ETag` (move `contentTag` somewhere both can use, e.g. `core/tools`), plus `Cache-Control: no-cache` so browsers revalidate; or content-hashed names with `immutable`. | FLAG |
 
 ## Regression verification
@@ -67,8 +72,12 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | SC-8 | core/iridium `TestInitializeKeepsTheAppTranslations` | an Italian request got "Cancel", want the app's "Annulla" |
 | SC-9 | bootstrap `TestResolvingBeforeAnyRegistrationReturnsAnError` (runs itself in a fresh process); core/field `TestLayoutResolverReturnsItsBaseFieldError` | child: `panic: runtime error: invalid memory address or nil pointer dereference` in ResolveStaticView; layout: the same nil dereference, recovered by the test |
 | LG1 | core/logger `TestAMessageWithoutArgumentsIsPrintedAsItIs` | `[ERROR] file load failed: open /storage/files/report%!q(MISSING)3.pdf: 100%!m(MISSING)issing` for every level; the assert panicked with the same garbled text |
-| A3 | core/asset `TestFileAssetOptionsCanChangeWhileItIsServed` (run with `-race`) | `WARNING: DATA RACE` (Header/ContentType against the handler) |
+| A3 | core/asset `TestFileAssetOptionsCanChangeWhileItIsServed` (run with `-race`) | `WARNING: DATA RACE` (Header/ContentType against the handler); after RV-15 the overlap runs ten times: the old code fails 3 of 3 runs (4 races each) |
 | A4 | core/asset `TestEmbeddedAssetsCanBeRevalidated` | `status 200, ETag ""; want 200 with an ETag` (embed.FS and fstest.MapFS); "different content has the same ETag" |
+| R1 | core/field `TestASecondCallerWaitsForTheRegistrationToFinish`; bootstrap `TestRegistrationThatReentersItsKeyDoesNotHang` (guard) | "the second caller returned before the registration had finished" |
+| A4 (RV-16) | core/asset `TestAChangedFileGetsANewETag` | after the file changed: status 304, body ""; want 200 with the new content |
+| S5-2 | drivertest `RunScopedSuite` `WritesStayInScope/Update/outside_the_scope_is_not_found` (both drivers) | GORM: `error update: record with id 4 not found in driver scope, want driver.ErrNotFound` |
+| S5-3 | drivertest `RunScopedSuite` `WritesStayInScope/Upsert/*` (both drivers) | GORM: `Upsert of a record outside the scope: error <nil>, want driver.ErrNotFound`; the record outside the scope was changed to "overwritten"/"in-scope" |
 | SC-10 | core/types `TestParseReadsATimeTheSameWayOnEveryPath`, `TestParseRefusesNonFiniteFloats` | `"2026-09-29T10:30:00Z": time.Time err ... cannot parse "Z" as ".000", *time.Time err <nil>`; `Parse[float64]("NaN") = NaN`, `Parse[[]float64](1.5, "Inf") = [1.5 +Inf]` |
 | SC-3 | drivertest `DefaultSearch/*` (both drivers); gormdriver `TestDefaultSearchOnPostgresIgnoresCaseAndWildcards` | GORM (SQLite): `%` → all 4 rows (want "100% cotton"), `_` → all 4 (want a_b), `a_b` → a_b and axb; Postgres statement lacks `LOWER("test_models"."name") LIKE LOWER('%Par!%!_!!%') ESCAPE '!'` and the `CAST` for the score column (the slice driver passes throughout) |
 | SC-7 | drivertest `DefaultFilters/*` (both drivers); slicedriver `TestArrayDriver_DefaultFilter_ExactValue`, `TestArrayDriver_FilterWithoutFieldOrCallbackIsRefused`, `TestArrayDriver_CustomFilterSkippedWithoutValues`, `TestSliceDriver_UnexportedFieldIsNotQueryable` | slice: `Status=active` → rows a, b, d (want a); `Score=10` → a, b, c; `ACTIVE` → a, b, d; unknown field → all 4 rows; time field not refused; custom filter without values ran twice and removed every row. GORM (SQLite): `Active=true` → no rows (want a, c); `Active=false` → no rows; time field not refused (0 rows) |
@@ -90,7 +99,14 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 - RV-7 (notes) OK.
 - RV-8 (9a5be4e2), RV-9 (403a88c0), RV-10 (710f3997), RV-12 (63450e35), RV-13 (notes) OK. RV-8 agrees with S5-I2 (b).
 - RV-11 (9168d4d7) OK, with a doc caveat: Safari refuses a `Secure` cookie from `http://localhost` → one line in
-  docs/sessions.md (with the notes commit after LG1).
+  docs/sessions.md (635b4445).
+- RV-14 (d4c3f299) OK; an `ILogger` adapter that treats args as attributes would log "%s" → the contract is on
+  `ILogger`'s comment (8cbb34df).
+- RV-15 (c0408b09) OK; one race-detector run missed the old race about half the time → the test repeats its overlap ten
+  times (8cbb34df; old code fails 3 of 3 runs).
+- RV-16 (643ee574) OK; the tag cache assumed any comparable file system is immutable → only `embed.FS` (fa4c3034).
+- RV-17 (notes) OK.
+- SC-1, SC-5: fixed in section 2 (S2-2, S2-5), as the scope file says.
 
 ## Breaking changes
 | Change | Migration |
@@ -106,6 +122,8 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | `NewGormDriver` no longer sets the database `gormdriver.Get` uses; `SetGlobalDB` called again with another database replaces it (and the drivers `Get` built). | Call `gormdriver.SetGlobalDB(db)` before `Get` (it panicked without a database before too, unless some `NewGormDriver` had run first). |
 | `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. | None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. |
 | `types.Parse[time.Time]` also accepts RFC 3339; float parses refuse NaN and the infinities. | None. |
+| The GORM driver's `Update` wraps `driver.ErrNotFound` for a record outside the scope; a scoped `Upsert` refuses a key that exists outside the scope with `driver.ErrNotFound` instead of overwriting it. | Check `errors.Is(err, driver.ErrNotFound)`; an app that meant to move records between scopes with `Upsert` must do it with an unscoped driver. |
+| A logger message without arguments is passed to an `ILogger` as `"%s"` and the message. | A custom `ILogger` must format `msg` with `args` (as the built-in one does). |
 | The GORM driver's default search is `LOWER(col) LIKE LOWER(?) ESCAPE '!'`: `%` and `_` in the typed text match themselves, and non-text columns are cast to text. | None; a search meant to use LIKE wildcards needs a custom `WithSearch`. |
 
 ## INPUT
@@ -126,6 +144,6 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
   errors and `driver.Filter`'s comment point to `WithFilter`.
 
 ## Left to do
-- AUDIT flag R1.
+- Nothing in scope. FLAGs: S5-1 (core bundle caching, section 2's file). INPUT: S5-I1, S5-I2.
 
 ## Checks run
