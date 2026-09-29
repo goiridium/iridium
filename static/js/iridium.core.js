@@ -1,7 +1,6 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
@@ -31,7 +30,6 @@ import tableRowActionMenu from "./components/table_row_action_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import persistedNotifications, { persistedNotificationItem } from "./components/persisted_notifications.js"
-import { bindPanelRelativeActions } from "./components/panel_routes.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
@@ -62,6 +60,7 @@ import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
+import { renderSafeHtml } from './utils/safe_html.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
@@ -154,15 +153,7 @@ export function init(Alpine, htmx) {
     Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
         const getHtml = evaluateLater(expression);
         effect(() => {
-            getHtml(html => {
-                el.innerHTML = DOMPurify.sanitize(html, {
-                    ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
-                });
-                bindPanelRelativeActions(el);
-                if (window.htmx) {
-                    window.htmx.process(el);
-                }
-            });
+            getHtml(html => renderSafeHtml(el, html));
         });
     });
 
