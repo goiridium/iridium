@@ -46,6 +46,12 @@ func TestAllowedMIMETypesReadsAcceptListsAsBrowsersDo(t *testing.T) {
 	json := []byte(`{"items":[1,2,3]}`)
 	svg := []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>`)
 	pdf := []byte("%PDF-1.7\n")
+	zip := []byte("PK\x03\x04\x14\x00\x06\x00\x08\x00\x00\x00!\x00[Content_Types].xml")
+	ole2 := []byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1\x00\x00\x00\x00\x00\x00\x00\x00")
+	gzip := []byte("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03")
+	wav := []byte("RIFF\x24\x08\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00")
+	ogg := []byte("OggS\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00")
+	jpeg := []byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00")
 
 	tests := []struct {
 		accept  []string
@@ -69,6 +75,24 @@ func TestAllowedMIMETypesReadsAcceptListsAsBrowsersDo(t *testing.T) {
 		{[]string{"image/png"}, "notes.txt", csv, false},
 		{[]string{"image/svg+xml"}, "logo.png", png, false},
 		{[]string{""}, "logo.png", png, false},
+		// Binary formats sniffing names differently.
+		{[]string{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}, "book.xlsx", zip, true},
+		{[]string{"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}, "letter.docx", zip, true},
+		{[]string{"application/vnd.oasis.opendocument.spreadsheet"}, "book.ods", zip, true},
+		{[]string{"application/msword"}, "letter.doc", ole2, true},
+		{[]string{"application/vnd.ms-excel"}, "book.xls", ole2, true},
+		{[]string{"application/gzip"}, "dump.gz", gzip, true},
+		{[]string{"audio/wav"}, "clip.wav", wav, true},
+		{[]string{"audio/*"}, "clip.ogg", ogg, true},
+		{[]string{"audio/ogg"}, "clip.ogg", ogg, true},
+		{[]string{"image/jpg"}, "photo.jpg", jpeg, true},
+		// The aliases don't widen a family: an image type takes no text or
+		// archive, and a spreadsheet type no PNG.
+		{[]string{"image/*"}, "notes.txt", csv, false},
+		{[]string{"image/*"}, "icon.svg", svg, false},
+		{[]string{"audio/*"}, "book.xlsx", zip, false},
+		{[]string{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}, "logo.png", png, false},
+		{[]string{"application/gzip"}, "book.xlsx", zip, false},
 	}
 	for _, test := range tests {
 		rule := rules.AllowedMIMETypes(test.accept)
