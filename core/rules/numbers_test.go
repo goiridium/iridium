@@ -36,6 +36,22 @@ func TestDigits(t *testing.T) {
 	}
 }
 
+// Digits took any Unicode digit, so a PIN or postcode typed in full-width
+// (１２３, an East Asian keyboard's wide mode) or Arabic-Indic digits (١٢٣)
+// passed and was stored in those characters, which later compare unequal to
+// the same number in 0-9. Integer already refused them.
+func TestDigitsTakesOnlyZeroToNine(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{"１２３", "١٢٣", "۱۲۳", "१२३", "12３"} {
+		if err := Digits(3).ValidationCallback(ctx, []string{value}); err == nil {
+			t.Errorf("Digits(3) accepted %q", value)
+		}
+	}
+	if err := Digits(3).ValidationCallback(ctx, []string{"007"}); err != nil {
+		t.Errorf("Digits(3) refused 007: %v", err)
+	}
+}
+
 func TestComparators(t *testing.T) {
 	ctx := NewFieldContext()
 
