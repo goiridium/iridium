@@ -23,7 +23,7 @@ func NewSelectNativeConcrete(name string) *SelectNativeConcrete {
 }
 
 func (i *SelectNativeConcrete) Options(options collections.IOrderedMap[string, string]) *SelectNativeConcrete {
-	i.OptionsArr = options
+	i.OptionsArr = collections.OrEmpty(options)
 	return i
 }
 

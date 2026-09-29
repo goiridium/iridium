@@ -37,6 +37,18 @@ func NewOrderedMapFromVPairs[K comparable, V any](pairs ...Pair[K, V]) *OrderedM
 	return NewOrderedMapFromPairs[K, V](pairs)
 }
 
+// OrEmpty returns m, or a new empty map when m is nil (a nil interface or a
+// nil *OrderedMap in it), so a caller can use options it was given as nil.
+func OrEmpty[K comparable, V any](m IOrderedMap[K, V]) IOrderedMap[K, V] {
+	if m == nil {
+		return NewOrderedMap[K, V]()
+	}
+	if p, ok := m.(*OrderedMap[K, V]); ok && p == nil {
+		return NewOrderedMap[K, V]()
+	}
+	return m
+}
+
 // NewUnorderedMap creates an OrderedMap based on a provided map with randomized order.
 func NewUnorderedMap[K comparable, V any](m map[K]V) *OrderedMap[K, V] {
 	orderedMap := NewOrderedMap[K, V]()
