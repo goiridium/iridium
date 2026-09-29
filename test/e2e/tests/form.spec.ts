@@ -348,6 +348,28 @@ test.describe('Form - server-side validation', () => {
     await expect(page.locator(`[id="${describedBy}"]`)).toContainText(/length/i);
   });
 
+  // Live responses report errors with the same 422 while the user types in
+  // another field; they must not pull focus back to the invalid one.
+  test('a live response leaves focus where the user is typing', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+    });
+    await page.locator('input[name="Name"]').fill('A');
+    const population = page.locator('input[name="Population"]');
+    await population.click();
+    const live = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX));
+    await population.pressSequentially('12');
+    expect((await live).status()).toBe(422);
+    await page.waitForTimeout(200);
+    await page.keyboard.type('34');
+
+    await expect(population).toBeFocused();
+    await expect(population).toHaveValue('1234');
+    await expect(page.locator('input[name="Name"]')).toHaveValue('A');
+  });
+
   test('validation error message is non-empty', async ({ page }) => {
     await gotoCreate(page);
     await disableBrowserValidation(page);

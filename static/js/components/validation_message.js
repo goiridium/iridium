@@ -26,7 +26,9 @@ function isShown(element) {
 // Moves focus to the first control the server marked invalid, so keyboard and
 // screen reader users land on the problem after a refused save. A radio group
 // is marked on its fieldset, so focus its first enabled input.
-export function focusFirstInvalidControl(root) {
+export function focusFirstInvalidControl(root, documentRef = globalThis.document) {
+    // Already on a problem (Enter pressed in an invalid field): stay there.
+    if (documentRef?.activeElement?.closest?.('[aria-invalid="true"]')) return documentRef.activeElement;
     const controls = Array.from(root?.querySelectorAll?.('[aria-invalid="true"]') || []);
     for (const control of controls) {
         const target = control.matches?.('fieldset')

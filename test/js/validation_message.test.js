@@ -41,6 +41,15 @@ test('an invalid radio group focuses its first input', () => {
     assert.equal(first.focused, true);
 });
 
+test('focus already on an invalid control stays there', () => {
+    const name = control('Name');
+    const population = control('Population');
+    const focusedInPopulation = { closest: selector => (selector === '[aria-invalid="true"]' ? population : null) };
+
+    assert.equal(focusFirstInvalidControl(formWith(name, population), { activeElement: focusedInPopulation }), focusedInPopulation);
+    assert.equal(name.focused, false);
+});
+
 test('nothing is focused without an invalid control', () => {
     assert.equal(focusFirstInvalidControl(formWith()), null);
     assert.equal(focusFirstInvalidControl(null), null);
