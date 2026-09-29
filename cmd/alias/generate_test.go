@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/iridiumgo/iridium/cmd/alias/templates"
 )
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -42,6 +44,48 @@ func runGenerator(binary, dir string, args ...string) (string, error) {
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	return string(out), err
+}
+
+// Each template generated on its own, as -templates allows, must compile: a
+// template that leaned on another's imports (widget used table's), imported
+// packages it doesn't use (action, page) or skipped the model registration
+// the others expect produced a file that did not build.
+func TestEachTemplateCompilesOnItsOwn(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds generated code")
+	}
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\n"+
+		"require github.com/iridiumgo/iridium v0.0.0\n\nreplace github.com/iridiumgo/iridium => "+root+"\n")
+	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
+	t.Chdir(dir)
+
+	generate := func(pkg, selection, group string) {
+		t.Helper()
+		model := filepath.Join(pkg, "model.go")
+		writeTestFile(t, model, "package "+pkg+"\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
+		if err := processFile(model, "Thing", "", selection, group); err != nil {
+			t.Fatalf("generating %s: %v", pkg, err)
+		}
+	}
+	for _, name := range sortedKeys(templates.AllTemplates) {
+		generate("only"+name, name, "")
+	}
+	generate("resourcegroup", "", "resource")
+
+	cmd := exec.Command("go", "vet", "./...")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("the generated aliases don't build: %v\n%s", err, out)
+	}
 }
 
 // -templates chooses the templates to generate. It used to be ignored unless
