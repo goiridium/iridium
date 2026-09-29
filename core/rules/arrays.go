@@ -116,18 +116,13 @@ func ArrayCountFn(fn func(ctx ctxRules.ICtxRule) (count int, run bool)) *Rule {
 	}
 }
 
-// ArrayMinCount fails if fewer than min non-empty items are present.
+// ArrayMinCount fails if fewer than min items have something besides
+// whitespace; like Required, it does not count a blank entry as given.
 func ArrayMinCount(min int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			count := 0
-			for _, v := range value {
-				if v != "" {
-					count++
-				}
-			}
-			if count < min {
+			if filled, _ := countEntries(value); filled < min {
 				return NewValidationError(i18n.T(ctx, "validation.min_count", strconv.Itoa(min)))
 			}
 			return nil
@@ -153,18 +148,28 @@ func ArrayMaxCount(max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			count := 0
-			for _, v := range value {
-				if v != "" {
-					count++
-				}
-			}
-			if count > max {
+			if _, nonEmpty := countEntries(value); nonEmpty > max {
 				return NewValidationError(i18n.T(ctx, "validation.max_count", strconv.Itoa(max)))
 			}
 			return nil
 		},
 	}
+}
+
+// countEntries counts the entries with something besides whitespace
+// (filled), which is what a minimum asks for, and every non-empty entry,
+// which is what a maximum limits. An empty entry is no entry.
+func countEntries(value []string) (filled, nonEmpty int) {
+	for _, v := range value {
+		if v == "" {
+			continue
+		}
+		nonEmpty++
+		if strings.TrimSpace(v) != "" {
+			filled++
+		}
+	}
+	return filled, nonEmpty
 }
 
 // ArrayMaxCountFn is the dynamic variant of ArrayMaxCount; resolves the maximum per request.
@@ -180,18 +185,13 @@ func ArrayMaxCountFn(fn func(ctx ctxRules.ICtxRule) (max int, run bool)) *Rule {
 	}
 }
 
-// ArrayCountBetween fails if the number of non-empty items is outside [min, max].
+// ArrayCountBetween fails if fewer than min items have something besides
+// whitespace, or more than max items are non-empty.
 func ArrayCountBetween(min int, max int) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			var count int = 0
-			for _, v := range value {
-				if v != "" {
-					count++
-				}
-			}
-			if count < min || count > max {
+			if filled, nonEmpty := countEntries(value); filled < min || nonEmpty > max {
 				return NewValidationError(i18n.T(ctx, "validation.count_between", strconv.Itoa(min), strconv.Itoa(max)))
 			}
 			return nil

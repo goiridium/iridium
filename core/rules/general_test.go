@@ -310,12 +310,34 @@ func TestLengthAndCountRulesCountWhitespace(t *testing.T) {
 		"ExactLength(3): empty":             {ExactLength(3), []string{""}},
 		"LengthBetween(2, 5): empty":        {LengthBetween(2, 5), []string{""}},
 		"MaxLength(5): five spaces":         {MaxLength(5), []string{"     "}},
-		"ArrayMinCount(2): two blanks":      {ArrayMinCount(2), []string{" ", "\t", ""}},
 		"ArrayMaxCount(2): empty sentinels": {ArrayMaxCount(2), []string{"a", "", "", ""}},
 	} {
 		if err := tc.rule.ValidationCallback(ctx, tc.value); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// A minimum count asks for entries that are there, and Required treats a
+// value of only whitespace as missing, so blank entries do not meet it; a
+// maximum limits every entry that would be stored.
+func TestArrayMinimumsCountOnlyFilledEntries(t *testing.T) {
+	ctx := NewFieldContext()
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		value []string
+	}{
+		"ArrayMinCount(2): two blanks":               {ArrayMinCount(2), []string{" ", "\t", ""}},
+		"ArrayMinCount(2): one entry and a blank":    {ArrayMinCount(2), []string{"a", " "}},
+		"ArrayCountBetween(2, 5): two blanks":        {ArrayCountBetween(2, 5), []string{" ", "\t"}},
+		"ArrayCountBetween(0, 2): three blank lines": {ArrayCountBetween(0, 2), []string{"\n", "\n", "\n"}},
+	} {
+		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if err := ArrayCountBetween(2, 3).ValidationCallback(ctx, []string{"a", " b ", "", " "}); err != nil {
+		t.Errorf("ArrayCountBetween(2, 3) with two entries, a blank and an empty one: %v", err)
 	}
 }
 
