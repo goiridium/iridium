@@ -1739,7 +1739,7 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 	allPassed := true
 
 	// We delegate the heavy lifting to a recursive function
-	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed)
+	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed, false)
 
 	result := &field.FormResolutionResult{
 		Fields:              resolvedFields,
@@ -1764,8 +1764,11 @@ func (flm *FormLifecycleManager[T]) resolveFormReadOnly() *field.FormResolutionR
 	return result
 }
 
-// resolveNodes handles the recursive step for any slice of fields
-func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool) []field.IField {
+// resolveNodes handles the recursive step for any slice of fields. locked
+// marks nodes under a hidden or disabled layout: the user can neither see
+// nor change them there and they are not saved, so their failed rules do
+// not fail the form.
+func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool, locked bool) []field.IField {
 	var resolved []field.IField
 
 	for _, node := range nodes {
@@ -1792,14 +1795,15 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 			}
 		}
 
-		if failedValidation {
+		if failedValidation && !locked {
 			*allPassed = false
 		}
 
 		// If it's a layout, resolve its children recursively
 		if layout, ok := resolvedNode.(field.IFormLayout); ok {
 			// Resolve children of this specific layout
-			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed)
+			childLocked := locked || layout.IsHidden() || layout.IsDisabled()
+			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed, childLocked)
 
 			// A disabled layout disables everything nested beneath it. The
 			// child subtree is already fully resolved at this point, so we can
