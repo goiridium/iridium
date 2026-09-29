@@ -15,10 +15,10 @@ export const TOAST_HTMX_ATTRIBUTES = new Set([
     'hx-nonce',
 ]);
 
-// A confirmation's text is only shown, by Iridium's dialog, so it is not held
-// to the URL rules DOMPurify applies to other values (which dropped any text
-// with a colon after its first word, such as "Warning: ..."). Those rules
-// still apply to hx-post, where they refuse js: and javascript: values.
+// Confirmation text is not held to the URL rules DOMPurify applies to other
+// values, which dropped any text with a colon after its first word, such as
+// "Warning: ...". Text written as script is removed afterwards instead. The
+// URL rules still apply to hx-post, where they refuse js: and javascript:.
 const TOAST_TEXT_ATTRIBUTES = ['hx-confirm', 'hx-confirm-title'];
 
 export function sanitizeToastHtml(html, purifier = DOMPurify) {
@@ -28,12 +28,19 @@ export function sanitizeToastHtml(html, purifier = DOMPurify) {
     });
 }
 
-// DOMPurify keeps data- attributes, so drop the ones htmx reads.
-export function removePrefixedHtmxAttributes(root) {
+// htmx runs a js: or javascript: confirmation as script when no dialog
+// handles the confirm event (a page without Iridium's confirm dialog), and a
+// toast button carries the page nonce, so such text must not survive.
+const SCRIPT_VALUE = /^[\x00-\x20]*(?:js|javascript):/i;
+
+// DOMPurify keeps data- attributes, so drop the ones htmx reads, and drop
+// confirmation text written as script.
+export function removeUnsafeHtmxAttributes(root) {
     const elements = [root, ...(root.querySelectorAll?.('*') || [])];
     elements.forEach(element => {
         Array.from(element.attributes || [])
-            .filter(attribute => attribute.name.startsWith('data-hx-'))
+            .filter(attribute => attribute.name.startsWith('data-hx-') ||
+                (TOAST_TEXT_ATTRIBUTES.includes(attribute.name) && SCRIPT_VALUE.test(attribute.value)))
             .forEach(attribute => element.removeAttribute(attribute.name));
     });
 }
@@ -61,7 +68,7 @@ export function renderSafeHtml(element, html, {
     documentRef = globalThis.document,
 } = {}) {
     element.innerHTML = sanitizeToastHtml(html, purifier);
-    removePrefixedHtmxAttributes(element);
+    removeUnsafeHtmxAttributes(element);
     stampPageNonce(element, documentRef);
     bindPanelRelativeActions(element, documentRef);
     htmx?.process(element);
