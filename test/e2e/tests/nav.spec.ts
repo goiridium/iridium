@@ -63,7 +63,7 @@ test.describe('Navigation - active link', () => {
   test('mini sidebar flyout stays inside the app shell in a short viewport', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 260 });
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'left',
         lastDesktopState: 'mini',
       }));
@@ -114,7 +114,7 @@ test.describe('Navigation - active link', () => {
 
   test('full sidebar hover does not open a flyout', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'left',
         lastDesktopState: 'full',
       }));
@@ -133,7 +133,7 @@ test.describe('Navigation - active link', () => {
     await gotoApp(page);
     const sidebar = page.locator('[data-sidebar]');
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
-    const savedLayout = () => page.evaluate(() => localStorage.getItem('navLayout'));
+    const savedLayout = () => page.evaluate(() => localStorage.getItem('navLayout:/test'));
     const layoutBefore = await savedLayout();
 
     // Leaving a text field.
@@ -190,7 +190,7 @@ test.describe('Navigation - active link', () => {
     for (const variant of cases) {
       for (const point of points) {
         await page.evaluate(mini => {
-          localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: mini ? 'mini' : 'full' }));
+          localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: mini ? 'mini' : 'full' }));
         }, variant.mini).catch(() => {});
         await page.goto(variant.start);
         await page.waitForLoadState('load');
@@ -212,7 +212,7 @@ test.describe('Navigation - active link', () => {
     expect(missed).toEqual([]);
 
     // The chevron keeps its own area: it expands or collapses, and stays put.
-    await page.evaluate(() => localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' })));
+    await page.evaluate(() => localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' })));
     await page.goto('/test/city/create');
     const item = page.locator('[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]');
     const expanded = await item.getAttribute('data-expanded');
@@ -223,7 +223,7 @@ test.describe('Navigation - active link', () => {
 
   test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'left',
         lastDesktopState: 'mini',
       }));
@@ -256,7 +256,7 @@ test.describe('Navigation - active link', () => {
   test('recursive mini flyouts cascade beside each other and cap large children', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 620 });
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'left',
         lastDesktopState: 'mini',
       }));
@@ -337,7 +337,7 @@ test.describe('Navigation - active link', () => {
   test('recursive top navigation flyouts cascade beside their parent panel', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 720 });
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'top',
         lastDesktopState: 'full',
       }));

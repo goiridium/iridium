@@ -164,6 +164,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		PersistedNotificationCentre:  persistedCentre,
 		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
+		HideSidebarSwitcher:          a.hideSidebarSwitcher,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navBarObj:                    navBar,
