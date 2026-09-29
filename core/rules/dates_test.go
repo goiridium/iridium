@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/globals"
 )
 
@@ -215,4 +216,52 @@ func TestIncrements(t *testing.T) {
 			t.Error("expected pass for 45 mins with increment 15")
 		}
 	})
+}
+
+// Rule messages spelled some arguments with Go's defaults: Digits printed
+// "%!s(int=3)", and the date rules printed their bound with its zone, such as
+// "2026-03-01 14:30:00 +0000 UTC", in whatever zone the bound was made in
+// rather than the field's.
+func TestRuleMessagesSpellTheirArguments(t *testing.T) {
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A field in Toronto writes times as its wall clock there, as the time
+	// field's state codec does.
+	torontoField := NewFieldContext()
+	torontoField.SerializeStateFn = func(value any) ([]string, bool, error) {
+		bound, ok := value.(time.Time)
+		if !ok {
+			return nil, false, nil
+		}
+		return []string{bound.In(toronto).Format(globals.DateTimeLocalMilli)}, true, nil
+	}
+	bound := time.Date(2026, 3, 1, 14, 30, 0, 0, time.UTC)
+	early, late := "2026-02-01T00:00:00.000", "2026-04-01T00:00:00.000"
+
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		ctx   ctxRules.ICtxRule
+		value string
+		want  string
+	}{
+		"Digits(3)":             {Digits(3), NewFieldContext(), "12", "Must be exactly 3 digits"},
+		"TimeAfter":             {TimeAfter(bound), torontoField, early, "Must be after 2026-03-01 09:30"},
+		"TimeAfterOrEqual":      {TimeAfterOrEqual(bound), torontoField, early, "Must be after or equal to 2026-03-01 09:30"},
+		"TimeBefore":            {TimeBefore(bound), torontoField, late, "Must be before 2026-03-01 09:30"},
+		"TimeBeforeOrEqual":     {TimeBeforeOrEqual(bound), torontoField, late, "Must be before or equal to 2026-03-01 09:30"},
+		"TimeEquals":            {TimeEquals(bound), torontoField, late, "Must equal 2026-03-01 09:30"},
+		"a date without a time": {TimeAfter(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)), NewFieldContext(), early, "Must be after 2026-03-01"},
+		"a bound with seconds":  {TimeBefore(time.Date(2026, 3, 1, 9, 30, 15, 0, time.UTC)), NewFieldContext(), late, "Must be before 2026-03-01 09:30:15"},
+	} {
+		err := tc.rule.ValidationCallback(tc.ctx, []string{tc.value})
+		if err == nil {
+			t.Errorf("%s: accepted %q", name, tc.value)
+			continue
+		}
+		if err.Error() != tc.want {
+			t.Errorf("%s: message %q, want %q", name, err.Error(), tc.want)
+		}
+	}
 }

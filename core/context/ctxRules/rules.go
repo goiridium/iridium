@@ -15,3 +15,9 @@ type ICtxRule interface {
 type IDateTimeStateParser interface {
 	ParseDateTimeState(value string) (time.Time, error)
 }
+
+// IDateTimeStateFormatter is implemented by field contexts that can write a
+// time the way the field holds it: as wall-clock time in its location.
+type IDateTimeStateFormatter interface {
+	FormatDateTimeState(value time.Time) (string, error)
+}

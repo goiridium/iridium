@@ -91,6 +91,17 @@ func (ctx *Field[M]) ParseDateTimeState(value string) (time.Time, error) {
 	return ParseState[time.Time](ctx, []string{value})
 }
 
+// FormatDateTimeState writes a time with the current field's state codec, as
+// wall-clock time in the field's location. Date rules use it to name their
+// bounds in their messages.
+func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
+	state, err := SerializeState[time.Time](ctx, value)
+	if err != nil || len(state) == 0 {
+		return "", err
+	}
+	return state[0], nil
+}
+
 // GetTyped validates a field and converts its state using that field's codec.
 func GetTyped[V types.Value, M core.Model](ctx *Field[M], path string) (V, error) {
 	var zero V
