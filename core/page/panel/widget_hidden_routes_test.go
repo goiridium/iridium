@@ -59,7 +59,7 @@ func (m routeRecorder) WithMiddleware(middleware ...func(http.Handler) http.Hand
 
 var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 
-// A widget hidden with SetHidden/SetHiddenFn is left off the page, but its
+// A widget hidden with Hidden/HiddenFn is left off the page, but its
 // routes stayed reachable to anyone who could open the page: a table widget
 // hidden from guests still served them its rows and ran its row actions.
 // Hidden can depend on the user, so every widget route now checks it per
@@ -86,8 +86,8 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["table driver"]++
 			return records, nil
-		}))
-	orders.SetHiddenFn(hiddenFromGuests)
+		})).
+		HiddenFn(hiddenFromGuests)
 
 	settings := formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
 		FEID("settings").
@@ -99,15 +99,15 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil
-			})))
-	settings.SetHiddenFn(hiddenFromGuests)
+			}))).
+		HiddenFn(hiddenFromGuests)
 
 	sales := chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").
 		ChartDataFn(func(*ctxWidget.Widget) map[string]any {
 			reached["chart data"]++
 			return map[string]any{}
-		})
-	sales.SetHiddenFn(hiddenFromGuests)
+		}).
+		HiddenFn(hiddenFromGuests)
 
 	page := panel.NewCustomPanelPage("Reports", "/reports").
 		HeaderWidgets(orders, settings).
