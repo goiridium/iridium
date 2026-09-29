@@ -132,6 +132,7 @@ func NewCityResource() resource.IResource[City] {
 		Pages(
 			newListPage(source),
 			newModalListPage(source),
+			newShortcutsPage(source),
 			newCreatePage(source),
 			newEditPage(source),
 			newViewPage(source),
@@ -186,6 +187,39 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
+					return nil
+				}),
+		)
+}
+
+// getCityShortcutTable has plain-letter shortcuts on a header action and a
+// row action, next to the table search, for the keyboard shortcut specs.
+// Each action names itself in a response header.
+func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	return table.NewTable[City](driver).
+		Columns(
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
+		).
+		HeaderActions(
+			tableAction.NewHeaderActionResolvable[City]("shortcut-new").
+				Label("New").
+				Shortcut("N").
+				Callback(func(ctx *ctxTable.Table[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "new")
+					return nil
+				}),
+			tableAction.NewHeaderActionResolvable[City]("shortcut-note").
+				Label("Add note").
+				ModalForm(form.NewForm[City](driver).
+					Schema(components.NewInputResolvable[City, string]("Notes")).
+					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
+		).
+		RowActions(
+			tableAction.NewRowActionResolvable[City]("shortcut-edit", nil).
+				Label("Edit").
+				Shortcut("E").
+				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "edit-"+strconv.Itoa(int(ctx.Model.ID)))
 					return nil
 				}),
 		)
@@ -276,6 +310,12 @@ func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelTablePage[City]("", "", getCityTable(driver)).
 		Title("Cities").
 		Description("List of cities")
+}
+
+func newShortcutsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelTablePage[City]("shortcuts", "shortcuts", getCityShortcutTable(driver)).
+		Title("Keyboard shortcuts").
+		Description("Actions with plain-letter shortcuts")
 }
 
 func newModalListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
