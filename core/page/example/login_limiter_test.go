@@ -34,23 +34,23 @@ func (noAccounts) GetByIdentifier(string) (user.IUser, error) { return nil, erro
 var loginStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*name="` + form.StateFieldName + `"`)
 
 // loginHarness serves the example login page the way a production app does,
-// with DefaultConfig's limits adjusted by the test.
+// with the given sign-in limits.
 type loginHarness struct {
 	t    *testing.T
 	mux  *http.ServeMux
 	path string
 }
 
-func newLoginHarness(t *testing.T, panelPath string, limits func(*IPRateLimiterConfig)) *loginHarness {
+func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle) *loginHarness {
 	t.Helper()
-	previousConfig, previousStore, previousFactory, previousLimits := config.Config, auth.Store, user.UserFactory, DefaultConfig
+	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() {
-		config.Config, auth.Store, user.UserFactory, DefaultConfig = previousConfig, previousStore, previousFactory, previousLimits
+		config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory
 	})
-	limits(&DefaultConfig)
 	user.RegisterType[noAccounts]()
 
 	cfg := config.NewIridiumConfig()
+	cfg.LoginThrottle = limits
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = "production"
@@ -127,12 +127,11 @@ func (h *loginHarness) submission(remoteAddr, email, password string) *http.Requ
 	return request
 }
 
-// A password check takes about a second, so sign-ins sent at the same time
-// all used to pass the limiter before the first failure was counted: an
-// attacker got as many guesses per block as requests it could hold open.
-// An attempt now counts from the moment it starts.
-func TestLoginLimiterCountsSignInsInProgress(t *testing.T) {
-	h := newLoginHarness(t, "limit-parallel", func(limits *IPRateLimiterConfig) { limits.MaxAttempts = 3 })
+// The login page has no limiter of its own: LoginUser's (config
+// LoginThrottle) counts each sign-in from the moment it starts, so parallel
+// guesses don't all reach a password check before the first failure counts.
+func TestLoginPageSignInsAreThrottled(t *testing.T) {
+	h := newLoginHarness(t, "limit-parallel", config.LoginThrottle{MaxFailures: 3})
 	user.RegisterType[countedAccounts]()
 	lookups.Store(0)
 	const client = "203.0.113.8:4100"
@@ -151,35 +150,14 @@ func TestLoginLimiterCountsSignInsInProgress(t *testing.T) {
 	}
 	wg.Wait()
 
-	if got := lookups.Load(); got > 3 {
-		t.Fatalf("%d of 12 parallel sign-ins reached a password check, want at most MaxAttempts (3)", got)
+	if got := lookups.Load(); got != 3 {
+		t.Fatalf("%d of 12 parallel sign-ins reached an account lookup, want MaxFailures (3)", got)
 	}
-	if got := h.get(client).Code; got != http.StatusTooManyRequests {
-		t.Fatalf("after the parallel failures the address got %d, want 429", got)
+	if got := h.get(client).Code; got != http.StatusOK {
+		t.Fatalf("loading the login page after the failures = %d, want 200", got)
 	}
-}
-
-// Loading the login page, and the requests its form makes, are not sign-in
-// attempts: a visitor who reloads the page must not lock themselves out. Only
-// failed sign-ins count towards the limit, per client address.
-func TestLoginLimiterCountsFailedSignInsOnly(t *testing.T) {
-	h := newLoginHarness(t, "limit-count", func(limits *IPRateLimiterConfig) { limits.MaxAttempts = 3 })
-	const client = "203.0.113.7:4100"
-
-	for load := 1; load <= 6; load++ {
-		if got := h.get(client).Code; got != http.StatusOK {
-			t.Fatalf("page load %d from one address = %d, want 200", load, got)
-		}
-	}
-	for attempt := 1; attempt <= 3; attempt++ {
-		if got := h.signIn(client, "ada@example.com", "wrong password").Code; got >= http.StatusBadRequest {
-			t.Fatalf("failed sign-in %d = %d, want it answered", attempt, got)
-		}
-	}
-	if got := h.get(client).Code; got != http.StatusTooManyRequests {
-		t.Fatalf("after 3 failed sign-ins the address got %d, want 429", got)
-	}
-	if got := h.get("198.51.100.9:4100").Code; got != http.StatusOK {
-		t.Fatalf("another address got %d after the first was blocked, want 200", got)
+	h.signIn("198.51.100.9:4100", "ada@example.com", "guess")
+	if got := lookups.Load(); got != 4 {
+		t.Fatalf("a sign-in from another address was refused (%d lookups, want 4)", got)
 	}
 }
