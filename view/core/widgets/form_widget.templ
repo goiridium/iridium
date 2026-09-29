@@ -17,6 +17,9 @@ func NewFormWidget(u *form.FormWidgetInstance) *FormWidget {
 
 templ (fw *FormWidget) Component() {
 	<div>
+		if label := fw.GetLabel(); label != "" {
+			<h2 class="ir-widget-heading">{ label }</h2>
+		}
 		if fw.Form.CardBool {
 			@fw.Form.Component()
 		} else {
