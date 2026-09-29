@@ -157,10 +157,16 @@ function syncServerFileInputs(root, name) {
 
     const data = root.querySelector('.filepond--data');
     if (!data) return;
-    const inputs = () => Array.from(data.querySelectorAll('input[type="hidden"]'))
+    const current = Array.from(data.querySelectorAll('input[type="hidden"]'))
         .filter(input => input.name === name);
-    const current = inputs();
-    if (current.some(input => input.value)) return;
+    // Inputs added here only stand in until FilePond writes its own for the
+    // stored files; kept after that, every stored id was posted twice.
+    const standIns = current.filter(input => input.dataset.iridiumStoredFile === 'true');
+    if (current.some(input => input.value && !standIns.includes(input))) {
+        standIns.forEach(input => input.remove());
+        return;
+    }
+    if (standIns.length) return;
 
     ids.forEach((id, index) => {
         let input = current[index];
@@ -168,6 +174,7 @@ function syncServerFileInputs(root, name) {
             input = document.createElement('input');
             input.type = 'hidden';
             input.name = name;
+            input.dataset.iridiumStoredFile = 'true';
             data.appendChild(input);
         }
         input.value = id;
@@ -505,6 +512,8 @@ export default () => ({
             release();
         };
         options.onprocessfiles = () => this.notifyLiveChangeAfterPaint();
+        // A stored file has loaded and FilePond has its input: drop the stand-in.
+        options.onaddfile = () => window.requestAnimationFrame(this._syncServerFileInputs);
         options.onremovefile = (error) => {
             if (!error && !this._syncingFromServer) this.notifyLiveChangeAfterPaint();
         };
