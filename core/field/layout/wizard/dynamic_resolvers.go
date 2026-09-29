@@ -2,15 +2,12 @@ package wizard
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var wizardResolverTypes sync.Map
+var wizardResolverTypes bootstrap.Registrations
 
 func registerWizardResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := wizardResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	wizardResolverTypes.Do(reflect.TypeFor[T](), register)
 }

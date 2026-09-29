@@ -2,15 +2,12 @@ package components
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var componentResolverTypes sync.Map
+var componentResolverTypes bootstrap.Registrations
 
 func registerComponentResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := componentResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	componentResolverTypes.Do(reflect.TypeFor[T](), register)
 }
