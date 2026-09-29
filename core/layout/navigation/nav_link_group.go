@@ -51,25 +51,31 @@ func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, 
 			continue
 		}
 		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
-		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, subConcrete)
+		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, ctx, subConcrete)
 		if firstAccessibleURL == "" && subLink.Navigable && !subLink.Locked {
 			firstAccessibleURL = subLink.URL
 			if isResource {
 				if page, ok := sub.(interface{ GetRoutePattern() string }); ok {
-					firstAccessibleURL = prefix + routes.Join(navEle.GetSlug(), page.GetRoutePattern())
+					firstAccessibleURL = ""
+					if resolved, ok := resolveNavRoute(routes.Join(navEle.GetSlug(), page.GetRoutePattern()), ctx); ok {
+						firstAccessibleURL = prefix + resolved
+					}
 				}
 			}
 		}
+		leaf := len(sub.GetNavigationChildren()) == 0
 		// An unlabelled leaf (typically a resource's index page, which the
-		// parent row already links to) would render as a blank row.
-		unlabelledLeaf := strings.TrimSpace(subLink.Name) == "" && len(sub.GetNavigationChildren()) == 0
-		if subConcrete.Visible && !unlabelledLeaf {
+		// parent row already links to) would render as a blank row, and a leaf
+		// with nowhere to link (a route the request cannot fill) as a dead one.
+		unlabelledLeaf := leaf && strings.TrimSpace(subLink.Name) == ""
+		unlinkedLeaf := leaf && !subLink.Navigable && !subLink.Locked
+		if subConcrete.Visible && !unlabelledLeaf && !unlinkedLeaf {
 			// Recurse through pages and navigation-only groups at any depth.
 			subGroups = append(subGroups, newNavLinkGroupWithConcrete(prefix, sub, depth+1, ctx, subConcrete))
 		}
 	}
 
-	link := newNavLinkWithConcrete(prefix, navEle, depth, concrete)
+	link := newNavLinkWithConcrete(prefix, navEle, depth, ctx, concrete)
 	if isResource && len(children) > 0 {
 		// Resources link to their first sub-page. Skip denied children so the
 		// resource cannot point at a page whose route middleware will reject it.
