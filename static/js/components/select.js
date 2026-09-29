@@ -8,6 +8,8 @@ const SELECT_LEAVE_DURATION = 100;
 
 export const select = () => ({
     id: '',
+    _labelClickHandler: null,
+    _label: null,
     keys: [],
     values: [],
     optionKeys: [],
@@ -142,6 +144,19 @@ export const select = () => ({
             });
         });
         this.listenForExternalClear()
+        this.listenForLabelClick();
+    },
+    // The label can't point at the trigger with for (it isn't a labelable
+    // element), so a click on it focuses the trigger here.
+    listenForLabelClick() {
+        const label = this.id ? globalThis.document?.getElementById?.(`${this.id}-label`) : null;
+        if (!label) return;
+        this._label = label;
+        this._labelClickHandler = event => {
+            if (event.target?.closest?.('a, button, [tabindex]')) return;
+            this.$refs.trigger?.focus();
+        };
+        label.addEventListener('click', this._labelClickHandler);
     },
     hydrateTableFilterSelection(value) {
         value = deserializeFieldValue(value, this.multiple);
@@ -317,6 +332,11 @@ export const select = () => ({
         }
         if (this.open) this.notifySelectClosed();
         this._pointerDistanceCloser?.stop();
+        if (this._label && this._labelClickHandler) {
+            this._label.removeEventListener('click', this._labelClickHandler);
+        }
+        this._label = null;
+        this._labelClickHandler = null;
     },
 
     closeWhenAnotherPopoverOpens(event) {

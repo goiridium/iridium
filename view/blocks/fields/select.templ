@@ -141,7 +141,10 @@ templ (s *Select) SelectButton() {
         <div
             class="ir-select-trigger multi"
             id={ id + "-trigger" }
-            role="button"
+            role="combobox"
+            if s.GetLabel() != "" {
+                aria-labelledby={ LabelID(id) }
+            }
             tabindex={ triggerTabIndex }
             aria-haspopup="listbox"
             :aria-expanded="open"
@@ -208,7 +211,10 @@ templ (s *Select) SelectButton() {
         <div
             class="ir-select-trigger single"
             id={ id + "-trigger" }
-            role="button"
+            role="combobox"
+            if s.GetLabel() != "" {
+                aria-labelledby={ LabelID(id) }
+            }
             tabindex={ triggerTabIndex }
             aria-haspopup="listbox"
             :aria-expanded="open"

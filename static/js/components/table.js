@@ -1282,7 +1282,7 @@ export default () => ({
         if (this.hasBlockingKeyboardOverlay()) return false;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"]')) {
+        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
             return false;
         }
 
@@ -1322,7 +1322,7 @@ export default () => ({
     },
 
     activateTableRowFromEvent(event) {
-        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"]')) return;
+        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"], [role="combobox"]')) return;
         this.setActiveRow(event.currentTarget);
     },
 
@@ -2288,7 +2288,7 @@ export default () => ({
     },
 
     rowEventTargetsControl(event) {
-        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
+        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],[role="combobox"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
     },
 
     clearPendingRowSelection() {

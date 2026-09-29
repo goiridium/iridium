@@ -18,6 +18,12 @@ func NewFileUpload(u *components.FileUploadConcrete) *FileUpload{
     }
 }
 
+// LabelTargetID: FilePond builds the file input itself, so the upload
+// component points the label at it once it exists (data-label-id).
+func (fp *FileUpload) LabelTargetID() string {
+    return ""
+}
+
 templ (fp *FileUpload) Component() {
     @fields.FieldWrapper(fp) {
         @fileUploadInner(fp)
@@ -95,6 +101,9 @@ templ fileUploadInner(fp *FileUpload) {
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-locked={ fmt.Sprintf("%t", fp.IsDisabled() || fp.IsReadOnly()) }
         data-endpoint={fp.UploadEndpointStr}
+        if fp.GetLabel() != "" {
+            data-label-id={ fields.LabelID(fp.GetID()) }
+        }
 		{ csp.HTMXNonceAttrs(ctx)... }
 		{ csp.WithHTMXNonce(ctx, fp.AttributesMap)... }
     >
