@@ -21,7 +21,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -48,7 +47,6 @@ type Panel struct {
 	panelPages             map[string]IPanel.IPanelPage
 	panelItems             []IPanel.IPanelItem
 	pages                  []page.IPage
-	widgets                []widget.IWidgetResolvable
 	themePath              string
 	navStyle               NavigationStyle
 	middleware             []func(next http.Handler) http.Handler
@@ -343,12 +341,6 @@ func (a *Panel) ThemePath(path string) *Panel {
 	return a
 }
 
-// Widgets appends widgets to the panel's widget list.
-func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
-	a.widgets = append(a.widgets, widget...)
-	return a
-}
-
 func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *Panel {
 	a.UserMenuObj = menu
 	a.Actionable.SubActionable(menu.Actionable)
@@ -481,17 +473,11 @@ func (a *Panel) registerPanelItems() {
 		item.RegisterRoutes(stack.Auth)
 	}
 }
-func (a *Panel) registerWidgets() {
-	for _, w := range a.widgets {
-		widget.Register(a.generateStack().Auth, w)
-	}
-}
 
 func (a *Panel) RegisterRoutes() {
 	a.generateStack()
 	a.registerPages()
 	a.registerPanelItems()
-	a.registerWidgets()
 	a.registerSSE()
 	a.registerPersistedNotificationRoutes()
 	a.registerNotificationActionRoutes()

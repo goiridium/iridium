@@ -13,6 +13,11 @@ import (
 // hidden widget refuses every one of them (data, rows, forms, actions) with
 // 403 for the requests it is hidden from; Hidden may depend on the user, so
 // it is checked on every request.
+//
+// To show a widget on a page, list it in the page's HeaderWidgets or
+// FooterWidgets, which render it and register its routes. Register is for a
+// widget a page's own content renders with Component(w, r): call it from the
+// page's CustomRoutes.
 func Register(mux wrapper.IMux, w IWidgetResolvable) {
 	routes := mux
 	if hideable, ok := w.(hiddenForRequest); ok {
