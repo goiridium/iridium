@@ -210,9 +210,9 @@ func resolvePanelPage[Context context.CustomContext, T core.Model](ctx Context, 
 	)
 }
 
-// resolvePageWidgets resolves a page's widgets for this request. A widget
-// hidden with SetHidden/SetHiddenFn is left out, and one whose content could
-// not be resolved keeps its slot with the inline rendering error.
+// resolvePageWidgets resolves a page's widgets for this request. A hidden
+// widget is left out, and one whose content could not be resolved keeps its
+// slot with the inline rendering error.
 func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
 	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
 	for _, wid := range widgets {

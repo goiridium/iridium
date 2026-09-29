@@ -36,9 +36,8 @@ func registerWidgetResolver[Context irctx.CustomContext]() {
 		func(ctx Context, v *WidgetResolvable[Context]) (*WidgetConcrete, error) {
 			return &WidgetConcrete{
 				Slug:          v.Slug,
-				Name:          v.GetName(ctx),
-				LazyLoad:      v.IsLazyLoad(ctx),
-				Hidden:        v.IsHidden(ctx),
+				LabelStr:      v.GetLabel(ctx),
+				HiddenBool:    v.IsHidden(ctx),
 				ColumnSpanMap: v.GetColumnSpan(ctx),
 			}, nil
 		},

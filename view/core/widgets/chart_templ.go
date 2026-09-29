@@ -25,7 +25,7 @@ type Chart struct {
 }
 
 func NewChart(u *chart.ChartWidgetConcrete) *Chart {
-	title := u.Name
+	title := u.GetLabel()
 
 	description, _ := u.Data["description"].(string)
 
