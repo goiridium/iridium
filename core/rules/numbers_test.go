@@ -226,6 +226,22 @@ func TestNumberRulesRejectNonFiniteValues(t *testing.T) {
 	}
 }
 
+// Decimals counted only the digits after a point, so a number written with
+// an exponent had as many places as it liked: 1e-10 passed Decimals(2).
+func TestDecimalsCountsPlacesAnExponentAdds(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{"1e-10", "1.5E-3", "0.01e-1", "1e-99999999999999999999", "1e-9223372036854775808"} {
+		if err := Decimals(2).ValidationCallback(ctx, []string{value}); err == nil {
+			t.Errorf("Decimals(2) accepted %q", value)
+		}
+	}
+	for _, value := range []string{"12.34", "-0.5", "1.5e1", "1234e-2", "1.25E+1", "7"} {
+		if err := Decimals(2).ValidationCallback(ctx, []string{value}); err != nil {
+			t.Errorf("Decimals(2) refused %q: %v", value, err)
+		}
+	}
+}
+
 // strconv.ParseFloat also reads Go's hexadecimal floats, so 0x1p4 (16)
 // passed every number rule and reached the field, where a database or the
 // model's own parser may read it differently. A browser's number input never
