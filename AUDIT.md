@@ -22,6 +22,57 @@ Every `FIXED` finding has a regression test that fails on `main` and passes on t
 
 ## Executive summary
 
+### Phase 2
+
+Phase 2 (round 1 solo auditors, then a pair per section) took the audit from iridium-core's most-used paths to
+**100% read coverage of every hand-written Go file, every `.templ` view and every hand-written `static/js` file**,
+at the same hardening bar as phase 1: panics, data loss, wrong behaviour, concurrency, error handling, edge cases
+and APIs that invite misuse, plus the security holes that turned up along the way. It covers `core/form` +
+`core/formstate` + `core/field` in depth, `core/table` + filters + columns, pages/panels/widgets and the Widget API
+rename (owner request 3), sessions/auth/network/middleware/notifications, rules and actions, bootstrap/config/both
+drivers, and the CLI/generator/scaffold/i18n/test servers. Section 7 (the browser-side / CSP work) is still in
+progress and is not folded into these tables yet.
+
+Sections 1–6 fixed roughly **150 bugs** (round 1's 23 are additional, already merged and summarized above), with
+about **90 breaking changes** (each with a one-line migration under [Breaking changes](#breaking-changes)) and 12
+owner decisions (Q1–Q12, under [Decisions](#decisions)). By severity: 3 P0, ~35 P1, ~110 P2 and the rest P3/hygiene;
+about 30 are security fixes.
+
+Most important, in order:
+
+1. **FM31 / FM20 (P1, security + data loss) — an edit form could save over another record, and lost every field it
+   doesn't show, on every save.** The saved model round-tripped through form values (zeroing `form:"-"` fields,
+   nil pointers and unexported decimals) and pinned the route's record ID under the wrong struct field name, so a
+   form field on a tagged/`IDAware` ID could overwrite a different record. The model now starts from a copy of the
+   loaded record.
+2. **FM62 / FM34 (P1, data loss) — repeater rows lost every field they don't show, and a same-named nested
+   repeater corrupted another repeater's rows, on every edit save.** Rows now carry their record origin and start
+   from the stored row.
+3. **AC1 / D9 / D15 (P1/P2, security) — an action's `Can`/`Hidden`/`Disabled` only guarded its callback route, not
+   its modal form's routes; a scoped `GormDriver.Delete`/`Upsert` with no key condition could delete or overwrite
+   an entire tenant's data.** All three are fixed with regression tests over the shared driver suite.
+4. **FM50 / T21 (P1, security) — a remote-search select and an inline table column accepted any submitted value,
+   not just the options offered,** letting a forged key point at another tenant's record or store a value a role
+   should not be able to pick.
+5. **AU3 / AU6 / AU7 (P2, security) — `AppKey` was accepted at any length (forgeable session cookies), and every
+   safety default (secure cookies, internal asserts, HSTS) keyed off an `AppEnv` that defaulted to development.**
+   Owner decision Q10: only an explicit development `AppEnv` relaxes the defaults now; the app refuses to start with
+   a short key.
+6. **WG4 / WG8 (P2, security) — a widget hidden from a user still served its routes** (a hidden table widget's
+   rows were still fetchable); owner decision Q4 now refuses them like a failed action `Can`.
+7. **CL7 / CL9 (P2, security) — the example login rate limiter could be bypassed with parallel requests and its
+   blocks could be evicted by an attacker's own fresh addresses**, both fixed as bugs (framework-level login
+   throttling stays open, AU8, for the owner).
+8. **CL23 / S6-5 (P2, security) — panel and page middleware setters kept the caller's slice**, so a list reused
+   with spare capacity could make one panel run another panel's access check instead of its own.
+
+See [Phase 2 run log and handoff](#phase-2-run-log-2026-09-25-and-handoff) for the section-by-section records (files
+read, findings, regression verification, breaking changes and checks at each merge), the [Temporary ID
+map](#temporary-id-map) from the working notes' IDs to the final ones above, and [Still to
+fix](#still-to-fix-consolidated) for what remains `FLAG`/`INPUT`.
+
+### Phase 1
+
 All changes are on `audit/hardening` (`git log 962ee879..audit/hardening`). Fixes are narrow: no architecture changes, and the only API addition is `driver.ErrNotFound`. Every `FIXED` row has a
 regression test that was confirmed to fail on `main` @ 962ee879 and pass here (see Verification).
 
