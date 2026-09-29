@@ -227,6 +227,8 @@ var Fr = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "Certaines lignes sélectionnées ont été ignorées",
 	"ui.table.bulk_rows_skipped":        "Plus disponibles : %d. L’action a été appliquée au reste de la sélection.",
 	"ui.table.selected_count":           "{0} sélectionné(s)",
+	"ui.table.select_row":               "Sélectionner la ligne",
+	"ui.table.select_all_rows":          "Sélectionner toutes les lignes",
 	"ui.table.ascending":                "croissant",
 	"ui.table.descending":               "décroissant",
 	"ui.clipboard.copied":               "Copié",
