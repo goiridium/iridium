@@ -169,6 +169,58 @@ test.describe('Navigation - active link', () => {
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
   });
 
+  // A click anywhere in a link's highlighted box navigates, not only on its
+  // text: near the top or bottom edge, or in the left padding.
+  test('clicking anywhere in a sidebar link box navigates', async ({ page }) => {
+    const groupTrigger = '[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item] > [data-sidebar-link]';
+    const plainLink = '[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]';
+    const flyoutLink = '[data-flyout][data-menu-owner="/test/city"] a[data-sidebar-link][href="/test/city/create"]';
+    const points = [
+      { name: 'bottom edge', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + box.width / 2, box.y + box.height - 2] },
+      { name: 'top edge', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + box.width / 2, box.y + 2] },
+      { name: 'left padding', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + 2, box.y + box.height / 2] },
+    ];
+    const cases = [
+      { name: 'group link', mini: false, start: '/test/city/create', box: groupTrigger, target: /\/test\/city$/ },
+      { name: 'plain link', mini: false, start: '/test/city', box: plainLink, target: /\/test\/city\/create$/ },
+      { name: 'mini group link', mini: true, start: '/test/city/create', box: groupTrigger, target: /\/test\/city$/ },
+      { name: 'flyout link', mini: true, start: '/test/city', box: flyoutLink, target: /\/test\/city\/create$/ },
+    ];
+    const missed: string[] = [];
+    for (const variant of cases) {
+      for (const point of points) {
+        await page.evaluate(mini => {
+          localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: mini ? 'mini' : 'full' }));
+        }, variant.mini).catch(() => {});
+        await page.goto(variant.start);
+        await page.waitForLoadState('load');
+        await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-sidebar-state', variant.mini ? 'mini' : 'full');
+        if (variant.box === flyoutLink) {
+          await page.locator(groupTrigger).hover();
+          await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toHaveAttribute('data-flyout-positioned', 'true');
+        }
+        const box = (await page.locator(variant.box).first().boundingBox())!;
+        const [x, y] = point.at(box);
+        await page.mouse.click(x, y);
+        try {
+          await expect(page).toHaveURL(variant.target, { timeout: 2_000 });
+        } catch {
+          missed.push(`${variant.name}: ${point.name}`);
+        }
+      }
+    }
+    expect(missed).toEqual([]);
+
+    // The chevron keeps its own area: it expands or collapses, and stays put.
+    await page.evaluate(() => localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' })));
+    await page.goto('/test/city/create');
+    const item = page.locator('[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]');
+    const expanded = await item.getAttribute('data-expanded');
+    await item.locator('> [data-sidebar-link] > [data-chevron-toggle]').click();
+    await expect(item).not.toHaveAttribute('data-expanded', expanded!);
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+  });
+
   test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('navLayout', JSON.stringify({
