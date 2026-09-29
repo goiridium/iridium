@@ -230,11 +230,12 @@ export function init(Alpine, htmx) {
 
         const target = ctx.target;
         const form = target?.closest?.('form') ?? target;
+        // Only a refused save shakes the submit button and moves focus: live
+        // and refresh responses report errors the same way while the user is
+        // typing in another field.
+        if (ctx.sourceEvent?.type !== 'submit') return;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
-        // Only a refused save moves focus: live and refresh responses report
-        // errors the same way while the user is typing in another field.
-        if (ctx.sourceEvent?.type !== 'submit') return;
         // Tabs, cards and wizard steps open for their errors on Alpine's next
         // tick, so look for the first invalid control once they have.
         Alpine.nextTick(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));

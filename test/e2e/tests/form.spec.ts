@@ -370,6 +370,32 @@ test.describe('Form - server-side validation', () => {
     await expect(page.locator('input[name="Name"]')).toHaveValue('A');
   });
 
+  test('only a refused save shakes the submit button', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+      const form = document.querySelector('form') as HTMLFormElement | null;
+      if (form) form.noValidate = true;
+      (window as any).__shakes = 0;
+      new MutationObserver(records => {
+        for (const record of records) {
+          if ((record.target as HTMLElement).classList.contains('ir-shake')) (window as any).__shakes++;
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+    await page.locator('input[name="Name"]').fill('A');
+    const live = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX));
+    await page.locator('input[name="Population"]').fill('12');
+    expect((await live).status()).toBe(422);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__shakes)).toBe(0);
+
+    const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
+    expect(response.status()).toBe(422);
+    await expect.poll(() => page.evaluate(() => (window as any).__shakes)).toBeGreaterThan(0);
+  });
+
   test('validation error message is non-empty', async ({ page }) => {
     await gotoCreate(page);
     await disableBrowserValidation(page);
