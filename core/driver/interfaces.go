@@ -45,8 +45,9 @@ type Field struct {
 // Otherwise the built-in drivers apply the default filter: a record matches
 // when its field Name equals one of Values, compared in the field's type
 // (text exactly, numbers by value, booleans in their strconv.ParseBool forms,
-// such as the "true" a switch filter sends); a value that doesn't fit the type
-// matches nothing. The default refuses, with an error, a field it can't
+// such as the "true" a switch filter sends; a driver.Valuer such as
+// sql.NullString by the value it stores, NULL matching nothing); a value that
+// doesn't fit the type matches nothing. The default refuses, with an error, a field it can't
 // compare: one the model doesn't have, a time (a time filter sends the date
 // picker's text), or, in the GORM driver, a field through a relation. Those,
 // and partial or case-insensitive matches, need a custom filter. A filter

@@ -1,6 +1,7 @@
 package drivertest
 
 import (
+	"database/sql"
 	"strconv"
 	"time"
 )
@@ -20,7 +21,11 @@ type TestModel struct {
 	// driver has to map the field name to the column.
 	CountryCode string
 	Active      bool
-	CreatedAt   time.Time `gorm:"autoCreateTime"`
+	// Nickname and ArchivedAt are stored through a driver.Valuer, as
+	// nullable columns are.
+	Nickname   sql.NullString
+	ArchivedAt sql.NullTime
+	CreatedAt  time.Time `gorm:"autoCreateTime"`
 }
 
 // GetID returns the string form of the ID, or "" when the ID is zero so that

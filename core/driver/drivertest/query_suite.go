@@ -2,6 +2,7 @@ package drivertest
 
 import (
 	"context"
+	"database/sql"
 	"slices"
 	"testing"
 
@@ -54,9 +55,9 @@ func runDefaultFilters(t *testing.T, factory DriverFactory) {
 	seed := func(t *testing.T, d driver.IDriver[TestModel]) {
 		t.Helper()
 		_, err := d.Create(context.Background(),
-			&TestModel{Name: "a", Status: "active", Score: 10, Active: true},
+			&TestModel{Name: "a", Status: "active", Score: 10, Active: true, Nickname: sql.NullString{String: "x", Valid: true}},
 			&TestModel{Name: "b", Status: "inactive", Score: 100},
-			&TestModel{Name: "c", Status: "archived", Score: 110, Active: true},
+			&TestModel{Name: "c", Status: "archived", Score: 110, Active: true, Nickname: sql.NullString{String: "xy", Valid: true}},
 			&TestModel{Name: "d", Status: "Active", Score: 1},
 		)
 		if err != nil {
@@ -78,6 +79,9 @@ func runDefaultFilters(t *testing.T, factory DriverFactory) {
 		// A switch filter sends "true".
 		{"bool/true", driver.Filter{Name: "Active", Values: []string{"true"}}, []string{"a", "c"}},
 		{"bool/false", driver.Filter{Name: "Active", Values: []string{"false"}}, []string{"b", "d"}},
+		// A driver.Valuer field compares the value it stores; NULL matches nothing.
+		{"valuer/stored_value", driver.Filter{Name: "Nickname", Values: []string{"x"}}, []string{"a"}},
+		{"valuer/not_the_go_value", driver.Filter{Name: "Nickname", Values: []string{"{x true}"}}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -91,6 +95,28 @@ func runDefaultFilters(t *testing.T, factory DriverFactory) {
 		})
 	}
 
+	// A search reads a driver.Valuer field's stored value too, not the Go
+	// value printed ("{x true}").
+	for _, tc := range []struct {
+		name  string
+		value string
+		want  []string
+	}{
+		{"valuer/search_stored_value", "x", []string{"a", "c"}},
+		{"valuer/search_not_the_go_value", "true", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			d := factory(t)
+			seed(t, d)
+			names := queryNames(t, d, driver.Query{
+				Search: driver.Search{Value: tc.value, Fields: []string{"Nickname"}},
+				Sorts:  []driver.Sort{{Field: "Name", Direction: driver.Ascending}},
+			})
+			assertNames(t, names, tc.want...)
+		})
+	}
+
 	for _, tc := range []struct {
 		name   string
 		filter driver.Filter
@@ -99,6 +125,7 @@ func runDefaultFilters(t *testing.T, factory DriverFactory) {
 		// A time filter sends the picker's text ("2026-09-25", or a range),
 		// which equality can't answer; it needs a custom filter.
 		{"refused/time_field", driver.Filter{Name: "CreatedAt", Values: []string{"2026-09-25"}}},
+		{"refused/nullable_time_field", driver.Filter{Name: "ArchivedAt", Values: []string{"2026-09-25"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

@@ -2,6 +2,7 @@ package gormdriver
 
 import (
 	"context"
+	"database/sql"
 	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
@@ -96,16 +97,18 @@ func schemaColumn(query *gorm.DB, field, use string) (clause.Column, *schema.Fie
 }
 
 var (
-	timeType   = reflect.TypeFor[time.Time]()
-	valuerType = reflect.TypeFor[sqldriver.Valuer]()
+	timeType     = reflect.TypeFor[time.Time]()
+	nullTimeType = reflect.TypeFor[sql.NullTime]()
+	valuerType   = reflect.TypeFor[sqldriver.Valuer]()
 )
 
 // filterValues converts a default filter's values to the Go type of the
 // model's field, so the database compares like with like: a switch filter's
 // "true" against a boolean column stored as 1, a number against a number. A
 // value that doesn't fit the type is left out, as it can match no row. A time
-// field is refused: its filter sends the date picker's text, which equality
-// can't answer. Values for a column without a model field, or for a type with
+// field (time.Time, sql.NullTime or a type defined on them, such as
+// gorm.DeletedAt) is refused: its filter sends the date picker's text, which
+// equality can't answer. Values for a column without a model field, or for a type with
 // its own driver.Valuer, stay text for the database to compare.
 func filterValues(field *schema.Field, name string, values []string) ([]any, error) {
 	out := make([]any, 0, len(values))
@@ -119,7 +122,7 @@ func filterValues(field *schema.Field, name string, values []string) ([]any, err
 	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()
 	}
-	if typ == timeType {
+	if typ.ConvertibleTo(timeType) || typ.ConvertibleTo(nullTimeType) {
 		return nil, fmt.Errorf("gormdriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", name)
 	}
 	if typ.Implements(valuerType) || reflect.PointerTo(typ).Implements(valuerType) {

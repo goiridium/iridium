@@ -3,6 +3,8 @@ package slicedriver
 import (
 	"cmp"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"fmt"
 	"math"
 	"reflect"
@@ -591,7 +593,32 @@ func safeFieldByIndex(v reflect.Value, index []int) (reflect.Value, bool) {
 		}
 		v = v.Elem()
 	}
-	return v, true
+	return storedValue(v)
+}
+
+// storedValue replaces a field that implements driver.Valuer (sql.NullString,
+// a UUID, an enum stored as text) with the value it stores, as a database
+// holds it: the GORM driver filters, searches and sorts that, and printing
+// the Go value would give "{x true}". A NULL is no value.
+func storedValue(v reflect.Value) (reflect.Value, bool) {
+	if !v.CanInterface() {
+		return v, true
+	}
+	valuer, ok := v.Interface().(sqldriver.Valuer)
+	if !ok {
+		return v, true
+	}
+	if v.Kind() == reflect.Pointer && v.IsNil() {
+		return reflect.Value{}, false
+	}
+	stored, err := valuer.Value()
+	if err != nil || stored == nil {
+		return reflect.Value{}, false
+	}
+	if bytes, isBytes := stored.([]byte); isBytes {
+		stored = string(bytes)
+	}
+	return reflect.ValueOf(stored), true
 }
 
 func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
@@ -653,14 +680,26 @@ func (d *SliceDriver[T]) checkDefaultFilters(filters []driver.Filter, fieldMap m
 		if !info.valid {
 			return fmt.Errorf("slicedriver: filter %q names no exported field of %s; register a custom filter with WithFilter", filter.Name, reflect.TypeFor[T]())
 		}
-		if typ := info.typ; typ == timeType || (typ.Kind() == reflect.Pointer && typ.Elem() == timeType) {
+		if isTimeType(info.typ) {
 			return fmt.Errorf("slicedriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", filter.Name)
 		}
 	}
 	return nil
 }
 
-var timeType = reflect.TypeFor[time.Time]()
+var (
+	timeType     = reflect.TypeFor[time.Time]()
+	nullTimeType = reflect.TypeFor[sql.NullTime]()
+)
+
+// isTimeType reports whether a field holds a time: time.Time, sql.NullTime or
+// a type defined on them (gorm.DeletedAt), or a pointer to one.
+func isTimeType(typ reflect.Type) bool {
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return typ.ConvertibleTo(timeType) || typ.ConvertibleTo(nullTimeType)
+}
 
 // equalsAnyValue reports whether the field equals one of the filter values,
 // compared in the field's type: text exactly, numbers by value, booleans by
