@@ -35,6 +35,28 @@ func TestWithHTMXNonceStampsOnlyHTMXAttributes(t *testing.T) {
 	}
 }
 
+// hx-csp strips every hx-* and data-hx-* attribute (htmx 4's default prefix)
+// on an element without the page nonce, so each spelling needs the nonce,
+// including values Alpine binds for htmx to process.
+func TestWithHTMXNonceStampsEveryHTMXSpelling(t *testing.T) {
+	previousConfig := config.Config
+	config.Config = &config.IridiumConfig{CSPMode: true}
+	t.Cleanup(func() { config.Config = previousConfig })
+	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
+
+	for _, key := range []string{"hx-post", "data-hx-post", ":hx-post", "x-bind:hx-post", ":data-hx-get", "x-bind:data-hx-get", "hx-on:click"} {
+		stamped := WithHTMXNonce(requestContext, templ.Attributes{key: "/save"})
+		if stamped["hx-nonce"] != "request-nonce" {
+			t.Errorf("%s: expected the request nonce, got %v", key, stamped["hx-nonce"])
+		}
+	}
+	for _, key := range []string{"data-x", "x-bind:class", ":class", "data-hxpost", "href"} {
+		if stamped := WithHTMXNonce(requestContext, templ.Attributes{key: "value"}); stamped["hx-nonce"] != nil {
+			t.Errorf("%s: expected no nonce, got %v", key, stamped["hx-nonce"])
+		}
+	}
+}
+
 func TestWithHTMXNonceIsInactiveOutsideCSPMode(t *testing.T) {
 	previousConfig := config.Config
 	config.Config = &config.IridiumConfig{}

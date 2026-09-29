@@ -108,15 +108,14 @@ func withNonce(attrs templ.Attributes, nonce string) templ.Attributes {
 	return stamped
 }
 
+// containsHTMXAttribute reports whether attrs holds an attribute hx-csp gates:
+// hx-* or htmx's default data-hx-* prefix, written directly or bound through
+// Alpine (:hx-post, x-bind:hx-post), since htmx processes the bound value.
 func containsHTMXAttribute(attrs templ.Attributes) bool {
 	for key := range attrs {
-		if len(key) >= 3 && key[:3] == "hx-" {
-			return true
-		}
-		if len(key) >= 4 && key[:4] == "data-hx-" {
-			return true
-		}
-		if len(key) >= 4 && key[:4] == ":hx-" {
+		name := strings.TrimPrefix(key, "x-bind:")
+		name = strings.TrimPrefix(name, ":")
+		if strings.HasPrefix(name, "hx-") || strings.HasPrefix(name, "data-hx-") {
 			return true
 		}
 	}
