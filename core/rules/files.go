@@ -110,10 +110,13 @@ func BlockedExtensions(extensions []string) *FileRule {
 // files.ExtractMetadata) is not one of mimeTypes. Types are compared as a
 // browser's accept list reads them: without parameters ("text/plain" matches
 // "text/plain; charset=utf-8") and with "type/*" wildcards ("image/*").
-// Content sniffing can't tell text formats apart, so a text format allows
-// sniffed plain text (text/csv, application/json, text/markdown, ...) and an
-// XML format allows sniffed XML or plain text (image/svg+xml,
-// application/xml). Pair those with AllowedExtensions to limit the names.
+// Content sniffing names some formats differently or can't tell them apart,
+// so a declared type also allows its sniffed name: text formats (text/csv,
+// application/json, ...) allow plain text, XML formats (image/svg+xml,
+// application/xml) XML or plain text, Office Open XML, OpenDocument and EPUB
+// files a zip archive, and legacy Office files (application/msword,
+// application/vnd.ms-excel, ...) any binary data. Pair those with
+// AllowedExtensions to limit the names.
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		PerFile: true,
@@ -128,8 +131,10 @@ func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	}
 }
 
-// Formats http.DetectContentType reports as the value's sniffed type.
+// Formats http.DetectContentType reports under another name: the value lists
+// the sniffed types that stand for the key.
 var sniffedAs = map[string][]string{
+	// Text formats sniff as plain text (or XML).
 	"text/csv":                  {"text/plain"},
 	"text/tab-separated-values": {"text/plain"},
 	"text/markdown":             {"text/plain"},
@@ -139,7 +144,32 @@ var sniffedAs = map[string][]string{
 	"application/x-ndjson":      {"text/plain"},
 	"application/xml":           {"text/xml", "text/plain"},
 	"image/svg+xml":             {"text/xml", "text/plain"},
+	// Office Open XML, OpenDocument and EPUB files are zip archives.
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   {"application/zip"},
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         {"application/zip"},
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": {"application/zip"},
+	"application/vnd.oasis.opendocument.text":                                   {"application/zip"},
+	"application/vnd.oasis.opendocument.spreadsheet":                            {"application/zip"},
+	"application/vnd.oasis.opendocument.presentation":                           {"application/zip"},
+	"application/epub+zip":         {"application/zip"},
+	"application/x-zip-compressed": {"application/zip"},
+	// Legacy Office files can't be told from other binary data.
+	"application/msword":            {"application/octet-stream"},
+	"application/vnd.ms-excel":      {"application/octet-stream"},
+	"application/vnd.ms-powerpoint": {"application/octet-stream"},
+	// Other names for the same formats.
+	"application/gzip": {"application/x-gzip"},
+	"audio/wav":        {"audio/wave"},
+	"audio/x-wav":      {"audio/wave"},
+	"audio/ogg":        {"application/ogg"},
+	"video/ogg":        {"application/ogg"},
+	"audio/mp3":        {"audio/mpeg"},
+	"image/jpg":        {"image/jpeg"},
 }
+
+// Sniffed types too generic for a "type/*" wildcard to accept through an
+// alias: "image/*" must not take any text file because SVG sniffs as text.
+var genericSniffedTypes = []string{"text/plain", "text/xml", "application/octet-stream", "application/zip"}
 
 func mimeTypeAllowed(sniffed string, allowed []string) bool {
 	sniffed = mediaType(sniffed)
@@ -154,10 +184,27 @@ func mimeTypeAllowed(sniffed string, allowed []string) bool {
 		case candidate == sniffed, candidate == "*/*":
 			return true
 		case strings.HasSuffix(candidate, "/*"):
-			if strings.HasPrefix(sniffed, strings.TrimSuffix(candidate, "*")) {
+			if wildcardAllows(strings.TrimSuffix(candidate, "*"), sniffed) {
 				return true
 			}
 		case slices.Contains(sniffedAs[candidate], sniffed):
+			return true
+		}
+	}
+	return false
+}
+
+// wildcardAllows reports whether "<prefix>*" allows sniffed: a type under
+// prefix, or the sniffed name of one (audio/ogg sniffs as application/ogg).
+func wildcardAllows(prefix, sniffed string) bool {
+	if strings.HasPrefix(sniffed, prefix) {
+		return true
+	}
+	if slices.Contains(genericSniffedTypes, sniffed) {
+		return false
+	}
+	for declared, aliases := range sniffedAs {
+		if strings.HasPrefix(declared, prefix) && slices.Contains(aliases, sniffed) {
 			return true
 		}
 	}
