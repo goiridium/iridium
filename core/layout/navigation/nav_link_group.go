@@ -1,11 +1,14 @@
 package navigation
 
 import (
+	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 
@@ -42,12 +45,42 @@ func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, c
 }
 
 func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLinkGroup {
+	return buildNavLinkGroup(prefix, navEle, depth, ctx, concrete, nil)
+}
+
+// navElementKey identifies a navigation element by its pointer, so the tree
+// builder can tell when an element's children lead back to one of its
+// ancestors. Elements that are not pointers have no identity to compare.
+type navElementKey struct {
+	elementType reflect.Type
+	pointer     uintptr
+}
+
+func keyOfNavElement(element IPanel.IPanelNavElement) (navElementKey, bool) {
+	value := reflect.ValueOf(element)
+	if value.Kind() != reflect.Pointer || value.IsNil() {
+		return navElementKey{}, false
+	}
+	return navElementKey{value.Type(), value.Pointer()}, true
+}
+
+// buildNavLinkGroup builds navEle's subtree. ancestors holds the elements
+// above it: a child that is one of them (or navEle itself) would repeat the
+// tree forever, so it is left out and logged.
+func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
+	if key, ok := keyOfNavElement(navEle); ok {
+		ancestors = append(slices.Clip(ancestors), key)
+	}
 	subGroups := make([]*NavLinkGroup, 0)
 	firstAccessibleURL := ""
 	children := navEle.GetNavigationChildren()
 	_, isResource := navEle.(interface{ IsPanelResource() })
 	for _, sub := range children {
 		if sub == nil {
+			continue
+		}
+		if key, ok := keyOfNavElement(sub); ok && slices.Contains(ancestors, key) {
+			logger.Warn("navigation: %q is its own ancestor under %q; it is left out there", sub.GetSlug(), navEle.GetSlug())
 			continue
 		}
 		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
@@ -71,7 +104,7 @@ func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, 
 		unlinkedLeaf := leaf && !subLink.Navigable && !subLink.Locked
 		if subConcrete.Visible && !unlabelledLeaf && !unlinkedLeaf {
 			// Recurse through pages and navigation-only groups at any depth.
-			subGroups = append(subGroups, newNavLinkGroupWithConcrete(prefix, sub, depth+1, ctx, subConcrete))
+			subGroups = append(subGroups, buildNavLinkGroup(prefix, sub, depth+1, ctx, subConcrete, ancestors))
 		}
 	}
 
