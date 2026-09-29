@@ -48,6 +48,11 @@ func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, 
 	return buildNavLinkGroup(prefix, navEle, depth, ctx, concrete, nil)
 }
 
+// maxNavDepth is deeper than any real navigation goes. It stops an element
+// whose children are new objects on every call, which no ancestor check can
+// catch, from building a tree without end.
+const maxNavDepth = 32
+
 // navElementKey identifies a navigation element by its pointer, so the tree
 // builder can tell when an element's children lead back to one of its
 // ancestors. Elements that are not pointers have no identity to compare.
@@ -74,6 +79,10 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 	subGroups := make([]*NavLinkGroup, 0)
 	firstAccessibleURL := ""
 	children := navEle.GetNavigationChildren()
+	if depth >= maxNavDepth && len(children) > 0 {
+		logger.Warn("navigation: %q is %d levels deep; its children are left out", navEle.GetSlug(), depth)
+		children = nil
+	}
 	_, isResource := navEle.(interface{ IsPanelResource() })
 	for _, sub := range children {
 		if sub == nil {

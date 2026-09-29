@@ -1,6 +1,7 @@
 package navigation
 
 import (
+	"runtime/debug"
 	"testing"
 
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -29,6 +30,7 @@ func (e *customNavElement) GetNavigationChildren() []IPanel.IPanelNavElement { r
 // fatal error that ends the process on the first page load. The element is
 // left out where it would repeat, and the rest of the tree is built.
 func TestNavigationCycleIsCutWhereAnElementRepeats(t *testing.T) {
+	limitStack(t)
 	ctx := testNavCtx()
 	reports := &customNavElement{slug: "/reports", label: "Reports"}
 	monthly := &customNavElement{slug: "/reports/monthly", label: "Monthly"}
@@ -50,4 +52,37 @@ func TestNavigationCycleIsCutWhereAnElementRepeats(t *testing.T) {
 			t.Errorf("%s repeats an ancestor beneath it: %d children, want 0", child.Link.Name, len(child.SubGroups))
 		}
 	}
+}
+
+// endlessNavElement builds a new child every time it is asked for its
+// children, so no element repeats and the tree never ends.
+type endlessNavElement struct{ customNavElement }
+
+func (e *endlessNavElement) GetNavigationChildren() []IPanel.IPanelNavElement {
+	return []IPanel.IPanelNavElement{&endlessNavElement{customNavElement{slug: "/deep/more", label: "More"}}}
+}
+
+// An element whose children are new objects on every call has no repeating
+// element to cut, and the builder recursed until the stack overflowed. The
+// tree stops at a depth no real navigation reaches.
+func TestNavigationStopsAtItsDepthLimit(t *testing.T) {
+	limitStack(t)
+	ctx := testNavCtx()
+	root := &endlessNavElement{customNavElement{slug: "/deep", label: "Deep"}}
+
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{root}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	depth := 0
+	for group := navBar.Links[0]; len(group.SubGroups) > 0; group = group.SubGroups[0] {
+		depth++
+	}
+	if depth < 16 || depth > 64 {
+		t.Fatalf("navigation depth = %d, want it cut between 16 and 64 levels", depth)
+	}
+}
+
+// limitStack keeps an endless recursion from growing to the default 1 GB
+// stack before it fails.
+func limitStack(t *testing.T) {
+	previous := debug.SetMaxStack(2 << 20)
+	t.Cleanup(func() { debug.SetMaxStack(previous) })
 }
