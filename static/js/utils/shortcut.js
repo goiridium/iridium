@@ -57,6 +57,16 @@ export function elementShortcutMatches(el, event, navigatorRef = globalThis.navi
     return Boolean(config.key) && !isInactiveShortcut(el) && shortcutMatches(event, config, isApplePlatform(navigatorRef));
 }
 
+// Whether the shortcut of the x-shortcut element el takes this key press: it
+// matches, the element is active, the key was not typed into a field (unless
+// the shortcut has Ctrl, Cmd or Alt), no modal covers the element, and a row
+// action is on the focused row.
+export function shortcutTakesKey(el, event, navigatorRef = globalThis.navigator) {
+    if (!elementShortcutMatches(el, event, navigatorRef)) return false;
+    if (!hasCommandModifier(shortcutConfig(el.dataset)) && isTypingTarget(keyEventTarget(event))) return false;
+    return !isBehindOpenModal(el) && !isOnAnotherRow(el);
+}
+
 // Input types that take no typing; every other input type is a text field.
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'image']);
 
@@ -122,9 +132,7 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
         });
 
         const handler = (event) => {
-            if (!shortcutMatches(event, config, applePlatform) || isInactiveShortcut(el)) return;
-            if (!hasCommandModifier(config) && isTypingTarget(keyEventTarget(event))) return;
-            if (isBehindOpenModal(el) || isOnAnotherRow(el)) return;
+            if (!shortcutTakesKey(el, event, navigatorRef)) return;
             event.preventDefault();
             el.click();
         };
