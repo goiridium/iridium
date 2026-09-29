@@ -57,7 +57,7 @@ var Ar = map[string]string{
 	"validation.filled":                     "يجب ملء هذا الحقل",
 	"validation.greater_than":               "يجب أن يكون أكبر من %s",
 	"validation.greater_than_or_equal":      "يجب ألا يقل عن %s",
-	"validation.hour_increment":             "يجب إدخال الدقائق بزيادات قدرها %d",
+	"validation.hour_increment":             "يجب إدخال الساعات بزيادات قدرها %d",
 	"validation.in":                         "يجب أن تكون جميع القيم إحدى القيم الآتية: %s",
 	"validation.integer":                    "يجب أن يكون عددًا صحيحًا",
 	"validation.invalid_value":              "يرجى إدخال قيمة صالحة",

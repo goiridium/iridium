@@ -58,7 +58,7 @@ var En = map[string]string{
 	"validation.filled":                     "This field must be filled",
 	"validation.greater_than":               "Must be greater than %s",
 	"validation.greater_than_or_equal":      "Must be at least %s",
-	"validation.hour_increment":             "Minutes must be in increments of %d",
+	"validation.hour_increment":             "Hours must be in increments of %d",
 	"validation.in":                         "All values must be one of: %s",
 	"validation.integer":                    "Must be an integer",
 	"validation.invalid_value":              "Please enter a valid value",

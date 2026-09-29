@@ -57,7 +57,7 @@ var Es = map[string]string{
 	"validation.filled":                     "Este campo debe estar rellenado",
 	"validation.greater_than":               "Debe ser mayor que %s",
 	"validation.greater_than_or_equal":      "Debe ser como mínimo %s",
-	"validation.hour_increment":             "Los minutos deben aumentar en intervalos de %d",
+	"validation.hour_increment":             "Las horas deben aumentar en intervalos de %d",
 	"validation.in":                         "Todos los valores deben ser uno de: %s",
 	"validation.integer":                    "Debe ser un entero",
 	"validation.invalid_value":              "Introduce un valor válido",

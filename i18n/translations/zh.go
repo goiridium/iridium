@@ -57,7 +57,7 @@ var Zh = map[string]string{
 	"validation.filled":                     "此字段不能为空",
 	"validation.greater_than":               "必须大于 %s",
 	"validation.greater_than_or_equal":      "必须至少为 %s",
-	"validation.hour_increment":             "分钟必须按 %d 的增量输入",
+	"validation.hour_increment":             "小时必须按 %d 的增量输入",
 	"validation.in":                         "所有值必须是以下值之一：%s",
 	"validation.integer":                    "必须是整数",
 	"validation.invalid_value":              "请输入有效的值",
