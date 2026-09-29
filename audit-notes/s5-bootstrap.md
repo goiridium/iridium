@@ -110,6 +110,10 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 - SC-1, SC-5: fixed in section 2 (S2-2, S2-5), as the scope file says.
 - Reviewer's early finding on 14f25eb0 (S5-3): soft-deleted rows missed by the scope check, composite keys unguarded,
   and an overstated comment on the transaction → fixed in c7595a9e (the race limit is recorded in the S5-3 row).
+- RV-18 (344c424f) OK; the reviewer's own instrumented run (every non-form package and core/form, bound 300 ms, panic
+  instead of the warning) also found no registration that re-enters its key. RV-19 (fa4c3034), RV-20 (8cbb34df),
+  RV-21 (b070a8b9) OK. RV-22 (14f25eb0) → the soft-delete/composite gap, fixed in c7595a9e; RV-23 (c7595a9e) OK.
+  RV-24 (notes), RV-25 (suites at b483858f, Q10 checklist) OK: section 5 signed off by the reviewer.
 
 ## Breaking changes
 | Change | Migration |
