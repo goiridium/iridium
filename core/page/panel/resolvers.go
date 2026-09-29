@@ -211,11 +211,17 @@ func resolvePanelPage[Context context.CustomContext, T core.Model](ctx Context, 
 }
 
 // resolvePageWidgets resolves a page's widgets for this request. A hidden
-// widget is left out, and one whose content could not be resolved keeps its
-// slot with the inline rendering error.
+// widget is left out before its content (a table's rows, a form's record) is
+// loaded, and one whose content could not be resolved keeps its slot with the
+// inline rendering error.
 func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
 	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
 	for _, wid := range widgets {
+		if hideable, ok := wid.(interface {
+			HiddenFor(http.ResponseWriter, *http.Request) bool
+		}); ok && hideable.HiddenFor(ctx.GetWriter(), ctx.GetRequest()) {
+			continue
+		}
 		concrete := widget.OrUnavailable(wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()), wid.GetSlug())
 		if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
 			continue
