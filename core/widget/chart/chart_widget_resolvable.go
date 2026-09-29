@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/view/utils"
 )
@@ -73,27 +72,9 @@ func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetCon
 	)
 }
 
-func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {
-	mux.HandleFunc(
-		"/widget/"+rw.Slug, func(w http.ResponseWriter, r *http.Request) {
-			comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
-				w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
-			)
-			if err != nil {
-				logger.Error("chart widget resolve failed: " + err.Error())
-				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-				utils.RenderingError().Render(r.Context(), w)
-				return
-			}
-			if err := comp.Render(r.Context(), w); err != nil {
-				logger.Error("chart widget render failed: " + err.Error())
-				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-				utils.RenderingError().Render(r.Context(), w)
-				return
-			}
-		},
-	)
-}
+// RegisterRoutes registers nothing: a chart renders with its page and has no
+// routes of its own.
+func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {}
 
 func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
 	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
