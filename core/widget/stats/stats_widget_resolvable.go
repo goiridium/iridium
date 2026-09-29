@@ -8,6 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/wrapper"
 
@@ -50,9 +51,16 @@ func (rsw *StatsWidgetResolvable) RegisterRoutes(mux wrapper.IMux) {
 
 }
 
+// Component renders the widget for this request outside a page's widget list
+// (for example in a page's own content), or nothing when it is hidden from the
+// request.
 func (rsw *StatsWidgetResolvable) Component(w http.ResponseWriter, r *http.Request) templ.Component {
-	// return util.UnwrapComponent(bootstrap.ResolveToComponent(w, r, bootstrap.StatsWidgetResolver, bootstrap.StatsWidget, rsw))
-	return templ.NopComponent
+	if rsw.HiddenFor(w, r) {
+		return templ.NopComponent
+	}
+	return bootstrap.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+		w, r, resolvers.StatsWidgetResolver, views.StatWidget, rsw,
+	)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

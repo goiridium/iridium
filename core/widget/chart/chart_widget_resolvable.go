@@ -76,7 +76,13 @@ func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetCon
 // routes of its own.
 func (rw *ChartWidgetResolvable[Context]) RegisterRoutes(mux wrapper.IMux) {}
 
+// Component renders the widget for this request outside a page's widget list
+// (for example in a page's own content), or nothing when it is hidden from the
+// request.
 func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+	if rw.HiddenFor(w, r) {
+		return templ.NopComponent
+	}
 	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
 	)
