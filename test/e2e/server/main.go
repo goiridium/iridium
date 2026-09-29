@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -147,11 +148,32 @@ func main() {
 		_, _ = io.WriteString(w, "Iridium HTMX download")
 	})
 
-	addr := ":" + port
-	fmt.Printf("E2E test server listening on http://localhost%s\n", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	// Every request is signed in as user 1 and the /e2e helpers take no
+	// credentials, so the server must not be reachable from the network.
+	listeners, err := loopbackListeners(port)
+	if err != nil {
 		log.Fatal(err)
 	}
+	server := &http.Server{Handler: mux}
+	fmt.Printf("E2E test server listening on http://localhost:%s\n", port)
+	for _, listener := range listeners[1:] {
+		go func() { log.Fatal(server.Serve(listener)) }()
+	}
+	log.Fatal(server.Serve(listeners[0]))
+}
+
+// loopbackListeners listens on port on the IPv4 loopback address and, when
+// the machine has one, on the IPv6 loopback, which "localhost" may resolve to.
+func loopbackListeners(port string) ([]net.Listener, error) {
+	v4, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", port))
+	if err != nil {
+		return nil, err
+	}
+	listeners := []net.Listener{v4}
+	if v6, err := net.Listen("tcp", net.JoinHostPort("::1", port)); err == nil {
+		listeners = append(listeners, v6)
+	}
+	return listeners, nil
 }
 
 // handleTestNotify sends a notification directly to the anonymous SSE session
