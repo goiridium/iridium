@@ -425,12 +425,25 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	pkColumn := d.primaryKeyColumn()
 
 	var zero T
-	query := d.db.WithContext(ctx).Model(&zero)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
+	globalQuery := d.globalQuery()
+	upsert := func(tx *gorm.DB) error {
+		query := tx.Model(&zero)
+		if globalQuery != nil {
+			if err := d.checkUpsertScope(tx, globalQuery, v); err != nil {
+				return err
+			}
+			query = globalQuery(query)
+		}
+		return query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
 	}
-
-	err := query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
+	var err error
+	if globalQuery != nil {
+		// The check and the write share a transaction, so a record can't
+		// appear outside the scope between them.
+		err = d.db.WithContext(ctx).Transaction(upsert)
+	} else {
+		err = upsert(d.db.WithContext(ctx))
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -471,6 +484,52 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 
 	return v, nil
+}
+
+// checkUpsertScope refuses to upsert a model whose key belongs to a record
+// outside the global query's scope. INSERT ... ON CONFLICT DO UPDATE takes no
+// WHERE, so the scope would not stop it, and a driver scoped to one tenant
+// would overwrite another tenant's record with the same key.
+func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuery, v []*T) error {
+	var zero T
+	statement := &gorm.Statement{DB: tx}
+	if err := statement.Parse(&zero); err != nil {
+		return err
+	}
+	primaryKey := statement.Schema.PrioritizedPrimaryField
+	if primaryKey == nil {
+		return nil
+	}
+	keys := make([]any, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		if key, isZero := primaryKey.ValueOf(tx.Statement.Context, reflect.ValueOf(item).Elem()); !isZero {
+			keys = append(keys, key)
+		}
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	byKey := clause.IN{Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName}, Values: keys}
+	var existing, visible []string
+	if err := tx.Model(&zero).Where(byKey).Pluck(primaryKey.DBName, &existing).Error; err != nil {
+		return err
+	}
+	if err := globalQuery(tx.Model(&zero)).Where(byKey).Pluck(primaryKey.DBName, &visible).Error; err != nil {
+		return err
+	}
+	inScope := make(map[string]struct{}, len(visible))
+	for _, key := range visible {
+		inScope[key] = struct{}{}
+	}
+	for _, key := range existing {
+		if _, ok := inScope[key]; !ok {
+			return fmt.Errorf("upsert: record with id %s %w in driver scope", key, driver.ErrNotFound)
+		}
+	}
+	return nil
 }
 
 func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
