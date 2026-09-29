@@ -44,10 +44,17 @@ export function shortcutMatches(event, config, applePlatform) {
     );
 }
 
-// Whether a key press matches the shortcut of an enabled x-shortcut element.
+// Disabled and hidden controls stay inert when their shortcut is pressed.
+export function isInactiveShortcut(el) {
+    if (el.disabled || el.getAttribute?.('aria-disabled') === 'true') return true;
+    if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return true;
+    return false;
+}
+
+// Whether a key press matches the shortcut of an active x-shortcut element.
 export function elementShortcutMatches(el, event, navigatorRef = globalThis.navigator) {
     const config = shortcutConfig(el?.dataset || {});
-    return Boolean(config.key) && !el.disabled && shortcutMatches(event, config, isApplePlatform(navigatorRef));
+    return Boolean(config.key) && !isInactiveShortcut(el) && shortcutMatches(event, config, isApplePlatform(navigatorRef));
 }
 
 // Input types that take no typing; every other input type is a text field.
@@ -114,15 +121,8 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
             hint.textContent = shortcutDisplay(config, applePlatform);
         });
 
-        // Disabled and hidden controls must remain inert when their shortcut fires.
-        const isInactive = () => {
-            if (el.disabled || el.getAttribute('aria-disabled') === 'true') return true;
-            if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return true;
-            return false;
-        };
-
         const handler = (event) => {
-            if (!shortcutMatches(event, config, applePlatform) || isInactive()) return;
+            if (!shortcutMatches(event, config, applePlatform) || isInactiveShortcut(el)) return;
             if (!hasCommandModifier(config) && isTypingTarget(keyEventTarget(event))) return;
             if (isBehindOpenModal(el) || isOnAnotherRow(el)) return;
             event.preventDefault();
