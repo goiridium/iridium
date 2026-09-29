@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"fmt"
+	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"text/template"
 
@@ -12,6 +14,10 @@ import (
 	"golang.org/x/text/language"
 )
 
+// resourceNamePattern accepts the names that make a plain directory under
+// ./iridium/resources and a conventional Go package name.
+var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
 var CreateResourceCmd = &cobra.Command{
 	Use:   "make:resource ModelName [ModelPath] [ResourceName]",
 	Short: "Generate a new Iridium resource for a model",
@@ -19,6 +25,9 @@ var CreateResourceCmd = &cobra.Command{
 	Args:  cobra.RangeArgs(1, 3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		modelName := args[0]
+		if !token.IsIdentifier(modelName) || !token.IsExported(modelName) {
+			return fmt.Errorf("model name %q must be an exported Go type name, such as User", modelName)
+		}
 
 		modelPath := "./models/" + strings.ToLower(modelName) + ".go"
 		if len(args) > 1 {
@@ -28,6 +37,9 @@ var CreateResourceCmd = &cobra.Command{
 		resourceName := strings.ToLower(modelName)
 		if len(args) > 2 {
 			resourceName = args[2]
+		}
+		if !resourceNamePattern.MatchString(resourceName) {
+			return fmt.Errorf("resource name %q names a package: use lower-case letters, digits and underscores, starting with a letter", resourceName)
 		}
 
 		resourceDir := filepath.Join("./iridium/resources", resourceName+"_resource")
