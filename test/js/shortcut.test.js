@@ -277,3 +277,31 @@ test('while a modal is open only the buttons inside it answer shortcuts', () => 
         shortcut.restore();
     }
 });
+
+test('a confirmation dialog over a modal form covers the form\'s buttons', () => {
+    const formButtons = [];
+    const modalForm = { tagName: 'DIV', getClientRects: () => [{}], contains: (el) => formButtons.includes(el) };
+    const confirmation = { tagName: 'DIALOG', getClientRects: () => [{}], contains: () => false };
+    const closedConfirmation = { ...confirmation, getClientRects: () => [] };
+    let modals = [];
+    const documentRef = { querySelectorAll: () => modals };
+
+    const shortcut = mountShortcut({ shortcutKey: 'Enter', shortcutPrimary: 'true' }, { documentRef });
+    try {
+        formButtons.push(shortcut.element);
+        const key = { key: 'Enter', ctrlKey: true, target: pageBody };
+
+        modals = [closedConfirmation, modalForm];
+        assert.equal(shortcut.press(key).clicked, true, 'the modal form\'s button was not clicked');
+
+        // A dialog shown with showModal sits above everything, wherever it is in the document.
+        for (const order of [[confirmation, modalForm], [modalForm, confirmation]]) {
+            modals = order;
+            const { clicked, prevented } = shortcut.press(key);
+            assert.equal(clicked, false, 'the confirmation is open: the modal form\'s button behind it was clicked');
+            assert.equal(prevented, false, 'the confirmation is open: the keystroke was swallowed');
+        }
+    } finally {
+        shortcut.restore();
+    }
+});
