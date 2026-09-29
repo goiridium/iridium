@@ -465,6 +465,10 @@ func (a *Panel) registerPanelItems() {
 		if group, ok := item.(IPanel.IPanelNavGroup); ok {
 			group.NestUnder("")
 		}
+		if tiered, ok := item.(wrapper.TieredRegisterer); ok {
+			tiered.RegisterTieredRoutes(stack)
+			continue
+		}
 		item.RegisterRoutes(stack.Auth)
 	}
 }
