@@ -55,7 +55,9 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 // runGo runs the go command in dir, offline, and fails the test with its
-// output when it fails.
+// output when it fails. The generated code imports most of the framework, so
+// the first run compiles its packages (core/form's among them, not its
+// tests); later runs are build cache hits.
 func runGo(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("go", args...)

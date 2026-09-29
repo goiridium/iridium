@@ -10,10 +10,11 @@ import (
 	"github.com/iridiumgo/iridium/network/middleware"
 )
 
-// NewAdminPanel builds the admin panel, served under /admin. Register it with
-// your app:
+// NewAdminPanel builds the admin panel, served under /admin. Serve it from
+// your main, with a config that sets AppKey, AppEncryptionKey and AppEnv:
 //
-//	iridium.NewIridiumApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
+//	mux := http.NewServeMux()
+//	err := iridium.NewIridiumApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	p := panel.NewPanel(mux).
 		ID("admin").
