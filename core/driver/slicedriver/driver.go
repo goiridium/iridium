@@ -4,11 +4,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math"
 	"reflect"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -117,6 +119,8 @@ func (d *SliceDriver[T]) WithGlobalQuery(fn SliceGlobalQuery[T]) *SliceDriver[T]
 }
 
 // WithFilter configures a named filter on this driver and returns it for fluent chaining.
+// It replaces the default filter for that name (see driver.Filter), for example
+// for a partial match or a date range.
 func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *SliceDriver[T] {
 	d.configMu.Lock()
 	d.filterQueries[name] = query
@@ -185,6 +189,7 @@ func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
 // fieldCache stores the index path for a field to avoid name lookups in loops
 type fieldCache struct {
 	index []int
+	typ   reflect.Type
 	valid bool
 }
 
@@ -228,7 +233,7 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 		}
 
 		if isValid {
-			cache[colName] = fieldCache{index: finalIndex, valid: true}
+			cache[colName] = fieldCache{index: finalIndex, typ: currentType, valid: true}
 		} else {
 			cache[colName] = fieldCache{valid: false}
 		}
@@ -268,6 +273,9 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 		fieldNames = append(fieldNames, sort.Field)
 	}
 	fieldMap := getFieldIndices[T](fieldNames)
+	if err := d.checkDefaultFilters(request.Filters, fieldMap); err != nil {
+		return nil, err
+	}
 
 	// Pipeline: Filter -> Search -> Sort -> Pagination
 	resultIndices = d.applyFilters(resultIndices, request, fieldMap)
@@ -601,6 +609,9 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 		matchesAll := true
 
 		for _, filter := range request.Filters {
+			if len(filter.Values) == 0 {
+				continue
+			}
 			if custom := d.filterQueries[filter.Name]; custom != nil {
 				if !custom(item, filter) {
 					matchesAll = false
@@ -609,26 +620,16 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 				continue
 			}
 
-			if len(filter.Values) == 0 {
-				continue
-			}
-
 			itemValue := reflect.ValueOf(*item)
 			if itemValue.Kind() == reflect.Pointer {
 				itemValue = itemValue.Elem()
 			}
 
-			if info, ok := fieldMap[filter.Name]; ok && info.valid {
-				field, valid := safeFieldByIndex(itemValue, info.index)
-				if !valid {
-					matchesAll = false
-					break
-				}
-				valStr := tools.FastToString(field)
-				if !containsAnyFold(valStr, filter.Values) {
-					matchesAll = false
-					break
-				}
+			// checkDefaultFilters has made sure the field exists.
+			field, valid := safeFieldByIndex(itemValue, fieldMap[filter.Name].index)
+			if !valid || !equalsAnyValue(field, filter.Values) {
+				matchesAll = false
+				break
 			}
 		}
 
@@ -640,11 +641,58 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 	return indices[:n]
 }
 
-func containsAnyFold(value string, candidates []string) bool {
-	value = strings.ToLower(value)
-	for _, candidate := range candidates {
-		if strings.Contains(value, strings.ToLower(candidate)) {
-			return true
+// checkDefaultFilters refuses a default filter (one without a custom query)
+// on a field it can't compare: a name that is no readable field of the model,
+// or a time, whose filter sends the date picker's text.
+func (d *SliceDriver[T]) checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache) error {
+	for _, filter := range filters {
+		if len(filter.Values) == 0 || d.filterQueries[filter.Name] != nil {
+			continue
+		}
+		info := fieldMap[filter.Name]
+		if !info.valid {
+			return fmt.Errorf("slicedriver: filter %q names no exported field of %s; register a custom filter with WithFilter", filter.Name, reflect.TypeFor[T]())
+		}
+		if typ := info.typ; typ == timeType || (typ.Kind() == reflect.Pointer && typ.Elem() == timeType) {
+			return fmt.Errorf("slicedriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", filter.Name)
+		}
+	}
+	return nil
+}
+
+var timeType = reflect.TypeFor[time.Time]()
+
+// equalsAnyValue reports whether the field equals one of the filter values,
+// compared in the field's type: text exactly, numbers by value, booleans by
+// their strconv.ParseBool forms. A value that doesn't fit the type matches
+// nothing.
+func equalsAnyValue(field reflect.Value, values []string) bool {
+	for _, value := range values {
+		switch field.Kind() {
+		case reflect.String:
+			if field.String() == value {
+				return true
+			}
+		case reflect.Bool:
+			if b, err := strconv.ParseBool(value); err == nil && b == field.Bool() {
+				return true
+			}
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n == field.Int() {
+				return true
+			}
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+			if n, err := strconv.ParseUint(value, 10, 64); err == nil && n == field.Uint() {
+				return true
+			}
+		case reflect.Float32, reflect.Float64:
+			if f, err := strconv.ParseFloat(value, field.Type().Bits()); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) && f == field.Float() {
+				return true
+			}
+		default:
+			if tools.FastToString(field) == value {
+				return true
+			}
 		}
 	}
 	return false
