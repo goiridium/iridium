@@ -193,11 +193,11 @@ templ PersistedList(baseURL string, items []PersistedListItem, total int64) {
 							</div>
 							<div class="ir-persisted-notification-actions">
 								if record.GetNotificationReadAt() == nil {
-					<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } aria-label={ i18n.T(ctx, "ui.notifications.mark_read_aria") }>
+					<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/read" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } data-notification-action="mark-read" aria-label={ i18n.T(ctx, "ui.notifications.mark_read_aria") }>
 										@icons.MailOpen.Component()
 									</button>
 								}
-				<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } aria-label={ i18n.T(ctx, "ui.notifications.clear_aria") }>
+				<button type="button" hx-post={ baseURL + "/" + record.GetNotificationID() + "/delete" } hx-swap="none" { csp.HTMXNonceAttrs(ctx)... } data-notification-action="clear" aria-label={ i18n.T(ctx, "ui.notifications.clear_aria") }>
 									@icons.X.Component()
 								</button>
 							</div>
