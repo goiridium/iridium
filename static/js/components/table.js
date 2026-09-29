@@ -701,8 +701,9 @@ export default () => ({
         if (widthPairs.length > 0)
             urlParams.set(this.paramKey('col_widths'), widthPairs.join(','));
 
-        if (this.selectedRows.length > 0)
-            urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
+        // Selected rows stay out of the URL: nothing reads them back, and the
+        // URL isn't rewritten when the selection changes. A stale one from an
+        // older link is removed above.
 
         const newPath = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
         // Keep the entry's state: htmx restores a page on Back only when the
