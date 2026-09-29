@@ -2,6 +2,7 @@ package types
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"strconv"
 	"time"
@@ -170,7 +171,7 @@ func Parse[V Value](input []string) (V, error) {
 		if len(input) == 0 || input[0] == "" {
 			return zero, nil
 		}
-		val, err := time.Parse(globals.DateTimeLocalMilli, input[0])
+		val, err := parseTime(input[0])
 		return any(val).(V), err
 
 	default:
@@ -230,11 +231,7 @@ func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error
 
 	// Handle Time specifically
 	if targetType == reflect.TypeOf(time.Time{}) {
-		t, err := time.Parse(globals.DateTimeLocalMilli, s)
-		if err != nil {
-			// Fallback: try standard RFC3339 if custom format fails
-			t, err = time.Parse(time.RFC3339, s)
-		}
+		t, err := parseTime(s)
 		return reflect.ValueOf(t), err
 	}
 
@@ -264,10 +261,27 @@ func parseSingleReflect(s string, targetType reflect.Type) (reflect.Value, error
 		if err != nil {
 			return reflect.Value{}, err
 		}
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return reflect.Value{}, fmt.Errorf("%q is not a finite number", s)
+		}
 		return reflect.ValueOf(f).Convert(targetType), nil
 	default:
 		return reflect.Value{}, fmt.Errorf("unsupported type: %v", targetType)
 	}
+}
+
+// parseTime reads a time in the form state's layout (the browser's wall clock,
+// as UTC), or else in RFC 3339. Every parse path uses it, so time.Time and
+// *time.Time accept the same text.
+func parseTime(s string) (time.Time, error) {
+	t, err := time.Parse(globals.DateTimeLocalMilli, s)
+	if err == nil {
+		return t, nil
+	}
+	if t, rfcErr := time.Parse(time.RFC3339, s); rfcErr == nil {
+		return t, nil
+	}
+	return time.Time{}, err
 }
 
 // toRawString is the internal engine for conversion to string.
