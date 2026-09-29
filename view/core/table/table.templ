@@ -665,6 +665,7 @@ templ (c *Table[T]) FilterPopover() {
 				x-ref="popoverButton"
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
+				aria-label={ i18n.T(ctx, "ui.table.filters") }
 			>
 				@icons.Funnel.Component()
 				<span
