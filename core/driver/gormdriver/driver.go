@@ -372,7 +372,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			return nil, result.Error
 		}
 		if result.RowsAffected != 1 {
-			return nil, fmt.Errorf("update: record with id %s not found in driver scope", id)
+			return nil, fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
 		}
 	}
 
@@ -406,7 +406,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 		id := core.GetID(item)
 		r, ok := reloadedByID[id]
 		if !ok {
-			return nil, fmt.Errorf("update: record with id %s not found", id)
+			return nil, fmt.Errorf("update: record with id %s %w", id, driver.ErrNotFound)
 		}
 		*item = *r
 		if afterSave != nil {

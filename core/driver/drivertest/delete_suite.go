@@ -25,6 +25,9 @@ func RunScopedSuite(t *testing.T, factory ScopedDriverFactory) {
 	t.Run("DeleteWithoutKeys", func(t *testing.T) {
 		runDeleteWithoutKeys(t, factory)
 	})
+	t.Run("WritesStayInScope", func(t *testing.T) {
+		runWritesStayInScope(t, factory)
+	})
 	t.Run("Delete/stays_in_scope", func(t *testing.T) {
 		t.Parallel()
 		scoped, all := factory(t)
