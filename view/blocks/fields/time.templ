@@ -90,7 +90,7 @@ templ (dt *Time) Component() {
                     autocomplete="off"
                     @keydown="handleInputKeydown"
                     @click.prevent="openPicker"
-                    {csp.WithHTMXNonce(ctx, dt.GetAttributes())...}
+                    {csp.WithHTMXNonce(ctx, withValidationAttrs(dt, dt.GetAttributes()))...}
                 />
                 if dt.GetPostfixIcon() != nil {
                     <div class="ir-input-icon"

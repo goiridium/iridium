@@ -89,24 +89,34 @@ templ FieldWrapper(field ViewFormField) {
             { children... }
         </div>
     }
-    @ValidationMessages(field.GetValidationMessages())
+    @ValidationMessages(field.GetID(), field.GetValidationMessages())
 }
 templ LabelDescription(text string) {
 	<span class="ir-field-description">{ text }</span>
 }
 
-templ ValidationMessages(errors []string) {
+// ValidationMessages renders a field's messages. The element with the id
+// ValidationMessageID(fieldID) holds all of them: the control names it in
+// aria-describedby.
+templ ValidationMessages(fieldID string, errors []string) {
 	if len(errors) > 0 {
 		<div
 			class="ir-validation-message"
 			x-data="global_validation_message"
 		>
 		    if len(errors) == 1 {
-		         <p class="ir-validation-message-primary">
+		         <p id={ ValidationMessageID(fieldID) } class="ir-validation-message-primary">
                     { errors[0] }
                 </p>
 		    }
 			if len(errors) > 1 {
+				// The list below opens on demand, so assistive technology
+				// reads the messages from this copy.
+				<ul id={ ValidationMessageID(fieldID) } class="sr-only">
+					for _, err := range errors {
+						<li>{ err }</li>
+					}
+				</ul>
 				<div
 					class="ir-validation-multiple-summary"
 					x-data="global_validation_popover"

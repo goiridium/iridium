@@ -148,6 +148,7 @@ templ (s *Select) SelectButton() {
             :aria-readonly="readOnly"
             aria-disabled={ fmt.Sprintf("%t", s.IsDisabled()) }
             aria-controls={ id + "-listbox" }
+            { validationAttrs(s)... }
             @click.stop="toggleOpen"
             @keydown="handleTriggerKeydown"
             x-ref="trigger"
@@ -214,6 +215,7 @@ templ (s *Select) SelectButton() {
             :aria-readonly="readOnly"
             aria-disabled={ fmt.Sprintf("%t", s.IsDisabled()) }
             aria-controls={ id + "-listbox" }
+            { validationAttrs(s)... }
             @click.stop="toggleOpen"
             @keydown="handleTriggerKeydown"
             x-ref="trigger"
