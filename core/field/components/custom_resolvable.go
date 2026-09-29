@@ -288,9 +288,10 @@ func (cr *CustomResolvable[T]) NoImplicitRules() *CustomResolvable[T] {
 	return cr
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, earlier Rules calls, ...).
 func (cr *CustomResolvable[T]) Rules(fns ...*rules.Rule) *CustomResolvable[T] {
-	cr.ValidationRulesArr = fns
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, fns...)
 	return cr
 }
 

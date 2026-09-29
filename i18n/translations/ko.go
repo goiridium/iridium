@@ -57,7 +57,7 @@ var Ko = map[string]string{
 	"validation.filled":                     "이 필드는 입력해야 합니다",
 	"validation.greater_than":               "%s보다 커야 합니다",
 	"validation.greater_than_or_equal":      "최소 %s이어야 합니다",
-	"validation.hour_increment":             "분은 %d 단위로 입력해야 합니다",
+	"validation.hour_increment":             "시간은 %d 단위로 입력해야 합니다",
 	"validation.in":                         "모든 값은 다음 중 하나여야 합니다: %s",
 	"validation.integer":                    "정수여야 합니다",
 	"validation.invalid_value":              "올바른 값을 입력하세요",

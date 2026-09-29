@@ -286,7 +286,7 @@ func (a *Panel) HideSidebarSwitcher() *Panel {
 // AuthMiddleware. Use it for cross-cutting concerns like request logging,
 // security headers or CSRF.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = middleware
+	a.middleware = ownMiddleware(middleware)
 	return a
 }
 
@@ -297,7 +297,7 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
 // need the user belong in AuthMiddleware or a page's CanAccess.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = middleware
+	a.panelMiddleware = ownMiddleware(middleware)
 	return a
 }
 
@@ -307,8 +307,15 @@ func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handl
 // Typically a single session-validation middleware, followed by any
 // panel-wide check that needs the user.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.authMiddleware = middleware
+	a.authMiddleware = ownMiddleware(middleware)
 	return a
+}
+
+// ownMiddleware copies a middleware list the caller passed, so the Append
+// variants never write into the caller's array: a list shared between tiers
+// or panels would otherwise have each addition overwrite the last.
+func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
+	return append([]func(next http.Handler) http.Handler(nil), middleware...)
 }
 
 // AppendMiddleware appends to the panel-wide middleware list set by Middleware.
@@ -549,7 +556,7 @@ func (d *discardResponseWriter) WriteHeader(int)             {}
 // SSE enables server-sent events for this panel.
 // SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
 func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.sseMiddleware = middleware
+	a.sseMiddleware = ownMiddleware(middleware)
 	return a
 }
 

@@ -154,6 +154,8 @@ test.describe('UI - view page', () => {
     await expect(input).toBeAttached();
     const value = await input.inputValue();
     expect(value.length).toBeGreaterThan(0);
+    // A view page shows the record read-only.
+    await expect(input).toBeDisabled();
   });
 
   test('view page for non-existent record returns an error status', async ({ page }) => {

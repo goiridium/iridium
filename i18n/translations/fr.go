@@ -57,7 +57,7 @@ var Fr = map[string]string{
 	"validation.filled":                     "Ce champ doit être rempli",
 	"validation.greater_than":               "Doit être supérieur à %s",
 	"validation.greater_than_or_equal":      "Doit être au moins égal à %s",
-	"validation.hour_increment":             "Les minutes doivent être des multiples de %d",
+	"validation.hour_increment":             "Les heures doivent être des multiples de %d",
 	"validation.in":                         "Toutes les valeurs doivent être parmi : %s",
 	"validation.integer":                    "Doit être un entier",
 	"validation.invalid_value":              "Veuillez saisir une valeur valide",

@@ -57,7 +57,7 @@ var De = map[string]string{
 	"validation.filled":                     "Dieses Feld muss ausgefüllt sein",
 	"validation.greater_than":               "Muss größer als %s sein",
 	"validation.greater_than_or_equal":      "Muss mindestens %s sein",
-	"validation.hour_increment":             "Minuten müssen in Schritten von %d liegen",
+	"validation.hour_increment":             "Stunden müssen in Schritten von %d liegen",
 	"validation.in":                         "Alle Werte müssen einem dieser Werte entsprechen: %s",
 	"validation.integer":                    "Muss eine Ganzzahl sein",
 	"validation.invalid_value":              "Bitte einen gültigen Wert eingeben",

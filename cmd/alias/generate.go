@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -17,17 +18,20 @@ import (
 	"github.com/iridiumgo/iridium/cmd/alias/templates"
 )
 
+const usage = "Usage: go run github.com/iridiumgo/iridium/cmd/alias -type=TypeName [-source=path/from/root/to/type.go] [-group=resource | -templates=form,table,...] [file.go]"
+
 func main() {
-	var typeName = flag.String("type", "all", "TypeStr name to generate resource aliases for")
-	var sourceFile = flag.String("source", "", "Source file containing the type (relative to project root)")
-	var templatesFlag = flag.String("templates", "all", "Comma-separated list of templates to generate (forms,filters,tables,actions)")
-	var groupFlag = flag.String("group", "resource", "Template group to generate (resource,admin,crud,all)")
+	var typeName = flag.String("type", "", "the struct type to generate aliases for (required); any for aliases over any")
+	var sourceFile = flag.String("source", "", "the file declaring the type, relative to the module root (default: the file generated for)")
+	var templatesFlag = flag.String("templates", "", "comma-separated templates to generate instead of a group: "+strings.Join(sortedKeys(templates.AllTemplates), ", "))
+	var groupFlag = flag.String("group", "", "the template group to generate: "+strings.Join(sortedKeys(templates.TemplateGroups), ", ")+" (default resource)")
 	flag.Parse()
 
-	// Todo add checking for the flags and prevent bad runs
-
 	if *typeName == "" {
-		log.Fatal("Usage: resourcegen -type=TypeName [-source=path/from/root/to/type.go] [-templates=forms,filters,...]")
+		log.Fatal(usage)
+	}
+	if *templatesFlag != "" && *groupFlag != "" {
+		log.Fatal("pass -group or -templates, not both. " + usage)
 	}
 
 	// Auto-detect current file from go:generate or use argument
@@ -37,7 +41,7 @@ func main() {
 	} else if len(flag.Args()) > 0 {
 		filename = flag.Args()[0]
 	} else {
-		log.Fatal("Usage: resourcegen -type=TypeName [-source=path/from/root/to/type.go] [-templates=forms,filters,...] [file.go]")
+		log.Fatal(usage)
 	}
 
 	if err := processFile(filename, *typeName, *sourceFile, *templatesFlag, *groupFlag); err != nil {
@@ -80,9 +84,9 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	}
 
 	// Determine which templates to use
-	selectedTemplates := parseTemplateSelection(templatesSelection, group)
-	if len(selectedTemplates) == 0 {
-		return fmt.Errorf("no valid templates specified")
+	selectedTemplates, err := parseTemplateSelection(templatesSelection, group)
+	if err != nil {
+		return err
 	}
 
 	// Check if source and output are in the same directory
@@ -210,34 +214,45 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	return os.WriteFile(outputFilename, formatted, 0644)
 }
 
-func parseTemplateSelection(selection, group string) []string {
-	// Group takes precedence
-	if group != "" {
-		if groupTemplates, ok := templates.TemplateGroups[group]; ok {
-			return groupTemplates
+// parseTemplateSelection returns the templates to generate: those named in
+// selection, or else the group's (the resource group by default). The general
+// template, which registers the model type the others build on, is always
+// included.
+func parseTemplateSelection(selection, group string) ([]string, error) {
+	if strings.TrimSpace(selection) == "" {
+		if group == "" {
+			group = "resource"
 		}
-		log.Fatalf("Unknown template group: %s. Available groups: resource, admin, crud, all", group)
+		groupTemplates, ok := templates.TemplateGroups[group]
+		if !ok {
+			return nil, fmt.Errorf("unknown template group %q; the groups are: %s", group, strings.Join(sortedKeys(templates.TemplateGroups), ", "))
+		}
+		return groupTemplates, nil
 	}
 
-	// If no group and no templates specified, default to "all"
-	if selection == "" {
-		return templates.TemplateGroups["all"]
-	}
-
-	// Parse individual templates
-	parts := strings.Split(selection, ",")
-	valid := make([]string, 0, len(parts))
-	for _, p := range parts {
-		name := strings.TrimSpace(p)
-		if _, ok := templates.AllTemplates[name]; ok {
-			valid = append(valid, name)
-		} else {
-			log.Printf("Warning: unknown template %q, skipping", name)
+	var selected []string
+	for _, part := range strings.Split(selection, ",") {
+		name := strings.TrimSpace(part)
+		if _, ok := templates.AllTemplates[name]; !ok {
+			return nil, fmt.Errorf("unknown template %q; the templates are: %s", name, strings.Join(sortedKeys(templates.AllTemplates), ", "))
+		}
+		if !slices.Contains(selected, name) {
+			selected = append(selected, name)
 		}
 	}
+	if !slices.Contains(selected, "general") {
+		selected = append(selected, "general")
+	}
+	return selected, nil
+}
 
-	// Always append the general for extras required for any template
-	return valid
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func findProjectRoot() (string, error) {
