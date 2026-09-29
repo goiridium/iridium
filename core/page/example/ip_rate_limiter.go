@@ -12,8 +12,9 @@ import (
 // IPRateLimiterConfig configures an IPRateLimiter.
 type IPRateLimiterConfig struct {
 	// MaxAttempts is how many failed sign-ins a client address may make
-	// before it is blocked.
-	MaxAttempts   int
+	// within Window before it is blocked.
+	MaxAttempts int
+	// Window is how long a failed sign-in counts against its address.
 	Window        time.Duration
 	BlockDuration time.Duration
 	MaxEntries    int
@@ -31,9 +32,10 @@ var DefaultConfig = IPRateLimiterConfig{
 }
 
 type ipEntry struct {
-	attempts  int
+	// failures holds the times of the address's failed sign-ins within the
+	// window, oldest first.
+	failures  []time.Time
 	blockedAt time.Time
-	lastSeen  time.Time
 }
 
 type IPRateLimiter struct {
@@ -78,8 +80,7 @@ func (rl *IPRateLimiter) cleanupLoop() {
 			rl.mu.Lock()
 			now := time.Now()
 			for ip, entry := range rl.entries {
-				// If not blocked and hasn't been seen in a full window, delete it
-				if entry.blockedAt.IsZero() && now.Sub(entry.lastSeen) > rl.config.Window {
+				if rl.expired(entry, now) {
 					delete(rl.entries, ip)
 				}
 			}
@@ -101,11 +102,20 @@ func (rl *IPRateLimiter) blocked(ip string) bool {
 		return true
 	}
 	entry.blockedAt = time.Time{}
-	entry.attempts = 0
 	return false
 }
 
-// recordFailure counts a failed sign-in from ip, blocking it at MaxAttempts.
+// expired reports whether an entry no longer affects its address: no block
+// in force and no failure within the window.
+func (rl *IPRateLimiter) expired(entry *ipEntry, now time.Time) bool {
+	if !entry.blockedAt.IsZero() && now.Sub(entry.blockedAt) < rl.config.BlockDuration {
+		return false
+	}
+	return len(entry.failures) == 0 || now.Sub(entry.failures[len(entry.failures)-1]) >= rl.config.Window
+}
+
+// recordFailure counts a failed sign-in from ip, blocking it once MaxAttempts
+// failures fall within one Window.
 func (rl *IPRateLimiter) recordFailure(ip string) {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
@@ -119,13 +129,23 @@ func (rl *IPRateLimiter) recordFailure(ip string) {
 		entry = &ipEntry{}
 		rl.entries[ip] = entry
 	}
-	entry.lastSeen = now
 	if !entry.blockedAt.IsZero() {
-		return
+		if now.Sub(entry.blockedAt) < rl.config.BlockDuration {
+			return
+		}
+		entry.blockedAt = time.Time{}
 	}
-	entry.attempts++
-	if entry.attempts >= rl.config.MaxAttempts {
+
+	recent := entry.failures[:0]
+	for _, at := range entry.failures {
+		if now.Sub(at) < rl.config.Window {
+			recent = append(recent, at)
+		}
+	}
+	entry.failures = append(recent, now)
+	if len(entry.failures) >= rl.config.MaxAttempts {
 		entry.blockedAt = now
+		entry.failures = nil
 	}
 }
 

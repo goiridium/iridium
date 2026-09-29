@@ -67,6 +67,74 @@ func TestIPRateLimiter_Guillotine(t *testing.T) {
 	}
 }
 
+// limiterClient drives an IPRateLimiter over HTTP as one client address.
+type limiterClient struct {
+	limiter *IPRateLimiter
+	handler http.Handler
+	addr    string
+}
+
+func newLimiterClient(limiter *IPRateLimiter, addr string) *limiterClient {
+	return &limiterClient{
+		limiter: limiter,
+		handler: limiter.BasicIPRateLimiter(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		})),
+		addr: addr,
+	}
+}
+
+func (c *limiterClient) request() *http.Request {
+	r := httptest.NewRequest(http.MethodPost, "/login", nil)
+	r.RemoteAddr = c.addr
+	return r
+}
+
+// fail records a failed sign-in from the client.
+func (c *limiterClient) fail() { c.limiter.RecordFailure(c.request()) }
+
+// refused reports whether the limiter refuses the client's next request.
+func (c *limiterClient) refused() bool {
+	rec := httptest.NewRecorder()
+	c.handler.ServeHTTP(rec, c.request())
+	return rec.Code == http.StatusTooManyRequests
+}
+
+func refuseWith429(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusTooManyRequests)
+}
+
+// Window bounds how long a failure counts: a client that fails now and then,
+// never MaxAttempts times within a window, is not blocked, however long it
+// keeps doing so.
+func TestIPRateLimiterForgetsFailuresOlderThanTheWindow(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:   3,
+		Window:        400 * time.Millisecond,
+		BlockDuration: time.Minute,
+		MaxEntries:    10,
+		OnBlocked:     refuseWith429,
+	})
+	t.Cleanup(rl.Stop)
+
+	slow := newLimiterClient(rl, "203.0.113.20:1000")
+	for failure := 1; failure <= 5; failure++ {
+		slow.fail()
+		if slow.refused() {
+			t.Fatalf("blocked after failure %d, though no 3 failures fell within 400ms of each other", failure)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+
+	fast := newLimiterClient(rl, "203.0.113.21:1000")
+	for failure := 1; failure <= 3; failure++ {
+		fast.fail()
+	}
+	if !fast.refused() {
+		t.Fatal("3 failures within the window did not block the client")
+	}
+}
+
 // The middleware refuses a blocked client without counting requests itself.
 func TestIPRateLimiterMiddlewareRefusesBlockedClients(t *testing.T) {
 	rl := NewIPRateLimiter(IPRateLimiterConfig{
