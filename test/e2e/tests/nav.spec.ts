@@ -432,6 +432,23 @@ test.describe('Navigation - routing', () => {
     expect(runtimeErrors).toEqual([]);
   });
 
+  test('Back restores a table page whose search rewrote the URL', async ({ page }) => {
+    await gotoApp(page);
+    const tableRequest = page.waitForResponse(r => r.url().includes('/table/data') || /_search=Auck/.test(r.url()));
+    await page.locator('[data-table-search]').first().fill('Auck');
+    await tableRequest;
+    await expect(page).toHaveURL(/_search=Auck/);
+
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page.locator('#content form')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/test\/city\?.*_search=Auck/);
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(page.locator('#content form')).toHaveCount(0);
+    await expect(page.locator('[data-table-search]').first()).toHaveValue('Auck');
+  });
+
   test('navigating to city create page works', async ({ page }) => {
     await page.goto('/test/city/create');
     await page.waitForLoadState('load');
