@@ -403,6 +403,27 @@ test.describe('Notifications - SSE transport', () => {
     );
   });
 
+  test('a proxy error page is not shown as the error toast', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    // A reverse proxy answers with its own HTML page when the app is down.
+    await page.route('**/e2e/proxy-error', route => route.fulfill({
+      status: 502,
+      contentType: 'text/html',
+      body: '<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>',
+    }));
+
+    await page.evaluate(async () => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', '/e2e/proxy-error', { source, swap: 'none' }).catch(() => {});
+    });
+
+    await waitForToast(page);
+    await expect(page.locator('.ir-toast-description').last()).toHaveText(
+      'An error occurred while processing your request.',
+    );
+  });
+
   test('notification endpoint returns 204 when session cookie is present', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 

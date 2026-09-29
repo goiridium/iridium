@@ -61,6 +61,7 @@ import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { renderSafeHtml } from './utils/safe_html.js';
+import { errorResponseDescription } from './utils/request_errors.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
@@ -238,7 +239,7 @@ export function init(Alpine, htmx) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
-        const errorMessage = ctx?.text || t('ui.request.processing');
+        const errorMessage = errorResponseDescription(ctx, t('ui.request.processing'));
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
