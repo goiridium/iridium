@@ -2,8 +2,11 @@ package widget
 
 import (
 	"net/http"
+	"reflect"
+	"sync"
 
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -18,7 +21,13 @@ import (
 // FooterWidgets, which render it and register its routes. Register is for a
 // widget a page's own content renders with Component(w, r): call it from the
 // page's CustomRoutes.
+//
+// A widget object belongs to one page. Listed on two, it renders with the
+// slug registered last on both, so each page's widget loads from the other
+// page's routes, with that page's checks; this is logged. Build a new widget
+// (and table or form definition) for each page.
 func Register(mux wrapper.IMux, w IWidgetResolvable) {
+	warnOnSecondSlug(w)
 	routes := mux
 	if hideable, ok := w.(hiddenForRequest); ok {
 		routes = mux.WithMiddleware(refuseHidden(hideable))
@@ -46,5 +55,21 @@ func refuseHidden(w hiddenForRequest) func(http.Handler) http.Handler {
 			}
 			next.ServeHTTP(rw, r)
 		})
+	}
+}
+
+// registeredSlugs holds the slug each widget object was registered under.
+var registeredSlugs sync.Map
+
+// warnOnSecondSlug logs a widget object registered under a second, different
+// slug (see Register).
+func warnOnSecondSlug(w IWidgetResolvable) {
+	if value := reflect.ValueOf(w); value.Kind() != reflect.Pointer || value.IsNil() {
+		return
+	}
+	slug := w.GetSlug()
+	previous, loaded := registeredSlugs.Swap(w, slug)
+	if loaded && previous != slug {
+		logger.Warn("widget is registered at %s and at %s: it loads from %s on both pages. Build a new widget for each page.", previous, slug, slug)
 	}
 }
