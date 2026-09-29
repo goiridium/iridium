@@ -105,6 +105,26 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 		}
 	})
 
+	// The list of several messages opened only on mouse hover.
+	t.Run("the list of several messages opens from the keyboard", func(t *testing.T) {
+		input := components.NewInputConcrete("Name")
+		input.ValidationMessageArr = []string{message, "Must be unique"}
+		doc := renderDocument(t, NewInput(input).Component())
+		badge := doc.Find(`.ir-validation-badge`)
+		for attribute, want := range map[string]string{
+			"@focus":          "show",
+			"@click":          "show",
+			"@blur":           "hide",
+			"@keydown.escape": "hide",
+			":aria-expanded":  "open",
+			"aria-label":      "All errors (2)",
+		} {
+			if got, _ := badge.Attr(attribute); got != want {
+				t.Errorf("badge %s = %q, want %q", attribute, got, want)
+			}
+		}
+	})
+
 	t.Run("a valid field has neither", func(t *testing.T) {
 		doc := renderDocument(t, NewInput(components.NewInputConcrete("Name")).Component())
 		control := doc.Find(`input#Name`)
