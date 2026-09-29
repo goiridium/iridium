@@ -373,10 +373,3 @@ func replaceOrInsertGenerated(content, generated string) string {
 	// 2. Append if not found
 	return strings.TrimRight(content, "\n") + "\n\n" + newBlock + "\n"
 }
-func init() {
-	// Create tools directory if it doesn't exist
-	if err := os.MkdirAll("tools/generate_builders", 0755); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to create tools directory: %v\n", err)
-		os.Exit(1)
-	}
-}

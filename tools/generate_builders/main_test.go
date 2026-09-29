@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -43,6 +45,29 @@ func TestRuleTemplateErrorsFailTheRun(t *testing.T) {
 	cfg := FieldConfig{Name: "Input", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"broken"}}
 	if _, err := render(cfg, []byte("package components\n")); err == nil {
 		t.Fatal("render succeeded with a rule template that fails to execute")
+	}
+}
+
+// Loading the generator must not touch the file system: an init function
+// created tools/generate_builders under the working directory, so running
+// these tests left tools/generate_builders/tools/generate_builders behind.
+func TestLoadingTheGeneratorCreatesNoDirectories(t *testing.T) {
+	if os.Getenv("GENERATE_BUILDERS_CHILD") == "1" {
+		return
+	}
+	dir := t.TempDir()
+	cmd := exec.Command(os.Args[0], "-test.run=^TestLoadingTheGeneratorCreatesNoDirectories$")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GENERATE_BUILDERS_CHILD=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("running the test binary in %s: %v\n%s", dir, err, out)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		t.Errorf("loading the generator created %s in its working directory", entry.Name())
 	}
 }
 
