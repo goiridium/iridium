@@ -1,6 +1,4 @@
 // utils.js
-import Alpine from 'alpinejs';
-import { registerShortcutDirective } from './shortcut.js';
 
 window.resolveCssColor = function (varName) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -27,5 +25,3 @@ document.addEventListener('DOMContentLoaded', function() {
     document.documentElement.classList.toggle('dark', storedTheme === 'dark');
     document.documentElement.classList.toggle('light', storedTheme !== 'dark');
 });
-
-registerShortcutDirective(Alpine);

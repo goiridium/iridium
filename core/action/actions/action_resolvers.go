@@ -10,6 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/blocks"
@@ -68,15 +69,22 @@ func RegisterPanelMenuAction[T core.Model]() {
 	})
 }
 
+// registerPanelMenuAction registers the panel menu's actions for T and for
+// any, the model panel.NewMenuAction uses.
 func registerPanelMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
+	registerPanelMenuActionOf[any]()
+	registerPanelMenuActionOf[T]()
+}
+
+func registerPanelMenuActionOf[T core.Model]() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any](nil)
+	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T](nil)
 }
 
 func RegisterPageHeaderAction[T core.Model]() {
@@ -254,6 +262,11 @@ func registerTableBulkAction[T core.Model]() {
 				return nil, err
 			}
 			ids := uniqueSelectionIDs(r.Form["ids"])
+			// Each selected row costs a lookup, and the action's own checks
+			// need the rows, so an oversized selection is refused first.
+			if limit := appconfig.Config.GetBulkActionMaxSelection(); len(ids) > limit {
+				return nil, &bulkSelectionTooLargeError{selected: len(ids), limit: limit}
+			}
 			models := make([]T, 0, len(ids))
 			skipped := 0
 			for _, id := range ids {
@@ -311,6 +324,22 @@ func registerTableBulkAction[T core.Model]() {
 func emptyBulkSelection[RoutingContext context.CustomContext, T core.Model](ctx RoutingContext) bool {
 	bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T])
 	return ok && len(bulk.Models) == 0
+}
+
+// bulkSelectionTooLargeError refuses a bulk action whose selection is over
+// config.BulkActionMaxSelection.
+type bulkSelectionTooLargeError struct {
+	selected, limit int
+}
+
+func (e *bulkSelectionTooLargeError) Error() string {
+	return fmt.Sprintf("bulk action selects %d rows, more than BulkActionMaxSelection (%d)", e.selected, e.limit)
+}
+
+func (e *bulkSelectionTooLargeError) HTTPStatus() int { return http.StatusBadRequest }
+
+func (e *bulkSelectionTooLargeError) TranslationKey() string {
+	return "errors.bulk_selection_too_large"
 }
 
 func uniqueSelectionIDs(ids []string) []string {

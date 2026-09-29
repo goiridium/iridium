@@ -1,6 +1,7 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 import { t } from '../utils/i18n.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
+import { shortcutTakesKey } from '../utils/shortcut.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -1268,6 +1269,13 @@ export default () => ({
 		this.setPage(Number.isFinite(targetPage) ? targetPage : this.page + direction);
 	},
 
+    // Whether a keyboard shortcut on the page (a header action's, or a row
+    // action's on the focused row) takes this key.
+    shortcutTakesKey(event) {
+        const elements = document.querySelectorAll?.('[x-shortcut]') ?? [];
+        return Array.from(elements).some(el => shortcutTakesKey(el, event));
+    },
+
     isTableKeyboardEvent(event) {
         if (this.hasBlockingKeyboardOverlay()) return false;
 
@@ -1340,6 +1348,8 @@ export default () => ({
         }
 
         if (!this.isTableKeyboardEvent(event)) return;
+        // A keyboard shortcut takes its key before type-to-search does.
+        if (this.shortcutTakesKey(event)) return;
 
         if (event.key === 'Backspace' && searchInput) {
             event.preventDefault();

@@ -126,7 +126,7 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 					http.Error(w, refused.Error(), http.StatusBadRequest)
 					return
 				}
-				logger.Error("file upload failed: " + err.Error())
+				logger.Error("file upload failed: %v", err)
 				w.WriteHeader(http.StatusBadRequest)
 				_, _ = w.Write([]byte(i18n.T(ctx, "errors.bad_request")))
 				return

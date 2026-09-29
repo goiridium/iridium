@@ -22,6 +22,9 @@ type RuleValidationCallback func(
 ) error
 
 type FileRule struct {
+	// ValidationCallback refuses an upload by returning NewValidationError
+	// with a message for the user. Any other error is the server's: it is
+	// logged and the upload is answered with a generic "Bad request".
 	ValidationCallback RuleValidationCallback
 	// PerFile marks a rule that judges each file on its own (size, type,
 	// name). An upload field runs it on the new upload only; files already

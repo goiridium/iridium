@@ -2,14 +2,18 @@ package form_test
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
@@ -254,6 +258,55 @@ func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
 			response := postUpload(t, mux, "/named-uploads/form/upload?feid=named-uploads", "", checkpoint, cookies, tc.filename)
 			if accepted := response.Code == http.StatusOK && len(uploads.processed) == 1; accepted != tc.accepted {
 				t.Fatalf("%s: status %d, processed %v; want accepted %v", tc.filename, response.Code, uploads.processed, tc.accepted)
+			}
+		})
+	}
+}
+
+// A developer's FileRule can fail for a reason that is not the user's, such
+// as a lookup that could not reach the database. The upload route answered
+// with that error's text; only a rule's validation message is shown now.
+func TestUploadRefusalShowsOnlyValidationMessages(t *testing.T) {
+	for name, tc := range map[string]struct {
+		refusal error
+		want    string
+	}{
+		"a validation message": {
+			refusal: rules.NewValidationError("Only one invoice per order"),
+			want:    "Only one invoice per order",
+		},
+		"a wrapped validation message": {
+			refusal: fmt.Errorf("invoice rule: %w", rules.NewValidationError("Only one invoice per order")),
+			want:    "Only one invoice per order",
+		},
+		"an internal error": {
+			refusal: errors.New("invoice lookup: dial tcp 10.0.0.5:5432: connection refused"),
+			want:    "Bad request",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[ruledUploadModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
+			definition := form.NewForm[ruledUploadModel](nil).
+				FEID("invoice-uploads").
+				Operation("create").
+				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+					Path("documents").
+					FileRules(&rules.FileRule{ValidationCallback: func(ctxRules.ICtxRule, []rules.FileRuleData) error {
+						return tc.refusal
+					}}))
+			resolvable := form.NewFormResolvable("invoice-uploads", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/invoice-uploads/form", nil))
+
+			response := postUpload(t, mux, "/invoice-uploads/form/upload?feid=invoice-uploads", "", checkpoint, cookies, "invoice.pdf")
+			body := strings.TrimSpace(response.Body.String())
+			if response.Code != http.StatusBadRequest || body != tc.want || len(uploads.processed) != 0 {
+				t.Fatalf("status %d, body %q, processed %v; want 400 %q and nothing stored", response.Code, body, uploads.processed, tc.want)
 			}
 		})
 	}

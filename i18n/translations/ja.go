@@ -109,6 +109,7 @@ var Ja = map[string]string{
 	"errors.unauthorized":                  "認証が必要です",
 	"errors.page.unauthorized_desc":        "このページにアクセスするにはログインしてください。",
 	"errors.bad_request":                   "不正なリクエストです",
+	"errors.bulk_selection_too_large":      "選択された行が多すぎます。選択する行を減らしてもう一度お試しください。",
 	"errors.page.bad_request_desc":         "リクエストが無効または不正な形式です。",
 	"errors.service_unavailable":           "サービスを利用できません",
 	"errors.page.service_unavailable_desc": "サービスは一時的に利用できません。後でもう一度お試しください。",

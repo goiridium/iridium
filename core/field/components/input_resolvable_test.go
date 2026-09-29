@@ -96,6 +96,58 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 	}
 }
 
+// A browser matches the pattern attribute against the whole value, but the
+// server rule Pattern mirrored it into matched anywhere, so Pattern("[0-9]+")
+// refused abc1def in the browser and accepted it from a crafted post. A
+// second Pattern or PatternFn call changed the browser's pattern and left
+// the first rule on the server.
+func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	validate := func(input *InputResolvable[inputResolvableModel, string], value string) error {
+		for _, rule := range input.ValidationRulesArr {
+			if err := rule.Validate(ctx, []string{value}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	digits := func(*ctxForm.Field[inputResolvableModel]) string { return `[0-9]+` }
+
+	for name, input := range map[string]*InputResolvable[inputResolvableModel, string]{
+		"Pattern":   NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`),
+		"PatternFn": NewInputResolvable[inputResolvableModel, string]("Code").PatternFn(digits),
+	} {
+		for _, value := range []string{"abc1def", "12a", "a12", "12\n"} {
+			if err := validate(input, value); err == nil {
+				t.Errorf("%s([0-9]+) accepted %q, which the browser refuses", name, value)
+			}
+		}
+		if err := validate(input, "123"); err != nil {
+			t.Errorf("%s([0-9]+) refused 123: %v", name, err)
+		}
+	}
+
+	for name, input := range map[string]*InputResolvable[inputResolvableModel, string]{
+		"Pattern twice":           NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern(`[a-z]+`),
+		"PatternFn, then Pattern": NewInputResolvable[inputResolvableModel, string]("Code").PatternFn(digits).Pattern(`[a-z]+`),
+	} {
+		if len(input.ValidationRulesArr) != 1 {
+			t.Errorf("%s: %d server rules, want the latest pattern's only", name, len(input.ValidationRulesArr))
+		}
+		if err := validate(input, "abc"); err != nil {
+			t.Errorf("%s: refused abc, which the browser's pattern [a-z]+ accepts: %v", name, err)
+		}
+		if err := validate(input, "123"); err == nil {
+			t.Errorf("%s: accepted 123, which the browser's pattern [a-z]+ refuses", name)
+		}
+	}
+
+	cleared := NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern("")
+	if len(cleared.ValidationRulesArr) != 0 || validate(cleared, "abc") != nil {
+		t.Errorf("an empty Pattern left %d server rules", len(cleared.ValidationRulesArr))
+	}
+}
+
 func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	input := NewInputResolvable[inputResolvableModel, string]("Secret").
