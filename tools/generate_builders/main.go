@@ -263,7 +263,10 @@ func render(cfg FieldConfig, content []byte) ([]byte, error) {
 	}
 
 	// 2. Generate and append validation rules
-	ruleMethods := generateRuleMethods(cfg)
+	ruleMethods, err := generateRuleMethods(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", cfg.FilePath, err)
+	}
 	generatedMethods := buf.String() + ruleMethods
 	// Replace or insert the generated methods
 	newContent := replaceOrInsertGenerated(string(content), generatedMethods)
@@ -277,7 +280,7 @@ func render(cfg FieldConfig, content []byte) ([]byte, error) {
 	return formatted, nil
 }
 
-func generateRuleMethods(cfg FieldConfig) string {
+func generateRuleMethods(cfg FieldConfig) (string, error) {
 	var sb strings.Builder
 	excluded := make(map[string]bool)
 	for _, e := range cfg.ExcludeRules {
@@ -316,9 +319,14 @@ func generateRuleMethods(cfg FieldConfig) string {
 				continue
 			}
 
-			t := template.Must(template.New(ruleName).Parse(ruleTemplate))
+			t, err := template.New(ruleName).Parse(ruleTemplate)
+			if err != nil {
+				return "", fmt.Errorf("rule %s: %w", ruleName, err)
+			}
 			var buf bytes.Buffer
-			t.Execute(&buf, cfg)
+			if err := t.Execute(&buf, cfg); err != nil {
+				return "", fmt.Errorf("rule %s: %w", ruleName, err)
+			}
 			generated := buf.String()
 			if cfg.RuleTypeParams != "" {
 				generated = strings.ReplaceAll(
@@ -341,7 +349,7 @@ func generateRuleMethods(cfg FieldConfig) string {
 			sb.WriteString(generated)
 		}
 	}
-	return sb.String()
+	return sb.String(), nil
 }
 
 func replaceOrInsertGenerated(content, generated string) string {
