@@ -19,6 +19,7 @@ type TestModel struct {
 	// CountryCode is a multi-word field: its column is country_code, so a
 	// driver has to map the field name to the column.
 	CountryCode string
+	Active      bool
 	CreatedAt   time.Time `gorm:"autoCreateTime"`
 }
 

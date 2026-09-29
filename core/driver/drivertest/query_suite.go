@@ -46,6 +46,72 @@ func runQueryFields(t *testing.T, factory DriverFactory) {
 	})
 }
 
+// runDefaultFilters holds both drivers to the default filter contract
+// (driver.Filter): a row matches when its field equals one of the values,
+// compared in the field's type, and a field the default can't compare is an
+// error rather than a filter that is silently left out.
+func runDefaultFilters(t *testing.T, factory DriverFactory) {
+	seed := func(t *testing.T, d driver.IDriver[TestModel]) {
+		t.Helper()
+		_, err := d.Create(context.Background(),
+			&TestModel{Name: "a", Status: "active", Score: 10, Active: true},
+			&TestModel{Name: "b", Status: "inactive", Score: 100},
+			&TestModel{Name: "c", Status: "archived", Score: 110, Active: true},
+			&TestModel{Name: "d", Status: "Active", Score: 1},
+		)
+		if err != nil {
+			t.Fatalf("seed Create: %v", err)
+		}
+	}
+	for _, tc := range []struct {
+		name   string
+		filter driver.Filter
+		want   []string
+	}{
+		// A select filter's option is not a substring to look for.
+		{"text/exact_value", driver.Filter{Name: "Status", Values: []string{"active"}}, []string{"a"}},
+		{"text/any_of_several_values", driver.Filter{Name: "Status", Values: []string{"active", "archived"}}, []string{"a", "c"}},
+		{"text/part_of_a_value_matches_nothing", driver.Filter{Name: "Status", Values: []string{"act"}}, nil},
+		{"text/case_sensitive", driver.Filter{Name: "Status", Values: []string{"ACTIVE"}}, nil},
+		{"number/equal_value", driver.Filter{Name: "Score", Values: []string{"10"}}, []string{"a"}},
+		{"number/value_that_is_not_a_number", driver.Filter{Name: "Score", Values: []string{"ten"}}, nil},
+		// A switch filter sends "true".
+		{"bool/true", driver.Filter{Name: "Active", Values: []string{"true"}}, []string{"a", "c"}},
+		{"bool/false", driver.Filter{Name: "Active", Values: []string{"false"}}, []string{"b", "d"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			d := factory(t)
+			seed(t, d)
+			names := queryNames(t, d, driver.Query{
+				Filters: []driver.Filter{tc.filter},
+				Sorts:   []driver.Sort{{Field: "Name", Direction: driver.Ascending}},
+			})
+			assertNames(t, names, tc.want...)
+		})
+	}
+
+	for _, tc := range []struct {
+		name   string
+		filter driver.Filter
+	}{
+		{"refused/unknown_field", driver.Filter{Name: "NoSuchField", Values: []string{"x"}}},
+		// A time filter sends the picker's text ("2026-09-25", or a range),
+		// which equality can't answer; it needs a custom filter.
+		{"refused/time_field", driver.Filter{Name: "CreatedAt", Values: []string{"2026-09-25"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			d := factory(t)
+			seed(t, d)
+			page, err := d.Query(context.Background(), driver.Query{Filters: []driver.Filter{tc.filter}, Limit: 100})
+			if err == nil {
+				t.Fatalf("filter on %s was not refused: %d rows", tc.filter.Name, len(page.Models))
+			}
+		})
+	}
+}
+
 // seedCountries inserts four records whose CountryCode values share no
 // substring with each other.
 func seedCountries(t *testing.T, d driver.IDriver[TestModel]) {

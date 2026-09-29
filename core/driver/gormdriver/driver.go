@@ -2,11 +2,15 @@ package gormdriver
 
 import (
 	"context"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -66,22 +70,87 @@ var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
 // custom query (WithFilter, WithSearch or WithSort). use is "filter",
 // "search" or "sort", for the error.
 func fieldColumn(query *gorm.DB, field, use string) (clause.Column, error) {
+	column, _, err := schemaColumn(query, field, use)
+	return column, err
+}
+
+// schemaColumn is fieldColumn that also returns the model's field for the
+// column, or nil for a column the model has no field for.
+func schemaColumn(query *gorm.DB, field, use string) (clause.Column, *schema.Field, error) {
 	if !isSafeColumnIdentifier(field) {
-		return clause.Column{}, fmt.Errorf("gormdriver: unsafe %s field %q", use, field)
+		return clause.Column{}, nil, fmt.Errorf("gormdriver: unsafe %s field %q", use, field)
 	}
 	modelSchema := querySchema(query)
 	if modelSchema == nil {
-		return clause.Column{Name: field}, nil
+		return clause.Column{Name: field}, nil, nil
 	}
 	if schemaField := modelSchema.LookUpField(field); schemaField != nil && schemaField.DBName != "" {
-		return clause.Column{Table: clause.CurrentTable, Name: schemaField.DBName}, nil
+		return clause.Column{Table: clause.CurrentTable, Name: schemaField.DBName}, schemaField, nil
 	}
 	if first, _, dotted := strings.Cut(field, "."); dotted {
 		if _, isRelation := modelSchema.Relationships.Relations[first]; isRelation {
-			return clause.Column{}, fmt.Errorf("gormdriver: %s field %q is on the relation %q, which the default %s doesn't join; register a custom %s with With%s", use, field, first, use, use, strings.ToUpper(use[:1])+use[1:])
+			return clause.Column{}, nil, fmt.Errorf("gormdriver: %s field %q is on the relation %q, which the default %s doesn't join; register a custom %s with With%s", use, field, first, use, use, strings.ToUpper(use[:1])+use[1:])
 		}
 	}
-	return clause.Column{Name: field}, nil
+	return clause.Column{Name: field}, nil, nil
+}
+
+var (
+	timeType   = reflect.TypeFor[time.Time]()
+	valuerType = reflect.TypeFor[sqldriver.Valuer]()
+)
+
+// filterValues converts a default filter's values to the Go type of the
+// model's field, so the database compares like with like: a switch filter's
+// "true" against a boolean column stored as 1, a number against a number. A
+// value that doesn't fit the type is left out, as it can match no row. A time
+// field is refused: its filter sends the date picker's text, which equality
+// can't answer. Values for a column without a model field, or for a type with
+// its own driver.Valuer, stay text for the database to compare.
+func filterValues(field *schema.Field, name string, values []string) ([]any, error) {
+	out := make([]any, 0, len(values))
+	if field == nil {
+		for _, value := range values {
+			out = append(out, value)
+		}
+		return out, nil
+	}
+	typ := field.FieldType
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	if typ == timeType {
+		return nil, fmt.Errorf("gormdriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", name)
+	}
+	if typ.Implements(valuerType) || reflect.PointerTo(typ).Implements(valuerType) {
+		for _, value := range values {
+			out = append(out, value)
+		}
+		return out, nil
+	}
+	for _, value := range values {
+		switch typ.Kind() {
+		case reflect.Bool:
+			if b, err := strconv.ParseBool(value); err == nil {
+				out = append(out, b)
+			}
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			if n, err := strconv.ParseInt(value, 10, typ.Bits()); err == nil {
+				out = append(out, n)
+			}
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+			if n, err := strconv.ParseUint(value, 10, typ.Bits()); err == nil {
+				out = append(out, n)
+			}
+		case reflect.Float32, reflect.Float64:
+			if f, err := strconv.ParseFloat(value, typ.Bits()); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
+				out = append(out, f)
+			}
+		default:
+			out = append(out, value)
+		}
+	}
+	return out, nil
 }
 
 // querySchema returns the parsed schema of the query's model, or nil when it
@@ -106,6 +175,8 @@ func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
 }
 
 // WithFilter configures a named filter on this driver and returns it for fluent chaining.
+// It replaces the default filter for that name (see driver.Filter), for example
+// for a partial match, a date range or a field through a relation.
 func (d *GormDriver[T]) WithFilter(name string, query GormFilterQuery) *GormDriver[T] {
 	d.queryMu.Lock()
 	d.filterQueries[name] = query
@@ -456,14 +527,15 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 			query = custom(query, filter)
 			continue
 		}
-		column, err := fieldColumn(query, filter.Name, "filter")
+		column, field, err := schemaColumn(query, filter.Name, "filter")
 		if err != nil {
 			return nil, err
 		}
-		values := make([]any, len(filter.Values))
-		for i, value := range filter.Values {
-			values[i] = value
+		values, err := filterValues(field, filter.Name, filter.Values)
+		if err != nil {
+			return nil, err
 		}
+		// No values left builds IN (NULL), which matches no row.
 		query = query.Where(clause.IN{Column: column, Values: values})
 	}
 
