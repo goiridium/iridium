@@ -288,13 +288,13 @@ func TestLengthAndCountRulesCountWhitespace(t *testing.T) {
 		rule  *Rule
 		value []string
 	}{
-		"MaxLength(5): 50 spaces":               {MaxLength(5), []string{spaces}},
-		"MaxLength(5): 50 tabs":                 {MaxLength(5), []string{strings.Repeat("\t", 50)}},
-		"MinLength(3): two spaces":              {MinLength(3), []string{"  "}},
-		"ExactLength(3): 50 newlines":           {ExactLength(3), []string{strings.Repeat("\n", 50)}},
-		"LengthBetween(0, 5): 50 spaces":        {LengthBetween(0, 5), []string{spaces}},
-		"ArrayMaxCount(5): 10 blank entries":    {ArrayMaxCount(5), blanks},
-		"ArrayCountBetween(0, 5): 10 blanks":    {ArrayCountBetween(0, 5), blanks},
+		"MaxLength(5): 50 spaces":                {MaxLength(5), []string{spaces}},
+		"MaxLength(5): 50 tabs":                  {MaxLength(5), []string{strings.Repeat("\t", 50)}},
+		"MinLength(3): two spaces":               {MinLength(3), []string{"  "}},
+		"ExactLength(3): 50 newlines":            {ExactLength(3), []string{strings.Repeat("\n", 50)}},
+		"LengthBetween(0, 5): 50 spaces":         {LengthBetween(0, 5), []string{spaces}},
+		"ArrayMaxCount(5): 10 blank entries":     {ArrayMaxCount(5), blanks},
+		"ArrayCountBetween(0, 5): 10 blanks":     {ArrayCountBetween(0, 5), blanks},
 		"ArrayMinCount(3): one entry, two empty": {ArrayMinCount(3), []string{"a", "", ""}},
 	} {
 		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
