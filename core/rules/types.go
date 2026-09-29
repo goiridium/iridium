@@ -1,9 +1,13 @@
 package rules
 
 import (
+	"reflect"
+
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 // ValidationError is a rule's refusal. Its message is written for the user,
@@ -59,7 +63,15 @@ type CustomRule[M core.Model] struct {
 }
 
 func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
-	fieldCtx := ctx.(*ctxForm.Field[M])
+	// A custom rule reads its form's model, so it runs only on a field of a
+	// form over M. Anything else is a mistake in the form's definition: it
+	// stops the request where internal asserts are on, and otherwise fails
+	// the field without telling the user more.
+	fieldCtx, ok := ctx.(*ctxForm.Field[M])
+	if !ok {
+		logger.Assert("custom rule for %s ran with a %T context; attach it to a field of a form over %[1]s", reflect.TypeFor[M](), ctx)
+		return NewValidationError(i18n.T(ctx, "validation.general"))
+	}
 	if cr.ValueValidationCallback != nil {
 		if err := cr.ValueValidationCallback(fieldCtx, value); err != nil {
 			return err
@@ -67,7 +79,8 @@ func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
 		return nil
 	}
 	if cr.ValidationCallback == nil {
-		return NewValidationError("no validation callback provided for custom rule")
+		logger.Assert("custom rule for %s has no validation callback", reflect.TypeFor[M]())
+		return NewValidationError(i18n.T(ctx, "validation.general"))
 	}
 	if err := cr.ValidationCallback(fieldCtx); err != nil {
 		return err
