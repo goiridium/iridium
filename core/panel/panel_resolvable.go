@@ -127,11 +127,13 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
 		})
-		actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
-		navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
-		maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)
-		maps.Copy(navTopMenu.Attributes, actionAttributes)
-		navTopMenu.IsAction = true
+		if resolvedAction != nil {
+			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
+			navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
+			maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)
+			maps.Copy(navTopMenu.Attributes, actionAttributes)
+			navTopMenu.IsAction = true
+		}
 	}
 
 	// The nav bar is resolved once per request, alongside the header actions

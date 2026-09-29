@@ -140,10 +140,12 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn dr
 	mar.ModelDriver = drFn
 }
 
+// Resolve returns the action's button for ctx, or nil when it can't be
+// resolved (its route didn't resolve, say; the failure is logged).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		ctx.(ButtonContext), mar.Resolver, mar,
-	)
+	))
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) GetActionable() *traits.Actionable {
@@ -165,10 +167,21 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(na
 	mar.RecordParamStr = name
 }
 
+// ResolveRaw is Resolve for a request; nil when the action can't be resolved.
 func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
-	)
+	))
+}
+
+// orNil returns a nil interface for a nil concrete action: a nil
+// *ActionConcrete held in the interface passes a caller's nil check and is
+// then dereferenced.
+func orNil(concrete *ActionConcrete) IActionConcrete {
+	if concrete == nil {
+		return nil
+	}
+	return concrete
 }
 
 // Driver sets the driver for this particular action. Drivers are required if the action is model aware, and needs to for example, fetch a model before supplying

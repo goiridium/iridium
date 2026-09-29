@@ -146,7 +146,9 @@ func (rm *MenuResolvable[Context, T]) ResolveToComponent(ctx Context) templ.Comp
 func (rm *MenuResolvable[Context, T]) ResolveToConcrete(ctx Context) *MenuConcrete {
 	concreteMenuActions := make([]*actions.MenuActionConcrete, 0)
 	for _, action := range rm.MenuActions {
-		concreteMenuActions = append(concreteMenuActions, action.Resolve(ctx))
+		if resolved := action.Resolve(ctx); resolved != nil {
+			concreteMenuActions = append(concreteMenuActions, resolved)
+		}
 	}
 
 	return &MenuConcrete{
