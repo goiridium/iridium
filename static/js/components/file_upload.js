@@ -144,6 +144,18 @@ function formStateToken(form) {
     return token;
 }
 
+// The field's label can't name FilePond's file input by id until FilePond has
+// built it: point the label at it and add the label to its name.
+export function labelFileInput(root, documentRef = globalThis.document) {
+    const labelID = root?.dataset?.labelId;
+    const label = labelID ? documentRef?.getElementById?.(labelID) : null;
+    const input = root?.querySelector?.('.filepond--browser');
+    if (!label || !input?.id) return;
+    label.htmlFor = input.id;
+    const names = (input.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    if (!names.includes(labelID)) input.setAttribute('aria-labelledby', [labelID, ...names].join(' '));
+}
+
 function syncServerFileInputs(root, name) {
     const ids = (() => {
         try {
@@ -514,6 +526,8 @@ export default () => ({
         options.onprocessfiles = () => this.notifyLiveChangeAfterPaint();
         // A stored file has loaded and FilePond has its input: drop the stand-in.
         options.onaddfile = () => window.requestAnimationFrame(this._syncServerFileInputs);
+        // FilePond builds its file input during init, not in create.
+        options.oninit = () => labelFileInput(root);
         options.onremovefile = (error) => {
             if (!error && !this._syncingFromServer) this.notifyLiveChangeAfterPaint();
         };

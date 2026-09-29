@@ -28,11 +28,18 @@ templ Label(field ViewFormField) {
         // page-size select, which intentionally have no label).
         showRequired := field.IsRequired() && !field.ShouldHideRequired()
         hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != "" || showRequired
+        target := labelTarget(field)
     }}
     if field.IsInline() {
         // inline: just the label+tooltip, no description or row wrapper
         if hasLabelContent {
-            <label class="ir-field-label" for={ field.GetID() }>
+            <label
+                class="ir-field-label"
+                id={ LabelID(field.GetID()) }
+                if target != "" {
+                    for={ target }
+                }
+            >
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
@@ -48,7 +55,13 @@ templ Label(field ViewFormField) {
         if hasLabelContent || field.GetDescription() != "" {
             <div class="ir-field-label-row">
                 if hasLabelContent {
-                    <label class="ir-field-label" for={ field.GetID() }>
+                    <label
+                        class="ir-field-label"
+                        id={ LabelID(field.GetID()) }
+                        if target != "" {
+                            for={ target }
+                        }
+                    >
                         // Always wrap in ir-field-label-inner so required and non-required
                         // labels share identical box/height — otherwise the required
                         // variant's inline-flex wrapper makes the label row slightly taller
