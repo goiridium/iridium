@@ -40,6 +40,10 @@ func getLevel() Level       { return Level(globalLevel.Load()) }
 func SetEnabled(value bool) { enabled.Store(value) }
 func Enabled() bool         { return enabled.Load() }
 
+// ILogger receives what Iridium logs. Each method gets a printf format and its
+// arguments, to be formatted together (fmt.Sprintf(msg, args...)); a message
+// logged without arguments arrives as "%s" and the message. An adapter to a
+// structured logger must format them rather than read args as attributes.
 type ILogger interface {
 	Debug(msg string, args ...any)
 	Info(msg string, args ...any)
