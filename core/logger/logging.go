@@ -82,32 +82,50 @@ var Log ILogger = &StdLogger{}
 
 func SetLogger(l ILogger) { Log = l }
 
+// The package functions take a printf format and its arguments. A message
+// without arguments is logged as it is, so text built into it (an error, a
+// path) can hold a % without being read as a verb.
+
 func Debug(msg string, args ...any) {
 	if Enabled() {
+		msg, args = literal(msg, args)
 		Log.Debug(msg, args...)
 	}
 }
 func Info(msg string, args ...any) {
 	if Enabled() {
+		msg, args = literal(msg, args)
 		Log.Info(msg, args...)
 	}
 }
 func Warn(msg string, args ...any) {
 	if Enabled() {
+		msg, args = literal(msg, args)
 		Log.Warn(msg, args...)
 	}
 }
 func Error(msg string, args ...any) {
 	if Enabled() {
+		msg, args = literal(msg, args)
 		Log.Error(msg, args...)
 	}
 }
 func Assert(msg string, args ...any) {
+	msg, args = literal(msg, args)
 	if config.Config.EnableInternalAsserts {
 		panic(fmt.Sprintf("[ASSERT FAILED] "+msg, args...))
 	} else {
 		Error("[ASSERT FAILURE RECOVERED] "+msg, args...)
 	}
+}
+
+// literal turns a message without arguments into a format that prints it
+// unchanged; a message with arguments is returned as it is.
+func literal(msg string, args []any) (string, []any) {
+	if len(args) == 0 {
+		return "%s", []any{msg}
+	}
+	return msg, args
 }
 
 func init() {
