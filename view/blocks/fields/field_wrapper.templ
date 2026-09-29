@@ -127,10 +127,18 @@ templ ValidationMessages(fieldID string, errors []string) {
 						{ i18n.T(ctx, "validation.multiple_errors") }
 					</p>
 					<div class="ir-validation-popover-wrapper">
+					// Keyboard users open the list by focusing or clicking the
+					// badge; Escape closes it.
 					<button
 						type="button"
 						class="ir-validation-badge"
 						x-ref="trigger"
+						aria-label={ fmt.Sprintf("%s (%d)", i18n.T(ctx, "validation.all_errors"), len(errors)) }
+						:aria-expanded="open"
+						@click="show"
+						@focus="show"
+						@blur="hide"
+						@keydown.escape="hide"
 					>
 						{ fmt.Sprint(len(errors)) }
 					</button>
