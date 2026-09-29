@@ -5,6 +5,10 @@ export const INPUT_VALUE_SYNC_EVENT = 'iridium:input-value-sync';
 export default () => ({
     show: false,
     hasValue: false,
+    // Declared so each input keeps its own: Alpine stores a property a
+    // component never declared on the outermost component, shared by all.
+    _rootEl: null,
+    _update: null,
 
     init() {
         this._rootEl = this.$el;

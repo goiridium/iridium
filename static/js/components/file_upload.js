@@ -190,6 +190,10 @@ export function fileUploadLockOptions(locked, draggable) {
 
 export default () => ({
     pond: null,
+    // Declared so each upload keeps its own: Alpine stores a property a
+    // component never declared on the outermost component, shared by all.
+    _syncServerFileInputs: null,
+    _afterSettle: null,
     _destroyed: false,
     _locked: false,
     _syncingFromServer: false,
