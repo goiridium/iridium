@@ -16,7 +16,10 @@ cfg := config.NewIridiumConfig()
 cfg.AppEnv = "development" // local work only; leave unset in production
 ```
 
-`CookieSecure` overrides the choice either way.
+`CookieSecure` overrides the choice either way. Chromium and Firefox accept a
+`Secure` cookie from `http://localhost`, so signing in locally works there
+without `AppEnv`; Safari refuses it, so it can't sign in over plain HTTP unless
+`AppEnv` is a development value.
 
 ## What signing out does
 
