@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/iridiumgo/iridium/i18n"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -175,6 +176,9 @@ func uploadRefused(err error) error {
 // before the driver stores them. owner is the draft whose temporary files
 // the upload joins.
 func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata, owner string) (bool, error) {
+	if !i.MultipleBool && len(fs) > 1 {
+		return false, uploadRefused(rules.NewValidationError(i18n.T(ctx, "validation.single")))
+	}
 	// Uploads wait in the draft's own temporary directory until the form is
 	// saved, so the temporary limits count that draft's files: other drafts'
 	// uploads are kept apart and must not count against this one.
