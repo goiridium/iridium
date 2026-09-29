@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
@@ -331,7 +332,8 @@ func newInfiniteListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPa
 }
 
 func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver)).
+	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
+		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).

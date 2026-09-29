@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -169,5 +170,26 @@ func TestPanelRefusesChangesWithoutACSRFToken(t *testing.T) {
 	mux.ServeHTTP(w, req)
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("POST without a CSRF token = %d, want 403", w.Code)
+	}
+}
+
+// A record's view page shows it read-only, like the ViewPage helper apps get
+// from the alias generator; these were ordinary editable forms.
+func TestViewPagesAreReadOnly(t *testing.T) {
+	mux := http.NewServeMux()
+	_ = config.Run(mux)
+
+	nameInput := regexp.MustCompile(`<input[^>]*name="Name"[^>]*>`)
+	disabled := regexp.MustCompile(`\sdisabled[\s=>/]`)
+	for _, path := range []string{"/test/city/1/view", "/test/company/1/view"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		input := nameInput.FindString(w.Body.String())
+		if input == "" {
+			t.Fatalf("%s rendered no Name input (status %d)", path, w.Code)
+		}
+		if !disabled.MatchString(input) {
+			t.Errorf("%s: the Name input is editable: %s", path, input)
+		}
 	}
 }
