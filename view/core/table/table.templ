@@ -768,7 +768,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 										class="ir-col-visibility-action"
 										aria-label={ i18n.T(ctx, "ui.table.reset_column_widths") }
 										@click.stop="resetAllColumnWidths"
-										:data-disabled="Object.keys(columnWidths).length === 0"
+										:data-disabled="hasNoColumnWidths"
 									>
 										@icons.StretchHorizontal.Size("sm").Component()
 									</button>
