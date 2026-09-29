@@ -42,14 +42,59 @@ func isSafeColumnIdentifier(name string) bool {
 }
 
 // DefaultSearchQuery matches the rows whose search field contains the search
-// value. The field is resolved to its column as in fieldColumn.
+// value, ignoring case, with no character of it read as a LIKE wildcard. The
+// field is resolved to its column as in fieldColumn; a column that doesn't
+// hold text is compared as text. Case folding is the database's: SQLite's
+// LOWER folds only ASCII letters.
 var DefaultSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB {
-	column, err := fieldColumn(query, search.Field(), "search")
+	column, field, err := schemaColumn(query, search.Field(), "search")
 	if err != nil {
 		_ = query.AddError(err)
 		return query
 	}
-	return query.Where("? LIKE ?", column, "%"+search.Value+"%")
+	target := "?"
+	if !holdsText(field) {
+		target = "CAST(? AS " + textType(query) + ")"
+	}
+	return query.Where("LOWER("+target+") LIKE LOWER(?) ESCAPE '"+likeEscape+"'", column, "%"+escapeLike(search.Value)+"%")
+}
+
+// likeEscape escapes the default search's LIKE pattern. It isn't a backslash,
+// which MySQL reads as an escape inside the string literal itself.
+const likeEscape = "!"
+
+var likeEscaper = strings.NewReplacer(likeEscape, likeEscape+likeEscape, "%", likeEscape+"%", "_", likeEscape+"_")
+
+// escapeLike makes value match only itself in a LIKE pattern.
+func escapeLike(value string) string {
+	return likeEscaper.Replace(value)
+}
+
+// holdsText reports whether a model field is Go text, so its column needs no
+// cast before LOWER and LIKE. A column without a model field is cast.
+func holdsText(field *schema.Field) bool {
+	if field == nil {
+		return false
+	}
+	typ := field.FieldType
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return typ.Kind() == reflect.String
+}
+
+// textType is the type a column is cast to for the default search, in the
+// query's SQL dialect.
+func textType(query *gorm.DB) string {
+	if query != nil && query.Dialector != nil {
+		switch query.Dialector.Name() {
+		case "mysql":
+			return "CHAR"
+		case "sqlserver":
+			return "NVARCHAR(MAX)"
+		}
+	}
+	return "TEXT"
 }
 
 // DefaultSortQuery orders by the sort field, resolved to its column as in
