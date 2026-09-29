@@ -106,18 +106,68 @@ func BlockedExtensions(extensions []string) *FileRule {
 	}
 }
 
+// AllowedMIMETypes refuses files whose sniffed content type (see
+// files.ExtractMetadata) is not one of mimeTypes. Types are compared as a
+// browser's accept list reads them: without parameters ("text/plain" matches
+// "text/plain; charset=utf-8") and with "type/*" wildcards ("image/*").
+// Content sniffing can't tell text formats apart, so a text format allows
+// sniffed plain text (text/csv, application/json, text/markdown, ...) and an
+// XML format allows sniffed XML or plain text (image/svg+xml,
+// application/xml). Pair those with AllowedExtensions to limit the names.
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !slices.Contains(mimeTypes, f.GetMIMEType()) {
+				if !mimeTypeAllowed(f.GetMIMEType(), mimeTypes) {
 					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
 				}
 			}
 			return nil
 		},
 	}
+}
+
+// Formats http.DetectContentType reports as the value's sniffed type.
+var sniffedAs = map[string][]string{
+	"text/csv":                  {"text/plain"},
+	"text/tab-separated-values": {"text/plain"},
+	"text/markdown":             {"text/plain"},
+	"text/calendar":             {"text/plain"},
+	"application/json":          {"text/plain"},
+	"application/ld+json":       {"text/plain"},
+	"application/x-ndjson":      {"text/plain"},
+	"application/xml":           {"text/xml", "text/plain"},
+	"image/svg+xml":             {"text/xml", "text/plain"},
+}
+
+func mimeTypeAllowed(sniffed string, allowed []string) bool {
+	sniffed = mediaType(sniffed)
+	if sniffed == "" {
+		return false
+	}
+	for _, candidate := range allowed {
+		candidate = mediaType(candidate)
+		switch {
+		case candidate == "":
+			continue
+		case candidate == sniffed, candidate == "*/*":
+			return true
+		case strings.HasSuffix(candidate, "/*"):
+			if strings.HasPrefix(sniffed, strings.TrimSuffix(candidate, "*")) {
+				return true
+			}
+		case slices.Contains(sniffedAs[candidate], sniffed):
+			return true
+		}
+	}
+	return false
+}
+
+// mediaType returns value's type/subtype in lower case, without parameters.
+func mediaType(value string) string {
+	value, _, _ = strings.Cut(value, ";")
+	return strings.ToLower(strings.TrimSpace(value))
 }
 
 func MaxFilenameLength(length int) *FileRule {

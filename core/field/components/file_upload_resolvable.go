@@ -89,6 +89,9 @@ func (i *FileUploadResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T])
 }
 
 // Accept determines the file types that can be uploaded.
+// The browser's file picker and the server both read the list: see
+// rules.AllowedMIMETypes for how sniffed content matches it ("image/*",
+// text formats such as text/csv).
 func (i *FileUploadResolvable[T, Val]) Accept(accept []string) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.AllowedMIMETypesArr, accept)
 	return i
