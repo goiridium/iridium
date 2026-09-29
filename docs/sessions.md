@@ -8,9 +8,8 @@ needs no database table, cache or other service for sessions.
 default). Every request checks that expiry and that the user still exists.
 
 The cookie is marked `Secure`, so the browser only sends it over HTTPS, unless
-`AppEnv` is a development value (`development`, `dev`, `local` or `test`) or
-the request is plain HTTP to `localhost` or a loopback address. An unset
-`AppEnv` runs with production settings; set it for local work:
+`AppEnv` is a development value (`development`, `dev`, `local` or `test`). An
+unset `AppEnv` runs with production settings; set it for local work:
 
 ```go
 cfg := config.NewIridiumConfig()
