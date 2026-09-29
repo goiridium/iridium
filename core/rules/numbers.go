@@ -136,11 +136,11 @@ func Digits(n int) *Rule {
 					continue
 				}
 				if utf8.RuneCountInString(v) != n {
-					return NewValidationError(i18n.T(ctx, "validation.digits", n))
+					return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 				}
 				for _, r := range v {
 					if !unicode.IsDigit(r) {
-						return NewValidationError(i18n.T(ctx, "validation.digits", n))
+						return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 					}
 				}
 			}
