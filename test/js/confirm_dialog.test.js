@@ -395,7 +395,7 @@ test('a record invalidation redirects when a url is provided', () => {
             Object.assign(this, init);
         }
     };
-    globalThis.window = { location: {} };
+    globalThis.window = { location: { href: 'https://admin.example.test/customers/42/edit', origin: 'https://admin.example.test' } };
     globalThis.document = {
         addEventListener(name, callback) { listeners.set(name, callback); },
         body: {
@@ -420,7 +420,7 @@ test('a record invalidation redirects when a url is provided', () => {
 
         confirm.proceed();
 
-        assert.equal(globalThis.window.location.href, '/customers/42');
+        assert.equal(globalThis.window.location.href, 'https://admin.example.test/customers/42');
         assert.equal(bodyEvents.length, 0);
     } finally {
         globalThis.document = previousDocument;
@@ -660,7 +660,7 @@ test('a record deletion redirects when a url is provided', () => {
             Object.assign(this, init);
         }
     };
-    globalThis.window = { location: {} };
+    globalThis.window = { location: { href: 'https://admin.example.test/customers/42/edit', origin: 'https://admin.example.test' } };
     globalThis.document = {
         addEventListener(name, callback) { listeners.set(name, callback); },
         body: {
@@ -688,7 +688,62 @@ test('a record deletion redirects when a url is provided', () => {
 
         assert.equal(bodyEvents.length, 1);
         assert.equal(bodyEvents[0].type, 'iridium:modal-close');
-        assert.equal(globalThis.window.location.href, '/customers');
+        assert.equal(globalThis.window.location.href, 'https://admin.example.test/customers');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
+// The advisory's URL arrives in the SSE payload. Only a page of this site is
+// followed; anything else is treated as if no URL had been sent.
+test('record advisories follow only same-site page URLs', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+
+    globalThis.CustomEvent = class {
+        constructor(type, init = {}) {
+            this.type = type;
+            Object.assign(this, init);
+        }
+    };
+
+    const advise = (kind, url) => {
+        const listeners = new Map();
+        let reloads = 0;
+        const location = {
+            href: 'https://admin.example.test/admin/customers/42/edit',
+            origin: 'https://admin.example.test',
+            reload() { reloads++; },
+        };
+        globalThis.window = { location };
+        globalThis.document = {
+            addEventListener(name, callback) { listeners.set(name, callback); },
+            body: { dispatchEvent() {} },
+        };
+        const dialog = { addEventListener() {}, close() {}, showModal() {}, open: false };
+        const form = { id: 'customer-form', isConnected: true, closest() { return null; } };
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+        listeners.get(`iridium:${kind}-warning`)({ detail: { form, changedAt: 200, url } });
+        confirm.proceed();
+        return { href: location.href, reloads };
+    };
+
+    try {
+        for (const url of ['javascript:alert(1)', 'https://evil.example/phish', '//evil.example/x', 'data:text/html,hi']) {
+            const deleted = advise('record-delete', url);
+            assert.equal(deleted.href, 'https://admin.example.test/admin/customers/42/edit', url);
+            assert.equal(deleted.reloads, 1, `${url}: a deletion without a usable URL reloads`);
+            const invalid = advise('record-invalid', url);
+            assert.equal(invalid.href, 'https://admin.example.test/admin/customers/42/edit', url);
+        }
+
+        assert.equal(advise('record-delete', '/admin/customers').href, 'https://admin.example.test/admin/customers');
+        assert.equal(advise('record-invalid', 'https://admin.example.test/admin/customers?x=1').href, 'https://admin.example.test/admin/customers?x=1');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;

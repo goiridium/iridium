@@ -9,6 +9,20 @@ import {
 } from './form.js';
 import { t } from '../utils/i18n.js';
 
+// A record advisory's URL arrives in the server's SSE payload. Follow it only
+// to a page of this site: never a javascript: URL or another origin.
+function sameSitePageURL(url) {
+    if (!url) return null;
+    try {
+        const resolved = new URL(url, window.location.href);
+        if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+        if (resolved.origin !== window.location.origin) return null;
+        return resolved.href;
+    } catch {
+        return null;
+    }
+}
+
 export default () => ({
     title: t('ui.confirm.title'),
     message: t('ui.confirm.message'),
@@ -233,8 +247,9 @@ export default () => ({
                         detail: { skipUnsaved: true },
                     }))
                 }
-                if (detail.url) {
-                    window.location.href = detail.url
+                const url = sameSitePageURL(detail.url)
+                if (url) {
+                    window.location.href = url
                 } else if (!isModalForm) {
                     window.location.reload()
                 }
@@ -255,8 +270,9 @@ export default () => ({
                         detail: { skipUnsaved: true },
                     }))
                 }
-                if (detail.url) {
-                    window.location.href = detail.url
+                const url = sameSitePageURL(detail.url)
+                if (url) {
+                    window.location.href = url
                 }
             }
         } else {
