@@ -591,6 +591,12 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 // Filters adds or replaces filters by key (merges). Filters are displayed in the order they are provided in.
 // Filters are resolvable: their label, options, visibility, defaults, etc. may be
 // static or per-request callbacks, resolved into concrete filters at list time.
+//
+// Filters narrow what a user sees; they are not access control. A request can
+// give any filter that isn't disabled any value, including one outside its
+// options, and table action routes read the table state as the request sent
+// it. Scope the rows a user may see in the driver (DriverFn, WithGlobalQuery),
+// or lock a filter to its default with Disabled or DisabledFn.
 func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
@@ -947,7 +953,8 @@ func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column,
 }
 
 // OnTableRequest mutates the effective request before filters, columns, actions,
-// and the model driver resolve against it.
+// and the model driver resolve against it. It runs after disabled filters are
+// set to their defaults, so a value it gives one of them is kept.
 func (rt *TableDefinition[T]) OnTableRequest(fn func(ctx *ctxDriver.Column, state request.TableRequest) request.TableRequest) *TableDefinition[T] {
 	rt.OnTableRequestFn = fn
 	return rt
