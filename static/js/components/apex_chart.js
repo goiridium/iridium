@@ -1,4 +1,5 @@
-import { createApexChartOptions } from './apex_chart_options.js';
+import { createApexChartOptions, watchColourScheme } from './apex_chart_options.js';
+import { motionIsDisabled } from '../utils/motion.js';
 
 // charts.js
 // CSP-safe: no function arguments in the x-data expression.
@@ -6,6 +7,7 @@ import { createApexChartOptions } from './apex_chart_options.js';
 export const apex_chart = () => ({
     chart: null,
     chartId: null,
+    _stopWatchingColourScheme: null,
 
     init() {
         this.chartId = this.$id('chart');
@@ -16,6 +18,10 @@ export const apex_chart = () => ({
             if (this.chart) {
                 this.initChart();
             }
+        });
+        // And when dark mode is toggled.
+        this._stopWatchingColourScheme = watchColourScheme(() => {
+            if (this.chart) this.initChart();
         });
     },
 
@@ -57,6 +63,7 @@ export const apex_chart = () => ({
             mutedForeground,
             popoverColour,
             isDark,
+            animate: !motionIsDisabled(),
         });
 
         this.chart = new ApexCharts(this.$el, options);
@@ -64,6 +71,8 @@ export const apex_chart = () => ({
     },
 
     destroy() {
+        this._stopWatchingColourScheme?.();
+        this._stopWatchingColourScheme = null;
         if (this.chart) {
             try {
                 this.chart.destroy();
