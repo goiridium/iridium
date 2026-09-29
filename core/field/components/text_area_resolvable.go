@@ -489,9 +489,10 @@ func (r *TextAreaResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) b
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *TextAreaResolvable[T, Val]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+	r.ValidationRulesArr = append(r.ValidationRulesArr, fns...)
 	return r
 }
 

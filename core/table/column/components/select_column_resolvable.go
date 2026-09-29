@@ -679,9 +679,10 @@ func (r *SelectColumnResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bo
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *SelectColumnResolvable[T]) Rules(fns ...*rules.Rule) *SelectColumnResolvable[T] {
-	r.SelectField.ValidationRulesArr = fns
+	r.SelectField.ValidationRulesArr = append(r.SelectField.ValidationRulesArr, fns...)
 	return r
 }
 
