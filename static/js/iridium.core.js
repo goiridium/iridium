@@ -61,6 +61,7 @@ import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
+import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
@@ -128,6 +129,7 @@ function registerServerStateReconciliation() {
 }
 
 export function init(Alpine, htmx) {
+    registerEarlyHistoryRestore();
     const translator = registerI18n();
 
     // HTMX
