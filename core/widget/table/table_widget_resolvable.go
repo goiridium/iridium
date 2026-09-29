@@ -47,7 +47,13 @@ func NewTableWidgetResolvable[M core.Model](slug string, definition *table.Table
 	}
 }
 
+// Component renders the widget for this request outside a page's widget list
+// (for example in a page's own content), or nothing when it is hidden from the
+// request.
 func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Request) templ.Component {
+	if rw.HiddenFor(w, r) {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *ctxWidget.Widget](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
