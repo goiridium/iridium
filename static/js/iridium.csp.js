@@ -1,3 +1,5 @@
+// First: storage that throws must not stop Alpine from loading.
+import './utils/storage_guard.js';
 import Alpine from "@alpinejs/csp";
 import htmx from 'htmx.org';
 import 'htmx.org/dist/ext/hx-csp';

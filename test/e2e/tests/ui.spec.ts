@@ -240,3 +240,36 @@ test.describe('UI - icon-only buttons', () => {
     expect(await namelessControls(page)).toEqual([]);
   });
 });
+
+// -----------------------------------------------------------------------
+// Blocked browser storage
+// -----------------------------------------------------------------------
+
+test.describe('UI - blocked browser storage', () => {
+  test('the page still starts and responds when site data is blocked', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    // A browser that blocks site data throws on any read of localStorage.
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() { throw new DOMException('The operation is insecure.', 'SecurityError'); },
+      });
+    });
+    await page.goto('/test/city');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 });
+    await expect(page.locator('#content tbody tr').first()).toBeVisible();
+
+    const sidebar = page.locator('[data-sidebar]');
+    const before = await sidebar.getAttribute('data-sidebar-state');
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).first().click();
+    await expect(sidebar).not.toHaveAttribute('data-sidebar-state', before!);
+
+    const html = page.locator('html');
+    const wasDark = await html.evaluate(el => el.classList.contains('dark'));
+    await page.getByRole('button', { name: 'Switch between light and dark mode' }).first().click();
+    await expect.poll(() => html.evaluate(el => el.classList.contains('dark'))).toBe(!wasDark);
+
+    expect(errors).toEqual([]);
+  });
+});
