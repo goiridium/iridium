@@ -422,6 +422,69 @@ test.describe('Notifications - SSE transport', () => {
   });
 });
 
+// -----------------------------------------------------------------------
+// Toast actions
+// -----------------------------------------------------------------------
+
+test.describe('Notifications - toast actions', () => {
+  // The toast arrives over SSE, rendered by another request, so the button's
+  // htmx attributes don't carry this page's nonce when they arrive.
+  test('a toast action button posts its action', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const status = await page.evaluate(async (url: string) => {
+      const res = await fetch(`${url}?title=With+action&action=mark`, { method: 'POST' });
+      return res.status;
+    }, NOTIFY_URL);
+    expect(status).toBe(204);
+
+    const toast = page.locator('.ir-toast-item', { hasText: 'With action' });
+    const button = toast.getByRole('button', { name: 'Mark' });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('hx-post', /\/test\/.*\/actions\/e2e-mark\/invoke\?token=/);
+
+    const invoked = page.waitForResponse(r => r.url().includes('/actions/e2e-mark/invoke'));
+    await button.click();
+    const response = await invoked;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['x-iridium-e2e-action']).toBe('mark');
+    // The action closes the toast it came from.
+    await expect(toast).toHaveCount(0);
+  });
+
+  // Toast buttons get this page's nonce, so the sanitizer must keep only the
+  // attributes an action button needs.
+  test('toast markup can neither run script nor send requests by itself', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('toast-probe')) probes.push(request.url());
+    });
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-injected',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=post" hx-swap="none" hx-on:click="window.__toastScript = true" hx-on::before-request="window.__toastScript = true">Injected</button>'
+            + '<div hx-post="/e2e/notify?toast-probe=load" hx-trigger="load"></div>'
+            + '<div hx-get="/test/city?toast-probe=get" hx-trigger="load"></div>'
+            + '<div data-hx-post="/e2e/notify?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>',
+        },
+      }));
+    });
+    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Injected' });
+    await expect(button).toBeVisible();
+    await expect(button).not.toHaveAttribute('hx-on:click');
+
+    const posted = page.waitForRequest(r => r.url().includes('toast-probe=post'));
+    await button.click();
+    await posted;
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
+    expect(probes.filter(url => !url.includes('toast-probe=post'))).toEqual([]);
+  });
+});
+
 test.describe('Notifications - persisted inbox', () => {
   test('live notification refresh preserves the sidebar scroll position', async ({ page }) => {
     await page.request.post('/e2e/persisted-notifications?reset=true');
