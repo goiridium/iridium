@@ -53,12 +53,13 @@ type IridiumConfig struct {
 	FormStateLimits        formstate.Limits
 	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
-	// AppEnv determines the environment for the application.
-	// Iridium has two modes: 'production' and everything else ('test', 'debug', 'development', etc).
-	// In 'production' mode, Iridium defaults to embedding certain static files into your binary. Other modes will serve
-	// from Iridium's local files (enables faster iteration in style sheets for example)
-	// Additionally, 'production' mode overrides Iridium's logger.Assert method. In production this logs an Error
-	// and in other modes it will panic your app.
+	// AppEnv names the environment the application runs in. Only a development
+	// value (development, dev, local or test, in any case) relaxes Iridium's
+	// safety defaults: session cookies go out without Secure over plain HTTP,
+	// internal asserts panic (see EnableInternalAsserts), static assets are not
+	// cached, and no Strict-Transport-Security header is sent. Any other value,
+	// or none, runs with production settings. Set it to "development" for local
+	// work; Iridium logs a warning at startup while it is.
 	AppEnv string
 	// AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
 	AppHost string
@@ -92,8 +93,7 @@ type IridiumConfig struct {
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
 	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
-	// However, EnableInternalAsserts should be set to false in production to attempt to keep the application running.
-	// By default, Iridium checks if your AppEnv is "production" or "prod" and sets this to false.
+	// It is on by default, and Iridium turns it off unless AppEnv is a development value, so a deployment keeps running.
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -223,7 +223,6 @@ func NewIridiumConfig() *IridiumConfig {
 		FormStateLimits:           formstate.DefaultLimits(),
 		AppIcon:                   icons.Anvil,
 		AppLocale:                 "en",
-		AppEnv:                    "development",
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
 		InternalLogLevel:          "debug",
@@ -239,8 +238,8 @@ func NewIridiumConfig() *IridiumConfig {
 		InputDebounceMs:           500,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
-		RootFileStoragePath:       "./test_files/storage",
-		RootFileTempStoragePath:   "./test_files/tmp",
+		RootFileStoragePath:       "./storage/files",
+		RootFileTempStoragePath:   "./storage/tmp",
 		// NotificationPosition:      notification.TopRight,
 	}
 }
@@ -282,13 +281,32 @@ func SetIridiumConfig(config *IridiumConfig) {
 	if _, err := Config.NewFormStateCodec(); err != nil {
 		panic("form-state configuration is invalid: " + err.Error())
 	}
-	if Config.IsProduction() {
+	if !Config.IsDevelopment() {
 		config.EnableInternalAsserts = false
 	}
 }
 
+// developmentEnvs are the AppEnv values that relax the safety defaults.
+var developmentEnvs = []string{"development", "dev", "local", "test"}
+
+// IsDevelopment reports whether AppEnv is a development value (see AppEnv).
+func (c *IridiumConfig) IsDevelopment() bool {
+	if c == nil {
+		return false
+	}
+	env := strings.TrimSpace(c.AppEnv)
+	for _, development := range developmentEnvs {
+		if strings.EqualFold(env, development) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsProduction reports whether the app runs with production settings: for
+// every AppEnv but a development one, an unset AppEnv included.
 func (c *IridiumConfig) IsProduction() bool {
-	return c.AppEnv == "production" || c.AppEnv == "prod"
+	return !c.IsDevelopment()
 }
 
 func (c *IridiumConfig) GetCookieSecure() bool {

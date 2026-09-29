@@ -7,5 +7,6 @@ iridium
 !iridium/
 tmp/
 test_files/
+/storage/
 test/e2e/report/
 test-results/

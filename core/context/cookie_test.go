@@ -87,7 +87,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 	oldAuthCookie := oldResponse.Result().Cookies()[0]
 
-	request := httptest.NewRequest("POST", "/admin/login", nil)
+	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
 	request.AddCookie(&http.Cookie{
 		Name:  string(ctxkeys.CSRF),
@@ -147,6 +147,52 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 	if stale := session.Values["stale"]; stale != nil {
 		t.Fatalf("new session retained stale value %v", stale)
+	}
+}
+
+// A deployment that never sets AppEnv used to run with development settings,
+// so the session cookie went out without Secure on a public host over plain
+// HTTP (or behind a proxy ending TLS). Without AppEnv, the settings are
+// production's.
+func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	previousUserFactory := user.UserFactory
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+		user.UserFactory = previousUserFactory
+	})
+
+	passwordHash, err := HashPassword("correct horse battery staple")
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+	testUser := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
+	user.UserFactory = func() user.IUser { return testUser }
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(
+		[]byte("0123456789abcdef0123456789abcdef"),
+		[]byte("0123456789abcdef0123456789abcdef"),
+	)
+
+	request := httptest.NewRequest("POST", "http://admin.example.com/admin/login", nil)
+	response := httptest.NewRecorder()
+	ctx := NewContext(request, response)
+	if _, err := ctx.LoginUser(testUser.identifier, "correct horse battery staple"); err != nil {
+		t.Fatalf("login user: %v", err)
+	}
+	var authCookie *http.Cookie
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name == ctxkeys.AuthSessionID {
+			authCookie = cookie
+		}
+	}
+	if authCookie == nil {
+		t.Fatalf("no auth cookie; Set-Cookie: %v", response.Header().Values("Set-Cookie"))
+	}
+	if !authCookie.Secure {
+		t.Fatalf("the session cookie on a public host is not Secure: %s", response.Header().Values("Set-Cookie"))
 	}
 }
 
