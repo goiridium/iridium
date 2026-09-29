@@ -245,7 +245,9 @@ func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, bas
 	if validator, ok := ctx.(interface{ ShouldValidateLockedFields() bool }); ok {
 		validateLocked = validator.ShouldValidateLockedFields()
 	}
-	if (bf.DisabledBool || bf.ReadOnlyBool) && !validateLocked {
+	// The user cannot change or even see what these hold, and they are not
+	// saved, so their rules would only refuse the form with nothing to fix.
+	if (bf.DisabledBool || bf.ReadOnlyBool || bf.HiddenBool) && !validateLocked {
 		return
 	}
 	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)
