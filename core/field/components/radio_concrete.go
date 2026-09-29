@@ -28,7 +28,7 @@ func (i *RadioConcrete) GetName() string {
 }
 
 func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
-	cr.OptionsMap = options
+	cr.OptionsMap = collections.OrEmpty(options)
 	return cr
 }
 

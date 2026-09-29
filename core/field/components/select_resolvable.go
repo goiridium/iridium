@@ -147,7 +147,7 @@ func (s *SelectResolvable[T, Val]) Options(options []collections.Pair[string, st
 // already-built ordered map, for callers that have one on hand (e.g. shared
 // enum collections) and don't want to convert it back into pairs first.
 func (s *SelectResolvable[T, Val]) OptionsOrderedMap(options collections.IOrderedMap[string, string]) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&s.OptionsArr, options)
+	tools.SetFieldValue(&s.OptionsArr, collections.OrEmpty(options))
 	return s
 }
 

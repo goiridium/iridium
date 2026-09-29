@@ -168,9 +168,7 @@ func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilte
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
 
-	if opts := swc.OptionsMap.Get(ctx); opts != nil {
-		concrete.OptionsMap = opts
-	}
+	concrete.OptionsMap = collections.OrEmpty(swc.OptionsMap.Get(ctx))
 	concrete.PlaceholderStr = swc.PlaceholderStr.Get(ctx)
 	concrete.NoResultsTextStr = swc.NoResultsTextStr.Get(ctx)
 	concrete.ScrollableBool = swc.ScrollableBool.Get(ctx)
