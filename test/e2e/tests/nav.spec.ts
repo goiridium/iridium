@@ -129,6 +129,31 @@ test.describe('Navigation - active link', () => {
     await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toBeHidden();
   });
 
+  test('Escape used by a field or a select leaves the sidebar size alone', async ({ page }) => {
+    await gotoApp(page);
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    const savedLayout = () => page.evaluate(() => localStorage.getItem('navLayout'));
+    const layoutBefore = await savedLayout();
+
+    // Leaving a text field.
+    await page.locator('input[name="Region"]').click();
+    await page.keyboard.press('Escape');
+    // Closing the page-size select.
+    await page.locator('#pagination-trigger').click();
+    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'false');
+    await page.waitForTimeout(300);
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    expect(await savedLayout()).toBe(layoutBefore);
+
+    // With nothing focused, Escape still resizes it.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'mini');
+  });
+
   test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('navLayout', JSON.stringify({

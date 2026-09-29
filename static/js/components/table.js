@@ -1335,6 +1335,8 @@ export default () => ({
         if (event.shiftKey && (event.key.length !== 1 || event.key === ' ')) return;
 
         if (event.key === 'Escape' && this.rowKeyboardNavigationActive && this.activeRowId) {
+            // The key is used: the sidebar doesn't resize for it too.
+            event.preventDefault();
             this.clearActiveRow();
             return;
         }
