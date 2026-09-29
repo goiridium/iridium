@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/iridiumgo/iridium/view/root"
 	"github.com/iridiumgo/iridium/view/root/app"
 )
 
@@ -112,6 +113,8 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 		body:           &bytes.Buffer{},
 		status:         http.StatusOK,
 	}
+	// The page records its title while it renders, for the shell's <title>.
+	r = r.WithContext(root.WithDocumentTitle(r.Context()))
 
 	// Execute the handler into our buffer
 	next.ServeHTTP(captured, r)

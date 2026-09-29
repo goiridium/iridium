@@ -576,3 +576,24 @@ test('dirty form navigation can be cancelled and then continued', async ({ page 
   await expect(page).toHaveURL(/\/test\/city$/);
   await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
 });
+
+// Every page's <title> was the app name, and HTMX navigation never changed it.
+test.describe('Navigation - document title', () => {
+  test('the title names the page, on a full load and after navigating', async ({ page }) => {
+    await gotoApp(page);
+    await expect(page).toHaveTitle('Cities | Iridium E2E');
+
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+    await expect(page).toHaveTitle('Create City | Iridium E2E');
+    await expect(page.locator('#content title')).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(page).toHaveTitle('Cities | Iridium E2E');
+
+    await page.goto('/test/city/1/edit');
+    await expect(page).toHaveTitle('Editing #1 City | Iridium E2E');
+    await expect(page.locator('title')).toHaveCount(1);
+  });
+});

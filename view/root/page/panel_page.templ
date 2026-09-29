@@ -5,6 +5,8 @@ import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "fmt"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/view/root"
 
 type PanelPage struct {
 	panel.PanelPageInstance
@@ -17,6 +19,11 @@ func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
 }
 
 templ (p *PanelPage) Component() {
+	// A full page load puts the title in the shell's <title>; an HTMX
+	// navigation carries its own, which htmx applies.
+	if !root.SetDocumentTitle(ctx, p.TitleStr) {
+		<title>{ root.DocumentTitle(p.TitleStr, config.Config.AppName) }</title>
+	}
 	<div
 		class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }
 		data-vertical-padding={ string(p.VerticalPaddingStr) }
