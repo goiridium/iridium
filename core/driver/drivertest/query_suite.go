@@ -139,6 +139,48 @@ func runDefaultFilters(t *testing.T, factory DriverFactory) {
 	}
 }
 
+// runDefaultSearch holds both drivers to the default search: a record matches
+// when a search field contains the typed text, ignoring case, with no
+// character of it read as a wildcard.
+func runDefaultSearch(t *testing.T, factory DriverFactory) {
+	seed := func(t *testing.T, d driver.IDriver[TestModel]) {
+		t.Helper()
+		_, err := d.Create(context.Background(),
+			&TestModel{Name: "100% cotton", Score: 10},
+			&TestModel{Name: "plain", Score: 100},
+			&TestModel{Name: "a_b", Score: 5},
+			&TestModel{Name: "axb", Score: 7},
+		)
+		if err != nil {
+			t.Fatalf("seed Create: %v", err)
+		}
+	}
+	for _, tc := range []struct {
+		name   string
+		value  string
+		fields []string
+		want   []string
+	}{
+		{"percent_is_literal", "%", []string{"Name"}, []string{"100% cotton"}},
+		{"underscore_is_literal", "_", []string{"Name"}, []string{"a_b"}},
+		{"underscore_inside_a_value", "a_b", []string{"Name"}, []string{"a_b"}},
+		{"escape_like_text_is_literal", "!", []string{"Name"}, nil},
+		{"ignores_case", "PLAIN", []string{"Name"}, []string{"plain"}},
+		{"number_field", "10", []string{"Score"}, []string{"100% cotton", "plain"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			d := factory(t)
+			seed(t, d)
+			names := queryNames(t, d, driver.Query{
+				Search: driver.Search{Value: tc.value, Fields: tc.fields},
+				Sorts:  []driver.Sort{{Field: "Name", Direction: driver.Ascending}},
+			})
+			assertNames(t, names, tc.want...)
+		})
+	}
+}
+
 // seedCountries inserts four records whose CountryCode values share no
 // substring with each other.
 func seedCountries(t *testing.T, d driver.IDriver[TestModel]) {

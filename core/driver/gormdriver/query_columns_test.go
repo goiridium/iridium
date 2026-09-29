@@ -61,8 +61,8 @@ func TestDefaultQueriesUseTheModelColumnOnPostgres(t *testing.T) {
 	for _, want := range []string{
 		`"test_models"."status" = 'open'`,
 		`"test_models"."country_code" = 'FR'`,
-		`"test_models"."name" LIKE '%par%'`,
-		`"test_models"."country_code" LIKE '%par%'`,
+		`"test_models"."name")` + " LIKE ",
+		`"test_models"."country_code")` + " LIKE ",
 	} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("statement lacks %s:\n%s", want, sql)
@@ -92,5 +92,32 @@ func TestDefaultQueriesRefuseRelationFieldsWithAClearError(t *testing.T) {
 				t.Fatalf("Query error = %v, want one naming the relation and the custom %s to register", err, name)
 			}
 		})
+	}
+}
+
+// The default search reads the typed text literally and ignores case on
+// every database: Postgres LIKE is case-sensitive, % and _ are wildcards to
+// LIKE, and Postgres has no LIKE (or LOWER) for a number column.
+func TestDefaultSearchOnPostgresIgnoresCaseAndWildcards(t *testing.T) {
+	db, statements := postgresDryRun(t)
+	d := gormdriver.NewGormDriver[drivertest.TestModel](db)
+	_, err := d.Query(context.Background(), driver.Query{
+		Search: driver.Search{Value: "Par%_!", Fields: []string{"Name", "Score"}},
+		Limit:  10,
+	})
+	if err != nil {
+		t.Fatalf("Query: %v", err)
+	}
+	if len(*statements) == 0 {
+		t.Fatal("no statement was built")
+	}
+	sql := (*statements)[0]
+	for _, want := range []string{
+		`LOWER("test_models"."name") LIKE LOWER('%Par!%!_!!%') ESCAPE '!'`,
+		`LOWER(CAST("test_models"."score" AS TEXT)) LIKE LOWER('%Par!%!_!!%') ESCAPE '!'`,
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("statement lacks %s:\n%s", want, sql)
+		}
 	}
 }

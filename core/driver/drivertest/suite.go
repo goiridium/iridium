@@ -35,6 +35,9 @@ func RunBehaviouralSuite(t *testing.T, factory DriverFactory) {
 	t.Run("DefaultFilters", func(t *testing.T) {
 		runDefaultFilters(t, factory)
 	})
+	t.Run("DefaultSearch", func(t *testing.T) {
+		runDefaultSearch(t, factory)
+	})
 	t.Run("EdgeCases", func(t *testing.T) {
 		runEdgeCases(t, factory)
 	})
