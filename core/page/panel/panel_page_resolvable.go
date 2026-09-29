@@ -158,17 +158,9 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux
 	pageSlug = strings.TrimSuffix(pageSlug, "/")
 	register := func(w widget.IWidgetResolvable) {
 		w.SetSlug(pageSlug + w.GetSlug())
-		// A hidden widget is left off the page, and its routes (data, rows,
-		// forms, actions) refuse the request too. Hidden may depend on the
-		// user, so it is checked on every request.
-		routes := mux
-		if hideable, ok := w.(hiddenForRequest); ok {
-			routes = mux.WithMiddleware(refuseHiddenWidget(hideable))
-		}
-		if aw, ok := w.(interface{ GetActionable() *traits.Actionable }); ok {
-			traits.NewActionable().PrefixedSubActionable(w.GetSlug(), aw.GetActionable()).Execute(routes)
-		}
-		w.RegisterRoutes(routes)
+		// A hidden widget is left off the page, and its routes refuse the
+		// request too.
+		widget.Register(mux, w)
 	}
 
 	for _, w := range ppr.HeaderWidgetsArr {
@@ -176,26 +168,6 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux
 	}
 	for _, w := range ppr.FooterWidgetsArr {
 		register(w)
-	}
-}
-
-// hiddenForRequest is a widget that can tell whether it is hidden for a
-// request. Every built-in widget can, through widget.WidgetResolvable.
-type hiddenForRequest interface {
-	HiddenFor(w http.ResponseWriter, r *http.Request) bool
-}
-
-// refuseHiddenWidget answers a request to a widget that is hidden for it the
-// way a failed action Can check does.
-func refuseHiddenWidget(w hiddenForRequest) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			if w.HiddenFor(rw, r) {
-				i18n.Error(r.Context(), rw, "errors.forbidden", http.StatusForbidden)
-				return
-			}
-			next.ServeHTTP(rw, r)
-		})
 	}
 }
 
