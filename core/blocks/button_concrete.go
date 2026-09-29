@@ -144,6 +144,7 @@ func (br *ButtonConcrete) Copy() *ButtonConcrete {
 		RequiresConfirmationBool: br.RequiresConfirmationBool,
 		ConfirmationMessageStr:   br.ConfirmationMessageStr,
 		ConfirmationTitleStr:     br.ConfirmationTitleStr,
+		IsHTMLLinkBool:           br.IsHTMLLinkBool,
 		AttributesMap:            copiedAttrs,
 	}
 }
