@@ -673,8 +673,13 @@ func (s *State) Collection(path string) (Collection, bool) {
 	return collection.clone(), true
 }
 
+// Collections lists the draft's repeaters, sorted by path. It copies only the
+// repeaters, not the draft's values: forms ask for them for every field.
 func (s *State) Collections() []Collection {
-	return s.View().Collections()
+	if s == nil {
+		return []Collection{}
+	}
+	return View{collections: s.collections}.Collections()
 }
 
 // RebaseCollectionPaths follows the same item IDs after structural commands
