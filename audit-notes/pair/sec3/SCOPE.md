@@ -39,3 +39,21 @@ evidence and a suggested test; prove the important ones with probe tests, as in 
   unauthorized, and `mountAction`/`callMountedAction` refuse it. So `Hidden`/`HiddenFn` and `Disabled`/`DisabledFn`
   (and `Can`, see SC-12) are evaluated per request on every route an action registers (callback, modal form fill,
   live and action routes, confirmations, bulk and menu actions), answering like a failed `Can`.
+
+## Implementer order (set by the lead after section 2 merged)
+
+Base: `audit/hardening` @ `b32f9d2f` (sections 1 and 2 merged). SC-12 and SC-11 (owner decision Q5) are already fixed
+by section 2 (S2-1, `9089ffc5`): check the fix still covers every action route type you touch, but don't redo it.
+The reviewer has read every file here; its suspects are SC-1 to SC-14 in `review.md` (probes in
+`audit-notes/pair/_reviewer-probes/`: `zz_reviewer_rules_test.go`, `zz_shortcut_probe.test.mjs`). Prove each with
+your own regression test first. Order:
+
+1. SC-8 (P2): single-key action shortcuts fire while the user types in an input/textarea and swallow the keystroke
+   (`static/js/utils/shortcut.js`; JS tests in `test/js`).
+2. SC-5 (P2): `Step` uses an absolute tolerance, so `Step(0.01)` (the number input default) refuses `1234567.89`.
+3. SC-1 (P2): length and array-count rules skip whitespace-only values, so `MaxLength(5)` accepts 50 spaces.
+4. From section 1: S1-12 (P3, security-ish): a custom `FileRule`'s raw error text reaches the client in the upload
+   refusal; surface only `rules.ValidationError` messages (fix sketch in `audit-notes/s1-followups.md`).
+5. SC-13 (bulk actions: unbounded IDs, one lookup each, comma splitting), SC-14 (message argument types: `Digits`
+   prints `%!s(int=3)`, date bounds print `+0000 UTC`), SC-6, SC-7, SC-9, SC-10, then SC-2, SC-3, SC-4 (SC-2/3/4 may be
+   INPUT: they change what values the rules accept).
