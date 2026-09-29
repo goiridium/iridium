@@ -2,6 +2,7 @@ package iridium
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
@@ -40,8 +41,26 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
+	logEnvironment(cfg)
 
 	return App
+}
+
+// logEnvironment says at startup when the app runs with development settings,
+// which a deployment must not, and which settings an AppEnv that is neither
+// development nor production gets.
+func logEnvironment(cfg *config.IridiumConfig) {
+	if cfg.IsDevelopment() {
+		asserts := ""
+		if cfg.EnableInternalAsserts {
+			asserts = " internal asserts panic,"
+		}
+		logger.Warn("Iridium is running with development settings (AppEnv %q): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset or set it to \"production\" for a deployment.", cfg.AppEnv, asserts)
+		return
+	}
+	if cfg.AppEnv != "" && !strings.EqualFold(cfg.AppEnv, "production") && !strings.EqualFold(cfg.AppEnv, "prod") {
+		logger.Info("AppEnv %q is not a development value (development, dev, local, test), so Iridium runs with production settings.", cfg.AppEnv)
+	}
 }
 
 // PersistedNotifications enables the authenticated notification inbox using

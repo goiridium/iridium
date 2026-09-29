@@ -7,6 +7,18 @@ needs no database table, cache or other service for sessions.
 `ctx.LoginUser` writes the cookie with an expiry of `SessionMaxAge` (8 hours by
 default). Every request checks that expiry and that the user still exists.
 
+The cookie is marked `Secure`, so the browser only sends it over HTTPS, unless
+`AppEnv` is a development value (`development`, `dev`, `local` or `test`) or
+the request is plain HTTP to `localhost` or a loopback address. An unset
+`AppEnv` runs with production settings; set it for local work:
+
+```go
+cfg := config.NewIridiumConfig()
+cfg.AppEnv = "development" // local work only; leave unset in production
+```
+
+`CookieSecure` overrides the choice either way.
+
 ## What signing out does
 
 `ctx.LogoutUser` clears the session cookie in the browser that signs out. It
