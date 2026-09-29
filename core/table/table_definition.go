@@ -128,6 +128,11 @@ func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxDriver.Column) boo
 	return rt
 }
 
+// NewTable starts a table definition that reads its rows from d. A definition
+// belongs to one page or widget: its actions keep the route they were
+// registered at last, so two pages sharing one would both post to the last
+// page's routes (this is logged). Build a new definition for each page, from
+// a function that returns it.
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
 	drFn := driver.Static[*ctxDriver.TableResolve, T](d)
