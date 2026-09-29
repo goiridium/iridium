@@ -28,7 +28,7 @@ templ Root() {
 				panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
 				clientTranslations, _ := json.Marshal(i18n.ClientCatalog(ctx))
 			}}
-			<title>{ config.Config.AppName }</title>
+			<title>{ DocumentTitle(PageTitle(ctx), config.Config.AppName) }</title>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 			<meta name="color-scheme" content="light dark"/>
