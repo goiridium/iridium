@@ -1,8 +1,9 @@
 package example
 
 import (
-	"net"
 	"net/http"
+	"net/netip"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +20,14 @@ type IPRateLimiterConfig struct {
 	BlockDuration time.Duration
 	MaxEntries    int
 	OnBlocked     func(w http.ResponseWriter, r *http.Request)
+	// TrustedProxies are the reverse proxies and load balancers in front of
+	// the app; write a single address as a /32 or /128 prefix. A request from
+	// one of them is counted against the client it forwards: the rightmost
+	// address in X-Forwarded-For that isn't itself a trusted proxy. Without
+	// them every request is counted against its direct peer, so behind a
+	// proxy all clients share its address and one client's failures block
+	// everyone.
+	TrustedProxies []netip.Prefix
 }
 
 var DefaultConfig = IPRateLimiterConfig{
@@ -187,7 +196,7 @@ func (rl *IPRateLimiter) makeRoom(now time.Time) bool {
 // when the credentials were wrong, not for other errors; once a client
 // reaches MaxAttempts, BasicIPRateLimiter refuses it for BlockDuration.
 func (rl *IPRateLimiter) RecordFailure(r *http.Request) {
-	rl.recordFailure(clientAddress(r))
+	rl.recordFailure(rl.clientAddress(r))
 }
 
 // BasicIPRateLimiter refuses requests from a blocked client with OnBlocked.
@@ -195,7 +204,7 @@ func (rl *IPRateLimiter) RecordFailure(r *http.Request) {
 // sign-in attempts, so the login form reports failures with RecordFailure.
 func (rl *IPRateLimiter) BasicIPRateLimiter(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if rl.blocked(clientAddress(r)) {
+		if rl.blocked(rl.clientAddress(r)) {
 			rl.config.OnBlocked(w, r)
 			return
 		}
@@ -203,11 +212,49 @@ func (rl *IPRateLimiter) BasicIPRateLimiter(next http.Handler) http.Handler {
 	})
 }
 
-// clientAddress is the address the request came from.
-func clientAddress(r *http.Request) string {
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
+// clientAddress is the address of the request's client: its direct peer, or
+// when that is a trusted proxy, the client the proxies forwarded.
+func (rl *IPRateLimiter) clientAddress(r *http.Request) string {
+	peer, ok := parseAddress(r.RemoteAddr)
+	if !ok {
 		return r.RemoteAddr
 	}
-	return ip
+	client := peer
+	if rl.trustedProxy(client) {
+		// Each proxy appends the address it received the request from, so
+		// the client is the rightmost address that isn't a trusted proxy.
+		// Anything left of it was written by the client and can't be trusted.
+		hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		for i := len(hops) - 1; i >= 0; i-- {
+			hop, ok := parseAddress(strings.TrimSpace(hops[i]))
+			if !ok {
+				break
+			}
+			client = hop
+			if !rl.trustedProxy(hop) {
+				break
+			}
+		}
+	}
+	return client.String()
+}
+
+func (rl *IPRateLimiter) trustedProxy(addr netip.Addr) bool {
+	for _, prefix := range rl.config.TrustedProxies {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseAddress reads an IP address with or without a port.
+func parseAddress(s string) (netip.Addr, bool) {
+	if addrPort, err := netip.ParseAddrPort(s); err == nil {
+		return addrPort.Addr().Unmap(), true
+	}
+	if addr, err := netip.ParseAddr(s); err == nil {
+		return addr.Unmap(), true
+	}
+	return netip.Addr{}, false
 }
