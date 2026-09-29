@@ -1,6 +1,8 @@
 package table_test
 
 import (
+	"encoding/json"
+	"html"
 	"regexp"
 	"strings"
 	"testing"
@@ -76,6 +78,36 @@ func TestDisabledFilterIgnoresStoredState(t *testing.T) {
 
 	if got := renderedRowIDs(responseBody(t, serveTable(t, definition, "/events/table"))); got != "1" {
 		t.Fatalf("rows %q, want 1: the stored state reinstated a disabled filter's value", got)
+	}
+}
+
+// The client learns that a disabled filter's default can't be removed (its
+// chip has no dismiss button and "Clear all" keeps it), and a Multiple filter
+// is seeded with a list, as the client expects of it.
+func TestDisabledFilterIsSeededAsRequired(t *testing.T) {
+	definition := disabledFilterTable(filter.NewSelectFilterResolvable[renderedTableModel]("Status").
+		Multiple().
+		Disabled().
+		DefaultValue("shipped"))
+	body := responseBody(t, serveTable(t, definition, "/events/table"))
+	match := regexp.MustCompile(`data-table-config="([^"]*)"`).FindStringSubmatch(body)
+	if match == nil {
+		t.Fatal("the table rendered no config")
+	}
+	var config struct {
+		RequiredFilters map[string]string `json:"requiredFilters"`
+		InitialState    struct {
+			Filters map[string]any `json:"filters"`
+		} `json:"initialState"`
+	}
+	if err := json.Unmarshal([]byte(html.UnescapeString(match[1])), &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.RequiredFilters["Status"] != "shipped" {
+		t.Errorf("requiredFilters = %v, want Status: shipped", config.RequiredFilters)
+	}
+	if got, ok := config.InitialState.Filters["Status"].([]any); !ok || len(got) != 1 || got[0] != "shipped" {
+		t.Errorf("initial Status filter = %#v, want [shipped]", config.InitialState.Filters["Status"])
 	}
 }
 

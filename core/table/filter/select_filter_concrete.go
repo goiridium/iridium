@@ -63,6 +63,11 @@ func (swc *SelectFilterConcrete[T]) Multiple() *SelectFilterConcrete[T] {
 	return swc
 }
 
+// IsMultiple reports whether the filter takes several values.
+func (swc *SelectFilterConcrete[T]) IsMultiple() bool {
+	return swc.MultipleBool
+}
+
 // DisabledOptions keeps the supplied option keys visible while preventing them
 // from being selected. The keys must also be present in Options.
 func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilterConcrete[T] {
