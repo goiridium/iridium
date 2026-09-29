@@ -2,15 +2,12 @@ package form
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var formResolverTypes sync.Map
+var formResolverTypes bootstrap.Registrations
 
 func registerFormResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := formResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	formResolverTypes.Do(reflect.TypeFor[T](), register)
 }

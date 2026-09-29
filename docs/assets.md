@@ -28,8 +28,13 @@ package main
 
 import (
     "embed"
+    "log"
+    "net/http"
+    "os"
 
+    "github.com/iridiumgo/iridium/config"
     "github.com/iridiumgo/iridium/core/asset"
+    "github.com/iridiumgo/iridium/core/iridium"
 )
 
 //go:embed assets
@@ -37,8 +42,8 @@ var appAssets embed.FS
 
 func registerAssets() {
     asset.Register(
-        asset.Css("app", appAssets, "assets/app.css"),
-        asset.Js("app", appAssets, "assets/app.js").Module(),
+        asset.CSS("app", appAssets, "assets/app.css"),
+        asset.JS("app", appAssets, "assets/app.js").Module(),
     )
     asset.Favicon(appAssets, "assets/favicon.ico")
 }
@@ -46,7 +51,13 @@ func registerAssets() {
 func main() {
     registerAssets()
 
-    app := iridium.NewIridiumApp(config).RegisterPanels(/* ... */)
+    cfg := config.NewIridiumConfig()
+    cfg.AppKey = os.Getenv("APP_KEY")
+    cfg.AppEncryptionKey = os.Getenv("APP_ENCRYPTION_KEY")
+    cfg.AppEnv = os.Getenv("APP_ENV") // "development" for local work; unset in production
+
+    mux := http.NewServeMux()
+    app := iridium.NewIridiumApp(cfg).RegisterPanels(/* ... */)
     if err := app.Serve(mux); err != nil {
         log.Fatal(err)
     }
@@ -60,7 +71,7 @@ That's it — `app.css` and `app.js` now load in the `<head>` of every page, and
 
 ```go
 asset.Register(
-    asset.Css("custom-stylesheet", appAssets, "assets/custom.css"),
+    asset.CSS("custom-stylesheet", appAssets, "assets/custom.css"),
 )
 ```
 
@@ -74,7 +85,7 @@ External stylesheets are linked but **not** served or embedded by Iridium:
 
 ```go
 asset.Register(
-    asset.CssURL("fontawesome", "https://cdn.example.com/fa.css"),
+    asset.CSSURL("fontawesome", "https://cdn.example.com/fa.css"),
 )
 ```
 
@@ -84,12 +95,12 @@ asset.Register(
 
 ```go
 asset.Register(
-    asset.Js("custom-script", appAssets, "assets/custom.js"),       // classic <script>
-    asset.Js("app-module", appAssets, "assets/app.js").Module(),    // <script type="module">
-    asset.Js("analytics", appAssets, "assets/analytics.js").Defer(),
+    asset.JS("custom-script", appAssets, "assets/custom.js"),       // classic <script>
+    asset.JS("app-module", appAssets, "assets/app.js").Module(),    // <script type="module">
+    asset.JS("analytics", appAssets, "assets/analytics.js").Defer(),
 )
 asset.Register(
-    asset.JsURL("stripe", "https://js.stripe.com/v3/"),             // external
+    asset.JSURL("stripe", "https://js.stripe.com/v3/"),             // external
 )
 ```
 
@@ -103,8 +114,8 @@ ids never clash with the host app or another plugin:
 
 ```go
 asset.Register(
-    asset.Css("styles", pluginAssets, "assets/styles.css").Package("acme/blog"),
-    asset.Js("editor", pluginAssets, "assets/editor.js").Package("acme/blog").Module(),
+    asset.CSS("styles", pluginAssets, "assets/styles.css").Package("acme/blog"),
+    asset.JS("editor", pluginAssets, "assets/editor.js").Package("acme/blog").Module(),
 )
 ```
 
@@ -174,7 +185,7 @@ page‑specific assets as load‑on‑request so they are **not** auto‑injecte
 
 ```go
 asset.Register(
-    asset.Css("editor", appAssets, "assets/editor.css").LoadedOnRequest(),
+    asset.CSS("editor", appAssets, "assets/editor.css").LoadedOnRequest(),
 )
 ```
 
@@ -227,8 +238,8 @@ var appAssets embed.FS
 
 func init() {
     asset.Register(
-        asset.Css("rating", appAssets, "assets/rating.css"),
-        asset.Js("rating", appAssets, "assets/rating.js").Module(),
+        asset.CSS("rating", appAssets, "assets/rating.css"),
+        asset.JS("rating", appAssets, "assets/rating.js").Module(),
     )
 }
 ```
@@ -265,9 +276,9 @@ Iridium runs with a CSP and (in `CSPMode`) a strict, nonce‑based policy.
   }
   ```
 
-  Prefer registering a real `.js` file via `asset.Js(...)` over inline scripts.
+  Prefer registering a real `.js` file via `asset.JS(...)` over inline scripts.
 - **External origins** (CDN `CssURL`/`JsURL`) must be added to your CSP's
-  `script-src` / `style-src`. Self‑hosting via `asset.Css/asset.Js` avoids this.
+  `script-src` / `style-src`. Self‑hosting via `asset.CSS`/`asset.JS` avoids this.
 
 ## Compiling your own Tailwind CSS
 
@@ -306,7 +317,7 @@ Then embed and register the **compiled** output:
 var appAssets embed.FS
 
 asset.Register(
-    asset.Css("app", appAssets, "assets/app.build.css"),
+    asset.CSS("app", appAssets, "assets/app.build.css"),
 )
 ```
 
@@ -324,10 +335,10 @@ asset.Register(
 
 | Function | Purpose |
 | --- | --- |
-| `asset.Css(id, fsys, path)` | Register a served stylesheet |
-| `asset.CssURL(id, url)` | Register an external stylesheet (linked only) |
-| `asset.Js(id, fsys, path)` | Register a served script |
-| `asset.JsURL(id, url)` | Register an external script (linked only) |
+| `asset.CSS(id, fsys, path)` | Register a served stylesheet |
+| `asset.CSSURL(id, url)` | Register an external stylesheet (linked only) |
+| `asset.JS(id, fsys, path)` | Register a served script |
+| `asset.JSURL(id, url)` | Register an external script (linked only) |
 | `.Package(name)` | Namespace the asset (plugins) |
 | `.Module()` / `.Defer()` | `type="module"` / `defer` on a script |
 | `.Theme(name)` / `.DefaultTheme()` | Register a client-switchable CSS theme |

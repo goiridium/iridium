@@ -2,15 +2,12 @@ package layout
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var layoutResolverTypes sync.Map
+var layoutResolverTypes bootstrap.Registrations
 
 func registerLayoutResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := layoutResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	layoutResolverTypes.Do(reflect.TypeFor[T](), register)
 }

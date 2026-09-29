@@ -2,15 +2,12 @@ package repeater
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var repeaterResolverTypes sync.Map
+var repeaterResolverTypes bootstrap.Registrations
 
 func registerRepeaterResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := repeaterResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	repeaterResolverTypes.Do(reflect.TypeFor[T](), register)
 }

@@ -2,15 +2,12 @@ package field
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var fieldResolverTypes sync.Map
+var fieldResolverTypes bootstrap.Registrations
 
 func registerFieldResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := fieldResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	fieldResolverTypes.Do(reflect.TypeFor[T](), register)
 }

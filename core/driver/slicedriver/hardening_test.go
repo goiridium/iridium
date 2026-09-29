@@ -103,7 +103,8 @@ func TestSliceDriver_PointerAndInterfaceColumnsUseTheirValue(t *testing.T) {
 }
 
 // Unexported fields cannot be read through reflection. A column or filter
-// keyed on one used to panic in reflect.Value.Interface; it is now ignored.
+// keyed on one used to panic in reflect.Value.Interface; a search or sort on
+// one is now ignored, and a default filter on one is refused.
 func TestSliceDriver_UnexportedFieldIsNotQueryable(t *testing.T) {
 	t.Parallel()
 	data := []hardeningRow{
@@ -113,13 +114,19 @@ func TestSliceDriver_UnexportedFieldIsNotQueryable(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&data, nil)
 
 	for _, field := range []string{"secret", "secret.Label"} {
-		ids := queryIDs(t, d, driver.Query{
+		if _, err := d.Query(context.Background(), driver.Query{
 			Filters: []driver.Filter{{Name: field, Values: []string{"zzz"}}},
-			Search:  driver.Search{Value: "a", Fields: []string{field}},
-			Sorts:   []driver.Sort{{Field: field, Direction: driver.Descending}},
+			Limit:   10,
+		}); err == nil {
+			t.Fatalf("a filter on the unexported field %q was not refused", field)
+		}
+
+		ids := queryIDs(t, d, driver.Query{
+			Search: driver.Search{Value: "a", Fields: []string{field}},
+			Sorts:  []driver.Sort{{Field: field, Direction: driver.Descending}},
 		})
-		// Filter is ignored, search has no readable field, so nothing matches;
-		// the point is that the query returns instead of panicking.
+		// The search has no readable field, so nothing matches; the point is
+		// that the query returns instead of panicking.
 		assertIDs(t, ids)
 
 		sorted := queryIDs(t, d, driver.Query{Sorts: []driver.Sort{{Field: field, Direction: driver.Ascending}}})
