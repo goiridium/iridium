@@ -64,7 +64,9 @@ func WithRequiredHTMXNonce(ctx context.Context, attrs templ.Attributes) templ.At
 // encoding/json's \u0026, \u003c and \u003e for &, < and > arrived as the text
 // "u0026". Templ escapes the attribute when it renders, so those characters
 // need no JSON escape, and line and paragraph separators are written as they
-// are, which JavaScript strings allow.
+// are, which JavaScript strings allow. Other control characters and invalid
+// UTF-8 keep encoding/json's escapes, which that parser reads without the
+// backslash, so use AlpineJSON for identifiers, names and similar text only.
 func AlpineJSON(v any) (string, error) {
 	var out strings.Builder
 	encoder := json.NewEncoder(&out)
