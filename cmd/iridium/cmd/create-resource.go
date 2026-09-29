@@ -1,13 +1,19 @@
 package cmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/format"
+	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -20,18 +26,30 @@ import (
 // ./iridium/resources and a conventional Go package name.
 var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
+// templateIdentifiers are the package names the resource templates use; a
+// model package with one of these names is imported under another name.
+var templateIdentifiers = map[string]bool{
+	"ctxForm": true, "driver": true, "enum": true, "form": true,
+	"panel": true, "resource": true, "table": true,
+}
+
 var CreateResourceCmd = &cobra.Command{
 	Use:   "make:resource ModelName [ModelPath] [ResourceName]",
 	Short: "Generate a new Iridium resource for a model",
-	Long:  `Scaffold a new resource directory and boilerplate files for a given model.`,
-	Args:  cobra.RangeArgs(1, 3),
+	Long: `Scaffold a new resource directory and boilerplate files for a given model.
+
+ModelPath is the Go file that declares the model struct (default
+./models/<modelname>.go) and ResourceName the resource's package (default the
+model name in lower case). The files are written to
+./iridium/resources/<ResourceName>_resource.`,
+	Args: cobra.RangeArgs(1, 3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		modelName := args[0]
 		if !token.IsIdentifier(modelName) || !token.IsExported(modelName) {
 			return fmt.Errorf("model name %q must be an exported Go type name, such as User", modelName)
 		}
 
-		modelPath := "./models/" + strings.ToLower(modelName) + ".go"
+		modelPath := filepath.Join("models", strings.ToLower(modelName)+".go")
 		if len(args) > 1 {
 			modelPath = args[1]
 		}
@@ -42,6 +60,19 @@ var CreateResourceCmd = &cobra.Command{
 		}
 		if !resourceNamePattern.MatchString(resourceName) {
 			return fmt.Errorf("resource name %q names a package: use lower-case letters, digits and underscores, starting with a letter", resourceName)
+		}
+
+		importPath, packageName, err := modelPackage(modelPath, modelName)
+		if err != nil {
+			return err
+		}
+		qualifier := packageName
+		importSpec := strconv.Quote(importPath)
+		if templateIdentifiers[packageName] {
+			qualifier = "model"
+		}
+		if qualifier != path.Base(importPath) {
+			importSpec = qualifier + " " + importSpec
 		}
 
 		resourceDir := filepath.Join("./iridium/resources", resourceName+"_resource")
@@ -76,14 +107,16 @@ var CreateResourceCmd = &cobra.Command{
 			return fmt.Errorf("failed to create resource directory: %w", err)
 		}
 
+		data := map[string]string{
+			"Package":     resourceName + "_resource",
+			"ModelName":   modelName,
+			"ModelImport": importSpec,
+			"Model":       qualifier + "." + modelName,
+			"TitleName":   cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " ")),
+		}
 		for _, file := range files {
 			path := filepath.Join(resourceDir, file.name)
-			if err := writeTemplate(path, file.template, map[string]string{
-				"ModelName":    modelName,
-				"ModelPath":    modelPath,
-				"ResourceName": resourceName,
-				"TitleName":    cases.Title(language.English).String(resourceName),
-			}); err != nil {
+			if err := writeTemplate(path, file.template, data); err != nil {
 				return err
 			}
 		}
@@ -97,53 +130,210 @@ func init() {
 	CreateResourceCmd.Flags().Bool("force", false, "overwrite the resource's files when they already exist")
 }
 
+// modelPackage reads the file that declares the model and returns the import
+// path and name of its package, the import path coming from the go.mod above
+// the file.
+func modelPackage(modelPath, modelName string) (importPath, packageName string, err error) {
+	abs, err := filepath.Abs(modelPath)
+	if err != nil {
+		return "", "", err
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), abs, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return "", "", fmt.Errorf("reading the model %s (pass the file that declares it as ModelPath): %w", modelName, err)
+	}
+	if file.Name.Name == "main" {
+		return "", "", fmt.Errorf("%s is in package main, which the resource can't import; move the model to its own package", modelPath)
+	}
+	if !declaresStruct(file, modelName) {
+		return "", "", fmt.Errorf("%s declares no struct type %s", modelPath, modelName)
+	}
+
+	dir := filepath.Dir(abs)
+	moduleDir, modulePath, err := findModule(dir)
+	if err != nil {
+		return "", "", err
+	}
+	rel, err := filepath.Rel(moduleDir, dir)
+	if err != nil {
+		return "", "", err
+	}
+	importPath = modulePath
+	if rel != "." {
+		importPath += "/" + filepath.ToSlash(rel)
+	}
+	return importPath, file.Name.Name, nil
+}
+
+func declaresStruct(file *ast.File, name string) bool {
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			if typeSpec, ok := spec.(*ast.TypeSpec); ok && typeSpec.Name.Name == name {
+				_, isStruct := typeSpec.Type.(*ast.StructType)
+				return isStruct
+			}
+		}
+	}
+	return false
+}
+
+// findModule walks up from dir to the nearest go.mod and returns its
+// directory and module path.
+func findModule(dir string) (moduleDir, modulePath string, err error) {
+	for {
+		content, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err == nil {
+			for _, line := range strings.Split(string(content), "\n") {
+				line, _, _ = strings.Cut(line, "//")
+				if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "module"); ok && rest != strings.TrimLeft(rest, " \t") {
+					path := strings.TrimSpace(rest)
+					if unquoted, err := strconv.Unquote(path); err == nil {
+						path = unquoted
+					}
+					return dir, path, nil
+				}
+			}
+			return "", "", fmt.Errorf("%s has no module line", filepath.Join(dir, "go.mod"))
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return "", "", err
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", "", errors.New("the model is not inside a Go module (no go.mod above it)")
+		}
+		dir = parent
+	}
+}
+
+// writeTemplate renders a template, formats the Go source and writes it.
 func writeTemplate(path, tpl string, data any) error {
-	f, err := os.Create(path)
+	t, err := template.New(filepath.Base(path)).Parse(tpl)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-
-	t := template.Must(template.New("").Parse(tpl))
-	return t.Execute(f, data)
+	var source bytes.Buffer
+	if err := t.Execute(&source, data); err != nil {
+		return err
+	}
+	formatted, err := format.Source(source.Bytes())
+	if err != nil {
+		return fmt.Errorf("formatting %s: %w", path, err)
+	}
+	return os.WriteFile(path, formatted, 0o644)
 }
 
 // Templates
-const resourceTemplate = `package {{.ResourceName}}_resource
+const resourceTemplate = `package {{.Package}}
 
 import (
-	"{{.ModelPath}}"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/iridiumgo/iridium/core/table"
+
+	{{.ModelImport}}
 )
 
-func {{.ModelName}}Resource() *resource.Resource {
-	return resource.New("{{.ResourceName}}", &models.{{.ModelName}}{})
+// {{.ModelName}}Resource is the admin section for {{.Model}}: a table of the
+// records and pages to view, create and edit one. Pass the driver that stores
+// them, for example gormdriver.Get[{{.Model}}]() once gormdriver.SetGlobalDB
+// has run, and add the resource to a panel with PanelItems.
+func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
+	return resource.NewResource[{{.Model}}]("{{.TitleName}}").
+		Driver(d).
+		Pages(List(d), View(d), Create(d), Edit(d))
+}
+
+// List is the resource's first page: the table of records.
+func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
+	return panel.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
+		Title("{{.TitleName}}")
+}
+
+// Table lists the records. Add a column for each field to show, for example
+// components.NewTextColumnResolvable[{{.Model}}]("Name") from
+// github.com/iridiumgo/iridium/core/table/column/components.
+func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
+	return table.NewTable[{{.Model}}](d).
+		Columns()
+}
+
+// Form is used by the view, create and edit pages. Add a field for each model
+// field to edit, for example components.NewInputResolvable[{{.Model}}, string]("Name")
+// from github.com/iridiumgo/iridium/core/field/components.
+func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
+	return form.NewForm[{{.Model}}](d).
+		Schema()
 }
 `
 
-const viewTemplate = `package {{.ResourceName}}_resource
+const viewTemplate = `package {{.Package}}
 
-import "github.com/iridiumgo/iridium/core/view"
+import (
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/page/panel"
 
-func View() *view.View {
-	return view.New().Title("{{.TitleName}} View")
+	{{.ModelImport}}
+)
+
+// View shows one record, read-only.
+func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
+	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Form(d).Disabled()).
+		Title("{{.TitleName}}").
+		Operation(enum.FormOperationView.String()).
+		PageTabHidden()
 }
 `
 
-const createTemplate = `package {{.ResourceName}}_resource
+const createTemplate = `package {{.Package}}
 
-import "github.com/iridiumgo/iridium/core/form"
+import (
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/page/panel"
 
-func Create() *form.Form {
-	return form.New().Title("Create {{.TitleName}}")
+	{{.ModelImport}}
+)
+
+// Create adds a record.
+func Create(d driver.IDriver[{{.Model}}]) *panel.PanelFormPage[{{.Model}}] {
+	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
+		_, err := ctx.Save()
+		return err
+	})
+	return panel.NewPanelFormPage[{{.Model}}]("Create", "create", f).
+		Title("Create {{.TitleName}}").
+		Operation(enum.FormOperationCreate.String())
 }
 `
 
-const editTemplate = `package {{.ResourceName}}_resource
+const editTemplate = `package {{.Package}}
 
-import "github.com/iridiumgo/iridium/core/form"
+import (
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/page/panel"
 
-func Edit() *form.Form {
-	return form.New().Title("Edit {{.TitleName}}")
+	{{.ModelImport}}
+)
+
+// Edit changes a record.
+func Edit(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
+	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
+		_, err := ctx.Save()
+		return err
+	})
+	return panel.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
+		Title("Edit {{.TitleName}}").
+		Operation(enum.FormOperationEdit.String()).
+		PageTabHidden()
 }
 `
