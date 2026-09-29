@@ -34,6 +34,9 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | core/collections/cow.go | Partial | Load on an uninitialised map |
 | core/*/dynamic_resolvers.go (18) | Full | R1 |
 | core/asset/asset.go, registry.go | Partial | FileAsset options, RegisterRoutes, streamFile (A3, A4) |
+| core/logger/logging.go | Full | LG1 |
+| network/http.go | Partial | GeneralRoutes (the core bundle's caching, S5-1) |
+| bootstrap/batch/register_once.go | Full | RegisterUserType registers views only; resolvers are lazy (R1) |
 | (reviewer) every file in `pair/sec5/files.txt` except bootstrap/auth and core/security/csp | Full | see review.md SEARCH line |
 
 ## Findings
@@ -48,6 +51,10 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | SC-8 | P3 | i18n/translator.go `SetDefaultLocale`, `supportedLocale` | An app's catalogue installed with `i18n.SetTranslator` at startup (as its comment says) was replaced at `Initialize` by `SetDefaultLocale`, which always used the built-in catalogue, and supported locales came from the built-in catalogue, so an app locale (`it`) was normalised to the default on every request: the app's strings were never shown. `SetDefaultLocale` keeps the current catalogue; supported locales come from it (`pt-br`, `zh-tw` still stay regional for the browser's upload and date picker strings when the catalogue has `pt`/`zh`); `SetTranslator`'s comment says how to extend the built-in catalogue. No `Accept-Language` negotiation exists (cookie and account preference only), so the scope's malformed-header case doesn't apply. | FIXED 403a88c0 |
 | SC-9 | P3 | bootstrap/registry.go `ResolveStaticView`, `ResolveContextFromRequest`; core/field/base_form_field_layout_resolvers.go | The two resolvers read the registry without creating it: a call before any registration panicked on a nil map holder instead of returning an error (in practice `core/iridium`'s init registers first). The layout resolver dereferenced the nil a failing `MustResolveConcreteWithContext` returns (reachable only with a hand-built layout: the constructor registers the base resolver); it now returns the error. A comment states the `Must*` contract (nil concretes on failure, callers check). The other 75 `Must*` call sites store a possibly-nil concrete; not changed (a refactor), each call site's resolver is registered by the same constructor. | FIXED 710f3997 |
 | SC-10 | P3 | core/types/value.go `Parse`, `parseSingleReflect` | `Parse[time.Time]` (fast path) accepted only the state layout, while `Parse[*time.Time]`/`[]time.Time` (reflection) also accepted RFC 3339; floats accepted NaN and the infinities. One `parseTime` for both paths (layout, then RFC 3339); non-finite floats refused. Empty slice entries were checked and agree already (0 for `[]int` on both paths, nil for `[]*int`); not changed. | FIXED 63450e35 |
+| LG1 | P3 | core/logger/logging.go | Every logger call used its message as a printf format, and ~27 call sites concatenate error text into it (`logger.Error("file load failed: " + err.Error())`), as do the registry errors that pre-format a name: a `%` (URL-encoded path, percentage) printed as `%!q(MISSING)`, garbling the line that explains a failure, an assert's panic message too. Fixed at the root: the package functions pass a message without arguments to the logger as `"%s"` and the message; a message with arguments is still a format, and custom `ILogger`s keep receiving a format and its arguments. The call sites are left as they are. | FIXED d4c3f299 |
+| A3 | P3 | core/asset/asset.go `FileAsset.ContentType`/`Header`; registry.go `RegisterRoutes` | The options changed the asset the registry holds without its lock while the handler read them and ranged over the header map per request: a data race after `Serve` started (and a concurrent map read and write the runtime can end the process for). Options are set under the registry lock; the handler reads the content type and a copy of the headers under it. | FIXED c0408b09 |
+| A4 | P3 (performance) | core/asset/registry.go `streamFile` | A file in an `embed.FS` has no modification time, so registered assets, files and the favicon had no `Last-Modified` or `ETag`: with `no-cache` in development and after the hour of `max-age` in production, every page load downloaded them again. A file without a modification time now gets an `ETag` from a hash of its content (remembered per file for comparable file systems such as `embed.FS`), unless a `Header` call set one; a matching `If-None-Match` gets 304. | FIXED 643ee574 |
+| S5-1 | P3 (performance) | network/http.go `GeneralRoutes` (`/static/assets/`) | Same as A4 for Iridium's own bundle (iridium.js, iridium.css, charts, date picker; entry names aren't content-hashed): served from `embed.FS` by `http.FileServer` or `ServeContent` with a zero modification time and no `Cache-Control`, so there is no validator and no freshness: every full page load downloads the bundle again (HTMX navigations don't reload it). Section 2's file; not changed here. Fix sketch: the same content `ETag` (move `contentTag` somewhere both can use, e.g. `core/tools`), plus `Cache-Control: no-cache` so browsers revalidate; or content-hashed names with `immutable`. | FLAG |
 
 ## Regression verification
 | ID | Test | Old-code failure (observed by reverting only the fix) |
@@ -59,6 +66,9 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 | SC-4 | gormdriver `TestGetUsesTheDatabaseSetGlobalDBWasGiven` | `after SetGlobalDB with the first database, Get read []` |
 | SC-8 | core/iridium `TestInitializeKeepsTheAppTranslations` | an Italian request got "Cancel", want the app's "Annulla" |
 | SC-9 | bootstrap `TestResolvingBeforeAnyRegistrationReturnsAnError` (runs itself in a fresh process); core/field `TestLayoutResolverReturnsItsBaseFieldError` | child: `panic: runtime error: invalid memory address or nil pointer dereference` in ResolveStaticView; layout: the same nil dereference, recovered by the test |
+| LG1 | core/logger `TestAMessageWithoutArgumentsIsPrintedAsItIs` | `[ERROR] file load failed: open /storage/files/report%!q(MISSING)3.pdf: 100%!m(MISSING)issing` for every level; the assert panicked with the same garbled text |
+| A3 | core/asset `TestFileAssetOptionsCanChangeWhileItIsServed` (run with `-race`) | `WARNING: DATA RACE` (Header/ContentType against the handler) |
+| A4 | core/asset `TestEmbeddedAssetsCanBeRevalidated` | `status 200, ETag ""; want 200 with an ETag` (embed.FS and fstest.MapFS); "different content has the same ETag" |
 | SC-10 | core/types `TestParseReadsATimeTheSameWayOnEveryPath`, `TestParseRefusesNonFiniteFloats` | `"2026-09-29T10:30:00Z": time.Time err ... cannot parse "Z" as ".000", *time.Time err <nil>`; `Parse[float64]("NaN") = NaN`, `Parse[[]float64](1.5, "Inf") = [1.5 +Inf]` |
 | SC-3 | drivertest `DefaultSearch/*` (both drivers); gormdriver `TestDefaultSearchOnPostgresIgnoresCaseAndWildcards` | GORM (SQLite): `%` → all 4 rows (want "100% cotton"), `_` → all 4 (want a_b), `a_b` → a_b and axb; Postgres statement lacks `LOWER("test_models"."name") LIKE LOWER('%Par!%!_!!%') ESCAPE '!'` and the `CAST` for the score column (the slice driver passes throughout) |
 | SC-7 | drivertest `DefaultFilters/*` (both drivers); slicedriver `TestArrayDriver_DefaultFilter_ExactValue`, `TestArrayDriver_FilterWithoutFieldOrCallbackIsRefused`, `TestArrayDriver_CustomFilterSkippedWithoutValues`, `TestSliceDriver_UnexportedFieldIsNotQueryable` | slice: `Status=active` → rows a, b, d (want a); `Score=10` → a, b, c; `ACTIVE` → a, b, d; unknown field → all 4 rows; time field not refused; custom filter without values ran twice and removed every row. GORM (SQLite): `Active=true` → no rows (want a, c); `Active=false` → no rows; time field not refused (0 rows) |
@@ -78,6 +88,9 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
   the filter loop already boxes the whole model per row (`reflect.ValueOf(*item)`), so this is second-order.
 - RV-6 (8490fcc1) OK; parity notes (bool as 0/1 after CAST on SQLite, ASCII-only LOWER) are under S5-I1.
 - RV-7 (notes) OK.
+- RV-8 (9a5be4e2), RV-9 (403a88c0), RV-10 (710f3997), RV-12 (63450e35), RV-13 (notes) OK. RV-8 agrees with S5-I2 (b).
+- RV-11 (9168d4d7) OK, with a doc caveat: Safari refuses a `Secure` cookie from `http://localhost` → one line in
+  docs/sessions.md (with the notes commit after LG1).
 
 ## Breaking changes
 | Change | Migration |
@@ -113,6 +126,6 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
   errors and `driver.Filter`'s comment point to `WithFilter`.
 
 ## Left to do
-- AUDIT flags R1, LG1, A3, A4.
+- AUDIT flag R1.
 
 ## Checks run
