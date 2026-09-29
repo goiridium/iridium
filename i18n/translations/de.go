@@ -227,6 +227,8 @@ var De = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "Einige ausgewählte Zeilen wurden übersprungen",
 	"ui.table.bulk_rows_skipped":        "Nicht mehr verfügbar: %d. Die Aktion wurde für die restliche Auswahl ausgeführt.",
 	"ui.table.selected_count":           "{0} ausgewählt",
+	"ui.table.select_row":               "Zeile auswählen",
+	"ui.table.select_all_rows":          "Alle Zeilen auswählen",
 	"ui.table.ascending":                "aufsteigend",
 	"ui.table.descending":               "absteigend",
 	"ui.clipboard.copied":               "Kopiert",

@@ -62,6 +62,21 @@ test.describe('Table - rendering', () => {
 // Column sorting
 // -----------------------------------------------------------------------
 
+test.describe('Table - accessible names', () => {
+  // Every row's box was id="switch" and the select-all box id="id", none
+  // with a name, and the search box had only a placeholder.
+  test('selection boxes and search have their own ids and names', async ({ page }) => {
+    await gotoTable(page);
+    const rowBoxes = page.locator('[data-table-select-row]');
+    const ids = await rowBoxes.evaluateAll(boxes => boxes.map(box => box.id));
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    await expect(page.getByRole('checkbox', { name: 'Select row' })).toHaveCount(ids.length);
+    await expect(page.getByRole('checkbox', { name: 'Select all rows' })).toHaveCount(1);
+    await expect(page.getByRole('textbox', { name: 'Search' })).toHaveCount(1);
+  });
+});
+
 test.describe('Table - text filter', () => {
   test('filters, clears and restores without script errors', async ({ page }) => {
     const errors: string[] = [];

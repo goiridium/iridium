@@ -227,6 +227,8 @@ var Ar = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "تم تخطي بعض الصفوف المحددة",
 	"ui.table.bulk_rows_skipped":        "لم تعد متاحة: %d. تم تنفيذ الإجراء على بقية التحديد.",
 	"ui.table.selected_count":           "تم تحديد {0}",
+	"ui.table.select_row":               "تحديد الصف",
+	"ui.table.select_all_rows":          "تحديد كل الصفوف",
 	"ui.table.ascending":                "تصاعدي",
 	"ui.table.descending":               "تنازلي",
 	"ui.clipboard.copied":               "تم النسخ",

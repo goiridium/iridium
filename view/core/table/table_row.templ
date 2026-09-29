@@ -5,6 +5,7 @@ import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 type TableRow[T core.Model] struct {
     *table.TableRowInstance[T]
@@ -125,13 +126,15 @@ templ (row *TableRow[T]) TableRowContent() {
                x-data="global_table_row_check"
                data-row-id={ rowId }
           >
-              @components.NewSwitchConcrete("switch").
+              // Each row's box needs its own id and a name for assistive tech.
+              @components.NewSwitchConcrete("select-" + rowId).
                  Label("").
                  Checkbox().
                  Attributes(map[string]any{
                     ":checked":              "rowSelected",
                     "@change":               "toggleRow",
                     "data-table-select-row": true,
+                    "aria-label":            i18n.T(ctx, "ui.table.select_row"),
                  }).
                  Component()
           </div>
