@@ -47,10 +47,28 @@ templ (b *Button) Component() {
     }
 }
 
+// iconOnlyName names a button that shows only an icon: its tooltip, unless
+// the app gave the button a name itself.
+func (b *Button) iconOnlyName() string {
+    if b.GetLabel() != "" {
+        return ""
+    }
+    for _, name := range []string{"aria-label", ":aria-label", "x-bind:aria-label", "aria-labelledby"} {
+        if _, ok := b.GetAttributes()[name]; ok {
+            return ""
+        }
+    }
+    return b.GetTooltip()
+}
+
 templ (b *Button) Element() {
+    {{ iconOnlyName := b.iconOnlyName() }}
     if b.IsHTMLLink() {
         <a
             class={ b.GetCSSStyle() }
+            if iconOnlyName != "" {
+                aria-label={ iconOnlyName }
+            }
             { b.ShortcutAttrs()... }
             { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
         >
@@ -69,6 +87,9 @@ templ (b *Button) Element() {
             class={ b.GetCSSStyle() }
             name={ b.GetName() }
             disabled?={ b.IsDisabled() }
+            if iconOnlyName != "" {
+                aria-label={ iconOnlyName }
+            }
             { b.ShortcutAttrs()... }
             { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
         >
