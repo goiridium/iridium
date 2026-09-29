@@ -123,7 +123,7 @@ func ArrayMinCount(min int) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			count := 0
 			for _, v := range value {
-				if strings.TrimSpace(v) != "" {
+				if v != "" {
 					count++
 				}
 			}
@@ -155,7 +155,7 @@ func ArrayMaxCount(max int) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			count := 0
 			for _, v := range value {
-				if strings.TrimSpace(v) != "" {
+				if v != "" {
 					count++
 				}
 			}
@@ -187,7 +187,7 @@ func ArrayCountBetween(min int, max int) *Rule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			var count int = 0
 			for _, v := range value {
-				if strings.TrimSpace(v) != "" {
+				if v != "" {
 					count++
 				}
 			}
