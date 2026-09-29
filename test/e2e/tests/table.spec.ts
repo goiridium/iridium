@@ -62,6 +62,34 @@ test.describe('Table - rendering', () => {
 // Column sorting
 // -----------------------------------------------------------------------
 
+test.describe('Table - text filter', () => {
+  test('filters, clears and restores without script errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await gotoTable(page);
+
+    const filter = page.locator('input[name="Region"]');
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await filter.fill('Kamloops');
+    await filtered;
+    await expect(page.locator('table tbody')).toContainText('Toronto');
+    await expect(page.locator('table tbody')).not.toContainText('Auckland');
+    // The debounce has passed and the table state holds the filter.
+    await expect(page).toHaveURL(/filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/);
+
+    // The field follows the state the table restores from the URL.
+    await page.reload();
+    await expect(page.locator('input[name="Region"]')).toHaveValue('Kamloops');
+
+    const cleared = page.waitForResponse(r => r.url().includes('/test/city') && !/Region/.test(r.url()) && r.request().method() === 'GET');
+    await page.locator('input[name="Region"]').locator('xpath=ancestor::div[contains(@class, "ir-input-wrapper")]').locator('.ir-input-clear').click();
+    await cleared;
+    await expect(page.locator('table tbody')).toContainText('Auckland');
+    await page.waitForTimeout(600);
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('Table - column widths', () => {
   test('the reset control is disabled until a column is resized', async ({ page }) => {
     const errors: string[] = [];
