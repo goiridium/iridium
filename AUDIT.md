@@ -486,6 +486,38 @@ default), both with options in the notes; FLAG SC-12 (typed context keys, an API
 column packages are mostly exercised through `core/form` and `core/table` tests, which per-package `-cover` doesn't
 credit; a `-coverpkg=./...` run in the final checks will give the cross-package figure.
 
+### Section 3 finished (2026-09-29) — rules, actions, blocks
+
+Merged into `audit/hardening` and frozen as branch **`audit/s3-complete`** (includes sections 1 and 2). Files:
+`audit-notes/s3-rules-actions.md`, `audit-notes/pair/sec3/review.md` (RV-1 to RV-33, all OK). The action `Can`
+bypass and the hidden/disabled action decision from this area were already fixed in section 2 (S2-1).
+
+**What's in it (23 fixes):**
+- **P2 (10):** keyboard shortcuts fired while typing in fields and behind modals (SC-8); modifiers a shortcut doesn't
+  name were ignored, so Ctrl+C clicked a "C" button (S3-1); a row action's shortcut clicked every row (S3-2); with
+  `CSPMode` on, no shortcut ever fired (S3-8, found by a new browser test); `Step(0.01)`, every number input's default,
+  refused about 4% of amounts in the millions (SC-5); whitespace-only values passed the length and count rules
+  (SC-1); bulk actions looked up any number of posted IDs before their permission checks (SC-13; new
+  `config.BulkActionMaxSelection`, default 1000); a hidden `Required` field blocked every save with an invisible 422
+  (S3-3).
+- **P3 (13):** a custom `FileRule`'s raw error reached the client (S1-12), `Email` display-name and dotless forms,
+  numeric rules and hex floats / non-ASCII digits, anchored `Regex`/`Pattern`, `Accepted`/`Declined` on empty values,
+  `CustomRule`'s unchecked type assertion, `ButtonConcrete.Copy`, rule message formatting (`Digits`, date bounds), a
+  panel menu action over a model panicked (S3-4), and review follow-ups.
+- One regression was introduced and caught in review before merging (RV-15: skipping a hidden field's rules let a
+  hidden repeater row field save a value its rules refused; fixed in `ac2fa263`).
+
+**Still open from section 3:** INPUT RV-8 (a custom rule's error text is shown to the user as is), SC-9 (`Input.URL()`
+adds no server rule, so `javascript:` URLs are stored) and SC-11 second half (the button of an action `Can` refuses
+still shows); FLAG S3-6 (disabled or read-only repeater row fields save their draft value without their rules; to
+section 4), SC-13b/c, SC-14b, S3-7.
+
+**Checks at the merge (`97fdbb25`):** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 ./...` clean except
+`core/form`, whose test compile is now killed for memory in a parallel run on this 15 GB machine; `core/form` alone with
+`-gcflags=-c=1` passes under UTC and America/Toronto (note for CI: give the `core/form` test job enough memory or
+compile it with `-c=1`); `npm run test:js` 380 passing; bundle rebuilt (`d1276a8e`); Chromium e2e **196 passed, 1
+failed** (the known CSP test `form.spec.ts:114`; the new `shortcuts.spec.ts` passes).
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -504,6 +536,7 @@ Recorded 2026-09-28 at the owner's request; not part of this run.
 
 1. ~~Finish section 1 and merge it.~~ Done (above).
 2. ~~Section 2.~~ Done (above).
+3. ~~Section 3.~~ Done (above).
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -616,6 +649,26 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | CORS never allows the `"null"` origin or an empty one, even when listed. | Serve the local tool from a real origin and list that. |
 | A create form on a route without a record parameter that stays after saving shows a fresh create form, not the saved values (owner decision Q8). | To show the new record, redirect to its page from the form's action. |
 | On repeater rows loaded from the record, a shown key field (`ID`/`Id`, or what `GetID` reads) is read-only; a submission changing it is refused (owner decision Q9). | To give a stored row a new key, remove it and add a new row. |
+
+
+**Section 3 (pair run, 2026-09-29):**
+
+| Change | Migration |
+|---|---|
+| A keyboard shortcut without Ctrl, Cmd or Alt no longer fires while the focus is in a field, and no shortcut outside the topmost open modal fires while one is open. | Give a shortcut that must work while typing a Ctrl/Cmd or Alt modifier. |
+| A shortcut no longer fires when Ctrl, Cmd or Alt is held and it does not name that modifier (`Shortcut("C")` ignores Ctrl+C). | Name the modifier: `Shortcut("Ctrl+C")`. |
+| A row action's shortcut acts only on the row that has focus (clicked or reached with the arrow keys), not on every row; on that row it takes its key before the table's type-to-search. | None. |
+| Length rules (`MaxLength`, `MinLength`, `ExactLength`, `LengthBetween`) and maximum counts count a value of only whitespace; only `""` is skipped. | None, unless an optional field relied on spaces passing `MinLength`: clear the field instead. |
+| `rules.NewValidationError` returns `*rules.ValidationError` (still an `error` with the same text). An upload refused by a `FileRule` shows the rule's message only when it is a `ValidationError` (wrapped or not); any other error answers "Bad request". | Return `rules.NewValidationError(message)` from a `FileRule` for a message the user should see. |
+| A bulk action selecting more than `config.BulkActionMaxSelection` rows (1000 by default) answers 400 without running. | Raise `BulkActionMaxSelection` if users act on larger selections. |
+| Date rule messages name their bound as the field's wall-clock time (`2026-03-01 09:30`, or `2026-03-01` at midnight) instead of Go's default format. | Tests matching the old message text need the new format. |
+| A hidden field, or one under a hidden or disabled layout, no longer fails a save (outside repeaters). | None; a check that must hold whatever is shown belongs in the form's action or a visible field. |
+| `Accepted` and `Declined` fail an empty or missing value. | None for switches; make the rule conditional (`AcceptedFn`) where an empty answer is allowed. |
+| `Email` refuses a display name, angle brackets or a comment around the address. | None. |
+| Number rules refuse hexadecimal floats; `Decimals` counts the places an exponent adds (and accepts `1.5e1`); `Digits` accepts 0-9 only. | None. |
+| `Input.Pattern`/`PatternFn` match the whole value on the server, as the browser does, and a later call replaces the earlier rule. | A pattern meant to match part of the value needs `.*` around it (the browser already required that; only a non-browser client relying on the old server match notices). |
+| A shortcut without a key (`ShortcutFn` returning `""`) renders no hint and no binding. | None. |
+| With `CSPMode`, keyboard shortcuts now fire (they never did). | None; check that each shortcut is wanted. |
 
 Still to come: the Widget API rename (owner request 3; plan in `audit-notes/pages.md`).
 
