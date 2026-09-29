@@ -22,7 +22,9 @@ type User struct {
 
 // UserLoginPage is a login page at <panel>/login. In production it blocks a
 // client address for a while after too many failed sign-ins (see
-// DefaultConfig).
+// DefaultConfig). Behind a reverse proxy or load balancer, list it in
+// DefaultConfig.TrustedProxies before calling UserLoginPage, or every client
+// shares the proxy's address.
 func UserLoginPage() page.IPage {
 	var limiter *IPRateLimiter
 	if config.Config.IsProduction() {

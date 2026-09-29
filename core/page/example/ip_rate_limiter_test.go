@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"testing"
 	"time"
 )
@@ -123,11 +124,13 @@ func TestIPRateLimiterKeepsBlocksWhenTheTableIsFull(t *testing.T) {
 	}
 }
 
-// limiterClient drives an IPRateLimiter over HTTP as one client address.
+// limiterClient drives an IPRateLimiter over HTTP as one client address,
+// optionally through a proxy that sends forwardedFor.
 type limiterClient struct {
-	limiter *IPRateLimiter
-	handler http.Handler
-	addr    string
+	limiter      *IPRateLimiter
+	handler      http.Handler
+	addr         string
+	forwardedFor string
 }
 
 func newLimiterClient(limiter *IPRateLimiter, addr string) *limiterClient {
@@ -143,7 +146,60 @@ func newLimiterClient(limiter *IPRateLimiter, addr string) *limiterClient {
 func (c *limiterClient) request() *http.Request {
 	r := httptest.NewRequest(http.MethodPost, "/login", nil)
 	r.RemoteAddr = c.addr
+	if c.forwardedFor != "" {
+		r.Header.Set("X-Forwarded-For", c.forwardedFor)
+	}
 	return r
+}
+
+// behind returns a client reaching the limiter through proxy, which sends
+// forwardedFor.
+func behind(limiter *IPRateLimiter, proxy, forwardedFor string) *limiterClient {
+	client := newLimiterClient(limiter, proxy)
+	client.forwardedFor = forwardedFor
+	return client
+}
+
+// Behind a trusted proxy each client is counted by the address the proxy
+// forwards, not by the proxy's own: otherwise one client's failures block
+// every user of the site. Addresses a client adds to X-Forwarded-For itself,
+// and the header from a peer that isn't a trusted proxy, are ignored.
+func TestIPRateLimiterCountsTheClientBehindATrustedProxy(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:    2,
+		Window:         time.Minute,
+		BlockDuration:  time.Minute,
+		MaxEntries:     20,
+		OnBlocked:      refuseWith429,
+		TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")},
+	})
+	t.Cleanup(rl.Stop)
+
+	guesser := behind(rl, "10.0.0.2:5000", "203.0.113.5")
+	guesser.fail()
+	guesser.fail()
+	if !guesser.refused() {
+		t.Fatal("a client behind the proxy was not blocked after 2 failures")
+	}
+	if behind(rl, "10.0.0.2:5001", "203.0.113.6").refused() {
+		t.Fatal("another client behind the same proxy was blocked by the first one's failures")
+	}
+	if !behind(rl, "10.0.0.3:5000", "198.51.100.1, 203.0.113.5").refused() {
+		t.Error("the blocked client got through by adding an address to X-Forwarded-For")
+	}
+	if !behind(rl, "10.0.0.2:5000", "203.0.113.5, 10.0.0.9").refused() {
+		t.Error("the blocked client got through a second trusted proxy")
+	}
+
+	direct := behind(rl, "192.0.2.50:4000", "203.0.113.77")
+	direct.fail()
+	direct.fail()
+	if !newLimiterClient(rl, "192.0.2.50:4001").refused() {
+		t.Error("a peer that is not a trusted proxy was counted by the address it claimed")
+	}
+	if behind(rl, "10.0.0.2:5002", "203.0.113.77").refused() {
+		t.Error("an address a direct peer claimed in X-Forwarded-For was blocked")
+	}
 }
 
 // fail records a failed sign-in from the client.
