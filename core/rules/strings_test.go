@@ -222,3 +222,43 @@ func TestEmptyValues(t *testing.T) {
 		t.Fatal("should skip empty IP with port")
 	}
 }
+
+// URL accepts only an absolute URL with a host in the allowed schemes. A
+// browser's url input, and so a crafted post, lets script URLs through, and a
+// browser drops the spaces and controls around or inside one.
+func TestURLAcceptsOnlyAbsoluteURLsInItsSchemes(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{
+		"javascript:alert(1)",
+		"JaVaScRiPt:alert(1)",
+		"data:text/html,<script>alert(1)</script>",
+		" javascript:alert(1)",
+		"\x01javascript:alert(1)",
+		"java\tscript:alert(1)",
+		"https://example.com\n",
+		" https://example.com",
+		"/relative/path",
+		"//evil.example",
+		"example.com",
+		"https://",
+		"https://:80",
+		"https:evil.example",
+		"https:///path",
+		"ftp://example.com",
+	} {
+		if err := URL().Validate(ctx, []string{value}); err == nil {
+			t.Errorf("URL() accepted %q", value)
+		}
+	}
+	for _, value := range []string{"https://example.com", "HTTPS://Example.com/a?b=c#d", "http://localhost:8080/x", "https://user@example.com"} {
+		if err := URL().Validate(ctx, []string{value}); err != nil {
+			t.Errorf("URL() refused %q: %v", value, err)
+		}
+	}
+	if err := URL("FTP").Validate(ctx, []string{"ftp://example.com"}); err != nil {
+		t.Errorf(`URL("FTP") refused an ftp URL: %v`, err)
+	}
+	if err := URL("ftp").Validate(ctx, []string{"https://example.com"}); err == nil {
+		t.Error(`URL("ftp") accepted an https URL`)
+	}
+}
