@@ -1,6 +1,8 @@
 package asset
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -9,6 +11,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -401,6 +404,45 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 	modTime := time.Now()
 	if statErr == nil {
 		modTime = info.ModTime()
+		// A file with no modification time (an embed.FS) gives no
+		// Last-Modified, so its content gives the validator instead.
+		if modTime.IsZero() && w.Header().Get("ETag") == "" {
+			if tag := contentTag(fsys, p, rs); tag != "" {
+				w.Header().Set("ETag", tag)
+			}
+		}
 	}
 	http.ServeContent(w, r, path.Base(p), modTime, rs)
+}
+
+// contentTags remembers the ETag of each file contentTag has hashed, for file
+// systems that can be map keys. Such a file has no modification time (an
+// embed.FS), so its content can't change while the program runs.
+var contentTags sync.Map
+
+type contentTagKey struct {
+	fsys fs.FS
+	path string
+}
+
+// contentTag returns an ETag from the file's content, rewinding content to its
+// start; "" when it can't be read.
+func contentTag(fsys fs.FS, p string, content io.ReadSeeker) string {
+	cacheable := reflect.TypeOf(fsys).Comparable()
+	key := contentTagKey{fsys: fsys, path: p}
+	if cacheable {
+		if tag, ok := contentTags.Load(key); ok {
+			return tag.(string)
+		}
+	}
+	hash := sha256.New()
+	_, copyErr := io.Copy(hash, content)
+	if _, err := content.Seek(0, io.SeekStart); err != nil || copyErr != nil {
+		return ""
+	}
+	tag := `"` + hex.EncodeToString(hash.Sum(nil)[:16]) + `"`
+	if cacheable {
+		contentTags.Store(key, tag)
+	}
+	return tag
 }
