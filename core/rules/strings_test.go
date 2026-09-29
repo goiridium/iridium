@@ -100,6 +100,31 @@ func TestEmailIPJSON(t *testing.T) {
 	}
 }
 
+// Email accepted anything net/mail parses as an address, including the forms
+// a mail header allows around it: a display name, angle brackets, a comment.
+// The field then stored "Bob <bob@example.com>", which is not an address to
+// send to or look a user up by, and which a browser's email input refuses.
+func TestEmailRefusesDisplayNameForms(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{
+		"Bob <bob@example.com>",
+		`"Bob" <bob@example.com>`,
+		"<bob@example.com>",
+		"bob@example.com (Bob)",
+		" bob@example.com",
+	} {
+		if err := Email().ValidationCallback(ctx, []string{value}); err == nil {
+			t.Errorf("accepted %q", value)
+		}
+	}
+	// A browser's email input accepts a domain without a dot (an intranet host).
+	for _, value := range []string{"bob@example.com", "first.last+tag@mail.example.co.uk", "bob@localhost"} {
+		if err := Email().ValidationCallback(ctx, []string{value}); err != nil {
+			t.Errorf("refused %q: %v", value, err)
+		}
+	}
+}
+
 func TestIPAddressWithPort(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := IPAddressWithPort()

@@ -330,7 +330,10 @@ func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool
 	}
 }
 
-// Email fails if any non-empty value is not a valid RFC 5322 email address.
+// Email fails if any non-empty value is not a bare RFC 5322 email address.
+// The forms a mail header allows around one (a display name, angle
+// brackets, a comment, surrounding spaces) fail too, as in a browser's email
+// input: the value is stored and used as the address itself.
 func Email() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -338,7 +341,7 @@ func Email() *Rule {
 				if s == "" {
 					continue
 				}
-				if _, err := mail.ParseAddress(s); err != nil {
+				if address, err := mail.ParseAddress(s); err != nil || address.Name != "" || address.Address != s {
 					return NewValidationError(i18n.T(ctx, "validation.email"))
 				}
 			}
