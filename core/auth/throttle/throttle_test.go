@@ -132,6 +132,25 @@ func TestLimiterKeepsBlocksWhenTheTableIsFull(t *testing.T) {
 	}
 }
 
+// Sign-ins held open (each waiting its turn for a password check) used to pin
+// their entries: with the table full of them, a new key went uncounted, so
+// guesses against it were never refused. Entries with only sign-ins in
+// progress now make room.
+func TestLimiterSignInsInProgressDoNotPinAFullTable(t *testing.T) {
+	l, _ := newTestLimiter()
+	for i := range testLimits.MaxEntries {
+		l.Begin(testLimits, Key{Name: fmt.Sprintf("held-%d", i), Max: 5}) // never done
+	}
+	for guess := 1; guess <= 3; guess++ {
+		if !fail(l, testLimits, "target", 3) {
+			t.Fatalf("guess %d refused early", guess)
+		}
+	}
+	if allowed(l, testLimits, "target", 3) {
+		t.Fatal("a table full of sign-ins in progress left a new key uncounted: 3 failures were not blocked")
+	}
+}
+
 // Keys seen once leave the table after a window, before it fills.
 func TestLimiterSweepsExpiredKeys(t *testing.T) {
 	l, c := newTestLimiter()

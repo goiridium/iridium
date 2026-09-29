@@ -197,9 +197,11 @@ func (l *Limiter) sweep(limits Limits, now time.Time) {
 }
 
 // makeRoom frees a place for a new key when MaxEntries are tracked: it drops
-// the expired entries, or else the key whose last failure is oldest. It never
-// drops a block in force, so fresh keys can't lift one, nor a key with a
-// sign-in in progress; when every entry is one of those it reports false.
+// the expired entries, or else the key whose last failure is oldest, a key
+// with only sign-ins in progress first. Those sign-ins then go uncounted, but
+// a flood of them can't fill the table and leave new keys uncounted. It never
+// drops a block in force, so fresh keys can't lift one; when every entry is
+// blocked it reports false.
 func (l *Limiter) makeRoom(limits Limits, now time.Time) bool {
 	if len(l.entries) < limits.MaxEntries {
 		return true
@@ -211,10 +213,13 @@ func (l *Limiter) makeRoom(limits Limits, now time.Time) bool {
 			delete(l.entries, name)
 			continue
 		}
-		if e.pending > 0 || l.blockInForce(e, limits, now) {
+		if l.blockInForce(e, limits, now) {
 			continue
 		}
-		last := e.failures[len(e.failures)-1]
+		var last time.Time
+		if len(e.failures) > 0 {
+			last = e.failures[len(e.failures)-1]
+		}
 		if oldestName == "" || last.Before(oldest) {
 			oldestName, oldest = name, last
 		}
