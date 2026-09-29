@@ -51,7 +51,9 @@ func defaultLimits() IPRateLimiterConfig {
 type ipEntry struct {
 	// failures holds the times of the address's failed sign-ins within the
 	// window, oldest first.
-	failures  []time.Time
+	failures []time.Time
+	// pending counts the address's sign-ins begun and not yet done.
+	pending   int
 	blockedAt time.Time
 }
 
@@ -132,25 +134,39 @@ func (rl *IPRateLimiter) blocked(ip string) bool {
 	if !exists || entry.blockedAt.IsZero() {
 		return false
 	}
-	if time.Since(entry.blockedAt) < rl.config.BlockDuration {
+	if rl.blockInForce(entry, time.Now()) {
 		return true
 	}
 	entry.blockedAt = time.Time{}
 	return false
 }
 
-// expired reports whether an entry no longer affects its address: no block
-// in force and no failure within the window.
+func (rl *IPRateLimiter) blockInForce(entry *ipEntry, now time.Time) bool {
+	return !entry.blockedAt.IsZero() && now.Sub(entry.blockedAt) < rl.config.BlockDuration
+}
+
+// expired reports whether an entry no longer affects its address: no sign-in
+// in progress, no block in force and no failure within the window.
 func (rl *IPRateLimiter) expired(entry *ipEntry, now time.Time) bool {
-	if !entry.blockedAt.IsZero() && now.Sub(entry.blockedAt) < rl.config.BlockDuration {
+	if entry.pending > 0 || rl.blockInForce(entry, now) {
 		return false
 	}
 	return len(entry.failures) == 0 || now.Sub(entry.failures[len(entry.failures)-1]) >= rl.config.Window
 }
 
-// recordFailure counts a failed sign-in from ip, blocking it once MaxAttempts
-// failures fall within one Window.
-func (rl *IPRateLimiter) recordFailure(ip string) {
+// dropOldFailures forgets the entry's failures that have left the window.
+func (rl *IPRateLimiter) dropOldFailures(entry *ipEntry, now time.Time) {
+	recent := entry.failures[:0]
+	for _, at := range entry.failures {
+		if now.Sub(at) < rl.config.Window {
+			recent = append(recent, at)
+		}
+	}
+	entry.failures = recent
+}
+
+// begin reserves a sign-in attempt for ip, as Begin describes.
+func (rl *IPRateLimiter) begin(ip string) (ok bool, done func(failed bool)) {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 
@@ -158,25 +174,45 @@ func (rl *IPRateLimiter) recordFailure(ip string) {
 	entry, exists := rl.entries[ip]
 	if !exists {
 		if !rl.makeRoom(now) {
-			return
+			return true, func(bool) {}
 		}
 		entry = &ipEntry{}
 		rl.entries[ip] = entry
 	}
-	if !entry.blockedAt.IsZero() {
-		if now.Sub(entry.blockedAt) < rl.config.BlockDuration {
-			return
-		}
-		entry.blockedAt = time.Time{}
+	if rl.blockInForce(entry, now) {
+		return false, func(bool) {}
+	}
+	entry.blockedAt = time.Time{}
+	rl.dropOldFailures(entry, now)
+	if len(entry.failures)+entry.pending >= rl.config.MaxAttempts {
+		return false, func(bool) {}
 	}
 
-	recent := entry.failures[:0]
-	for _, at := range entry.failures {
-		if now.Sub(at) < rl.config.Window {
-			recent = append(recent, at)
-		}
+	// While pending, the entry is neither expired nor evicted, so done can
+	// keep using it.
+	entry.pending++
+	var once sync.Once
+	return true, func(failed bool) {
+		once.Do(func() {
+			rl.mu.Lock()
+			defer rl.mu.Unlock()
+			entry.pending--
+			if failed {
+				rl.fail(entry, time.Now())
+			}
+		})
 	}
-	entry.failures = append(recent, now)
+}
+
+// fail counts a failed sign-in, blocking the address once MaxAttempts
+// failures fall within one Window.
+func (rl *IPRateLimiter) fail(entry *ipEntry, now time.Time) {
+	if rl.blockInForce(entry, now) {
+		return
+	}
+	entry.blockedAt = time.Time{}
+	rl.dropOldFailures(entry, now)
+	entry.failures = append(entry.failures, now)
 	if len(entry.failures) >= rl.config.MaxAttempts {
 		entry.blockedAt = now
 		entry.failures = nil
@@ -186,8 +222,8 @@ func (rl *IPRateLimiter) recordFailure(ip string) {
 // makeRoom frees a place for a new address when MaxEntries are tracked: it
 // drops the entries that have expired, or else the address whose last failure
 // is oldest. It never drops a block in force, so fresh addresses can't lift
-// one; when every entry is a block, it reports false and the new address's
-// failure goes uncounted.
+// one, nor an address with a sign-in in progress; when every entry is one of
+// those, it reports false and the new address goes uncounted.
 func (rl *IPRateLimiter) makeRoom(now time.Time) bool {
 	if len(rl.entries) < rl.config.MaxEntries {
 		return true
@@ -199,7 +235,7 @@ func (rl *IPRateLimiter) makeRoom(now time.Time) bool {
 			delete(rl.entries, ip)
 			continue
 		}
-		if !entry.blockedAt.IsZero() {
+		if entry.pending > 0 || rl.blockInForce(entry, now) {
 			continue
 		}
 		last := entry.failures[len(entry.failures)-1]
@@ -217,16 +253,21 @@ func (rl *IPRateLimiter) makeRoom(now time.Time) bool {
 	return true
 }
 
-// RecordFailure counts a failed sign-in from the request's client. Call it
-// when the credentials were wrong, not for other errors; once a client
-// reaches MaxAttempts, BasicIPRateLimiter refuses it for BlockDuration.
-func (rl *IPRateLimiter) RecordFailure(r *http.Request) {
-	rl.recordFailure(rl.clientAddress(r))
+// Begin reserves a sign-in attempt for the request's client, before its
+// password is checked, and reports whether it may go ahead: not while the
+// client is blocked, or has MaxAttempts sign-ins failed within the window or
+// still in progress. A password check takes a while, so sign-ins sent at the
+// same time would otherwise all pass before the first failure counted. When
+// the check is over, call done with whether the credentials were wrong (not
+// for other errors); after MaxAttempts failures, BasicIPRateLimiter refuses
+// the client for BlockDuration.
+func (rl *IPRateLimiter) Begin(r *http.Request) (ok bool, done func(failed bool)) {
+	return rl.begin(rl.clientAddress(r))
 }
 
 // BasicIPRateLimiter refuses requests from a blocked client with OnBlocked.
 // It does not count requests: page loads and the form's own requests are not
-// sign-in attempts, so the login form reports failures with RecordFailure.
+// sign-in attempts, so the login form counts its sign-ins with Begin.
 func (rl *IPRateLimiter) BasicIPRateLimiter(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if rl.blocked(rl.clientAddress(r)) {

@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
@@ -76,9 +78,30 @@ func (h *loginHarness) get(remoteAddr string) *httptest.ResponseRecorder {
 // was refused).
 func (h *loginHarness) signIn(remoteAddr, email, password string) *httptest.ResponseRecorder {
 	h.t.Helper()
+	if page := h.get(remoteAddr); page.Code != http.StatusOK {
+		return page
+	}
+	return h.serve(h.submission(remoteAddr, email, password), remoteAddr)
+}
+
+// lookups counts the sign-ins that reached a password check.
+var lookups atomic.Int32
+
+// countedAccounts is a user type with no accounts that counts lookups.
+type countedAccounts struct{ noAccounts }
+
+func (countedAccounts) GetByIdentifier(string) (user.IUser, error) {
+	lookups.Add(1)
+	return nil, errors.New("no accounts")
+}
+
+// submission loads the login page and returns the sign-in request its form
+// would send, for the test to send when it chooses.
+func (h *loginHarness) submission(remoteAddr, email, password string) *http.Request {
+	h.t.Helper()
 	page := h.get(remoteAddr)
 	if page.Code != http.StatusOK {
-		return page
+		h.t.Fatalf("loading the login page = %d", page.Code)
 	}
 	match := loginStateToken.FindStringSubmatch(page.Body.String())
 	if match == nil {
@@ -100,7 +123,40 @@ func (h *loginHarness) signIn(remoteAddr, email, password string) *httptest.Resp
 	for _, cookie := range (&http.Response{Header: page.Header()}).Cookies() {
 		request.AddCookie(cookie)
 	}
-	return h.serve(request, remoteAddr)
+	request.RemoteAddr = remoteAddr
+	return request
+}
+
+// A password check takes about a second, so sign-ins sent at the same time
+// all used to pass the limiter before the first failure was counted: an
+// attacker got as many guesses per block as requests it could hold open.
+// An attempt now counts from the moment it starts.
+func TestLoginLimiterCountsSignInsInProgress(t *testing.T) {
+	h := newLoginHarness(t, "limit-parallel", func(limits *IPRateLimiterConfig) { limits.MaxAttempts = 3 })
+	user.RegisterType[countedAccounts]()
+	lookups.Store(0)
+	const client = "203.0.113.8:4100"
+
+	requests := make([]*http.Request, 12)
+	for i := range requests {
+		requests[i] = h.submission(client, "ada@example.com", "guess")
+	}
+	var wg sync.WaitGroup
+	for _, request := range requests {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			h.mux.ServeHTTP(httptest.NewRecorder(), request)
+		}()
+	}
+	wg.Wait()
+
+	if got := lookups.Load(); got > 3 {
+		t.Fatalf("%d of 12 parallel sign-ins reached a password check, want at most MaxAttempts (3)", got)
+	}
+	if got := h.get(client).Code; got != http.StatusTooManyRequests {
+		t.Fatalf("after the parallel failures the address got %d, want 429", got)
+	}
 }
 
 // Loading the login page, and the requests its form makes, are not sign-in

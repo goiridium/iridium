@@ -47,8 +47,9 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 	return loginForm(nil)
 }
 
-// loginForm signs the user in; with a limiter, each sign-in refused for wrong
-// credentials counts against the client's address.
+// loginForm signs the user in; with a limiter, each sign-in counts against
+// the client's address from the moment it starts, and stays counted when the
+// credentials were wrong.
 func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
@@ -68,11 +69,21 @@ func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 
 			}
 
-			_, err := ctx.LoginUser(model.Email, model.Password)
-			if err != nil {
-				if limiter != nil && errors.Is(err, ircontext.ErrInvalidCredentials) {
-					limiter.RecordFailure(ctx.Request)
+			failed := false
+			if limiter != nil {
+				allowed, done := limiter.Begin(ctx.Request)
+				if !allowed {
+					notification.New(i18n.T(ctx, "errors.too_many_attempts")).
+						Danger().
+						Send(ctx)
+					return nil
 				}
+				defer func() { done(failed) }()
+			}
+
+			_, err := ctx.LoginUser(model.Email, model.Password)
+			failed = errors.Is(err, ircontext.ErrInvalidCredentials)
+			if err != nil {
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
 					Description(i18n.T(ctx, "ui.example.try_again")).
