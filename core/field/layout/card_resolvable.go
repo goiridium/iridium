@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -241,13 +242,13 @@ func (rg *CardResolvable[T]) ColumnSpanFull() *CardResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *CardResolvable[T]) Attributes(attributes map[string]any) *CardResolvable[T] {
+func (rg *CardResolvable[T]) Attributes(attributes templ.Attributes) *CardResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *CardResolvable[T] {
+func (rg *CardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *CardResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
