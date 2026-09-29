@@ -160,5 +160,8 @@ machine doesn't have. Where Postgres matters, the SQL GORM builds for the Postgr
 - `-race`: core/asset (A3, A4), core/logger, bootstrap `TestRegistration*`: clean with the fixes.
 - Instrumented R1 probe (not committed): core/..., test/..., bootstrap/... with every register-once call routed
   through a recorder: 60 packages ok, no key found started but unfinished.
+- Chromium e2e at c7595a9e (`playwright.local.config.ts`), targeted: table, infinite_scroll, pagination (35/35);
+  form, ui, repeater, select, shortcuts, notifications, upload (100 passed, 1 failed: the known CSP test
+  `form.spec.ts:114`, failing on the baseline too).
 - GORM on SQLite only; Postgres statements checked in dry-run (no server, no Docker here). Not run: the full e2e suite
   and `-race ./...` (the lead's merge checks). No JS or view changes, so no bundle rebuild or JS tests needed.
