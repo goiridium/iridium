@@ -20,6 +20,11 @@ import (
 	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
 )
 
+type panelWidgetRecord struct {
+	ID     uint
+	Status string
+}
+
 var (
 	rowActionURL = regexp.MustCompile(`hx-post="(/[^"?]*/actions/1/(archive|flag))"`)
 	tableBase    = regexp.MustCompile(`"basePath":"([^"]*)"`)
