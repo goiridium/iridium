@@ -20,15 +20,17 @@ export default () => ({
         this._rootEl.addEventListener('change', this._update);
         this._rootEl.addEventListener(INPUT_VALUE_SYNC_EVENT, this._update);
 
-        // x-model writes the input value after this component initializes.
+        // x-model and value bindings write the input value after this
+        // component initializes.
         this.$nextTick(() => this.syncValue());
 
-        // Follow x-model writes that update the DOM without dispatching an
-        // input event, such as restored table state.
-        const modelAttr = Array.from(input.attributes)
-            .find(attr => attr.name === 'x-model' || attr.name.startsWith('x-model.'));
-        if (modelAttr?.value) {
-            this.$watch(modelAttr.value, () => {
+        // Follow those writes, which update the DOM without dispatching an
+        // input event, such as restored or cleared table filters.
+        const boundAttr = Array.from(input.attributes)
+            .find(attr => attr.name === 'x-model' || attr.name.startsWith('x-model.') ||
+                attr.name === ':value' || attr.name === 'x-bind:value');
+        if (boundAttr?.value) {
+            this.$watch(boundAttr.value, () => {
                 this.$nextTick(() => this.syncValue());
             });
         }

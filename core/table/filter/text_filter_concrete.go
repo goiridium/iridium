@@ -280,8 +280,11 @@ func (tfc *TextFilterConcrete[T]) Component() templ.Component {
 	if !hasBinding("@input") {
 		tfc.AttributesMap["@input"+debounce] = "setFilter('" + tfc.Key + "', $event.target.value)"
 	}
-	if !hasBinding("x-model") {
-		tfc.AttributesMap["x-model"+debounce] = "filters." + tfc.Key
+	// setFilter is the only writer; the field follows the table's state one
+	// way. An x-model on filters.<Key> would assign a property, which the CSP
+	// build of Alpine refuses.
+	if !hasBinding("x-model") && !hasBinding(":value") && !hasBinding("x-bind:value") {
+		tfc.AttributesMap[":value"] = "filters['" + tfc.Key + "'] || ''"
 	}
 	return tfc.TextInputBlock.BlockComponent(tfc)
 }

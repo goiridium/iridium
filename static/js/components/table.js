@@ -250,8 +250,8 @@ export default () => ({
             if (!this._suppressTableRefresh) this.updateAndRefresh();
         }));
         // Filters refresh through a dedicated watcher so empty-string values
-        // (written directly by text-filter x-model bindings) are swept from
-        // state before the refresh and never surface as blank filter chips.
+        // (written directly by an x-model an app puts on a filter) are swept
+        // from state before the refresh and never surface as blank chips.
         this.$watch('filters', () => {
             if (this._suppressTableRefresh) return;
             this.sweepEmptyFilters();
@@ -1676,9 +1676,10 @@ export default () => ({
     isEmptyFilterValue(value) {
         return value === '' || value == null || (Array.isArray(value) && value.length === 0);
     },
-    // Removes empty filter values from state. Text filters write straight into
-    // `filters` via x-model (bypassing setFilter's empty-value handling), so
-    // this sweeps those stray "" values before anything reads state.
+    // Removes empty filter values from state. They arrive from the URL, local
+    // storage, or an x-model an app puts on a filter (which bypasses
+    // setFilter's empty-value handling), so sweep them before anything reads
+    // state.
     sweepEmptyFilters() {
         let changed = false;
         for (const [key, value] of Object.entries(this.filters)) {
