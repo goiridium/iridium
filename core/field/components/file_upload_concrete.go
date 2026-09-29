@@ -1,6 +1,8 @@
 package components
 
 import (
+	"errors"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
@@ -157,6 +159,18 @@ func (e *UploadRefusedError) Error() string { return e.Err.Error() }
 
 func (e *UploadRefusedError) Unwrap() error { return e.Err }
 
+// uploadRefused wraps a rule's refusal for the user. Only a validation
+// error carries a message written for them; any other error (a lookup that
+// failed inside a developer's rule) is the server's and is returned as it
+// is, so the route logs it and answers with a generic message.
+func uploadRefused(err error) error {
+	var invalid *rules.ValidationError
+	if errors.As(err, &invalid) {
+		return &UploadRefusedError{Err: invalid}
+	}
+	return err
+}
+
 // Validate checks the files a draft is uploading against the field's limits
 // before the driver stores them. owner is the draft whose temporary files
 // the upload joins.
@@ -224,28 +238,28 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 
 	if i.MaxStorageFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxStorageFileCountInt).ValidationCallback(ctx, fieldStorageFiles); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	for _, rule := range perFileRules {
 		if err := rule.ValidationCallback(ctx, newFiles); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	// A size or count limit of 0 is off.
 	if i.MaxStorageDirSizeBytesInt > 0 {
 		if err := rules.MaxDirSizeBytes(i.MaxStorageDirSizeBytesInt).ValidationCallback(ctx, allStorageFiles); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	if i.MaxTempFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxTempFileCountInt).ValidationCallback(ctx, draftTempFiles); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	if i.MaxTempDirBytesInt > 0 {
 		if err := rules.MaxDirSizeBytes(i.MaxTempDirBytesInt).ValidationCallback(ctx, draftTempFiles); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	// The developer's rules see this field's files with the draft's pending
@@ -260,7 +274,7 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 			checked = newFiles
 		}
 		if err := fileRule.ValidationCallback(ctx, checked); err != nil {
-			return false, &UploadRefusedError{Err: err}
+			return false, uploadRefused(err)
 		}
 	}
 	return true, nil

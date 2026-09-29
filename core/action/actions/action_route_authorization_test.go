@@ -13,6 +13,7 @@ import (
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxAction"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
@@ -321,6 +322,39 @@ func TestHiddenMenuActionRefusesItsCallback(t *testing.T) {
 	if response.Code != http.StatusForbidden || called {
 		t.Fatalf("hidden menu action: status %d, callback ran %v; want 403 and not run", response.Code, called)
 	}
+}
+
+type menuActionAccount struct {
+	ID uint
+}
+
+// A panel menu action is generic in its model, but its context factory and
+// button resolver were registered for the any model only, so one over another
+// model could not render (a panic) and its route answered 500 on every click.
+func TestPanelMenuActionOverAModelRendersAndRunsItsCallback(t *testing.T) {
+	called := false
+	action := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, menuActionAccount]("Switch account").
+		Callback(func(*ctxPanel.PanelMenu) error {
+			called = true
+			return nil
+		})
+	response := serve(serveActionRoutes(action.GetActionable()), http.MethodPost, "/menu-actions/switch-account", nil)
+	if response.Code != http.StatusOK || !called {
+		t.Errorf("status %d, body %q, callback ran %v; want 200 and run", response.Code, strings.TrimSpace(response.Body.String()), called)
+	}
+
+	func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				t.Fatalf("rendering the menu action panicked: %v", recovered)
+			}
+		}()
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		concrete := action.Resolve(&ctxPanel.PanelMenu{Context: context.NewContext(request, httptest.NewRecorder())})
+		if concrete == nil || concrete.GetButtonBlock().GetLabel() != "Switch account" {
+			t.Fatalf("rendered %+v, want the menu action's button", concrete)
+		}
+	}()
 }
 
 // routedRegisterable is a modal form stand-in with one route of its own and

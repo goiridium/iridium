@@ -87,9 +87,11 @@ templ (b *Button) Element() {
 
 // ShortcutAttrs emits the data-shortcut-* attributes plus the x-shortcut
 // directive when this button has a shortcut configured. The x-shortcut Alpine
-// directive (see static/js/utils/general.js) registers a window keydown
+// directive (see static/js/utils/shortcut.js) registers a window keydown
 // listener that clicks this element on a match — and is a no-op when the
-// element is disabled or not visible. Returns nil (no attributes) when no
+// element is disabled or not visible, when a modal it is not in is open, and,
+// for a shortcut without Ctrl, Cmd or Alt, when the key was pressed in a
+// field. Returns nil (no attributes) when no
 // shortcut is set. Note: a hidden button is never rendered (Component returns
 // early), so its directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
@@ -97,7 +99,7 @@ func (b *Button) ShortcutAttrs() templ.Attributes {
 }
 
 func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
-	if s == nil {
+	if !hasShortcutKey(s) {
 		return nil
 	}
 	return templ.Attributes{
@@ -122,9 +124,16 @@ templ (b *Button) ShortcutHint() {
 }
 
 templ ShortcutHint(s *shortcuts.Shortcut, className string) {
-    if s != nil {
+    if hasShortcutKey(s) {
         <kbd class={ className } data-shortcut-hint>{ s.ToDisplayString(shortcuts.PlatformOther) }</kbd>
     }
+}
+
+// hasShortcutKey reports whether s names a key. ShortcutFn returns "" to
+// leave a user without the shortcut, and a shortcut without a key can
+// never fire, so neither gets a hint or a binding.
+func hasShortcutKey(s *shortcuts.Shortcut) bool {
+	return s != nil && s.Key != ""
 }
 
 func (b *Button) GetCSSStyle() string {

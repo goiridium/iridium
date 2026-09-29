@@ -1739,7 +1739,7 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 	allPassed := true
 
 	// We delegate the heavy lifting to a recursive function
-	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed)
+	resolvedFields := flm.resolveNodes(flm.Form.Root.SubFields.Values(), &fieldsMap, &allPassed, false)
 
 	result := &field.FormResolutionResult{
 		Fields:              resolvedFields,
@@ -1764,8 +1764,9 @@ func (flm *FormLifecycleManager[T]) resolveFormReadOnly() *field.FormResolutionR
 	return result
 }
 
-// resolveNodes handles the recursive step for any slice of fields
-func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool) []field.IField {
+// resolveNodes handles the recursive step for any slice of fields. locked
+// marks nodes under a hidden or disabled layout.
+func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool, locked bool) []field.IField {
 	var resolved []field.IField
 
 	for _, node := range nodes {
@@ -1792,14 +1793,21 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 			}
 		}
 
-		if failedValidation {
+		// A hidden field, or one under a hidden or disabled layout, cannot be
+		// seen or changed and a save keeps the record's value, so its rules
+		// do not hold the form back. A repeater and its rows are saved whole
+		// from the draft, which may hold a value refused while the field was
+		// shown, so their rules still count.
+		kept := (locked || resolvedNode.IsHidden()) && !flm.savedFromDraft(node.FullPath)
+		if failedValidation && !kept {
 			*allPassed = false
 		}
 
 		// If it's a layout, resolve its children recursively
 		if layout, ok := resolvedNode.(field.IFormLayout); ok {
 			// Resolve children of this specific layout
-			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed)
+			childLocked := locked || layout.IsHidden() || layout.IsDisabled()
+			childResolved := flm.resolveNodes(node.SubFields.Values(), fieldsMap, allPassed, childLocked)
 
 			// A disabled layout disables everything nested beneath it. The
 			// child subtree is already fully resolved at this point, so we can
@@ -1826,6 +1834,21 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 	}
 
 	return resolved
+}
+
+// savedFromDraft reports whether a save takes the value at path from the
+// draft whatever its field's state: a repeater and its rows are rebuilt
+// whole from it (see currentFormModel).
+func (flm *FormLifecycleManager[T]) savedFromDraft(path string) bool {
+	if flm.State == nil {
+		return false
+	}
+	for _, collection := range flm.State.Collections() {
+		if path == collection.Path || strings.HasPrefix(path, collection.Path+"[") {
+			return true
+		}
+	}
+	return false
 }
 
 // constrainLayoutChildren clamps every direct child of a layout to the

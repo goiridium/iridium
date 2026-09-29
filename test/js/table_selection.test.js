@@ -474,6 +474,120 @@ test('typing while navigating rows moves input into the table search', () => {
     }
 });
 
+// A table whose page holds the given x-shortcut elements, with focus on
+// activeElement, and a way to press a key the way the window listener does.
+function shortcutTable(shortcutElements, activeElement) {
+    const searchInput = { value: '', focused: false, focus() { this.focused = true; } };
+    const table = createTable();
+    table.search = '';
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    const documentRef = {
+        activeElement,
+        querySelector: () => null,
+        querySelectorAll: selector => {
+            if (selector === '[x-shortcut]') return shortcutElements;
+            if (selector === '[data-table-root]') return [table.tableRoot];
+            return [];
+        },
+    };
+    const press = key => {
+        const event = {
+            key, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false,
+            target: documentRef.activeElement,
+            preventDefault() { this.defaultPrevented = true; },
+        };
+        table.handleRowNavigationKeydown(event);
+        return event;
+    };
+    return { table, searchInput, documentRef, press };
+}
+
+function shortcutButton(key, props = {}) {
+    return { dataset: { shortcutKey: key }, disabled: false, offsetParent: {}, getAttribute: () => null, closest: () => null, ...props };
+}
+
+function tableRowWith(button) {
+    const row = {
+        closest: selector => selector === 'tr[data-row-id]' ? row : null,
+        contains: node => node === row || node === button,
+    };
+    button.closest = selector => selector === 'tr[data-row-id]' ? row : null;
+    return row;
+}
+
+test('a row action shortcut on the focused row takes its key before the table search', () => {
+    const previousDocument = globalThis.document;
+    const editButton = shortcutButton('E');
+    const row = tableRowWith(editButton);
+    const { table, searchInput, documentRef, press } = shortcutTable([editButton], row);
+    globalThis.document = documentRef;
+
+    try {
+        const shortcutKey = press('e');
+        assert.equal(table.search, '', 'the row action\'s key was typed into the table search');
+        assert.equal(searchInput.focused, false, 'the table search took focus from the row');
+        assert.equal(shortcutKey.defaultPrevented, undefined, 'the table swallowed the row action\'s key');
+
+        press('x');
+        assert.equal(table.search, 'x', 'a key without a row shortcut no longer searches');
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('an inert row action leaves its key to the table search', () => {
+    const previousDocument = globalThis.document;
+    const previousGetComputedStyle = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = () => ({ position: 'static' });
+
+    try {
+        // The directive ignores these buttons, so the table must not hold the key for them.
+        for (const [name, props] of [
+            ['aria-disabled', { getAttribute: name => name === 'aria-disabled' ? 'true' : null }],
+            ['not rendered visible', { offsetParent: null }],
+        ]) {
+            const button = shortcutButton('E', props);
+            const row = tableRowWith(button);
+            const { table, documentRef, press } = shortcutTable([button], row);
+            globalThis.document = documentRef;
+            press('e');
+            assert.equal(table.search, 'e', `${name}: the key went nowhere (search ${JSON.stringify(table.search)})`);
+        }
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousGetComputedStyle;
+    }
+});
+
+// The table types a key pressed outside its inputs into its search. With a
+// plain-letter shortcut on the page (a header action's N), the letter both ran
+// the action and went into the search, reloading the table filtered by it.
+test('a page shortcut takes its key before the table search', () => {
+    const previousDocument = globalThis.document;
+    const pageBody = { closest: () => null };
+    const newButton = shortcutButton('N');
+    const editButton = shortcutButton('E');
+    tableRowWith(editButton);
+    const { table, searchInput, documentRef, press } = shortcutTable([newButton, editButton], pageBody);
+    globalThis.document = documentRef;
+
+    try {
+        const shortcutKey = press('n');
+        assert.equal(table.search, '', 'the page shortcut\'s key was typed into the table search');
+        assert.equal(searchInput.focused, false, 'the table search took focus');
+        assert.equal(shortcutKey.defaultPrevented, undefined, 'the table swallowed the page shortcut\'s key');
+
+        // A row's shortcut does not fire with no row focused, so its key searches.
+        press('e');
+        assert.equal(table.search, 'e', 'the key of a row shortcut that cannot fire went nowhere');
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 test('shifted typing searches with the resulting uppercase character', () => {
     const previousDocument = globalThis.document;
     const searchInput = {
