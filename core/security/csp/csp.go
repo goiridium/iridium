@@ -2,6 +2,8 @@ package csp
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/config"
@@ -54,6 +56,47 @@ func WithRequiredHTMXNonce(ctx context.Context, attrs templ.Attributes) templ.At
 		return attrs
 	}
 	return withNonce(attrs, nonce)
+}
+
+// AlpineJSON encodes v as JSON for a value written inside an Alpine
+// expression, such as x-data="component(<json>)". The expression parser of
+// Alpine's CSP build decodes only \n, \t, \r, \\ and the quote in strings, so
+// encoding/json's \u0026, \u003c and \u003e for &, < and > arrived as the text
+// "u0026". Templ escapes the attribute when it renders, so those characters
+// need no JSON escape, and line and paragraph separators are written as they
+// are, which JavaScript strings allow.
+func AlpineJSON(v any) (string, error) {
+	var out strings.Builder
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(v); err != nil {
+		return "", err
+	}
+	encoded := strings.TrimSuffix(out.String(), "\n")
+	if !strings.Contains(encoded, `\u202`) {
+		return encoded, nil
+	}
+	// encoding/json always escapes U+2028 and U+2029. Walk the escapes so a
+	// literal backslash (written as \\) is never mistaken for one.
+	var unescaped strings.Builder
+	for i := 0; i < len(encoded); i++ {
+		if encoded[i] != '\\' || i+1 >= len(encoded) {
+			unescaped.WriteByte(encoded[i])
+			continue
+		}
+		switch rest := encoded[i:]; {
+		case strings.HasPrefix(rest, `\u2028`):
+			unescaped.WriteRune('\u2028')
+			i += 5
+		case strings.HasPrefix(rest, `\u2029`):
+			unescaped.WriteRune('\u2029')
+			i += 5
+		default:
+			unescaped.WriteString(encoded[i : i+2])
+			i++
+		}
+	}
+	return unescaped.String(), nil
 }
 
 func withNonce(attrs templ.Attributes, nonce string) templ.Attributes {

@@ -68,3 +68,33 @@ func TestWithRequiredHTMXNonceOverridesUntrustedNonce(t *testing.T) {
 		t.Fatal("expected reusable attributes to remain unchanged")
 	}
 }
+
+// Alpine's CSP build decodes only \n, \t, \r, \\ and the quote in string
+// literals, so AlpineJSON may use no other escape for what it can write raw.
+func TestAlpineJSONUsesOnlyEscapesTheCSPParserDecodes(t *testing.T) {
+	tests := []struct {
+		name  string
+		value any
+		want  string
+	}{
+		{"html characters", "R&D <b>", `"R&D <b>"`},
+		{"line separators", "a\u2028b\u2029c", "\"a\u2028b\u2029c\""},
+		{"a literal backslash-u stays escaped", `a\u2028b`, `"a\\u2028b"`},
+		{"quotes and newlines", "say \"hi\"\n", `"say \"hi\"\n"`},
+		{"objects", map[string]any{"recordId": "a&b", "observedAt": 3}, `{"observedAt":3,"recordId":"a&b"}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := AlpineJSON(test.value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != test.want {
+				t.Fatalf("AlpineJSON(%q) = %q, want %q", test.value, got, test.want)
+			}
+		})
+	}
+	if _, err := AlpineJSON(make(chan int)); err == nil {
+		t.Fatal("expected an error for a value JSON can't encode")
+	}
+}

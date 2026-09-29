@@ -85,6 +85,25 @@ test('every Alpine expression in the views works in the CSP build', () => {
     assert.deepEqual(problems, []);
 });
 
+test('JSON in an expression keeps its characters only without unicode escapes', () => {
+    // Evaluating reaches for DOM classes the parser checks values against.
+    globalThis.HTMLIFrameElement ??= class {};
+    globalThis.HTMLScriptElement ??= class {};
+    const args = expression => generateRuntimeFunction(expression)({
+        scope: { global_form: (touched, recordChange) => ({ touched, recordChange }) },
+    });
+
+    // What csp.AlpineJSON writes for the form's x-data.
+    const plain = args('global_form(["Notes&Links"], {"recordId":"R&D"}, true)');
+    assert.deepEqual(plain.touched, ['Notes&Links']);
+    assert.equal(plain.recordChange.recordId, 'R&D');
+
+    // encoding/json's default escapes & as a unicode escape, which the
+    // parser doesn't decode.
+    const escaped = args(`global_form([], {"recordId":"R${'\\'}u0026D"}, true)`);
+    assert.equal(escaped.recordChange.recordId, 'Ru0026D');
+});
+
 test('the check refuses what the CSP build refuses', () => {
     const refused = [
         { name: ':style', expression: '`left: ${menuX}px;`' },
