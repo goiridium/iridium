@@ -123,8 +123,8 @@ func (rl *IPRateLimiter) recordFailure(ip string) {
 	now := time.Now()
 	entry, exists := rl.entries[ip]
 	if !exists {
-		if len(rl.entries) >= rl.config.MaxEntries {
-			rl.guillotine()
+		if !rl.makeRoom(now) {
+			return
 		}
 		entry = &ipEntry{}
 		rl.entries[ip] = entry
@@ -149,17 +149,38 @@ func (rl *IPRateLimiter) recordFailure(ip string) {
 	}
 }
 
-// guillotine randomly wipes 10% of the map if we've hit our limit.
-func (rl *IPRateLimiter) guillotine() {
-	limit := rl.config.MaxEntries / 10
-	count := 0
-	for k := range rl.entries {
-		delete(rl.entries, k)
-		count++
-		if count >= limit {
-			break
+// makeRoom frees a place for a new address when MaxEntries are tracked: it
+// drops the entries that have expired, or else the address whose last failure
+// is oldest. It never drops a block in force, so fresh addresses can't lift
+// one; when every entry is a block, it reports false and the new address's
+// failure goes uncounted.
+func (rl *IPRateLimiter) makeRoom(now time.Time) bool {
+	if len(rl.entries) < rl.config.MaxEntries {
+		return true
+	}
+	oldestIP := ""
+	var oldest time.Time
+	for ip, entry := range rl.entries {
+		if rl.expired(entry, now) {
+			delete(rl.entries, ip)
+			continue
+		}
+		if !entry.blockedAt.IsZero() {
+			continue
+		}
+		last := entry.failures[len(entry.failures)-1]
+		if oldestIP == "" || last.Before(oldest) {
+			oldestIP, oldest = ip, last
 		}
 	}
+	if len(rl.entries) < rl.config.MaxEntries {
+		return true
+	}
+	if oldestIP == "" {
+		return false
+	}
+	delete(rl.entries, oldestIP)
+	return true
 }
 
 // RecordFailure counts a failed sign-in from the request's client. Call it

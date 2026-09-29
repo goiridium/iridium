@@ -39,31 +39,87 @@ func TestIPRateLimiterBlocksAfterMaxFailures(t *testing.T) {
 	}
 }
 
-func TestIPRateLimiter_Guillotine(t *testing.T) {
-	cfg := IPRateLimiterConfig{
-		MaxAttempts: 5,
-		MaxEntries:  100, // Small limit for testing
-		Window:      1 * time.Minute,
-	}
-	rl := NewIPRateLimiter(cfg)
+// A full table makes room for a new address by dropping the one whose last
+// failure is oldest.
+func TestIPRateLimiterEvictsTheOldestAddressWhenFull(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:   5,
+		MaxEntries:    100,
+		Window:        time.Minute,
+		BlockDuration: time.Minute,
+	})
 	t.Cleanup(rl.Stop)
 
-	// Fill the limiter to capacity
 	for i := 0; i < 100; i++ {
 		rl.recordFailure(fmt.Sprintf("1.1.1.%d", i))
 	}
-
 	if len(rl.entries) != 100 {
-		t.Errorf("Expected 100 entries, got %d", len(rl.entries))
+		t.Fatalf("tracking %d addresses, want 100", len(rl.entries))
 	}
 
-	// Adding one more should trigger guillotine
 	rl.recordFailure("2.2.2.2")
+	if len(rl.entries) != 100 {
+		t.Errorf("tracking %d addresses after one more, want 100", len(rl.entries))
+	}
+	if _, ok := rl.entries["1.1.1.0"]; ok {
+		t.Error("the address with the oldest failure was kept")
+	}
+	if _, ok := rl.entries["2.2.2.2"]; !ok {
+		t.Error("the new address was not tracked")
+	}
+}
 
-	// Guillotine removes 10% (10 entries).
-	// 100 - 10 (removed) + 1 (new one) = 91
-	if len(rl.entries) != 91 {
-		t.Errorf("Expected 91 entries after guillotine, got %d", len(rl.entries))
+// Fresh addresses filling the table must not lift a block: an attacker with
+// many addresses (an IPv6 range, a botnet) could otherwise clear their own.
+func TestIPRateLimiterKeepsBlocksWhenTheTableIsFull(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:   2,
+		Window:        time.Minute,
+		BlockDuration: time.Minute,
+		MaxEntries:    10,
+		OnBlocked:     refuseWith429,
+	})
+	t.Cleanup(rl.Stop)
+
+	attacker := newLimiterClient(rl, "198.51.100.66:1000")
+	attacker.fail()
+	attacker.fail()
+	if !attacker.refused() {
+		t.Fatal("2 failures did not block the address")
+	}
+	for i := 0; i < 200; i++ {
+		newLimiterClient(rl, fmt.Sprintf("10.0.%d.%d:1000", i/250, i%250)).fail()
+	}
+	if !attacker.refused() {
+		t.Fatal("200 fresh addresses filling the table lifted the attacker's block")
+	}
+	if len(rl.entries) > 10 {
+		t.Errorf("tracking %d addresses, over MaxEntries 10", len(rl.entries))
+	}
+
+	// With every tracked address blocked, a new one goes uncounted rather
+	// than taking a block's place.
+	full := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:   1,
+		Window:        time.Minute,
+		BlockDuration: time.Minute,
+		MaxEntries:    3,
+		OnBlocked:     refuseWith429,
+	})
+	t.Cleanup(full.Stop)
+	blocked := []*limiterClient{
+		newLimiterClient(full, "192.0.2.1:1000"),
+		newLimiterClient(full, "192.0.2.2:1000"),
+		newLimiterClient(full, "192.0.2.3:1000"),
+	}
+	for _, client := range blocked {
+		client.fail()
+	}
+	newLimiterClient(full, "192.0.2.4:1000").fail()
+	for _, client := range blocked {
+		if !client.refused() {
+			t.Errorf("%s was unblocked by a new address", client.addr)
+		}
 	}
 }
 
