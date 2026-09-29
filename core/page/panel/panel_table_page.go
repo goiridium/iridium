@@ -402,8 +402,9 @@ func (cpp *PanelTablePage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *PanelTabl
 }
 
 // Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+// The page keeps its own copy of the list, so AppendMiddleware never writes into the caller's.
 func (cpp *PanelTablePage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *PanelTablePage[T] {
-	cpp.MiddlewareArr = middleware
+	cpp.MiddlewareArr = append([]func(http.Handler) http.Handler(nil), middleware...)
 	return cpp
 }
 

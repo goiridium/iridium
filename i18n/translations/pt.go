@@ -57,7 +57,7 @@ var Pt = map[string]string{
 	"validation.filled":                     "Este campo deve ser preenchido",
 	"validation.greater_than":               "Deve ser maior que %s",
 	"validation.greater_than_or_equal":      "Deve ser pelo menos %s",
-	"validation.hour_increment":             "Os minutos devem estar em incrementos de %d",
+	"validation.hour_increment":             "As horas devem estar em incrementos de %d",
 	"validation.in":                         "Todos os valores devem ser um destes: %s",
 	"validation.integer":                    "Deve ser um número inteiro",
 	"validation.invalid_value":              "Insira um valor válido",

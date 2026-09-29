@@ -9,7 +9,6 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/driver",
 	"github.com/iridiumgo/iridium/core/types",
 	"github.com/iridiumgo/iridium/core/files",
-	"github.com/iridiumgo/iridium/bootstrap/batch",
 	"github.com/iridiumgo/iridium/core/field/layout/repeater",
 	//"github.com/iridiumgo/iridium/core/field/layout/wizard",
 	"time",

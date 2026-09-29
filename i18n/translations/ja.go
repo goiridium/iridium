@@ -57,7 +57,7 @@ var Ja = map[string]string{
 	"validation.filled":                     "このフィールドを入力してください",
 	"validation.greater_than":               "%sより大きくしてください",
 	"validation.greater_than_or_equal":      "%s以上にしてください",
-	"validation.hour_increment":             "分は%d分単位で入力してください",
+	"validation.hour_increment":             "時間は%d時間単位で入力してください",
 	"validation.in":                         "次のいずれかを入力してください: %s",
 	"validation.integer":                    "整数を入力してください",
 	"validation.invalid_value":              "有効な値を入力してください",

@@ -2,10 +2,12 @@
 package example
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/config"
+	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -18,23 +20,37 @@ type User struct {
 	Password string
 }
 
+// UserLoginPage is a login page at <panel>/login. In production it blocks a
+// client address for a while after too many failed sign-ins (see
+// DefaultConfig). Behind a reverse proxy or load balancer, list it in
+// DefaultConfig.TrustedProxies before calling UserLoginPage, or every client
+// shares the proxy's address.
 func UserLoginPage() page.IPage {
-	p := FormPage("login", GetLoginForm()).
+	var limiter *IPRateLimiter
+	if config.Config.IsProduction() {
+		limiter = NewDefaultIPRateLimiter()
+	}
+	p := FormPage("login", loginForm(limiter)).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
-	if config.Config.IsProduction() {
-		limiter := NewDefaultIPRateLimiter()
-		p.Middleware(func(handler http.Handler) http.Handler {
-			return limiter.BasicIPRateLimiter(handler)
-		})
+	if limiter != nil {
+		p.Middleware(limiter.BasicIPRateLimiter)
 	}
 	return p
 }
 
+// GetLoginForm is the login form without a limiter.
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
+	return loginForm(nil)
+}
+
+// loginForm signs the user in; with a limiter, each sign-in counts against
+// the client's address from the moment it starts, and stays counted when the
+// credentials were wrong.
+func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
 			FormInput("Email").
@@ -53,7 +69,20 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 
 			}
 
+			failed := false
+			if limiter != nil {
+				allowed, done := limiter.Begin(ctx.Request)
+				if !allowed {
+					notification.New(i18n.T(ctx, "errors.too_many_attempts")).
+						Danger().
+						Send(ctx)
+					return nil
+				}
+				defer func() { done(failed) }()
+			}
+
 			_, err := ctx.LoginUser(model.Email, model.Password)
+			failed = errors.Is(err, ircontext.ErrInvalidCredentials)
 			if err != nil {
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().

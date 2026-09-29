@@ -10,17 +10,12 @@ import (
 var rootCmd = &cobra.Command{
 	Use:   "iridium",
 	Short: "Iridium's built in CLI tool for scaffolding",
-	Long:  `Please see our documentation for advanced useable.`,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
-	// Run: func(cmd *cobra.Command, args []string) { },
+	Long: `Scaffolds Iridium projects and resources. See https://docs.goiridium.dev
+for how to build panels with them.`,
 }
 
-// Execute adds all child commands to the root command and sets flags appropriately.
-// This is called by main.main(). It only needs to happen once to the rootCmd.
 func main() {
 	rootCmd.AddCommand(cmd.InitCmd)
-	rootCmd.AddCommand(cmd.ShortCmd)
 	rootCmd.AddCommand(cmd.CreateResourceCmd)
 	err := rootCmd.Execute()
 	if err != nil {
