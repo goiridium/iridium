@@ -62,3 +62,16 @@ func TestSidebarGroupsAreNamedByTheirOwnHeading(t *testing.T) {
 		t.Errorf("groups are named %q, want \"\", Places and People", names)
 	}
 }
+
+// The top link (the panel's home) always said it was the current page.
+func TestTheTopLinkIsNotMarkedAsTheCurrentPage(t *testing.T) {
+	nav := &coreNav.NavBar{NavTopMenu: coreNav.NavTopMenu{TitleStr: "Admin", LinkStr: "/admin"}}
+	doc := renderNav(t, nav)
+	top := doc.Find("a.ir-nav-top-link")
+	if top.Length() != 1 {
+		t.Fatalf("rendered %d top links", top.Length())
+	}
+	if value, ok := top.Attr("aria-current"); ok {
+		t.Errorf("the top link has aria-current=%q", value)
+	}
+}
