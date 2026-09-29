@@ -11,11 +11,13 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"testing/fstest"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -30,6 +32,8 @@ import (
 )
 
 const port = "18787"
+
+const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#64748b"/></svg>`
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
@@ -53,6 +57,10 @@ func main() {
 	}
 	cfg.RootFileStoragePath = filepath.Join(testFilesRoot, "storage")
 	cfg.RootFileTempStoragePath = filepath.Join(testFilesRoot, "tmp")
+
+	// Without a favicon the browser's /favicon.ico request answers 404 and
+	// logs a console error, which the specs that collect console errors see.
+	asset.Favicon(fstest.MapFS{"favicon.svg": &fstest.MapFile{Data: []byte(e2eFavicon)}}, "favicon.svg")
 
 	persistedRecords := make([]*notification.Record, 0)
 	persistedCentre := notification.NewPersistedCentre(slicestore.New(&persistedRecords, nil), func() *notification.Record {
