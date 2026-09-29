@@ -11,6 +11,11 @@ import (
 // argument checks apply. A panic fails the test instead of the binary.
 func executeMakeResource(t *testing.T, args ...string) (err error) {
 	t.Helper()
+	t.Cleanup(func() {
+		if err := CreateResourceCmd.Flags().Set("force", "false"); err != nil {
+			t.Error(err)
+		}
+	})
 	defer func() {
 		if r := recover(); r != nil {
 			t.Fatalf("make:resource %v panicked: %v", args, r)
@@ -63,5 +68,48 @@ func TestMakeResourceRefusesNamesThatAreNotPackageNames(t *testing.T) {
 		if _, err := os.Stat(path); err == nil {
 			t.Errorf("make:resource wrote %s", path)
 		}
+	}
+}
+
+// userModel is the model file the make:resource tests generate a resource for.
+const userModel = `package models
+
+type User struct {
+	ID    uint
+	Name  string
+	Email string
+}
+`
+
+// Running make:resource again for the same model must not wipe the files the
+// first run wrote, which the developer has usually edited since.
+func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n")
+	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
+	if err := executeMakeResource(t, "User"); err != nil {
+		t.Fatal(err)
+	}
+	edited := filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go")
+	original, err := os.ReadFile(edited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handEdit := string(original) + "\n// A field added by hand.\n"
+	writeFile(t, edited, handEdit)
+
+	if err := executeMakeResource(t, "User"); err == nil {
+		t.Error("a second make:resource for the same model succeeded without --force")
+	}
+	if got, _ := os.ReadFile(edited); string(got) != handEdit {
+		t.Fatal("a second make:resource overwrote the hand-edited resource.go")
+	}
+
+	if err := executeMakeResource(t, "User", "--force"); err != nil {
+		t.Fatalf("make:resource --force: %v", err)
+	}
+	if got, _ := os.ReadFile(edited); string(got) != string(original) {
+		t.Fatal("make:resource --force did not rewrite resource.go")
 	}
 }

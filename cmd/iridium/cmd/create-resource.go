@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -44,22 +46,39 @@ var CreateResourceCmd = &cobra.Command{
 
 		resourceDir := filepath.Join("./iridium/resources", resourceName+"_resource")
 
+		// Templates for each file
+		files := []struct{ name, template string }{
+			{"resource.go", resourceTemplate},
+			{"view.go", viewTemplate},
+			{"create.go", createTemplate},
+			{"edit.go", editTemplate},
+		}
+
+		// The files are usually edited after the first run, so a second run
+		// for the same resource only replaces them when asked to.
+		force, err := cmd.Flags().GetBool("force")
+		if err != nil {
+			return err
+		}
+		if !force {
+			for _, file := range files {
+				path := filepath.Join(resourceDir, file.name)
+				if _, err := os.Lstat(path); err == nil {
+					return fmt.Errorf("%s already exists; run make:resource with --force to overwrite the resource's files", path)
+				} else if !errors.Is(err, fs.ErrNotExist) {
+					return err
+				}
+			}
+		}
+
 		// Create directory
 		if err := os.MkdirAll(resourceDir, 0755); err != nil {
 			return fmt.Errorf("failed to create resource directory: %w", err)
 		}
 
-		// Templates for each file
-		files := map[string]string{
-			"resource.go": resourceTemplate,
-			"view.go":     viewTemplate,
-			"create.go":   createTemplate,
-			"edit.go":     editTemplate,
-		}
-
-		for name, tpl := range files {
-			path := filepath.Join(resourceDir, name)
-			if err := writeTemplate(path, tpl, map[string]string{
+		for _, file := range files {
+			path := filepath.Join(resourceDir, file.name)
+			if err := writeTemplate(path, file.template, map[string]string{
 				"ModelName":    modelName,
 				"ModelPath":    modelPath,
 				"ResourceName": resourceName,
@@ -72,6 +91,10 @@ var CreateResourceCmd = &cobra.Command{
 		fmt.Printf("✅ Created resource '%s' at %s\n", resourceName, resourceDir)
 		return nil
 	},
+}
+
+func init() {
+	CreateResourceCmd.Flags().Bool("force", false, "overwrite the resource's files when they already exist")
 }
 
 func writeTemplate(path, tpl string, data any) error {
