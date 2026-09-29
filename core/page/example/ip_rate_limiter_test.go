@@ -282,3 +282,26 @@ func TestIPRateLimiterMiddlewareRefusesBlockedClients(t *testing.T) {
 		t.Fatalf("request after the limit of failures = %d, want 429", got)
 	}
 }
+
+// An IPv6 host usually has a whole /64 to itself, so the limiter counts the
+// /64: rotating through its addresses must not reset the count.
+func TestIPRateLimiterCountsAnIPv6ClientByItsSlash64(t *testing.T) {
+	rl := NewIPRateLimiter(IPRateLimiterConfig{
+		MaxAttempts:   3,
+		Window:        time.Minute,
+		BlockDuration: time.Minute,
+		MaxEntries:    10,
+		OnBlocked:     refuseWith429,
+	})
+	t.Cleanup(rl.Stop)
+
+	for _, addr := range []string{"[2001:db8:1:2::1]:4000", "[2001:db8:1:2::2]:4000", "[2001:db8:1:2:ffff::3]:4000"} {
+		newLimiterClient(rl, addr).fail()
+	}
+	if !newLimiterClient(rl, "[2001:db8:1:2:abcd::9]:4000").refused() {
+		t.Fatal("3 failures from one /64 did not block it")
+	}
+	if newLimiterClient(rl, "[2001:db8:1:3::1]:4000").refused() {
+		t.Fatal("a neighbouring /64 was blocked")
+	}
+}

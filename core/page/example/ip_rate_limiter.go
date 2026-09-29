@@ -236,6 +236,13 @@ func (rl *IPRateLimiter) clientAddress(r *http.Request) string {
 			}
 		}
 	}
+	// An IPv6 host usually has a whole /64 to itself, so the /64 is counted
+	// as one client; otherwise it could step through its addresses.
+	if client.Is6() {
+		if prefix, err := client.WithZone("").Prefix(64); err == nil {
+			return prefix.String()
+		}
+	}
 	return client.String()
 }
 
