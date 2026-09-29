@@ -2,6 +2,7 @@ package rules
 
 import (
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
 	"unicode"
@@ -336,7 +337,9 @@ func Step(step float64, epsilon ...float64) *Rule {
 
 // StepFrom fails if any non-empty value is not base plus a multiple of step.
 // A browser counts a number or range input's steps from its min, so a field
-// with a minimum validates its step from there.
+// with a minimum validates its step from there. The numbers are compared as
+// the decimals they spell; epsilon (default 1e-9) also lets a value within
+// that fraction of a step pass.
 func StepFrom(base, step float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
@@ -361,7 +364,7 @@ func StepFrom(base, step float64, epsilon ...float64) *Rule {
 				}
 
 				q := (n - base) / step
-				if math.Abs(q-math.Round(q)) > e {
+				if !isDecimalStep(n, base, step) && math.Abs(q-math.Round(q)) > e {
 					if base == 0 {
 						return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
 					}
@@ -372,6 +375,22 @@ func StepFrom(base, step float64, epsilon ...float64) *Rule {
 			return nil
 		},
 	}
+}
+
+// isDecimalStep reports whether n is base plus a whole number of steps,
+// reading each number as the shortest decimal that spells it (0.01 as one
+// hundredth, not the binary fraction nearest to it). Dividing the floats
+// instead leaves a rounding error that grows with n, enough for
+// 1234567.89 / 0.01 to miss a whole number.
+func isDecimalStep(n, base, step float64) bool {
+	q := new(big.Rat).Sub(decimalRat(n), decimalRat(base))
+	q.Quo(q, decimalRat(step))
+	return q.IsInt()
+}
+
+func decimalRat(f float64) *big.Rat {
+	r, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'f', -1, 64))
+	return r
 }
 
 // StepFn is the dynamic variant of Step; resolves the step size per request.

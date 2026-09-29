@@ -66,6 +66,16 @@ func TestStepsCountFromTheMinimum(t *testing.T) {
 			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().NumericStep(10),
 			control: "Count", value: "30", accepted: true,
 		},
+		// The default step is 0.01; dividing floats refused about one amount
+		// in 25 in the millions.
+		"number input with the default step, an amount in the millions": {
+			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number(),
+			control: "Amount", value: "1234567.89", accepted: true,
+		},
+		"number input with the default step, off the steps": {
+			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number(),
+			control: "Amount", value: "1234567.895", accepted: false,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)

@@ -148,6 +148,44 @@ func TestStepFrom_CountsFromTheBase(t *testing.T) {
 	}
 }
 
+// The step check divided in floating point and allowed 1e-9 of a step, but
+// the division's own rounding error grows with the value: Step(0.01), a
+// number input's default, refused amounts such as 1234567.89.
+func TestStepAcceptsLargeMultiplesOfASmallStep(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, tc := range []struct {
+		base, step float64
+		values     []string
+	}{
+		{0, 0.01, []string{"1234567.89", "12345678.91", "987654321.01", "4503599627.37", "0.07", "19.99", "-1234567.89", "1234567.890"}},
+		{0, 0.1, []string{"123456789.3", "9007199254.7"}},
+		{0.5, 0.01, []string{"1234567.89", "0.51"}},
+		{0.25, 0.5, []string{"1234567.75", "0.75"}},
+		{-0.03, 0.05, []string{"1234567.87", "0.02"}},
+	} {
+		for _, value := range tc.values {
+			if err := StepFrom(tc.base, tc.step).ValidationCallback(ctx, []string{value}); err != nil {
+				t.Errorf("StepFrom(%v, %v) refused %s: %v", tc.base, tc.step, value, err)
+			}
+		}
+	}
+
+	for _, tc := range []struct {
+		base, step float64
+		values     []string
+	}{
+		{0, 0.01, []string{"1234567.895", "0.015", "12345678.911", "0.001"}},
+		{0.5, 0.01, []string{"1234567.895", "0.505"}},
+		{0.25, 0.5, []string{"1234567.5", "1"}},
+	} {
+		for _, value := range tc.values {
+			if err := StepFrom(tc.base, tc.step).ValidationCallback(ctx, []string{value}); err == nil {
+				t.Errorf("StepFrom(%v, %v) accepted %s", tc.base, tc.step, value)
+			}
+		}
+	}
+}
+
 func TestStep_InValidFloatingPointCases(t *testing.T) {
 	tests := map[float64][]string{
 		0.1: []string{"0.01", "0.1"}, // One is wrong
