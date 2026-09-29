@@ -10,10 +10,10 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"gorm.io/gorm/schema"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // GormGlobalQuery applies source-wide constraints before a query is executed.
@@ -36,39 +36,64 @@ func isSafeColumnIdentifier(name string) bool {
 	return columnNamePattern.MatchString(name)
 }
 
+// DefaultSearchQuery matches the rows whose search field contains the search
+// value. The field is resolved to its column as in fieldColumn.
 var DefaultSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB {
-	field := search.Field()
-	if !isSafeColumnIdentifier(field) {
-		logger.Error("gormdriver: rejected unsafe column name in DefaultSearchQuery: %q", field)
+	column, err := fieldColumn(query, search.Field(), "search")
+	if err != nil {
+		_ = query.AddError(err)
 		return query
 	}
-	return query.Or(query.Where(field+" LIKE ?", "%"+search.Value+"%"))
-}
-var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
-	column := defaultSortColumn(query, sort.Field)
-	if !isSafeColumnIdentifier(column) {
-		logger.Error("gormdriver: rejected unsafe column name in DefaultSortQuery: %q", sort.Field)
-		return query
-	}
-	return query.Order(column + " " + sort.Direction.String())
+	return query.Where("? LIKE ?", column, "%"+search.Value+"%")
 }
 
-func defaultSortColumn(query *gorm.DB, field string) string {
+// DefaultSortQuery orders by the sort field, resolved to its column as in
+// fieldColumn.
+var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
+	column, err := fieldColumn(query, sort.Field, "sort")
+	if err != nil {
+		_ = query.AddError(err)
+		return query
+	}
+	return query.Order(clause.OrderByColumn{Column: column, Desc: sort.Direction == driver.Descending})
+}
+
+// fieldColumn resolves the field a default filter, search or sort names: a Go
+// field name (CountryCode) or a column name (country_code) of the model becomes
+// that column of the model's table. Another plain name is used as a column
+// as it is (a column the model has no field for). A path through a relation
+// (User.Name) is refused: the query doesn't join relations, so it needs a
+// custom query (WithFilter, WithSearch or WithSort). use is "filter",
+// "search" or "sort", for the error.
+func fieldColumn(query *gorm.DB, field, use string) (clause.Column, error) {
+	if !isSafeColumnIdentifier(field) {
+		return clause.Column{}, fmt.Errorf("gormdriver: unsafe %s field %q", use, field)
+	}
+	modelSchema := querySchema(query)
+	if modelSchema == nil {
+		return clause.Column{Name: field}, nil
+	}
+	if schemaField := modelSchema.LookUpField(field); schemaField != nil && schemaField.DBName != "" {
+		return clause.Column{Table: clause.CurrentTable, Name: schemaField.DBName}, nil
+	}
+	if first, _, dotted := strings.Cut(field, "."); dotted {
+		if _, isRelation := modelSchema.Relationships.Relations[first]; isRelation {
+			return clause.Column{}, fmt.Errorf("gormdriver: %s field %q is on the relation %q, which the default %s doesn't join; register a custom %s with With%s", use, field, first, use, use, strings.ToUpper(use[:1])+use[1:])
+		}
+	}
+	return clause.Column{Name: field}, nil
+}
+
+// querySchema returns the parsed schema of the query's model, or nil when it
+// has none.
+func querySchema(query *gorm.DB) *schema.Schema {
 	if query == nil || query.Statement == nil {
-		return field
+		return nil
 	}
 	if query.Statement.Schema == nil && query.Statement.Model != nil {
 		_ = query.Statement.Parse(query.Statement.Model)
 	}
-	if query.Statement.Schema != nil {
-		if schemaField, ok := query.Statement.Schema.FieldsByName[field]; ok && schemaField.DBName != "" {
-			return schemaField.DBName
-		}
-		if schemaField, ok := query.Statement.Schema.FieldsByDBName[field]; ok && schemaField.DBName != "" {
-			return schemaField.DBName
-		}
-	}
-	return field
+	return query.Statement.Schema
 }
 
 // WithGlobalQuery configures this driver and returns it for fluent chaining.
@@ -431,14 +456,15 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 			query = custom(query, filter)
 			continue
 		}
-		if !isSafeColumnIdentifier(filter.Name) {
-			return nil, fmt.Errorf("gormdriver: unsafe filter field %q", filter.Name)
+		column, err := fieldColumn(query, filter.Name, "filter")
+		if err != nil {
+			return nil, err
 		}
 		values := make([]any, len(filter.Values))
 		for i, value := range filter.Values {
 			values[i] = value
 		}
-		query = query.Where(clause.IN{Column: clause.Column{Name: filter.Name}, Values: values})
+		query = query.Where(clause.IN{Column: column, Values: values})
 	}
 
 	if request.Search.Value != "" && len(request.Search.Fields) > 0 {
@@ -450,12 +476,20 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 			if searchFn == nil {
 				searchFn = DefaultSearchQuery
 			}
+			// The group is built apart from the main query, so an error a
+			// search adds (a field it refuses) has to be passed on by hand.
 			if isFirst {
 				searchGroup = searchFn(searchGroup, search)
 				isFirst = false
+				if searchGroup.Error != nil {
+					return nil, searchGroup.Error
+				}
 			} else {
 				tempQuery := d.db.Model(&zero)
 				tempQuery = searchFn(tempQuery, search)
+				if tempQuery.Error != nil {
+					return nil, tempQuery.Error
+				}
 				searchGroup = searchGroup.Or(tempQuery)
 			}
 		}
@@ -477,7 +511,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		}
 		query = sortFn(query, sort)
 		idDescending = sort.Direction == driver.Descending
-		if strings.EqualFold(defaultSortColumn(query, sort.Field), idColumn) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
+		if column, err := fieldColumn(query, sort.Field, "sort"); (err == nil && strings.EqualFold(column.Name, idColumn)) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
 			idSorted = true
 		}
 	}
