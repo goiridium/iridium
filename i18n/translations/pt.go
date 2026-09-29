@@ -109,6 +109,7 @@ var Pt = map[string]string{
 	"errors.unauthorized":                  "Não autorizado",
 	"errors.page.unauthorized_desc":        "Você precisa entrar para acessar esta página.",
 	"errors.bad_request":                   "Solicitação inválida",
+	"errors.bulk_selection_too_large":      "Há linhas demais selecionadas. Selecione menos linhas e tente novamente.",
 	"errors.page.bad_request_desc":         "Sua solicitação é inválida ou está malformada.",
 	"errors.service_unavailable":           "Serviço indisponível",
 	"errors.page.service_unavailable_desc": "O serviço está temporariamente indisponível. Tente novamente mais tarde.",

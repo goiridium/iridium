@@ -111,6 +111,7 @@ var En = map[string]string{
 	"errors.unauthorized":                  "Unauthorized",
 	"errors.page.unauthorized_desc":        "You need to log in to access this page.",
 	"errors.bad_request":                   "Bad request",
+	"errors.bulk_selection_too_large":      "Too many rows are selected. Select fewer rows and try again.",
 	"errors.page.bad_request_desc":         "Your request was invalid or malformed.",
 	"errors.service_unavailable":           "Service unavailable",
 	"errors.page.service_unavailable_desc": "The service is temporarily unavailable. Please try again later.",

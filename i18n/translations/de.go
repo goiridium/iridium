@@ -109,6 +109,7 @@ var De = map[string]string{
 	"errors.unauthorized":                  "Nicht autorisiert",
 	"errors.page.unauthorized_desc":        "Sie müssen sich anmelden, um auf diese Seite zuzugreifen.",
 	"errors.bad_request":                   "Ungültige Anfrage",
+	"errors.bulk_selection_too_large":      "Zu viele Zeilen ausgewählt. Wählen Sie weniger Zeilen aus und versuchen Sie es erneut.",
 	"errors.page.bad_request_desc":         "Ihre Anfrage war ungültig oder fehlerhaft.",
 	"errors.service_unavailable":           "Dienst nicht verfügbar",
 	"errors.page.service_unavailable_desc": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",

@@ -109,6 +109,7 @@ var Ko = map[string]string{
 	"errors.unauthorized":                  "인증되지 않았습니다",
 	"errors.page.unauthorized_desc":        "이 페이지에 접근하려면 로그인해야 합니다.",
 	"errors.bad_request":                   "잘못된 요청입니다",
+	"errors.bulk_selection_too_large":      "선택한 행이 너무 많습니다. 행을 더 적게 선택한 후 다시 시도하세요.",
 	"errors.page.bad_request_desc":         "요청이 올바르지 않거나 형식이 잘못되었습니다.",
 	"errors.service_unavailable":           "서비스를 사용할 수 없습니다",
 	"errors.page.service_unavailable_desc": "서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.",

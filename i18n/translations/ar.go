@@ -109,6 +109,7 @@ var Ar = map[string]string{
 	"errors.unauthorized":                  "غير مصرح",
 	"errors.page.unauthorized_desc":        "يجب تسجيل الدخول للوصول إلى هذه الصفحة.",
 	"errors.bad_request":                   "طلب غير صالح",
+	"errors.bulk_selection_too_large":      "تم تحديد عدد كبير جدًا من الصفوف. حدد صفوفًا أقل وحاول مرة أخرى.",
 	"errors.page.bad_request_desc":         "طلبك غير صالح أو منسق بشكل غير صحيح.",
 	"errors.service_unavailable":           "الخدمة غير متاحة",
 	"errors.page.service_unavailable_desc": "الخدمة غير متاحة مؤقتًا. يرجى المحاولة مرة أخرى لاحقًا.",

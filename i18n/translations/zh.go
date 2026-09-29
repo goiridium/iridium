@@ -109,6 +109,7 @@ var Zh = map[string]string{
 	"errors.unauthorized":                  "未授权",
 	"errors.page.unauthorized_desc":        "您需要登录才能访问此页面。",
 	"errors.bad_request":                   "请求无效",
+	"errors.bulk_selection_too_large":      "选中的行过多。请减少所选行后重试。",
 	"errors.page.bad_request_desc":         "您的请求无效或格式错误。",
 	"errors.service_unavailable":           "服务不可用",
 	"errors.page.service_unavailable_desc": "服务暂时不可用，请稍后再试。",

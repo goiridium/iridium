@@ -109,6 +109,7 @@ var Es = map[string]string{
 	"errors.unauthorized":                  "No autorizado",
 	"errors.page.unauthorized_desc":        "Debe iniciar sesión para acceder a esta página.",
 	"errors.bad_request":                   "Solicitud no válida",
+	"errors.bulk_selection_too_large":      "Hay demasiadas filas seleccionadas. Seleccione menos filas e inténtelo de nuevo.",
 	"errors.page.bad_request_desc":         "Su solicitud no es válida o está mal formada.",
 	"errors.service_unavailable":           "Servicio no disponible",
 	"errors.page.service_unavailable_desc": "El servicio no está disponible temporalmente. Inténtelo de nuevo más tarde.",
