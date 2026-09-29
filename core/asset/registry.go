@@ -313,8 +313,8 @@ func RegisterRoutes(mux *http.ServeMux) {
 
 	// Mount each arbitrary file (asset.File) at its own explicit URL. Done here
 	// (route-setup time) because the URL is consumer-chosen rather than under a
-	// fixed prefix. The handler reads the asset by closure so later option
-	// mutations (ContentType/Header) are still picked up at request time.
+	// fixed prefix. The handler reads the asset's options per request, under
+	// the registry lock, so later ContentType/Header calls are picked up.
 	reg.mu.RLock()
 	files := make([]*FileAsset, 0, len(reg.files))
 	for _, fa := range reg.files {
@@ -328,7 +328,8 @@ func RegisterRoutes(mux *http.ServeMux) {
 				http.NotFound(w, r)
 				return
 			}
-			streamFile(w, r, fa.fsys, fa.path, fa.contentType, fa.headers)
+			contentType, headers := fa.options()
+			streamFile(w, r, fa.fsys, fa.path, contentType, headers)
 		})
 	}
 }
