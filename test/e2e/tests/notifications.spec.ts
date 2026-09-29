@@ -700,7 +700,7 @@ test.describe('Notifications - persisted inbox', () => {
 
   test('shows the trigger in top navigation', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'top',
         lastDesktopState: 'full',
       }));

@@ -35,6 +35,55 @@ test('invalid persisted desktop state falls back to full', () => {
     }
 });
 
+// One saved layout applied to every panel, and it overrode a panel's own
+// navigation style even when the panel hid the switcher.
+test('the saved layout belongs to its panel and needs the switcher', () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousStorage = globalThis.localStorage;
+    const previousDocument = globalThis.document;
+    const values = new Map();
+    let panelPath = '/admin';
+    globalThis.Alpine = { store: () => null };
+    globalThis.localStorage = {
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, value),
+    };
+    globalThis.document = {
+        querySelector: selector => (selector === 'meta[name="iridium-panel-path"]' ? { getAttribute: () => panelPath } : null),
+    };
+    const sidebar = (dataset = {}) => {
+        const component = createSidebar();
+        component.$el = { dataset: { navStyle: '"left"', ...dataset } };
+        component.sideBarInitSide = 'left';
+        return component;
+    };
+
+    try {
+        const admin = sidebar();
+        admin.sideBarInitSide = 'top';
+        admin.savePersisted();
+        assert.deepEqual([...values.keys()], ['navLayout:/admin']);
+
+        const adminAgain = sidebar();
+        adminAgain.loadPersisted();
+        assert.equal(adminAgain.sideBarInitSide, 'top');
+
+        panelPath = '/portal';
+        const portal = sidebar();
+        portal.loadPersisted();
+        assert.equal(portal.sideBarInitSide, 'left', 'another panel keeps its own style');
+
+        panelPath = '/admin';
+        const withoutSwitcher = sidebar({ navSwitcher: 'false' });
+        withoutSwitcher.loadPersisted();
+        assert.equal(withoutSwitcher.sideBarInitSide, 'left', 'a panel without the switcher keeps its style');
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.localStorage = previousStorage;
+        globalThis.document = previousDocument;
+    }
+});
+
 test('toggling sidebar size closes active flyouts before changing layout', () => {
     const previousAlpine = globalThis.Alpine;
     let closeCount = 0;

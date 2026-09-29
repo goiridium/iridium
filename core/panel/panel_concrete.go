@@ -21,6 +21,7 @@ type PanelConcrete struct {
 	NavTopMenu                   navigation.NavTopMenu
 	TopBarVisibility             TopBarVisibility
 	HideCollapser                bool
+	HideSidebarSwitcher          bool
 	navBarObj                    *navigation.NavBar
 }
 

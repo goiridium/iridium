@@ -221,13 +221,25 @@ export default () => ({
         return this.sidebarState === 'hidden' ? 'true' : 'false';
     },
 
+    // The saved layout belongs to one panel, since panels can set different
+    // navigation styles.
+    navLayoutKey() {
+        const panel = globalThis.document?.querySelector?.('meta[name="iridium-panel-path"]')?.getAttribute('content') || '';
+        return panel ? `navLayout:${panel}` : 'navLayout';
+    },
+    // The saved side is the switcher's choice: a panel that hides the
+    // switcher keeps its own navigation style.
+    switcherShown() {
+        return this.$el?.dataset?.navSwitcher !== 'false';
+    },
+
     savePersisted() {
         try {
             const payload = {
                 sideBarInitSide: this.sideBarInitSide,
                 lastDesktopState: this.lastDesktopState,
             };
-            localStorage.setItem('navLayout', JSON.stringify(payload));
+            localStorage.setItem(this.navLayoutKey(), JSON.stringify(payload));
             if (!Alpine.store('navLayout')) Alpine.store('navLayout', payload);
             else Object.assign(Alpine.store('navLayout'), payload);
         } catch {}
@@ -237,11 +249,13 @@ export default () => ({
             const s = Alpine.store('navLayout');
             let payload = s ? { ...s } : null;
             if (!payload) {
-                const raw = localStorage.getItem('navLayout');
+                const raw = localStorage.getItem(this.navLayoutKey());
                 if (raw) payload = JSON.parse(raw);
             }
             if (payload) {
-                if (payload.sideBarInitSide) this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
+                if (payload.sideBarInitSide && this.switcherShown()) {
+                    this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
+                }
                 if (payload.lastDesktopState === 'mini' || payload.lastDesktopState === 'full') {
                     this.lastDesktopState = payload.lastDesktopState;
                 }
