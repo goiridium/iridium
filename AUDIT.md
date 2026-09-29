@@ -518,6 +518,39 @@ section 4), SC-13b/c, SC-14b, S3-7.
 compile it with `-c=1`); `npm run test:js` 380 passing; bundle rebuilt (`d1276a8e`); Chromium e2e **196 passed, 1
 failed** (the known CSP test `form.spec.ts:114`; the new `shortcuts.spec.ts` passes).
 
+### Section 4 finished (2026-09-29) — Widget API (owner request 3) and pages leftovers
+
+Merged into `audit/hardening` and frozen as branch **`audit/s4-complete`** (includes sections 1–3). Files:
+`audit-notes/s4-widgets-pages.md`, `audit-notes/pair/sec4/review.md` (RV-1 to RV-20, all OK).
+
+**Owner request 3 — Widget API (breaking, `24a28d03`):** chart, stats, table and form widgets have generated
+`Label`/`LabelFn` and `Hidden`/`HiddenFn`/`Visible`/`VisibleFn` in the field style, returning the widget's own type;
+callbacks receive the chart's `Context` or `*ctxWidget.Widget`. Removed: `SetName`/`SetNameFn`,
+`SetHidden`/`SetHiddenFn`, `SetLazyLoad`/`SetLazyLoadFn`, the chart's `WidgetName`/`WidgetNameFn`, the base type's
+`Span` builders and lazy loading (WG1, never implemented). The reviewer confirmed no old name remains in code, docs,
+examples, test servers or the CLI.
+
+**Fixes (14):**
+- **P2 (4):** S4-1 widgets added with `Panel.Widgets` skipped the hidden check (Q4) and never registered their actions
+  (pages and panels now share `widget.Register`); S4-2 a page loaded a hidden widget's content before dropping it and
+  showed a hidden failing widget's error box; PGS-14 `Component(w, r)` ignored `Hidden`, and stats rendered nothing;
+  S3-6 **(validation bypass)** a disabled or read-only repeater row field saved a draft value its rules had refused.
+- **P3 (10):** S1-1 (chart's unreachable route removed), PGS-11 (middleware order docs, with a test), PGS-12
+  (`SkipAuth`/`SkipPanel` inside resources and nav groups), PGS-13 (a page registered in two panels doubled its
+  routes), L2 (sidebar links fill route parameters), L3 (nav cycles and runaway depth crashed the process), PGS-15
+  (dead `chart2.templ` removed), sec6 SC-10 (the `ViewPage` helper disabled a form shared with `EditPage`), S4-4
+  (form state copied the whole draft to list repeaters).
+
+**Still open from section 4:** INPUT S4-I1 (show `Label` in the default stats, table and form views), S4-I2 (remove
+`Panel.Widgets`, whose widgets are never displayed), S4-I3 (after S3-6, a locked row field whose stored value breaks
+today's rule makes its record unsaveable; recommendation: check a locked row field only when its value differs from
+the stored one); FLAG L2-b (patterned sidebar links are filled only on full loads) and S4-3 (one definition used by
+two pages posts both pages' actions to the last-registered route).
+
+**Checks at the merge (`0e9b8882`):** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 -gcflags=-c=1
+./...` clean; `TZ=America/Toronto` over form, widget and page clean; `npm run test:js` 380 passing; CSS rebuilt
+(`aba565c2`, the classes only `chart2.templ` used); Chromium e2e **196 passed, 1 failed** (the known CSP test).
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -537,6 +570,7 @@ Recorded 2026-09-28 at the owner's request; not part of this run.
 1. ~~Finish section 1 and merge it.~~ Done (above).
 2. ~~Section 2.~~ Done (above).
 3. ~~Section 3.~~ Done (above).
+4. ~~Section 4 (Widget API + pages).~~ Done (above).
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -670,7 +704,29 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | A shortcut without a key (`ShortcutFn` returning `""`) renders no hint and no binding. | None. |
 | With `CSPMode`, keyboard shortcuts now fire (they never did). | None; check that each shortcut is wanted. |
 
-Still to come: the Widget API rename (owner request 3; plan in `audit-notes/pages.md`).
+
+**Section 4 (pair run, 2026-09-29; includes the Widget API rename):**
+
+| Change | Migration |
+|---|---|
+| Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. | Use `Label(name)` / `LabelFn(fn)` on the widget. |
+| Widget `SetHidden(true)` / `SetHidden(false)` removed. | Use `Hidden()` / `Visible()` (or `Visible(cond)` for a flag). |
+| Widget `SetHiddenFn(fn)` removed. | Use `HiddenFn(fn)`, or `VisibleFn(fn)` with the inverse predicate. |
+| Widget `SetLazyLoad` / `SetLazyLoadFn` removed (lazy loading was never implemented). | Delete the call; it had no effect. |
+| `WidgetResolvable` fields `Name`/`Hidden` renamed `LabelStr`/`HiddenBool` (the unexported lazy-load field is gone); `GetName(ctx)` is `GetLabel(ctx)`; `IsLazyLoad` removed. | Rename field and getter uses; a custom widget embedding `WidgetResolvable` sets them with `tools.SetFieldValue(&w.LabelStr, …)`. |
+| `WidgetResolvable.Span`/`SpanFixed`/`SpanFull` on the embedded base type removed (every widget type has its own). | Call them on the widget itself; a custom widget embedding the base sets `ColumnSpanMap` with `tools.SetFieldValue` or defines its own builder. |
+| `WidgetConcrete` fields `Name`/`Hidden` renamed `LabelStr`/`HiddenBool`; `LazyLoad`, `GetName`, `IsLazyLoad`, `SetName`, `SetLazyLoad`, `SetHidden` removed. | Read `GetLabel()` / `IsHidden()`. |
+| The chart widget registers no route (`/widget/<slug>` was unreachable). | None. |
+| A widget's `Component(w, r)` renders nothing for a request it is hidden from. | None; use a visible widget where it must always render. |
+| `Panel.Widgets` widgets refuse their routes for the requests they are hidden from and register their actions. | None. |
+| A page no longer loads a hidden widget's content; a widget whose context cannot be built is left off the page (logged). | None. |
+| A page with `SkipAuth` (or `SkipAuth().SkipPanel()`) inside a resource or navigation group is served without the panel's auth (and panel) middleware, as a top-level page is. | Remove `SkipAuth` from such a page if it must stay behind the login. |
+| Registering a page again (e.g. the same resource in a second panel) keeps its action and widget routes; a widget listed twice on one page has one set of routes. | None. |
+| Sidebar entries with route parameters link with the request's values filled in; one the request cannot fill is left out (a leaf) or not linked. | Mark such pages `NavigationHidden` if they should not show at all. |
+| The sidebar stops at 32 levels, and leaves out an element that repeats one of its ancestors (both logged). | None. |
+| The generated `ViewPage`, `CreatePage` and `EditPage` no longer change the form they are given. | Regenerate `*_iridium.go` (`go generate`). Code that relied on `ViewPage(f)` disabling `f` should disable its own form. |
+| A disabled or read-only field in a repeater row runs its rules on save, and a failure refuses the save (422) as for an editable field. | A row field that must never block a save should not carry rules its stored value can break (or keep it editable). |
+
 
 ---
 
