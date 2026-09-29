@@ -370,7 +370,7 @@ func (rt *TableDefinition[T]) PerPage(perPage []uint) *TableDefinition[T] {
 
 // PerPageFn is the per-request variant of PerPage — useful when the
 // available page sizes depend on user role / device class.
-func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.TableRow[T]) []uint) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.Column) []uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
@@ -383,7 +383,7 @@ func (rt *TableDefinition[T]) PaginationStyle(style config.PaginationStyle) *Tab
 }
 
 // PaginationStyleFn is the per-request variant of PaginationStyle.
-func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[T]) config.PaginationStyle) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.Column) config.PaginationStyle) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
