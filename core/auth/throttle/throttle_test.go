@@ -151,6 +151,27 @@ func TestLimiterSignInsInProgressDoNotPinAFullTable(t *testing.T) {
 	}
 }
 
+// A sign-in whose entry makes room for others while its password is checked
+// still has its failure counted: it used to be recorded on the dropped entry
+// and lost, so a guesser flooding the table between guesses was never
+// blocked.
+func TestLimiterCountsAFailureWhoseEntryWasDropped(t *testing.T) {
+	l, _ := newTestLimiter()
+	for guess := 1; guess <= 2; guess++ {
+		ok, done := l.Begin(testLimits, Key{Name: "target", Max: 2})
+		if !ok {
+			t.Fatalf("guess %d refused early", guess)
+		}
+		for i := range 2 * testLimits.MaxEntries {
+			l.Begin(testLimits, Key{Name: fmt.Sprintf("flood-%d-%d", guess, i), Max: 5}) // held open
+		}
+		done(Failed)
+	}
+	if allowed(l, testLimits, "target", 2) {
+		t.Fatal("2 failures were lost to a flood of sign-ins held open")
+	}
+}
+
 // Keys seen once leave the table after a window, before it fills.
 func TestLimiterSweepsExpiredKeys(t *testing.T) {
 	l, c := newTestLimiter()

@@ -53,6 +53,9 @@ type entry struct {
 	// pending counts the key's sign-ins begun and not yet done.
 	pending   int
 	blockedAt time.Time
+	// seq orders entries by creation, so the older of two otherwise equal
+	// entries makes room first.
+	seq uint64
 }
 
 // Limiter counts failures in a table bounded by Limits.MaxEntries. It is safe
@@ -61,6 +64,7 @@ type Limiter struct {
 	mu        sync.Mutex
 	entries   map[string]*entry
 	lastSweep time.Time
+	created   uint64
 	now       func() time.Time
 }
 
@@ -110,16 +114,12 @@ func (l *Limiter) Begin(limits Limits, keys ...Key) (ok bool, done func(Outcome)
 		}
 		e, exists := l.entries[key.Name]
 		if !exists {
-			if !l.makeRoom(limits, now) {
-				// Every tracked key is blocked or in use: this one goes
-				// uncounted rather than taking a block's place.
+			if e = l.newEntry(key.Name, limits, now); e == nil {
+				// Every tracked key is blocked: this one goes uncounted
+				// rather than taking a block's place.
 				continue
 			}
-			e = &entry{}
-			l.entries[key.Name] = e
 		}
-		// While pending, the entry is neither swept nor evicted, so done can
-		// keep using it.
 		e.pending++
 		reserved = append(reserved, reservation{key: key, entry: e})
 	}
@@ -131,16 +131,41 @@ func (l *Limiter) Begin(limits Limits, keys ...Key) (ok bool, done func(Outcome)
 			defer l.mu.Unlock()
 			now := l.now()
 			for _, r := range reserved {
-				r.entry.pending--
+				e := r.entry
+				e.pending--
+				if current := l.entries[r.key.Name]; current != e {
+					// The entry made room for another key while the sign-in
+					// ran; a failure still counts, on the key's entry now.
+					if outcome != Failed {
+						continue
+					}
+					if e = current; e == nil {
+						if e = l.newEntry(r.key.Name, limits, now); e == nil {
+							continue
+						}
+					}
+				}
 				switch {
 				case outcome == Failed:
-					l.fail(r.entry, r.key.Max, limits, now)
+					l.fail(e, r.key.Max, limits, now)
 				case outcome == Succeeded && r.key.ClearOnSuccess:
-					r.entry.failures = nil
+					e.failures = nil
 				}
 			}
 		})
 	}
+}
+
+// newEntry adds an entry for name, making room for it when the table is full;
+// nil when there is no room.
+func (l *Limiter) newEntry(name string, limits Limits, now time.Time) *entry {
+	if !l.makeRoom(limits, now) {
+		return nil
+	}
+	l.created++
+	e := &entry{seq: l.created}
+	l.entries[name] = e
+	return e
 }
 
 func (l *Limiter) blockInForce(e *entry, limits Limits, now time.Time) bool {
@@ -198,16 +223,18 @@ func (l *Limiter) sweep(limits Limits, now time.Time) {
 
 // makeRoom frees a place for a new key when MaxEntries are tracked: it drops
 // the expired entries, or else the key whose last failure is oldest, a key
-// with only sign-ins in progress first. Those sign-ins then go uncounted, but
-// a flood of them can't fill the table and leave new keys uncounted. It never
-// drops a block in force, so fresh keys can't lift one; when every entry is
-// blocked it reports false.
+// with only sign-ins in progress first (the oldest of them first), so a flood
+// of sign-ins held open can't fill the table and leave new keys uncounted. A
+// failure of a sign-in whose entry was dropped still counts (see Begin). It
+// never drops a block in force, so fresh keys can't lift one; when every
+// entry is blocked it reports false.
 func (l *Limiter) makeRoom(limits Limits, now time.Time) bool {
 	if len(l.entries) < limits.MaxEntries {
 		return true
 	}
 	oldestName := ""
 	var oldest time.Time
+	var oldestSeq uint64
 	for name, e := range l.entries {
 		if l.expired(e, limits, now) {
 			delete(l.entries, name)
@@ -220,8 +247,8 @@ func (l *Limiter) makeRoom(limits Limits, now time.Time) bool {
 		if len(e.failures) > 0 {
 			last = e.failures[len(e.failures)-1]
 		}
-		if oldestName == "" || last.Before(oldest) {
-			oldestName, oldest = name, last
+		if oldestName == "" || last.Before(oldest) || last.Equal(oldest) && e.seq < oldestSeq {
+			oldestName, oldest, oldestSeq = name, last, e.seq
 		}
 	}
 	if len(l.entries) < limits.MaxEntries {
