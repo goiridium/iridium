@@ -339,17 +339,20 @@ func ListPage(t *table.TableDefinition[User]) *panel.PanelTablePage[User] {
 		ContentSize(enum.PageSize6Xl)
 }
 
-// ViewPage is a preconfigured read-only detail page for a single record.
+// ViewPage is a preconfigured read-only detail page for a single record. It
+// disables its own copy of f, so f can also build the edit and create pages.
 func ViewPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
-	return PanelFormRecordPage("View", f.Disabled()).
+	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("User").
 		Operation(enum.FormOperationView.String()).
 		PageTabHidden().
 		Description("View User details.")
 }
 
-// CreatePage is a preconfigured "Create" page for a new record.
+// CreatePage is a preconfigured "Create" page for a new record. Without an
+// Action on f, its own copy of f saves the record.
 func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[User] {
+	f = f.Copy()
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Save()
@@ -363,8 +366,10 @@ func CreatePage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormPage[Use
 
 }
 
-// EditPage is a preconfigured "Edit" page for a single record.
+// EditPage is a preconfigured "Edit" page for a single record. Without an
+// Action on f, its own copy of f saves the record.
 func EditPage(f *form.FormDefinitionResolvable[User]) *panel.PanelFormRecordPage[User] {
+	f = f.Copy()
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[User]) error {
 			_, err := ctx.Save()
