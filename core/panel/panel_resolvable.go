@@ -467,7 +467,7 @@ func (a *Panel) registerPanelItems() {
 }
 func (a *Panel) registerWidgets() {
 	for _, w := range a.widgets {
-		w.RegisterRoutes(a.generateStack().Auth)
+		widget.Register(a.generateStack().Auth, w)
 	}
 }
 
