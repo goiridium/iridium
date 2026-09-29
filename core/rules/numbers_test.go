@@ -225,3 +225,30 @@ func TestNumberRulesRejectNonFiniteValues(t *testing.T) {
 		}
 	}
 }
+
+// strconv.ParseFloat also reads Go's hexadecimal floats, so 0x1p4 (16)
+// passed every number rule and reached the field, where a database or the
+// model's own parser may read it differently. A browser's number input never
+// sends one; its exponent form (1e3) stays valid.
+func TestNumberRulesRejectHexadecimalFloats(t *testing.T) {
+	ctx := NewFieldContext()
+	rules := map[string]*Rule{
+		"Numeric":         Numeric(),
+		"NumberBetween":   NumberBetween(0, 100),
+		"GreaterThan":     GreaterThan(0),
+		"LessThanOrEqual": LessThanOrEqual(100),
+		"Step":            Step(0.5),
+	}
+	for name, rule := range rules {
+		for _, value := range []string{"0x1p4", "0X10P0", "0x1.8p1", "-0x1p-2"} {
+			if err := rule.ValidationCallback(ctx, []string{value}); err == nil {
+				t.Errorf("%s accepted %q", name, value)
+			}
+		}
+		for _, value := range []string{"16", "1.5e1", "4E0"} {
+			if err := rule.ValidationCallback(ctx, []string{value}); err != nil {
+				t.Errorf("%s refused %q: %v", name, value, err)
+			}
+		}
+	}
+}
