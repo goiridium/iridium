@@ -101,6 +101,8 @@ copies it in) and answered under Review below. Suspects keep the reviewer's `SC-
   `Pattern` match is refused).
 - RV-30 (ac2fa263) OK, closes RV-15, with a UX note (a refused hidden row field answers 422 on a field the user
   cannot see); added to S3-6, whose option (b) fixes both.
+- RV-31 (4ecd4bac) OK: the reviewer ran the e2e spec fixed (4/4) and with the two JS files reverted (2/4, the same
+  timeouts). RV-32 (3928b19a) OK. Every commit up to 3928b19a has an OK verdict.
 - Suspects: SC-1 to SC-14 are all answered in Findings (SC-9 and SC-11's second half are INPUT).
 
 ## Breaking changes
@@ -147,14 +149,22 @@ copies it in) and answered under Review below. Suspects keep the reviewer's `SC-
   actions; (c) for bulk actions, whose `Can` needs the selection.
 
 ## Left to do
-- Section checks at the tip (build, vet, touched packages under UTC and Toronto; the shortcut, table, form and modal e2e
-  specs on Chromium), then the report.
+Nothing in this section's scope: every item is FIXED, FLAG, INPUT or ACCEPTED above. Open for the owner: INPUT RV-8
+(what a field rule's error shows), SC-9 (`URL()` server rule) and SC-11's second half (the button of a refused
+action); FLAG S3-6 (locked repeater row fields save their draft value; a hidden one's refusal is invisible), SC-13b,
+SC-13c, SC-14b, S3-7.
 
 ## Checks run
 - `npm run test:js`: 380 passing at 4ecd4bac.
 - Chromium e2e `shortcuts.spec.ts`: 4/4 at 4ecd4bac (bundle built locally, not committed); 2/4 with the old directive
   registration.
 - Full `core/form` suite with the RV-15 fix (ac2fa263): clean (`-gcflags=-c=1`).
+- At 3928b19a (the tip before this notes commit): `go build ./...` and `go vet ./...` clean; `TZ=UTC go test -count=1`
+  clean over core/rules, core/field/..., core/action/..., core/blocks/..., core/table/..., core/net, config, i18n/...,
+  core/context/..., core/attributes/..., view/..., core/panel, core/layout/..., test/e2e/server and core/form/...;
+  `TZ=America/Toronto` clean over core/rules, core/context/..., core/field/... and core/form/....
+- Chromium e2e at 3928b19a with a locally built bundle (not committed): shortcuts, table, form, modal_form and
+  repeater specs 57 passed, 1 failed: `form.spec.ts:114`, the known CSP baseline failure (fails on main).
 - Full `core/form` suite with S3-3 and SC-6 (before RV-15): clean; `core/field/...`, `core/rules`, `core/table/...`,
   `view/...`, `core/action/...`, `core/blocks/...`, `core/net`, `config`, `i18n/...`, `core/context/...` clean under
   `TZ=UTC`; `core/rules` under `TZ=America/Toronto`.
