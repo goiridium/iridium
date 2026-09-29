@@ -533,6 +533,31 @@ test.describe('Notifications - toast actions', () => {
     await expect(dialog).toContainText('Delete: all records');
     expect(probes).toEqual([]);
   });
+
+  // Without Iridium's confirm dialog (pages rendered with root.Root) htmx
+  // handles the confirmation itself and runs a js: one as script, and a toast
+  // button carries the page nonce.
+  test('a toast confirmation written as script is dropped', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    await page.evaluate(() => {
+      const confirmDialog = document.querySelector('[x-data="global_confirm_dialog"]') as HTMLElement;
+      (window as any).Alpine.destroyTree(confirmDialog);
+      confirmDialog.remove();
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-confirm-script',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=script-confirm" hx-swap="none" hx-confirm="js:(window.__toastScript = true, false)">Scripted confirm</button>',
+        },
+      }));
+    });
+    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Scripted confirm' });
+    await expect(button).toBeVisible();
+    await expect(button).not.toHaveAttribute('hx-confirm');
+    await button.click();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
+  });
 });
 
 test.describe('Notifications - persisted inbox', () => {

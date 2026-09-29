@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { removePrefixedHtmxAttributes, renderSafeHtml, sanitizeToastHtml, stampPageNonce } from '../../static/js/utils/safe_html.js';
+import { removeUnsafeHtmxAttributes, renderSafeHtml, sanitizeToastHtml, stampPageNonce } from '../../static/js/utils/safe_html.js';
 
 // Records the configuration DOMPurify is called with.
 function recordingPurifier() {
@@ -50,10 +50,25 @@ test('htmx attributes written as data- attributes are removed', () => {
     const button = fakeElement({ 'data-hx-post': '/delete-all', 'data-hx-trigger': 'load', 'data-toast-type': 'info', 'hx-post': '/ok' });
     const root = fakeElement({ 'data-hx-get': '/x' }, [button]);
 
-    removePrefixedHtmxAttributes(root);
+    removeUnsafeHtmxAttributes(root);
 
     assert.deepEqual(root.attributes, []);
     assert.deepEqual(button.attributes.map(attribute => attribute.name), ['data-toast-type', 'hx-post']);
+});
+
+// htmx evaluates a js: confirmation when no dialog handles the confirm event,
+// and toast buttons carry the page nonce.
+test('confirmation text written as script is removed', () => {
+    const scripted = ['js:(window.x = 1, false)', 'JavaScript:alert(1)', ' \t js:alert(1)', '\x01js:alert(1)'];
+    for (const value of scripted) {
+        const button = fakeElement({ 'hx-post': '/ok', 'hx-confirm': value, 'hx-confirm-title': value });
+        removeUnsafeHtmxAttributes(fakeElement({}, [button]));
+        assert.deepEqual(button.attributes.map(attribute => attribute.name), ['hx-post'], JSON.stringify(value));
+    }
+
+    const kept = fakeElement({ 'hx-confirm': 'Warning: this cannot be undone', 'hx-confirm-title': 'Delete: records' });
+    removeUnsafeHtmxAttributes(fakeElement({}, [kept]));
+    assert.deepEqual(kept.attributes.map(attribute => attribute.name), ['hx-confirm', 'hx-confirm-title']);
 });
 
 function pageWithNonce(nonce) {
