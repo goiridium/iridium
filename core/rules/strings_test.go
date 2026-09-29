@@ -223,6 +223,20 @@ func TestEmptyValues(t *testing.T) {
 	}
 }
 
+func TestHexColor(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{"red", "#fff", "#12345g", "#123456\n", "#1234567", " #123456"} {
+		if err := HexColor().Validate(ctx, []string{value}); err == nil {
+			t.Errorf("HexColor() accepted %q", value)
+		}
+	}
+	for _, value := range []string{"#1e90ff", "#1E90FF", ""} {
+		if err := HexColor().Validate(ctx, []string{value}); err != nil {
+			t.Errorf("HexColor() refused %q: %v", value, err)
+		}
+	}
+}
+
 // URL accepts only an absolute URL with a host in the allowed schemes. A
 // browser's url input, and so a crafted post, lets script URLs through, and a
 // browser drops the spaces and controls around or inside one.
