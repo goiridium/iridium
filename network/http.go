@@ -1,13 +1,15 @@
 package network
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"io/fs"
 	"mime"
 	"net/http"
 	"path/filepath"
 	"strings"
-	"time"
+	"sync"
 
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -36,68 +38,111 @@ func GeneralRoutes(mux *http.ServeMux) {
 		}
 	}
 
-	// Serve files only: http.FileServer would list a directory's contents.
+	// Serve files only: a directory is not listed.
 	fileSystem = filesOnly{fileSystem}
+	// The embedded bundle can't change while the program runs, so each
+	// file's content hash is computed once. Files read from disk have
+	// modification times to revalidate against instead.
+	immutable := !DebugLocalFiles
 
-	mux.Handle(
-		"/static/assets/", http.StripPrefix(
-			"/static/assets/",
-			http.HandlerFunc(
-				func(w http.ResponseWriter, r *http.Request) {
-					if config.Config.IsProduction() {
-						// The same URL is answered brotli, gzip or plain depending
-						// on Accept-Encoding, so a shared cache must key on it.
-						w.Header().Add("Vary", "Accept-Encoding")
-						path := r.URL.Path
-						// Prefer Brotli if supported
-						if strings.Contains(r.Header.Get("Accept-Encoding"), "br") {
-							brPath := path + ".br"
-							if f, err := fileSystem.Open(brPath); err == nil {
-								defer f.Close()
-								rs, ok := f.(io.ReadSeeker)
-								if !ok {
-									http.FileServer(fileSystem).ServeHTTP(w, r)
-									return
-								}
-								modTime := time.Now()
-								if fi, statErr := f.Stat(); statErr == nil {
-									modTime = fi.ModTime()
-								}
-								w.Header().Set("Content-Encoding", "br")
-								w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-								http.ServeContent(w, r, path, modTime, rs)
-								return
-							}
-						}
+	mux.Handle("/static/assets/", http.StripPrefix("/static/assets/", http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			serveAsset(w, r, fileSystem, immutable)
+		},
+	)))
+}
 
-						// Fall back to gzip
-						if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-							gzPath := path + ".gz"
-							if f, err := fileSystem.Open(gzPath); err == nil {
-								defer f.Close()
-								rs, ok := f.(io.ReadSeeker)
-								if !ok {
-									http.FileServer(fileSystem).ServeHTTP(w, r)
-									return
-								}
-								modTime := time.Now()
-								if fi, statErr := f.Stat(); statErr == nil {
-									modTime = fi.ModTime()
-								}
-								w.Header().Set("Content-Encoding", "gzip")
-								w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(path)))
-								http.ServeContent(w, r, path, modTime, rs)
-								return
-							}
-						}
-					}
+// serveAsset answers one of Iridium's own assets. In production it sends the
+// brotli or gzip copy when the client accepts it. The URLs carry no version,
+// so the browser must check the asset again on every page load
+// (Cache-Control: no-cache): an ETag from the content sent, or its
+// modification time, lets it do that without downloading an unchanged file.
+func serveAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSystem, immutable bool) {
+	name := r.URL.Path
+	file, encoding := openAsset(w, r, fileSystem, name)
+	if file == nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
 
-					// Default: serve uncompressed
-					http.FileServer(fileSystem).ServeHTTP(w, r)
-				},
-			),
-		),
-	)
+	if encoding != "" {
+		w.Header().Set("Content-Encoding", encoding)
+		// The compressed bytes would be sniffed as a binary file.
+		w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(name)))
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	if info.ModTime().IsZero() {
+		if tag := assetTag(file, name+encodingSuffix(encoding), immutable); tag != "" {
+			w.Header().Set("ETag", tag)
+		}
+	}
+	http.ServeContent(w, r, name, info.ModTime(), file)
+}
+
+// openAsset opens the copy of the asset name to send: in production the
+// brotli or gzip one when the client accepts that encoding and the copy
+// exists, otherwise the file itself. It returns the encoding of the copy (""
+// for the file itself), and a nil file when there is none.
+func openAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSystem, name string) (http.File, string) {
+	if config.Config.IsProduction() {
+		// The same URL is answered brotli, gzip or plain depending on
+		// Accept-Encoding, so a shared cache must key on it.
+		w.Header().Add("Vary", "Accept-Encoding")
+		accepted := r.Header.Get("Accept-Encoding")
+		for _, encoding := range []string{"br", "gzip"} {
+			if !strings.Contains(accepted, encoding) {
+				continue
+			}
+			if file, err := fileSystem.Open(name + encodingSuffix(encoding)); err == nil {
+				return file, encoding
+			}
+		}
+	}
+	file, err := fileSystem.Open(name)
+	if err != nil {
+		return nil, ""
+	}
+	return file, ""
+}
+
+func encodingSuffix(encoding string) string {
+	switch encoding {
+	case "br":
+		return ".br"
+	case "gzip":
+		return ".gz"
+	}
+	return ""
+}
+
+// assetTags remembers the ETag of each embedded file assetTag has hashed.
+var assetTags sync.Map
+
+// assetTag returns an ETag from the file's content, rewinding it to its
+// start; "" when it can't be read. The tag of an immutable file is computed
+// once.
+func assetTag(file io.ReadSeeker, key string, immutable bool) string {
+	if immutable {
+		if tag, ok := assetTags.Load(key); ok {
+			return tag.(string)
+		}
+	}
+	hash := sha256.New()
+	_, copyErr := io.Copy(hash, file)
+	if _, err := file.Seek(0, io.SeekStart); err != nil || copyErr != nil {
+		return ""
+	}
+	tag := `"` + hex.EncodeToString(hash.Sum(nil)[:16]) + `"`
+	if immutable {
+		assetTags.Store(key, tag)
+	}
+	return tag
 }
 
 // filesOnly is a FileSystem that reports directories as missing, so the file
