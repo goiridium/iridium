@@ -109,6 +109,7 @@ var Fr = map[string]string{
 	"errors.unauthorized":                  "Non autorisé",
 	"errors.page.unauthorized_desc":        "Vous devez vous connecter pour accéder à cette page.",
 	"errors.bad_request":                   "Requête invalide",
+	"errors.bulk_selection_too_large":      "Trop de lignes sont sélectionnées. Sélectionnez-en moins et réessayez.",
 	"errors.page.bad_request_desc":         "Votre requête est invalide ou mal formée.",
 	"errors.service_unavailable":           "Service indisponible",
 	"errors.page.service_unavailable_desc": "Le service est temporairement indisponible. Veuillez réessayer plus tard.",

@@ -177,6 +177,12 @@ type IridiumConfig struct {
 	// links needs longer. Serve reads it at start.
 	ReadTimeout time.Duration
 
+	// BulkActionMaxSelection is the most rows one bulk action request may
+	// select. Each selected row is looked up through the driver before the
+	// action's checks run, so a larger selection is refused (400) before any
+	// lookup. Defaults to 1000.
+	BulkActionMaxSelection int
+
 	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
 	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
 	// and Iridium avoids its optional evaluated attributes.
@@ -335,6 +341,15 @@ func (c *IridiumConfig) GetStrictTransportSecurity() string {
 		return c.StrictTransportSecurity
 	}
 	return "max-age=31536000"
+}
+
+// GetBulkActionMaxSelection returns BulkActionMaxSelection, or 1000 when it
+// is not set.
+func (c *IridiumConfig) GetBulkActionMaxSelection() int {
+	if c != nil && c.BulkActionMaxSelection > 0 {
+		return c.BulkActionMaxSelection
+	}
+	return 1000
 }
 
 // GetReadTimeout returns ReadTimeout, or 30 seconds when it is not set.

@@ -26,8 +26,13 @@ func ErrorStatus(err error) int {
 }
 
 // ErrorTranslationKey returns the public message for ErrorStatus. Detailed
-// error text remains server-side.
+// error text remains server-side. An error with a TranslationKey method
+// chooses its own message.
 func ErrorTranslationKey(err error) string {
+	var translated interface{ TranslationKey() string }
+	if errors.As(err, &translated) && translated.TranslationKey() != "" {
+		return translated.TranslationKey()
+	}
 	if ErrorStatus(err) == http.StatusNotFound {
 		return "errors.not_found"
 	}
