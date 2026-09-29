@@ -2,15 +2,12 @@ package table
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var tableResolverTypes sync.Map
+var tableResolverTypes bootstrap.Registrations
 
 func registerTableResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := tableResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	tableResolverTypes.Do(reflect.TypeFor[T](), register)
 }

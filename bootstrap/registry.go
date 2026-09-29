@@ -128,6 +128,7 @@ func RegisterStaticView(name string, component templ.Component) {
 }
 
 func ResolveStaticView(name string) (templ.Component, error) {
+	ensureInitialized()
 	views := staticReg.views.Load()
 	view, ok := views[name]
 	if !ok {
@@ -315,6 +316,7 @@ func ResolveContextFromRequest[T any, C context.CustomContext](resolverName stri
 		return zero, errors.New("can not resolve context with a empty resolver name")
 	}
 
+	ensureInitialized()
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
@@ -465,6 +467,11 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 }
 
 // ---------- MUST Guards ---------- //
+
+// The Must* resolvers log a failure instead of returning it. The concrete
+// ones then return the zero value, nil for the pointer concretes they
+// resolve, so a caller must check it before using it; the component ones
+// return the inline rendering error.
 
 func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)

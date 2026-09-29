@@ -1,6 +1,7 @@
 package drivertest
 
 import (
+	"database/sql"
 	"strconv"
 	"time"
 )
@@ -12,11 +13,19 @@ import (
 // SetID(string)) so that the array driver can detect a zero-valued uint ID
 // as "not yet assigned" and apply auto-increment correctly.
 type TestModel struct {
-	ID        uint `gorm:"primarykey"`
-	Name      string
-	Status    string
-	Score     int
-	CreatedAt time.Time `gorm:"autoCreateTime"`
+	ID     uint `gorm:"primarykey"`
+	Name   string
+	Status string
+	Score  int
+	// CountryCode is a multi-word field: its column is country_code, so a
+	// driver has to map the field name to the column.
+	CountryCode string
+	Active      bool
+	// Nickname and ArchivedAt are stored through a driver.Valuer, as
+	// nullable columns are.
+	Nickname   sql.NullString
+	ArchivedAt sql.NullTime
+	CreatedAt  time.Time `gorm:"autoCreateTime"`
 }
 
 // GetID returns the string form of the ID, or "" when the ID is zero so that
