@@ -81,6 +81,8 @@ Pair run. Implementer branch `audit/s4-widgets-pages` (off `audit/hardening` @ 3
   RV-8 (75579df1), RV-9 (be4eb347), RV-10 (27ad958a), RV-11 (notes), RV-14 (84fe663b): OK.
 - RV-12 (97397e9c) OK with a follow-up: route values only on full loads → FLAG L2-b (options and sketch above).
 - RV-13 (e3b95743) OK, optional depth cap → fixed in a9fb8867.
+- RV-15 (feea677b) OK; trade-off of S4-I3(a) confirmed by probe, narrower option (a') added to S4-I3.
+- RV-16 (a9fb8867), RV-17 (notes), RV-18 (5c29fae2), RV-19 (notes): OK. No SC items were raised for this scope.
 
 ## Breaking changes
 | Change | Migration |
@@ -114,9 +116,14 @@ Pair run. Implementer branch `audit/s4-widgets-pages` (off `audit/hardening` @ 3
   field; (b) save locked row fields like top-level ones: a row loaded from the record keeps its stored value for them
   (a per-row owned set in `restoreRecordRows`), a new row gets their default, and their rules are skipped. (b) changes
   what a disabled row field saves: a value a hook computes into it (a disabled "line total") would no longer be saved,
-  as already for top-level disabled fields, unless the field is read-only and `Dehydrated`. Recommendation: (b) before
-  the alpha, documented with the top-level rule, since it removes the stuck-form case and makes rows and top-level
-  fields behave the same.
+  as already for top-level disabled fields, unless the field is read-only and `Dehydrated`; (a') (reviewer, RV-15) run
+  a locked row field's rules only when its draft value differs from what the save would otherwise keep (the stored
+  row's value for a loaded row, the field's default for a new row): it still refuses the S3-6 value, lets an untouched
+  legacy value through as a top-level locked field does, and keeps saving (and validating) values a hook computes into
+  a disabled row field; the stored rows are already at hand in `recordRowFor`/`restoreRow`. The reviewer's probe
+  confirmed (a)'s cost: an always-disabled row field with a stored "LEGACY" value over `MaxLength(3)` makes every edit
+  of the record answer 422. Recommendation: (a'), since it removes the stuck-form case without changing what a row
+  saves; (b) only if rows should follow the top-level rule exactly.
 
 ## Left to do
 - L2-b (FLAG above): nav-refresh fragment and HTMX navigation keep the last full load's route values.
