@@ -1,15 +1,22 @@
 package rules
 
 import (
-	"errors"
-
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
+// ValidationError is a rule's refusal. Its message is written for the user,
+// so the upload route shows it where it would hide any other error.
+type ValidationError struct {
+	Message string
+}
+
+func (e *ValidationError) Error() string { return e.Message }
+
+// NewValidationError returns a refusal whose message the user sees.
 func NewValidationError(message string) error {
-	return errors.New(message)
+	return &ValidationError{Message: message}
 }
 
 // ValidationCallback represents the function signature for field validation
