@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func TestIPRateLimiter_IsAllowed(t *testing.T) {
+func TestIPRateLimiterBlocksAfterMaxFailures(t *testing.T) {
 	cfg := IPRateLimiterConfig{
 		MaxAttempts:   3,
 		Window:        1 * time.Minute,
@@ -19,25 +19,23 @@ func TestIPRateLimiter_IsAllowed(t *testing.T) {
 		},
 	}
 	rl := NewIPRateLimiter(cfg)
+	t.Cleanup(rl.Stop)
 
 	ip := "192.168.1.1"
-
-	// 1. Threshold Test: Fill up attempts
-	for i := 1; i <= 3; i++ {
-		if !rl.isAllowed(ip) {
-			t.Errorf("Attempt %d should have been allowed", i)
+	for failure := 1; failure < 3; failure++ {
+		rl.recordFailure(ip)
+		if rl.blocked(ip) {
+			t.Fatalf("blocked after %d failures, want 3", failure)
 		}
 	}
-
-	// 2. Block Test: The 4th attempt should fail
-	if rl.isAllowed(ip) {
-		t.Error("Attempt 4 should have been blocked")
+	rl.recordFailure(ip)
+	if !rl.blocked(ip) {
+		t.Fatal("not blocked after 3 failures")
 	}
 
-	// 3. Recovery Test: Wait for BlockDuration to expire
 	time.Sleep(600 * time.Millisecond)
-	if !rl.isAllowed(ip) {
-		t.Error("Should be allowed again after block duration expires")
+	if rl.blocked(ip) {
+		t.Error("still blocked after the block duration")
 	}
 }
 
@@ -48,10 +46,11 @@ func TestIPRateLimiter_Guillotine(t *testing.T) {
 		Window:      1 * time.Minute,
 	}
 	rl := NewIPRateLimiter(cfg)
+	t.Cleanup(rl.Stop)
 
 	// Fill the limiter to capacity
 	for i := 0; i < 100; i++ {
-		rl.isAllowed(fmt.Sprintf("1.1.1.%d", i))
+		rl.recordFailure(fmt.Sprintf("1.1.1.%d", i))
 	}
 
 	if len(rl.entries) != 100 {
@@ -59,7 +58,7 @@ func TestIPRateLimiter_Guillotine(t *testing.T) {
 	}
 
 	// Adding one more should trigger guillotine
-	rl.isAllowed("2.2.2.2")
+	rl.recordFailure("2.2.2.2")
 
 	// Guillotine removes 10% (10 entries).
 	// 100 - 10 (removed) + 1 (new one) = 91
@@ -68,36 +67,38 @@ func TestIPRateLimiter_Guillotine(t *testing.T) {
 	}
 }
 
-func TestIPRateLimiter_Middleware(t *testing.T) {
+// The middleware refuses a blocked client without counting requests itself.
+func TestIPRateLimiterMiddlewareRefusesBlockedClients(t *testing.T) {
 	rl := NewIPRateLimiter(IPRateLimiterConfig{
-		MaxAttempts: 1,
-		Window:      1 * time.Minute,
+		MaxAttempts:   1,
+		Window:        1 * time.Minute,
+		BlockDuration: time.Minute,
+		MaxEntries:    10,
 		OnBlocked: func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusTooManyRequests)
 		},
 	})
-
-	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	t.Cleanup(rl.Stop)
+	middleware := rl.BasicIPRateLimiter(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-	})
-
-	middleware := rl.BasicIPRateLimiter(nextHandler)
-
-	// Create request with IP:Port format
-	req := httptest.NewRequest("POST", "/login", nil)
-	req.RemoteAddr = "1.2.3.4:1234"
-
-	// First request - 200 OK
-	w1 := httptest.NewRecorder()
-	middleware.ServeHTTP(w1, req)
-	if w1.Code != http.StatusOK {
-		t.Errorf("First request should pass, got %d", w1.Code)
+	}))
+	request := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/login", nil)
+		req.RemoteAddr = "1.2.3.4:1234"
+		rec := httptest.NewRecorder()
+		middleware.ServeHTTP(rec, req)
+		return rec
 	}
 
-	// Second request - 429 Too Many Requests
-	w2 := httptest.NewRecorder()
-	middleware.ServeHTTP(w2, req)
-	if w2.Code != http.StatusTooManyRequests {
-		t.Errorf("Second request should be blocked, got %d", w2.Code)
+	for i := 1; i <= 3; i++ {
+		if got := request().Code; got != http.StatusOK {
+			t.Fatalf("request %d without a failure = %d, want 200", i, got)
+		}
+	}
+	failed := httptest.NewRequest(http.MethodPost, "/login", nil)
+	failed.RemoteAddr = "1.2.3.4:5678"
+	rl.RecordFailure(failed)
+	if got := request().Code; got != http.StatusTooManyRequests {
+		t.Fatalf("request after the limit of failures = %d, want 429", got)
 	}
 }

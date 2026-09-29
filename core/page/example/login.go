@@ -2,10 +2,12 @@
 package example
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/config"
+	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -18,23 +20,34 @@ type User struct {
 	Password string
 }
 
+// UserLoginPage is a login page at <panel>/login. In production it blocks a
+// client address for a while after too many failed sign-ins (see
+// DefaultConfig).
 func UserLoginPage() page.IPage {
-	p := FormPage("login", GetLoginForm()).
+	var limiter *IPRateLimiter
+	if config.Config.IsProduction() {
+		limiter = NewDefaultIPRateLimiter()
+	}
+	p := FormPage("login", loginForm(limiter)).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
-	if config.Config.IsProduction() {
-		limiter := NewDefaultIPRateLimiter()
-		p.Middleware(func(handler http.Handler) http.Handler {
-			return limiter.BasicIPRateLimiter(handler)
-		})
+	if limiter != nil {
+		p.Middleware(limiter.BasicIPRateLimiter)
 	}
 	return p
 }
 
+// GetLoginForm is the login form without a limiter.
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
+	return loginForm(nil)
+}
+
+// loginForm signs the user in; with a limiter, each sign-in refused for wrong
+// credentials counts against the client's address.
+func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
 			FormInput("Email").
@@ -55,6 +68,9 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
 			if err != nil {
+				if limiter != nil && errors.Is(err, ircontext.ErrInvalidCredentials) {
+					limiter.RecordFailure(ctx.Request)
+				}
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
 					Description(i18n.T(ctx, "ui.example.try_again")).
