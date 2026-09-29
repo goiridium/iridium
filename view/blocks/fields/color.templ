@@ -1,7 +1,6 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
-import "encoding/json"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Color struct {
@@ -23,11 +22,11 @@ templ (c *Color) Component() {
 		if value == "" {
 			value = "#000000"
 		}
-		valueByte, _ := json.Marshal(value)
+		valueJSON, _ := csp.AlpineJSON(value)
 	}}
 	@FieldWrapper(c) {
 		<div
-			x-data={ "{ val: " + string(valueByte) + " }" }
+			x-data={ "{ val: " + valueJSON + " }" }
 			class="ir-color flex items-center gap-2"
 		>
 			<input
