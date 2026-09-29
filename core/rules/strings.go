@@ -85,9 +85,13 @@ func AlphaDash() *Rule {
 func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, AlphaDash()) }
 
 // Regex fails if any non-empty value does not match the supplied regular expression.
-// Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
+// Use anchors when the entire value must match, such as ^[A-Za-z-]+$. An
+// invalid pattern is logged and fails every non-empty value.
 func Regex(pattern string) *Rule {
 	re, compileErr := regexp.Compile(pattern)
+	if compileErr != nil {
+		logger.Error("rules.Regex: invalid pattern %q, every non-empty value will fail: %v", pattern, compileErr)
+	}
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			return regexValidation(ctx, value, re, compileErr)
@@ -118,6 +122,9 @@ func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
 				cache.pattern = pattern
 				cache.re, cache.err = regexp.Compile(pattern)
 				cache.valid = true
+				if cache.err != nil {
+					logger.Error("rules.RegexFn: invalid pattern %q, every non-empty value will fail: %v", pattern, cache.err)
+				}
 			}
 			re, compileErr := cache.re, cache.err
 			cache.Unlock()
