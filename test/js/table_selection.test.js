@@ -519,6 +519,43 @@ test('a row action shortcut on the focused row takes its key before the table se
     }
 });
 
+test('an inert row action leaves its key to the table search', () => {
+    const previousDocument = globalThis.document;
+    const previousGetComputedStyle = globalThis.getComputedStyle;
+    const searchInput = { value: '', focus() {} };
+    const table = createTable();
+    table.tableRoot = {
+        querySelector: selector => selector === '[data-table-search]' ? searchInput : null,
+        querySelectorAll: () => [],
+    };
+    globalThis.document = { querySelector: () => null, querySelectorAll: () => [table.tableRoot] };
+    globalThis.getComputedStyle = () => ({ position: 'static' });
+
+    try {
+        // The directive ignores these buttons, so the table must not hold the key for them.
+        for (const [name, button] of [
+            ['aria-disabled', { dataset: { shortcutKey: 'E' }, disabled: false, offsetParent: {}, getAttribute: name => name === 'aria-disabled' ? 'true' : null }],
+            ['not rendered visible', { dataset: { shortcutKey: 'E' }, disabled: false, offsetParent: null, getAttribute: () => null }],
+        ]) {
+            table.search = '';
+            const row = {
+                closest: selector => selector === 'tr[data-row-id]' ? row : null,
+                querySelectorAll: selector => selector === '[x-shortcut]' ? [button] : [],
+            };
+            const event = {
+                key: 'e', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false,
+                target: row,
+                preventDefault() { this.defaultPrevented = true; },
+            };
+            table.handleRowNavigationKeydown(event);
+            assert.equal(table.search, 'e', `${name}: the key went nowhere (search ${JSON.stringify(table.search)})`);
+        }
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousGetComputedStyle;
+    }
+});
+
 test('shifted typing searches with the resulting uppercase character', () => {
     const previousDocument = globalThis.document;
     const searchInput = {
