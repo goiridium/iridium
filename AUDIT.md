@@ -1418,7 +1418,7 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   |---|---|---|
   | Q16 | D16 | `gormdriver.Get[T]` returns a fresh driver on the global database on every call. |
   | Q17 | D17 | Skip for the alpha: filters keep exact matching. Filter match modes are recorded as later work. |
-  | Q18 | T20 | Disabled and hidden filters ignore request values and apply their default. |
+  | Q18 | T20 | Disabled filters ignore request values and apply their default. Hidden filters keep taking them: a hidden filter is how a field's `Broadcast()` drives a table (the e2e infinite list relies on it), so it is documented as not access control. |
   | Q19 | FM47 | Time-only values are stored with year 0. |
   | Q20 | FM48 | Date-only fields use calendar-date semantics, with no zone conversion. |
   | Q21 | FM61 | Text inputs have no default maximum length. |
