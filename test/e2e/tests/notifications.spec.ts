@@ -489,7 +489,9 @@ test.describe('Notifications - toast actions', () => {
           html: '<button hx-post="/e2e/notify?toast-probe=post" hx-swap="none" hx-on:click="window.__toastScript = true" hx-on::before-request="window.__toastScript = true">Injected</button>'
             + '<div hx-post="/e2e/notify?toast-probe=load" hx-trigger="load"></div>'
             + '<div hx-get="/test/city?toast-probe=get" hx-trigger="load"></div>'
-            + '<div data-hx-post="/e2e/notify?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>',
+            + '<div data-hx-post="/e2e/notify?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>'
+            + '<button hx-post="js:window.__toastScript = true">Script action</button>'
+            + '<button hx-post="javascript:window.__toastScript = true">Script URL</button>',
         },
       }));
     });
@@ -500,9 +502,36 @@ test.describe('Notifications - toast actions', () => {
     const posted = page.waitForRequest(r => r.url().includes('toast-probe=post'));
     await button.click();
     await posted;
+    // hx-post runs js: and javascript: values as script.
+    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script action' })).not.toHaveAttribute('hx-post');
+    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script URL' })).not.toHaveAttribute('hx-post');
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
     expect(probes.filter(url => !url.includes('toast-probe=post'))).toEqual([]);
+  });
+
+  test('a toast action keeps its confirmation', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('toast-probe')) probes.push(request.url());
+    });
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-confirmed',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=confirmed" hx-swap="none" hx-confirm="Warning: this cannot be undone" hx-confirm-title="Delete: all records">Delete all</button>',
+        },
+      }));
+    });
+    await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
+
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toContainText('Warning: this cannot be undone');
+    await expect(dialog).toContainText('Delete: all records');
+    expect(probes).toEqual([]);
   });
 });
 

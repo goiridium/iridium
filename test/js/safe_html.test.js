@@ -27,6 +27,10 @@ test('the sanitizer adds only the htmx attributes toast actions use', () => {
     for (const name of ['hx-on:click', 'hx-on::before-request', 'hx-get', 'hx-trigger', 'hx-vals', 'hx-headers', 'hx-ext', 'hx-config']) {
         assert.equal(allowed(name), false, name);
     }
+
+    // Confirmation text skips DOMPurify's URL value check; hx-post keeps it,
+    // which refuses js: and javascript: actions.
+    assert.deepEqual(purifier.calls[0].config.ADD_URI_SAFE_ATTR, ['hx-confirm', 'hx-confirm-title']);
 });
 
 function fakeElement(attributes = {}, children = []) {

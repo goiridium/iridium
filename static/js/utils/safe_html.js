@@ -15,9 +15,16 @@ export const TOAST_HTMX_ATTRIBUTES = new Set([
     'hx-nonce',
 ]);
 
+// A confirmation's text is only shown, by Iridium's dialog, so it is not held
+// to the URL rules DOMPurify applies to other values (which dropped any text
+// with a colon after its first word, such as "Warning: ..."). Those rules
+// still apply to hx-post, where they refuse js: and javascript: values.
+const TOAST_TEXT_ATTRIBUTES = ['hx-confirm', 'hx-confirm-title'];
+
 export function sanitizeToastHtml(html, purifier = DOMPurify) {
     return purifier.sanitize(html, {
         ADD_ATTR: attributeName => TOAST_HTMX_ATTRIBUTES.has(attributeName),
+        ADD_URI_SAFE_ATTR: TOAST_TEXT_ATTRIBUTES,
     });
 }
 
