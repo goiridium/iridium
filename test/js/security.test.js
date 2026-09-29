@@ -62,3 +62,49 @@ test('htmx 4 requests receive current CSRF and live-field headers', () => {
         globalThis.window = previousWindow;
     }
 });
+
+test('the CSRF token is sent only to this site', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousLocation = globalThis.location;
+    const bodyListeners = new Map();
+    const stores = new Map();
+
+    globalThis.document = {
+        querySelector() {
+            return { getAttribute: () => 'csrf-initial' };
+        },
+        addEventListener() {},
+        body: {
+            addEventListener(name, callback) {
+                bodyListeners.set(name, callback);
+            },
+        },
+    };
+    globalThis.window = { addEventListener() {} };
+    globalThis.location = { href: 'https://admin.example.test/admin/customers', origin: 'https://admin.example.test' };
+    const Alpine = {
+        store(name, value) {
+            if (value !== undefined) stores.set(name, value);
+            return stores.get(name);
+        },
+    };
+
+    const tokenFor = action => {
+        const headers = {};
+        bodyListeners.get('htmx:before:request')({ detail: { ctx: { request: { headers, action } } } });
+        return headers['X-CSRF-Token'];
+    };
+
+    try {
+        registerSecurity(Alpine);
+        assert.equal(tokenFor('/admin/customers/form/action'), 'csrf-initial');
+        assert.equal(tokenFor('https://admin.example.test/admin/x'), 'csrf-initial');
+        assert.equal(tokenFor('https://other.example/collect'), undefined);
+        assert.equal(tokenFor('//other.example/collect'), undefined);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.location = previousLocation;
+    }
+});
