@@ -43,3 +43,43 @@ func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
 		}
 	}
 }
+
+// Iridium's own bundle (iridium.js, iridium.css, the chart and date picker
+// scripts) is embedded, so it has no modification time, and it was sent with
+// no validator: every full page load downloaded all of it again. Each copy
+// sent (plain, brotli, gzip) now has an ETag from its content, a request
+// carrying it gets 304, and no-cache makes the browser check on every load
+// since the URLs carry no version.
+func TestStaticAssetsCanBeRevalidated(t *testing.T) {
+	previous := config.Config
+	t.Cleanup(func() { config.Config = previous })
+
+	for _, appEnv := range []string{"production", "development"} {
+		config.Config = config.NewIridiumConfig()
+		config.Config.AppEnv = appEnv
+		tags := map[string]string{}
+		for _, encoding := range []string{"", "br", "gzip"} {
+			first := serveStatic(t, "/static/assets/js/iridium.js", encoding)
+			tag := first.Header().Get("ETag")
+			if first.Code != http.StatusOK || tag == "" || first.Header().Get("Cache-Control") != "no-cache" {
+				t.Fatalf("%s, Accept-Encoding %q: status %d, ETag %q, Cache-Control %q; want 200 with an ETag and no-cache",
+					appEnv, encoding, first.Code, tag, first.Header().Get("Cache-Control"))
+			}
+			tags[encoding] = tag
+
+			mux := http.NewServeMux()
+			GeneralRoutes(mux)
+			request := httptest.NewRequest(http.MethodGet, "/static/assets/js/iridium.js", nil)
+			request.Header.Set("Accept-Encoding", encoding)
+			request.Header.Set("If-None-Match", tag)
+			again := httptest.NewRecorder()
+			mux.ServeHTTP(again, request)
+			if again.Code != http.StatusNotModified || again.Body.Len() != 0 {
+				t.Fatalf("%s, Accept-Encoding %q: revalidating got %d with %d bytes, want 304 and no body", appEnv, encoding, again.Code, again.Body.Len())
+			}
+		}
+		if appEnv == "production" && (tags["br"] == tags[""] || tags["gzip"] == tags[""]) {
+			t.Fatalf("the compressed copies share the plain copy's ETag: %v", tags)
+		}
+	}
+}
