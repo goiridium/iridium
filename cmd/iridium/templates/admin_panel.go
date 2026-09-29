@@ -1,28 +1,51 @@
 package templates
 
-const AdminPanelTemplate = `
-package panels
+const AdminPanelTemplate = `package panels
 
 import (
 	"net/http"
 
+	"github.com/iridiumgo/iridium/core/page/example"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/network/middleware"
 )
 
+// NewAdminPanel builds the admin panel, served under /admin. Register it with
+// your app:
+//
+//	iridium.NewIridiumApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel(mux).
+	p := panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		PanelItems().
-		Pages().
+		PanelItems(
+			example.GetDefaultDashboard(),
+		).
+		// Every route of the panel, the login page included: recovery from
+		// panics, the security headers and CSRF protection. Iridium mounts no
+		// middleware on its own. With config.CSPMode on, use
+		// SecurityHeadersMiddleware instead of SecurityHeaders: it also sends
+		// the Content-Security-Policy and the page nonce that mode needs.
 		Middleware(
+			middleware.RecoveryMiddleware,
+			middleware.SecurityHeaders,
+			middleware.CSRFMiddleware,
+		).
+		PanelMiddleware(
 			middleware.Compression,
 			middleware.Spa,
 			middleware.ErrorPages,
-		).
-		ThemePath("./static/theme.css").
-		AuthMiddleware()
-}
+		)
 
+	// Authentication: nothing in this panel asks users to sign in yet. Before
+	// adding resources, register your user model (it implements user.IUser)
+	// with user.RegisterType[YourUser](), then enable these two lines. They
+	// serve a login page at /admin/login and send everyone who is not signed
+	// in there; core/page/example/login.go shows how that page signs users in.
+	//
+	// p.StandalonePages(example.UserLoginPage())
+	// p.AuthMiddleware(middleware.RequireUserAccount)
+
+	return p
+}
 `
