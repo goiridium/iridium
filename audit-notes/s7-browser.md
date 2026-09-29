@@ -49,6 +49,12 @@ Owner decisions (scope file, Q13 to Q15): A1, keep the behaviour and document pl
 | C5 | P3 | static/js/utils/request_errors.js (new), iridium.core.js | Every non-validation htmx error showed its whole body as the toast description: a proxy's HTML 502 page became a wall of markup (confirmed in Chromium). Only a short text/plain body (what Iridium's i18n.Error and ErrorPages write) is shown; anything else gets the generic text. | FIXED 2d624e67 |
 | C6 | P3 | static/js/components/security.js; docs | The CSRF header went with every htmx request; it now goes only to same-origin URLs (matters if an app switches htmx to cors mode). The documentation points (safeEval gated by nonce, Alpine directives in swapped HTML not nonce-gated, the CSRF header) go into the CSP docs section with A5. | FIXED 1c7dd0dc (code); docs with A5 |
 | S7-3 | P3 | core/table/filter/*_concrete.go, view/core/table/table.templ | (Reviewer, RV-7.) Filter and column keys are hand-quoted into Alpine expressions (`setFilter('<Key>', ...)`, `filters['<Key>']`, `toggleColumnVisibility('<Key>')`), so a key containing a quote or a backslash breaks the expression. Keys are Go field names or developer-chosen names, so unlikely. Sketch: quote with csp.AlpineJSON and update the filter tests' expected strings. | FLAG |
+| S7-2 follow-up | P2 (CSPMode) | static/js/utils/safe_html.js | (Reviewer heads-up.) Exempting hx-confirm from DOMPurify's URL check also let js: and javascript: confirmations through. htmx runs those as script when no dialog handles the confirm event (pages rendered with root.Root have no confirm dialog), and the toast button carries the page nonce, so with safeEval injected toast markup ran script on one click. Such hx-confirm and hx-confirm-title values are removed before the nonce is stamped. | FIXED 76d8cfa4 |
+| D1 | P2 | view/blocks/fields/*.templ, validation_attrs.go (new); static/js/components/validation_message.js, iridium.core.js | (templ SC-1) Validation messages weren't tied to their control or announced, focus fell to the page body after a refused save, and a field's list of several messages opened only on mouse hover. Three commits: the messages' element gets the id of the field plus "-error" (several messages: a visually hidden list of all of them) and every control the field views render carries aria-invalid and names it in aria-describedby, after any id the app's attributes give (ea0f5720); after a refused save focus moves to the first shown invalid control once tabs, cards and wizard steps have opened (546b712b); the count badge opens the list on focus or click and closes on blur or Escape, with aria-expanded and a name (a9dccb25). Not covered: the file upload (FilePond's input has no id; F4). | FIXED ea0f5720, 546b712b, a9dccb25 |
+| 6b SC-1 | P2 | static/assets.go | (Reviewer.) go:embed of a directory leaves out names starting with "_", so Vite's shared chunk _commonjsHelpers-<hash>.js answered 404, every flatpickr locale chunk failed to import and the date picker showed English in every locale. Embedded with all:. | FIXED e976c657 |
+| 6b SC-2 | P2 | core/files/metadata.go | (Reviewer.) `ExtractMetadata` sniffed a zero-padded 512-byte buffer, so every upload shorter than 512 bytes read as binary and MIME rules for text refused small CSV, JSON, TXT or SVG files. It sniffs only the bytes read. | FIXED a3e0a4c4 |
+| 6b SC-3 | P2 | core/rules/files.go (`AllowedMIMETypes`) | (Reviewer.) The upload field's Accept list goes to the browser's picker and to this rule, which compared the exact sniffed string: Accept("image/*"), "text/plain", "text/csv", "application/json" or "image/svg+xml" let the picker offer a file and then refused every upload. Types now match without parameters or case, with type/* and */*, and text formats accept sniffed plain text (XML formats sniffed XML or plain text), documented on the rule and on Accept and AllowedMIMETypes. | FIXED 97a37dbd |
+| 6b SC-4 | P3 | core/notification/notification.go, persisted.go | (Reviewer.) A typed-nil recipient passed `recipient == nil` and GetID panicked in SendTo; Persist and PersistAll had the same check. SendTo skips it; Persist and PersistAll refuse it before writing. | FIXED 09e48644 |
 
 ## Regression verification
 
@@ -67,6 +73,12 @@ Owner decisions (scope file, Q13 to Q15): A1, keep the behaviour and document pl
 | C4 | JS confirm_dialog.test.js "record advisories follow only same-site page URLs" | location.href became "javascript:alert(1)" |
 | C5 | e2e notifications.spec.ts "a proxy error page is not shown as the error toast"; JS request_errors.test.js | the toast description was the nginx HTML markup |
 | C6 | JS security.test.js "the CSRF token is sent only to this site" | the token went to https://other.example/collect |
+| S7-2 follow-up | e2e notifications.spec.ts "a toast confirmation written as script is dropped" (confirm dialog removed); JS safe_html.test.js | at 82c572b8 the stamped button kept hx-confirm with the js: value |
+| D1 | Go TestValidationMessagesDescribeTheirControl (view/blocks/fields, seven cases); e2e form.spec.ts "a refused save moves focus to the first invalid field"; JS validation_message.test.js | no aria-invalid on the control (text input, several messages, select trigger, radio fieldset), the app's description only; the Name input not focused after the 422; the badge had no focus, click, blur or Escape handlers |
+| 6b SC-1 | Go network TestEveryBuiltAssetIsServedFromTheEmbeddedFiles | the helper chunk answered 404 |
+| 6b SC-2 | Go core/files TestExtractMetadataSniffsOnlyTheFilesBytes | small CSV, JSON and empty files read as application/octet-stream |
+| 6b SC-3 | Go core/rules TestAllowedMIMETypesReadsAcceptListsAsBrowsersDo (real ExtractMetadata and rule) | seven accept lists refused their files, e.g. image/* refused a PNG |
+| 6b SC-4 | Go TestNotifyDispatchSendToSkipsTypedNilRecipients, TestPersistedNotificationRequiresConfigurationAndRecipient | panic: value method GetID called using nil pointer |
 
 ## Review
 
@@ -77,6 +89,7 @@ Owner decisions (scope file, Q13 to Q15): A1, keep the behaviour and document pl
 
 | Change | Migration |
 |---|---|
+| `fields.ValidationMessages(errors)` takes the field id first: `ValidationMessages(fieldID, errors)` (the messages' element gets the id the control names in aria-describedby) | Pass the field's `GetID()`; only custom field views that render messages themselves call it |
 
 ## INPUT
 
@@ -84,7 +97,7 @@ Owner decisions (scope file, Q13 to Q15): A1, keep the behaviour and document pl
 
 ## Left to do
 
-- Fix sets D, F, E (with E1 as decided); then A (A1 as documentation, A2, A3 as decided, A4 to A6, with the C6 documentation); H when decided.
+- Fix sets F, E (with E1 as decided); then A (A1 as documentation, A2, A3 as decided, A4 to A6, with the C6 documentation); H when decided.
 - G3 (a fixture failing specs on CSP violations and page errors).
 - Not browser-side: Button block type (templ SC-10), dead `FooterActions` (templ SC-11), FLAG S6-6.
 
