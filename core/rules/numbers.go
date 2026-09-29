@@ -5,7 +5,6 @@ import (
 	"math/big"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -147,7 +146,8 @@ func NumberBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max float64, run bool)
 	}
 }
 
-// Digits fails if any non-empty value is not exactly n numeric digits long.
+// Digits fails if any non-empty value is not exactly n digits 0-9 long.
+// Digits of other scripts (full-width, Arabic-Indic) fail, as in Integer.
 func Digits(n int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -159,7 +159,7 @@ func Digits(n int) *Rule {
 					return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 				}
 				for _, r := range v {
-					if !unicode.IsDigit(r) {
+					if r < '0' || r > '9' {
 						return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 					}
 				}
