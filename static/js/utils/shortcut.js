@@ -71,12 +71,17 @@ function keyEventTarget(event) {
 }
 
 // While a modal dialog is open it covers the page, so only the controls
-// inside it answer shortcuts.
+// inside the topmost one answer shortcuts. A <dialog> shown with showModal
+// (the confirmation) sits above every other modal; otherwise the last open
+// one in the document is on top.
 export function isBehindOpenModal(el, documentRef = globalThis.document) {
     if (!documentRef?.querySelectorAll) return false;
     const open = Array.from(documentRef.querySelectorAll('[aria-modal="true"]'))
         .filter((modal) => modal.getClientRects?.().length > 0);
-    return open.length > 0 && !open.some((modal) => modal.contains(el));
+    if (open.length === 0) return false;
+    const dialogs = open.filter((modal) => String(modal.tagName).toUpperCase() === 'DIALOG');
+    const stack = dialogs.length > 0 ? dialogs : open;
+    return !stack[stack.length - 1].contains(el);
 }
 
 export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navigator) {
