@@ -328,6 +328,26 @@ test.describe('Form - server-side validation', () => {
     expect(errText.toLowerCase()).toMatch(/minimum|length|short/);
   });
 
+  test('a refused save moves focus to the first invalid field', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+      const form = document.querySelector('form') as HTMLFormElement | null;
+      if (form) form.noValidate = true;
+    });
+    await page.locator('input[name="Name"]').fill('A');
+
+    const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
+    expect(response.status()).toBe(422);
+
+    const name = page.locator('input[name="Name"]');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    const describedBy = await name.getAttribute('aria-describedby');
+    await expect(page.locator(`[id="${describedBy}"]`)).toContainText(/length/i);
+  });
+
   test('validation error message is non-empty', async ({ page }) => {
     await gotoCreate(page);
     await disableBrowserValidation(page);

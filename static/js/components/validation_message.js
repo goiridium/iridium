@@ -18,6 +18,27 @@ export const validationPopover = () => ({
     },
 });
 
+function isShown(element) {
+    if (typeof element.checkVisibility === 'function') return element.checkVisibility();
+    return (element.getClientRects?.().length ?? 0) > 0;
+}
+
+// Moves focus to the first control the server marked invalid, so keyboard and
+// screen reader users land on the problem after a refused save. A radio group
+// is marked on its fieldset, so focus its first enabled input.
+export function focusFirstInvalidControl(root) {
+    const controls = Array.from(root?.querySelectorAll?.('[aria-invalid="true"]') || []);
+    for (const control of controls) {
+        const target = control.matches?.('fieldset')
+            ? control.querySelector('input:not([disabled])')
+            : control;
+        if (!target || !isShown(target)) continue;
+        target.focus();
+        return target;
+    }
+    return null;
+}
+
 export function registerNativeValidationReveal() {
     if (window.__iridiumNativeValidationRevealRegistered) return;
     window.__iridiumNativeValidationRevealRegistered = true;

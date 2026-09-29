@@ -48,7 +48,7 @@ import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
-import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
+import { focusFirstInvalidControl, registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { registerI18n, t } from './utils/i18n.js';
 import { motionIsDisabled } from './utils/motion.js';
@@ -232,6 +232,9 @@ export function init(Alpine, htmx) {
         const form = target?.closest?.('form') ?? target;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
+        // Tabs, cards and wizard steps open for their errors on Alpine's next
+        // tick, so look for the first invalid control once they have.
+        Alpine.nextTick(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
     });
 
     // HTMX Errors
