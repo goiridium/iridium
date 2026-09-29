@@ -704,7 +704,9 @@ export default () => ({
             urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
 
         const newPath = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-        window.history.replaceState({}, '', newPath);
+        // Keep the entry's state: htmx restores a page on Back only when the
+        // entry still carries the state it wrote.
+        window.history.replaceState(window.history.state, '', newPath);
     },
 
 
