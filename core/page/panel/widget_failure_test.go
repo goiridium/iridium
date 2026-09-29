@@ -71,15 +71,14 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 	}
 }
 
-// SetHidden / SetHiddenFn on a widget were resolved onto the concrete and then
-// never read: the page rendered "hidden" widgets anyway (for example a widget
-// meant only for administrators).
+// A widget's Hidden / HiddenFn was resolved onto the concrete and then never
+// read: the page rendered "hidden" widgets anyway (for example a widget meant
+// only for administrators).
 func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
 	visible := stats.NewStatsWidgetResolvable("visible")
-	hidden := stats.NewStatsWidgetResolvable("hidden")
-	hidden.SetHidden(true)
-	hiddenForThisRequest := stats.NewStatsWidgetResolvable("conditional")
-	hiddenForThisRequest.SetHiddenFn(func(*ctxWidget.Widget) bool { return true })
+	hidden := stats.NewStatsWidgetResolvable("hidden").Hidden()
+	hiddenForThisRequest := stats.NewStatsWidgetResolvable("conditional").
+		HiddenFn(func(*ctxWidget.Widget) bool { return true })
 
 	page := NewCustomPanelPage("Reports", "/reports").
 		HeaderWidgets(hidden, visible).
@@ -94,7 +93,7 @@ func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
 		t.Fatalf("header widgets = %d, want only the visible one", len(resolved.HeaderWidgetsArr))
 	}
 	if len(resolved.FooterWidgetsArr) != 0 {
-		t.Fatalf("footer widgets = %d, want none (hidden by SetHiddenFn)", len(resolved.FooterWidgetsArr))
+		t.Fatalf("footer widgets = %d, want none (hidden by HiddenFn)", len(resolved.FooterWidgetsArr))
 	}
 }
 

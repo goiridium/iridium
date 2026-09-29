@@ -191,13 +191,14 @@ func builderConfigs() []FieldConfig {
 		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
 		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 
-		// Widgets. Option1 is the receiver's generic type-parameter clause: the
-		// generic widgets take one type param (any name works), Stats is
-		// non-generic so it must be empty.
-		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: ""},
+		// Widgets. Option1 is the receiver's generic type-parameter clause (Stats
+		// is not generic, so it is empty) and Option2 the context the Fn
+		// variants receive: the chart's own Context, the widget context for
+		// the others.
+		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]", Option2: "Context"},
+		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxWidget.Widget"},
 	}
 }
 

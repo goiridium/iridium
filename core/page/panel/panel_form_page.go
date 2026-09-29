@@ -142,9 +142,7 @@ func (ptp *PanelFormPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		ptp.Carrier.Prefix(parent)
-	}
+	ptp.prefixCarrier(parent)
 	ptp.compileChildren(fullRoute)
 }
 
@@ -492,10 +490,14 @@ func (cpp *PanelFormPage[T]) NoVerticalPadding() *PanelFormPage[T] {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
 }
 
-// SkipPanel will skip applying the panel middleware defined in your panel
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
 func (p *PanelFormPage[T]) SkipPanel() *PanelFormPage[T] { p.SkipPanelBool = true; return p }
 
-// SkipAuth will skip applyinng the auth middleware defined in your panel
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
 func (p *PanelFormPage[T]) SkipAuth() *PanelFormPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

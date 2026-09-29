@@ -91,8 +91,16 @@ func (p *BasePage) RegisterRoutes(
 	}
 }
 
-func (p *BasePage) SkipPanel() *BasePage                    { p.SkipPanelBool = true; return p }
-func (p *BasePage) SkipAuth() *BasePage                     { p.SkipAuthBool = true; return p }
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
+func (p *BasePage) SkipPanel() *BasePage { p.SkipPanelBool = true; return p }
+
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
+func (p *BasePage) SkipAuth() *BasePage { p.SkipAuthBool = true; return p }
+
 func (p *BasePage) GetSkipPanel() bool                      { return p.SkipPanelBool }
 func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthBool }
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }

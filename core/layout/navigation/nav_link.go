@@ -1,12 +1,15 @@
 package navigation
 
 import (
+	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/routes"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -41,10 +44,10 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxP
 }
 
 func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
-	return newNavLinkWithConcrete(prefix, navEle, depth, IPanel.ResolveNavElementConcrete(navEle, ctx))
+	return newNavLinkWithConcrete(prefix, navEle, depth, ctx, IPanel.ResolveNavElementConcrete(navEle, ctx))
 }
 
-func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, concrete *IPanel.PanelNavElementConcrete) *NavLink {
+func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLink {
 	navigable := true
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
@@ -68,8 +71,10 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		if element, ok := navEle.(interface{ IsFullURL() bool }); ok && element.IsFullURL() {
 			url = destination
 			external = isExternalURL(destination)
+		} else if resolved, ok := resolveNavRoute(destination, ctx); ok {
+			url = prefix + resolved
 		} else {
-			url = prefix + destination
+			navigable = false
 		}
 	}
 	return &NavLink{
@@ -86,6 +91,24 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
 	}
+}
+
+// resolveNavRoute fills a destination's route parameters ({team}) from the
+// request the navigation is built for. A destination the request cannot fill
+// has no URL: linking the pattern itself would lead nowhere.
+func resolveNavRoute(destination string, ctx *ctxPanel.PanelPage) (string, bool) {
+	if !strings.Contains(destination, "{") {
+		return destination, true
+	}
+	var request *http.Request
+	if ctx != nil {
+		request = ctx.GetRequest()
+	}
+	resolved, err := routes.Resolve(destination, request)
+	if err != nil {
+		return "", false
+	}
+	return resolved, true
 }
 
 // isExternalURL identifies destinations that must be left to the browser's
