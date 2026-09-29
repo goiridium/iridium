@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -214,7 +215,9 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 }
 
 // parseTemplateSelection returns the templates to generate: those named in
-// selection, or else the group's (the resource group by default).
+// selection, or else the group's (the resource group by default). The general
+// template, which registers the model type the others build on, is always
+// included.
 func parseTemplateSelection(selection, group string) ([]string, error) {
 	if strings.TrimSpace(selection) == "" {
 		if group == "" {
@@ -233,7 +236,12 @@ func parseTemplateSelection(selection, group string) ([]string, error) {
 		if _, ok := templates.AllTemplates[name]; !ok {
 			return nil, fmt.Errorf("unknown template %q; the templates are: %s", name, strings.Join(sortedKeys(templates.AllTemplates), ", "))
 		}
-		selected = append(selected, name)
+		if !slices.Contains(selected, name) {
+			selected = append(selected, name)
+		}
+	}
+	if !slices.Contains(selected, "general") {
+		selected = append(selected, "general")
 	}
 	return selected, nil
 }
