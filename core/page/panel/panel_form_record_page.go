@@ -526,13 +526,17 @@ func (cpp *PanelFormRecordPage[T]) NoVerticalPadding() *PanelFormRecordPage[T] {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
 }
 
-// SkipPanel will skip applying the panel middleware defined in your panel
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
 func (p *PanelFormRecordPage[T]) SkipPanel() *PanelFormRecordPage[T] {
 	p.SkipPanelBool = true
 	return p
 }
 
-// SkipAuth will skip applyinng the auth middleware defined in your panel
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
 func (p *PanelFormRecordPage[T]) SkipAuth() *PanelFormRecordPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
