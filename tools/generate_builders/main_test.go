@@ -3,15 +3,22 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/iridiumgo/iridium/tools/generate_builders/templates/rules"
 )
 
 func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {
-	generated := generateRuleMethods(FieldConfig{
+	rendered, err := render(FieldConfig{
 		Name:            "SelectColumn",
+		TemplateType:    TemplateResolvableTableColumns,
 		RuleGroups:      []string{"general"},
 		RuleTypeParams:  "T",
 		RuleFieldPrefix: "SelectField.",
-	})
+	}, []byte("package components\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated := string(rendered)
 
 	if !strings.Contains(generated, "SelectColumnResolvable[T]") {
 		t.Fatal("expected generated methods to preserve the column's model type parameter")
@@ -21,6 +28,21 @@ func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {
 	}
 	if !strings.Contains(generated, "r.SelectField.RequiredBool") {
 		t.Fatal("expected generated required state to target the composed form field")
+	}
+}
+
+// A rule template that fails to execute must fail the run. Its error was
+// ignored, so the method was left out or cut short, the file was written
+// without it and -check compared against that partial output.
+func TestRuleTemplateErrorsFailTheRun(t *testing.T) {
+	rules.RuleRegistry["broken"] = map[string]string{
+		"Broken": "\nfunc (r *{{.Name}}Resolvable[T,Val]) Broken() {{.NoSuchField}}\n",
+	}
+	t.Cleanup(func() { delete(rules.RuleRegistry, "broken") })
+
+	cfg := FieldConfig{Name: "Input", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"broken"}}
+	if _, err := render(cfg, []byte("package components\n")); err == nil {
+		t.Fatal("render succeeded with a rule template that fails to execute")
 	}
 }
 
