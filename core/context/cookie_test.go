@@ -69,6 +69,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		return testUser
 	}
 	config.Config = config.NewIridiumConfig()
+	config.Config.AppEnv = "development"
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("0123456789abcdef0123456789abcdef"),
@@ -119,7 +120,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		t.Fatal("successful login did not rotate the auth cookie")
 	}
 	if authCookie.Secure {
-		t.Fatal("loopback HTTP auth cookie must not be marked Secure")
+		t.Fatal("a development auth cookie over loopback HTTP must not be marked Secure")
 	}
 
 	var csrfCookies int
@@ -153,7 +154,9 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 // A deployment that never sets AppEnv used to run with development settings,
 // so the session cookie went out without Secure on a public host over plain
 // HTTP (or behind a proxy ending TLS). Without AppEnv, the settings are
-// production's.
+// production's, whatever the Host: a reverse proxy on the same machine
+// forwards public traffic with a loopback Host (nginx's default), which also
+// used to drop Secure.
 func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 	previousConfig := config.Config
 	previousStore := auth.Store
@@ -176,23 +179,26 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 		[]byte("0123456789abcdef0123456789abcdef"),
 	)
 
-	request := httptest.NewRequest("POST", "http://admin.example.com/admin/login", nil)
-	response := httptest.NewRecorder()
-	ctx := NewContext(request, response)
-	if _, err := ctx.LoginUser(testUser.identifier, "correct horse battery staple"); err != nil {
-		t.Fatalf("login user: %v", err)
-	}
-	var authCookie *http.Cookie
-	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == ctxkeys.AuthSessionID {
-			authCookie = cookie
+	for _, target := range []string{"http://admin.example.com/admin/login", "http://127.0.0.1:3333/admin/login"} {
+		request := httptest.NewRequest("POST", target, nil)
+		request.Header.Set("X-Forwarded-Proto", "https")
+		response := httptest.NewRecorder()
+		ctx := NewContext(request, response)
+		if _, err := ctx.LoginUser(testUser.identifier, "correct horse battery staple"); err != nil {
+			t.Fatalf("login user: %v", err)
 		}
-	}
-	if authCookie == nil {
-		t.Fatalf("no auth cookie; Set-Cookie: %v", response.Header().Values("Set-Cookie"))
-	}
-	if !authCookie.Secure {
-		t.Fatalf("the session cookie on a public host is not Secure: %s", response.Header().Values("Set-Cookie"))
+		var authCookie *http.Cookie
+		for _, cookie := range response.Result().Cookies() {
+			if cookie.Name == ctxkeys.AuthSessionID {
+				authCookie = cookie
+			}
+		}
+		if authCookie == nil {
+			t.Fatalf("%s: no auth cookie; Set-Cookie: %v", target, response.Header().Values("Set-Cookie"))
+		}
+		if !authCookie.Secure {
+			t.Errorf("%s: the session cookie is not Secure: %s", target, response.Header().Values("Set-Cookie"))
+		}
 	}
 }
 

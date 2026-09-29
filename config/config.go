@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -316,26 +315,14 @@ func (c *IridiumConfig) GetCookieSecure() bool {
 	return c.IsProduction()
 }
 
-// GetCookieSecureForRequest keeps production cookies secure while allowing
-// plain HTTP on loopback hosts, which never sends the cookie over the network.
-func (c *IridiumConfig) GetCookieSecureForRequest(r *http.Request) bool {
-	if c.CookieSecure != nil {
-		return *c.CookieSecure
-	}
-	if r != nil && r.TLS == nil && isLoopbackHost(r.Host) {
-		return false
-	}
-	return c.IsProduction()
-}
-
-func isLoopbackHost(hostport string) bool {
-	host := hostport
-	if parsed, _, err := net.SplitHostPort(hostport); err == nil {
-		host = parsed
-	}
-	host = strings.Trim(strings.TrimSuffix(host, "."), "[]")
-	ip := net.ParseIP(host)
-	return strings.EqualFold(host, "localhost") || ip != nil && ip.IsLoopback()
+// GetCookieSecureForRequest reports whether the cookies written for a request
+// are Secure: CookieSecure when it is set, otherwise outside development (see
+// AppEnv). The request's Host doesn't relax it: a reverse proxy on the same
+// machine forwards public traffic with a loopback Host (nginx's default).
+// Chromium and Firefox accept a Secure cookie from http://localhost, so local
+// sign-in works there either way; set AppEnv to "development" for local work.
+func (c *IridiumConfig) GetCookieSecureForRequest(_ *http.Request) bool {
+	return c.GetCookieSecure()
 }
 
 func (c *IridiumConfig) GetCookieHTTPOnly() bool {

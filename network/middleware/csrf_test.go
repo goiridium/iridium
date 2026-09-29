@@ -19,6 +19,7 @@ func TestCSRFMiddlewareUsesRequestCookieSecurity(t *testing.T) {
 	})
 
 	cfg := config.NewIridiumConfig()
+	cfg.AppEnv = "development"
 	config.Config = cfg
 	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
 
