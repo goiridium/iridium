@@ -37,3 +37,22 @@ the important ones with probes.
   (`Secure` session cookies, internal asserts off, no `./test_files` storage path). Log a clear startup warning when
   running with development settings. Breaking change: list it with the migration "set `AppEnv` to `development` for
   local work". Check the scaffold (`cmd/iridium` templates), docs, examples, e2e and integration servers set it.
+
+## Implementer order (set by the lead after section 4 merged)
+
+Base: `audit/hardening` after the section 4 merge. SC-1 (GORM scoped delete) and SC-5 (`AppKey` length) are already
+fixed by section 2 (S2-2, S2-5). The reviewer has read every file here; suspects SC-1..SC-10 in `review.md` (probes in
+`audit-notes/pair/_reviewer-probes/`: `zz_reviewer_gorm_test.go`, `zz_reviewer_config_test.go`). Prove each with your
+own regression test first. Order:
+
+1. SC-2 (P2): default GORM filters and searches send the Go field name as the SQL column (`CountryCode` → "no such
+   column"; the table answers 500) while sorting maps it; the slice driver works.
+2. SC-7 (P2): the slice driver matches filter values as case-insensitive substrings, GORM matches exactly; make them
+   agree (decide which is the documented contract from the filter types and docs; if genuinely ambiguous, INPUT) and add
+   filter/search/sort parity cases to `core/driver/drivertest` so both drivers are held to them (round 1 TBL-14).
+3. SC-6 = owner decision Q10 (above): secure by default for an unset or unknown `AppEnv`.
+4. SC-3 (LIKE wildcards `%`/`_` unescaped in search), SC-4 (`gormdriver.Get[T]` shares and mutates one driver;
+   `SetGlobalDB` ignores a second DB), SC-8 (custom translations lost at `Initialize`; app locales never used), SC-9
+   (registry entry points panic before registration), SC-10 (fast/slow value-parse paths disagree).
+5. AUDIT.md flags: R1 (lazy `register*Once` race), LG1 (error text concatenated into printf formats), A3 (asset option
+   race), A4 (no validators for embedded assets). Fix the unambiguous ones; the rest INPUT.
