@@ -2,6 +2,7 @@ package tabs
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -165,13 +166,13 @@ func (rg *TabContainerResolvable[T]) ColumnSpanFull() *TabContainerResolvable[T]
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *TabContainerResolvable[T]) Attributes(attributes map[string]any) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) Attributes(attributes templ.Attributes) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
