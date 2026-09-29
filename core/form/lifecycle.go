@@ -1684,9 +1684,12 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArrFn:                 getArrFn,
-		WillValidateBool:         requiresValidation,
-		ValidateLockedFieldsBool: flm.validateLockedFields,
+		GetArrFn:         getArrFn,
+		WillValidateBool: requiresValidation,
+		// A repeater row is saved whole from the draft, which may hold a
+		// value refused while a now disabled or read-only row field was
+		// editable, so such a field keeps its rules.
+		ValidateLockedFieldsBool: flm.validateLockedFields || flm.savedFromDraft(node.FullPath),
 		// Fail records a validation message against THIS node's path on the
 		// manager, so it survives the per-callback context rebuilds and is
 		// merged into the field's validation result by RunFieldValidation.
@@ -1797,7 +1800,8 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 		// seen or changed and a save keeps the record's value, so its rules
 		// do not hold the form back. A repeater and its rows are saved whole
 		// from the draft, which may hold a value refused while the field was
-		// shown, so their rules still count.
+		// shown or editable, so their rules still count (disabled and
+		// read-only row fields validate for the same reason).
 		kept := (locked || resolvedNode.IsHidden()) && !flm.savedFromDraft(node.FullPath)
 		if failedValidation && !kept {
 			*allPassed = false

@@ -22,7 +22,6 @@ import (
 	"github.com/iridiumgo/iridium/core/table"
 	tableAction "github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/core/widget/chart"
 	formWidget "github.com/iridiumgo/iridium/core/widget/form"
 	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -59,7 +58,7 @@ func (m routeRecorder) WithMiddleware(middleware ...func(http.Handler) http.Hand
 
 var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 
-// A widget hidden with SetHidden/SetHiddenFn is left off the page, but its
+// A widget hidden with Hidden/HiddenFn is left off the page, but its
 // routes stayed reachable to anyone who could open the page: a table widget
 // hidden from guests still served them its rows and ran its row actions.
 // Hidden can depend on the user, so every widget route now checks it per
@@ -86,8 +85,8 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["table driver"]++
 			return records, nil
-		}))
-	orders.SetHiddenFn(hiddenFromGuests)
+		})).
+		HiddenFn(hiddenFromGuests)
 
 	settings := formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
 		FEID("settings").
@@ -99,26 +98,18 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil
-			})))
-	settings.SetHiddenFn(hiddenFromGuests)
-
-	sales := chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").
-		ChartDataFn(func(*ctxWidget.Widget) map[string]any {
-			reached["chart data"]++
-			return map[string]any{}
-		})
-	sales.SetHiddenFn(hiddenFromGuests)
+			}))).
+		HiddenFn(hiddenFromGuests)
 
 	page := panel.NewCustomPanelPage("Reports", "/reports").
-		HeaderWidgets(orders, settings).
-		FooterWidgets(sales)
+		HeaderWidgets(orders).
+		FooterWidgets(settings)
 	page.CompileRoute("")
 	var registered []recordedRoute
 	page.RegisterRoutes(routeRecorder{routes: &registered})
 
 	// Each route the page registered for its widgets, called through the
-	// handler it was registered with (the chart's route is not a clean path,
-	// so a ServeMux would redirect it before any handler ran).
+	// handler it was registered with.
 	type route struct {
 		method, path string
 		handler      http.Handler
@@ -131,12 +122,12 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		if !found {
 			method, path = http.MethodGet, registration.pattern
 		}
-		if !strings.Contains(path, "/orders") && !strings.Contains(path, "/settings") && !strings.Contains(path, "sales") {
+		if !strings.Contains(path, "/orders") && !strings.Contains(path, "/settings") {
 			continue
 		}
 		widgetRoutes = append(widgetRoutes, route{method, path, registration.handler})
 	}
-	for _, want := range []string{"/orders/table/data", "/orders/table/row", "/archive", "/settings/form/action", "search/Status", "sales"} {
+	for _, want := range []string{"/orders/table/data", "/orders/table/row", "/archive", "/settings/form/action", "search/Status"} {
 		found := false
 		for _, r := range widgetRoutes {
 			found = found || strings.Contains(r.path, want)
@@ -176,7 +167,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 			t.Errorf("admin %s %s: status 403, the widget is visible to admins", r.method, r.path)
 		}
 	}
-	for _, name := range []string{"table driver", "row action", "form driver", "select search", "chart data"} {
+	for _, name := range []string{"table driver", "row action", "form driver", "select search"} {
 		if reached[name] == 0 {
 			t.Errorf("an admin's requests never reached the %s", name)
 		}

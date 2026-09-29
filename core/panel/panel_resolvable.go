@@ -282,27 +282,30 @@ func (a *Panel) HideSidebarSwitcher() *Panel {
 }
 
 // Middleware registers HTTP middleware that wraps *every* route under this
-// panel, both public pages and authenticated resources. Runs before both
-// AuthMiddleware and PanelMiddleware. Use for cross-cutting concerns like
-// request logging or CSRF.
+// panel, public pages included. It runs first, before PanelMiddleware and
+// AuthMiddleware. Use it for cross-cutting concerns like request logging,
+// security headers or CSRF.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.middleware = middleware
 	return a
 }
 
-// PanelMiddleware registers middleware that wraps only the authenticated
-// panel routes (resources, panel pages) - not public Pages. Runs after
-// AuthMiddleware, so the request is already authenticated. Use for
-// panel-specific concerns like permission checks or tenant scoping.
+// PanelMiddleware registers middleware for the panel's routes, except pages
+// that call both SkipPanel and SkipAuth (such as a bare login page). It runs
+// after Middleware and before AuthMiddleware, so the request is not
+// authenticated yet: use it for handling that must also wrap what the auth
+// middleware answers (ErrorPages, Spa, Compression). Permission checks that
+// need the user belong in AuthMiddleware or a page's CanAccess.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.panelMiddleware = middleware
 	return a
 }
 
 // AuthMiddleware registers middleware responsible for authenticating the
-// request and populating the auth context. Runs before PanelMiddleware.
-// Only applies to panel routes - public Pages bypass it. Typically a single
-// session-validation middleware.
+// request and populating the auth context. It runs last, after Middleware and
+// PanelMiddleware, on every panel route except pages marked SkipAuth.
+// Typically a single session-validation middleware, followed by any
+// panel-wide check that needs the user.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = middleware
 	return a
@@ -462,12 +465,16 @@ func (a *Panel) registerPanelItems() {
 		if group, ok := item.(IPanel.IPanelNavGroup); ok {
 			group.NestUnder("")
 		}
+		if tiered, ok := item.(wrapper.TieredRegisterer); ok {
+			tiered.RegisterTieredRoutes(stack)
+			continue
+		}
 		item.RegisterRoutes(stack.Auth)
 	}
 }
 func (a *Panel) registerWidgets() {
 	for _, w := range a.widgets {
-		w.RegisterRoutes(a.generateStack().Auth)
+		widget.Register(a.generateStack().Auth, w)
 	}
 }
 

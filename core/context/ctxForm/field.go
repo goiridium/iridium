@@ -39,8 +39,9 @@ type Field[M core.Model] struct {
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
 
-	// ValidateLockedFields lets targeted validation, such as Get(), validate
-	// disabled and readonly fields before their state is consumed.
+	// ValidateLockedFields lets disabled and read-only fields run their rules:
+	// for targeted validation, such as Get(), before their state is consumed,
+	// and for repeater row fields, which are saved from the draft.
 	ValidateLockedFieldsBool bool
 
 	// FormatState indicates whether presentation formatters should run while this

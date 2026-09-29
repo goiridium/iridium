@@ -90,10 +90,20 @@ func (r *BaseResource[T]) GetDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
 	return r.driver
 }
 
+// RegisterRoutes registers every page of the resource on mux.
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
 		p.RegisterRoutes(mux)
+	}
+}
+
+// RegisterTieredRoutes registers each page of the resource on the tier of
+// the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
+func (r *BaseResource[T]) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
+	for _, p := range r.GetSubPages() {
+		p.CompileRoute(r.slug)
+		p.RegisterRoutes(stack.MuxFor(p))
 	}
 }
 

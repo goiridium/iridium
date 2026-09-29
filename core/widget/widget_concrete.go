@@ -1,10 +1,10 @@
 package widget
 
+// WidgetConcrete is the part every resolved widget shares.
 type WidgetConcrete struct {
 	Slug          string
-	Name          string
-	LazyLoad      bool
-	Hidden        bool
+	LabelStr      string
+	HiddenBool    bool
 	ColumnSpanMap map[string]int
 }
 
@@ -14,21 +14,18 @@ func NewWidgetConcrete(slug string) *WidgetConcrete {
 	}
 }
 
-// Getters
 func (cw *WidgetConcrete) GetSlug() string {
 	return cw.Slug
 }
 
-func (cw *WidgetConcrete) GetName() string {
-	return cw.Name
+// GetLabel returns the widget's label (set with Label or LabelFn).
+func (cw *WidgetConcrete) GetLabel() string {
+	return cw.LabelStr
 }
 
-func (cw *WidgetConcrete) IsLazyLoad() bool {
-	return cw.LazyLoad
-}
-
+// IsHidden reports whether the widget is hidden for this request.
 func (cw *WidgetConcrete) IsHidden() bool {
-	return cw.Hidden
+	return cw.HiddenBool
 }
 
 // GetColumnSpan returns how many columns of the page's widget grid this widget
@@ -41,20 +38,4 @@ func (cw *WidgetConcrete) GetColumnSpan() map[string]int {
 // constrain spans against its widget grid).
 func (cw *WidgetConcrete) SetColumnSpan(span map[string]int) {
 	cw.ColumnSpanMap = span
-}
-
-// Setters
-func (cw *WidgetConcrete) SetName(name string) *WidgetConcrete {
-	cw.Name = name
-	return cw
-}
-
-func (cw *WidgetConcrete) SetLazyLoad(lazyLoad bool) *WidgetConcrete {
-	cw.LazyLoad = lazyLoad
-	return cw
-}
-
-func (cw *WidgetConcrete) SetHidden(hidden bool) *WidgetConcrete {
-	cw.Hidden = hidden
-	return cw
 }
