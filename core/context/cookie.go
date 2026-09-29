@@ -12,6 +12,7 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/throttle"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
@@ -41,7 +42,7 @@ var dummyHash = sync.OnceValue(func() []byte {
 	return h
 })
 
-func loginTimebox() time.Duration {
+var loginTimebox = func() time.Duration {
 	var b [8]byte
 	if _, err := cryptorand.Read(b[:]); err != nil {
 		return 600 * time.Millisecond
@@ -54,6 +55,12 @@ func loginTimebox() time.Duration {
 // It accepts an identifier (username or email as an example) and a password.
 // The session lives in a signed, encrypted cookie that expires after
 // config SessionMaxAge (8 hours by default); nothing is stored on the server.
+//
+// Outside development, failed sign-ins are limited per identifier and client
+// address (config LoginThrottle): past a limit LoginUser answers
+// ErrTooManyAttempts, whether or not the account exists. It answers
+// ErrInvalidCredentials for an unknown identifier and a wrong password alike.
+// See docs/authentication.md.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -63,26 +70,22 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 		}
 	}()
 
-	// Guard against bcrypt truncation DoS
-	if len(password) > maxPasswordLength {
-		_ = bcrypt.CompareHashAndPassword(dummyHash(), []byte("wrong"))
-		return nil, ErrInvalidCredentials
+	allowed, done := beginLogin(c.Request, identifier)
+	if !allowed {
+		return nil, ErrTooManyAttempts
 	}
-
-	userType := user.UserFactory()
-	if userType == nil {
-		return nil, errors.New("user factory not configured")
+	user, err := c.checkCredentials(identifier, password)
+	switch {
+	case err == nil:
+		done(throttle.Succeeded)
+	case errors.Is(err, ErrInvalidCredentials):
+		done(throttle.Failed)
+	default:
+		done(throttle.Neither)
 	}
-	user, err := userType.GetByIdentifier(identifier)
-	if err != nil || user == nil {
-		_ = bcrypt.CompareHashAndPassword(dummyHash(), []byte("wrong"))
-		return nil, ErrInvalidCredentials
+	if err != nil {
+		return nil, err
 	}
-
-	if !ComparePassword(user.GetPasswordHash(), password) {
-		return nil, ErrInvalidCredentials
-	}
-	rehashPassword(user, password)
 
 	// Replace the auth cookie with a blank session. Expiring and then replacing
 	// the same cookie in one response is ambiguous across browsers.
@@ -96,6 +99,51 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	session.Options = config.Config.CookieOptions(c.Request, config.Config.GetSessionMaxAge())
 	err = session.Save(c.Request, c.Writer)
 	return user, err
+}
+
+// checkCredentials returns the account identifier names when password is its
+// password, and ErrInvalidCredentials otherwise. Every path compares one
+// hash, taking its turn among the concurrent checks, so an unknown identifier
+// costs and waits as long as a known one.
+func (c *Context) checkCredentials(identifier, password string) (user.IUser, error) {
+	// Guard against bcrypt truncation DoS
+	if len(password) > maxPasswordLength {
+		if _, err := c.passwordMatches(dummyHash(), "wrong"); err != nil {
+			return nil, err
+		}
+		return nil, ErrInvalidCredentials
+	}
+
+	userType := user.UserFactory()
+	if userType == nil {
+		return nil, errors.New("user factory not configured")
+	}
+	u, err := userType.GetByIdentifier(identifier)
+	if err != nil || u == nil {
+		if _, err := c.passwordMatches(dummyHash(), "wrong"); err != nil {
+			return nil, err
+		}
+		return nil, ErrInvalidCredentials
+	}
+
+	matches, err := c.passwordMatches([]byte(u.GetPasswordHash()), password)
+	if err != nil {
+		return nil, err
+	}
+	if !matches {
+		return nil, ErrInvalidCredentials
+	}
+	_ = c.withPasswordCheck(func() { rehashPassword(u, password) })
+	return u, nil
+}
+
+// passwordMatches compares password with hash once a password check may run.
+func (c *Context) passwordMatches(hash []byte, password string) (bool, error) {
+	var matches bool
+	err := c.withPasswordCheck(func() {
+		matches = compareHashAndPassword(hash, []byte(password)) == nil
+	})
+	return matches, err
 }
 
 func ComparePassword(hashedPassword, plainPassword string) bool {
