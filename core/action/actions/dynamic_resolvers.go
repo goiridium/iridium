@@ -2,15 +2,12 @@ package actions
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var actionResolverTypes sync.Map
+var actionResolverTypes bootstrap.Registrations
 
 func registerActionResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := actionResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	actionResolverTypes.Do(reflect.TypeFor[T](), register)
 }
