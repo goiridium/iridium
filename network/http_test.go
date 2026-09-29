@@ -1,8 +1,10 @@
 package network
 
 import (
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,6 +22,40 @@ func serveStatic(t *testing.T, path string, acceptEncoding string) *httptest.Res
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 	return response
+}
+
+// go:embed leaves out files whose names start with "_" or ".", and Vite names
+// a shared chunk _commonjsHelpers-<hash>.js, which the date picker's locale
+// chunks import: it answered 404 and every locale fell back to English.
+func TestEveryBuiltAssetIsServedFromTheEmbeddedFiles(t *testing.T) {
+	previous := config.Config
+	t.Cleanup(func() { config.Config = previous })
+	config.Config = config.NewIridiumConfig()
+	config.Config.AppEnv = "development"
+
+	root := filepath.Join("..", "static", "assets")
+	served := 0
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		url := "/static/assets/" + filepath.ToSlash(relative)
+		if response := serveStatic(t, url, ""); response.Code != http.StatusOK {
+			t.Errorf("%s: status %d, want 200", url, response.Code)
+		}
+		served++
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if served == 0 {
+		t.Fatal("expected built assets under static/assets")
+	}
 }
 
 // In production one URL is answered brotli, gzip or plain depending on
