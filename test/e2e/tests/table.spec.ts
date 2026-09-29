@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page } from '../fixtures';
 
 /**
  * Table E2E tests - verifies rendering, sorting, searching, and navigation
@@ -162,5 +162,60 @@ test.describe('Table - row navigation', () => {
     const firstRow = page.locator('table tbody tr').first();
     const rowId = await firstRow.getAttribute('data-row-id');
     expect(rowId).not.toBeNull();
+  });
+});
+
+// -----------------------------------------------------------------------
+// Row actions menu
+// -----------------------------------------------------------------------
+
+test.describe('Table - row actions menu', () => {
+  async function gotoRowMenu(page: Page) {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    return errors;
+  }
+
+  // The fixed menu's left and top, which the row menu component sets.
+  function menuPosition(menu: Locator) {
+    return menu.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { left: parseFloat(style.left), top: parseFloat(style.top) };
+    });
+  }
+
+  test('opens where the row was right-clicked', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
+    const box = (await cell.boundingBox())!;
+    await cell.click({ button: 'right', position: { x: 10, y: 5 } });
+
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    // The menu opens two pixels right of and below the pointer.
+    const position = await menuPosition(menu);
+    expect(Math.abs(position.left - (box.x + 12))).toBeLessThanOrEqual(1);
+    expect(Math.abs(position.top - (box.y + 7))).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('opens next to its trigger', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    const trigger = page.locator('table tbody tr').nth(1).locator('[data-menu-position]');
+    const box = (await trigger.boundingBox())!;
+    await trigger.click();
+
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    // Placed below the trigger, not at the page's top left.
+    await expect.poll(async () => (await menuPosition(menu)).top).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    expect((await menuPosition(menu)).top).toBeLessThan(box.y + box.height + 16);
+
+    const pinned = page.waitForResponse(r => r.url().includes('/grouped-actions/2/'));
+    await menu.getByText('Pin').click();
+    expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
+    expect(errors).toEqual([]);
   });
 });
