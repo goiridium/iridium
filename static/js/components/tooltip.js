@@ -9,6 +9,12 @@ export default () => ({
     delay: 0,
     timer: null,
     hideTimer: null,
+    // Declared so each tooltip keeps its own: Alpine stores a property a
+    // component never declared on the outermost component, shared by all.
+    _enterHandler: null,
+    _leaveHandler: null,
+    _focusInHandler: null,
+    _focusOutHandler: null,
 
     init() {
         const configuredDelay = Number.parseInt(this.$el.dataset.tooltipDelay ?? '0', 10);

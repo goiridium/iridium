@@ -36,6 +36,16 @@ export default () => ({
     confirmationKind: null,
     queuedRecordAdvisory: null,
     dialog: null,
+    _dialogCancelHandler: null,
+    _dialogClickHandler: null,
+    _dialogKeydownHandler: null,
+    _htmxConfirmHandler: null,
+    _navigationGuardHandler: null,
+    _unsavedChangesHandler: null,
+    _formConfirmationHandler: null,
+    _recordChangeHandler: null,
+    _recordDeleteHandler: null,
+    _recordInvalidHandler: null,
 
     init() {
         this.dialog = this.$refs.dialog
