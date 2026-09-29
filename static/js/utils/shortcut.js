@@ -84,6 +84,16 @@ export function isBehindOpenModal(el, documentRef = globalThis.document) {
     return !stack[stack.length - 1].contains(el);
 }
 
+// A row action is rendered on every row of its table, each copy with the same
+// shortcut. Only the copy on the row that has focus (the row a click or the
+// arrow keys moved to) answers, so one key press acts on one record.
+export function isOnAnotherRow(el, documentRef = globalThis.document) {
+    const row = el.closest?.('tr[data-row-id]');
+    if (!row) return false;
+    const focused = documentRef?.activeElement;
+    return !focused || !row.contains(focused);
+}
+
 export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navigator) {
     const applePlatform = isApplePlatform(navigatorRef);
 
@@ -108,7 +118,7 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
         const handler = (event) => {
             if (!shortcutMatches(event, config, applePlatform) || isInactive()) return;
             if (!hasCommandModifier(config) && isTypingTarget(keyEventTarget(event))) return;
-            if (isBehindOpenModal(el)) return;
+            if (isBehindOpenModal(el) || isOnAnotherRow(el)) return;
             event.preventDefault();
             el.click();
         };

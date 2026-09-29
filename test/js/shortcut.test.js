@@ -305,3 +305,63 @@ test('a confirmation dialog over a modal form covers the form\'s buttons', () =>
         shortcut.restore();
     }
 });
+
+test('a row action\'s shortcut acts on the focused row only', () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const previousGetComputedStyle = globalThis.getComputedStyle;
+    const listeners = [];
+    globalThis.window = {
+        addEventListener(name, handler) { if (name === 'keydown') listeners.push(handler); },
+        removeEventListener() {},
+    };
+    const documentRef = { activeElement: pageBody, querySelectorAll: () => [] };
+    globalThis.document = documentRef;
+    globalThis.getComputedStyle = () => ({ position: 'static' });
+
+    try {
+        let directive;
+        registerShortcutDirective({ directive(_name, callback) { directive = callback; } }, { platform: 'Linux x86_64' });
+
+        // The table renders the same row action, with the same shortcut, on every row.
+        const clicked = [];
+        const rows = ['1', '2', '3'].map((id) => {
+            const row = { tagName: 'TR', id, children: [] };
+            row.contains = (node) => node === row || row.children.includes(node);
+            const button = {
+                dataset: { shortcutKey: 'E' },
+                disabled: false,
+                offsetParent: {},
+                getAttribute: () => null,
+                querySelectorAll: () => [],
+                closest: (selector) => (selector === 'tr[data-row-id]' ? row : null),
+                click() { clicked.push(id); },
+            };
+            row.children.push(button);
+            directive(button, {}, { cleanup() {} });
+            return row;
+        });
+
+        const press = () => {
+            for (const listener of listeners) {
+                listener({ key: 'e', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false, target: documentRef.activeElement, preventDefault() {} });
+            }
+        };
+
+        press();
+        assert.deepEqual(clicked, [], `no row has focus: one key press clicked the action on rows ${clicked}`);
+
+        documentRef.activeElement = rows[1];
+        press();
+        assert.deepEqual(clicked, ['2'], `row 2 has focus: the key press clicked the action on rows ${clicked}`);
+
+        clicked.length = 0;
+        documentRef.activeElement = rows[2].children[0];
+        press();
+        assert.deepEqual(clicked, ['3'], `row 3's button has focus: the key press clicked the action on rows ${clicked}`);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
+        globalThis.getComputedStyle = previousGetComputedStyle;
+    }
+});
