@@ -13,9 +13,10 @@ import (
 )
 
 var CreateResourceCmd = &cobra.Command{
-	Use:   "make:resource [ModelName] [ModelPath] [ResourceName]",
+	Use:   "make:resource ModelName [ModelPath] [ResourceName]",
 	Short: "Generate a new Iridium resource for a model",
 	Long:  `Scaffold a new resource directory and boilerplate files for a given model.`,
+	Args:  cobra.RangeArgs(1, 3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		modelName := args[0]
 
