@@ -25,7 +25,8 @@ Every `FIXED` finding has a regression test that fails on `main` and passes on t
 ### Phase 2
 
 Phase 2 (round 1 solo auditors, then a pair per section) took the audit from iridium-core's most-used paths to
-**100% read coverage of every hand-written Go file, every `.templ` view and every hand-written `static/js` file**,
+**every `.templ` view, every hand-written `static/js` file and 97% of hand-written Go lines read in full** (the 27
+small Go files still Partial or unread are listed in [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) and are read in section 7),
 at the same hardening bar as phase 1: panics, data loss, wrong behaviour, concurrency, error handling, edge cases
 and APIs that invite misuse, plus the security holes that turned up along the way. It covers `core/form` +
 `core/formstate` + `core/field` in depth, `core/table` + filters + columns, pages/panels/widgets and the Widget API
@@ -33,10 +34,11 @@ rename (owner request 3), sessions/auth/network/middleware/notifications, rules 
 drivers, and the CLI/generator/scaffold/i18n/test servers. Section 7 (the browser-side / CSP work) is still in
 progress and is not folded into these tables yet.
 
-Sections 1–6 fixed roughly **150 bugs** (round 1's 23 are additional, already merged and summarized above), with
-about **90 breaking changes** (each with a one-line migration under [Breaking changes](#breaking-changes)) and 12
-owner decisions (Q1–Q12, under [Decisions](#decisions)). By severity: 3 P0, ~35 P1, ~110 P2 and the rest P3/hygiene;
-about 30 are security fixes.
+Round 1 and sections 1–6 added **193 finding rows**: **143 fixed** (24 P1, 62 P2, 56 P3, 1 unrated; about 30 of
+them security fixes), 8 accepted after checking, and 29 `FLAG` and 13 `INPUT` still open (see [Still to
+fix](#still-to-fix-consolidated)). No P0 was found in phase 2. They came with about **90 breaking changes** (each with
+a one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q15 (under
+[Decisions](#decisions); Q13–Q15 were taken for section 7).
 
 Most important, in order:
 
@@ -1401,6 +1403,14 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   2026-09-28; to be implemented in section 5.
 - **Q11 (session revocation) — keep stateless cookie sessions and document them.** Owner, 2026-09-28: Iridium needs no
   files or services to run; a revocation store may be revisited later.
+- **Q12 (sec2 SC-8) — nothing is auto-mounted on panels.** Owner, 2026-09-29: the scaffold includes the security
+  middleware instead (recovery, `SecurityHeaders`, CSRF, and a commented auth block). The scaffold got a quick update in
+  section 6; a full rework is the owner's planned follow-up.
+- **Q13 (browser A1) — `CSPMode` without `SecurityHeadersMiddleware`: leave the behaviour, document it.** Owner,
+  2026-09-29: apps learn from the docs to mount the middleware; no auto-mount and no startup refusal.
+- **Q14 (browser A3) — drop `'strict-dynamic'` from the CSP's `script-src`.** Owner, 2026-09-29.
+- **Q15 (browser E1) — close a hidden tab's SSE stream and reconnect immediately when it is visible again.** Owner,
+  2026-09-29 (so many tabs over HTTP/1.1 don't exhaust the browser's connection limit).
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
