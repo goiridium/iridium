@@ -551,6 +551,37 @@ two pages posts both pages' actions to the last-registered route).
 ./...` clean; `TZ=America/Toronto` over form, widget and page clean; `npm run test:js` 380 passing; CSS rebuilt
 (`aba565c2`, the classes only `chart2.templ` used); Chromium e2e **196 passed, 1 failed** (the known CSP test).
 
+### Section 5 finished (2026-09-29) — bootstrap, config, drivers, support
+
+Merged into `audit/hardening` and frozen as branch **`audit/s5-complete`** (includes sections 1–4). Files:
+`audit-notes/s5-bootstrap.md`, `audit-notes/pair/sec5/review.md` (RV-1 to RV-25, all OK). The GORM scoped delete
+(SC-1) and the short `AppKey` (SC-5) from this area were already fixed in section 2.
+
+**What's in it:**
+- **Q10 — secure by default (owner decision, breaking):** only an explicit development `AppEnv` relaxes the safety
+  defaults; unset means production (`Secure` cookies, asserts off, uploads under `./storage`), with a startup warning in
+  development. Every app runner in the repo now sets `AppEnv`. Follow-up RV-4 **(security)**: behind a same-machine
+  reverse proxy (`Host: 127.0.0.1`), production dropped `Secure` from the session cookie; fixed.
+- **Drivers:** SC-2 (P2) GORM's default filters and search used the Go field name as the SQL column, so any multi-word
+  field answered 500; SC-7 (P2) the slice driver matched filters as case-insensitive substrings while GORM matched
+  exactly (now they agree, with parity cases in the shared driver suite; round 1 TBL-14); **S5-3 (P2 security)** a
+  tenant-scoped `Upsert` could overwrite, and with a soft-deleted row undelete, another tenant's row (RV-22 caught the
+  soft-delete gap in review); SC-3 LIKE wildcards in search; SC-4 the first GORM driver ever built fixed the database
+  for all later ones; S5-2 `driver.ErrNotFound` wrapping.
+- **Support:** SC-8 app translation catalogues were replaced at startup; SC-9 registry lookups panicked before any
+  registration; SC-10 the value parser's fast and slow paths disagreed; LG1 error text used as a printf format; A3 asset
+  option race; A4 embedded assets had no `Last-Modified`/`ETag` (now content-hashed ETags); R1 the lazy
+  `register*Once` race.
+
+**Still open from section 5:** INPUT S5-I1 (how text and time filters should match), S5-I2 (`gormdriver.Get[T]` hands
+every caller one shared, mutable driver; recommendation: a fresh driver per call); FLAG S5-1 (Iridium's own
+`/static/assets` bundle has no cache validator). GORM was tested on SQLite only; the Postgres run needs Docker.
+
+**Checks at the merge (`8e2a1d81`):** `go build ./...`, `go vet ./...`; `TZ=UTC go test -count=1 -gcflags=-c=1 ./...`
+clean; `TZ=America/Toronto` over form, config, drivers, i18n and the server clean; `npm run test:js` 380 passing; no JS
+or view changes (a CSS rebuild picked up class-like strings from the reviewer's probe scripts under `audit-notes/`
+and was discarded); Chromium e2e **196 passed, 1 failed** (the known CSP test).
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -571,6 +602,7 @@ Recorded 2026-09-28 at the owner's request; not part of this run.
 2. ~~Section 2.~~ Done (above).
 3. ~~Section 3.~~ Done (above).
 4. ~~Section 4 (Widget API + pages).~~ Done (above).
+5. ~~Section 5.~~ Done (above).
 2. **Section 2 — network, sessions, auth, notifications** (scope and file list in `audit-notes/pair/sec2/`, ~5,000
    lines): middleware (CSRF, CORS, error pages, headers, SPA), routes/wrappers, `core/context/**` (not `ctxForm`),
    `bootstrap/auth`, `core/auth`, `core/notification/**`, `core/files/**`, `core/net`; flags S3, S5, SSE1, MW1, NT1.
@@ -726,6 +758,25 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | The sidebar stops at 32 levels, and leaves out an element that repeats one of its ancestors (both logged). | None. |
 | The generated `ViewPage`, `CreatePage` and `EditPage` no longer change the form they are given. | Regenerate `*_iridium.go` (`go generate`). Code that relied on `ViewPage(f)` disabling `f` should disable its own form. |
 | A disabled or read-only field in a repeater row runs its rules on save, and a failure refuses the save (422) as for an editable field. | A row field that must never block a save should not carry rules its stored value can break (or keep it editable). |
+
+**Section 5 (pair run, 2026-09-29):**
+
+| Change | Migration |
+|---|---|
+| The GORM driver's default filter, search and sort refuse a field through a relation (`User.Name`) with an error naming the custom query to register. | Register `WithFilter`/`WithSearch`/`WithSort` for that field (these failed with a database error before). |
+| The slice driver's default filter matches whole values in the field's type instead of case-insensitive substrings. | Register `WithFilter` with `strings.Contains`/`EqualFold` where a partial or case-insensitive match was wanted (text filters). |
+| Both drivers refuse a default filter on a field they can't compare (no such field, unexported, a time) with an error; the slice driver used to ignore it. A custom slice-driver filter no longer runs for a filter without values. | Register `WithFilter` for filters that aren't plain model fields, and for time filters. |
+| The GORM driver compares a default filter's values in the field's type (a switch filter now matches a `bool` column; a value that isn't a number matches no row of a number column). | None. |
+| The slice driver filters, searches and sorts a `driver.Valuer` field (`sql.NullString`, `sql.NullInt64`, ...) by the value it stores; both drivers refuse a default filter on `sql.NullTime` and types defined on it (`gorm.DeletedAt`). | None for filters (they matched nothing before); register `WithFilter` for a nullable time filter. |
+| An unset `AppEnv`, or any value but `development`, `dev`, `local` or `test`, runs with production settings: `Secure` session cookies, internal asserts off, HSTS, cached assets. `NewIridiumConfig` no longer sets `AppEnv`, and `IsProduction()` is true for every other value (new `IsDevelopment()`). | Set `AppEnv` to `"development"` for local work (and in tests that rely on development behaviour). A deployment that set `AppEnv` to something like `"staging"` and relied on the relaxed settings must now set `CookieSecure`/`EnableInternalAsserts` explicitly. |
+| The default upload paths are `./storage/files` and `./storage/tmp` (were `./test_files/storage` and `./test_files/tmp`). | Set `RootFileStoragePath`/`RootFileTempStoragePath` to the old paths, or move the stored files. |
+| Cookies are `Secure` outside development whatever the request's Host: plain HTTP to `localhost` or a loopback address no longer drops it. | Set `AppEnv` to `"development"` for local work over plain HTTP (Chromium and Firefox accept the `Secure` cookie from `http://localhost` anyway; Safari doesn't), or set `CookieSecure` explicitly. |
+| `NewGormDriver` no longer sets the database `gormdriver.Get` uses; `SetGlobalDB` called again with another database replaces it (and the drivers `Get` built). | Call `gormdriver.SetGlobalDB(db)` before `Get` (it panicked without a database before too, unless some `NewGormDriver` had run first). |
+| `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. | None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. |
+| `types.Parse[time.Time]` also accepts RFC 3339; float parses refuse NaN and the infinities. | None. |
+| The GORM driver's `Update` wraps `driver.ErrNotFound` for a record outside the scope; a scoped `Upsert` refuses a key that exists outside the scope (soft-deleted rows included) with `driver.ErrNotFound` instead of overwriting it, and refuses a model without a single primary key. | Check `errors.Is(err, driver.ErrNotFound)`; an app that meant to move records between scopes with `Upsert`, or to upsert composite-key models through a scoped driver, must use an unscoped driver. |
+| A logger message without arguments is passed to an `ILogger` as `"%s"` and the message. | A custom `ILogger` must format `msg` with `args` (as the built-in one does). |
+| The GORM driver's default search is `LOWER(col) LIKE LOWER(?) ESCAPE '!'`: `%` and `_` in the typed text match themselves, and non-text columns are cast to text. | None; a search meant to use LIKE wildcards needs a custom `WithSearch`. |
 
 
 ---
