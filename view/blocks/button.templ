@@ -99,7 +99,7 @@ func (b *Button) ShortcutAttrs() templ.Attributes {
 }
 
 func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
-	if s == nil {
+	if !hasShortcutKey(s) {
 		return nil
 	}
 	return templ.Attributes{
@@ -124,9 +124,16 @@ templ (b *Button) ShortcutHint() {
 }
 
 templ ShortcutHint(s *shortcuts.Shortcut, className string) {
-    if s != nil {
+    if hasShortcutKey(s) {
         <kbd class={ className } data-shortcut-hint>{ s.ToDisplayString(shortcuts.PlatformOther) }</kbd>
     }
+}
+
+// hasShortcutKey reports whether s names a key. ShortcutFn returns "" to
+// leave a user without the shortcut, and a shortcut without a key can
+// never fire, so neither gets a hint or a binding.
+func hasShortcutKey(s *shortcuts.Shortcut) bool {
+	return s != nil && s.Key != ""
 }
 
 func (b *Button) GetCSSStyle() string {

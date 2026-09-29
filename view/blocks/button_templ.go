@@ -277,7 +277,7 @@ func (b *Button) ShortcutAttrs() templ.Attributes {
 }
 
 func ShortcutAttrs(s *shortcuts.Shortcut) templ.Attributes {
-	if s == nil {
+	if !hasShortcutKey(s) {
 		return nil
 	}
 	return templ.Attributes{
@@ -347,7 +347,7 @@ func ShortcutHint(s *shortcuts.Shortcut, className string) templ.Component {
 			templ_7745c5c3_Var12 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if s != nil {
+		if hasShortcutKey(s) {
 			var templ_7745c5c3_Var13 = []any{className}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var13...)
 			if templ_7745c5c3_Err != nil {
@@ -386,6 +386,13 @@ func ShortcutHint(s *shortcuts.Shortcut, className string) templ.Component {
 		}
 		return nil
 	})
+}
+
+// hasShortcutKey reports whether s names a key. ShortcutFn returns "" to
+// leave a user without the shortcut, and a shortcut without a key can
+// never fire, so neither gets a hint or a binding.
+func hasShortcutKey(s *shortcuts.Shortcut) bool {
+	return s != nil && s.Key != ""
 }
 
 func (b *Button) GetCSSStyle() string {
