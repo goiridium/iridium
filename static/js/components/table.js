@@ -1621,6 +1621,8 @@ export default () => ({
     },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
+    // The CSP build can't reach globals such as Object from a view.
+    get hasNoColumnWidths() { return Object.keys(this.columnWidths).length === 0; },
     selectedRowCountLabel() {
         return t('ui.table.selected_count', this.selectedRowCount);
     },

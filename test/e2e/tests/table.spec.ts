@@ -62,6 +62,26 @@ test.describe('Table - rendering', () => {
 // Column sorting
 // -----------------------------------------------------------------------
 
+test.describe('Table - column widths', () => {
+  test('the reset control is disabled until a column is resized', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    // The row menu page's Name column is resizable.
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+
+    // The control sits in the columns popover, which is closed.
+    const reset = page.locator('button[aria-label="Reset column widths"]');
+    await expect(reset).toHaveAttribute('data-disabled', 'true');
+
+    await page.locator('[data-table-root]').evaluate(root => {
+      (window as any).Alpine.$data(root).columnWidths = { Name: 240 };
+    });
+    await expect(reset).not.toHaveAttribute('data-disabled');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('Table - sorting', () => {
   test('repeated clicks cycle through ascending, descending, and unsorted', async ({ page }) => {
     await gotoTable(page);

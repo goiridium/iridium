@@ -14,8 +14,8 @@ import (
 )
 
 // newRowMenuPage is a table whose rows have an actions menu that also opens
-// on right-click. It is left out of the sidebar so the navigation specs see
-// the same links as before.
+// on right-click, with a resizable column. It is left out of the sidebar so
+// the navigation specs see the same links as before.
 func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelTablePage[City]("row-menu", "row-menu", getCityRowMenuTable(driver)).
 		Title("Row menu").
@@ -26,7 +26,7 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.NewTable[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
+			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Resizable(),
 		).
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[City]().MenuActions(
 			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City]("pin").
