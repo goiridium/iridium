@@ -2,6 +2,7 @@ import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, seriali
 import { t } from '../utils/i18n.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
+import { tableStateKey } from '../utils/table_state.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -482,7 +483,7 @@ export default () => ({
     },
 
     tableStateStorageKey() {
-        return `iridium:table-state:${this.feId}`;
+        return tableStateKey(this.feId);
     },
 
     hasExplicitTableStateInURL() {

@@ -1,3 +1,5 @@
+import { clearSavedTableStates } from '../utils/table_state.js';
+
 function isSameOrigin(action, locationRef = globalThis.location) {
     if (!locationRef?.origin) return true;
     try {
@@ -8,13 +10,9 @@ function isSameOrigin(action, locationRef = globalThis.location) {
 }
 
 export function registerSecurity(Alpine) {
-    // Clears HTMX session variables. Must be run on logout to avoid exposing sensitive info in local storage.
-    // The HTMX history can easily expose private pages once a user logged out.
-    // Trigger via HTMX header. HX-Trigger: ClearHTMXSession
-    document.body.addEventListener("ClearHTMXSession", function(_) {
-        const keys = Object.keys(sessionStorage).filter(k => k.startsWith('htmx'));
-        keys.forEach(k => sessionStorage.removeItem(k));
-    });
+    // Logout (HX-Trigger: ClearHTMXSession) clears what the user left in this
+    // browser: each table's saved search, filters and sorts.
+    document.body.addEventListener("ClearHTMXSession", () => clearSavedTableStates());
 
     // Set headers at dispatch rather than when the request is built: HTMX
     // can hold a request in its queue while an earlier response replaces it.
