@@ -68,15 +68,35 @@ func Decimals(maxDecimalPlaces int) *Rule {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
-				if dot := strings.IndexByte(v, '.'); dot != -1 {
-					if len(v)-dot-1 > maxDecimalPlaces {
-						return NewValidationError(i18n.T(ctx, "validation.decimal", strconv.Itoa(maxDecimalPlaces)))
-					}
+				if decimalPlaces(v) > maxDecimalPlaces {
+					return NewValidationError(i18n.T(ctx, "validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 				}
 			}
 			return nil
 		},
 	}
+}
+
+// decimalPlaces counts the places after the point of a decimal number as
+// written, trailing zeros included, with what an exponent adds or takes
+// away: 1.50 has two, 1e-10 ten, 1.5e1 none.
+func decimalPlaces(v string) int {
+	mantissa, exponent := v, 0
+	if e := strings.IndexAny(v, "eE"); e != -1 {
+		mantissa = v[:e]
+		parsed, err := strconv.Atoi(v[e+1:])
+		if err != nil || parsed < -10000 || parsed > 10000 {
+			// Far past what a float64 holds either way; the value is not a
+			// number of a few places.
+			return math.MaxInt
+		}
+		exponent = parsed
+	}
+	places := 0
+	if dot := strings.IndexByte(mantissa, '.'); dot != -1 {
+		places = len(mantissa) - dot - 1
+	}
+	return max(places-exponent, 0)
 }
 
 // DecimalsFn is the dynamic variant of Decimals; resolves the max decimal places per request.
