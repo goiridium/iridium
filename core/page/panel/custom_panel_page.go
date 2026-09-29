@@ -114,9 +114,7 @@ func (fp *CustomPanelPage) Route(pattern string) *CustomPanelPage {
 func (fp *CustomPanelPage) CompileRoute(parent string) {
 	fullRoute := fp.BasePage.CompileRoute(parent)
 	fp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		fp.Carrier.Prefix(parent)
-	}
+	fp.prefixCarrier(parent)
 	fp.compileChildren(fullRoute)
 }
 

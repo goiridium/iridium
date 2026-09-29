@@ -99,9 +99,7 @@ func (pfp *PanelTablePage[T]) CompileRoute(parent string) {
 	fullRoute := pfp.BasePage.CompileRoute(parent)
 	pfp.TableResolvable.SetSlug(fullRoute)
 	pfp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		pfp.Carrier.Prefix(parent)
-	}
+	pfp.prefixCarrier(parent)
 	pfp.compileChildren(fullRoute)
 }
 

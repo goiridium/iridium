@@ -1,12 +1,14 @@
 package panel_test
 
 import (
+	"net/http"
 	"path"
 	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel"
@@ -46,5 +48,23 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 		if !strings.HasPrefix(pattern, "/reports/") || path.Clean(pattern) != pattern {
 			t.Errorf("widget route %q is not a clean path beneath the page", registration.pattern)
 		}
+	}
+}
+
+// A widget listed twice on a page (header and footer) is one widget with one
+// set of routes: registering the page must not register them twice, which a
+// ServeMux refuses with a panic.
+func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
+	batch.RegisterUserType[hiddenWidgetRecord]()
+	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
+	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](slicedriver.NewSliceDriver(&rows, nil)))
+	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)
+
+	response, panicked := servePage(t, page, http.MethodGet, "/reports")
+	if panicked != nil || response.Code != http.StatusOK {
+		t.Fatalf("status %d, panic %v; want 200", response.Code, panicked)
+	}
+	if got := orders.GetSlug(); got != "/reports/orders" {
+		t.Fatalf("widget slug = %q, want /reports/orders", got)
 	}
 }
