@@ -2,6 +2,8 @@ package panel
 
 import (
 	"net/http"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -41,6 +43,12 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	HeaderComponentsArr []templ.Component
 	SubPages            []IPanel.IPanelPage
 	NestedPageGroups    []IPanel.NestedPageGroup
+
+	// carrierRoutes and widgetSlugs keep the routes the page was built with,
+	// so compiling and registering it again (in a second panel) starts from
+	// them instead of nesting them twice.
+	carrierRoutes *traits.Actionable
+	widgetSlugs   []string
 }
 
 func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
@@ -156,19 +164,49 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux
 	// A page mounted at the panel root has slug "/", which would otherwise
 	// compose "//widget" — an unclean pattern net/http refuses to register.
 	pageSlug = strings.TrimSuffix(pageSlug, "/")
-	register := func(w widget.IWidgetResolvable) {
-		w.SetSlug(pageSlug + w.GetSlug())
+	widgets := make([]widget.IWidgetResolvable, 0, len(ppr.HeaderWidgetsArr)+len(ppr.FooterWidgetsArr))
+	widgets = append(append(widgets, ppr.HeaderWidgetsArr...), ppr.FooterWidgetsArr...)
+	if len(ppr.widgetSlugs) != len(widgets) {
+		ppr.widgetSlugs = make([]string, len(widgets))
+		for i, w := range widgets {
+			ppr.widgetSlugs[i] = w.GetSlug()
+		}
+	}
+
+	registered := make([]widget.IWidgetResolvable, 0, len(widgets))
+	for i, w := range widgets {
+		// A widget listed twice on the page has one set of routes.
+		if slices.ContainsFunc(registered, func(r widget.IWidgetResolvable) bool { return sameWidget(r, w) }) {
+			continue
+		}
+		registered = append(registered, w)
+		w.SetSlug(pageSlug + ppr.widgetSlugs[i])
 		// A hidden widget is left off the page, and its routes refuse the
 		// request too.
 		widget.Register(mux, w)
 	}
+}
 
-	for _, w := range ppr.HeaderWidgetsArr {
-		register(w)
+// sameWidget reports whether a and b are the same widget object.
+func sameWidget(a, b widget.IWidgetResolvable) bool {
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	return va.Kind() == reflect.Pointer && va.Type() == vb.Type() && va.Pointer() == vb.Pointer()
+}
+
+// prefixCarrier nests the page's carried actions under parent, starting from
+// the routes the page was built with each time.
+func (ppr *PanelPageResolvable[PageContext, T]) prefixCarrier(parent string) {
+	if ppr.Carrier == nil {
+		return
 	}
-	for _, w := range ppr.FooterWidgetsArr {
-		register(w)
+	if ppr.carrierRoutes == nil {
+		ppr.carrierRoutes = ppr.Carrier.DeepCopy()
 	}
+	compiled := ppr.carrierRoutes.DeepCopy()
+	if parent != "" {
+		compiled.Prefix(parent)
+	}
+	*ppr.Carrier = *compiled
 }
 
 func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {

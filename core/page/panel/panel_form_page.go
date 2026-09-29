@@ -142,9 +142,7 @@ func (ptp *PanelFormPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		ptp.Carrier.Prefix(parent)
-	}
+	ptp.prefixCarrier(parent)
 	ptp.compileChildren(fullRoute)
 }
 
