@@ -69,15 +69,22 @@ func RegisterPanelMenuAction[T core.Model]() {
 	})
 }
 
+// registerPanelMenuAction registers the panel menu's actions for T and for
+// any, the model panel.NewMenuAction uses.
 func registerPanelMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
+	registerPanelMenuActionOf[any]()
+	registerPanelMenuActionOf[T]()
+}
+
+func registerPanelMenuActionOf[T core.Model]() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any](nil)
+	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T](nil)
 }
 
 func RegisterPageHeaderAction[T core.Model]() {
