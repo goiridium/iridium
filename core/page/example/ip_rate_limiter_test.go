@@ -9,6 +9,12 @@ import (
 	"time"
 )
 
+// failFrom records a failed sign-in from ip.
+func failFrom(rl *IPRateLimiter, ip string) {
+	_, done := rl.begin(ip)
+	done(true)
+}
+
 func TestIPRateLimiterBlocksAfterMaxFailures(t *testing.T) {
 	cfg := IPRateLimiterConfig{
 		MaxAttempts:   3,
@@ -24,12 +30,12 @@ func TestIPRateLimiterBlocksAfterMaxFailures(t *testing.T) {
 
 	ip := "192.168.1.1"
 	for failure := 1; failure < 3; failure++ {
-		rl.recordFailure(ip)
+		failFrom(rl, ip)
 		if rl.blocked(ip) {
 			t.Fatalf("blocked after %d failures, want 3", failure)
 		}
 	}
-	rl.recordFailure(ip)
+	failFrom(rl, ip)
 	if !rl.blocked(ip) {
 		t.Fatal("not blocked after 3 failures")
 	}
@@ -52,13 +58,13 @@ func TestIPRateLimiterEvictsTheOldestAddressWhenFull(t *testing.T) {
 	t.Cleanup(rl.Stop)
 
 	for i := 0; i < 100; i++ {
-		rl.recordFailure(fmt.Sprintf("1.1.1.%d", i))
+		failFrom(rl, fmt.Sprintf("1.1.1.%d", i))
 	}
 	if len(rl.entries) != 100 {
 		t.Fatalf("tracking %d addresses, want 100", len(rl.entries))
 	}
 
-	rl.recordFailure("2.2.2.2")
+	failFrom(rl, "2.2.2.2")
 	if len(rl.entries) != 100 {
 		t.Errorf("tracking %d addresses after one more, want 100", len(rl.entries))
 	}
@@ -203,7 +209,10 @@ func TestIPRateLimiterCountsTheClientBehindATrustedProxy(t *testing.T) {
 }
 
 // fail records a failed sign-in from the client.
-func (c *limiterClient) fail() { c.limiter.RecordFailure(c.request()) }
+func (c *limiterClient) fail() {
+	_, done := c.limiter.Begin(c.request())
+	done(true)
+}
 
 // refused reports whether the limiter refuses the client's next request.
 func (c *limiterClient) refused() bool {
@@ -277,7 +286,8 @@ func TestIPRateLimiterMiddlewareRefusesBlockedClients(t *testing.T) {
 	}
 	failed := httptest.NewRequest(http.MethodPost, "/login", nil)
 	failed.RemoteAddr = "1.2.3.4:5678"
-	rl.RecordFailure(failed)
+	_, done := rl.Begin(failed)
+	done(true)
 	if got := request().Code; got != http.StatusTooManyRequests {
 		t.Fatalf("request after the limit of failures = %d, want 429", got)
 	}
