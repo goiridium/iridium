@@ -96,7 +96,7 @@ templ inputField(i *Input) {
 			if i.IsRequired() {
 			    required 
 			}
-			{ csp.WithHTMXNonce(ctx, i.GetAttributes())... }
+			{ csp.WithHTMXNonce(ctx, withValidationAttrs(i, i.GetAttributes()))... }
 			if clearable {
 				x-on:input="syncValue($event)"
 				x-on:change="syncValue($event)"
