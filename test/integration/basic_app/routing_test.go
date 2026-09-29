@@ -139,6 +139,10 @@ func TestAllGeneralRoutes(t *testing.T) {
 			if w.Code != tc.expectedStatus {
 				t.Errorf("Path %s: Expected status %d, got %d", tc.path, tc.expectedStatus, w.Code)
 			}
+			// Panel pages carry the security headers, as a new app's do.
+			if w.Code == http.StatusOK && w.Header().Get("X-Frame-Options") != "SAMEORIGIN" {
+				t.Errorf("Path %s: X-Frame-Options = %q, want SAMEORIGIN", tc.path, w.Header().Get("X-Frame-Options"))
+			}
 
 			rawBody := w.Body.String()
 
@@ -151,5 +155,19 @@ func TestAllGeneralRoutes(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The panel checks the CSRF token on every change, as a new app's does.
+func TestPanelRefusesChangesWithoutACSRFToken(t *testing.T) {
+	mux := http.NewServeMux()
+	_ = config.Run(mux)
+
+	req := httptest.NewRequest(http.MethodPost, "/test/city/create/form", strings.NewReader("Name=Paris"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("POST without a CSRF token = %d, want 403", w.Code)
 	}
 }
