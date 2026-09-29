@@ -438,8 +438,9 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	var err error
 	if globalQuery != nil {
-		// The check and the write share a transaction, so a record can't
-		// appear outside the scope between them.
+		// The check and the write share a transaction. Under the database's
+		// default isolation that narrows, but doesn't close, the window for
+		// another transaction to create or move a record with the same key.
 		err = d.db.WithContext(ctx).Transaction(upsert)
 	} else {
 		err = upsert(d.db.WithContext(ctx))
@@ -489,7 +490,9 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 // checkUpsertScope refuses to upsert a model whose key belongs to a record
 // outside the global query's scope. INSERT ... ON CONFLICT DO UPDATE takes no
 // WHERE, so the scope would not stop it, and a driver scoped to one tenant
-// would overwrite another tenant's record with the same key.
+// would overwrite another tenant's record with the same key. Soft-deleted
+// records still hold their keys, so both lookups include them. A model
+// without a single primary key can't be checked, so it is refused.
 func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuery, v []*T) error {
 	var zero T
 	statement := &gorm.Statement{DB: tx}
@@ -498,7 +501,7 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	}
 	primaryKey := statement.Schema.PrioritizedPrimaryField
 	if primaryKey == nil {
-		return nil
+		return fmt.Errorf("gormdriver: Upsert on a driver with a global query needs a single primary key, and %T has %d", zero, len(statement.Schema.PrimaryFields))
 	}
 	keys := make([]any, 0, len(v))
 	for _, item := range v {
@@ -514,10 +517,10 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	}
 	byKey := clause.IN{Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName}, Values: keys}
 	var existing, visible []string
-	if err := tx.Model(&zero).Where(byKey).Pluck(primaryKey.DBName, &existing).Error; err != nil {
+	if err := tx.Unscoped().Model(&zero).Where(byKey).Pluck(primaryKey.DBName, &existing).Error; err != nil {
 		return err
 	}
-	if err := globalQuery(tx.Model(&zero)).Where(byKey).Pluck(primaryKey.DBName, &visible).Error; err != nil {
+	if err := globalQuery(tx.Unscoped().Model(&zero)).Where(byKey).Pluck(primaryKey.DBName, &visible).Error; err != nil {
 		return err
 	}
 	inScope := make(map[string]struct{}, len(visible))
