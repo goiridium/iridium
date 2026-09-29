@@ -154,6 +154,21 @@ test.describe('Navigation - active link', () => {
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'mini');
   });
 
+  test('Escape dismisses a tooltip shown on focus, and only the tooltip', async ({ page }) => {
+    await gotoApp(page);
+    const sidebar = page.locator('[data-sidebar]');
+    const collapser = page.locator('div[\\@click="toggleDesktopLeftSize()"] button');
+    await collapser.focus();
+    const tip = page.locator('.ir-tooltip[role="tooltip"]', { hasText: 'Collapse' });
+    await expect(tip).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(collapser).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+  });
+
   test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('navLayout', JSON.stringify({

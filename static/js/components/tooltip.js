@@ -15,6 +15,7 @@ export default () => ({
     _leaveHandler: null,
     _focusInHandler: null,
     _focusOutHandler: null,
+    _escapeHandler: null,
 
     init() {
         const configuredDelay = Number.parseInt(this.$el.dataset.tooltipDelay ?? '0', 10);
@@ -24,6 +25,15 @@ export default () => ({
         this._leaveHandler = () => this.hide();
         this._focusInHandler = () => this.show();
         this._focusOutHandler = () => this.hide();
+
+        // A shown tooltip can be dismissed without moving the pointer or
+        // focus (WCAG 1.4.13). The key is marked used so nothing else acts
+        // on it, such as the sidebar's own Escape shortcut.
+        this._escapeHandler = event => {
+            if (event.key !== 'Escape' || !this.open) return;
+            event.preventDefault();
+            this.hide();
+        };
 
         this.$el.addEventListener('mouseenter', this._enterHandler);
         this.$el.addEventListener('mouseleave', this._leaveHandler);
@@ -53,6 +63,7 @@ export default () => ({
         this.clearTimer();
         this.openRequestId++;
         this.open = false;
+        if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
         if (!this.rendered) return;
 
         this.clearHideTimer();
@@ -65,6 +76,7 @@ export default () => ({
     openTooltip() {
         const requestId = ++this.openRequestId;
         this.rendered = true;
+        if (this._escapeHandler) globalThis.window?.addEventListener?.('keydown', this._escapeHandler, true);
         if (typeof this.$nextTick === 'function') {
             this.$nextTick(() => {
                 if (requestId === this.openRequestId && this.rendered) this.open = true;
@@ -89,6 +101,7 @@ export default () => ({
     destroy() {
         this.clearTimer();
         this.clearHideTimer();
+        if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
         if (this._enterHandler) {
             this.$el.removeEventListener('mouseenter', this._enterHandler);
             this._enterHandler = null;
