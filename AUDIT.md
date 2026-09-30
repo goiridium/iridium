@@ -920,7 +920,7 @@ agent is running. Everything is pushed; nothing lives only in a container.
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `audit/alpha-candidate` | the branch tip (2026-09-30) | **Target for apps.** `audit/hardening` (sections 1–6, decisions Q1–Q34) + section 7 through `5b74ddb7` (every commit reviewed, RV-1..RV-39 OK) + section 8 through `8eb89ee3` (every fix reviewed, RV-1..RV-27), with AC5 (`bcf45dcf`) reverted: RV-26 found that a driver embedding a built-in driver and overriding `FindByID` had bulk actions skip its override. Checks at the tip: `templ generate` shows no drift; build and vet pass; Go under `TZ=UTC`: every package passes except `core/iridium` once (the test race in item 4 below; 3 of 3 runs pass on their own); Toronto time subset passes; JS 407/407; Chromium e2e 220/220. Frozen; don't commit to it. |
+| `audit/alpha-candidate` | the branch tip (2026-09-30) | **Target for apps.** `main` @ `fa5d02ce` (merged 2026-09-30) + `audit/hardening` (sections 1–6, decisions Q1–Q34) + section 7 through `5b74ddb7` (every commit reviewed, RV-1..RV-39 OK) + section 8 through `8eb89ee3` (every fix reviewed, RV-1..RV-27), with AC5 (`bcf45dcf`) reverted: RV-26 found that a driver embedding a built-in driver and overriding `FindByID` had bulk actions skip its override. Checks at the tip: `templ generate` shows no drift; build and vet pass; Go under `TZ=UTC`: every package passes except `core/iridium` once (the test race in item 4 below; 3 of 3 runs pass on their own); Toronto time subset passes; JS 407/407; Chromium e2e 220/220. Frozen; don't commit to it. |
 | `audit/hardening` | same as the candidate | The audit trunk; continue here. |
 | `audit/s7-browser` | `b7fa8615` | Section 7. The 12 commits after `5b74ddb7` are **not reviewed yet**: E2, E3, E5, E6, T19, `7f910b69` (RV-37 follow-up), F6, F7, F9, F8, E4, and the sign-out docs line. |
 | `audit/wip-s7-browser` | `949d7560` | Section 7's **uncommitted** work as one WIP commit on `b7fa8615`: E1 + SSE1, A2/A3/A4, E7, FM81, T15, T16, F2 + S7-3, AC4, FM82. Written; JS and e2e pass on it; the Go batch and the old-code runs were not done. Split into one commit per fix (the implementer's plan is in its handoff). |
@@ -948,7 +948,14 @@ agent is running. Everything is pushed; nothing lives only in a container.
    soon as the port answers, but `Serve` listens before `signal.NotifyContext` is registered, so under load the
    default action can kill the test binary (`signal: terminated`). Register the signal handler before listening (also
    makes a SIGTERM right after start-up graceful), or have the test wait for it.
-5. Final: fold the section 7 and 8 notes into this file (findings, Breaking changes, Still to fix, summary figures);
+5. htmx events on `document` (found by the owner on `main`, merged 2026-09-30: `023dcbda` form state, `a4f1146c`
+   loading bar). Once a swap detaches the element that started a request, htmx 4 dispatches that request's
+   remaining events on `document`, which body listeners never see. Check the other body listeners for the same miss
+   and cover each with a test like `form_state.test.js` "a request whose source was detached still finishes its
+   coordinator": `iridium.core.js` (after:request, after:swap, response:error, error: the error toast and the
+   validation focus), `security.js` (before:request, after:request), `sidebar.js`, `modal.js`, `file_upload.js`,
+   `nav.js`, `apex_chart.js`.
+6. Final: fold the section 7 and 8 notes into this file (findings, Breaking changes, Still to fix, summary figures);
    set the coverage ledger to Full for the 27 Go files the reviewer read at `937d4951` (`pair/browser/review.md`,
    "Coverage: remaining Go files"); delete `audit-notes/` before the final CSS build (Tailwind scans it); full
    checks (UTC, Toronto, `-race`, `-coverpkg=./...`, JS, Chromium e2e); freeze `audit/complete`; write the app

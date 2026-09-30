@@ -143,6 +143,7 @@ func NewCityResource() resource.IResource[City] {
 			newQuietFormPage(source),
 			newRepeaterPage(source),
 			newRepeaterValidationPage(source),
+			newReadOnlyPickerPage(source),
 			newLivePage(source),
 			newWidgetsPage(source),
 			newFlyoutFixturePage(),
@@ -241,8 +242,14 @@ func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefiniti
 func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		RerenderAfterSubmit().
+		// A date-only picker holding a timed value. The browser must send a
+		// disabled picker back unchanged, not re-rendered at midnight.
+		MutateStateBeforeFill(func(ctx *ctxForm.FormSubmit[City]) error {
+			return ctx.SetStateValue("Founded", formstate.Present("2026-09-22T13:05:56.000"))
+		}).
 		Schema(
 			components.NewInputResolvable[City, string]("Name").Required(),
+			components.NewTimeResolvable[City, time.Time]("Founded").Disabled(),
 			components.NewInputResolvable[City, int]("Population").
 				Numeric().
 				Live().
@@ -489,4 +496,28 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IP
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
 	return panel.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
 		Title("Repeater Validation Test")
+}
+
+// newReadOnlyPickerPage seeds a read-only multiple date-time picker. Its
+// calendar still opens for browsing, but the server rejects any change to a
+// read-only field, so nothing clicked there may reach the submission.
+func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	definition := form.NewForm[City](driver).
+		RerenderAfterSubmit().
+		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+			return ctx.SetStateValue("Occurrences", formstate.Present(
+				"2026-09-22T09:30:00.000",
+				"2026-09-24T09:30:00.000",
+			))
+		}).
+		Schema(
+			components.NewInputResolvable[City, string]("Name"),
+			components.NewTimeResolvable[City, time.Time]("Occurrences").
+				Multiple().
+				ShowTime().
+				ReadOnly(),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+	return panel.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
+		Title("Read-only Picker Test")
 }

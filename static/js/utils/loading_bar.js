@@ -35,6 +35,24 @@ export function registerLoadingBar() {
     document.body.appendChild(bar);
 
     const controller = createLoadingBarController(bar);
-    document.body.addEventListener('htmx:before:request', () => controller.requestStart());
-    document.body.addEventListener('htmx:finally:request', () => controller.requestEnd());
+    trackHtmxRequests(document, controller);
+}
+
+// Listen on the document, not the body: htmx dispatches a request's events on
+// `document` once the swap has removed the element that started it, so a
+// body listener never sees that request end.
+export function trackHtmxRequests(root, controller) {
+    const inFlight = new WeakSet();
+    root.addEventListener('htmx:before:request', event => {
+        const ctx = event.detail?.ctx;
+        if (!ctx || inFlight.has(ctx)) return;
+        inFlight.add(ctx);
+        controller.requestStart();
+    });
+    root.addEventListener('htmx:finally:request', event => {
+        const ctx = event.detail?.ctx;
+        if (!ctx || !inFlight.has(ctx)) return;
+        inFlight.delete(ctx);
+        controller.requestEnd();
+    });
 }
