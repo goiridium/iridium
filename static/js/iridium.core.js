@@ -1,7 +1,6 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
@@ -31,7 +30,6 @@ import tableRowActionMenu from "./components/table_row_action_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import persistedNotifications, { persistedNotificationItem } from "./components/persisted_notifications.js"
-import { bindPanelRelativeActions } from "./components/panel_routes.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
@@ -50,7 +48,7 @@ import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
-import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
+import { focusFirstInvalidControl, registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { registerI18n, t } from './utils/i18n.js';
 import { motionIsDisabled } from './utils/motion.js';
@@ -61,6 +59,9 @@ import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
+import { registerEarlyHistoryRestore } from './utils/history_restore.js';
+import { renderSafeHtml } from './utils/safe_html.js';
+import { errorResponseDescription } from './utils/request_errors.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
@@ -128,6 +129,7 @@ function registerServerStateReconciliation() {
 }
 
 export function init(Alpine, htmx) {
+    registerEarlyHistoryRestore();
     const translator = registerI18n();
 
     // HTMX
@@ -152,15 +154,7 @@ export function init(Alpine, htmx) {
     Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
         const getHtml = evaluateLater(expression);
         effect(() => {
-            getHtml(html => {
-                el.innerHTML = DOMPurify.sanitize(html, {
-                    ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
-                });
-                bindPanelRelativeActions(el);
-                if (window.htmx) {
-                    window.htmx.process(el);
-                }
-            });
+            getHtml(html => renderSafeHtml(el, html));
         });
     });
 
@@ -236,8 +230,15 @@ export function init(Alpine, htmx) {
 
         const target = ctx.target;
         const form = target?.closest?.('form') ?? target;
+        // Only a refused save shakes the submit button and moves focus: live
+        // and refresh responses report errors the same way while the user is
+        // typing in another field.
+        if (ctx.sourceEvent?.type !== 'submit') return;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
+        // Tabs, cards and wizard steps open for their errors on Alpine's next
+        // tick, so look for the first invalid control once they have.
+        Alpine.nextTick(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
     });
 
     // HTMX Errors
@@ -245,7 +246,7 @@ export function init(Alpine, htmx) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
-        const errorMessage = ctx?.text || t('ui.request.processing');
+        const errorMessage = errorResponseDescription(ctx, t('ui.request.processing'));
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {

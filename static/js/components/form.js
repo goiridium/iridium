@@ -165,6 +165,11 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
     _afterRequestHandler: null,
     _afterSettleHandler: null,
     _resetHandler: null,
+    // Declared so each form keeps its own: Alpine stores a property a
+    // component never declared on the outermost component, shared by all.
+    _savePending: false,
+    _localEditGeneration: 0,
+    _savedFormHandler: null,
 
     markTouched(name) {
         if (!name) return;

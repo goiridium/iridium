@@ -70,3 +70,34 @@ test('tooltip does not reopen after hide invalidates its pending mount', () => {
 
     assert.equal(tooltip.open, false);
 });
+
+// WCAG 1.4.13: a shown tooltip can be dismissed without moving the pointer
+// or focus, and the Escape isn't also taken by the sidebar's shortcut.
+test('Escape hides a shown tooltip and marks the key used', () => {
+    const previousWindow = globalThis.window;
+    const windowListeners = new Map();
+    globalThis.window = {
+        addEventListener: (type, handler) => windowListeners.set(type, handler),
+        removeEventListener: (type, handler) => {
+            if (windowListeners.get(type) === handler) windowListeners.delete(type);
+        },
+        setTimeout: globalThis.setTimeout,
+        clearTimeout: globalThis.clearTimeout,
+    };
+    try {
+        const tooltip = createTooltip();
+        tooltip.$el = { dataset: { tooltipDelay: '0' }, addEventListener() {}, removeEventListener() {} };
+        tooltip.init();
+        tooltip.show();
+        assert.equal(tooltip.open, true);
+
+        let prevented = false;
+        windowListeners.get('keydown')({ key: 'Escape', preventDefault: () => { prevented = true; } });
+
+        assert.equal(tooltip.open, false);
+        assert.equal(prevented, true);
+        assert.equal(windowListeners.has('keydown'), false, 'the listener is only held while shown');
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

@@ -129,7 +129,7 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 	if value == nil {
 		return errors.New("persisted notification cannot be nil")
 	}
-	if recipient == nil || recipient.GetID() == 0 {
+	if isNilRecipient(recipient) || recipient.GetID() == 0 {
 		return ErrPersistedNotificationRecipient
 	}
 
@@ -152,7 +152,7 @@ func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.
 	unique := make(map[uint]struct{}, len(recipients))
 	userIDs := make([]uint, 0, len(recipients))
 	for _, recipient := range recipients {
-		if recipient == nil || recipient.GetID() == 0 {
+		if isNilRecipient(recipient) || recipient.GetID() == 0 {
 			return ErrPersistedNotificationRecipient
 		}
 		if _, exists := unique[recipient.GetID()]; exists {

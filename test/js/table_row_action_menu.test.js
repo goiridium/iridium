@@ -147,3 +147,11 @@ test('row action menu mounts hidden so its enter transition can play', () => {
         globalThis.window = previousWindow;
     }
 });
+
+test('the menu position is an object binding the CSP build can apply', () => {
+    const menu = createTableRowActionMenu();
+    menu.menuX = 5;
+    menu.menuY = 7;
+
+    assert.deepEqual(menu.menuPositionStyle(), { left: '5px', top: '7px' });
+});
