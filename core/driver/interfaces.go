@@ -24,15 +24,6 @@ type IDriver[T core.Model] interface {
 	Delete(context.Context, ...*T) error
 }
 
-// IFindByIDs is a capability a driver may have: looking several records up
-// in one query. FindByIDs returns the records among ids that exist within the
-// driver's scope, each once, in the order of ids; an id with no record there
-// is left out. Bulk actions use it when the driver has it, and FindByID for
-// each selected row otherwise.
-type IFindByIDs[T core.Model] interface {
-	FindByIDs(ctx context.Context, ids []string, relations ...string) ([]*T, error)
-}
-
 type Query struct {
 	Fields  []Field
 	Filters []Filter

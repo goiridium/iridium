@@ -277,7 +277,30 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 		return nil, err
 	}
 	var result T
-	query := d.scopedQuery(ctx, &result, relations)
+	query := d.db.WithContext(ctx).Model(&result)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
+	}
+
+	if len(relations) > 0 {
+		for _, rel := range relations {
+			// Check if the developer already handled this in GlobalQuery
+			_, isPreloaded := query.Statement.Preloads[rel]
+			var isJoined bool
+			for _, i := range query.Statement.Joins {
+				if i.Name == rel {
+					isJoined = true
+					break
+				}
+			}
+
+			// Only auto-preload if it's not already there
+			if !isPreloaded && !isJoined && rel != "" {
+				query = query.Preload(rel)
+			}
+		}
+	}
+
 	tableName := d.schemaTableName()
 	pkColumn := d.primaryKeyColumn()
 	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
@@ -288,61 +311,6 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 		return nil, err
 	}
 	return &result, nil
-}
-
-// FindByIDs returns the records among ids within the driver's scope, in the
-// order of ids, with one query (see driver.IFindByIDs).
-func (d *GormDriver[T]) FindByIDs(ctx context.Context, ids []string, relations ...string) ([]*T, error) {
-	if err := contextErr(ctx); err != nil {
-		return nil, err
-	}
-	if len(ids) == 0 {
-		return []*T{}, nil
-	}
-	var rows []T
-	query := d.scopedQuery(ctx, new(T), relations)
-	err := query.Where(fmt.Sprintf("%s.%s IN ?", d.schemaTableName(), d.primaryKeyColumn()), ids).Find(&rows).Error
-	if err != nil {
-		return nil, err
-	}
-	byID := make(map[string]*T, len(rows))
-	for i := range rows {
-		byID[core.GetID(&rows[i])] = &rows[i]
-	}
-	result := make([]*T, 0, len(rows))
-	for _, id := range ids {
-		if row, ok := byID[id]; ok {
-			result = append(result, row)
-			delete(byID, id)
-		}
-	}
-	return result, nil
-}
-
-// scopedQuery starts a query on model with the driver's global query and the
-// relations to preload.
-func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []string) *gorm.DB {
-	query := d.db.WithContext(ctx).Model(model)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
-	}
-	for _, rel := range relations {
-		// Check if the developer already handled this in GlobalQuery
-		_, isPreloaded := query.Statement.Preloads[rel]
-		var isJoined bool
-		for _, i := range query.Statement.Joins {
-			if i.Name == rel {
-				isJoined = true
-				break
-			}
-		}
-
-		// Only auto-preload if it's not already there
-		if !isPreloaded && !isJoined && rel != "" {
-			query = query.Preload(rel)
-		}
-	}
-	return query
 }
 
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
