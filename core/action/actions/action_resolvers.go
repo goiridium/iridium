@@ -269,35 +269,20 @@ func registerTableBulkAction[T core.Model]() {
 			}
 			models := make([]T, 0, len(ids))
 			skipped := 0
-			if many, ok := d.(driver.IFindByIDs[T]); ok {
-				// One query for the whole selection.
-				found, err := many.FindByIDs(r.Context(), ids)
+			for _, id := range ids {
+				model, err := d.FindByID(r.Context(), id)
+				if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
+					// The row was deleted, or left the table's scope, after it was
+					// selected. Act on the rows that still exist and warn the user.
+					logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
+					skipped++
+					continue
+				}
 				if err != nil {
 					recordlookup.Log("bulk action", err)
 					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
-				for _, model := range found {
-					models = append(models, *model)
-				}
-				// A selected row that no longer exists, or left the table's
-				// scope, is skipped with a warning.
-				skipped = len(ids) - len(found)
-			} else {
-				for _, id := range ids {
-					model, err := d.FindByID(r.Context(), id)
-					if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
-						// The row was deleted, or left the table's scope, after it was
-						// selected. Act on the rows that still exist and warn the user.
-						logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
-						skipped++
-						continue
-					}
-					if err != nil {
-						recordlookup.Log("bulk action", err)
-						return nil, &driver.RecordLookupError{Param: "ids", Err: err}
-					}
-					models = append(models, *model)
-				}
+				models = append(models, *model)
 			}
 			if skipped > 0 && len(models) == 0 {
 				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
