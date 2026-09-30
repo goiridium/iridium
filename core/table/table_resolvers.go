@@ -249,8 +249,9 @@ func registerTableResolvers[T core.Model]() {
 					TableRequest: ctx.TableRequest,
 				}
 				for _, a := range concreteTable.ActionsArr {
-					resolved := a.Copy().Resolve(tableRowActionContext)
-					concreteActions = append(concreteActions, resolved)
+					if resolved := a.Copy().Resolve(tableRowActionContext); resolved != nil {
+						concreteActions = append(concreteActions, resolved)
+					}
 				}
 
 				// get Row Specific Values
@@ -730,7 +731,9 @@ func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []acti
 		TableRequest: ctx.TableRequest,
 	}
 	for _, a := range rt.TableDefinition.HeaderActionsArr {
-		actions = append(actions, a.Resolve(headerActionCtx))
+		if resolved := a.Resolve(headerActionCtx); resolved != nil {
+			actions = append(actions, resolved)
+		}
 	}
 	return actions
 }

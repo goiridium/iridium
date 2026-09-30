@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/rules"
 )
 
 type ColorConcrete struct {
@@ -29,6 +30,17 @@ func (c *ColorConcrete) Component() templ.Component {
 		return templ.NopComponent
 	}
 	return bootstrap.MustResolveTypedView(views.FormColor, c)
+}
+
+// GenerateImplicitRules adds the format the colour input sends, # and six
+// hexadecimal digits (rules.HexColor). A browser sends another format only
+// when the app gives the input the alpha or colorspace attribute; drop the
+// rule with NoImplicitRules then.
+func (c *ColorConcrete) GenerateImplicitRules() []rules.IRule {
+	if !c.ImplicitRulesBool {
+		return []rules.IRule{}
+	}
+	return append(c.BaseFormFieldConcrete.GenerateImplicitRules(), rules.HexColor())
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

@@ -76,7 +76,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					}
 				}
 			} else {
-				options = i.OptionsArr.Get(ctx)
+				options = collections.OrEmpty(i.OptionsArr.Get(ctx))
 			}
 
 			if !i.SearchesRemoteBool {
@@ -105,7 +105,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 
 					OptionsMap:             options,
 					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
-					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
+					GroupedOptionsMap:      collections.OrEmpty(i.GroupedOptionsArr.Get(ctx)),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
 					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
 					SearchesRemoteBool:     i.SearchesRemoteBool,
@@ -141,7 +141,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &bfield.SelectNativeBlock{
-					OptionsArr:            v.OptionsArr.Get(ctx),
+					OptionsArr:            collections.OrEmpty(v.OptionsArr.Get(ctx)),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
 					PlaceholderStr:        v.PlaceholderStr.Get(ctx),
 				},

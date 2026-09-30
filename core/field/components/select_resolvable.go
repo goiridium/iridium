@@ -147,7 +147,7 @@ func (s *SelectResolvable[T, Val]) Options(options []collections.Pair[string, st
 // already-built ordered map, for callers that have one on hand (e.g. shared
 // enum collections) and don't want to convert it back into pairs first.
 func (s *SelectResolvable[T, Val]) OptionsOrderedMap(options collections.IOrderedMap[string, string]) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&s.OptionsArr, options)
+	tools.SetFieldValue(&s.OptionsArr, collections.OrEmpty(options))
 	return s
 }
 
@@ -208,7 +208,13 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 		}
 		return collections.NewOrderedMapFromPairs(pairs), nil
 	}
+	s.registerSearchRoute()
+	return s
+}
 
+// registerSearchRoute registers the route the select's remote search calls,
+// on this resolvable's own actions.
+func (s *SelectResolvable[T, Val]) registerSearchRoute() {
 	// I am sure there are better ways than jumping off the nested actions for a nested route that returns content. Possible improvment for the future.
 	s.Actionable.Register(
 		"search/"+s.Name,
@@ -231,7 +237,6 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 			)
 		},
 	)
-	return s
 }
 
 // ValidateKey decides which keys a remote-search select accepts, for apps
@@ -342,10 +347,18 @@ func (s *SelectResolvable[T, Val]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) 
 }
 
 func cloneSelectResolvable[T core.Model, From types.Value, To types.Value](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
-	return &SelectResolvable[T, To]{
+	clone := &SelectResolvable[T, To]{
 		BaseFormFieldResolvable: s.BaseFormFieldResolvable.Copy(),
 		SelectBlockResolvable:   s.SelectBlockResolvable.Clone(),
 	}
+	// The clone starts with no actions of its own, and the form registers the
+	// routes of the field in its schema: the clone. A remote search set up
+	// before the clone (SearchResultsUsing(...).Multiple()) needs its route
+	// again, or the search URL the select renders answers 404.
+	if clone.SearchesRemoteBool && clone.SearchResultsCallback != nil {
+		clone.registerSearchRoute()
+	}
+	return clone
 }
 
 func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {

@@ -187,7 +187,11 @@ func (ir *InputResolvable[T, Val]) Telephone() *InputResolvable[T, Val] {
 	return ir
 }
 
-// URL sets the html input type to 'url'
+// URL sets the html input type to 'url'. The server then accepts only an
+// absolute http or https URL with a host (rules.URL), since the browser's
+// check lets javascript: and data: URLs through; add rules.URL with other
+// schemes through Rules and NoImplicitRules to allow them. The rule follows
+// the input's type, so Type and TypeFn set to url add it too.
 func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.URLInputType.String())
 	return ir

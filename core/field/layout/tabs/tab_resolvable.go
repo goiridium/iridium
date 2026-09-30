@@ -1,6 +1,7 @@
 package tabs
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -191,13 +192,13 @@ func (rg *TabResolvable[T]) ColumnSpanFull() *TabResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *TabResolvable[T]) Attributes(attributes map[string]any) *TabResolvable[T] {
+func (rg *TabResolvable[T]) Attributes(attributes templ.Attributes) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *TabResolvable[T] {
+func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

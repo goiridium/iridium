@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 )
@@ -55,6 +56,26 @@ func (dtb *TimeBlock) GetMode() config.FlatpickrMode {
 	return dtb.ModeConst
 }
 
+// pickerDay is the day the picker shows for a bound or an allowed date. A
+// date and time is an instant, so its day is the one it falls on in the
+// field's location, where the server compares it; a date without a time is
+// the date it is written with.
+func (dtb *TimeBlock) pickerDay(t time.Time) string {
+	if dtb.HasTimeBool && !dtb.HideCalendarBool {
+		t = t.In(dtb.location())
+	}
+	return t.Format("2006-01-02")
+}
+
+// location is the field's location, or the app's when the field has none (a
+// table filter never sets one).
+func (dtb *TimeBlock) location() *time.Location {
+	if dtb.LocationPtr != nil {
+		return dtb.LocationPtr
+	}
+	return appconfig.Config.GetLocation()
+}
+
 func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	configMap := make(map[string]any, len(dtb.CustomConfigMap)+8)
 
@@ -95,10 +116,10 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	}
 
 	if dtb.MaxDateT != nil {
-		configMap["maxDate"] = dtb.MaxDateT.Format("2006-01-02")
+		configMap["maxDate"] = dtb.pickerDay(*dtb.MaxDateT)
 	}
 	if dtb.MinDateT != nil {
-		configMap["minDate"] = dtb.MinDateT.Format("2006-01-02")
+		configMap["minDate"] = dtb.pickerDay(*dtb.MinDateT)
 	}
 	if len(dtb.WhitelistDatesT) > 0 {
 		allowedDates := make([]string, 0, len(dtb.WhitelistDatesT))
@@ -106,7 +127,7 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 			if date.IsZero() {
 				continue
 			}
-			allowedDates = append(allowedDates, date.Format("2006-01-02"))
+			allowedDates = append(allowedDates, dtb.pickerDay(date))
 		}
 		if len(allowedDates) > 0 {
 			configMap["enable"] = allowedDates

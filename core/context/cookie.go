@@ -5,41 +5,44 @@ import (
 	"encoding/binary"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/auth/throttle"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrTooManyAttempts    = errors.New("too many login attempts")
-
-	dummyHash []byte
 )
 
 const (
 	maxPasswordLength = 1024
-	bcryptCost        = 14
+	// bcryptCost is the cost of the hashes HashPassword makes. A check at cost
+	// 12 takes about a quarter of a second of one CPU; hashes made at another
+	// cost still verify.
+	bcryptCost = 12
 )
 
-func init() {
-	h, err := bcrypt.GenerateFromPassword(
-		[]byte("iridium-dummy-"+uuid.New().String()),
-		bcryptCost,
-	)
+// dummyHash is what a sign-in with no account to check compares against, so
+// it costs as much as one with an account. It is built on first use.
+var dummyHash = sync.OnceValue(func() []byte {
+	h, err := bcrypt.GenerateFromPassword([]byte("iridium-dummy-"+uuid.New().String()), bcryptCost)
 	if err != nil {
 		panic("failed to initialize auth dummy hash: " + err.Error())
 	}
-	dummyHash = h
-}
+	return h
+})
 
-func loginTimebox() time.Duration {
+var loginTimebox = func() time.Duration {
 	var b [8]byte
 	if _, err := cryptorand.Read(b[:]); err != nil {
 		return 600 * time.Millisecond
@@ -52,6 +55,12 @@ func loginTimebox() time.Duration {
 // It accepts an identifier (username or email as an example) and a password.
 // The session lives in a signed, encrypted cookie that expires after
 // config SessionMaxAge (8 hours by default); nothing is stored on the server.
+//
+// Outside development, failed sign-ins are limited per identifier and client
+// address (config LoginThrottle): past a limit LoginUser answers
+// ErrTooManyAttempts, whether or not the account exists. It answers
+// ErrInvalidCredentials for an unknown identifier and a wrong password alike.
+// See docs/authentication.md.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -61,24 +70,21 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 		}
 	}()
 
-	// Guard against bcrypt truncation DoS
-	if len(password) > maxPasswordLength {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
-		return nil, ErrInvalidCredentials
+	allowed, done := beginLogin(c.Request, identifier)
+	if !allowed {
+		return nil, ErrTooManyAttempts
 	}
-
-	userType := user.UserFactory()
-	if userType == nil {
-		return nil, errors.New("user factory not configured")
+	user, err := c.checkCredentials(identifier, password)
+	switch {
+	case err == nil:
+		done(throttle.Succeeded)
+	case errors.Is(err, ErrInvalidCredentials):
+		done(throttle.Failed)
+	default:
+		done(throttle.Neither)
 	}
-	user, err := userType.GetByIdentifier(identifier)
-	if err != nil || user == nil {
-		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte("wrong"))
-		return nil, ErrInvalidCredentials
-	}
-
-	if !ComparePassword(user.GetPasswordHash(), password) {
-		return nil, ErrInvalidCredentials
+	if err != nil {
+		return nil, err
 	}
 
 	// Replace the auth cookie with a blank session. Expiring and then replacing
@@ -95,13 +101,81 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	return user, err
 }
 
+// checkCredentials returns the account identifier names when password is its
+// password, and ErrInvalidCredentials otherwise. Every path compares one
+// hash, taking its turn among the concurrent checks, so an unknown identifier
+// costs and waits as long as a known one.
+func (c *Context) checkCredentials(identifier, password string) (user.IUser, error) {
+	// Guard against bcrypt truncation DoS
+	if len(password) > maxPasswordLength {
+		if _, err := c.passwordMatches(dummyHash(), "wrong"); err != nil {
+			return nil, err
+		}
+		return nil, ErrInvalidCredentials
+	}
+
+	userType := user.UserFactory()
+	if userType == nil {
+		return nil, errors.New("user factory not configured")
+	}
+	u, err := userType.GetByIdentifier(identifier)
+	if err != nil || u == nil {
+		if _, err := c.passwordMatches(dummyHash(), "wrong"); err != nil {
+			return nil, err
+		}
+		return nil, ErrInvalidCredentials
+	}
+
+	matches, err := c.passwordMatches([]byte(u.GetPasswordHash()), password)
+	if err != nil {
+		return nil, err
+	}
+	if !matches {
+		return nil, ErrInvalidCredentials
+	}
+	_ = c.withPasswordCheck(func() { rehashPassword(u, password) })
+	return u, nil
+}
+
+// passwordMatches compares password with hash once a password check may run.
+func (c *Context) passwordMatches(hash []byte, password string) (bool, error) {
+	var matches bool
+	err := c.withPasswordCheck(func() {
+		matches = compareHashAndPassword(hash, []byte(password)) == nil
+	})
+	return matches, err
+}
+
 func ComparePassword(hashedPassword, plainPassword string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(plainPassword)) == nil
 }
 
+// HashPassword hashes a password for storing, with bcrypt at cost 12.
 func HashPassword(password string) (string, error) {
 	b, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	return string(b), err
+}
+
+// rehashPassword stores a new hash of the password that just signed in when
+// the stored one was made at another cost and the user model can store one
+// (user.PasswordHashUpdater). A check against an older, costlier hash takes
+// longer than one against an unknown account, so until it is replaced the
+// sign-in's timing can show that the account exists.
+func rehashPassword(u user.IUser, password string) {
+	updater, ok := u.(user.PasswordHashUpdater)
+	if !ok {
+		return
+	}
+	if cost, err := bcrypt.Cost([]byte(u.GetPasswordHash())); err != nil || cost == bcryptCost {
+		return
+	}
+	hash, err := HashPassword(password)
+	if err == nil {
+		err = updater.UpdatePasswordHash(hash)
+	}
+	if err != nil {
+		logger.Error("Unable to store the new hash of a password: %v", err)
+	}
 }
 
 // LogoutUser logs out an authenticated user by clearing the session cookie in

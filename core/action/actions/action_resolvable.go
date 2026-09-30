@@ -15,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -41,6 +42,8 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalDescription string
 	modalSubmitLabel string
 	modalSize        config.ModalSize
+	// registeredRoute is the route the action was last registered at.
+	registeredRoute string
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -92,7 +95,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 	mar.Actionable.Register(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
-			mar.ActionRouting.SlugStr = route
+			mar.useRoute(route)
 			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 				route,
 				func(ctx RoutingContext) error {
@@ -112,6 +115,20 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 		},
 	)
 	return mar
+}
+
+// useRoute points the action's buttons at route. An action object has one
+// route: registered again at another (one table or form definition, or one
+// action, used by two pages), every page's buttons post to the last route and
+// answer to that page's checks, so it is logged. Build a new definition for
+// each page instead, with a function that returns it.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) useRoute(route string) {
+	if mar.registeredRoute != "" && mar.registeredRoute != route {
+		logger.Warn("action %q is registered at %s and at %s: its buttons on both pages post to %s. Build a new table or form definition (and action) for each page.",
+			mar.GetName(), mar.registeredRoute, route, route)
+	}
+	mar.registeredRoute = route
+	mar.ActionRouting.SlugStr = route
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute(suffix ...string) string {
@@ -140,10 +157,12 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn dr
 	mar.ModelDriver = drFn
 }
 
+// Resolve returns the action's button for ctx, or nil when it can't be
+// resolved (its route didn't resolve, say; the failure is logged).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		ctx.(ButtonContext), mar.Resolver, mar,
-	)
+	))
 }
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) GetActionable() *traits.Actionable {
@@ -165,10 +184,21 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(na
 	mar.RecordParamStr = name
 }
 
+// ResolveRaw is Resolve for a request; nil when the action can't be resolved.
 func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
-	)
+	))
+}
+
+// orNil returns a nil interface for a nil concrete action: a nil
+// *ActionConcrete held in the interface passes a caller's nil check and is
+// then dereferenced.
+func orNil(concrete *ActionConcrete) IActionConcrete {
+	if concrete == nil {
+		return nil
+	}
+	return concrete
 }
 
 // Driver sets the driver for this particular action. Drivers are required if the action is model aware, and needs to for example, fetch a model before supplying
@@ -475,7 +505,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definit
 	mar.Actionable.Register(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
-			mar.ActionRouting.SlugStr = route
+			mar.useRoute(route)
 		},
 	)
 
