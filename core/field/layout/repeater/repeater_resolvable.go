@@ -2,6 +2,7 @@ package repeater
 
 import (
 	"fmt"
+	"github.com/a-h/templ"
 	"strconv"
 	"strings"
 
@@ -519,13 +520,13 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *RepeaterResolvable[T]) Attributes(attributes map[string]any) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) Attributes(attributes templ.Attributes) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

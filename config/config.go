@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -163,6 +164,17 @@ type IridiumConfig struct {
 	// server, so signing out does not revoke a copy of the cookie: it works
 	// until this lifetime ends. See docs/sessions.md.
 	SessionMaxAge time.Duration
+	// LoginThrottle limits failed sign-ins and concurrent password checks in
+	// LoginUser; the zero value takes the defaults. See LoginThrottle and
+	// docs/authentication.md.
+	LoginThrottle LoginThrottle
+	// TrustedProxies are the reverse proxies and load balancers in front of
+	// the app; write a single address as a /32 or /128 prefix. A request from
+	// one of them is counted by login throttling against the client it
+	// forwards: the rightmost address in X-Forwarded-For that isn't itself a
+	// trusted proxy. Without them every request is counted against its direct
+	// peer, so behind a proxy all clients share its address.
+	TrustedProxies []netip.Prefix
 
 	// StrictTransportSecurity is the Strict-Transport-Security header the
 	// security header middleware sends in production. Empty sends

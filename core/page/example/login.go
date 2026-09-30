@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
 	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
@@ -20,37 +19,22 @@ type User struct {
 	Password string
 }
 
-// UserLoginPage is a login page at <panel>/login. In production it blocks a
-// client address for a while after too many failed sign-ins (see
-// DefaultConfig). Behind a reverse proxy or load balancer, list it in
-// DefaultConfig.TrustedProxies before calling UserLoginPage, or every client
-// shares the proxy's address.
+// UserLoginPage is a login page at <panel>/login. LoginUser limits failed
+// sign-ins outside development (config LoginThrottle); behind a reverse proxy
+// or load balancer, list it in config TrustedProxies, or every client shares
+// the proxy's address. See docs/authentication.md.
 func UserLoginPage() page.IPage {
-	var limiter *IPRateLimiter
-	if config.Config.IsProduction() {
-		limiter = NewDefaultIPRateLimiter()
-	}
-	p := FormPage("login", loginForm(limiter)).
+	return FormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
-	if limiter != nil {
-		p.Middleware(limiter.BasicIPRateLimiter)
-	}
-	return p
 }
 
-// GetLoginForm is the login form without a limiter.
+// GetLoginForm is the login form: it signs the user in, or says why it
+// couldn't.
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
-	return loginForm(nil)
-}
-
-// loginForm signs the user in; with a limiter, each sign-in counts against
-// the client's address from the moment it starts, and stays counted when the
-// credentials were wrong.
-func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
 			FormInput("Email").
@@ -66,23 +50,15 @@ func loginForm(limiter *IPRateLimiter) *form.FormDefinitionResolvable[User] {
 			model, modelErr := ctx.FormModel()
 			if modelErr != nil {
 				return modelErr
-
-			}
-
-			failed := false
-			if limiter != nil {
-				allowed, done := limiter.Begin(ctx.Request)
-				if !allowed {
-					notification.New(i18n.T(ctx, "errors.too_many_attempts")).
-						Danger().
-						Send(ctx)
-					return nil
-				}
-				defer func() { done(failed) }()
 			}
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
-			failed = errors.Is(err, ircontext.ErrInvalidCredentials)
+			if errors.Is(err, ircontext.ErrTooManyAttempts) {
+				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
+					Danger().
+					Send(ctx)
+				return nil
+			}
 			if err != nil {
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().

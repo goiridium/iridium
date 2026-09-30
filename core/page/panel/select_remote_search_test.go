@@ -1,0 +1,84 @@
+package panel_test
+
+import (
+	"html"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/page/panel"
+	formWidget "github.com/iridiumgo/iridium/core/widget/form"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+type remoteTagsItem struct {
+	ID   uint
+	Tags []string
+}
+
+type remoteTagsRecord struct {
+	ID    uint
+	Tags  []string
+	Items []remoteTagsItem
+}
+
+var tagsSearchURL = regexp.MustCompile(`hx-post="([^"]*search/Tags)"`)
+
+// SearchResultsUsing registers its search route on the select, and Multiple
+// returns a copy with no routes of its own, which is the field the form
+// registers: SearchResultsUsing(...).Multiple() rendered a search URL that
+// answered 404, so the select never showed a result. Every order searches
+// now, in a repeater's rows too.
+func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	configureFormState(t)
+	batch.RegisterUserType[remoteTagsRecord]()
+	search := func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+		return []collections.Pair[string, string]{{Key: "go", Value: "Golang"}}, nil
+	}
+	for name, schema := range map[string]func() field.IFormFieldResolvable[remoteTagsRecord]{
+		"SearchResultsUsing then Multiple": func() field.IFormFieldResolvable[remoteTagsRecord] {
+			return components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().SearchResultsUsing(search).Multiple()
+		},
+		"Multiple then SearchResultsUsing": func() field.IFormFieldResolvable[remoteTagsRecord] {
+			return components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().Multiple().SearchResultsUsing(search)
+		},
+		"in a repeater's rows": func() field.IFormFieldResolvable[remoteTagsRecord] {
+			return repeater.NewRepeaterResolvable[remoteTagsRecord]("Items").MinCount(1).Schema(
+				components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().SearchResultsUsing(search).Multiple())
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			settings := formWidget.NewFormWidgetResolvable("settings", form.NewForm[remoteTagsRecord](nil).Schema(schema()))
+			page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(settings)
+			page.CompileRoute("")
+			mux := http.NewServeMux()
+			page.RegisterRoutes(wrapper.NewGeneralMux(mux))
+
+			rendered := httptest.NewRecorder()
+			mux.ServeHTTP(rendered, httptest.NewRequest(http.MethodGet, "/reports", nil))
+			match := tagsSearchURL.FindStringSubmatch(rendered.Body.String())
+			if rendered.Code != http.StatusOK || match == nil {
+				t.Fatalf("the page (status %d) rendered no search URL for the select", rendered.Code)
+			}
+			searchURL := html.UnescapeString(match[1])
+			request := httptest.NewRequest(http.MethodPost, searchURL+"?q=go", nil)
+			request.Header.Set("HX-Request", "true")
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Golang") {
+				t.Fatalf("searching %s: status %d, body %.120q; want the search results", searchURL, response.Code, response.Body.String())
+			}
+		})
+	}
+}

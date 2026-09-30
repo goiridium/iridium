@@ -1,4 +1,4 @@
-package panel_test
+package widget_test
 
 import (
 	"net/http"
@@ -11,39 +11,39 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/core/table"
 	tableAction "github.com/iridiumgo/iridium/core/table/action"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/widget"
 	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type panelWidgetRecord struct {
+type registeredWidgetRecord struct {
 	ID     uint
 	Status string
 }
 
-// Panel.Widgets registered each widget's routes on the panel, but not the way
-// a page registers them: the routes skipped the widget's Hidden check (a table
-// widget hidden from guests served them its rows) and the widget's actions
-// were never registered (its row actions answered 404).
-func TestPanelWidgetsRefuseHiddenUsersAndServeTheirActions(t *testing.T) {
+// A widget registered on its own (a page's CustomRoutes, for a widget its own
+// content renders) refuses its routes for the requests it is hidden from and
+// serves its actions.
+func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[panelWidgetRecord]()
-	rows := []panelWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
+	batch.RegisterUserType[registeredWidgetRecord]()
+	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[panelWidgetRecord](nil).
+	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).
 		Driver(slicedriver.NewSliceDriver(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-		RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive", nil).
-			Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
+		Columns(tableComponents.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
+		RowActions(tableAction.NewRowActionResolvable[registeredWidgetRecord]("archive", nil).
+			Callback(func(*ctxTable.TableRowAction[registeredWidgetRecord]) error {
 				archived++
 				return nil
 			}))).
 		HiddenFn(func(ctx *ctxWidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") != "admin" })
 
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").Widgets(orders).RegisterRoutes()
+	widget.Register(wrapper.NewGeneralMux(base), orders)
 
 	serve := func(method, target, role string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(method, target, nil)
@@ -54,8 +54,8 @@ func TestPanelWidgetsRefuseHiddenUsersAndServeTheirActions(t *testing.T) {
 		return response
 	}
 
-	const rowsRoute = "/admin/orders/table/data"
-	const archiveRoute = "/admin/orders/actions/table/actions/1/archive"
+	const rowsRoute = "/orders/table/data"
+	const archiveRoute = "/orders/actions/table/actions/1/archive"
 	if response := serve(http.MethodGet, rowsRoute, "guest"); response.Code != http.StatusForbidden {
 		t.Errorf("guest %s: status %d, want 403 (body %.120q)", rowsRoute, response.Code, response.Body.String())
 	}
