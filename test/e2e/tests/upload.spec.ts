@@ -368,6 +368,33 @@ test.describe('File upload - field configuration', () => {
 //     same request lifecycle).
 //  4. Trigger a live morph re-render via the Population field.
 //  5. FilePond should now reconcile to the empty backend truth (0 items).
+test.describe('File upload - stored files', () => {
+  // A stand-in input keeps a stored file's id until FilePond has loaded it;
+  // left in place, the id was posted twice.
+  test('a stored file is posted once on save', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    fs.writeFileSync(path.join(storageDir, `${fileUid}_stored.png`), Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveCount(1, { timeout: 10_000 });
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/);
+    await page.waitForTimeout(300);
+    await expect(uploader.locator('input[type="hidden"][name="Logo"]')).toHaveCount(1);
+
+    const submitted = page.waitForRequest(r => r.url().includes('/form/action') && r.method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    const body = (await submitted).postData() || '';
+    expect(body.split(fileUid).length - 1).toBe(1);
+  });
+});
+
 test.describe('File upload - backend desync after server-side deletion', () => {
   test('deleted stored file is removed from FilePond after a live re-render', async ({ page }) => {
     const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');

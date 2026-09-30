@@ -51,6 +51,9 @@ templ (s *Card) Component() {
                         <button
                             type="button"
                             data-form-card-toggle
+                            if s.LabelStr != "" {
+                                aria-label={ s.LabelStr }
+                            }
                             x-on:click="toggle"
                             :aria-expanded="expanded ? 'true' : 'false'"
                         >

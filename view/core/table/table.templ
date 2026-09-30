@@ -298,6 +298,7 @@ templ (c *Table[T]) TopBar() {
 							alpineModel:        "search",
 							alpineInput:        "setSearch($event.target.value)",
 							"data-table-search": true,
+							"aria-label":        i18n.T(ctx, "ui.actions.search"),
 						}).
 						Component()
 				}
@@ -564,13 +565,14 @@ templ (c *Table[T]) TableHeader() {
 			if c.HasSelectionColumn() {
 				<th @click.stop class="ir-table-header-checkbox-cell">
 					<div class="ir-table-header-checkbox-wrapper">
-						@components.NewSwitchConcrete("id").
+						@components.NewSwitchConcrete("select-all-" + c.GetFEID()).
 							Label("").
 							Checkbox().
 							Attributes(map[string]any{
 								"@change":              "toggleSelectAllVisibleRows()",
 								":checked":             "isAllVisibleRowsSelected()",
 								"data-table-select-all": true,
+								"aria-label":           i18n.T(ctx, "ui.table.select_all_rows"),
 							}).
 							Component()
 					</div>
@@ -663,6 +665,7 @@ templ (c *Table[T]) FilterPopover() {
 				x-ref="popoverButton"
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
+				aria-label={ i18n.T(ctx, "ui.table.filters") }
 			>
 				@icons.Funnel.Component()
 				<span
@@ -768,7 +771,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 										class="ir-col-visibility-action"
 										aria-label={ i18n.T(ctx, "ui.table.reset_column_widths") }
 										@click.stop="resetAllColumnWidths"
-										:data-disabled="Object.keys(columnWidths).length === 0"
+										:data-disabled="hasNoColumnWidths"
 									>
 										@icons.StretchHorizontal.Size("sm").Component()
 									</button>

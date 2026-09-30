@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 type RepeaterCard struct {
@@ -37,7 +38,7 @@ templ (r *RepeaterCard) Component() {
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
              if r.ReorderableBool && !r.DisabledBool {
-                <button type="button" data-repeater-handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground">
+                <button type="button" data-repeater-handle class="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground" aria-label={ i18n.T(ctx, "ui.repeater.reorder_item") }>
                    @icons.GripVertical.Size("sm").Component()
                 </button>
              }
@@ -51,6 +52,7 @@ templ (r *RepeaterCard) Component() {
                 <button
                    type="button"
                    data-repeater-duplicate
+                   aria-label={ i18n.T(ctx, "ui.repeater.duplicate_item") }
                    @click={ fmt.Sprintf("duplicateItem(%q)", itemID) }
                    class="p-1 hover:bg-muted rounded"
                 >
@@ -61,6 +63,7 @@ templ (r *RepeaterCard) Component() {
                 <button
                    type="button"
                    data-repeater-remove
+                   aria-label={ i18n.T(ctx, "ui.repeater.remove_item") }
                    @click={ fmt.Sprintf("removeItem(%q)", itemID) }
                    class="p-1 hover:bg-muted rounded text-destructive"
                 >

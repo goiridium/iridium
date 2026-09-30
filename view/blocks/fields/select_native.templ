@@ -30,7 +30,7 @@ templ (s *SelectNative) Component() {
                     name={ s.GetName() }
                     disabled?={ s.IsDisabled() }
                     required?={ s.IsRequired() }
-                    {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
+                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, s.GetAttributes()))...}
                 >
                     if s.ShowsEmptyOption(currentValue, s.IsRequired()) {
                         <option value="" selected?={ !known }>{ s.GetPlaceholder() }</option>

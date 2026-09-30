@@ -1,3 +1,12 @@
+function isSameOrigin(action, locationRef = globalThis.location) {
+    if (!locationRef?.origin) return true;
+    try {
+        return new URL(action ?? '', locationRef.href).origin === locationRef.origin;
+    } catch {
+        return false;
+    }
+}
+
 export function registerSecurity(Alpine) {
     // Clears HTMX session variables. Must be run on logout to avoid exposing sensitive info in local storage.
     // The HTMX history can easily expose private pages once a user logged out.
@@ -13,7 +22,11 @@ export function registerSecurity(Alpine) {
         const ctx = e.detail?.ctx;
         if (!ctx?.request?.headers) return;
 
-        ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+        // htmx's default same-origin mode refuses other origins; an app that
+        // switches it to cors must still not send them the session's token.
+        if (isSameOrigin(ctx.request.action)) {
+            ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+        }
         const field = ctx.sourceElement?.dataset?.iridiumLiveField;
         if (field) ctx.request.headers['X-Iridium-Field'] = field;
     });

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -134,6 +135,38 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 	}
 	if !switchField.CheckboxBool {
 		t.Fatal("switch Checkbox configuration was not preserved through the repeater copy")
+	}
+}
+
+// A field's id came from its bare name, so every row rendered the same ids
+// and each row's label focused the first row's control.
+func TestRepeaterRowFieldsHaveTheirOwnIDs(t *testing.T) {
+	data := url.Values{"Items[0].Input": {"first"}, "Items[1].Input": {"second"}}
+	ctx := newAllComponentContext(data)
+	definition := form.NewForm[allComponentRepeaterModel](nil).
+		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
+	manager := newRepeaterLifecycleManager(definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+	result, err := manager.RunLoadLifecycle()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	seen := map[string]string{}
+	for path, resolved := range result.FieldsMap {
+		field, ok := resolved.(interface{ GetID() string })
+		if !ok || !strings.HasPrefix(path, "Items[") {
+			continue
+		}
+		id := field.GetID()
+		if other, taken := seen[id]; taken {
+			t.Errorf("%s and %s both have the id %q", other, path, id)
+		}
+		seen[id] = path
+	}
+	for path, want := range map[string]string{"Items[0].Input": "Items_0_Input", "Items[1].Input": "Items_1_Input"} {
+		if got := result.FieldsMap[path].(interface{ GetID() string }).GetID(); got != want {
+			t.Errorf("%s id = %q, want %q", path, got, want)
+		}
 	}
 }
 

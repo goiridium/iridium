@@ -12,6 +12,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/formstate"
 )
 
@@ -61,10 +62,18 @@ func registerBaseFieldResolver[T core.Model]() {
 				attributes["data-broadcast"] = "true"
 			}
 
+			// A field's id comes from its name, so each repeater row rendered
+			// the same ids and every row's label pointed at the first row.
+			// The data path (Items[1].Name) is unique within the form.
+			id := bf.IDStr
+			if dataPath != "" && id == fieldUtil.SanitizeNameToID(bf.Name) {
+				id = fieldUtil.SanitizeNameToID(dataPath)
+			}
+
 			// Note: Validation checking is done a level below this in the specific components resolver.
 			// This is in order to have access to implicit rules which aren't avaliable at the base layer.
 			return &BaseFieldConcrete{
-				IDStr:                bf.IDStr,
+				IDStr:                id,
 				NameStr:              bf.Name,
 				DataPathStr:          dataPath,
 				TreePathStr:          bf.GetTreePath(),

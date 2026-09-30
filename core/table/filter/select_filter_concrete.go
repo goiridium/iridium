@@ -91,9 +91,8 @@ func (swc *SelectFilterConcrete[T]) Component() templ.Component {
 	if swc.AttributesMap == nil {
 		swc.AttributesMap = map[string]any{}
 	}
-	if _, ok := swc.AttributesMap["x-model"]; !ok && !swc.MultipleBool {
-		swc.AttributesMap["x-model"] = "filters." + swc.Key
-	}
+	// The select follows the table's filters itself (hydrateTableFilterSelection)
+	// and binds its hidden input's value, so it needs no x-model.
 	if _, ok := swc.AttributesMap["@change"]; !ok {
 		if swc.MultipleBool {
 			swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', keys)"

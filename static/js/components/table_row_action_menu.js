@@ -139,6 +139,12 @@ export default () => ({
         this.menuY = result.y;
     },
 
+    // An object binding sets left and top through the CSSOM. The CSP build of
+    // Alpine can't evaluate a template literal written in the view.
+    menuPositionStyle() {
+        return { left: `${this.menuX}px`, top: `${this.menuY}px` };
+    },
+
     clampContextPosition() {
         const padding = 8;
         const menu = this.$refs.rowActionMenu;

@@ -1,6 +1,8 @@
 package files
 
 import (
+	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
@@ -53,10 +55,12 @@ func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
 			return nil, err
 		}
 
-		// Read first 512 bytes for content type detection
+		// Sniff the first 512 bytes, or the whole file when it is shorter:
+		// the buffer's zero padding would make any short text file binary.
 		buffer := make([]byte, 512)
-		_, err = file.Read(buffer)
-		if err != nil && err.Error() != "EOF" {
+		n, err := io.ReadFull(file, buffer)
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+			_ = file.Close()
 			return nil, err
 		}
 		err = file.Close()
@@ -64,8 +68,7 @@ func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
 			return nil, err
 		}
 
-		// Detect MIME type
-		mimeType := http.DetectContentType(buffer)
+		mimeType := http.DetectContentType(buffer[:n])
 
 		ext := strings.ToLower(filepath.Ext(fh.Filename))
 

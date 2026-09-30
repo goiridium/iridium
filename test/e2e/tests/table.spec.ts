@@ -1,4 +1,4 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page } from '../fixtures';
 
 /**
  * Table E2E tests - verifies rendering, sorting, searching, and navigation
@@ -61,6 +61,69 @@ test.describe('Table - rendering', () => {
 // -----------------------------------------------------------------------
 // Column sorting
 // -----------------------------------------------------------------------
+
+test.describe('Table - accessible names', () => {
+  // Every row's box was id="switch" and the select-all box id="id", none
+  // with a name, and the search box had only a placeholder.
+  test('selection boxes and search have their own ids and names', async ({ page }) => {
+    await gotoTable(page);
+    const rowBoxes = page.locator('[data-table-select-row]');
+    const ids = await rowBoxes.evaluateAll(boxes => boxes.map(box => box.id));
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    await expect(page.getByRole('checkbox', { name: 'Select row' })).toHaveCount(ids.length);
+    await expect(page.getByRole('checkbox', { name: 'Select all rows' })).toHaveCount(1);
+    await expect(page.getByRole('textbox', { name: 'Search' })).toHaveCount(1);
+  });
+});
+
+test.describe('Table - text filter', () => {
+  test('filters, clears and restores without script errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await gotoTable(page);
+
+    const filter = page.locator('input[name="Region"]');
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await filter.fill('Kamloops');
+    await filtered;
+    await expect(page.locator('table tbody')).toContainText('Toronto');
+    await expect(page.locator('table tbody')).not.toContainText('Auckland');
+    // The debounce has passed and the table state holds the filter.
+    await expect(page).toHaveURL(/filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/);
+
+    // The field follows the state the table restores from the URL.
+    await page.reload();
+    await expect(page.locator('input[name="Region"]')).toHaveValue('Kamloops');
+
+    const cleared = page.waitForResponse(r => r.url().includes('/test/city') && !/Region/.test(r.url()) && r.request().method() === 'GET');
+    await page.locator('input[name="Region"]').locator('xpath=ancestor::div[contains(@class, "ir-input-wrapper")]').locator('.ir-input-clear').click();
+    await cleared;
+    await expect(page.locator('table tbody')).toContainText('Auckland');
+    await page.waitForTimeout(600);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Table - column widths', () => {
+  test('the reset control is disabled until a column is resized', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    // The row menu page's Name column is resizable.
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+
+    // The control sits in the columns popover, which is closed.
+    const reset = page.locator('button[aria-label="Reset column widths"]');
+    await expect(reset).toHaveAttribute('data-disabled', 'true');
+
+    await page.locator('[data-table-root]').evaluate(root => {
+      (window as any).Alpine.$data(root).columnWidths = { Name: 240 };
+    });
+    await expect(reset).not.toHaveAttribute('data-disabled');
+    expect(errors).toEqual([]);
+  });
+});
 
 test.describe('Table - sorting', () => {
   test('repeated clicks cycle through ascending, descending, and unsorted', async ({ page }) => {
@@ -162,5 +225,60 @@ test.describe('Table - row navigation', () => {
     const firstRow = page.locator('table tbody tr').first();
     const rowId = await firstRow.getAttribute('data-row-id');
     expect(rowId).not.toBeNull();
+  });
+});
+
+// -----------------------------------------------------------------------
+// Row actions menu
+// -----------------------------------------------------------------------
+
+test.describe('Table - row actions menu', () => {
+  async function gotoRowMenu(page: Page) {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    return errors;
+  }
+
+  // The fixed menu's left and top, which the row menu component sets.
+  function menuPosition(menu: Locator) {
+    return menu.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { left: parseFloat(style.left), top: parseFloat(style.top) };
+    });
+  }
+
+  test('opens where the row was right-clicked', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
+    const box = (await cell.boundingBox())!;
+    await cell.click({ button: 'right', position: { x: 10, y: 5 } });
+
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    // The menu opens two pixels right of and below the pointer.
+    const position = await menuPosition(menu);
+    expect(Math.abs(position.left - (box.x + 12))).toBeLessThanOrEqual(1);
+    expect(Math.abs(position.top - (box.y + 7))).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('opens next to its trigger', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    const trigger = page.locator('table tbody tr').nth(1).locator('[data-menu-position]');
+    const box = (await trigger.boundingBox())!;
+    await trigger.click();
+
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    // Placed below the trigger, not at the page's top left.
+    await expect.poll(async () => (await menuPosition(menu)).top).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    expect((await menuPosition(menu)).top).toBeLessThan(box.y + box.height + 16);
+
+    const pinned = page.waitForResponse(r => r.url().includes('/grouped-actions/2/'));
+    await menu.getByText('Pin').click();
+    expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
+    expect(errors).toEqual([]);
   });
 });

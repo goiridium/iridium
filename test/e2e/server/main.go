@@ -11,12 +11,16 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"testing/fstest"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/auth/user"
+	ircontext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxNotification"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
@@ -30,6 +34,8 @@ import (
 )
 
 const port = "18787"
+
+const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#64748b"/></svg>`
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
@@ -53,6 +59,10 @@ func main() {
 	}
 	cfg.RootFileStoragePath = filepath.Join(testFilesRoot, "storage")
 	cfg.RootFileTempStoragePath = filepath.Join(testFilesRoot, "tmp")
+
+	// Without a favicon the browser's /favicon.ico request answers 404 and
+	// logs a console error, which the specs that collect console errors see.
+	asset.Favicon(fstest.MapFS{"favicon.svg": &fstest.MapFile{Data: []byte(e2eFavicon)}}, "favicon.svg")
 
 	persistedRecords := make([]*notification.Record, 0)
 	persistedCentre := notification.NewPersistedCentre(slicestore.New(&persistedRecords, nil), func() *notification.Record {
@@ -183,6 +193,7 @@ func loopbackListeners(port string) ([]net.Listener, error) {
 //	title       - notification title (default: "Test Notification")
 //	description - optional description
 //	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
+//	action      - "mark" adds a button that posts to the e2e-mark action
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("ir-anon-id")
 	if err != nil || cookie.Value == "" {
@@ -213,9 +224,24 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cmd := notification.GenerateNotifyCmd(n)
+	if q.Get("action") == "mark" {
+		// Resolve the button for user 1, whom every panel request is signed
+		// in as, so its token is valid when the toast's button is clicked.
+		n.Actions(notification.Invoke(e2eMarkAction))
+		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
+		ctx := ircontext.NewContext(signedIn, w)
+		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
+	}
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// e2eMarkAction is the button /e2e/notify?action=mark puts on its toast. It
+// names itself in a response header.
+var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-mark", func(ctx *ctxNotification.Action[struct{}]) error {
+	ctx.GetWriter().Header().Set("X-Iridium-E2E-Action", "mark")
+	return nil
+}).Label("Mark"))
 
 func newTestPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
