@@ -155,7 +155,10 @@ func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
 	}
 }
 
-func TestInitialCreateRenderAllowsFieldDefaultsForZeroModelValues(t *testing.T) {
+// A model from FillModel shows as it is, even on a create form: its zero is a
+// value, not a gap for the field default. A field that should take its
+// default is left empty in the model (see fill_model_zero_test.go).
+func TestInitialCreateRenderKeepsFillModelZeroValues(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
@@ -178,8 +181,8 @@ func TestInitialCreateRenderAllowsFieldDefaultsForZeroModelValues(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := concrete.FieldsArr[0].GetValue(); !reflect.DeepEqual(got, []string{"42"}) {
-		t.Fatalf("zero create-model value should allow the field default, got %#v", got)
+	if got := concrete.FieldsArr[0].GetValue(); !reflect.DeepEqual(got, []string{"0"}) {
+		t.Fatalf("a FillModel zero should show as 0, not the field default, got %#v", got)
 	}
 }
 

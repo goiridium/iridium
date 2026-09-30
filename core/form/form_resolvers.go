@@ -378,7 +378,11 @@ func registerFormResolver[T core.Model]() {
 			}
 			state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 			ctx.SetState(state)
-			if err := ctx.ReplaceState(initialValuesToState(initialValues, ctx.Operation != enum.FormOperationCreate.String())); err != nil {
+			// A new create form starts from the zero model, so its zeros carry
+			// no information and render empty. A model from FillModel shows as
+			// it is: a field it wants empty is a nil pointer or an empty value.
+			preserveZeroValues := ctx.Operation != enum.FormOperationCreate.String() || v.FormDefinition.FormHooksArr.FillModel != nil
+			if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
 				return nil, err
 			}
 

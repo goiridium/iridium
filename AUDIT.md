@@ -1440,6 +1440,12 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | The alias generator's `-type` is required, `-group` and `-templates` are exclusive, and unknown names are errors | `go:generate` lines passing a nonexistent group or template name fix the name. |
 | `iridium short` removed | None (it printed "short called"). |
 
+**After the pause (owner fixes, 2026-09-30):**
+
+| Change | Migration |
+|---|---|
+| A model from `FillModel` shows as it is on a create form too: its zero values are values, no longer "not filled in" (Q35) | A create form that relied on a zero from `FillModel` giving way to the field's `DefaultValue` or placeholder: leave that field empty in the model (a nil pointer such as `*int`, or an empty string), or put the default in the returned model. |
+
 
 ---
 
@@ -1504,6 +1510,10 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   | Q32 | NW11 | Typed request-context keys now, before the public release. |
   | Q33 | AC7 | Remove `shortcuts.ToJavaScript`; warn on unknown modifiers. |
   | Q34 | T13, T14 | Fix the `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn` callback types. |
+- **Q35 — a model from `FillModel` shows as it is.** Owner, 2026-09-30, after a settings page (a panel form page with
+  `FillModel` and no record route, so a create form) stored `Mode = 0` and its select showed no option. Only a create
+  form without `FillModel` skips zero values (its model is the zero struct). A field that should start empty is empty
+  in the model: a nil pointer such as `*int`. The operation no longer changes how the model's values are read.
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
