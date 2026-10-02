@@ -13,7 +13,7 @@ async function gotoApp(page: Page) {
   await page.goto('/test/city');
   await page.waitForLoadState('load');
   // Wait for Alpine.js to initialise (with short timeout - don't block the test)
-  await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5000 }).catch(() => {});
   // Wait briefly for Alpine to remove x-cloak and render the nav
   await page.waitForSelector('nav, aside, [data-nav]', { state: 'visible', timeout: 5000 }).catch(() => {
     // Some layouts may not have a visible nav role - fall through

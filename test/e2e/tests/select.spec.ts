@@ -25,7 +25,7 @@ test.describe('Select - Alpine component registration', () => {
     // Wait for Alpine to initialise
     await page.waitForFunction(() => {
       return typeof (window as any).Alpine !== 'undefined';
-    }, { timeout: 5_000 }).catch(() => {});
+    }, undefined, { timeout: 5_000 }).catch(() => {});
 
     // Check that the global_select component is registered with Alpine
     const isRegistered = await page.evaluate(() => {

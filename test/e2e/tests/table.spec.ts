@@ -292,7 +292,7 @@ test.describe('Table - row actions menu', () => {
     await page.waitForFunction(() => {
       const root = document.querySelector('[x-data="global_sse"]');
       return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
-    }, { timeout: 5_000 });
+    }, undefined, { timeout: 15_000 });
     const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
     await cell.click({ button: 'right', position: { x: 10, y: 5 } });
     const menu = page.locator('.ir-table-context-menu');

@@ -14,7 +14,7 @@ import { test, expect, Page } from '../fixtures';
 // Helper: wait for Alpine and the main-header theme button to be in the DOM
 async function waitForThemeButton(page: Page) {
   await page.waitForLoadState('load');
-  await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+  await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
   // The visible theme button is in the main content header (rendered via Alpine x-if="showSidebarHeader")
   await page.waitForSelector('[data-main] [x-data="theme_switcher"] button', { timeout: 5_000 }).catch(() => {});
 }
@@ -23,7 +23,7 @@ test.describe('UI - theme switcher', () => {
   test('theme switcher component is present in the page', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
-    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 
     // At least one theme_switcher Alpine component exists in the DOM
     const count = await page.locator('[x-data="theme_switcher"]').count();
@@ -104,7 +104,7 @@ test.describe('UI - sidebar', () => {
   test('sidebar contains a navigation item for Cities', async ({ page }) => {
     await page.goto('/test/city');
     await page.waitForLoadState('load');
-    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 
     // Nav items are rendered via Alpine x-if once the sidebar component initialises.
     // Wait up to 3 s for at least one to appear in the DOM.
@@ -257,7 +257,7 @@ test.describe('UI - blocked browser storage', () => {
       });
     });
     await page.goto('/test/city');
-    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 });
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 });
     await expect(page.locator('#content tbody tr').first()).toBeVisible();
 
     const sidebar = page.locator('[data-sidebar]');
