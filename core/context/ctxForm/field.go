@@ -27,6 +27,10 @@ type Field[M core.Model] struct {
 	// GetFn retrieves the string value corresponding to the specified field by its relative path
 	GetFn func(path string, validate bool) (string, error)
 
+	// LabelFn returns the label of the field at a path, for a message that
+	// names it.
+	LabelFn func(path string) (string, bool)
+
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
 
@@ -157,6 +161,15 @@ func (ctx *Field[M]) Get(target string) (string, error) {
 		return "", errDetachedField
 	}
 	return ctx.GetFn(target, true)
+}
+
+// FieldLabel returns the label of the field at path (see
+// ctxRules.IFieldLabeler).
+func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
+	if ctx.LabelFn == nil {
+		return "", false
+	}
+	return ctx.LabelFn(path)
 }
 
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {

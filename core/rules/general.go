@@ -87,7 +87,7 @@ func Prohibits(other string) *Rule {
 			if ov, err := ctx.GetArr(other); err == nil {
 				for _, s := range ov {
 					if strings.TrimSpace(s) != "" {
-						return NewValidationError(i18n.T(ctx, "validation.prohibits", other))
+						return NewValidationError(i18n.T(ctx, "validation.prohibits", fieldLabel(ctx, other)))
 					}
 				}
 			}

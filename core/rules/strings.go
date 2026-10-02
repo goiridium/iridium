@@ -531,11 +531,11 @@ func Same(other string) *Rule {
 				return NewValidationError(i18n.T(ctx, "validation.general"))
 			}
 			if len(ov) != len(value) {
-				return NewValidationError(i18n.T(ctx, "validation.same", other))
+				return NewValidationError(i18n.T(ctx, "validation.same", fieldLabel(ctx, other)))
 			}
 			for i := range len(ov) {
 				if ov[i] != value[i] {
-					return NewValidationError(i18n.T(ctx, "validation.same", other))
+					return NewValidationError(i18n.T(ctx, "validation.same", fieldLabel(ctx, other)))
 				}
 			}
 			return nil
