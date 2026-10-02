@@ -1,4 +1,5 @@
 import { motionIsDisabled } from '../utils/motion.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
 
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
@@ -24,6 +25,7 @@ export default () => ({
     topBarPointerMoveHandler: null,
     _resizeHandler: null,
     _beforeSwapHandler: null,
+    _htmxListeners: [],
     _afterSwapHandler: null,
     _navRefreshFailureHandler: null,
     _navOrienting: false,
@@ -53,7 +55,8 @@ export default () => ({
             this.savePersisted();
             if (this.isNavRefreshTarget(event)) this.holdNavRefresh(event);
         };
-        document.body.addEventListener('htmx:before:swap', this._beforeSwapHandler);
+        // Events whose element has left the page arrive on document.
+        this._htmxListeners = [onHtmxEvent('htmx:before:swap', this._beforeSwapHandler)];
         this._afterSwapHandler = event => {
             this.recomputeLayout();
             if (!this.isNavRefreshTarget(event)) return;
@@ -61,10 +64,10 @@ export default () => ({
             if (this.$nextTick) this.$nextTick(finish);
             else finish();
         };
-        document.body.addEventListener('htmx:after:swap', this._afterSwapHandler);
+        this._htmxListeners.push(onHtmxEvent('htmx:after:swap', this._afterSwapHandler));
         this._navRefreshFailureHandler = event => this.handleNavRefreshFailure(event);
         this._navRefreshFailureEvents.forEach(name => {
-            document.body.addEventListener(name, this._navRefreshFailureHandler);
+            this._htmxListeners.push(onHtmxEvent(name, this._navRefreshFailureHandler));
         });
 
         // Once the nav tree has initialized (which auto-expands the branch
@@ -128,18 +131,11 @@ export default () => ({
             window.removeEventListener('pointermove', this.topBarPointerMoveHandler);
             this.topBarPointerMoveHandler = null;
         }
-        if (this._beforeSwapHandler) {
-            document.body.removeEventListener('htmx:before:swap', this._beforeSwapHandler);
-            this._beforeSwapHandler = null;
-        }
-        if (this._afterSwapHandler) {
-            document.body.removeEventListener('htmx:after:swap', this._afterSwapHandler);
-            this._afterSwapHandler = null;
-        }
+        this._htmxListeners.forEach(remove => remove());
+        this._htmxListeners = [];
+        this._beforeSwapHandler = null;
+        this._afterSwapHandler = null;
         if (this._navRefreshFailureHandler) {
-            this._navRefreshFailureEvents.forEach(name => {
-                document.body.removeEventListener(name, this._navRefreshFailureHandler);
-            });
             this._navRefreshFailureHandler = null;
         }
         if (this._navRefreshHold) {

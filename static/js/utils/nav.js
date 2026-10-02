@@ -1,3 +1,5 @@
+import { onHtmxEvent } from './htmx_events.js';
+
 export const SIDEBAR_SCROLL_PADDING = 16;
 export const NAV_REFRESH_EVENT = 'iridium-nav-refresh';
 
@@ -18,7 +20,8 @@ export function registerNavStore(Alpine) {
                 this.path = location.pathname;
                 this.scrollActiveIntoView();
             });
-            document.body.addEventListener('htmx:after:swap', () => this.syncPathAfterSwap());
+            // Events whose element has left the page arrive on document.
+            onHtmxEvent('htmx:after:swap', () => this.syncPathAfterSwap());
             document.addEventListener('click', (event) => {
                 if (event.target?.closest?.('[data-sidebar], [data-flyout]')) return;
                 this.closeFlyout();

@@ -1,3 +1,5 @@
+import { onHtmxEvent } from '../utils/htmx_events.js';
+
 export const createApexChartOptions = ({
     categories,
     series,
@@ -108,4 +110,16 @@ export function watchColourScheme(onChange, {
     });
     observer.observe(root, { attributes: true, attributeFilter: ['class'] });
     return () => observer.disconnect();
+}
+
+// watchForPendingCharts starts the charts htmx swapped in, shortly after each
+// swap and settle, including those htmx reports on document (an outer swap
+// that replaced its target).
+export function watchForPendingCharts(initPendingCharts, documentRef = globalThis.document) {
+    const later = () => setTimeout(initPendingCharts, 50);
+    const removers = [
+        onHtmxEvent('htmx:after:swap', later, documentRef),
+        onHtmxEvent('htmx:after:settle', later, documentRef),
+    ];
+    return () => removers.forEach(remove => remove());
 }

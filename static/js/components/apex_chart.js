@@ -1,4 +1,4 @@
-import { createApexChartOptions, watchColourScheme } from './apex_chart_options.js';
+import { createApexChartOptions, watchColourScheme, watchForPendingCharts } from './apex_chart_options.js';
 import { motionIsDisabled } from '../utils/motion.js';
 
 // charts.js
@@ -107,20 +107,8 @@ const initPendingCharts = () => {
 // 3. Initialize charts on ctxPage load
 initPendingCharts();
 
-// 4. Reinitialize charts after HTMX content swaps
-document.body.addEventListener('htmx:after:swap', () => {
-    // Small delay to ensure DOM is settled
-    setTimeout(() => {
-        initPendingCharts();
-    }, 50);
-});
+// 4. Reinitialize charts after HTMX swaps and settles
+watchForPendingCharts(initPendingCharts);
 
-// 5. Also handle after:settle for more complex swaps
-document.body.addEventListener('htmx:after:settle', () => {
-    setTimeout(() => {
-        initPendingCharts();
-    }, 50);
-});
-
-// 6. Dispatch event for any other listeners
+// 5. Dispatch event for any other listeners
 document.dispatchEvent(new CustomEvent('apex-chart-loaded'));

@@ -1,5 +1,6 @@
 import { closeAllPopovers } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
 import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     getDirtyForms,
@@ -17,6 +18,7 @@ export default () => ({
     _keydownHandler: null,
     _modalCloseHandler: null,
     _afterSwapHandler: null,
+    _removeAfterSwap: null,
 
     init() {
         this._keydownHandler = (e) => {
@@ -71,7 +73,7 @@ export default () => ({
             this.scrollToTop();
             this.focusFirstFormControl();
         };
-        document.body.addEventListener('htmx:after:swap', this._afterSwapHandler);
+        this._removeAfterSwap = onHtmxEvent('htmx:after:swap', this._afterSwapHandler);
     },
 
     destroy() {
@@ -84,7 +86,8 @@ export default () => ({
             this._modalCloseHandler = null;
         }
         if (this._afterSwapHandler) {
-            document.body.removeEventListener('htmx:after:swap', this._afterSwapHandler);
+            this._removeAfterSwap?.();
+            this._removeAfterSwap = null;
             this._afterSwapHandler = null;
         }
         this._triggerElement = null;
