@@ -31,6 +31,29 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuses(ctx Routi
 	return hidden.Get(buttonCtx) || disabled.Get(buttonCtx)
 }
 
+// refusesButton reports whether Can refuses the request the button would
+// make, judged with the context the button renders with. That is the context
+// the action's route runs with for every action but a bulk one, whose Can
+// needs the selected records: a bulk action's button is always shown, and its
+// route refuses. A Can that panics without what only its route has (the
+// posted form, a route value) counts as a refusal, logged.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refusesButton(ctx ButtonContext) (refused bool) {
+	if mar.CanFn == nil {
+		return false
+	}
+	routingCtx, ok := any(ctx).(RoutingContext)
+	if !ok {
+		return false
+	}
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			logger.Error("action %q: Can panicked checking its button, hiding it: %v", mar.GetName(), recovered)
+			refused = true
+		}
+	}()
+	return !mar.CanFn(routingCtx)
+}
+
 // needsRequestCheck reports whether refuses has to look at the request, as
 // opposed to settings that are the same for every request.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck() bool {

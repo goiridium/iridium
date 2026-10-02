@@ -387,6 +387,10 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),
 				ActionRoute: ar.ActionRoute,
 			}
+			if !ac.ButtonObj.HiddenBool && ar.refusesButton(ctx) {
+				// The button would only answer 403.
+				ac.ButtonObj.HiddenBool = true
+			}
 			requiresConfirmation := ac.ButtonObj.RequiresConfirmationBool
 			confirmationMessage := ac.ButtonObj.ConfirmationMessageStr
 			confirmationTitle := ac.ButtonObj.ConfirmationTitleStr

@@ -144,6 +144,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute
 // Can authorizes every request to this action's routes (its callback, and its
 // modal form with the form's own actions) before they run; a refused request
 // gets 403. Hidden and Disabled refuse the routes the same way.
+//
+// Where the button renders, it is hidden for a request Can refuses, so Can
+// runs on every render of the button (for a row action, on every row). A bulk
+// action's button is the exception: its Can needs the selected records, so
+// the button stays and the route refuses.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx RoutingContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	if fn == nil {
 		panic("action authorization callback cannot be nil")

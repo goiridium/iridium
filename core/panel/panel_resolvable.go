@@ -126,7 +126,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
 		})
-		if resolvedAction != nil {
+		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
 			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
 			navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
 			maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)

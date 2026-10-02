@@ -264,6 +264,10 @@ func registerTableResolvers[T core.Model]() {
 				// TODO implement copy for actions
 				if concreteTable.GroupedActions != nil {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
+					if concreteGroupedActions != nil && !concreteGroupedActions.HasVisibleActions() {
+						// A group with nothing to offer shows no trigger.
+						concreteGroupedActions = nil
+					}
 				}
 
 				// Resolve the optional row actions down to their
@@ -273,14 +277,14 @@ func registerTableResolvers[T core.Model]() {
 				var rowClickAttrs templ.Attributes
 				if concreteTable.RowClickActionResolvable != nil {
 					resolved := concreteTable.RowClickActionResolvable.Copy().Resolve(tableRowActionContext)
-					if resolved != nil {
+					if resolved != nil && !resolved.GetButtonBlock().IsHidden() {
 						rowClickAttrs = resolved.GetButtonBlock().AttributesMap
 					}
 				}
 				var doubleClickAttrs templ.Attributes
 				if concreteTable.DoubleClickActionResolvable != nil {
 					resolved := concreteTable.DoubleClickActionResolvable.Copy().Resolve(tableRowActionContext)
-					if resolved != nil {
+					if resolved != nil && !resolved.GetButtonBlock().IsHidden() {
 						doubleClickAttrs = resolved.GetButtonBlock().AttributesMap
 					}
 				}
