@@ -10,6 +10,7 @@ import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
 import { registerShortcutDirective } from "./utils/shortcut.js";
+import { registerLocalTimeDirective } from './utils/local_time.js';
 import { registerDarkMode } from "./utils/dark_mode.js";
 import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
@@ -147,6 +148,7 @@ export function init(Alpine, htmx) {
     registerStableRefs(Alpine);
     // On the Alpine the entry starts: the CSP entry's is not alpinejs's.
     registerShortcutDirective(Alpine);
+    registerLocalTimeDirective(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.
