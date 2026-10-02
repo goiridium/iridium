@@ -269,8 +269,10 @@ func registerTableBulkAction[T core.Model]() {
 			}
 			models := make([]T, 0, len(ids))
 			skipped := 0
-			if many, ok := d.(driver.IFindByIDs[T]); ok {
-				// One query for the whole selection.
+			if many, ok := driver.FindByIDsOf(d); ok {
+				// One query for the whole selection. A driver whose FindByIDs is
+				// not its own (embedded, under a FindByID of its own) is asked
+				// row by row, so that its FindByID runs.
 				found, err := many.FindByIDs(r.Context(), ids)
 				if err != nil {
 					recordlookup.Log("bulk action", err)

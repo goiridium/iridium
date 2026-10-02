@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"errors"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -26,11 +27,40 @@ type IDriver[T core.Model] interface {
 
 // IFindByIDs is a capability a driver may have: looking several records up
 // in one query. FindByIDs returns the records among ids that exist within the
-// driver's scope, each once, in the order of ids; an id with no record there
-// is left out. Bulk actions use it when the driver has it, and FindByID for
-// each selected row otherwise.
+// driver's scope, each once, in the order of ids; an id with no record there,
+// or one the key's type can't hold, is left out.
+//
+// Bulk actions use it through FindByIDsOf, and FindByID for each selected row
+// otherwise. A driver that embeds a built-in driver inherits its FindByIDs,
+// which does not go through a FindByID the outer driver overrides (with a
+// check of its own, say): such a driver gets the one query only by
+// implementing both methods itself.
 type IFindByIDs[T core.Model] interface {
 	FindByIDs(ctx context.Context, ids []string, relations ...string) ([]*T, error)
+	// LookupDriver returns the driver FindByIDs looks records up for: the
+	// driver itself. Promoted from an embedded driver, it names that one.
+	LookupDriver() IDriver[T]
+}
+
+// FindByIDsOf returns d's one-query lookup when FindByIDs is d's own, that is
+// when LookupDriver returns d. A driver embedding another driver has the
+// other's, which names the embedded driver instead, and the caller then looks
+// each record up with FindByID.
+func FindByIDsOf[T core.Model](d IDriver[T]) (IFindByIDs[T], bool) {
+	many, ok := d.(IFindByIDs[T])
+	if !ok || !sameDriver(many.LookupDriver(), d) {
+		return nil, false
+	}
+	return many, true
+}
+
+// sameDriver reports whether a and b are the same driver value.
+func sameDriver[T core.Model](a, b IDriver[T]) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	return va.Type() == vb.Type() && va.Comparable() && vb.Comparable() && va.Equal(vb)
 }
 
 type Query struct {

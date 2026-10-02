@@ -19,6 +19,9 @@ func runFindByIDs(t *testing.T, factory ScopedDriverFactory) {
 	if !ok {
 		t.Skipf("%T has no FindByIDs", scoped)
 	}
+	if _, own := driver.FindByIDsOf(scoped); !own {
+		t.Fatalf("%T: FindByIDsOf does not take FindByIDs as the driver's own; LookupDriver returns %T", scoped, many.LookupDriver())
+	}
 	inScope, outOfScope := seedScope(t, all)
 	first, third := fmt.Sprint(inScope[0].ID), fmt.Sprint(inScope[2].ID)
 	found, err := many.FindByIDs(context.Background(),
