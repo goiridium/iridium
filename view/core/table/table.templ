@@ -64,8 +64,15 @@ templ (c *Table[T]) Component() {
 			DefaultPerPage       int                          `json:"defaultPerPage"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
+		// The request can name filters and sorts the table doesn't have (an old
+		// link or saved state after a rename); the server ignores them, so the
+		// initial state leaves them out rather than showing chips for them.
+		knownFilters, sortable := knownFilterKeys(c.Filters), sortableColumnKeys(c.Columns)
 		filters := make(map[string]any, len(c.TableRequest.Filters))
 		for _, tableFilter := range c.TableRequest.Filters {
+			if !knownFilters[tableFilter.Name] {
+				continue
+			}
 			if tableFilter.Multiple {
 				filters[tableFilter.Name] = tableFilter.Values
 			} else {
@@ -75,6 +82,9 @@ templ (c *Table[T]) Component() {
 		sorts := make(map[string]string, len(c.TableRequest.Sort))
 		sortOrder := make([]string, 0, len(c.TableRequest.Sort))
 		for _, tableSort := range c.TableRequest.Sort {
+			if !sortable[tableSort.Column] {
+				continue
+			}
 			sorts[tableSort.Column] = string(tableSort.Direction)
 			sortOrder = append(sortOrder, tableSort.Column)
 		}
