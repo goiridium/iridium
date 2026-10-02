@@ -6,14 +6,12 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
 type FormConcrete struct {
 	*id.FEIDable
 	FieldsArr         []field.IField
-	FooterActions     []actions.IActionConcrete
 	GridColumnsMap    map[string]int
 	ActionRouteStr    string
 	LiveRouteStr      string
