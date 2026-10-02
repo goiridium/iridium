@@ -30,6 +30,9 @@ templ Root() {
 			}}
 			<title>{ DocumentTitle(PageTitle(ctx), config.Config.AppName) }</title>
 			<meta charset="UTF-8"/>
+			// htmx reads the first htmx-config meta in the page. Iridium's comes
+			// before anything an app or injected markup adds to the head.
+			<meta name="htmx-config" content={ htmxConfig }/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 			<meta name="color-scheme" content="light dark"/>
 			<meta id="iridium-theme-color" name="theme-color" content="#ffffff"/>
