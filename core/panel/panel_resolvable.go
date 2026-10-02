@@ -91,9 +91,10 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
-		concreteActions = append(concreteActions, act.Resolve(&ctxAction.Action{
-			Context: ircontext.NewContext(r, w),
-		}))
+		// An action that can't resolve for this request is left out.
+		if concrete := act.Resolve(&ctxAction.Action{Context: ircontext.NewContext(r, w)}); concrete != nil {
+			concreteActions = append(concreteActions, concrete)
+		}
 	}
 
 	var concreteMenu *menu.MenuConcrete
