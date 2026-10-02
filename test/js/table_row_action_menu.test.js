@@ -155,3 +155,45 @@ test('the menu position is an object binding the CSP build can apply', () => {
 
     assert.deepEqual(menu.menuPositionStyle(), { left: '5px', top: '7px' });
 });
+
+// A row menu with its row and teleported menu element, open in context mode.
+function openRowMenu() {
+    const menu = createTableRowActionMenu();
+    const row = {};
+    const menuElement = {};
+    menu.$el = row;
+    menu.$refs = { rowActionMenu: menuElement };
+    menu.menuOpen = true;
+    menu.menuMode = 'context';
+    menu.stopWatchingPointerForMenuClose = () => {};
+    return { menu, row, menuElement };
+}
+
+const element = (...contained) => ({ contains: node => contained.includes(node) });
+
+test('a swap elsewhere on the page leaves the row menu open', () => {
+    const { menu } = openRowMenu();
+
+    menu.closeWhenSwapReplacesMenu({ detail: { tasks: [{ target: element() }], ctx: { target: element() } } });
+
+    assert.equal(menu.menuOpen, true);
+});
+
+test('a swap that replaces the row or the menu closes it', () => {
+    for (const replaced of ['row', 'menu']) {
+        const { menu, row, menuElement } = openRowMenu();
+        const target = element(replaced === 'row' ? row : menuElement);
+
+        menu.closeWhenSwapReplacesMenu({ detail: { tasks: [{ target: element() }, { target }] } });
+
+        assert.equal(menu.menuOpen, false, replaced);
+    }
+});
+
+test('a swap whose targets cannot be read still closes the row menu', () => {
+    const { menu } = openRowMenu();
+
+    menu.closeWhenSwapReplacesMenu({ detail: {} });
+
+    assert.equal(menu.menuOpen, false);
+});

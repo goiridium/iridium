@@ -283,4 +283,32 @@ test.describe('Table - row actions menu', () => {
     expect((await (await pinned).allHeaders())['x-iridium-e2e-pinned']).toBe('2');
     expect(errors).toEqual([]);
   });
+
+  // Any htmx swap on the page used to close the menu. A stored notification
+  // arriving over SSE refreshes the bell's count with a swap, which closed a
+  // context menu the user was reading.
+  test('stays open when a notification arrives', async ({ page }) => {
+    const errors = await gotoRowMenu(page);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    }, { timeout: 5_000 });
+    const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
+    await cell.click({ button: 'right', position: { x: 10, y: 5 } });
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+
+    const countRefreshed = page.waitForResponse(response => response.url().includes('/count'));
+    const status = await page.evaluate(async () => {
+      const response = await fetch('/e2e/persisted-notifications?title=Heads%20up', { method: 'POST' });
+      return response.status;
+    });
+    expect(status).toBeLessThan(300);
+    await countRefreshed;
+    // Let the count's swap finish before checking.
+    await page.waitForTimeout(300);
+
+    await expect(menu).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

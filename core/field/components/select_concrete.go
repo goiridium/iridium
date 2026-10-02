@@ -32,7 +32,7 @@ func (i *SelectConcrete) GetName() string {
 }
 
 func (i *SelectConcrete) Options(options collections.IOrderedMap[string, string]) *SelectConcrete {
-	i.OptionsMap = options
+	i.OptionsMap = collections.OrEmpty(options)
 	return i
 }
 

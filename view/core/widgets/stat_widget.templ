@@ -13,6 +13,9 @@ func NewStatWidgets(u *stats.StatsWidgetConcrete) *StatWidgets {
 }
 
 templ (sw *StatWidgets) Component() {
+	if label := sw.GetLabel(); label != "" {
+		<h2 class="ir-widget-heading">{ label }</h2>
+	}
 	<div class="ir-stat-widgets">
 		for _, stat := range sw.Stats {
 			<div class="ir-stat-widget">

@@ -35,4 +35,32 @@ test.describe('Modal forms', () => {
     await expect(modal.locator('input[name="Name"]')).toHaveValue('Preview updated');
     await expect(modal.locator('[data-form-modal]')).toBeVisible();
   });
+
+  test('a disabled date picker is submitted exactly as the server rendered it', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+
+    const modal = page.locator('#global-modal');
+    const form = modal.locator('form');
+    await expect(form.locator('input[name="Name"]')).toBeVisible();
+
+    // The picker used to replace its hidden input once hydrated, dropping
+    // `disabled` and forcing a date-only value to midnight. The server then
+    // rejected the submit as an edit to a non-editable field.
+    const founded = form.locator('input[type="hidden"][name="Founded"]');
+    await expect(founded).toHaveCount(1);
+    await expect(founded).toBeDisabled();
+    await expect(founded).toHaveValue('2026-09-22T13:05:56.000');
+
+    await form.locator('input[name="Name"]').fill('Disabled date kept');
+    const [response] = await Promise.all([
+      page.waitForResponse(request =>
+        request.url().includes('/form/action') && request.request().method() === 'POST',
+      ),
+      form.locator('button[type="submit"]').click(),
+    ]);
+
+    expect(response.status()).toBe(200);
+    await expect(modal.locator('input[name="Name"]')).toHaveValue('Disabled date kept');
+  });
 });

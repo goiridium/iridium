@@ -242,7 +242,9 @@ func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) str
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *TextFilterResolvable[T]) Disabled() *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, true)
 	return swc
@@ -254,7 +256,10 @@ func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bo
 	return swc
 }
 
-// Hidden hides the filter for this request.
+// Hidden hides the filter's control for this request. A hidden filter still
+// takes the value a request gives it (a field's Broadcast, a link into the
+// table), so it is not access control: scope the rows in the driver
+// (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
 func (swc *TextFilterResolvable[T]) Hidden() *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, true)
 	return swc
