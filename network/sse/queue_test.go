@@ -14,8 +14,8 @@ func TestClientQueueCoalescesRefreshesAndKeepsOrder(t *testing.T) {
 	queue.push("sync-b", "b1")
 	queue.push("\x00note-2", "n2")
 	got := strings.Join(queue.take(), ",")
-	if got != "a2,n1,b1,n2" {
-		t.Errorf("take = %s, want a2,n1,b1,n2", got)
+	if got != "n1,a2,b1,n2" {
+		t.Errorf("take = %s, want n1,a2,b1,n2", got)
 	}
 	if rest := queue.take(); len(rest) != 0 {
 		t.Errorf("queue kept %v after take", rest)
@@ -95,5 +95,19 @@ func TestADroppedMessageMakesEveryStreamResync(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(got, "\n"), ResyncEvent) {
 		t.Errorf("no resync after a dropped message: %v", got)
+	}
+}
+
+// A coalesced message kept the position of its first copy, so for one record
+// "changed, deleted, changed" arrived as changed (the newest) then deleted:
+// the page ended on "deleted" though the record had changed since.
+func TestACoalescedMessageArrivesAfterWhatCameBeforeIt(t *testing.T) {
+	record := RecordEventPayload{RecordID: "7"}
+	queue := newClientQueue()
+	queue.push(messageKey("record-changed-form", record), "changed-1")
+	queue.push(messageKey("record-deleted-form", record), "deleted")
+	queue.push(messageKey("record-changed-form", record), "changed-2")
+	if got := strings.Join(queue.take(), ","); got != "deleted,changed-2" {
+		t.Errorf("take = %s, want deleted,changed-2", got)
 	}
 }

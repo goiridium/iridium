@@ -41,7 +41,10 @@ func (q *clientQueue) push(key, content string) {
 	case q.overflow:
 		// A resync is already pending; it covers this message too.
 	case q.has(key):
+		// The newest copy goes after whatever arrived since the first, so
+		// "changed" after "deleted" for one record still arrives last.
 		q.pending[key] = content
+		q.moveToEnd(key)
 	case len(q.order) >= ClientQueueLimit:
 		q.order = q.order[:0]
 		clear(q.pending)
@@ -54,6 +57,15 @@ func (q *clientQueue) push(key, content string) {
 	select {
 	case q.ready <- struct{}{}:
 	default:
+	}
+}
+
+func (q *clientQueue) moveToEnd(key string) {
+	for index, queued := range q.order {
+		if queued == key {
+			q.order = append(append(q.order[:index:index], q.order[index+1:]...), key)
+			return
+		}
 	}
 }
 
