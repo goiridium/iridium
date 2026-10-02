@@ -2,6 +2,7 @@ package navigation
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
@@ -26,6 +27,11 @@ templ NavBar(nav *coreNav.NavBar) {
         <div
             class="hidden"
             data-nav-refresh
+            if nav.RouteToken != "" {
+                data-nav-route={ nav.RouteToken }
+                data-nav-route-params={ strings.Join(nav.RouteParams, " ") }
+                hx-headers={ navRouteHeaders(nav.RouteToken) }
+            }
             hx-get={ nav.URLPrefix + routes.NavRoute }
             hx-trigger="iridium-nav-refresh from:body"
             hx-target="#sidebar"

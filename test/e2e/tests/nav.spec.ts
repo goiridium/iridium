@@ -597,3 +597,42 @@ test.describe('Navigation - document title', () => {
     await expect(page.locator('title')).toHaveCount(1);
   });
 });
+
+// A sidebar link built from a route value ({region}) was filled only on a full
+// page load: navigating to another region kept linking to the first one, and
+// a sidebar refresh dropped the link.
+test.describe('Navigation - route values in sidebar links', () => {
+  const regionLink = (page: Page) => page.locator('[data-sidebar] a[href^="/test/regions/"]');
+
+  async function navigate(page: Page, url: string) {
+    await page.waitForFunction(() => (window as any).htmx !== undefined);
+    await page.evaluate(target => (window as any).htmx.ajax('GET', target, { target: '#content', swap: 'innerHTML' }), url);
+  }
+
+  test('navigating to another region links the sidebar to it, and a refresh keeps it', async ({ page }) => {
+    await page.goto('/test/regions/north');
+    await expect(regionLink(page).first()).toHaveAttribute('href', '/test/regions/north');
+
+    await navigate(page, '/test/regions/south');
+    await expect(page.getByRole('heading', { name: 'Region south' })).toBeVisible();
+    await expect(regionLink(page).first()).toHaveAttribute('href', '/test/regions/south');
+
+    // An SSE message or an HX-Trigger header refreshes the sidebar the same way.
+    const refreshed = page.waitForResponse(response => response.url().endsWith('/test/ir/nav'));
+    await page.evaluate(() => (window as any).Alpine.store('nav').refreshSidebar());
+    await refreshed;
+    await expect(regionLink(page).first()).toHaveAttribute('href', '/test/regions/south');
+  });
+
+  test('the link appears on a region page and goes when the page is left', async ({ page }) => {
+    await gotoApp(page);
+    await expect(regionLink(page)).toHaveCount(0);
+
+    await navigate(page, '/test/regions/east');
+    await expect(regionLink(page).first()).toHaveAttribute('href', '/test/regions/east');
+
+    await navigate(page, '/test/city');
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(regionLink(page)).toHaveCount(0);
+  });
+});
