@@ -505,7 +505,7 @@ test.describe('Navigation - routing', () => {
     await sidebar.locator('a[href="/test/city/create"]').first().click();
     const navigationResponse = await response;
     expect(navigationResponse.ok()).toBe(true);
-    expect((await navigationResponse.allHeaders())['content-security-policy']).toContain("script-src 'nonce-");
+    expect((await navigationResponse.allHeaders())['content-security-policy']).toContain("script-src 'self' 'nonce-");
 
     await expect(page).toHaveURL(/\/test\/city\/create$/);
     await expect(page.locator('#content form')).toBeVisible();
