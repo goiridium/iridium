@@ -93,3 +93,13 @@ parameter is missing.
 large navigation catalogue can point into one request-scoped page tree without
 increasing the route count. Its destination remains panel-relative unless
 `FullURL` is selected.
+
+A sidebar link whose destination has route parameters (`/teams/{team}/members`)
+is filled from the page being shown, and left out where that page's route
+doesn't have the values. When navigation moves to a page with other values,
+the sidebar is rebuilt for them. For this, a page that answered with its
+content sends a signed copy of its route values (the `Iridium-Nav-Route`
+header, signed with a key derived from `app_key`, good for that panel and user
+for 24 hours), and the sidebar's refresh (an `iridium-nav-refresh` SSE message
+or `HX-Trigger`) sends it back. The refresh never takes route values from the
+URL the browser reports: the page's own checks never ran for it.

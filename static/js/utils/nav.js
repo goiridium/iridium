@@ -2,6 +2,19 @@ import { onHtmxEvent } from './htmx_events.js';
 
 export const SIDEBAR_SCROLL_PADDING = 16;
 export const NAV_REFRESH_EVENT = 'iridium-nav-refresh';
+export const NAV_ROUTE_HEADER = 'Iridium-Nav-Route';
+
+// The route values in a signed sidebar token ("<base64url JSON>.<signature>").
+// Only the server checks the signature; this reads the values to compare.
+export function routeValuesOf(token) {
+    try {
+        const payload = String(token || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+        const values = JSON.parse(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, '='))).v;
+        return values && typeof values === 'object' ? values : {};
+    } catch {
+        return {};
+    }
+}
 
 // stores/nav.js
 export function registerNavStore(Alpine) {
@@ -21,7 +34,10 @@ export function registerNavStore(Alpine) {
                 this.scrollActiveIntoView();
             });
             // Events whose element has left the page arrive on document.
-            onHtmxEvent('htmx:after:swap', () => this.syncPathAfterSwap());
+            onHtmxEvent('htmx:after:swap', (event) => {
+                this.syncPathAfterSwap();
+                this.syncRouteValues(event);
+            });
             document.addEventListener('click', (event) => {
                 if (event.target?.closest?.('[data-sidebar], [data-flyout]')) return;
                 this.closeFlyout();
@@ -44,6 +60,29 @@ export function registerNavStore(Alpine) {
 
             this.path = nextPath;
             this.scrollActiveIntoView();
+        },
+
+        // A sidebar with links built from route values ({team}) carries a
+        // signed copy of the page's values, which its refresh sends back, and
+        // the names its links use. Navigating swaps only the content, so a
+        // page response brings its own copy: the refresh takes it, and the
+        // sidebar is rebuilt when a value its links use changed.
+        syncRouteValues(event) {
+            const token = event?.detail?.ctx?.response?.headers?.get?.(NAV_ROUTE_HEADER);
+            if (!token) return;
+            const refresh = document.querySelector('[data-nav-refresh][data-nav-route]');
+            if (!refresh) return;
+            const current = refresh.getAttribute('data-nav-route');
+            if (current === token) return;
+
+            const names = (refresh.getAttribute('data-nav-route-params') || '').split(/\s+/).filter(Boolean);
+            const before = routeValuesOf(current);
+            const after = routeValuesOf(token);
+            refresh.setAttribute('data-nav-route', token);
+            refresh.setAttribute('hx-headers', JSON.stringify({ [NAV_ROUTE_HEADER]: token }));
+            if (names.some(name => (before[name] ?? '') !== (after[name] ?? ''))) {
+                this.refreshSidebar();
+            }
         },
 
         // Asks the server to re-render the sidebar fragment and morphs it in

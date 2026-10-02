@@ -152,6 +152,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navTopMenu,
 		a.navGroupOrder,
 	)
+	if len(navBar.RouteParams) > 0 {
+		navBar.RouteToken = a.NavRouteToken(r)
+	}
 
 	return &PanelConcrete{
 		id:                           a.id,

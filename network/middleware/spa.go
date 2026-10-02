@@ -91,6 +91,10 @@ func Spa(next http.Handler) http.Handler {
 				return
 			}
 			if r.Header.Get("HX-Request") == "true" {
+				if navigatesContent(r) {
+					next.ServeHTTP(&navRouteWriter{ResponseWriter: w, token: func() string { return p.NavRouteToken(r) }}, r)
+					return
+				}
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -103,6 +107,48 @@ func Spa(next http.Handler) http.Handler {
 			WrapContent(next, w, r, p)
 		},
 	)
+}
+
+// navigatesContent reports whether r replaces the panel's content: a sidebar
+// link, an HX-Location or a history restore.
+func navigatesContent(r *http.Request) bool {
+	return r.Method == http.MethodGet && strings.HasSuffix(r.Header.Get("HX-Target"), "#content")
+}
+
+// navRouteWriter gives a content navigation's response the signed copy of
+// the page's route values the sidebar is filled from, once the page has
+// answered with its content: not on a refusal, an error or a redirect.
+type navRouteWriter struct {
+	http.ResponseWriter
+	token       func() string
+	wroteHeader bool
+}
+
+func (w *navRouteWriter) WriteHeader(status int) {
+	if !w.wroteHeader {
+		w.wroteHeader = true
+		header := w.Header()
+		answered := status == http.StatusOK &&
+			strings.Contains(header.Get("Content-Type"), "text/html") &&
+			header.Get("HX-Redirect") == "" && header.Get("HX-Location") == "" && header.Get("HX-Refresh") == ""
+		if answered {
+			if token := w.token(); token != "" {
+				header.Set(routes.NavRouteHeader, token)
+			}
+		}
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *navRouteWriter) Write(b []byte) (int, error) {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *navRouteWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 // WrapContent will only wrap the content that is marked text/html that was not requested by HTMX
