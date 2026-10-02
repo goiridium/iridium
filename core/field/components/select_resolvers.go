@@ -80,7 +80,10 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			}
 
 			if !i.SearchesRemoteBool {
-				filtered := filterSelectValues(baseField.ValueArr, options)
+				// A stored value no longer among the options is kept, shown and
+				// refused by the options rule until the user changes it, as the
+				// native select does; dropping it would save the form without it.
+				filtered := compactSelectValues(baseField.ValueArr)
 				if !sameSelectValues(baseField.ValueArr, filtered) {
 					if ctx.CanMutateState() {
 						// "." is this field in the form tree; its data path
@@ -262,11 +265,13 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 		return label
 	}
-	appendOption := func(key string) {
+	appendOption := func(key string, current bool) {
 		if key == "" {
 			return
 		}
-		if !i.SearchesRemoteBool {
+		// A default must be an option; a current value is shown even when it
+		// no longer is one, so the user sees what fails validation.
+		if !i.SearchesRemoteBool && !current {
 			if _, ok := options.Get(key); !ok {
 				return
 			}
@@ -285,17 +290,19 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 			return nil, nil
 		}
 		for _, key := range defaultVal {
-			appendOption(key)
+			appendOption(key, false)
 		}
 	} else {
 		for _, key := range currentKeys {
-			appendOption(key)
+			appendOption(key, true)
 		}
 	}
 	return
 }
 
-func filterSelectValues(values []string, options collections.IOrderedMap[string, string]) []string {
+// compactSelectValues drops empty values, keeping one when there is nothing
+// else (a cleared single select).
+func compactSelectValues(values []string) []string {
 	filtered := make([]string, 0, len(values))
 	hadEmpty := false
 	for _, value := range values {
@@ -303,9 +310,7 @@ func filterSelectValues(values []string, options collections.IOrderedMap[string,
 			hadEmpty = true
 			continue
 		}
-		if _, ok := options.Get(value); ok {
-			filtered = append(filtered, value)
-		}
+		filtered = append(filtered, value)
 	}
 	if len(filtered) == 0 && hadEmpty {
 		return []string{""}
