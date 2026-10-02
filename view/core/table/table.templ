@@ -50,6 +50,7 @@ templ (c *Table[T]) Component() {
 			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
+			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
 			DefaultFilters       map[string]string            `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
@@ -86,6 +87,7 @@ templ (c *Table[T]) Component() {
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
 			FilterLabels:         c.FilterValueLabels(),
+			FilterNames:          filterNames(c.Filters),
 			RequiredFilters:      c.RequiredFilterDefaults(),
 			DefaultFilters:       c.DefaultFilters(),
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
@@ -354,7 +356,7 @@ templ (c *Table[T]) ActiveFilters() {
 						:data-filter-key="entry.key"
 						:data-required="entry.required"
 					>
-						<span><span x-text="entry.key"></span>: <span x-text="entry.label"></span></span>
+						<span><span x-text="entry.name"></span>: <span x-text="entry.label"></span></span>
 						<span x-show="entry.dismissable" x-transition.opacity>
 							@icons.X.Component()
 						</span>
