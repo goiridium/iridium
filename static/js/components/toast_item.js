@@ -43,7 +43,12 @@ export default () => ({
         this.swipeStartY = event.clientY;
         this.swipeDeltaX = 0;
         this.swipeAxis = '';
-        event.currentTarget?.setPointerCapture?.(event.pointerId);
+        try {
+            event.currentTarget?.setPointerCapture?.(event.pointerId);
+        } catch {
+            // The pointer ended before capture (or was never a live one); the
+            // gesture still completes from the events the toast receives.
+        }
     },
 
     trackSwipe(event) {
