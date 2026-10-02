@@ -47,6 +47,8 @@ export default () => ({
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
     filterLabels: {},
+    // filterNames: { [filterKey]: label } names each active-filter chip.
+    filterNames: {},
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
@@ -162,6 +164,7 @@ export default () => ({
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
+                this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
@@ -1756,6 +1759,7 @@ export default () => ({
             .filter(([, value]) => !this.isEmptyFilterValue(value))
             .map(([key, value]) => ({
                 key,
+                name: this.filterNames[key] || key,
                 value,
                 label: this.filterDisplayValue(key, value),
                 required: this.isFilterRequired(key),
