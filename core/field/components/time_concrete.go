@@ -205,6 +205,9 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 			location = appconfig.Config.GetLocation()
 		}
 		maxDate, minDate = clockBound(maxDate, location), clockBound(minDate, location)
+	} else if !i.HasTimeBool {
+		// A date-only value is a calendar date: compare the bounds' dates.
+		maxDate, minDate = dateBound(maxDate), dateBound(minDate)
 	}
 	if maxDate != nil {
 		outRules = append(outRules, rules.TimeBeforeOrEqual(*maxDate))
@@ -240,6 +243,16 @@ func clockBound(bound *time.Time, location *time.Location) *time.Time {
 	}
 	clock := timeOnlyClock(*bound, location)
 	return &clock
+}
+
+// dateBound is a date-only field's bound: the date it is written with, at
+// midnight UTC, as the field's values are.
+func dateBound(bound *time.Time) *time.Time {
+	if bound == nil {
+		return nil
+	}
+	date := calendarDate(*bound)
+	return &date
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

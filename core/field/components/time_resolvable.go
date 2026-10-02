@@ -154,11 +154,54 @@ func pickerClock(t time.Time) string {
 	return "0001-01-01T" + t.Format("15:04:05.000")
 }
 
+// calendarDate is the date t is written with, in t's own location, at
+// midnight UTC: how a date-only field holds a date, so that no zone moves it.
+func calendarDate(t time.Time) time.Time {
+	year, month, day := t.Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
+// parseDateState reads the value of a date-only field: the date it is
+// written with, at midnight UTC. A date has no zone, so the location is not
+// used.
+func parseDateState(value string, _ *time.Location) (time.Time, error) {
+	if value == "" {
+		return time.Time{}, nil
+	}
+	parsed, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		if parsed, err = time.Parse(globals.DateTimeLocalMilli, value); err != nil {
+			return time.Time{}, err
+		}
+	}
+	return calendarDate(parsed), nil
+}
+
+// modelDate is the date a model's time holds for a date-only field. Midnight
+// UTC (how the field saves a date, and how a DATE column reads) is that date.
+// Any other time is an instant, whose date is taken in the field's location:
+// a date saved at midnight in the field's zone reads back as that date.
+func modelDate(t time.Time, location *time.Location) time.Time {
+	if utc := t.UTC(); utc.Hour() == 0 && utc.Minute() == 0 && utc.Second() == 0 && utc.Nanosecond() == 0 {
+		return calendarDate(utc)
+	}
+	return calendarDate(t.In(location))
+}
+
+// isDateOnly reports whether the field picks a date with no time of day.
+func (i *TimeResolvable[T, Val]) isDateOnly(ctx *ctxForm.Field[T]) bool {
+	return !i.HasTimeBool.Get(ctx) && !i.HideCalendarBool.Get(ctx)
+}
+
 // stateParser picks how this field reads its state: a time-only field keeps
-// its wall clock, every other mode reads an instant.
+// its wall clock, a date-only field its calendar date, and a date and time
+// is an instant.
 func (i *TimeResolvable[T, Val]) stateParser(ctx *ctxForm.Field[T]) func(string, *time.Location) (time.Time, error) {
 	if i.HideCalendarBool.Get(ctx) {
 		return parseClockState
+	}
+	if !i.HasTimeBool.Get(ctx) {
+		return parseDateState
 	}
 	return parseTimeState
 }
@@ -245,12 +288,16 @@ func (i *TimeResolvable[T, Val]) ParseState(state []string, ctx *ctxForm.Field[T
 func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
 	timeOnly := i.HideCalendarBool.Get(ctx)
+	dateOnly := i.isDateOnly(ctx)
 	format := func(value time.Time) string {
 		if value.IsZero() {
 			return ""
 		}
 		if timeOnly {
 			return timeOnlyClock(value, location).Format(globals.DateTimeLocalMilli)
+		}
+		if dateOnly {
+			return calendarDate(value).Format(globals.DateTimeLocalMilli)
 		}
 		return value.In(location).Format(globals.DateTimeLocalMilli)
 	}
@@ -284,6 +331,7 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 func (i *TimeResolvable[T, Val]) StateFromBrowser(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
 	timeOnly := i.HideCalendarBool.Get(ctx)
+	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
@@ -295,6 +343,14 @@ func (i *TimeResolvable[T, Val]) StateFromBrowser(state []string, ctx *ctxForm.F
 				return nil, err
 			}
 			result[index] = clock.Format(globals.DateTimeLocalMilli)
+			continue
+		}
+		if dateOnly {
+			date, err := parseDateState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = date.Format(time.RFC3339Nano)
 			continue
 		}
 		parsed, err := parseTimeState(value, location)
@@ -312,6 +368,7 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 	// picker value, whose wall clock belongs to this field's configured zone.
 	modelLocation := appconfig.Config.GetLocation()
 	timeOnly := i.HideCalendarBool.Get(ctx)
+	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
@@ -329,6 +386,10 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 		if err != nil {
 			return nil, err
 		}
+		if dateOnly {
+			result[index] = modelDate(parsed, i.resolvedLocation(ctx)).Format(time.RFC3339Nano)
+			continue
+		}
 		result[index] = parsed.Format(time.RFC3339Nano)
 	}
 	return result, nil
@@ -337,6 +398,7 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
 	timeOnly := i.HideCalendarBool.Get(ctx)
+	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
 		if value == "" {
@@ -348,6 +410,14 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 				return nil, err
 			}
 			result[index] = pickerClock(clock)
+			continue
+		}
+		if dateOnly {
+			date, err := parseDateState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = date.Format(globals.DateTimeLocalMilli)
 			continue
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, value)
@@ -372,8 +442,20 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	location := i.resolvedLocation(ctx)
 	timeOnly := i.HideCalendarBool.Get(ctx)
+	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
+		if dateOnly {
+			// The model gets the date at midnight UTC: no zone moves it.
+			date, err := parseDateState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			if !date.IsZero() {
+				result[index] = date.Format(time.RFC3339Nano)
+			}
+			continue
+		}
 		if timeOnly {
 			// The model decoder reads a bare wall clock in the application's
 			// zone, which is also how ParseTypeToValues writes it back, so the
