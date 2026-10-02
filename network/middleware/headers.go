@@ -55,11 +55,11 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 // CSPMode. Scripts must come from this site or carry the page's nonce, so a
 // script in swapped HTML from another site doesn't run (without
 // 'strict-dynamic', a script htmx re-creates isn't trusted for being created
-// by a trusted script). Style attributes are allowed, since Iridium's views
-// and ApexCharts set them.
+// by a trusted script). Style elements need the nonce too; style attributes
+// are allowed, since Iridium's views and ApexCharts set them.
 func ContentSecurityPolicy(nonce string) string {
 	return fmt.Sprintf(
-		"default-src 'self'; script-src 'self' 'nonce-%[1]s'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
+		"default-src 'self'; script-src 'self' 'nonce-%[1]s'; connect-src 'self'; style-src 'self' 'nonce-%[1]s'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
 		nonce,
 	)
 }

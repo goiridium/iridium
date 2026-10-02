@@ -64,6 +64,7 @@ export const apex_chart = () => ({
             popoverColour,
             isDark,
             animate: !motionIsDisabled(),
+            nonce: document.querySelector('script[nonce]')?.nonce || '',
         });
 
         this.chart = new ApexCharts(this.$el, options);

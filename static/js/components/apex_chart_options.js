@@ -8,6 +8,7 @@ export const createApexChartOptions = ({
     popoverColour,
     isDark,
     animate = true,
+    nonce = '',
 }) => {
     const isBarChart = chartType === 'bar';
 
@@ -26,6 +27,9 @@ export const createApexChartOptions = ({
                 dynamicAnimation: { enabled: animate, speed: 700 }
             },
             foreColor: mutedForeground,
+            // ApexCharts injects its own stylesheet; under CSPMode's policy a
+            // <style> needs the page's nonce.
+            ...(nonce ? { nonce } : {}),
         },
         // ApexCharts uses this palette for transient markers and tooltip markers.
         colors: [chartColour],
