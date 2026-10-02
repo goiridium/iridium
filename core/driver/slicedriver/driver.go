@@ -330,6 +330,52 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 	}
 	return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
 }
+
+// FindByIDs returns the records among ids within the driver's scope, in the
+// order of ids (see driver.IFindByIDs).
+func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...string) ([]*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
+
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if d.store == nil {
+		return nil, fmt.Errorf("no data source")
+	}
+
+	position := make(map[string]int, len(ids))
+	for i, id := range ids {
+		if _, seen := position[id]; !seen {
+			position[id] = i
+		}
+	}
+	found := make([]*T, len(ids))
+	for _, index := range d.scopedIndices() {
+		item := d.store.Get(index)
+		if item == nil {
+			continue
+		}
+		if at, ok := position[core.GetID[T](item)]; ok && found[at] == nil {
+			// A copy, so callers cannot mutate the store.
+			cpy := *item
+			found[at] = &cpy
+		}
+	}
+	result := make([]*T, 0, len(ids))
+	for _, item := range found {
+		if item != nil {
+			result = append(result, item)
+		}
+	}
+	return result, nil
+}
+
 func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context is nil")
