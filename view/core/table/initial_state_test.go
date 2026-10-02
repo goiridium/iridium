@@ -80,3 +80,37 @@ func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 		t.Errorf("sort order = %v", config.InitialState.SortOrder)
 	}
 }
+
+type labelledRegionFilter struct{ regionFilter }
+
+func (labelledRegionFilter) GetLabel() string { return "City region" }
+
+// Active filter chips showed the filter's key; the table's config now names
+// each filter by its label for them.
+func TestTheTableConfigNamesItsFiltersForTheChips(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	instance := &coretable.TableInstance[struct{}]{
+		FEIDable:     id.StaticFEIDable("cities"),
+		Filters:      []filter.ITableFilter[struct{}]{labelledRegionFilter{}},
+		TableRequest: request.TableRequest{Page: 1, PerPage: 10},
+	}
+	var out bytes.Buffer
+	ctx := context.WithValue(context.Background(), ctxkeys.PanelPath, "/admin")
+	if err := tableview.NewTable(instance).Component().Render(ctx, &out); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(out.String()))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	raw, _ := doc.Find("[data-table-config]").Attr("data-table-config")
+	var config struct {
+		FilterNames map[string]string `json:"filterNames"`
+	}
+	if err := json.Unmarshal([]byte(raw), &config); err != nil {
+		t.Fatalf("config %q: %v", raw, err)
+	}
+	if want := map[string]string{"Region": "City region"}; !reflect.DeepEqual(config.FilterNames, want) {
+		t.Errorf("filterNames = %v, want %v", config.FilterNames, want)
+	}
+}
