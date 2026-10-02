@@ -16,6 +16,12 @@ func NewRepeater(u *repeater.RepeaterConcrete) *Repeater {
 	return &Repeater{RepeaterConcrete: u}
 }
 
+// LabelTargetID: a repeater is a group of fields, not one labelable control;
+// the group names its label in aria-labelledby.
+func (r *Repeater) LabelTargetID() string {
+	return ""
+}
+
 // The browser sends ordered structural commands from a repeater-specific
 // hidden trigger; the server owns item IDs and projects those IDs back to
 // numeric model indexes when decoding the form. The trigger is transport
@@ -27,6 +33,10 @@ templ (r *Repeater) Component() {
            { csp.WithHTMXNonce(ctx, r.AttributesMap)... }
            data-field-repeater
            data-repeater-name={ r.GetName() }
+           role="group"
+           if r.GetLabel() != "" {
+               aria-labelledby={ fields.LabelID(r.GetID()) }
+           }
            x-data="global_repeater"
         >
            <input

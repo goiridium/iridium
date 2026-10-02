@@ -250,8 +250,8 @@ export default () => ({
             if (!this._suppressTableRefresh) this.updateAndRefresh();
         }));
         // Filters refresh through a dedicated watcher so empty-string values
-        // (written directly by text-filter x-model bindings) are swept from
-        // state before the refresh and never surface as blank filter chips.
+        // (written directly by an x-model an app puts on a filter) are swept
+        // from state before the refresh and never surface as blank chips.
         this.$watch('filters', () => {
             if (this._suppressTableRefresh) return;
             this.sweepEmptyFilters();
@@ -704,7 +704,9 @@ export default () => ({
             urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
 
         const newPath = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-        window.history.replaceState({}, '', newPath);
+        // Keep the entry's state: htmx restores a page on Back only when the
+        // entry still carries the state it wrote.
+        window.history.replaceState(window.history.state, '', newPath);
     },
 
 
@@ -1280,7 +1282,7 @@ export default () => ({
         if (this.hasBlockingKeyboardOverlay()) return false;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"]')) {
+        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
             return false;
         }
 
@@ -1320,7 +1322,7 @@ export default () => ({
     },
 
     activateTableRowFromEvent(event) {
-        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"]')) return;
+        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"], [role="combobox"]')) return;
         this.setActiveRow(event.currentTarget);
     },
 
@@ -1333,6 +1335,8 @@ export default () => ({
         if (event.shiftKey && (event.key.length !== 1 || event.key === ' ')) return;
 
         if (event.key === 'Escape' && this.rowKeyboardNavigationActive && this.activeRowId) {
+            // The key is used: the sidebar doesn't resize for it too.
+            event.preventDefault();
             this.clearActiveRow();
             return;
         }
@@ -1619,6 +1623,8 @@ export default () => ({
     },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
+    // The CSP build can't reach globals such as Object from a view.
+    get hasNoColumnWidths() { return Object.keys(this.columnWidths).length === 0; },
     selectedRowCountLabel() {
         return t('ui.table.selected_count', this.selectedRowCount);
     },
@@ -1672,9 +1678,10 @@ export default () => ({
     isEmptyFilterValue(value) {
         return value === '' || value == null || (Array.isArray(value) && value.length === 0);
     },
-    // Removes empty filter values from state. Text filters write straight into
-    // `filters` via x-model (bypassing setFilter's empty-value handling), so
-    // this sweeps those stray "" values before anything reads state.
+    // Removes empty filter values from state. They arrive from the URL, local
+    // storage, or an x-model an app puts on a filter (which bypasses
+    // setFilter's empty-value handling), so sweep them before anything reads
+    // state.
     sweepEmptyFilters() {
         let changed = false;
         for (const [key, value] of Object.entries(this.filters)) {
@@ -2281,7 +2288,7 @@ export default () => ({
     },
 
     rowEventTargetsControl(event) {
-        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
+        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],[role="combobox"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
     },
 
     clearPendingRowSelection() {

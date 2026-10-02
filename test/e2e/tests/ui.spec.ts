@@ -198,3 +198,45 @@ test.describe('UI - SSE connection', () => {
     expect(sseErrors).toHaveLength(0);
   });
 });
+
+// -----------------------------------------------------------------------
+// Icon-only buttons have names
+// -----------------------------------------------------------------------
+
+// Visible buttons and links with no name a screen reader could announce: no
+// aria-label, no aria-labelledby, no title and no rendered text.
+async function namelessControls(page: Page) {
+  return page.evaluate(() => {
+    const visible = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    return [...document.querySelectorAll('button, a[href], [role=button]')]
+      .filter(visible)
+      .filter(el => !(el.getAttribute('aria-label') || '').trim()
+        && !el.getAttribute('aria-labelledby')
+        && !(el.getAttribute('title') || '').trim()
+        && !((el as HTMLElement).innerText || '').trim())
+      .map(el => el.outerHTML.slice(0, 120));
+  });
+}
+
+test.describe('UI - icon-only buttons', () => {
+  test('the header icon buttons are named', async ({ page }) => {
+    await page.goto('/test/city');
+    await waitForThemeButton(page);
+    await expect(page.getByRole('button', { name: 'Switch between light and dark mode' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Collapse or expand the sidebar' }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Move navigation between the sidebar and top bar' }).first()).toBeVisible();
+    expect(await namelessControls(page)).toEqual([]);
+  });
+
+  test('the repeater card buttons are named', async ({ page }) => {
+    await page.goto('/test/city/repeater');
+    await page.waitForSelector('[data-repeater-card]', { state: 'visible' });
+    await expect(page.getByRole('button', { name: 'Drag to reorder item' })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Duplicate item' })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Remove item' })).toHaveCount(3);
+    expect(await namelessControls(page)).toEqual([]);
+  });
+});

@@ -11,6 +11,7 @@ import (
 
 func TestCardToggleBindsExpandedStateToAria(t *testing.T) {
 	card := corelayout.NewCardConcrete("Details")
+	card.LabelStr = "Details"
 	card.CollapsibleBool = true
 
 	var rendered bytes.Buffer
@@ -20,6 +21,10 @@ func TestCardToggleBindsExpandedStateToAria(t *testing.T) {
 
 	if !strings.Contains(rendered.String(), `:aria-expanded="expanded ? 'true' : 'false'"`) {
 		t.Fatalf("expected collapsible card toggle to bind aria-expanded to Alpine state, got %s", rendered.String())
+	}
+	// The toggle shows only a chevron: the card's heading names it.
+	if !strings.Contains(rendered.String(), `data-form-card-toggle aria-label="Details"`) {
+		t.Errorf("the card toggle has no name: %s", rendered.String())
 	}
 }
 

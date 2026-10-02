@@ -198,7 +198,7 @@ func (ta *TextArea) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, ta.GetAttributes()))
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, withValidationAttrs(ta, ta.GetAttributes())))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -4,6 +4,7 @@ import (
 	stdcontext "context"
 	"net/http"
 	"net/url"
+	"reflect"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -63,7 +64,7 @@ func NotifyTo(notification *Notification, recipients ...user.IUser) {
 
 	sent := make(map[uint]struct{}, len(recipients))
 	for _, recipient := range recipients {
-		if recipient == nil {
+		if isNilRecipient(recipient) {
 			continue
 		}
 		userID := recipient.GetID()
@@ -79,6 +80,20 @@ func NotifyTo(notification *Notification, recipients ...user.IUser) {
 		cmd := generateNotifyCmd(&ctx, notification, "")
 		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
 	}
+}
+
+// isNilRecipient also catches a typed nil, such as a user lookup's
+// (*User)(nil), whose methods would panic.
+func isNilRecipient(recipient user.IUser) bool {
+	if recipient == nil {
+		return true
+	}
+	value := reflect.ValueOf(recipient)
+	switch value.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice:
+		return value.IsNil()
+	}
+	return false
 }
 
 func Notify(ctx context.CustomContext, notification *Notification) {

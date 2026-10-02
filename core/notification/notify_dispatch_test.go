@@ -102,6 +102,26 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 	notification.New("x").SendTo(notifyDispatchUser{id: 1})
 }
 
+// A user lookup can hand back a typed nil ((*User)(nil) in an IUser), which
+// `recipient == nil` doesn't catch; reading its ID panicked in the caller.
+func TestNotifyDispatchSendToSkipsTypedNilRecipients(t *testing.T) {
+	broker := sse.NewBroker()
+	t.Cleanup(func() { sse.GlobalBroker = nil })
+
+	var missing *notifyDispatchUser
+	notification.New("Targeted notice").SendTo(missing, notifyDispatchUser{id: 13})
+
+	message := <-broker.Notifier
+	if message.TargetUserID == nil || *message.TargetUserID != 13 {
+		t.Fatalf("expected the notification for user 13, got %+v", message)
+	}
+	select {
+	case message := <-broker.Notifier:
+		t.Fatalf("unexpected second notification: %+v", message)
+	default:
+	}
+}
+
 func TestNotifyDispatchSendToTargetsEachDistinctRecipient(t *testing.T) {
 	broker := sse.NewBroker()
 	t.Cleanup(func() { sse.GlobalBroker = nil })

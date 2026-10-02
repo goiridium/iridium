@@ -35,7 +35,7 @@ templ (r *Radio) Component() {
 			disabled?={ r.IsDisabled() }
 			id={ r.GetID() }
 			name={ r.GetName() }
-            { csp.WithHTMXNonce(ctx, r.GetAttributes())... }
+            { csp.WithHTMXNonce(ctx, withValidationAttrs(r, r.GetAttributes()))... }
 		>
 			if r.IsRequired() && !r.ShouldHideRequired() {
 				<span class="inline-flex items-center gap-1">
@@ -92,7 +92,7 @@ templ (r *Radio) Component() {
 				}
 			}
 		</fieldset>
-		@ValidationMessages(r.GetValidationMessages())
+		@ValidationMessages(r.GetID(), r.GetValidationMessages())
 	</div>
 }
 

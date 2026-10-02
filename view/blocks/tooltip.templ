@@ -19,7 +19,8 @@ templ tooltip(text string, delay string) {
 		data-tooltip-delay={ delay }
 		x-ref="tooltipTrigger"
 	>
-		<span class="ir-tooltip-icon">
+		// Focusable so keyboard users can show it; the text is its name.
+		<span class="ir-tooltip-icon" tabindex="0" role="img" aria-label={ text }>
 			@icons.Info.Size("xs").Component()
 		</span>
 		@tooltipContent(text)
@@ -97,6 +98,7 @@ templ navigationTooltipContent(text string) {
 		x-transition:leave-start="opacity-100 scale-100"
 		x-transition:leave-end="opacity-0 scale-95"
 		class="ir-tooltip"
+		role="tooltip"
 	>
 		{ text }
 	</div>
@@ -114,6 +116,7 @@ templ tooltipContent(text string) {
 		x-transition:leave-start="opacity-100 scale-100"
 		x-transition:leave-end="opacity-0 scale-95"
 		class="ir-tooltip"
+		role="tooltip"
 	>
 		{ text }
 	</div>
