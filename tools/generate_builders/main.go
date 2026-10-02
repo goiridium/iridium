@@ -63,7 +63,6 @@ var templateMap = map[string]*template.Template{
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
 	TemplateWidgets:                template.Must(template.New("template_widgets").Parse(templates.Widgets)),
-	// TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
@@ -75,7 +74,6 @@ const (
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
 	TemplateWidgets                = "template_widgets"
-	// TemplateActions                = "template_actions"
 )
 
 const (
@@ -185,11 +183,6 @@ func builderConfigs() []FieldConfig {
 		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_resolvable.go", TemplateType: TemplateTableFilters},
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
 		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
-
-		// Actions
-		// {Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
-		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
-		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
 
 		// Widgets. Option1 is the receiver's generic type-parameter clause (Stats
 		// is not generic, so it is empty) and Option2 the context the Fn
