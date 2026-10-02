@@ -95,9 +95,9 @@ func (swc *SelectFilterConcrete[T]) Component() templ.Component {
 	// and binds its hidden input's value, so it needs no x-model.
 	if _, ok := swc.AttributesMap["@change"]; !ok {
 		if swc.MultipleBool {
-			swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', keys)"
+			swc.AttributesMap["@change"] = "setFilter(" + alpineKey(swc.Key) + ", keys)"
 		} else {
-			swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', $event.target.value)"
+			swc.AttributesMap["@change"] = "setFilter(" + alpineKey(swc.Key) + ", $event.target.value)"
 		}
 	}
 	return swc.SelectBlock.BlockComponent(swc)
