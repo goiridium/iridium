@@ -206,6 +206,17 @@ func (i *TimeResolvable[T, Val]) stateParser(ctx *ctxForm.Field[T]) func(string,
 	return parseTimeState
 }
 
+// canonicalInstant writes an instant for the form state. RFC 3339 offsets
+// have whole minutes, so an instant whose zone offset has seconds (local mean
+// time before the zone adopted standard time: Toronto before 1895) is written
+// in UTC rather than lose them.
+func canonicalInstant(t time.Time) string {
+	if _, offset := t.Zone(); offset%60 != 0 {
+		t = t.UTC()
+	}
+	return t.Format(time.RFC3339Nano)
+}
+
 func parseModelTimeState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
@@ -357,7 +368,7 @@ func (i *TimeResolvable[T, Val]) StateFromBrowser(state []string, ctx *ctxForm.F
 		if err != nil {
 			return nil, err
 		}
-		result[index] = parsed.Format(time.RFC3339Nano)
+		result[index] = canonicalInstant(parsed)
 	}
 	return result, nil
 }
@@ -390,7 +401,7 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 			result[index] = modelDate(parsed, i.resolvedLocation(ctx)).Format(time.RFC3339Nano)
 			continue
 		}
-		result[index] = parsed.Format(time.RFC3339Nano)
+		result[index] = canonicalInstant(parsed)
 	}
 	return result, nil
 }
@@ -475,7 +486,7 @@ func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Fiel
 			return nil, err
 		}
 		if !parsed.IsZero() {
-			result[index] = parsed.Format(time.RFC3339Nano)
+			result[index] = canonicalInstant(parsed)
 		}
 	}
 	return result, nil
