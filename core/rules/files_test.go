@@ -65,7 +65,7 @@ func TestMaxFileSize(t *testing.T) {
 			testFile{size: 11},
 		})
 
-		assertRuleMessage(t, err, i18n.T("validation.file_size_max", int64(10)))
+		assertRuleMessage(t, err, i18n.T("validation.file_size_max", "10 bytes"))
 	})
 }
 
@@ -107,7 +107,7 @@ func TestMaxDirSizeBytes(t *testing.T) {
 			testFile{size: 1},
 		})
 
-		assertRuleMessage(t, err, i18n.T("validation.directory_size_max", int64(10)))
+		assertRuleMessage(t, err, i18n.T("validation.directory_size_max", "10 bytes"))
 	})
 }
 

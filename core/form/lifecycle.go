@@ -1684,7 +1684,18 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArrFn:         getArrFn,
+		GetArrFn: getArrFn,
+		LabelFn: func(path string) (string, bool) {
+			targetNode, err := node.GetNode(path)
+			if err != nil {
+				return "", false
+			}
+			target, err := flm.ResolveTargetNoValidation(targetNode.FullPath)
+			if err != nil || target == nil || target.GetLabel() == "" {
+				return "", false
+			}
+			return target.GetLabel(), true
+		},
 		WillValidateBool: requiresValidation,
 		// A repeater row is saved whole from the draft, which may hold a
 		// value refused while a now disabled or read-only row field was
