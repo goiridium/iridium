@@ -273,3 +273,69 @@ test.describe('UI - blocked browser storage', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// -----------------------------------------------------------------------
+// Event streams of hidden tabs
+// -----------------------------------------------------------------------
+
+// Headless Chromium reports every page as visible, so the test switches its
+// pages to hidden and back the way the browser does for background tabs.
+async function emulateVisibility(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, 'visibilityState', {
+      configurable: true,
+      get() { return (window as any).__iridiumHidden ? 'hidden' : 'visible'; },
+    });
+  });
+}
+
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate(value => {
+    (window as any).__iridiumHidden = value;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+async function streamConnected(page: Page, timeout = 5_000) {
+  await page.waitForFunction(() => {
+    const root = document.querySelector('[x-data="global_sse"]');
+    return (window as any).Alpine?.$data?.(root)?.connected === true;
+  }, undefined, { timeout });
+}
+
+test.describe('UI - event streams of hidden tabs', () => {
+  // Over HTTP/1.1 a browser opens six connections per site, and each tab's
+  // event stream held one: the seventh tab never loaded.
+  test('seven tabs over plain HTTP all load, and a tab shown again gets events at once', async ({ context, page }) => {
+    test.setTimeout(90_000);
+    const pages = [page];
+    for (let i = 1; i < 7; i++) pages.push(await context.newPage());
+    for (const tab of pages) {
+      await emulateVisibility(tab);
+      await tab.goto('/test/city', { waitUntil: 'domcontentloaded', timeout: 10_000 });
+      await expect(tab.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+      await streamConnected(tab);
+      // Opening the next tab puts this one in the background.
+      await setHidden(tab, true);
+    }
+
+    const first = pages[0];
+    // The events it missed while hidden are gone, so on reconnecting the page
+    // asks every live component to refresh (a live table then reloads).
+    await first.evaluate(() => {
+      (window as any).__syncs = [];
+      document.querySelectorAll('[data-syncable][id]').forEach(el => {
+        window.addEventListener(`sync-${el.id}`, () => (window as any).__syncs.push(el.id));
+      });
+    });
+    const shownAt = Date.now();
+    await setHidden(first, false);
+    await streamConnected(first, 900);
+    expect(Date.now() - shownAt).toBeLessThan(900);
+    await expect.poll(() => first.evaluate(() => (window as any).__syncs.length)).toBeGreaterThan(0);
+
+    const status = await first.evaluate(async () => (await fetch('/e2e/notify?title=Back%20in%20view', { method: 'POST' })).status);
+    expect(status).toBe(204);
+    await expect(first.locator('.ir-toast-item', { hasText: 'Back in view' })).toBeVisible();
+  });
+});
