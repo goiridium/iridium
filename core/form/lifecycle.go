@@ -621,6 +621,27 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		}
 	}
 
+	// Unedited indexed controls may still live only in the sealed base
+	// array. Project their positions before rebuilding the owned collection.
+	for path := range allowedFields {
+		if _, exists := modelData[path]; exists {
+			continue
+		}
+		start := strings.Index(path, "[")
+		if start < 0 || !strings.HasSuffix(path, "]") {
+			continue
+		}
+		index, err := strconv.Atoi(path[start+1 : len(path)-1])
+		base, exists := stateValues[path[:start]]
+		if err != nil || index < 0 || !exists || !base.IsPresent() {
+			continue
+		}
+		values := base.Values()
+		if index < len(values) {
+			modelData[path] = []string{values[index]}
+		}
+	}
+
 	for path, node := range flm.FlatForm {
 		state, exists := modelData[path]
 		if !exists {
@@ -1332,6 +1353,9 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 		sort.Slice(entries, func(i, j int) bool {
 			return entries[i].index < entries[j].index
 		})
+		// Indexed controls own the collection. A layout with the same name
+		// may retain its previous base value, which must not prefix the edits.
+		data[fieldName] = make([]string, 0, len(entries))
 		for _, e := range entries {
 			data[fieldName] = append(data[fieldName], e.value)
 		}
