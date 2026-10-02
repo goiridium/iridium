@@ -1673,8 +1673,10 @@ export default () => ({
 
 
 
+    // The ids go as one JSON array value: htmx would join an array with
+    // commas, splitting any id that contains one.
     getSelectedRowsJSON() {
-        return JSON.stringify({ ids: this.selectedRows });
+        return JSON.stringify({ ids: JSON.stringify(this.selectedRows) });
     },
 
     // Table helpers
