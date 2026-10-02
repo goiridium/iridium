@@ -91,3 +91,34 @@ func TestIndexedSwitchesKeepFalseValuesAndTheirPositions(t *testing.T) {
 		t.Fatalf("indexed switch save: status %d, got %+v, want %+v", rec.Code, saved, want)
 	}
 }
+
+// Hiding a middle control must not shift later edits into that position.
+// Server changes to the hidden value remain authoritative after rendering.
+func TestIndexedControlsPreserveHiddenAndUndeclaredPositions(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[indexedNames]()
+	viewdefaults.RegisterDefaultViews()
+	rows := []indexedNames{{ID: 1, Names: []string{"old a", "hidden", "old c", "undeclared"}, Other: "keep"}}
+	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("positions").Operation("edit").Schema(
+		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
+			components.NewInputResolvable[indexedNames, string]("Names[0]"),
+			components.NewInputResolvable[indexedNames, string]("Names[1]").Hidden(),
+			components.NewInputResolvable[indexedNames, string]("Names[2]"),
+		),
+	)
+	resolved := form.NewFormResolvable("positions/{id}", def)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolved, wrapper.NewGeneralMux(mux))
+	req := httptest.NewRequest("GET", "/positions/1/form", nil)
+	req.SetPathValue("id", "1")
+	checkpoint, cookies := renderStatefulFormRequest(t, resolved, req)
+	rows[0].Names[1] = "server update"
+	post := statefulFormRequest[indexedNames](t, "POST", "/positions/1/form/action?feid=positions", checkpoint, cookies, "", url.Values{"Names[0]": {"new a"}, "Names[2]": {"new c"}}, []string{"Names[0]", "Names[2]"}, nil)
+	post.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, post)
+	want := []string{"new a", "server update", "new c", "undeclared"}
+	if rec.Code != 200 || !reflect.DeepEqual(rows[0].Names, want) || rows[0].Other != "keep" {
+		t.Fatalf("indexed positions: status %d, got %+v, want %+v", rec.Code, rows[0], want)
+	}
+}
