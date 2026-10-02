@@ -604,14 +604,21 @@ func registerFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			livePaths := make([]string, 0, len(changedPaths))
+			liveTriggerPath := changedFieldPath
+			for _, item := range candidateState.SubmissionContract().Fields {
+				if item.Path == changedFieldPath && item.Codec == "repeater/v1" && item.Parameters["trigger_path"] != "" {
+					liveTriggerPath = item.Parameters["trigger_path"]
+					break
+				}
+			}
+			livePaths := make([]string, 0, len(changedPaths)+1)
 			// Structural repeater commands make the repeater itself the live
 			// trigger even when the submitted positional controls also changed.
 			// Those descendant paths are ordinary inputs and usually are not live;
 			// the repeater owns the structural lifecycle for the request.
 			if _, changed := changedSet[changedFieldPath]; changed ||
 				structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
-				livePaths = append(livePaths, changedFieldPath)
+				livePaths = append(livePaths, liveTriggerPath)
 			}
 			for _, path := range changedPaths {
 				if path != changedFieldPath {
