@@ -25,6 +25,16 @@ func serveWithCSPMode(t *testing.T, cspMode bool) (policy string, nonce string) 
 	return recorder.Header().Get("Content-Security-Policy"), nonce
 }
 
+func directive(policy, name string) string {
+	for _, part := range strings.Split(policy, ";") {
+		part = strings.TrimSpace(part)
+		if part == name || strings.HasPrefix(part, name+" ") {
+			return part
+		}
+	}
+	return ""
+}
+
 // The middleware sent its policy whatever CSPMode said, and the regular
 // Alpine build evaluates expressions the policy refuses: an app that mounted
 // it without CSPMode had every Alpine component broken.
@@ -34,5 +44,19 @@ func TestTheCSPIsSentOnlyInCSPMode(t *testing.T) {
 	}
 	if policy, nonce := serveWithCSPMode(t, true); policy == "" || !strings.Contains(policy, nonce) {
 		t.Errorf("in CSPMode: policy %q, nonce %q", policy, nonce)
+	}
+}
+
+// With 'strict-dynamic', a script created by a trusted script is trusted, and
+// htmx (in the nonce'd bundle) re-creates every <script> in swapped HTML: a
+// script from any site reaching a response would run. Scripts now need this
+// site or the page's nonce.
+func TestScriptsNeedThisSiteOrTheNonce(t *testing.T) {
+	policy, nonce := serveWithCSPMode(t, true)
+	if got, want := directive(policy, "script-src"), "script-src 'self' 'nonce-"+nonce+"'"; got != want {
+		t.Errorf("script-src = %q, want %q", got, want)
+	}
+	if strings.Contains(policy, "strict-dynamic") {
+		t.Errorf("the policy trusts scripts created by scripts: %q", policy)
 	}
 }
