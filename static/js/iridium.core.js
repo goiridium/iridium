@@ -63,12 +63,14 @@ import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { renderSafeHtml } from './utils/safe_html.js';
 import { errorResponseDescription } from './utils/request_errors.js';
+import { onHtmxEvent } from './utils/htmx_events.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
 
 function registerPageNavigationFeedback() {
-    document.body.addEventListener('htmx:after:swap', event => {
+    // Events whose element has left the page arrive on document.
+    onHtmxEvent('htmx:after:swap', event => {
         const target = event.detail?.ctx?.target || event.detail?.target;
         if (!target?.matches?.('[data-content]')) return;
 
@@ -106,7 +108,7 @@ const serverStateReconcilers = {
 const serverStateSelector = Object.keys(serverStateReconcilers).map(name => `[x-data="${name}"]`).join(', ');
 
 function registerServerStateReconciliation() {
-    document.body.addEventListener('htmx:after:swap', (event) => {
+    onHtmxEvent('htmx:after:swap', (event) => {
         const ctx = event.detail?.ctx;
         const target = ctx?.target || event.detail?.target;
         if (!target) return;
@@ -216,7 +218,9 @@ export function init(Alpine, htmx) {
 
     configureHtmx(htmx, document.body);
 
-    document.body.addEventListener('htmx:after:request', function(evt) {
+    // A request whose source left the page (htmx held it in its queue while
+    // an earlier response replaced it) is reported on document.
+    onHtmxEvent('htmx:after:request', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.status !== 422) return;
         if (ctx.response.headers.get('X-Iridium-Validation') === 'true') return;
@@ -225,7 +229,7 @@ export function init(Alpine, htmx) {
         ctx.swap = 'none';
     });
 
-    document.body.addEventListener('htmx:after:swap', function(evt) {
+    onHtmxEvent('htmx:after:swap', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.status !== 422) return;
         if (ctx.response.headers.get('X-Iridium-Validation') !== 'true') return;
@@ -244,7 +248,7 @@ export function init(Alpine, htmx) {
     });
 
     // HTMX Errors
-    document.body.addEventListener('htmx:response:error', function(evt) {
+    onHtmxEvent('htmx:response:error', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
@@ -260,7 +264,7 @@ export function init(Alpine, htmx) {
         }));
     });
 
-    document.body.addEventListener('htmx:error', function() {
+    onHtmxEvent('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',

@@ -1,3 +1,4 @@
+import { onHtmxEvent } from '../utils/htmx_events.js';
 import * as FilePond from 'filepond';
 import FilePondPluginGetFile from 'filepond-plugin-get-file';
 import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
@@ -213,6 +214,7 @@ export default () => ({
     // component never declared on the outermost component, shared by all.
     _syncServerFileInputs: null,
     _afterSettle: null,
+    _removeAfterSettle: null,
     _destroyed: false,
     _locked: false,
     _syncingFromServer: false,
@@ -261,7 +263,9 @@ export default () => ({
             window.requestAnimationFrame(this._syncServerFileInputs);
             this.syncLock();
         };
-        document.body.addEventListener('htmx:after:settle', this._afterSettle);
+        // An outer swap settles on the element it removed, which htmx then
+        // reports on document.
+        this._removeAfterSettle = onHtmxEvent('htmx:after:settle', this._afterSettle);
 
         const locale = await loadFilePondLocale();
         if (this._destroyed) return;
@@ -619,7 +623,8 @@ export default () => ({
         this._uploadReleases?.clear();
         this._completedUploads?.clear();
         if (this._afterSettle) {
-            document.body.removeEventListener('htmx:after:settle', this._afterSettle);
+            this._removeAfterSettle?.();
+            this._removeAfterSettle = null;
         }
         if (this.pond) {
             this.pond.destroy();
