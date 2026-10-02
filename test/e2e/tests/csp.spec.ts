@@ -39,3 +39,15 @@ test.describe('CSP - scripts in swapped HTML', () => {
     expect((await violations(page)).some(entry => entry.includes('script-src') && entry.includes('127.0.0.2'))).toBe(true);
   });
 });
+
+test.describe('CSP - styles', () => {
+  // style-src had no nonce: ApexCharts' own stylesheet was blocked and the
+  // chart's tooltip and legend lost their layout.
+  test('a chart keeps its own stylesheet under the policy', async ({ page }) => {
+    await recordViolations(page);
+    await page.goto('/test/city/chart');
+    await expect(page.locator('.apexcharts-canvas').first()).toBeVisible();
+    await expect.poll(() => page.locator('.apexcharts-tooltip').first().evaluate(el => getComputedStyle(el).position)).toBe('absolute');
+    expect((await violations(page)).filter(entry => entry.startsWith('style-src'))).toEqual([]);
+  });
+});

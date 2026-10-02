@@ -60,3 +60,12 @@ func TestScriptsNeedThisSiteOrTheNonce(t *testing.T) {
 		t.Errorf("the policy trusts scripts created by scripts: %q", policy)
 	}
 }
+
+// style-src had no nonce, so every nonce'd <style> was blocked: the CSS
+// variables block, a RootTags or HeadFunc style, ApexCharts' stylesheet.
+func TestStyleElementsCanUseTheNonce(t *testing.T) {
+	policy, nonce := serveWithCSPMode(t, true)
+	if got, want := directive(policy, "style-src"), "style-src 'self' 'nonce-"+nonce+"'"; got != want {
+		t.Errorf("style-src = %q, want %q", got, want)
+	}
+}

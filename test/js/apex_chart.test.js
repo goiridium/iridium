@@ -93,3 +93,13 @@ test('a chart is told when the page switches between light and dark mode', () =>
     stop();
     assert.equal(disconnected, true);
 });
+
+// ApexCharts' injected stylesheet had no nonce, so CSPMode's policy blocked it.
+test('the chart passes the page nonce to its injected stylesheet', () => {
+    const base = {
+        categories: [], series: [], height: 280, chartType: 'area',
+        chartColour: 'red', mutedForeground: 'grey', popoverColour: 'white', isDark: false,
+    };
+    assert.equal(createApexChartOptions({ ...base, nonce: 'abc123' }).chart.nonce, 'abc123');
+    assert.equal('nonce' in createApexChartOptions(base).chart, false);
+});

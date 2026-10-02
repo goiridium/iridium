@@ -135,6 +135,7 @@ func NewCityResource() resource.IResource[City] {
 			newModalListPage(source),
 			newShortcutsPage(source),
 			newRowMenuPage(source),
+			newChartPage(source),
 			newCreatePage(source),
 			newEditPage(source),
 			newViewPage(source),
