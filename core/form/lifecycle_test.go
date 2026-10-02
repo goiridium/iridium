@@ -398,7 +398,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		var observed time.Time
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().
 					Timezone("America/Toronto").
 					Live().
 					AfterStateUpdated(func(state time.Time, ctx *ctxForm.Field[TestForm]) (time.Time, error) {
@@ -433,7 +433,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		var raw string
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("America/Toronto"),
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().Timezone("America/Toronto"),
 				components.NewInputResolvable[TestForm, string]("Name").
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
@@ -475,7 +475,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		var observed time.Time
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Location(location),
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().Location(location),
 				components.NewInputResolvable[TestForm, string]("Name").
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
@@ -579,7 +579,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		var captured time.Time
 		var capturedFormValue string
 		f := GetNewTestForm(driver).
-			Schema(components.NewTimeResolvable[TestForm, time.Time]("StartTime").Timezone("America/Toronto")).
+			Schema(components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().Timezone("America/Toronto")).
 			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 				model, modelErr := ctx.FormModel()
 				if modelErr != nil {
@@ -632,7 +632,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		var stateSeenByHook string
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").Location(edmonton),
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().Location(edmonton),
 			).
 			MutateStateBeforeFill(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 				stateSeenByHook = ctx.FormValues().Get("StartTime")
@@ -664,7 +664,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		minimum := time.Date(2026, time.July, 1, 10, 0, 0, 0, mountain)
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().
 					Timezone("America/Los_Angeles").
 					DateAfter(minimum),
 			).
@@ -696,7 +696,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		exact := time.Date(2026, time.January, 15, 10, 0, 0, 0, mountain)
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().
 					Timezone("America/Los_Angeles").
 					DateEquals(exact),
 			).
@@ -726,7 +726,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		defaultTime := time.Date(2026, time.July, 1, 14, 30, 0, 0, time.UTC)
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().
 					LocationFn(func(ctx *ctxForm.Field[TestForm]) *time.Location {
 						return toronto
 					}).
@@ -754,7 +754,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 		defaultTime := time.Date(2026, time.January, 15, 15, 30, 0, 0, time.UTC)
 		f := GetNewTestForm(driver).
 			Schema(
-				components.NewTimeResolvable[TestForm, time.Time]("StartTime").
+				components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().
 					Timezone("America/Toronto").
 					DefaultValueFn(func(ctx *ctxForm.Field[TestForm]) time.Time {
 						return defaultTime

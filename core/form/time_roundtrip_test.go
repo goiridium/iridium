@@ -148,3 +148,34 @@ func TestTimeOnlyMidnightSurvivesSaveAndReload(t *testing.T) {
 		})
 	}
 }
+
+// A date-only field converted the stored time to the app's or field's zone:
+// a DATE column read as midnight UTC showed the day before west of UTC. A
+// date-only field now shows and saves a calendar date, stored at midnight
+// UTC, whatever the zones.
+func TestDateOnlyFieldsKeepTheirCalendarDate(t *testing.T) {
+	march1 := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	for _, zone := range []string{"UTC", "America/Toronto", "Asia/Tokyo"} {
+		t.Run(zone, func(t *testing.T) {
+			pinAppZone(t, zone)
+			for name, store := range scheduleStores(t, scheduleModel{Day: march1}) {
+				t.Run(name, func(t *testing.T) {
+					for _, fieldZone := range []string{"", "America/Toronto", "Asia/Tokyo"} {
+						day := components.NewTimeResolvable[scheduleModel, time.Time]("Day")
+						if fieldZone != "" {
+							day.Timezone(fieldZone)
+						}
+						schema := []field.IFormFieldResolvable[scheduleModel]{day}
+						if shown := editSchedule(t, store.driver, schema, nil)["Day"]; shown != "2026-03-01T00:00:00.000" {
+							t.Fatalf("field zone %q: a stored 2026-03-01 shows as %q", fieldZone, shown)
+						}
+						editSchedule(t, store.driver, schema, url.Values{"Day": {"2026-03-01T00:00:00.000"}})
+						if saved := store.read().Day; !saved.Equal(march1) {
+							t.Fatalf("field zone %q: saving 2026-03-01 stored %v, want midnight UTC", fieldZone, saved)
+						}
+					}
+				})
+			}
+		})
+	}
+}
