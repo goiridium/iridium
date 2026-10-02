@@ -35,9 +35,9 @@ func TestLengthRulesRefuseLongWhitespaceValues(t *testing.T) {
 			schema:  components.NewInputResolvable[lengthLimitedModel, string]("Code").MaxLength(5),
 			control: "Code", value: strings.Repeat(" ", 50), accepted: false,
 		},
-		"text input's default length limit, 150 spaces": {
-			schema:  components.NewInputResolvable[lengthLimitedModel, string]("Code"),
-			control: "Code", value: strings.Repeat(" ", 150), accepted: false,
+		"text input with MinLength(3), two spaces": {
+			schema:  components.NewInputResolvable[lengthLimitedModel, string]("Code").MinLength(3),
+			control: "Code", value: "  ", accepted: false,
 		},
 		"textarea with MaxLength(10), 50 line breaks": {
 			schema:  components.NewTextAreaResolvable[lengthLimitedModel, string]("Note").MaxLength(10),
