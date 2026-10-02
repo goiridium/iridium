@@ -331,6 +331,12 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 	return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
 }
 
+// LookupDriver is the driver FindByIDs looks records up for (see
+// driver.IFindByIDs).
+func (d *SliceDriver[T]) LookupDriver() driver.IDriver[T] {
+	return d
+}
+
 // FindByIDs returns the records among ids within the driver's scope, in the
 // order of ids (see driver.IFindByIDs).
 func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...string) ([]*T, error) {
