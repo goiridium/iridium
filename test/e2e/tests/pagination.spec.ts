@@ -49,7 +49,7 @@ test.describe('Pagination - per-page selector', () => {
     await gotoTable(page);
 
     // Wait for Alpine to initialise
-    await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+    await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 
     // Open the per-page select by clicking the container
     const paginationEl = page.locator('#pagination-container');

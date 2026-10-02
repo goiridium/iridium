@@ -21,7 +21,7 @@ async function gotoInfiniteTable(page: Page) {
   await page.waitForLoadState('load');
   await page.waitForSelector('table', { state: 'visible' });
   // Wait for Alpine to initialise the infinite scroll component
-  await page.waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 }).catch(() => {});
+  await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 }
 
 /** Returns the text content of each visible data cell in the Name column (index 0). */

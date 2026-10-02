@@ -29,7 +29,7 @@ async function gotoAndWaitForAlpine(page: Page) {
   await page.goto(BASE_URL);
   await page.waitForLoadState('load');
   await page
-    .waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 })
+    .waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 })
     .catch(() => {});
   // Wait for the global_notifications Alpine component to be mounted
   await page
@@ -39,7 +39,7 @@ async function gotoAndWaitForAlpine(page: Page) {
     const root = document.querySelector('[x-data="global_sse"]');
     const alpine = (window as any).Alpine;
     return root !== null && alpine?.$data?.(root)?.connected === true;
-  }, { timeout: 5_000 });
+  }, undefined, { timeout: 15_000 });
 }
 
 /**
