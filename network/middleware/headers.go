@@ -26,6 +26,12 @@ func SecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// SecurityHeadersMiddleware sends the SecurityHeaders set and gives every
+// request a nonce. With config.CSPMode on it also sends the
+// Content-Security-Policy CSPMode needs: CSPMode doesn't work without this
+// middleware (htmx refuses to run without the page's nonce). With CSPMode off
+// no policy is sent, since the regular Alpine build evaluates expressions the
+// policy forbids.
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
@@ -35,15 +41,23 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.NonceKey, nonce)
 
-		w.Header().Set("Content-Security-Policy", fmt.Sprintf(
-			"default-src 'self'; script-src 'nonce-%s' 'strict-dynamic'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
-			nonce,
-		))
+		if config.Config != nil && config.Config.CSPMode {
+			w.Header().Set("Content-Security-Policy", ContentSecurityPolicy(nonce))
+		}
 		w.Header().Add("Vary", "HX-Request-Type")
 		setSecurityHeaders(w.Header())
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// ContentSecurityPolicy is the policy SecurityHeadersMiddleware sends in
+// CSPMode.
+func ContentSecurityPolicy(nonce string) string {
+	return fmt.Sprintf(
+		"default-src 'self'; script-src 'nonce-%[1]s' 'strict-dynamic'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none';",
+		nonce,
+	)
 }
 
 func setSecurityHeaders(header http.Header) {
