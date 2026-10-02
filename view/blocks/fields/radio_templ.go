@@ -95,7 +95,7 @@ func (r *Radio) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, r.GetAttributes()))
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, withValidationAttrs(r, r.GetAttributes())))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -400,7 +400,7 @@ func (r *Radio) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ValidationMessages(r.GetValidationMessages()).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ValidationMessages(r.GetID(), r.GetValidationMessages()).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

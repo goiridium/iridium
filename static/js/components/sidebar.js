@@ -22,6 +22,11 @@ export default () => ({
     topBarVisibility: 'visible',
     topBarRevealed: false,
     topBarPointerMoveHandler: null,
+    _resizeHandler: null,
+    _beforeSwapHandler: null,
+    _afterSwapHandler: null,
+    _navRefreshFailureHandler: null,
+    _navOrienting: false,
     _resizeTimer: null,
     _headerSwapHold: null,
     _headerHeight: 0,
@@ -548,8 +553,21 @@ export default () => ({
             this.syncNavigationLayout();
         }
     },
+    // Escape also closes selects, pickers, menus and popovers, leaves a field
+    // and ends table row navigation. Resize the sidebar only for an Escape
+    // pressed with nothing else focused (or focus in the sidebar) that no
+    // other handler used; handlers that run after this one can still claim it,
+    // so decide once the event has been dispatched.
     handleEscape(event) {
-        if (!document.querySelector('dialog[open]')) this.toggleDesktopLeftSize(event);
+        if (event?.defaultPrevented || document.querySelector('dialog[open]')) return;
+        const focused = document.activeElement;
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        const focusElsewhere = focused && focused !== document.body && focused !== document.documentElement &&
+            !sidebar?.contains?.(focused);
+        if (focusElsewhere) return;
+        setTimeout(() => {
+            if (!event?.defaultPrevented) this.toggleDesktopLeftSize(event);
+        }, 0);
     },
 
     toggleDesktopLeftSize(event) {

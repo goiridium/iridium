@@ -25,6 +25,13 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 			want:      []string{`data-tooltip-delay="0"`, `x-anchor.top.shift.offset.8`},
 		},
 		{
+			// The info icon was a plain span: keyboard users couldn't reach
+			// it and screen readers never got its text.
+			name:      "field tooltip icon can be focused and names its text",
+			component: FieldTooltip("Field help"),
+			want:      []string{`tabindex="0" role="img" aria-label="Field help"`, `role="tooltip"`},
+		},
+		{
 			name:      "mini-sidebar tooltip opens immediately on the right",
 			component: NavigationTooltipTarget("Navigation help", "navigation-tooltip"),
 			want:      []string{`data-tooltip-delay="0"`, `data-tooltip-mini-only="true"`, `x-anchor.right.offset.8`},

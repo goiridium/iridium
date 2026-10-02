@@ -25,6 +25,7 @@ export const date_picker = () => ({
     isMultiple: false,
     isMultipleOrRange: false,
     isRange: false,
+    readOnly: false,
     inputElement: null,
     popoverId: '',
     _popoverCloseAllHandler: null,
@@ -39,7 +40,7 @@ export const date_picker = () => ({
     // picker config after a morph. It updates the selected dates and hidden
     // inputs in place without firing a change event or re-triggering the live
     // request (so server-driven clears don't bounce back).
-    applyServerState(rawConfig, rawDefault) {
+    applyServerState(rawConfig, rawDefault, rawReadOnly) {
         let config;
         try {
             config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
@@ -60,16 +61,15 @@ export const date_picker = () => ({
         this.isMultiple = config.mode === 'multiple';
         this.isRange = config.mode === 'range';
         this.isMultipleOrRange = this.isMultiple || this.isRange;
+        this.readOnly = rawReadOnly !== undefined;
 
-        const transformed = this.transformDefaultDate(this._defaultDate);
-        const dates = transformed === null
-            ? []
-            : (Array.isArray(transformed) ? transformed : [transformed]);
+        const dates = this.serverDates();
 
         if (this.fp?.setDate) {
             this.fp.setDate(dates, false);
         }
         this.updateHiddenInputs(dates);
+        this.syncReadOnlyLock();
 
         return true;
     },
@@ -78,6 +78,9 @@ export const date_picker = () => ({
         // Read config from data attributes (CSP-safe, no function args)
         const rawConfig = this.$el.dataset.pickerConfig;
         const rawDefault = this.$el.dataset.pickerDefault;
+        // Flatpickr marks every input it manages readonly and removes the
+        // attribute on destroy, so read-only state comes from the root instead.
+        this.readOnly = this.$el.dataset.pickerReadonly !== undefined;
         if (rawConfig) {
             try { this._config = JSON.parse(rawConfig); } catch { this._config = {}; }
         }
@@ -122,6 +125,10 @@ export const date_picker = () => ({
                 this._selectionChanged = true;
             },
             onChange: (selectedDates) => {
+                if (this.readOnly) {
+                    this.restoreServerSelection(selectedDates);
+                    return;
+                }
                 this._selectionChanged = true;
                 this.updateHiddenInputs(selectedDates);
             },
@@ -138,6 +145,13 @@ export const date_picker = () => ({
             },
             onClose: (selectedDates) => {
                 this._pointerDistanceCloser?.stop();
+                if (this.readOnly) {
+                    // Browsing a read-only calendar is not an edit: there is
+                    // nothing to commit, broadcast or mark as touched.
+                    this._selectionChanged = false;
+                    this.notifyNestedPopoverClosed();
+                    return;
+                }
                 const finalizedDates = this.finalizeSelectedDates(selectedDates);
                 this.updateHiddenInputs(finalizedDates);
                 if (shouldTriggerDatePickerFinalization(this.isRange, this._selectionChanged, finalizedDates)) {
@@ -151,6 +165,7 @@ export const date_picker = () => ({
         });
 
         this.syncMobileInputIconSpacing();
+        this.syncReadOnlyLock();
 
         this.watchTableFilterClear(inputEl);
     },
@@ -185,6 +200,32 @@ export const date_picker = () => ({
         }
     },
 
+    // A read-only picker still opens so its calendar can be browsed, month and
+    // year navigation included, but its days and time controls are inert:
+    // flatpickr would otherwise change a value the server does not accept.
+    syncReadOnlyLock() {
+        [this.fp?.innerContainer, this.fp?.timeContainer].forEach(container => {
+            container?.toggleAttribute('inert', this.readOnly);
+        });
+        if (this.fp?.mobileInput) this.fp.mobileInput.readOnly = this.readOnly;
+    },
+
+    // serverDates is the selection the server rendered, as picker dates.
+    serverDates() {
+        const dates = this.transformDefaultDate(this._defaultDate);
+        return (Array.isArray(dates) ? dates : [dates]).filter(date => date instanceof Date);
+    },
+
+    // Clicks cannot reach an inert calendar, but flatpickr still commits some
+    // keyboard input (Up and Down in the calendar run its time update). Put a
+    // read-only picker back on the server's value if that changed it.
+    restoreServerSelection(selectedDates) {
+        const serverDates = this.serverDates();
+        const unchanged = selectedDates.length === serverDates.length &&
+            selectedDates.every((date, index) => date.getTime() === serverDates[index].getTime());
+        if (!unchanged) this.fp?.setDate(serverDates, false);
+    },
+
     openPicker() {
         if (this.inputElement?.disabled || !this.fp) return;
         if (!this.fp.isOpen) this._selectionChanged = false;
@@ -204,6 +245,16 @@ export const date_picker = () => ({
 
     notifyNestedPopoverClosed() {
         window.dispatchEvent(new CustomEvent('modalfilter-close', { detail: { id: this.popoverId } }));
+    },
+
+    // Flatpickr clears the picker when Backspace or Delete reaches its input.
+    // The root listens in the capture phase, so a read-only picker stops those
+    // keys before flatpickr's own listener sees them.
+    guardReadOnlyKeydown(event) {
+        if (!this.readOnly || event.target !== this.$refs.input) return;
+        if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+        event.preventDefault();
+        event.stopPropagation();
     },
 
     handleInputKeydown(event) {
@@ -498,7 +549,13 @@ export const date_picker = () => ({
         const container = this.$el;
         if (!container || !this.$refs.input) return;
 
-        container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`).forEach(el => el.remove());
+        const existing = container.querySelectorAll(`input[type=hidden][name="${this.$refs.input.dataset.name}"]`);
+        // A disabled or read-only picker cannot change its value. Keep the
+        // server-rendered inputs: rebuilding them would drop `disabled` and
+        // normalise the value (a date-only picker forces midnight), which the
+        // server rejects as an edit to a non-editable field.
+        if ((this.$refs.input.disabled || this.readOnly) && existing.length) return;
+        existing.forEach(el => el.remove());
 
         if (!selectedDates || selectedDates.length === 0) {
             this.addHiddenInput('');
@@ -539,6 +596,7 @@ export const date_picker = () => ({
         input.name = this.$refs.input.dataset.name;
         if (this.isMultipleOrRange) input.dataset.iridiumMultiple = '';
         input.value = value;
+        input.disabled = Boolean(this.$refs.input.disabled);
         this.$el.appendChild(input);
     },
 

@@ -3,6 +3,7 @@ package filter_test
 import (
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -475,8 +476,8 @@ func TestTextFilter(t *testing.T) {
 		if tf.AttributesMap["@input.debounce.500ms"] == nil {
 			t.Error("expected the Alpine input binding to still be applied")
 		}
-		if tf.AttributesMap["x-model.debounce.500ms"] == nil {
-			t.Error("expected the Alpine model binding to still be applied")
+		if tf.AttributesMap[":value"] == nil {
+			t.Error("expected the Alpine value binding to still be applied")
 		}
 	})
 
@@ -489,9 +490,6 @@ func TestTextFilter(t *testing.T) {
 		if tf.AttributesMap["@input.debounce.500ms"] == nil {
 			t.Error("expected @input.debounce.500ms binding")
 		}
-		if tf.AttributesMap["x-model.debounce.500ms"] == nil {
-			t.Error("expected x-model.debounce.500ms binding")
-		}
 	})
 
 	t.Run("DebounceMs overrides the global rate", func(t *testing.T) {
@@ -499,9 +497,6 @@ func TestTextFilter(t *testing.T) {
 		tf.Component()
 		if tf.AttributesMap["@input.debounce.300ms"] == nil {
 			t.Error("expected @input.debounce.300ms binding")
-		}
-		if tf.AttributesMap["x-model.debounce.300ms"] == nil {
-			t.Error("expected x-model.debounce.300ms binding")
 		}
 	})
 
@@ -511,8 +506,21 @@ func TestTextFilter(t *testing.T) {
 		if tf.AttributesMap["@input"] == nil {
 			t.Error("expected plain @input binding")
 		}
-		if tf.AttributesMap["x-model"] == nil {
-			t.Error("expected plain x-model binding")
+	})
+
+	// The CSP build of Alpine refuses property assignments, so an x-model on
+	// filters.<key> raised an error on every change. setFilter writes the
+	// state and the field follows it one way.
+	t.Run("the field follows the table state without x-model", func(t *testing.T) {
+		tf := filter.NewTextFilterConcrete[FilterModel]("name")
+		tf.Component()
+		for key := range tf.AttributesMap {
+			if strings.HasPrefix(key, "x-model") {
+				t.Errorf("unexpected default %s binding", key)
+			}
+		}
+		if got := tf.AttributesMap[":value"]; got != "filters['name'] || ''" {
+			t.Errorf("expected a one-way value binding, got %v", got)
 		}
 	})
 
@@ -540,8 +548,8 @@ func TestTextFilter(t *testing.T) {
 		if got := tf.AttributesMap["x-model"]; got != "myState" {
 			t.Errorf("expected the user's x-model to win, got %v", got)
 		}
-		if tf.AttributesMap["@input.debounce.500ms"] != nil || tf.AttributesMap["x-model.debounce.500ms"] != nil {
-			t.Error("expected no internal debounced bindings alongside custom ones")
+		if tf.AttributesMap["@input.debounce.500ms"] != nil || tf.AttributesMap[":value"] != nil {
+			t.Error("expected no internal bindings alongside custom ones")
 		}
 	})
 }
@@ -590,6 +598,17 @@ func TestSelectFilter(t *testing.T) {
 		}
 		if _, exists := sf.AttributesMap["x-model"]; exists {
 			t.Error("expected multiple filter state to be managed by the select component")
+		}
+	})
+
+	t.Run("a single select leaves its state to the select component", func(t *testing.T) {
+		sf := filter.NewSelectFilterConcrete[FilterModel]("status")
+		sf.Component()
+		if got, exists := sf.AttributesMap["x-model"]; exists {
+			t.Errorf("unexpected x-model %v: the CSP build refuses assigning filters.status", got)
+		}
+		if got := sf.AttributesMap["@change"]; got != "setFilter('status', $event.target.value)" {
+			t.Errorf("expected the change binding to set the filter, got %v", got)
 		}
 	})
 

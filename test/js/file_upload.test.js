@@ -1,8 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, fileUploadLockOptions, parseFileSize } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parseFileSize } from '../../static/js/components/file_upload.js';
 import fileUpload from '../../static/js/components/file_upload.js';
+
+// The field's label named an id no element had; FilePond builds the file
+// input itself, so the label is pointed at it once it exists.
+test('the field label is pointed at the file input FilePond built', () => {
+    const attributes = new Map([['aria-labelledby', 'filepond--drop-label-x']]);
+    const input = {
+        id: 'filepond--browser-x',
+        getAttribute: name => attributes.get(name) ?? null,
+        setAttribute: (name, value) => attributes.set(name, value),
+    };
+    const label = { htmlFor: '' };
+    const root = { dataset: { labelId: 'Logo-label' }, querySelector: selector => (selector === '.filepond--browser' ? input : null) };
+    const documentRef = { getElementById: id => (id === 'Logo-label' ? label : null) };
+
+    labelFileInput(root, documentRef);
+    labelFileInput(root, documentRef);
+
+    assert.equal(label.htmlFor, 'filepond--browser-x');
+    assert.equal(attributes.get('aria-labelledby'), 'Logo-label filepond--drop-label-x');
+
+    // No label (an unlabelled field): nothing to do.
+    assert.doesNotThrow(() => labelFileInput({ dataset: {}, querySelector: () => input }, documentRef));
+});
 
 test('a locked upload field takes no new files and removes none', () => {
     const locked = fileUploadLockOptions(true, true);

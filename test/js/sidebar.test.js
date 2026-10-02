@@ -623,19 +623,84 @@ test('switching back to the rail runs three sequential parts', async () => {
     }
 });
 
-test('Escape leaves the sidebar unchanged while a confirmation dialog is open', () => {
+const afterDispatch = () => new Promise(resolve => setTimeout(resolve, 5));
+
+function escapeDocument({ dialogOpen = false, focused = null } = {}) {
+    const body = { id: 'body' };
+    const documentRef = {
+        body,
+        documentElement: { id: 'html' },
+        activeElement: focused ?? body,
+        querySelector: selector => (selector === 'dialog[open]' && dialogOpen ? {} : null),
+    };
+    return documentRef;
+}
+
+function escapeSidebar(sidebarElement = { contains: () => false }) {
+    const sidebar = createSidebar();
+    sidebar.$el = { querySelector: selector => (selector === '[data-sidebar]' ? sidebarElement : null) };
+    sidebar.toggles = 0;
+    sidebar.toggleDesktopLeftSize = () => { sidebar.toggles++; };
+    return sidebar;
+}
+
+test('Escape leaves the sidebar unchanged while a confirmation dialog is open', async () => {
     const previousDocument = globalThis.document;
-    let open = true;
-    globalThis.document = { querySelector: () => open ? {} : null };
     try {
-        const sidebar = createSidebar();
-        let toggles = 0;
-        sidebar.toggleDesktopLeftSize = () => { toggles++; };
+        globalThis.document = escapeDocument({ dialogOpen: true });
+        const sidebar = escapeSidebar();
         sidebar.handleEscape({});
-        assert.equal(toggles, 0);
-        open = false;
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 0);
+
+        globalThis.document = escapeDocument();
         sidebar.handleEscape({});
-        assert.equal(toggles, 1);
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+// Escape also closes selects and popovers, leaves fields and ends table row
+// navigation; each of those used to resize (and save) the sidebar as well.
+test('Escape resizes the sidebar only when nothing else used it', async () => {
+    const previousDocument = globalThis.document;
+    try {
+        // Focus in a text field, a select trigger or a menu button.
+        globalThis.document = escapeDocument({ focused: { id: 'Region' } });
+        const inField = escapeSidebar();
+        inField.handleEscape({});
+        await afterDispatch();
+        assert.equal(inField.toggles, 0);
+
+        // A select or picker that closed on the key marks it used.
+        globalThis.document = escapeDocument();
+        const used = escapeSidebar();
+        used.handleEscape({ defaultPrevented: true });
+        await afterDispatch();
+        assert.equal(used.toggles, 0);
+
+        // A handler after this one (the table leaving row navigation).
+        const claimedLater = escapeSidebar();
+        const event = { defaultPrevented: false };
+        claimedLater.handleEscape(event);
+        event.defaultPrevented = true;
+        await afterDispatch();
+        assert.equal(claimedLater.toggles, 0);
+
+        // Focus on the page, or in the sidebar itself, keeps the shortcut.
+        const onPage = escapeSidebar();
+        onPage.handleEscape({});
+        await afterDispatch();
+        assert.equal(onPage.toggles, 1);
+
+        const link = { id: 'nav-link' };
+        globalThis.document = escapeDocument({ focused: link });
+        const inSidebar = escapeSidebar({ contains: element => element === link });
+        inSidebar.handleEscape({});
+        await afterDispatch();
+        assert.equal(inSidebar.toggles, 1);
     } finally {
         globalThis.document = previousDocument;
     }

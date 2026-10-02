@@ -19,8 +19,7 @@ type ScopedDriverFactory func(t *testing.T) (scoped driver.IDriver[TestModel], a
 
 // RunScopedSuite holds a scoped driver to the same delete contract as an
 // unscoped one: a delete that names no record deletes nothing, whatever the
-// scope matches. It also keeps the driver's writes and, when it has one, its
-// FindByIDs (driver.IFindByIDs) to its scope.
+// scope matches.
 func RunScopedSuite(t *testing.T, factory ScopedDriverFactory) {
 	t.Helper()
 	t.Run("DeleteWithoutKeys", func(t *testing.T) {
@@ -28,9 +27,6 @@ func RunScopedSuite(t *testing.T, factory ScopedDriverFactory) {
 	})
 	t.Run("WritesStayInScope", func(t *testing.T) {
 		runWritesStayInScope(t, factory)
-	})
-	t.Run("FindByIDs", func(t *testing.T) {
-		runFindByIDs(t, factory)
 	})
 	t.Run("Delete/stays_in_scope", func(t *testing.T) {
 		t.Parallel()

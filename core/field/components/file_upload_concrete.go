@@ -56,6 +56,9 @@ func (i *FileUploadConcrete) Multiple() *FileUploadConcrete {
 }
 
 // Accept determines the file types that can be uploaded.
+// The browser's file picker and the server both read the list: see
+// rules.AllowedMIMETypes for how sniffed content matches it ("image/*",
+// text formats such as text/csv).
 func (i *FileUploadConcrete) Accept(accept []string) *FileUploadConcrete {
 	i.AllowedMIMETypesArr = accept
 	return i
@@ -123,6 +126,9 @@ func (i *FileUploadConcrete) AllowedExtensions(extensions []string) *FileUploadC
 }
 
 // AllowedMIMETypes restricts uploads to files with the given mime types.
+// The browser's file picker and the server both read the list: see
+// rules.AllowedMIMETypes for how sniffed content matches it ("image/*",
+// text formats such as text/csv).
 func (i *FileUploadConcrete) AllowedMIMETypes(mimeTypes []string) *FileUploadConcrete {
 	i.AllowedMIMETypesArr = mimeTypes
 	return i

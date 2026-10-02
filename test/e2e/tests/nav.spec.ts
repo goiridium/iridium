@@ -129,6 +129,98 @@ test.describe('Navigation - active link', () => {
     await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toBeHidden();
   });
 
+  test('Escape used by a field or a select leaves the sidebar size alone', async ({ page }) => {
+    await gotoApp(page);
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    const savedLayout = () => page.evaluate(() => localStorage.getItem('navLayout'));
+    const layoutBefore = await savedLayout();
+
+    // Leaving a text field.
+    await page.locator('input[name="Region"]').click();
+    await page.keyboard.press('Escape');
+    // Closing the page-size select.
+    await page.locator('#pagination-trigger').click();
+    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'false');
+    await page.waitForTimeout(300);
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    expect(await savedLayout()).toBe(layoutBefore);
+
+    // With nothing focused, Escape still resizes it.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'mini');
+  });
+
+  test('Escape dismisses a tooltip shown on focus, and only the tooltip', async ({ page }) => {
+    await gotoApp(page);
+    const sidebar = page.locator('[data-sidebar]');
+    const collapser = page.locator('div[\\@click="toggleDesktopLeftSize()"] button');
+    await collapser.focus();
+    const tip = page.locator('.ir-tooltip[role="tooltip"]', { hasText: 'Collapse' });
+    await expect(tip).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(collapser).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+  });
+
+  // A click anywhere in a link's highlighted box navigates, not only on its
+  // text: near the top or bottom edge, or in the left padding.
+  test('clicking anywhere in a sidebar link box navigates', async ({ page }) => {
+    const groupTrigger = '[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item] > [data-sidebar-link]';
+    const plainLink = '[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]';
+    const flyoutLink = '[data-flyout][data-menu-owner="/test/city"] a[data-sidebar-link][href="/test/city/create"]';
+    const points = [
+      { name: 'bottom edge', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + box.width / 2, box.y + box.height - 2] },
+      { name: 'top edge', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + box.width / 2, box.y + 2] },
+      { name: 'left padding', at: (box: { x: number; y: number; width: number; height: number }) => [box.x + 2, box.y + box.height / 2] },
+    ];
+    const cases = [
+      { name: 'group link', mini: false, start: '/test/city/create', box: groupTrigger, target: /\/test\/city$/ },
+      { name: 'plain link', mini: false, start: '/test/city', box: plainLink, target: /\/test\/city\/create$/ },
+      { name: 'mini group link', mini: true, start: '/test/city/create', box: groupTrigger, target: /\/test\/city$/ },
+      { name: 'flyout link', mini: true, start: '/test/city', box: flyoutLink, target: /\/test\/city\/create$/ },
+    ];
+    const missed: string[] = [];
+    for (const variant of cases) {
+      for (const point of points) {
+        await page.evaluate(mini => {
+          localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: mini ? 'mini' : 'full' }));
+        }, variant.mini).catch(() => {});
+        await page.goto(variant.start);
+        await page.waitForLoadState('load');
+        await expect(page.locator('[data-sidebar]')).toHaveAttribute('data-sidebar-state', variant.mini ? 'mini' : 'full');
+        if (variant.box === flyoutLink) {
+          await page.locator(groupTrigger).hover();
+          await expect(page.locator('[data-flyout][data-menu-owner="/test/city"]')).toHaveAttribute('data-flyout-positioned', 'true');
+        }
+        const box = (await page.locator(variant.box).first().boundingBox())!;
+        const [x, y] = point.at(box);
+        await page.mouse.click(x, y);
+        try {
+          await expect(page).toHaveURL(variant.target, { timeout: 2_000 });
+        } catch {
+          missed.push(`${variant.name}: ${point.name}`);
+        }
+      }
+    }
+    expect(missed).toEqual([]);
+
+    // The chevron keeps its own area: it expands or collapses, and stays put.
+    await page.evaluate(() => localStorage.setItem('navLayout', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' })));
+    await page.goto('/test/city/create');
+    const item = page.locator('[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]');
+    const expanded = await item.getAttribute('data-expanded');
+    await item.locator('> [data-sidebar-link] > [data-chevron-toggle]').click();
+    await expect(item).not.toHaveAttribute('data-expanded', expanded!);
+    await expect(page).toHaveURL(/\/test\/city\/create$/);
+  });
+
   test('mini sidebar flyouts recover after repeated size toggles', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('navLayout', JSON.stringify({
@@ -430,6 +522,23 @@ test.describe('Navigation - routing', () => {
     await expect(sidebar.locator('nav')).toBeVisible();
     await expect(sidebar.locator('[data-sidebar-footer]').first()).toBeVisible();
     expect(runtimeErrors).toEqual([]);
+  });
+
+  test('Back restores a table page whose search rewrote the URL', async ({ page }) => {
+    await gotoApp(page);
+    const tableRequest = page.waitForResponse(r => r.url().includes('/table/data') || /_search=Auck/.test(r.url()));
+    await page.locator('[data-table-search]').first().fill('Auck');
+    await tableRequest;
+    await expect(page).toHaveURL(/_search=Auck/);
+
+    await page.locator('[data-sidebar] a[href="/test/city/create"]').first().click();
+    await expect(page.locator('#content form')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/test\/city\?.*_search=Auck/);
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(page.locator('#content form')).toHaveCount(0);
+    await expect(page.locator('[data-table-search]').first()).toHaveValue('Auck');
   });
 
   test('navigating to city create page works', async ({ page }) => {

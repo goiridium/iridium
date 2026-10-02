@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
 
-function mountTable({ defaultPerPage, perPage, search = '' }) {
+function mountTable({ defaultPerPage, perPage, search = '', historyState = null }) {
     const previousWindow = globalThis.window;
     const urls = [];
+    const states = [];
     globalThis.window = {
         location: { pathname: '/events', search },
-        history: { replaceState(_state, _title, url) { urls.push(url); } },
+        history: {
+            state: historyState,
+            replaceState(state, _title, url) { states.push(state); urls.push(url); },
+        },
         addEventListener() {},
         removeEventListener() {},
     };
@@ -33,6 +37,7 @@ function mountTable({ defaultPerPage, perPage, search = '' }) {
     return {
         table,
         urls,
+        states,
         dispatch(name, detail) { rootListeners.get(name)({ detail }); },
         restore() { globalThis.window = previousWindow; },
     };
@@ -57,6 +62,20 @@ test('a page size other than the table default is always sent and kept in the UR
 
         assert.equal(table.getServerParams().per_page, 25);
         assert.doesNotMatch(mounted.urls.at(-1), /per_page/);
+    } finally {
+        mounted.restore();
+    }
+});
+
+test('rewriting the URL keeps the history entry state htmx restores from', () => {
+    // htmx only restores an entry on Back while its state says htmx wrote it.
+    const historyState = { htmx: true };
+    const mounted = mountTable({ defaultPerPage: 25, perPage: 25, historyState });
+    try {
+        mounted.dispatch('table-pagination:change', { perPage: '10' });
+
+        assert.match(mounted.urls.at(-1), /events_per_page=10/);
+        assert.equal(mounted.states.at(-1), historyState);
     } finally {
         mounted.restore();
     }

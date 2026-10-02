@@ -3,6 +3,9 @@
 Branch: `audit/hardening` (worktree `.worktrees/iridium-core-audit-hardening`, based on `main` @ 962ee879).
 Dirty changes on `main` were intentionally **not** included.
 
+**Paused 2026-09-30 (owner out of usage).** Apps should target **`audit/alpha-candidate`** (sections 1–6 plus every
+reviewed commit of sections 7 and 8). What's left and how to restart are in [Paused 2026-09-30](#paused-2026-09-30-where-things-stand-and-how-to-finish).
+
 Goal: harden iridium-core ahead of its first production deployments (phase 1). Phase 2 audits all of Iridium to
 the same bar — see [Continuing the audit](#continuing-the-audit).
 
@@ -908,6 +911,72 @@ against the old code; build, vet, tests, race, JS and e2e are green; the executi
 
 ## Phase 2 run log (2026-09-25) and handoff
 
+### Paused 2026-09-30: where things stand and how to finish
+
+The run stopped when the owner's weekly usage ran out, partway through sections 7 (browser) and 8 (Go cleanup). No
+agent is running. Everything is pushed; nothing lives only in a container.
+
+**Branches**
+
+| Branch | Tip | What it is |
+|---|---|---|
+| `audit/alpha-candidate` | the branch tip (2026-09-30) | **Target for apps.** `main` @ `fa5d02ce` (merged 2026-09-30) + `audit/hardening` (sections 1–6, decisions Q1–Q34) + section 7 through `5b74ddb7` (every commit reviewed, RV-1..RV-39 OK) + section 8 through `8eb89ee3` (every fix reviewed, RV-1..RV-27), with AC5 (`bcf45dcf`) reverted: RV-26 found that a driver embedding a built-in driver and overriding `FindByID` had bulk actions skip its override. Checks at `596e0213` (after merging `main`): `templ generate` shows no drift; build and vet pass; every Go package passes under `TZ=UTC` (`core/iridium` failed once at `048b6836`: the test race in item 4 below); Toronto time subset passes; JS 422/422; Chromium e2e 224/224. Frozen; don't commit to it. |
+| `audit/hardening` | same as the candidate | The audit trunk; continue here. |
+| `audit/s7-browser` | `b7fa8615` | Section 7. The 12 commits after `5b74ddb7` are **not reviewed yet**: E2, E3, E5, E6, T19, `7f910b69` (RV-37 follow-up), F6, F7, F9, F8, E4, and the sign-out docs line. |
+| `audit/wip-s7-browser` | `949d7560` | Section 7's **uncommitted** work as one WIP commit on `b7fa8615`: E1 + SSE1, A2/A3/A4, E7, FM81, T15, T16, F2 + S7-3, AC4, FM82. Written; JS and e2e pass on it; the Go batch and the old-code runs were not done. Split into one commit per fix (the implementer's plan is in its handoff). |
+| `audit/s8-cleanup` | `8eb89ee3` | Section 8 (notes only after `19278a57`). |
+| `audit/wip-s8-cleanup` | `f0b7fce1` | Section 8's **uncommitted** work as one WIP commit: RV-11, AC13, FM47, FM61, FM80, RU4. Old-code failures recorded for RV-11, AC13, FM47 and FM61; no run of the final versions yet. |
+| `audit/wip-handoff` | `4350aa4f` | Storage, never merge: `audit-wip/scratchpad` (pair brief, scopes, commits and review logs, `HANDOFF-impl.md`/`HANDOFF-rev.md` per section, prepared scripts such as `s8_fm48.py`, `s8_rv26.py`, `s8_nw11.py`, test drafts, commit message drafts) and both reviewers' probes (`audit-wip/s7-reviewer-probes`, `audit-wip/s8-reviewer-probes`; Go files carry `.txt`). |
+
+**Left to do**
+
+1. Section 7 (`audit-wip/scratchpad/pair/browser/`: `SCOPE.md` items, `HANDOFF-impl.md`, `HANDOFF-rev.md`):
+   review the 12 unreviewed commits (the reviewer's scripts `rv_s7verify10.sh`/`rv_s7verify11.sh` are ready);
+   verify and split the WIP items; then A1/A5 docs (draft `csp_docs.md`), A6, G3 (page-error and CSP-violation
+   fixture; also covers RV-6), step 7 (Button `type`, dead `FooterActions`, CL24), L4. Open review items: RV-34 (P3,
+   generic MIME aliases accept unrelated files), RV-10 (docs: app `hx-vals` on notification actions dropped in
+   toasts), E3 (logout by 303 keeps table states: docs line), E4 (renamed `navLayout` key drops saved layouts once).
+2. Section 8 (`audit-wip/scratchpad/pair/final/`, and "Left to do" in `audit-notes/s8-cleanup.md`): verify and commit
+   the WIP items one per fix; RV-26 as code (revert the candidate's revert of AC5 and add the fail-safe:
+   the one-query path only when `FindByIDs` is the driver's own, and unparsable keys dropped; `s8_rv26.py` + tests are
+   drafted); FM48 (after FM47), FM46, FM78 (checkpoint v2, v1 still readable), RV-15 (tab filter nil tabs), NW11 last
+   (typed context keys; `FormBindingID` and cookie names stay strings).
+3. Owner decisions still open: **Q18** (hidden filters keep taking request values because `Broadcast()` depends on
+   them; confirm) and **AU8's per-account limit** (50 failures in 15 minutes locks the account everywhere; options:
+   keep 50 / raise to 100 / off by default; recommendation: keep, documented in `docs/authentication.md`).
+4. Test race (P3, test only, from S4 `ef835029`): `serveInBackground` in `core/iridium/port_test.go` sends SIGTERM as
+   soon as the port answers, but `Serve` listens before `signal.NotifyContext` is registered, so under load the
+   default action can kill the test binary (`signal: terminated`). Register the signal handler before listening (also
+   makes a SIGTERM right after start-up graceful), or have the test wait for it.
+5. htmx events on `document` (found by the owner on `main`, merged 2026-09-30: `023dcbda` form state, `a4f1146c`
+   loading bar). Once a swap detaches the element that started a request, htmx 4 dispatches that request's
+   remaining events on `document`, which body listeners never see. Check the other body listeners for the same miss
+   and cover each with a test like `form_state.test.js` "a request whose source was detached still finishes its
+   coordinator": `iridium.core.js` (after:request, after:swap, response:error, error: the error toast and the
+   validation focus), `security.js` (before:request, after:request), `sidebar.js`, `modal.js`, `file_upload.js`,
+   `nav.js`, `apex_chart.js`.
+6. Final: fold the section 7 and 8 notes into this file (findings, Breaking changes, Still to fix, summary figures);
+   set the coverage ledger to Full for the 27 Go files the reviewer read at `937d4951` (`pair/browser/review.md`,
+   "Coverage: remaining Go files"); delete `audit-notes/` before the final CSS build (Tailwind scans it); full
+   checks (UTC, Toronto, `-race`, `-coverpkg=./...`, JS, Chromium e2e); freeze `audit/complete`; write the app
+   migration checklist and the final report. Held for later by the owner: the test audit and repository hygiene.
+
+**Breaking changes for apps on the candidate:** the tables under [Breaking changes](#breaking-changes) (sections
+1–6), plus the "Breaking changes" sections of `audit-notes/s7-browser.md` and `audit-notes/s8-cleanup.md` (sections
+7 and 8, not folded in yet). Every row has a one-line migration.
+
+**Restarting next week**
+
+1. Start from `audit/hardening`. Fetch the `audit/wip-*` branches. Copy `audit-wip/scratchpad/` from
+   `audit/wip-handoff` into the new session's scratchpad, and replace the old scratchpad path
+   (`/tmp/claude-0/-home-user-iridium/5ee30398-bb66-5612-947b-e3d4ce48ba82/scratchpad`) in its scripts and briefs.
+2. Recreate each implementer worktree on its section branch, then bring the WIP back as uncommitted changes:
+   `git checkout origin/audit/wip-s8-cleanup -- . && git reset` (same for section 7).
+3. Run one pair at a time (implementer + reviewer), briefed with `PAIR_BRIEF.md`, the section's `SCOPE.md`, its
+   `HANDOFF-*.md` files and `prompts/COMMON.md` (the takeover and running-handoff rules). The shared compile lock
+   makes a second pair mostly wait anyway, and one pair halves the usage per hour.
+4. Estimate: about 4–6 agent-hours for sections 7 and 8, then about 2 hours for the final steps.
+
 The first phase 2 run was stopped early when its budget ran out, partway through round 1. Everything it
 produced is on `audit/hardening`. **Start here when picking the audit back up.**
 
@@ -1371,6 +1440,12 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | The alias generator's `-type` is required, `-group` and `-templates` are exclusive, and unknown names are errors | `go:generate` lines passing a nonexistent group or template name fix the name. |
 | `iridium short` removed | None (it printed "short called"). |
 
+**After the pause (owner fixes, 2026-09-30):**
+
+| Change | Migration |
+|---|---|
+| A model from `FillModel` shows as it is on a create form too: its zero values are values, no longer "not filled in" (Q35) | A create form that relied on a zero from `FillModel` giving way to the field's `DefaultValue` or placeholder: leave that field empty in the model (a nil pointer such as `*int`, or an empty string), or put the default in the returned model. |
+
 
 ---
 
@@ -1418,7 +1493,7 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   |---|---|---|
   | Q16 | D16 | `gormdriver.Get[T]` returns a fresh driver on the global database on every call. |
   | Q17 | D17 | Skip for the alpha: filters keep exact matching. Filter match modes are recorded as later work. |
-  | Q18 | T20 | Disabled and hidden filters ignore request values and apply their default. |
+  | Q18 | T20 | Disabled filters ignore request values and apply their default. Hidden filters keep taking them: a hidden filter is how a field's `Broadcast()` drives a table (the e2e infinite list relies on it), so it is documented as not access control. |
   | Q19 | FM47 | Time-only values are stored with year 0. |
   | Q20 | FM48 | Date-only fields use calendar-date semantics, with no zone conversion. |
   | Q21 | FM61 | Text inputs have no default maximum length. |
@@ -1435,6 +1510,10 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   | Q32 | NW11 | Typed request-context keys now, before the public release. |
   | Q33 | AC7 | Remove `shortcuts.ToJavaScript`; warn on unknown modifiers. |
   | Q34 | T13, T14 | Fix the `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn` callback types. |
+- **Q35 — a model from `FillModel` shows as it is.** Owner, 2026-09-30, after a settings page (a panel form page with
+  `FillModel` and no record route, so a create form) stored `Mode = 0` and its select showed no option. Only a create
+  form without `FillModel` skips zero values (its model is the zero struct). A field that should start empty is empty
+  in the model: a nil pointer such as `*int`. The operation no longer changes how the model's values are read.
 - **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
   anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
   panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
