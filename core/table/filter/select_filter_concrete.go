@@ -63,6 +63,11 @@ func (swc *SelectFilterConcrete[T]) Multiple() *SelectFilterConcrete[T] {
 	return swc
 }
 
+// IsMultiple reports whether the filter takes several values.
+func (swc *SelectFilterConcrete[T]) IsMultiple() bool {
+	return swc.MultipleBool
+}
+
 // DisabledOptions keeps the supplied option keys visible while preventing them
 // from being selected. The keys must also be present in Options.
 func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilterConcrete[T] {
@@ -131,7 +136,9 @@ func (swc *SelectFilterConcrete[T]) Tooltip(tip string) *SelectFilterConcrete[T]
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *SelectFilterConcrete[T]) Disabled() *SelectFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc

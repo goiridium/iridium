@@ -64,10 +64,15 @@ templ (dt *Time) Component() {
 
 
 
+    // Flatpickr sets readonly on every input it manages, so the picker reads
+    // read-only state from its root. The capture listener stops the keys that
+    // would clear a read-only picker before flatpickr sees them.
     <div
         x-data="global_date_picker"
         data-picker-config={ configJSON }
         data-picker-default={ defaultDateJSON }
+        data-picker-readonly?={ dt.IsReadOnly() }
+        @keydown.capture="guardReadOnlyKeydown"
     >
         @FieldWrapper(dt) {
             <div class="ir-input-wrapper">
@@ -102,6 +107,7 @@ templ (dt *Time) Component() {
             </div>
         }
         // Keep the server-rendered value available until the picker hydrates.
+        // Disabled and read-only pickers keep these inputs as rendered.
         for _, value := range submissionValues {
             <input
                 type="hidden"

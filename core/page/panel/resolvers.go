@@ -234,7 +234,9 @@ func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []wi
 func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
-		headerActions = append(headerActions, a.Resolve(ctx))
+		if resolved := a.Resolve(ctx); resolved != nil {
+			headerActions = append(headerActions, resolved)
+		}
 	}
 
 	headerWidgets := resolvePageWidgets(ctx, v.HeaderWidgetsArr)

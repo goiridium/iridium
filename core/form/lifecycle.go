@@ -990,6 +990,15 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	// Resolve once before field mutators so field defaults become part of the
 	// draft before a mutator reads the field's current value. The final resolve
 	// below still produces the rendered result after all mutations have run.
+	// That first resolve also drops values a field can't hold, such as a stored
+	// value that is not one of a select's options. A fill mutator may translate
+	// exactly such a value into one the field accepts, so a field that loaded a
+	// value hands the mutator that value; the final resolve still drops
+	// whatever the mutator leaves invalid.
+	var loaded map[string]formstate.Value
+	if flm.State != nil {
+		loaded = flm.State.View().Values()
+	}
 	flm.resolveForm()
 
 	// Run field mutators after the form-level hook has finalized the fill state.
@@ -998,6 +1007,9 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 			fieldCtx := flm.createFieldLevelContext(node)
 			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
 				currentState := flm.stateValues(path)
+				if value, ok := loaded[path]; ok && value.Kind() == formstate.KindPresent && !noValues(value.Values()) {
+					currentState = value.Values()
+				}
 				newState, err := fn(currentState, fieldCtx)
 				if err != nil {
 					return nil, err
@@ -1224,6 +1236,17 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 			return nil, err
 		}
 		results = flm.resolveForm()
+	}
+
+	// An Action that returns without error has completed the submit, so the
+	// accepted draft is clean. ctx.Save() already does this; a custom action
+	// that persists some other way must not leave the form reporting unsaved
+	// changes. This runs after the staged uploads are committed, so their
+	// handling is unchanged.
+	if flm.FormHooks.Action != nil && !flm.FormCtx.StateCleanRequested() && flm.State != nil {
+		if err := flm.FormCtx.MarkStateClean(); err != nil {
+			return nil, err
+		}
 	}
 
 	if !flm.SuccessNotificationDisabled {

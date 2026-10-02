@@ -85,7 +85,9 @@ func (swc *SwitchFilterConcrete[T]) Tooltip(tip string) *SwitchFilterConcrete[T]
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *SwitchFilterConcrete[T]) Disabled() *SwitchFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc

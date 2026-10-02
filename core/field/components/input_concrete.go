@@ -242,6 +242,10 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 		}
 	default:
 		outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
+		if i.TypeStr == config.URLInputType.String() {
+			// The browser's url type accepts javascript: and data: URLs.
+			outRules = append(outRules, rules.URL())
+		}
 	}
 
 	return outRules

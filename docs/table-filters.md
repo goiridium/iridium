@@ -1,0 +1,43 @@
+# Table filters
+
+## How a filter matches
+
+A filter's value reaches the table's driver as the filter's name and the
+values the user picked. Without a query of your own, both built-in drivers
+match the field of the same name exactly, comparing in the field's type: a
+select, tab or switch filter finds the rows holding the picked value. A text
+filter also matches only the exact text, and a time filter needs a query of
+its own (the drivers refuse to compare times by default).
+
+For a partial or case-insensitive match, a date range, or a field through a
+relation, register the filter's query on the driver:
+
+```go
+cities := gormdriver.Get[City]().
+	WithFilter("Name", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+		return query.Where("LOWER(name) LIKE LOWER(?)", "%"+filter.Get()+"%")
+	})
+```
+
+(`slicedriver` has the same `WithFilter`.) Match modes chosen by the filter
+type (contains for text, a parsed range for time) are planned for a later
+release.
+
+## Disabled and hidden filters
+
+- A **disabled** filter (`Disabled`, `DisabledFn`) is shown but can't be
+  changed. The table ignores any value a request, a link or a stored table
+  state gives it and applies its default, or no value. A disabled filter with
+  a default can keep a user to one scope.
+- A **hidden** filter (`Hidden`, `HiddenFn`) has no control, but still takes
+  the value a request gives it: a field with `Broadcast()` elsewhere on the
+  page, or a link into the table, sets it.
+
+## Filters are not access control
+
+A request can give any filter that isn't disabled any value, including one
+outside its options, and table action routes read the table state as the
+request sent it. Scope the rows a user may see in the driver: `DriverFn`
+returning a driver scoped to the user, or `WithGlobalQuery`. A disabled filter
+keeps the table's own listing to its default, but not a `DriverFn` or an
+action that reads the request's filters.

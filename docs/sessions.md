@@ -6,6 +6,8 @@ needs no database table, cache or other service for sessions.
 
 `ctx.LoginUser` writes the cookie with an expiry of `SessionMaxAge` (8 hours by
 default). Every request checks that expiry and that the user still exists.
+Signing in itself, its limits on failed attempts and password hashing are in
+[authentication.md](authentication.md).
 
 The cookie is marked `Secure`, so the browser only sends it over HTTPS, unless
 `AppEnv` is a development value (`development`, `dev`, `local` or `test`). An

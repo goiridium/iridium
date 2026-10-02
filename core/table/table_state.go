@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
@@ -39,6 +40,8 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(ctx))
 	}
 	state = request.NormalizeTableRequest(state)
+	ctx.TableRequest = state
+	state = lockDisabledFilters(ctx, definition, state)
 	if definition.OnTableRequestFn != nil {
 		state = request.NormalizeTableRequest(definition.OnTableRequestFn(ctx, state))
 	}
@@ -54,6 +57,74 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 			logger.Error("Unable to save persisted table state: %v", err)
 		}
 	}
+}
+
+// lockDisabledFilters replaces the values the request (or stored state) gave
+// each filter disabled for this request with the filter's default, or with no
+// value when it has none. The user can't change a disabled filter, so a value
+// for it can only come from an edited URL or a crafted request, and a disabled
+// filter is how a table keeps a user to one scope.
+func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
+	var locked []request.TableFilter
+	for _, f := range definition.ResolveFilters(ctx).Values() {
+		if isDisabledFilter[T](f) {
+			values := disabledFilterValues[T](f)
+			multiple, _ := any(f).(interface{ IsMultiple() bool })
+			locked = append(locked, request.TableFilter{
+				Name:     f.GetKey(),
+				Values:   values,
+				Multiple: len(values) > 1 || multiple != nil && multiple.IsMultiple(),
+			})
+		}
+	}
+	if len(locked) == 0 {
+		return state
+	}
+	isLocked := make(map[string]bool, len(locked))
+	for _, f := range locked {
+		isLocked[f.Name] = true
+	}
+	filters := make([]request.TableFilter, 0, len(state.Filters)+len(locked))
+	for _, f := range state.Filters {
+		if !isLocked[f.Name] {
+			filters = append(filters, f)
+		}
+	}
+	for _, f := range locked {
+		if len(f.Values) > 0 {
+			filters = append(filters, f)
+		}
+	}
+	state.Filters = filters
+	return state
+}
+
+// isDisabledFilter reports whether a resolved filter is disabled for this
+// request.
+func isDisabledFilter[T core.Model](f filter.ITableFilter[T]) bool {
+	d, ok := any(f).(interface{ IsDisabled() bool })
+	return ok && d.IsDisabled()
+}
+
+// disabledFilterValues returns the values a disabled filter is locked to: its
+// default values when it has several, otherwise the single default the first
+// render applies (see filterDefaultValue).
+func disabledFilterValues[T core.Model](f filter.ITableFilter[T]) []string {
+	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
+		values := make([]string, 0, len(d.GetDefaultValue()))
+		for _, v := range d.GetDefaultValue() {
+			if v != "" {
+				values = append(values, v)
+			}
+		}
+		if len(values) > 1 {
+			return values
+		}
+	}
+	if v := filterDefaultValue[T](f); v != "" {
+		return []string{v}
+	}
+	return nil
 }
 
 // sameTableState reports whether two states show the same table. Whether the

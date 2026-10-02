@@ -179,11 +179,16 @@ func (tfc *TabFilterResolvable[T]) Tooltip(tip string) *TabFilterResolvable[T] {
 	return tfc
 }
 
+// Hidden hides the filter's control for this request. A hidden filter still
+// takes the value a request gives it (a field's Broadcast, a link into the
+// table), so it is not access control: scope the rows in the driver
+// (DriverFn, WithGlobalQuery).
 func (tfc *TabFilterResolvable[T]) Hidden() *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, true)
 	return tfc
 }
 
+// HiddenFn is a callback alias for Hidden
 func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, fn)
 	return tfc

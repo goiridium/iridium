@@ -356,9 +356,15 @@ func (mar *MenuActionResolvable[Context, T]) applyModalChromeIfRegistered() {
 
 // Other
 
+// Resolve returns the menu entry for ctx, or nil when its action can't be
+// resolved.
 func (rma *MenuActionResolvable[Context, T]) Resolve(ctx Context) *MenuActionConcrete {
+	resolved := rma.ActionResolvable.Resolve(ctx)
+	if resolved == nil {
+		return nil
+	}
 	return &MenuActionConcrete{
-		IActionConcrete: rma.ActionResolvable.Resolve(ctx),
+		IActionConcrete: resolved,
 		GroupNameStr:    rma.GroupNameStr.Get(ctx),
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/mail"
 	"net/netip"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync"
@@ -359,6 +360,83 @@ func Email() *Rule {
 
 // EmailFn runs Email only when the callback returns true.
 func EmailFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Email()) }
+
+// URL fails if any non-empty value is not an absolute URL with a host whose
+// scheme is one of schemes (http and https when none are given), compared
+// regardless of case. A space at either end or a control character anywhere
+// fails too: browsers drop them from a link, so " javascript:..." or
+// "java\tscript:..." would still run as script.
+func URL(schemes ...string) *Rule {
+	if len(schemes) == 0 {
+		schemes = []string{"http", "https"}
+	}
+	allowed := make(map[string]bool, len(schemes))
+	for _, scheme := range schemes {
+		allowed[strings.ToLower(scheme)] = true
+	}
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if !isAbsoluteURL(s, allowed) {
+					return NewValidationError(i18n.T(ctx, "validation.url"))
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// HexColor fails if any non-empty value is not a colour written as # and six
+// hexadecimal digits (#1e90ff), the format a colour input sends.
+func HexColor() *Rule {
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			for _, s := range value {
+				if s == "" {
+					continue
+				}
+				if !isHexColor(s) {
+					return NewValidationError(i18n.T(ctx, "validation.hex_color"))
+				}
+			}
+			return nil
+		},
+	}
+}
+
+// HexColorFn runs HexColor only when the callback returns true.
+func HexColorFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, HexColor()) }
+
+func isHexColor(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for _, c := range s[1:] {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
+// URLFn runs URL only when the callback returns true.
+func URLFn(fn func(ctx ctxRules.ICtxRule) bool, schemes ...string) *Rule {
+	return Conditional(fn, URL(schemes...))
+}
+
+func isAbsoluteURL(s string, schemes map[string]bool) bool {
+	if strings.TrimSpace(s) != s || strings.ContainsFunc(s, unicode.IsControl) {
+		return false
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Opaque != "" || u.Hostname() == "" {
+		return false
+	}
+	return schemes[strings.ToLower(u.Scheme)]
+}
 
 // In fails if any non-empty value is not in the allowed set.
 func In(allowed []string) *Rule {
