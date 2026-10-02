@@ -539,8 +539,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		if observed.Location() != losAngeles {
 			t.Fatalf("expected supplied location pointer, got %v", observed.Location())
 		}
-		if observed.Year() != 1 || observed.Month() != time.January || observed.Day() != 1 {
-			t.Fatalf("expected time-only sentinel date to remain unchanged, got %v", observed)
+		if observed.Year() != 0 || observed.Month() != time.January || observed.Day() != 1 {
+			t.Fatalf("expected the time-only value on 0000-01-01, got %v", observed)
 		}
 		if observed.Hour() != 10 || observed.Minute() != 45 || observed.Second() != 30 {
 			t.Fatalf("expected wall clock 10:45:30, got %02d:%02d:%02d", observed.Hour(), observed.Minute(), observed.Second())
@@ -565,7 +565,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "0000-01-01T00:01:12.000" {
+		// The picker is given the clock on the date it writes.
+		if got := result.FieldsMap["StartTime"].GetValue()[0]; got != "0001-01-01T00:01:12.000" {
 			t.Fatalf("expected the time-only clock to remain unchanged, got %q", got)
 		}
 	})

@@ -126,16 +126,32 @@ func parseTimeState(value string, location *time.Location) (time.Time, error) {
 
 // parseClockState reads the value of a time-only field. A clock has no date
 // to carry it across zones, so its wall clock is kept exactly as written and
-// only takes the field's location.
+// only takes the field's location, on 0000-01-01 (see timeOnlyClock),
+// whatever date the value was written with.
 func parseClockState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
 	parsed, err := time.Parse(time.RFC3339Nano, value)
 	if err != nil {
-		return time.ParseInLocation(globals.DateTimeLocalMilli, value, location)
+		if parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, location); err != nil {
+			return time.Time{}, err
+		}
 	}
-	return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), parsed.Hour(), parsed.Minute(), parsed.Second(), parsed.Nanosecond(), location), nil
+	return timeOnlyClock(parsed, location), nil
+}
+
+// timeOnlyClock puts the wall clock of t on 0000-01-01 in location: time-only
+// values are stored with year 0. On the year-1 date the picker writes, a UTC
+// midnight would be the zero time, which reads back as no value.
+func timeOnlyClock(t time.Time, location *time.Location) time.Time {
+	return time.Date(0, time.January, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), location)
+}
+
+// pickerClock writes a time-only value as the picker does, on 0001-01-01, so
+// the value the page renders is the one the picker would write back.
+func pickerClock(t time.Time) string {
+	return "0001-01-01T" + t.Format("15:04:05.000")
 }
 
 // stateParser picks how this field reads its state: a time-only field keeps
@@ -233,10 +249,10 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 		if value.IsZero() {
 			return ""
 		}
-		if !timeOnly {
-			value = value.In(location)
+		if timeOnly {
+			return timeOnlyClock(value, location).Format(globals.DateTimeLocalMilli)
 		}
-		return value.Format(globals.DateTimeLocalMilli)
+		return value.In(location).Format(globals.DateTimeLocalMilli)
 	}
 	switch typed := value.(type) {
 	case time.Time:
@@ -326,6 +342,14 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 		if value == "" {
 			continue
 		}
+		if timeOnly {
+			clock, err := parseClockState(value, location)
+			if err != nil {
+				return nil, err
+			}
+			result[index] = pickerClock(clock)
+			continue
+		}
 		parsed, err := time.Parse(time.RFC3339Nano, value)
 		if err != nil {
 			// A bare wall clock in the draft has not been through the browser
@@ -336,7 +360,7 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 		if err != nil {
 			return nil, err
 		}
-		if timeOnly || parsed.Year() <= 0 {
+		if parsed.Year() <= 0 {
 			result[index] = parsed.Format(globals.DateTimeLocalMilli)
 			continue
 		}
