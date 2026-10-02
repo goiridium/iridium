@@ -17,6 +17,9 @@ async function recordViolations(page: Page) {
 const violations = (page: Page) => page.evaluate(() => (window as any).__violations as string[]);
 
 test.describe('CSP - scripts in swapped HTML', () => {
+  // The blocked script is the point of this test.
+  test.use({ allowedPageProblems: [/^CSP violation: script-src\S* http:\/\/127\.0\.0\.2/] });
+
   // With 'strict-dynamic', htmx (a trusted script) re-creating a <script> from
   // a response made that script trusted, whatever its origin.
   test('a script from another site in a swapped fragment is not loaded', async ({ page }) => {
@@ -49,5 +52,30 @@ test.describe('CSP - styles', () => {
     await expect(page.locator('.apexcharts-canvas').first()).toBeVisible();
     await expect.poll(() => page.locator('.apexcharts-tooltip').first().evaluate(el => getComputedStyle(el).position)).toBe('absolute');
     expect((await violations(page)).filter(entry => entry.startsWith('style-src'))).toEqual([]);
+  });
+});
+
+test.describe('E2E guard - page problems fail the test', () => {
+  // Each test's own steps pass; the shared fixture must fail it.
+  test('an uncaught page error', async ({ page }) => {
+    test.fail();
+    await page.goto('/test/city');
+    await Promise.all([
+      page.waitForEvent('pageerror'),
+      page.evaluate(() => { setTimeout(() => { throw new Error('guard check'); }); }),
+    ]);
+    await page.evaluate(() => 0);
+  });
+
+  test('a CSP violation', async ({ page }) => {
+    test.fail();
+    await page.goto('/test/city');
+    await page.evaluate(() => new Promise<void>(resolve => {
+      document.addEventListener('securitypolicyviolation', () => resolve(), { once: true });
+      const script = document.createElement('script');
+      script.textContent = 'window.__guardRan = true';
+      document.body.append(script);
+    }));
+    await page.evaluate(() => 0);
   });
 });
