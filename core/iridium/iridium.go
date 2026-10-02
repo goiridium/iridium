@@ -19,6 +19,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
 	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 const maxPortAttempts = 10
@@ -58,7 +59,7 @@ func InitDefaultBootstraps() {
 	defaults2.RegisterDefaultOthers()
 }
 
-func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
+func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 	network.GeneralRoutes(mux)
 	// Serve consumer-registered assets (asset.Register / asset.Favicon).
 	asset.RegisterRoutes(mux)

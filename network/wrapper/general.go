@@ -7,7 +7,9 @@ import (
 )
 
 type GeneralMux struct {
-	baseMux *http.ServeMux
+	baseMux  *http.ServeMux
+	prefix   string
+	observer func(string)
 }
 
 func NewGeneralMux(mux *http.ServeMux) *GeneralMux {
@@ -15,12 +17,15 @@ func NewGeneralMux(mux *http.ServeMux) *GeneralMux {
 }
 
 func (g *GeneralMux) HandleFunc(pattern string, handler func(w http.ResponseWriter, r *http.Request)) {
-	g.baseMux.HandleFunc(pattern, handler)
+	g.Handle(pattern, http.HandlerFunc(handler))
 }
 
 func (g *GeneralMux) Handle(pattern string, handler http.Handler) {
 	logger.Debug("GeneralMux.Handle registering: %s", pattern)
 	g.baseMux.Handle(pattern, handler)
+	if g.observer != nil {
+		g.observer((&PrefixMux{prefix: g.prefix}).prefixed(pattern))
+	}
 }
 
 func (g *GeneralMux) WithMiddleware(middleware ...func(http.Handler) http.Handler) IMux {
@@ -28,4 +33,12 @@ func (g *GeneralMux) WithMiddleware(middleware ...func(http.Handler) http.Handle
 		parent:     g,
 		middleware: middleware,
 	}
+}
+
+// ObserveRoutes reports successfully registered patterns with the mounted path.
+// Install it before registering handlers; conflicting patterns still panic in ServeMux.
+func (g *GeneralMux) ObserveRoutes(prefix string, observer func(string)) *GeneralMux {
+	g.prefix = prefix
+	g.observer = observer
+	return g
 }
