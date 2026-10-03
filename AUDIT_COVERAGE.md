@@ -16,11 +16,11 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 
 | Status | Lines | Share |
 |---|---|---|
-| Full | 78795 | 100% |
+| Full | 79062 | 100% |
 | Partial | 0 | 0% |
 | Grep only | 0 | 0% |
 | Not read | 0 | 0% |
-| **Total** | 78795 | |
+| **Total** | 79062 | |
 
 ## By package
 
@@ -152,11 +152,11 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 |---|---|---|---|---|
 | admin_panel.go | 53 |  | Full |  |
 
-### `config/` — 564 lines — Full
+### `config/` — 577 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| config.go | 485 |  | Full |  |
+| config.go | 498 |  | Full |  |
 | login_throttle.go | 79 |  | Full | new in section 8 (AU8) |
 
 ### `core/action/actions/` — 1749 lines — Full
@@ -279,14 +279,14 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | pair.go | 19 |  | Full |  |
 | set.go | 88 |  | Full |  |
 
-### `core/context/` — 643 lines — Full
+### `core/context/` — 648 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
 | context.go | 242 |  | Full |  |
 | cookie.go | 265 |  | Full |  |
 | interface.go | 19 |  | Full |  |
-| login_throttle.go | 117 |  | Full | new in section 8 (AU8) |
+| login_throttle.go | 122 |  | Full | new in section 8 (AU8) |
 
 ### `core/context/ctxAction/` — 34 lines — Full
 
@@ -399,12 +399,13 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | driver.go | 1040 |  | Full |  |
 | interface.go | 48 |  | Full |  |
 
-### `core/enum/` — 124 lines — Full
+### `core/enum/` — 156 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
 | animation.go | 25 |  | Full |  |
 | form.go | 13 |  | Full |  |
+| notification.go | 32 |  | Full | new in section 9 (NT16) |
 | page.go | 38 |  | Full |  |
 | table.go | 48 |  | Full |  |
 
@@ -437,41 +438,41 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | rule_adapt.go | 37 |  | Full |  |
 | rules.go | 55 |  | Full |  |
 
-### `core/field/components/` — 11402 lines — Full
+### `core/field/components/` — 11432 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
 | color_concrete.go | 175 | yes | Full |  |
-| color_resolvable.go | 641 | yes | Full |  |
+| color_resolvable.go | 644 | yes | Full |  |
 | color_resolvers.go | 43 |  | Full |  |
 | custom_concrete.go | 168 | yes | Full |  |
-| custom_resolvable.go | 323 |  | Full |  |
+| custom_resolvable.go | 326 |  | Full |  |
 | custom_resolvers.go | 28 |  | Full |  |
 | dynamic_resolvers.go | 13 |  | Full |  |
 | file_upload_concrete.go | 434 | yes | Full |  |
-| file_upload_resolvable.go | 702 | yes | Full |  |
+| file_upload_resolvable.go | 705 | yes | Full |  |
 | file_upload_resolvers.go | 67 |  | Full |  |
 | input_concrete.go | 398 | yes | Full |  |
-| input_resolvable.go | 1142 | yes | Full |  |
+| input_resolvable.go | 1145 | yes | Full |  |
 | input_resolvers.go | 56 |  | Full |  |
 | radio_concrete.go | 213 | yes | Full |  |
-| radio_resolvable.go | 653 | yes | Full |  |
+| radio_resolvable.go | 656 | yes | Full |  |
 | radio_resolvers.go | 51 |  | Full |  |
 | range_concrete.go | 195 | yes | Full |  |
-| range_resolvable.go | 661 | yes | Full |  |
+| range_resolvable.go | 664 | yes | Full |  |
 | range_resolvers.go | 43 |  | Full |  |
 | select_concrete.go | 300 | yes | Full |  |
 | select_native_concrete.go | 188 | yes | Full |  |
-| select_resolvable.go | 1085 | yes | Full |  |
+| select_resolvable.go | 1088 | yes | Full |  |
 | select_resolvers.go | 343 |  | Full |  |
 | switch_concrete.go | 199 | yes | Full |  |
-| switch_resolvable.go | 551 | yes | Full |  |
+| switch_resolvable.go | 554 | yes | Full |  |
 | switch_resolvers.go | 67 |  | Full |  |
 | text_area_concrete.go | 218 | yes | Full |  |
-| text_area_resolvable.go | 716 | yes | Full |  |
+| text_area_resolvable.go | 719 | yes | Full |  |
 | text_area_resolvers.go | 46 |  | Full |  |
 | time_concrete.go | 387 | yes | Full |  |
-| time_resolvable.go | 1227 | yes | Full |  |
+| time_resolvable.go | 1230 | yes | Full |  |
 | time_resolvers.go | 69 |  | Full |  |
 
 ### `core/field/components/config/` — 63 lines — Full
@@ -637,11 +638,11 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 |---|---|---|---|---|
 | routeparam.go | 44 |  | Full |  |
 
-### `core/iridium/` — 383 lines — Full
+### `core/iridium/` — 393 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| app.go | 171 |  | Full |  |
+| app.go | 181 |  | Full |  |
 | iridium.go | 212 |  | Full |  |
 
 ### `core/iridium/id/` — 194 lines — Full
@@ -681,7 +682,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | errors.go | 40 |  | Full |  |
 | interfaces.go | 43 |  | Full |  |
 
-### `core/notification/` — 1229 lines — Full
+### `core/notification/` — 1256 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
@@ -690,8 +691,9 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | action_request.go | 78 |  | Full |  |
 | action_resolver.go | 128 |  | Full |  |
 | action_temporary.go | 97 |  | Full |  |
-| enums.go | 31 |  | Full |  |
-| notification.go | 273 |  | Full |  |
+| doc.go | 13 |  | Full | new in section 9 (NT16) |
+| enums.go | 33 |  | Full |  |
+| notification.go | 285 |  | Full |  |
 | notify.go | 69 |  | Full |  |
 | persisted.go | 311 |  | Full |  |
 
@@ -789,13 +791,13 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | types.go | 212 |  | Full |  |
 | util.go | 108 |  | Full |  |
 
-### `core/rules/` — 2606 lines — Full
+### `core/rules/` — 2610 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
 | arrays.go | 213 |  | Full |  |
 | booleans.go | 86 |  | Full |  |
-| custom.go | 13 |  | Full |  |
+| custom.go | 17 |  | Full |  |
 | dates.go | 379 |  | Full |  |
 | dynamic.go | 71 |  | Full |  |
 | files.go | 322 |  | Full |  |
@@ -835,7 +837,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | dynamic_resolvers.go | 13 |  | Full |  |
 | interfaces.go | 44 |  | Full |  |
 
-### `core/table/column/components/` — 2879 lines — Full
+### `core/table/column/components/` — 2882 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
@@ -862,7 +864,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | image_column_resolvers.go | 51 |  | Full |  |
 | select_column_concrete.go | 20 |  | Full |  |
 | select_column_instance.go | 19 |  | Full |  |
-| select_column_resolvable.go | 990 | yes | Full | hand-written part; generated builders skimmed |
+| select_column_resolvable.go | 993 | yes | Full | hand-written part; generated builders skimmed |
 | select_column_resolvers.go | 43 |  | Full |  |
 | text_cell.go | 19 |  | Full |  |
 | text_column_concrete.go | 20 |  | Full |  |
@@ -1087,18 +1089,20 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 |---|---|---|---|---|
 | assets.go | 9 |  | Full |  |
 
-### `test/e2e/server/` — 286 lines — Full
+### `test/e2e/server/` — 311 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| main.go | 286 |  | Full |  |
+| main.go | 311 |  | Full |  |
 
-### `test/e2e/server/resources/` — 723 lines — Full
+### `test/e2e/server/resources/` — 838 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| city.go | 524 |  | Full |  |
+| city.go | 527 |  | Full |  |
+| city_actions.go | 68 |  | Full | new in section 9 (BR14), e2e fixture |
 | city_chart.go | 26 |  | Full | new in section 7 (NW15) |
+| city_clearable.go | 44 |  | Full | new in section 9 (FM109, FM110), e2e fixture |
 | city_live.go | 60 |  | Full |  |
 | city_row_menu.go | 40 |  | Full | new in section 7 (T23) |
 | city_widgets.go | 55 |  | Full |  |
@@ -1145,7 +1149,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | resolvable_layouts.go | 128 | yes | Full |  |
 | widgets.go | 82 | yes | Full |  |
 
-### `tools/generate_builders/templates/rules/` — 926 lines — Full
+### `tools/generate_builders/templates/rules/` — 929 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
@@ -1153,7 +1157,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | bool.go | 49 |  | Full |  |
 | date.go | 109 |  | Full |  |
 | file.go | 1 |  | Full |  |
-| general.go | 234 |  | Full |  |
+| general.go | 237 |  | Full |  |
 | number.go | 184 |  | Full |  |
 | registry.go | 10 |  | Full |  |
 | string.go | 230 |  | Full |  |
@@ -1211,8 +1215,8 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 
 | Kind | Full | Partial | Grep only | Not read | Total lines |
 |---|---|---|---|---|---|
-| `view/**/*.templ` | 6205 | 0 | 0 | 0 | 6205 |
-| `static/js/**/*.js` | 12135 | 0 | 0 | 0 | 12135 |
+| `view/**/*.templ` | 6211 | 0 | 0 | 0 | 6211 |
+| `static/js/**/*.js` | 12166 | 0 | 0 | 0 | 12166 |
 
 | File | Lines | Status | Read |
 |---|---|---|---|
@@ -1225,7 +1229,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | view/blocks/fields/select_native.templ | 49 | Full |  |
 | view/blocks/fields/switch.templ | 49 | Full |  |
 | view/blocks/fields/text_area.templ | 46 | Full |  |
-| view/blocks/fields/text_input.templ | 156 | Full |  |
+| view/blocks/fields/text_input.templ | 158 | Full |  |
 | view/blocks/fields/time.templ | 121 | Full |  |
 | view/blocks/static/database_notification_trigger.templ | 10 | Full |  |
 | view/blocks/static/sidebar_collapser.templ | 15 | Full |  |
@@ -1263,7 +1267,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | view/core/navigation/nav_link.templ | 219 | Full |  |
 | view/core/navigation/nav_top_menu.templ | 37 | Full |  |
 | view/core/navigation/navbar.templ | 120 | Full |  |
-| view/core/notification/global_notifications.templ | 90 | Full |  |
+| view/core/notification/global_notifications.templ | 94 | Full |  |
 | view/core/notification/persisted.templ | 238 | Full |  |
 | view/core/notification/toast.templ | 32 | Full |  |
 | view/core/table/actions/grouped_actions.templ | 26 | Full |  |
@@ -1311,7 +1315,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/nav_bar.js | 29 | Full |  |
 | static/js/components/nav_item.js | 276 | Full |  |
 | static/js/components/nav_link.js | 29 | Full |  |
-| static/js/components/notifications.js | 513 | Full | handleNotify, showToast |
+| static/js/components/notifications.js | 520 | Full | handleNotify, showToast |
 | static/js/components/panel_routes.js | 21 | Full |  |
 | static/js/components/persisted_notifications.js | 171 | Full |  |
 | static/js/components/range.js | 18 | Full |  |
@@ -1319,7 +1323,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/select.js | 517 | Full |  |
 | static/js/components/select_option.js | 31 | Full |  |
 | static/js/components/sidebar.js | 614 | Full |  |
-| static/js/components/sse.js | 323 | Full |  |
+| static/js/components/sse.js | 322 | Full |  |
 | static/js/components/stat_count.js | 41 | Full |  |
 | static/js/components/tab_button.js | 25 | Full | validation reveal |
 | static/js/components/tab_container.js | 19 | Full |  |
@@ -1333,7 +1337,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/validation_message.js | 56 | Full |  |
 | static/js/components/wizard.js | 128 | Full |  |
 | static/js/date_picker.js | 5 | Full |  |
-| static/js/iridium.core.js | 276 | Full | htmx error toasts; htmx:response:error handler |
+| static/js/iridium.core.js | 277 | Full | htmx error toasts; htmx:response:error handler |
 | static/js/iridium.csp.js | 16 | Full |  |
 | static/js/iridium.js | 7 | Full |  |
 | static/js/utils/alpine_refs.js | 17 | Full |  |
@@ -1342,7 +1346,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/utils/field_values.js | 40 | Full |  |
 | static/js/utils/general.js | 28 | Full |  |
 | static/js/utils/history_restore.js | 30 | Full |  |
-| static/js/utils/htmx_alpine.js | 80 | Full |  |
+| static/js/utils/htmx_alpine.js | 104 | Full |  |
 | static/js/utils/htmx_config.js | 57 | Full |  |
 | static/js/utils/htmx_events.js | 23 | Full |  |
 | static/js/utils/i18n.js | 148 | Full |  |
