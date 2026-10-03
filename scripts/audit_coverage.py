@@ -572,6 +572,11 @@ read = {
  'config/login_throttle.go': (F,'new in section 8 (AU8)'), 'core/auth/throttle/throttle.go': (F,'new in section 8 (AU8)'),
  'core/context/login_throttle.go': (F,'new in section 8 (AU8)'),
  'core/driver/drivertest/find_by_ids_suite.go': (F,'new in section 8 (AC5)'),
+ # section 9 (2026-10-03): the Go files the section added, read in full by its reviewer
+ # (S9-RV-1 to S9-RV-7) and again at the final fold
+ 'core/enum/notification.go': (F,'new in section 9 (NT16)'), 'core/notification/doc.go': (F,'new in section 9 (NT16)'),
+ 'test/e2e/server/resources/city_actions.go': (F,'new in section 9 (BR14), e2e fixture'),
+ 'test/e2e/server/resources/city_clearable.go': (F,'new in section 9 (FM109, FM110), e2e fixture'),
 }
 other = {
  # Sections 1-6 (2026-09-29): the templ and js reviewer's coverage lines confirm all 77
