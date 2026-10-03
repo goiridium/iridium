@@ -20,6 +20,7 @@ import (
 
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 const (
@@ -310,7 +311,7 @@ func writeAttrs(b *strings.Builder, attrs map[string]string) {
 
 // RegisterRoutes mounts the handler that serves file-backed registered assets.
 // Called by Iridium during route setup; consumers don't call it.
-func RegisterRoutes(mux *http.ServeMux) {
+func RegisterRoutes(mux wrapper.Registrar) {
 	mux.HandleFunc(servePrefix, serveAsset)
 	mux.HandleFunc(faviconRoute, serveFavicon)
 
