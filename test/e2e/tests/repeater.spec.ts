@@ -225,3 +225,28 @@ test('preserves untouched time controls across submit, remove, and add', async (
     await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
     await expect(page.locator('.ir-toast-description').filter({ hasText: 'Your request was invalid or malformed' })).toHaveCount(0);
 });
+
+async function submitForm(page: Page) {
+    const response = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    return response;
+}
+
+// Adding a row, saving and saving again must not need a reload: the form the
+// save answers with has to declare the row it shows. (The Go test
+// TestRerenderedFormSavesAgainAfterRowChanges covers a change sent with the
+// save itself.)
+test('a form saved after adding a row with the button saves again', async ({ page }) => {
+    await gotoRepeater(page);
+    const items = page.locator(ITEMS_ROOT);
+    const added = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX) && r.request().method() === 'POST');
+    await items.getByRole('button', { name: 'Add item', exact: true }).click();
+    expect((await added).status()).toBe(200);
+    await expect(items.locator('[data-repeater-card]')).toHaveCount(4);
+
+    for (const value of ['fourth', 'fourth again']) {
+        await items.locator('[data-repeater-card]').last().locator('input[name$=".Name"]').fill(value);
+        expect((await submitForm(page)).status()).toBe(200);
+    }
+    await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
+});
