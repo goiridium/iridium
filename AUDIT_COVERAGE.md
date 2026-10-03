@@ -16,11 +16,11 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 
 | Status | Lines | Share |
 |---|---|---|
-| Full | 79062 | 100% |
+| Full | 79199 | 100% |
 | Partial | 0 | 0% |
 | Grep only | 0 | 0% |
 | Not read | 0 | 0% |
-| **Total** | 79062 | |
+| **Total** | 79199 | |
 
 ## By package
 
@@ -438,7 +438,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | rule_adapt.go | 37 |  | Full |  |
 | rules.go | 55 |  | Full |  |
 
-### `core/field/components/` — 11432 lines — Full
+### `core/field/components/` — 11503 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
@@ -449,7 +449,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | custom_resolvable.go | 326 |  | Full |  |
 | custom_resolvers.go | 28 |  | Full |  |
 | dynamic_resolvers.go | 13 |  | Full |  |
-| file_upload_concrete.go | 434 | yes | Full |  |
+| file_upload_concrete.go | 439 | yes | Full |  |
 | file_upload_resolvable.go | 705 | yes | Full |  |
 | file_upload_resolvers.go | 67 |  | Full |  |
 | input_concrete.go | 398 | yes | Full |  |
@@ -472,7 +472,7 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 | text_area_resolvable.go | 719 | yes | Full |  |
 | text_area_resolvers.go | 46 |  | Full |  |
 | time_concrete.go | 387 | yes | Full |  |
-| time_resolvable.go | 1230 | yes | Full |  |
+| time_resolvable.go | 1296 | yes | Full |  |
 | time_resolvers.go | 69 |  | Full |  |
 
 ### `core/field/components/config/` — 63 lines — Full
@@ -566,21 +566,21 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 |---|---|---|---|---|
 | util.go | 10 |  | Full |  |
 
-### `core/form/` — 6822 lines — Full
+### `core/form/` — 6842 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
 | decoder.go | 164 |  | Full |  |
 | default_notification.go | 20 |  | Full |  |
 | dynamic_resolvers.go | 13 |  | Full |  |
-| file_net.go | 211 |  | Full |  |
+| file_net.go | 217 |  | Full |  |
 | form_concrete.go | 50 |  | Full |  |
 | form_definition_concrete.go | 54 |  | Full |  |
 | form_definition_resolvable.go | 592 |  | Full |  |
 | form_net.go | 145 |  | Full |  |
 | form_page_definition.go | 23 |  | Full |  |
 | form_resolvable.go | 273 |  | Full |  |
-| form_resolvers.go | 1023 |  | Full |  |
+| form_resolvers.go | 1037 |  | Full |  |
 | form_state_transport.go | 1617 |  | Full |  |
 | halt.go | 26 |  | Full |  |
 | lifecycle.go | 1953 |  | Full |  |
@@ -1089,17 +1089,17 @@ Partial counts the whole file, so it overstates how much was read; treat it as "
 |---|---|---|---|---|
 | assets.go | 9 |  | Full |  |
 
-### `test/e2e/server/` — 311 lines — Full
+### `test/e2e/server/` — 345 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| main.go | 311 |  | Full |  |
+| main.go | 345 |  | Full |  |
 
-### `test/e2e/server/resources/` — 838 lines — Full
+### `test/e2e/server/resources/` — 850 lines — Full
 
 | File | Lines | Gen | Status | Read |
 |---|---|---|---|---|
-| city.go | 527 |  | Full |  |
+| city.go | 539 |  | Full |  |
 | city_actions.go | 68 |  | Full | new in section 9 (BR14), e2e fixture |
 | city_chart.go | 26 |  | Full | new in section 7 (NW15) |
 | city_clearable.go | 44 |  | Full | new in section 9 (FM109, FM110), e2e fixture |
@@ -1216,7 +1216,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | Kind | Full | Partial | Grep only | Not read | Total lines |
 |---|---|---|---|---|---|
 | `view/**/*.templ` | 6211 | 0 | 0 | 0 | 6211 |
-| `static/js/**/*.js` | 12166 | 0 | 0 | 0 | 12166 |
+| `static/js/**/*.js` | 12283 | 0 | 0 | 0 | 12283 |
 
 | File | Lines | Status | Read |
 |---|---|---|---|
@@ -1303,11 +1303,11 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/confirm_dialog.js | 416 | Full | form confirmation handler |
 | static/js/components/date_picker.js | 603 | Full |  |
 | static/js/components/field_broadcast.js | 47 | Full |  |
-| static/js/components/file_upload.js | 634 | Full |  |
+| static/js/components/file_upload.js | 713 | Full |  |
 | static/js/components/filter_popover.js | 69 | Full |  |
 | static/js/components/form.js | 462 | Full |  |
 | static/js/components/form_card.js | 15 | Full |  |
-| static/js/components/form_state.js | 1182 | Full | command queue, request failure/accept handling, pending dispatch |
+| static/js/components/form_state.js | 1186 | Full | command queue, request failure/accept handling, pending dispatch |
 | static/js/components/input.js | 71 | Full |  |
 | static/js/components/layouts/repeater.js | 88 | Full |  |
 | static/js/components/menu.js | 109 | Full |  |
@@ -1328,7 +1328,7 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/tab_button.js | 25 | Full | validation reveal |
 | static/js/components/tab_container.js | 19 | Full |  |
 | static/js/components/tab_filter.js | 48 | Full |  |
-| static/js/components/table.js | 2508 | Full | state init/restore, table reload, pagination keyboard, reconcile; all 2,474 lines |
+| static/js/components/table.js | 2520 | Full | state init/restore, table reload, pagination keyboard, reconcile; all 2,474 lines |
 | static/js/components/table_row_action_menu.js | 238 | Full |  |
 | static/js/components/table_row_check.js | 18 | Full |  |
 | static/js/components/table_sort.js | 26 | Full |  |
@@ -1337,10 +1337,11 @@ Every `.templ` view and every hand-written `static/js` file (the built bundle in
 | static/js/components/validation_message.js | 56 | Full |  |
 | static/js/components/wizard.js | 128 | Full |  |
 | static/js/date_picker.js | 5 | Full |  |
-| static/js/iridium.core.js | 277 | Full | htmx error toasts; htmx:response:error handler |
+| static/js/iridium.core.js | 279 | Full | htmx error toasts; htmx:response:error handler |
 | static/js/iridium.csp.js | 16 | Full |  |
 | static/js/iridium.js | 7 | Full |  |
 | static/js/utils/alpine_refs.js | 17 | Full |  |
+| static/js/utils/alpine_transitions.js | 20 | Full |  |
 | static/js/utils/badge_pulse.js | 63 | Full |  |
 | static/js/utils/dark_mode.js | 101 | Full |  |
 | static/js/utils/field_values.js | 40 | Full |  |
