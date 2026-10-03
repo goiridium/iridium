@@ -465,7 +465,6 @@ read = {
  'tools/generate_builders/templates/rules/registry.go': (F,''),
  'tools/generate_builders/templates/rules/string.go': (F,''),
  'core/page/example/dashboard.go': (F,''),
- 'core/page/example/ip_rate_limiter.go': (F,''),
  'core/page/example/login.go': (F,''),
  'core/page/example/login_iridium.go': (F,''),
  'test/e2e/server/main.go': (F,''),
@@ -566,6 +565,13 @@ read = {
  'view/core/navigation/nav_route.go': (F,'new in section 7 (L4)'), 'view/core/table/alpine_key.go': (F,'new in section 7 (F2)'),
  'view/core/table/filter_names.go': (F,'new in section 7 (T15)'), 'view/core/table/initial_state.go': (F,'new in section 7 (T16)'),
  'view/root/document_title.go': (F,'new in section 7 (BR8)'), 'view/root/htmx_config.go': (F,'new in section 7 (BR11)'),
+ # section 8 (2026-10-03): the three login-throttle files its notes mark Full (AU8, written
+ # in the section), and the bulk-lookup contract suite it added (AC5); its reviewer read
+ # each in full with the commits that wrote it (RV-4 to RV-10, RV-26). Every other file
+ # the section 8 notes mark Full was already Full here.
+ 'config/login_throttle.go': (F,'new in section 8 (AU8)'), 'core/auth/throttle/throttle.go': (F,'new in section 8 (AU8)'),
+ 'core/context/login_throttle.go': (F,'new in section 8 (AU8)'),
+ 'core/driver/drivertest/find_by_ids_suite.go': (F,'new in section 8 (AC5)'),
 }
 other = {
  # Sections 1-6 (2026-09-29): the templ and js reviewer's coverage lines confirm all 77
