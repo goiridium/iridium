@@ -190,6 +190,14 @@ type Collection struct {
 	ItemIDs []string
 }
 
+// RecordOrigin is the stored record row a repeater item was loaded from: its
+// index in the stored collection, and a fingerprint of the row's own key
+// ("" when it has none; lowercase hex otherwise).
+type RecordOrigin struct {
+	Index          int
+	KeyFingerprint string
+}
+
 func (c Collection) IDs() []string {
 	return cloneStrings(c.ItemIDs)
 }
@@ -473,13 +481,16 @@ func (v View) Dirty() bool {
 type State struct {
 	values      map[string]Value
 	collections map[string]Collection
-	identity    Identity
-	metadata    CheckpointMetadata
-	touched     map[string]struct{}
-	baseline    Baseline
-	contract    SubmissionContract
-	advisory    Advisory
-	generation  uint64
+	// origins holds the stored row each item loaded from the record came
+	// from, by item ID. Items added or duplicated in the draft have none.
+	origins    map[string]RecordOrigin
+	identity   Identity
+	metadata   CheckpointMetadata
+	touched    map[string]struct{}
+	baseline   Baseline
+	contract   SubmissionContract
+	advisory   Advisory
+	generation uint64
 }
 
 func New() *State {
@@ -539,6 +550,12 @@ func (s *State) clone() *State {
 	}
 	for path, collection := range s.collections {
 		copyState.collections[path] = collection.clone()
+	}
+	for itemID, origin := range s.origins {
+		if copyState.origins == nil {
+			copyState.origins = make(map[string]RecordOrigin, len(s.origins))
+		}
+		copyState.origins[itemID] = origin
 	}
 	for path := range s.touched {
 		copyState.touched[path] = struct{}{}
@@ -721,6 +738,74 @@ func (s *State) RebaseCollectionPaths(paths []string, previous []Collection) []s
 		}
 	}
 	return rebased
+}
+
+// SetItemOrigin records the stored row a repeater item is: the item keeps its
+// ID when a save moves its stored row, and only its origin changes.
+func (s *State) SetItemOrigin(itemID string, origin RecordOrigin) error {
+	if err := validateItemID(itemID); err != nil {
+		return err
+	}
+	if err := validateRecordOrigin(origin); err != nil {
+		return err
+	}
+	if current, ok := s.origins[itemID]; ok && current == origin {
+		return nil
+	}
+	if s.origins == nil {
+		s.origins = make(map[string]RecordOrigin)
+	}
+	s.origins[itemID] = origin
+	s.bump()
+	return nil
+}
+
+// ItemOrigin reports the stored row a repeater item was loaded from. An item
+// ID sealed before origins were stored beside the IDs carries its origin in
+// itself (RecordItemOrigin), which is read when there is no stored origin.
+func (s *State) ItemOrigin(itemID string) (RecordOrigin, bool) {
+	if s == nil {
+		return RecordOrigin{}, false
+	}
+	if origin, ok := s.origins[itemID]; ok {
+		return origin, true
+	}
+	index, fingerprint, ok := RecordItemOrigin(itemID)
+	if !ok {
+		return RecordOrigin{}, false
+	}
+	return RecordOrigin{Index: index, KeyFingerprint: fingerprint}, true
+}
+
+// sealedOrigins lists the origins of the items in the draft's collections,
+// sorted by item ID: an origin whose item was removed is not kept.
+func (s *State) sealedOrigins() ([]string, []RecordOrigin) {
+	itemIDs := make([]string, 0, len(s.origins))
+	for _, collection := range s.collections {
+		for _, itemID := range collection.ItemIDs {
+			if _, ok := s.origins[itemID]; ok {
+				itemIDs = append(itemIDs, itemID)
+			}
+		}
+	}
+	sortStrings(itemIDs)
+	origins := make([]RecordOrigin, len(itemIDs))
+	for index, itemID := range itemIDs {
+		origins[index] = s.origins[itemID]
+	}
+	return itemIDs, origins
+}
+
+const maxRecordOriginIndex = 1<<31 - 1
+
+func validateRecordOrigin(origin RecordOrigin) error {
+	if origin.Index < 0 || origin.Index > maxRecordOriginIndex {
+		return errors.New("record row index is out of range")
+	}
+	if len(origin.KeyFingerprint) > 64 || strings.Trim(origin.KeyFingerprint, "0123456789abcdef") != "" {
+		return errors.New("record row key fingerprint must be lowercase hex")
+	}
+	return nil
 }
 
 func (s *State) AddCollectionItem(path string) (string, error) {
@@ -1169,6 +1254,10 @@ func NewItemID() (string, error) {
 // checkpoint, so a request cannot change what they say. They are visible in
 // the page, so the caller passes a keyed fingerprint that does not reveal the
 // key; it must be lowercase hex.
+//
+// Deprecated: an ID that holds its origin has to change when a save moves
+// its stored row. Mint a plain ID (NewItemID) and record the origin beside
+// it with State.SetItemOrigin.
 func NewRecordItemID(index int, keyFingerprint string) (string, error) {
 	if index < 0 {
 		return "", errors.New("record row index cannot be negative")
@@ -1185,6 +1274,7 @@ func NewRecordItemID(index int, keyFingerprint string) (string, error) {
 
 // RecordItemOrigin reports the record row an item ID from NewRecordItemID
 // was loaded from. Items added or duplicated in the draft have no origin.
+// State.ItemOrigin reads it for IDs sealed in that format.
 func RecordItemOrigin(itemID string) (index int, keyFingerprint string, ok bool) {
 	rest, found := strings.CutPrefix(itemID, "r")
 	if !found {

@@ -7,7 +7,9 @@ import (
 	"errors"
 )
 
-const checkpointPayloadVersion byte = 1
+// checkpointPayloadVersion 2 adds the repeater items' record origins after
+// the collections; a version 1 payload has none (its item IDs hold them).
+const checkpointPayloadVersion byte = 2
 
 var (
 	errCheckpointPayloadInvalid  = errors.New("invalid checkpoint payload")
@@ -82,8 +84,12 @@ func (w *checkpointPayloadWriter) writeOptionalDigest(value string) {
 }
 
 func encodeCheckpointPayload(state *State) ([]byte, error) {
+	return encodeCheckpointPayloadVersion(state, checkpointPayloadVersion)
+}
+
+func encodeCheckpointPayloadVersion(state *State, version byte) ([]byte, error) {
 	var writer checkpointPayloadWriter
-	writer.writeByte(checkpointPayloadVersion)
+	writer.writeByte(version)
 	for _, value := range []string{
 		state.identity.FormID, state.identity.RouteFamily, state.identity.Panel, state.identity.Tenant,
 		state.identity.UserID, state.identity.SessionID, state.identity.Operation, state.identity.RecordID,
@@ -127,6 +133,15 @@ func encodeCheckpointPayload(state *State) ([]byte, error) {
 	for _, path := range collectionPaths {
 		writer.writeString(path)
 		writeCheckpointStrings(&writer, state.collections[path].ItemIDs)
+	}
+	if version >= 2 {
+		itemIDs, origins := state.sealedOrigins()
+		writer.writeUvarint(uint64(len(itemIDs)))
+		for index, itemID := range itemIDs {
+			writer.writeString(itemID)
+			writer.writeUvarint(uint64(origins[index].Index))
+			writer.writeString(origins[index].KeyFingerprint)
+		}
 	}
 
 	touched := state.TouchedPaths()
@@ -186,6 +201,50 @@ func encodeCheckpointPayload(state *State) ([]byte, error) {
 		return nil, writer.err
 	}
 	return writer.data, nil
+}
+
+// readCheckpointOrigins reads the record origins of the collections' items:
+// each for an item in a collection, once.
+func readCheckpointOrigins(reader *checkpointPayloadReader, state *State, limits Limits) error {
+	items := make(map[string]struct{})
+	for _, collection := range state.collections {
+		for _, itemID := range collection.ItemIDs {
+			items[itemID] = struct{}{}
+		}
+	}
+	count, err := reader.readCount(len(items))
+	if err != nil {
+		return err
+	}
+	seen := make(map[string]struct{}, count)
+	for range count {
+		itemID, err := reader.readString(maxItemIDBytes)
+		if err != nil {
+			return err
+		}
+		index, err := reader.readUvarint()
+		if err != nil {
+			return err
+		}
+		fingerprint, err := reader.readString(64)
+		if err != nil {
+			return err
+		}
+		if _, ok := items[itemID]; !ok {
+			return errCheckpointPayloadInvalid
+		}
+		if _, ok := seen[itemID]; ok {
+			return errCheckpointPayloadInvalid
+		}
+		seen[itemID] = struct{}{}
+		if index > maxRecordOriginIndex {
+			return errCheckpointPayloadInvalid
+		}
+		if err := state.SetItemOrigin(itemID, RecordOrigin{Index: int(index), KeyFingerprint: fingerprint}); err != nil {
+			return errCheckpointPayloadInvalid
+		}
+	}
+	return nil
 }
 
 func writeCheckpointStrings(writer *checkpointPayloadWriter, values []string) {
@@ -333,7 +392,7 @@ func checkpointPayloadFailure(err error) error {
 func decodeCheckpointPayload(data []byte, limits Limits) (*State, error) {
 	reader := checkpointPayloadReader{data: data, limits: limits}
 	version, err := reader.readByte()
-	if err != nil || version != checkpointPayloadVersion {
+	if err != nil || version < 1 || version > checkpointPayloadVersion {
 		return nil, checkpointPayloadFailure(errCheckpointPayloadInvalid)
 	}
 	identityValues := make([]string, 10)
@@ -432,6 +491,11 @@ func decodeCheckpointPayload(data []byte, limits Limits) (*State, error) {
 		}
 		if err := state.SetCollection(path, itemIDs); err != nil {
 			return nil, checkpointPayloadFailure(errCheckpointPayloadInvalid)
+		}
+	}
+	if version >= 2 {
+		if err := readCheckpointOrigins(&reader, state, limits); err != nil {
+			return nil, checkpointPayloadFailure(err)
 		}
 	}
 

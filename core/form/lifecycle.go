@@ -719,7 +719,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	// fields tagged `form:"-"`) instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(record, model, collection, flm.collectionRowFields(collection.Path))
+			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, flm.collectionRowFields(collection.Path))
 		}
 	}
 	// A record-backed form saves into the record its route loaded. A form
@@ -893,31 +893,18 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 	return flm.syncDisplayValues()
 }
 
-// rebaseRecordItemIDs gives every repeater row of a saved model the item
-// identity of the stored row it now is. Rows already pointing at their own
-// position keep their identity.
+// rebaseRecordItemIDs points every repeater row of a saved model at the
+// stored row it now is. Rows keep their item IDs, so a change the browser
+// queued during the save still names them.
 func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
 	for _, collection := range flm.State.Collections() {
 		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
 		if !ok || rows.Len() != collection.Len() {
 			continue
 		}
-		ids := collection.IDs()
-		changed := false
-		for index := range ids {
-			fingerprint := rowKeyFingerprint(rows.Index(index))
-			if origin, recorded, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index && recorded == fingerprint {
-				continue
-			}
-			itemID, err := formstate.NewRecordItemID(index, fingerprint)
-			if err != nil {
-				return err
-			}
-			ids[index] = itemID
-			changed = true
-		}
-		if changed {
-			if err := flm.State.SetCollection(collection.Path, ids); err != nil {
+		for index, itemID := range collection.ItemIDs {
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(rows.Index(index))}
+			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
 				return err
 			}
 		}
