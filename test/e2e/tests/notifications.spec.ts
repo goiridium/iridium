@@ -767,6 +767,23 @@ test.describe('Notifications - default position', () => {
     await expect(container).toHaveAttribute('data-toast-position', 'bottom');
   });
 
+  // The stack started at the top centre in the browser, so a toast the
+  // browser made before any server toast ignored the app's default.
+  test('a toast the browser makes first appears where the app sets it', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expectBottomCentre(page, 'Your request was invalid or malformed.');
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+  });
+
   test('a toast with its own position still goes there', async ({ page }) => {
     await setDefaultPosition(page, 'bottom');
     await gotoAndWaitForAlpine(page);
