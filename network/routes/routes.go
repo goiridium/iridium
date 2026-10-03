@@ -27,4 +27,8 @@ const (
 	SSERoute                    string = "/ir/sse"
 	PersistedNotificationsRoute string = "/ir/notifications"
 	NavRoute                    string = "/ir/nav"
+
+	// NavRouteHeader carries a page's signed route values to the sidebar,
+	// and back on the sidebar's refresh.
+	NavRouteHeader string = "Iridium-Nav-Route"
 )

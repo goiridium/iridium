@@ -31,6 +31,9 @@ type NavLink struct {
 	// greyed out and cannot be navigated to.
 	Locked               bool
 	NavigateToFirstChild bool
+	// routeParams names the route values ({team}) the destination is filled
+	// from, whether or not this request could fill them.
+	routeParams []string
 }
 
 // NewNavLink builds a sidebar leaf. Pass a panel page context to resolve
@@ -62,6 +65,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 	}
 	url := ""
 	external := false
+	var routeParams []string
 	key := prefix + navEle.GetSlug()
 	if navigable {
 		destination := navEle.GetSlug()
@@ -71,10 +75,13 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		if element, ok := navEle.(interface{ IsFullURL() bool }); ok && element.IsFullURL() {
 			url = destination
 			external = isExternalURL(destination)
-		} else if resolved, ok := resolveNavRoute(destination, ctx); ok {
-			url = prefix + resolved
 		} else {
-			navigable = false
+			routeParams = routes.ParameterNames(destination)
+			if resolved, ok := resolveNavRoute(destination, ctx); ok {
+				url = prefix + resolved
+			} else {
+				navigable = false
+			}
 		}
 	}
 	return &NavLink{
@@ -90,6 +97,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		Navigable:            navigable,
 		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
+		routeParams:          routeParams,
 	}
 }
 

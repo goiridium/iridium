@@ -67,6 +67,33 @@ test('a page size other than the table default is always sent and kept in the UR
     }
 });
 
+// Selected row ids were written into the URL but never read back, and went
+// stale because selecting rows doesn't rewrite it.
+test('the URL carries no selected row ids, and drops a stale one', () => {
+    const mounted = mountTable({ defaultPerPage: 25, perPage: 25, search: '?events_selected=3,4' });
+    try {
+        mounted.table.selectedRows = ['7', '8'];
+        mounted.table.updateBrowserURL();
+        assert.doesNotMatch(mounted.urls.at(-1), /selected/);
+    } finally {
+        mounted.restore();
+    }
+});
+
+// htmx joins an array value with commas, so an id containing a comma
+// reached the server as two ids.
+test('selected row ids are sent as one JSON array', () => {
+    const mounted = mountTable({ defaultPerPage: 25, perPage: 25 });
+    try {
+        mounted.table.selectedRows = ['Smith, J', 'Lee'];
+        const vals = JSON.parse(mounted.table.getSelectedRowsJSON());
+        assert.equal(typeof vals.ids, 'string');
+        assert.deepEqual(JSON.parse(vals.ids), ['Smith, J', 'Lee']);
+    } finally {
+        mounted.restore();
+    }
+});
+
 test('rewriting the URL keeps the history entry state htmx restores from', () => {
     // htmx only restores an entry on Back while its state says htmx wrote it.
     const historyState = { htmx: true };

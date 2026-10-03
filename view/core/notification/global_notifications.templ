@@ -13,6 +13,7 @@ templ NotificationCentre() {
         @pointerenter="setHovered"
         @pointerleave="clearHovered"
        class="ir-toast-container"
+       aria-live="polite"
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
        :data-toast-active="hasActiveToasts"

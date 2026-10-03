@@ -35,6 +35,31 @@ func TestWizardLeavesHiddenStepsOut(t *testing.T) {
 	}
 }
 
+// A live update that shows or hides a step changes the step count in x-data,
+// but the morph keeps the component's state, so the wizard kept its old count
+// and could point past the last step. The count and each step's key are
+// rendered where the component can read them after a morph.
+func TestWizardRendersItsStepCountAndKeys(t *testing.T) {
+	step := func(name string, hidden bool) field.IField {
+		s := &wizard.WizardStepConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete(name), LabelStr: name}
+		s.HiddenBool = hidden
+		return s
+	}
+	w := &wizard.WizardConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete("Setup")}
+	w.Fields = []field.IField{step("Account", false), step("Billing", true), step("Profile", false)}
+
+	var rendered bytes.Buffer
+	if err := NewWizard(w).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render wizard: %v", err)
+	}
+	out := rendered.String()
+	for _, expected := range []string{`data-step-count="2"`, `data-step-key="Account"`, `data-step-key="Profile"`} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("expected %s in %s", expected, out)
+		}
+	}
+}
+
 // A wizard step rendered its children without checking Hidden, and a custom
 // field (like a repeater) did not check it either, so a hidden custom field
 // inside a step was rendered with its content.

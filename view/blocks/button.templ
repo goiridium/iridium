@@ -61,6 +61,16 @@ func (b *Button) iconOnlyName() string {
     return b.GetTooltip()
 }
 
+// hasType reports whether the app set the button's type itself.
+func (b *Button) hasType() bool {
+    for _, name := range []string{"type", ":type", "x-bind:type"} {
+        if _, ok := b.GetAttributes()[name]; ok {
+            return true
+        }
+    }
+    return false
+}
+
 templ (b *Button) Element() {
     {{ iconOnlyName := b.iconOnlyName() }}
     if b.IsHTMLLink() {
@@ -83,7 +93,12 @@ templ (b *Button) Element() {
             @b.ShortcutHint()
         </a>
     } else {
+        // A button without a type submits the form it is in; an action
+        // button is a plain button unless the app gives it a type.
         <button
+            if !b.hasType() {
+                type="button"
+            }
             class={ b.GetCSSStyle() }
             name={ b.GetName() }
             disabled?={ b.IsDisabled() }

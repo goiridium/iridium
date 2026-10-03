@@ -1,5 +1,3 @@
-import { t } from '../utils/i18n.js';
-
 export default () => ({
     slideOverOpen: false,
 
@@ -120,10 +118,9 @@ export const persistedNotificationItem = () => ({
     },
 
     commitSwipe(direction, content, width) {
-        const buttonLabel = direction === 'left'
-            ? t('ui.notifications.clear_aria')
-            : t('ui.notifications.mark_read_aria');
-        const action = this.$el.querySelector(`button[aria-label="${buttonLabel}"]`);
+        // The buttons are found by what they do, not by their translated label.
+        const actionName = direction === 'left' ? 'clear' : 'mark-read';
+        const action = this.$el.querySelector(`button[data-notification-action="${actionName}"]`);
         if (!action) {
             this.restoreSwipePosition(content);
             return;
