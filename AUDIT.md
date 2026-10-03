@@ -44,7 +44,7 @@ owner's own fixes from the alpha candidate; section 9 fixed what the owner repor
 fixed what the final checks found (two flaky e2e tests that hid real bugs, and a data-loss regression in section 8's
 date fields), and section 12 took in the owner's upload fix with its follow-ups.
 
-Round 1, sections 1–12 and the owner's fixes added **278 finding rows**: **255 fixed** (25 P1, 90 P2, 131 P3, and 9
+Round 1, sections 1–12 and the owner's fixes added **280 finding rows**: **257 fixed** (25 P1, 91 P2, 132 P3, and 9
 unrated: the owner's eight and the Widget API rename; 38 of them security fixes), 7 documented, 11 accepted after
 checking, and 4 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
 20 rows phase 1 had left as `FLAG`. No P0 was found in phase 2. They came with **132 breaking changes** (each with a
@@ -379,6 +379,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM116 | **P2** | core/field/components/file_upload_concrete.go `Validate` | (Section 12, S12-RV-1; predates the audit.) Dropping a new file on a single-file upload that held a stored file was refused with "Maximum file count exceeded (1)": the upload-time count included the stored file the upload replaces. A single-file field's upload now counts alone. The per-draft temporary limits, the directory size limit and the save-time count of the saved value still apply, and multi-file fields still count their stored files. | FIXED cfaa3d5d |
 | FM117 | P3 | static/js/components/file_upload.js | (Section 12; predates the audit.) After a refused upload (too big or the wrong type) was removed, the form could not be saved: FilePond 4.32 leaves "Field contains invalid files" on its input and clears it only with its `checkValidity` option, which is off. A removal clears the mark once no refused file is listed. | FIXED 6508a010 |
 | FM118 | P3 | static/js/components/file_upload.js | (Section 12, open; S12-RV-12 note.) A single-file uploader emptied without the user removing its stored file (a replacement, or a refused file, removed again before saving) shows empty until the save, which keeps the stored file; the next live render shows it at once. No data is lost, but the field misleads until then. | FLAG |
+| FM119 | **P2** | static/js/components/file_upload.js, form_state.js | (Section 12, S12-RV-13; predates the audit.) A save waited for an upload only once FilePond had started sending it, but FilePond adds a picked file 250 ms after the input changes and then queues it for about a second, so a Save in that window went out at once and the new file was lost (and, after the user had removed the stored file, the record ended with none). A pick or drop now counts as a pending upload at once, and a listed file until its upload is answered, refused, aborted or removed; a pick FilePond never lists releases after 3 s, and a locked field holds nothing. The review timed every way an upload can end, and none leaves a save waiting. | FIXED 6adbebd1, 2b61accf |
 
 ### Reviewed, no change needed (regression guards added)
 
@@ -401,6 +402,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | S4 | P2 | iridium.go `Serve` port fallback | If the configured port is busy, the UI silently binds the next free port (up to +9). Behind a firewall that allows only the configured port, the UI is then unreachable with no error. Section 8 (Q23): production fails naming host:port; development falls back only when the port is in use, and other listen failures are reported as they are (they were retried and reported as "no available ports"); the bound port is read back (port 0). Breaking change. | FIXED ef835029 |
 | S5 | P3 | iridium.go `Serve` timeouts | `ReadTimeout: 30s` covered the whole request body, so a large upload over a slow link was cut off, and it could not be changed. `config.ReadTimeout` now sets it (30 s when unset); section 2, S2-29. | FIXED 5a3657a3 |
 | S6 | P3 | core/iridium/iridium.go `Serve` | (Section 8, S8-4; the test race from the pause.) `Serve` registered its SIGINT/SIGTERM handler only after listening and printing the banner, so a SIGTERM in that window took the default action and killed the process without a graceful shutdown (the port tests stop `Serve` as soon as it answers: "signal: terminated" once in a full run). `signal.NotifyContext` now runs before listening. | FIXED 5df3ad97 |
+| S7 | P3 | core/iridium/iridium.go `newServer` | (Final checks, `-race`.) The shutdown hook that closes the SSE broker (S3) read `sse.GlobalBroker` on the goroutine `Shutdown` starts for it and never waits for, so a panel registered after an earlier `Serve` shut down raced with that read: `go test -race -count=3 ./core/iridium` failed in two tests. The server reads the broker once when it is built; panels create it before `Serve`, so an app's shutdown is unchanged. | FIXED 491d7197 |
 
 ### Layout (`core/layout/menu`, `core/layout/navigation`)
 
@@ -995,6 +997,8 @@ produced no separate finding.
 | S12-RV-6, S12-RV-12 | FM115 |
 | S12-RV-10 | FM117 |
 | S12-RV-12 note (accepted behaviour) | FM118 |
+| S12-RV-13, S12-RV-14, S12-RV-15 | FM119 |
+| FC-1 (final checks) | S7 |
 | AU8 compliance-sweep follow-up, e55a9e6a (s8-cleanup.md) | AU8 |
 | Q28 docs (s8-cleanup.md) | RU10 |
 | Q7 test (s8-cleanup.md) | N6 |
@@ -1530,15 +1534,16 @@ during a slow 27-minute run, which passed on rerun (31 of 31). Each fix's test f
 
 ### Section 12 finished (2026-10-03) — uploads after the owner's FilePond fix
 
-Merged into `audit/hardening` at `49fc9d4b`; the section 7 pair, reviewed as S12-RV-1 to S12-RV-12 (OWNER-5 included), all OK
-with the follow-ups. Section 12 took in the owner's `a227f6a3` from `audit/alpha-candidate` (FM113), which broke
+Merged into `audit/hardening` at `49fc9d4b` and `ad242384`; the section 7 pair, reviewed as S12-RV-1 to S12-RV-15 (OWNER-5
+included), all OK with the follow-ups. Section 12 took in the owner's `a227f6a3` from `audit/alpha-candidate` (FM113), which broke
 `upload.spec.ts:399` and, the review found, could clear a stored file after a refused replacement. Its follow-ups
-fixed both, and the run fixed four upload bugs that predate it:
+fixed both, and the run fixed five upload bugs that predate it:
 
 - **FM114 (P2):** removing a stored file and saving kept it on a form without live fields.
 - **FM115 (P2):** a record whose stored file left storage could never be saved again (400).
 - **FM116 (P2):** replacing a single-file field's stored file was refused ("Maximum file count exceeded (1)").
 - **FM117 (P3):** after a refused upload was removed, the form could not be saved.
+- **FM119 (P2):** a save right after picking or dropping a file went out without it.
 - **Open:** FM118 (FLAG), an emptied single-file uploader shows empty until the save keeps its file. Accepted by the
   lead: a replacement removed again before saving keeps the stored file.
 
