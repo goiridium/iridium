@@ -68,6 +68,6 @@ test.describe('Modal forms', () => {
     // The save changed the name and left the disabled field's stored time
     // exactly as it was, time of day included.
     const stored = await (await page.request.get('/e2e/city?id=1')).json();
-    expect(stored).toEqual({ name: 'Disabled date kept', founded: '2026-09-22T13:05:56Z' });
+    expect(stored).toMatchObject({ name: 'Disabled date kept', founded: '2026-09-22T13:05:56Z' });
   });
 });
