@@ -177,6 +177,14 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 				}
 				continue
 			}
+			// The record's own reference to a file that has left storage is
+			// kept as it is, so the record can still be saved. While the
+			// uploader still shows the file the user can remove it (the
+			// upload route accepts that removal), and the save then clears
+			// the reference. Any other missing id is refused.
+			if fileReferenceOwnedByRecord(ctx, uploader.GetFormName(), fileID) {
+				continue
+			}
 			if locked {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}

@@ -63,6 +63,45 @@ test('complete request serialization preserves repeated values and omits empty r
     coordinator.destroy();
 });
 
+// An upload field the user emptied must send its clear: an omitted upload
+// field keeps its stored files.
+test('an empty repeated control marked as a clear is sent', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const logo = input('Logo', '', { type: 'hidden', dataset: { iridiumMultiple: 'true', iridiumClear: 'true' } });
+    const tags = input('Tags', '', { type: 'hidden', dataset: { iridiumMultiple: 'true' } });
+    const form = formWith(state, logo, tags);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Logo'), ['']);
+    assert.deepEqual(body.getAll('Tags'), []);
+    assert.deepEqual([...snapshotFormState(form)].filter(([name]) => name !== '_iridium_state'), [['Logo', []], ['Tags', []]]);
+    coordinator.destroy();
+});
+
+// An uploader writes one input per file; a refused upload's is empty and,
+// sent as a value, cleared the stored file on save.
+test('an empty input in a repeated-values group is not sent', () => {
+    const group = { name: 'group' };
+    const inGroup = selector => (selector === '[data-iridium-multiple-values]' ? group : null);
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const refused = input('Logo', '', { type: 'hidden', closest: inGroup });
+    const stored = input('Documents', 'stored-id', { type: 'hidden', closest: inGroup });
+    const name = input('Name', '');
+    const form = formWith(state, refused, stored, name);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Logo'), []);
+    assert.deepEqual(body.getAll('Documents'), ['stored-id']);
+    assert.deepEqual(body.getAll('Name'), ['']);
+    coordinator.destroy();
+});
+
 test('state carrier hydrates a blank hidden state input before a request', () => {
     const state = input('_iridium_state', '', { type: 'hidden' });
     const name = input('Name', 'value');

@@ -45,7 +45,9 @@ function controlPath(control) {
 function repeatedValueControl(control) {
     return control?.dataset?.iridiumMultiple === 'true' ||
         control?.dataset?.iridiumMultiple === '' ||
-        control?.hasAttribute?.('data-iridium-multiple');
+        control?.hasAttribute?.('data-iridium-multiple') ||
+        // A group whose inputs a widget writes itself (an uploader's).
+        Boolean(control?.closest?.('[data-iridium-multiple-values]'));
 }
 
 function repeaterStateKey(form, control) {
@@ -190,7 +192,9 @@ function appendCompleteControl(formData, control) {
     }
 
     const value = String(control.value ?? '');
-    if (repeatedValueControl(control) && value === '') return;
+    // An empty repeated control adds no value, unless it stands for a clear
+    // the field must send (an omitted upload field keeps its files).
+    if (repeatedValueControl(control) && value === '' && control.dataset?.iridiumClear !== 'true') return;
     formData.append(name, type === 'checkbox' ? (value || 'true') : value);
 }
 

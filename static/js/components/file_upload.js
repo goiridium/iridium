@@ -56,6 +56,17 @@ export function parseFileSize(value) {
 
 const extensionValidationType = 'application/x-iridium-allowed-extension';
 const localFileOrigin = FilePond.FileOrigin?.LOCAL ?? 3;
+const loadErrorStatus = FilePond.FileStatus?.LOAD_ERROR ?? 8;
+
+// FilePond marks its file input invalid while it lists a file it refused,
+// but clears the mark only when it checks validity itself (checkValidity),
+// so after the user removed a refused file the form still could not be sent.
+function clearStaleRefusal(root, pond) {
+    const input = root?.querySelector?.('.filepond--browser');
+    if (!input?.setCustomValidity || !pond?.getFiles) return;
+    if (pond.getFiles().some(file => file.status === loadErrorStatus)) return;
+    input.setCustomValidity('');
+}
 
 function normaliseExtension(extension) {
     const normalised = extension.trim().toLowerCase();
@@ -157,41 +168,67 @@ export function labelFileInput(root, documentRef = globalThis.document) {
     if (!names.includes(labelID)) input.setAttribute('aria-labelledby', [labelID, ...names].join(' '));
 }
 
-function syncServerFileInputs(root, name) {
-    const ids = (() => {
-        try {
-            const value = JSON.parse(root?.dataset?.currentFiles || '[]');
-            return Array.isArray(value) ? value.filter(Boolean).map(String) : [];
-        } catch (_) {
-            return [];
-        }
-    })();
-    if (!ids.length || !root || !name) return;
+function currentFileIds(root) {
+    try {
+        const value = JSON.parse(root?.dataset?.currentFiles || '[]');
+        return Array.isArray(value) ? value.filter(Boolean).map(String) : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function fileId(file) {
+    return file.serverId || (file.origin === localFileOrigin && typeof file.source === 'string' ? file.source : null);
+}
+
+export function syncServerFileInputs(root, name, pond, { cleared = [] } = {}) {
+    const ids = currentFileIds(root);
+    if (!root || !name || !pond?.getFiles) return;
 
     const data = root.querySelector('.filepond--data');
     if (!data) return;
+    // FilePond's own inputs hold one id each. An empty one belongs to an
+    // upload not accepted (yet, or ever) and must not be sent as a clear.
+    data.setAttribute?.('data-iridium-multiple-values', '');
     const current = Array.from(data.querySelectorAll('input[type="hidden"]'))
         .filter(input => input.name === name);
+    const files = pond.getFiles();
+    const selected = new Set(files.map(fileId).filter(Boolean).map(String));
     // Inputs added here only stand in until FilePond writes its own for the
     // stored files; kept after that, every stored id was posted twice.
     const standIns = current.filter(input => input.dataset.iridiumStoredFile === 'true');
-    if (current.some(input => input.value && !standIns.includes(input))) {
-        standIns.forEach(input => input.remove());
-        return;
+    const nativeIds = new Set(current.filter(input => !standIns.includes(input) && input.value).map(input => input.value));
+    const kept = new Set(nativeIds);
+    for (const input of standIns) {
+        if (!selected.has(input.value) || nativeIds.has(input.value)) input.remove();
+        else kept.add(input.value);
     }
-    if (standIns.length) return;
 
-    ids.forEach((id, index) => {
-        let input = current[index];
-        if (!input) {
-            input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = name;
-            input.dataset.iridiumStoredFile = 'true';
-            data.appendChild(input);
-        }
-        input.value = id;
-    });
+    const appendInput = value => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.dataset.iridiumStoredFile = 'true';
+        input.dataset.iridiumMultiple = 'true';
+        input.value = value;
+        data.appendChild(input);
+        return input;
+    };
+    for (const id of ids) {
+        if (!selected.has(id) || kept.has(id)) continue;
+        appendInput(id);
+        kept.add(id);
+    }
+    // Keep an explicit empty array in form snapshots after the last removal.
+    // Omitted controls mean unchanged, so no input would retain the old ID.
+    // A listed file without an id (refused, or still uploading) holds none.
+    if (selected.size === 0) {
+        const input = appendInput('');
+        // Posted only while the server still holds a file the user removed.
+        // A file that never loaded, or left storage, stays unchanged.
+        const clearedIds = new Set(cleared);
+        if (ids.some(id => clearedIds.has(id))) input.dataset.iridiumClear = 'true';
+    }
 }
 
 // A disabled or read-only upload field shows its files but takes no new ones
@@ -217,7 +254,11 @@ export default () => ({
     _removeAfterSettle: null,
     _destroyed: false,
     _locked: false,
-    _syncingFromServer: false,
+    _serverFileIds: null,
+    _serverRemovedFileIds: null,
+    // Files the user removed, emptying the field, while the server held
+    // them: until the server renders without them, the empty field clears.
+    _clearedIds: null,
     _completedUploads: null,
     _uploadReleases: null,
 
@@ -236,6 +277,8 @@ export default () => ({
         const parentForm = root.closest('form');
         this._completedUploads = new Map();
         this._uploadReleases = new Set();
+        this._serverFileIds = new Set(currentFileIds(root));
+        this._serverRemovedFileIds = new Set();
 
         if (!input) {
             return;
@@ -257,7 +300,8 @@ export default () => ({
             capture: root.dataset.capture === 'true'
         };
 
-        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name);
+        this._clearedIds = new Set();
+        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._clearedIds });
         this._locked = root.dataset.locked === 'true';
         this._afterSettle = () => {
             window.requestAnimationFrame(this._syncServerFileInputs);
@@ -521,6 +565,9 @@ export default () => ({
         // FilePond owns the input value, so notify HTMX only after the server ID
         // has been accepted and written back to the field.
         options.onprocessfile = (_error, file) => {
+            // The upload has its id now: the empty input that stood for the
+            // field while it uploaded goes before a waiting save is sent.
+            this._syncServerFileInputs?.();
             const serverID = file?.serverId;
             const release = this._completedUploads.get(serverID);
             if (!release) return;
@@ -532,9 +579,7 @@ export default () => ({
         options.onaddfile = () => window.requestAnimationFrame(this._syncServerFileInputs);
         // FilePond builds its file input during init, not in create.
         options.oninit = () => labelFileInput(root);
-        options.onremovefile = (error) => {
-            if (!error && !this._syncingFromServer) this.notifyLiveChangeAfterPaint();
-        };
+        options.onremovefile = (error, file) => this.handleRemoveFile(error, file);
 
         //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
@@ -547,34 +592,66 @@ export default () => ({
 
         const initialFiles = this.parseJSON(this.$root.dataset.initialFiles, {});
         const serverFiles = initialFiles && !Array.isArray(initialFiles) ? initialFiles : {};
-        const serverIds = new Set(Object.keys(serverFiles));
+        const serverIds = new Set(currentFileIds(this.$root));
+        const previousIds = this._serverFileIds || new Set();
         const files = this.pond.getFiles();
-        const localFiles = files.filter(file => file.origin === localFileOrigin);
-        const currentIds = new Set(files.map(file => {
-            const source = typeof file.source === 'string' ? file.source : file.serverId;
-            return source ? String(source) : null;
-        }).filter(Boolean));
-
-        this._syncingFromServer = true;
-        try {
-            localFiles.forEach(file => {
-                const source = typeof file.source === 'string' ? file.source : file.serverId;
-                if (!source || !serverIds.has(String(source))) {
-                    this.pond.removeFile(file.id, { remove: false });
-                }
-            });
-        } finally {
-            this._syncingFromServer = false;
+        this._serverFileIds = serverIds;
+        this._serverRemovedFileIds ||= new Set();
+        // The component outlives renders: a removal the server has applied
+        // must not clear what the field holds later.
+        for (const id of this._clearedIds || []) {
+            if (!serverIds.has(id)) this._clearedIds.delete(id);
         }
 
+        // A cleared server value consumes acknowledged uploads. New uploads
+        // still awaiting their live response remain in the pond.
+        const removed = files.filter(file => {
+            const id = String(fileId(file));
+            // A stored file the server sends no metadata for is gone from
+            // storage, even while the record still holds its id.
+            if (file.origin === localFileOrigin && !Object.prototype.hasOwnProperty.call(serverFiles, id)) return true;
+            return !serverIds.has(id) && (file.origin === localFileOrigin || previousIds.has(id));
+        });
+        await Promise.all(removed.map(async file => {
+            this._serverRemovedFileIds.add(file.id);
+            try {
+                // The action has already handled storage; this only clears the UI.
+                await this.pond.removeFile(file.id, { remove: false, revert: false });
+            } catch (_) {
+                this._serverRemovedFileIds.delete(file.id);
+                // FilePond reports removal failures through its own error state.
+            }
+        }));
+
+        const currentIds = new Set(this.pond.getFiles().map(fileId).filter(Boolean).map(String));
+
         for (const [uid, fileData] of Object.entries(serverFiles)) {
-            if (currentIds.has(uid)) continue;
+            if (!serverIds.has(uid) || currentIds.has(uid)) continue;
             try {
                 await this.pond.addFile(uid, localFileOptions(this.$root.dataset.endpoint || '', uid, fileData));
             } catch (_) {
                 // FilePond reports load failures through its own error state.
             }
         }
+        this._syncServerFileInputs?.();
+    },
+
+    handleRemoveFile(error, file) {
+        // FilePond delivers this callback after its removal promise settles.
+        // Server reconciliation must not issue a new live edit or validation.
+        const fromServer = this._serverRemovedFileIds?.delete(file?.id);
+        clearStaleRefusal(this.$root, this.pond);
+        if (error || fromServer) return;
+        // FilePond also removes the stored file when a new one replaces it,
+        // and the new one may still be refused: only a removal that leaves
+        // the pond empty, of a file the server holds, clears the field.
+        const id = file ? fileId(file) : null;
+        if (id && !this.pond?.getFiles?.().length && currentFileIds(this.$root).includes(String(id))) {
+            (this._clearedIds ||= new Set()).add(String(id));
+        }
+        // Without a live field nothing else updates the inputs before a save.
+        this._syncServerFileInputs?.();
+        this.notifyLiveChangeAfterPaint();
     },
 
     // syncLock applies the field's lock when a later render of the form
@@ -622,6 +699,8 @@ export default () => ({
         for (const release of this._uploadReleases || []) release();
         this._uploadReleases?.clear();
         this._completedUploads?.clear();
+        this._serverRemovedFileIds?.clear();
+        this._clearedIds?.clear();
         if (this._afterSettle) {
             this._removeAfterSettle?.();
             this._removeAfterSettle = null;
