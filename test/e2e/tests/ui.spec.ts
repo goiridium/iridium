@@ -328,10 +328,32 @@ test.describe('UI - event streams of hidden tabs', () => {
         window.addEventListener(`sync-${el.id}`, () => (window as any).__syncs.push(el.id));
       });
     });
-    const shownAt = Date.now();
-    await setHidden(first, false);
-    await streamConnected(first, 900);
-    expect(Date.now() - shownAt).toBeLessThan(900);
+    // Time the reconnect in the page: Playwright polls a page that isn't the
+    // front tab only every few hundred milliseconds, so timing it from here
+    // measured the polling (up to 900 ms), not the reconnect (under 20 ms).
+    const connectedWhileHidden = await first.evaluate(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      const alpine = (window as any).Alpine;
+      const data = alpine.$data(root);
+      (window as any).__connectedAt = null;
+      alpine.effect(() => {
+        if (data.connected && (window as any).__connectedAt === null) (window as any).__connectedAt = performance.now();
+      });
+      return data.connected;
+    });
+    expect(connectedWhileHidden).toBe(false);
+    // Showing a tab brings it to the front.
+    await first.bringToFront();
+    await first.evaluate(() => {
+      (window as any).__shownAt = performance.now();
+      (window as any).__iridiumHidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await streamConnected(first);
+    const reconnectMs = await first.evaluate(() => (window as any).__connectedAt - (window as any).__shownAt);
+    // At once: well inside the first retry delay (1 second).
+    expect(reconnectMs).toBeGreaterThanOrEqual(0);
+    expect(reconnectMs).toBeLessThan(900);
     await expect.poll(() => first.evaluate(() => (window as any).__syncs.length)).toBeGreaterThan(0);
 
     const status = await first.evaluate(async () => (await fetch('/e2e/notify?title=Back%20in%20view', { method: 'POST' })).status);
