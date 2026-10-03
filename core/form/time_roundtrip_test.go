@@ -76,6 +76,17 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 // user touched, unless touched names them.
 func editSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []field.IFormFieldResolvable[scheduleModel], values url.Values, touched ...string) map[string]string {
 	t.Helper()
+	shown, status, body := saveSchedule(t, d, schema, values, touched...)
+	if values != nil && status != http.StatusOK {
+		t.Fatalf("save: status %d, body %q", status, body)
+	}
+	return shown
+}
+
+// saveSchedule is editSchedule answering the save's status and first body
+// line instead of requiring a 200.
+func saveSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []field.IFormFieldResolvable[scheduleModel], values url.Values, touched ...string) (map[string]string, int, string) {
+	t.Helper()
 	// configureStatefulForms starts from a new config: keep the app zone the
 	// test pinned.
 	zone := config.Config.TimeZone
@@ -107,11 +118,9 @@ func editSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []fiel
 		request.Header.Set("HX-Current-URL", "/schedule/1/edit")
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, request)
-		if response.Code != http.StatusOK {
-			t.Fatalf("save: status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
-		}
+		return shown, response.Code, firstBodyLine(response.Body.String())
 	}
-	return shown
+	return shown, 0, ""
 }
 
 func pinAppZone(t *testing.T, name string) {

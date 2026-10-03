@@ -132,8 +132,9 @@ func parseClockState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
+	parsed, ok := keptInstant(value)
+	if !ok {
+		var err error
 		if parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, location); err != nil {
 			return time.Time{}, err
 		}
@@ -168,8 +169,9 @@ func parseDateState(value string, _ *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
+	parsed, ok := keptInstant(value)
+	if !ok {
+		var err error
 		if parsed, err = time.Parse(globals.DateTimeLocalMilli, value); err != nil {
 			return time.Time{}, err
 		}
@@ -210,9 +212,10 @@ func keepInstant(t time.Time) string {
 	return t.Format(time.RFC3339Nano)
 }
 
-// keptInstant parses a date-only or time-only field's state value written
-// with an offset: a kept instant, or a date-only field's own midnight UTC,
-// which reads the same.
+// keptInstant parses a value written with an offset, in RFC 3339 or, for an
+// offset with seconds, in keptLayout: a kept instant, a date-only field's own
+// midnight UTC, or a value posted that way. Every parser of a date-only or
+// time-only value reads both, so the browser codec and validation agree.
 func keptInstant(value string) (time.Time, bool) {
 	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
 		return parsed, true
