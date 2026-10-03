@@ -27,9 +27,11 @@ import (
 // the fragment fills the values from it. The fragment never takes values from
 // a URL the browser names: the page's checks never ran for them.
 
-// navRouteLifetime is how long values from a page's checks are trusted. Each
-// navigation brings a new token.
-const navRouteLifetime = 24 * time.Hour
+// navRouteLifetime is how long values from a page's checks are trusted: a
+// user who has since lost access to them keeps them that long at most. Each
+// navigation brings a new token; a sidebar refreshed later than this leaves
+// the links out until the next one.
+const navRouteLifetime = time.Hour
 
 type navRouteClaims struct {
 	Panel   string            `json:"p"`
