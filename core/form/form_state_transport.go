@@ -457,6 +457,9 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 	byControl := make(map[string]formstate.FieldContract, len(contract.Fields))
 	for _, field := range contract.Fields {
 		byPath[field.Path] = field
+		if field.Codec == "repeater/v1" && field.Parameters["trigger_path"] != "" {
+			byPath[field.Parameters["trigger_path"]] = field
+		}
 		if field.ControlName != "" {
 			byControl[field.ControlName] = field
 		}
@@ -525,6 +528,7 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 			item, ok = byControl[path]
 		}
 		if !ok || item.Path == "" {
+			diagnostic.fieldRejection("complete submission", "undeclared_touched_path", formstate.NewFailure(formstate.FailureInvalid), formstate.FieldContract{Path: path})
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		if err := state.Touch(item.Path); err != nil {
@@ -788,7 +792,8 @@ func statePathForControl(state *formstate.State, control string) (string, bool) 
 	}
 	contract := state.SubmissionContract()
 	for _, item := range contract.Fields {
-		if item.Path == control || item.ControlName == control {
+		if item.Path == control || item.ControlName == control ||
+			(item.Codec == "repeater/v1" && item.Parameters["trigger_path"] == control) {
 			return item.Path, true
 		}
 	}
@@ -1226,18 +1231,24 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 			} else if effectiveHidden {
 				omission = formstate.OmissionRetain
 			}
+			parameters := map[string]string{
+				"min":       strconv.Itoa(repeater.RepeaterStateMinCount()),
+				"max":       strconv.Itoa(repeater.RepeaterStateMaxCount()),
+				"add":       strconv.FormatBool(repeater.RepeaterStateCanAdd()),
+				"remove":    strconv.FormatBool(repeater.RepeaterStateCanRemove()),
+				"duplicate": strconv.FormatBool(repeater.RepeaterStateCanDuplicate()),
+				"reorder":   strconv.FormatBool(repeater.RepeaterStateCanReorder()),
+			}
+			// Seal the rendered tree address without making the layout an
+			// ordinary control capable of replacing its collection value.
+			if trigger := concrete.GetFormIdentifier(); trigger != repeaterPath {
+				parameters["trigger_path"] = trigger
+			}
 			contracts = append(contracts, formstate.FieldContract{
 				Path: repeaterPath, Omission: omission, Codec: "repeater/v1", CodecVersion: "1",
 				BrowserFingerprint:         formstate.BrowserFingerprint(nil),
 				AcceptedBrowserFingerprint: formstate.BrowserFingerprint(nil),
-				Parameters: map[string]string{
-					"min":       strconv.Itoa(repeater.RepeaterStateMinCount()),
-					"max":       strconv.Itoa(repeater.RepeaterStateMaxCount()),
-					"add":       strconv.FormatBool(repeater.RepeaterStateCanAdd()),
-					"remove":    strconv.FormatBool(repeater.RepeaterStateCanRemove()),
-					"duplicate": strconv.FormatBool(repeater.RepeaterStateCanDuplicate()),
-					"reorder":   strconv.FormatBool(repeater.RepeaterStateCanReorder()),
-				},
+				Parameters:                 parameters,
 			})
 			continue
 		}
