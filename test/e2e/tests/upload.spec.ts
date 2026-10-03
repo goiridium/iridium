@@ -467,6 +467,21 @@ test.describe('File upload - stored files', () => {
     expect(fs.existsSync(storedPath)).toBe(true);
   });
 
+  // The clear was only added while the field was empty, so a refused upload
+  // left listed after the user removed the stored logo made the save keep it.
+  test('removing the stored logo still clears it with a refused upload listed', async ({ page }) => {
+    const { storedPath } = await openCityWithStoredLogo(page, 'removed-then-refused');
+
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveCityForm(page);
+
+    expect(await reopenedLogoIds(page)).toEqual([]);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
   // A file refused before it is sent (too big) left FilePond's input marked
   // invalid after the user removed it, so the form could not be saved.
   test('after removing a refused replacement the form saves and keeps the logo', async ({ page }) => {
