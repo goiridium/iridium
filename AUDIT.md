@@ -241,6 +241,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | T24 | P3 | view/core/table/table.templ; static/js/components/table.js | (Section 7, plan B2.) The reset column widths control bound `Object.keys(columnWidths)`; `Object` isn't in the CSP build's scope, so the control never got its disabled state and every render raised an error. A `hasNoColumnWidths` getter replaces it. The same commit adds the guard test test/js/csp_directives.test.js: every static Alpine directive in the templ views is parsed with the installed CSP parser, and template literals, globals and `x-model` on a property are refused. | FIXED e03f4814 |
 | T25 | P3 | view/core/table/table_row.templ, table.templ; i18n | (Section 7, plan F3 (b), templ SC-2.) Every row's selection switch had the id `select` and no name, the select-all box had none, and the search box had no name. Row boxes get their own ids, which include the table's id so two tables showing the same record don't share one (RV-37 note, 7f910b69), and names ("Select row", "Select all rows", "Search", 9 locales). | FIXED d15dfc9b, 7f910b69 |
 | T26 | — (owner report) | static/js/components/table_row_action_menu.js, view/core/table/table_row.templ | (Owner report, 2026-09-30.) The row actions menu closed on every htmx swap on the page: a stored notification arriving over SSE refreshes the bell's count with a swap, so it closed a context menu the user was reading. The menu now closes only when a swap replaces its row or the menu itself (a table refresh, a page change), and still closes when a swap's targets can't be read. | FIXED edcff850 |
+| T27 | P2 | static/js/components/table.js (infinite scroll boundaries) | (Section 10, found by the final checks' flaky "upward flick" e2e test; predates the audit.) After a fast scroll back to the top of an infinite table with a full window (ten pages), the table never settled: the forward boundary loaded page 11, which trimmed page 1, the upper boundary loaded page 1 again, which trimmed page 11, and so on, about 60 requests a second for as long as the page stayed open. The forward boundary already stayed idle while the user scrolled up, but only until page 1 was loaded. It now also stays idle while scrolling up with a full window; scrolling down re-arms it, and a window with room still grows forward. | FIXED fe332bb6 |
 
 ### Table filters (`core/table/filter`)
 
@@ -365,6 +366,8 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM108 | — (owner report) | core/form/lifecycle.go | (Owner report, 2026-09-30.) The load lifecycle resolves the form once before the fields' `MutateStateBeforeFill` mutators run, so field defaults reach them, but that resolve also dropped values a field can't hold, such as a stored value that isn't one of a select's options: a mutator translating exactly such a value (a stored 80 into option 0) received "" and the select showed nothing. A field that loaded a value now hands the mutator that value; an empty field still gets its default, and the final resolve still drops whatever the mutator leaves invalid. | FIXED 31e1fc41 |
 | FM109 | P3 | view/blocks/fields/text_input.templ | (Section 9, S9-3; S9-RV-1 note 1.) A text input's wrapper was `x-data="{ show: false }"` without a clear control and `global_input` with one, so a live update that enabled a clearable input morphed the kept wrapper from one component to the other, which Alpine doesn't set up again: one uncaught "Undefined variable: hasValue". The wrapper is always `global_input`. | FIXED 15b9f948 |
 | FM110 | P3 | view/blocks/fields/text_input.templ | (Section 9, S9-5; S9-RV-3 note.) A clearable input that held a value while disabled showed no clear control after a live update enabled it, until the user typed: the wrapper's component had been set up without the control and never read the value. The control reads it when Alpine sets it up (`x-init="syncValue()"`). | FIXED e9f3bb0e |
+| FM111 | **P2** (data loss; regression from FM47 and FM48) | core/field/components/time_resolvable.go (`StateFromModel`, `StateForModel`, `readDateState`, `readClockState`, `keepInstant`) | (Section 11, S11-1, found by the final checks.) FM48 read a stored value into a date-only field's state as its calendar date, and FM47 into a time-only field's as its clock on year 0, so every save of the form wrote that back: a stored 2026-09-22 13:05:56 in a date-only field became midnight UTC, and a timestamp in a time-only field lost its date, although nobody touched the field (a disabled field kept its value). A stored value that isn't in the field's own form (date-only: not midnight UTC; time-only: not year 0) now stays in the state as its instant, with its exact offset; the field shows its date in the field's location, or its clock in the app's zone, and a save that leaves it alone stores it unchanged. Picking the date or clock already shown is no change; another one is stored in the field's own form, as before. Follow-up (S11-RV-4): a client posting a value in the kept layout with a seconds offset ("…-05:17:32") got a 500; the browser codec now reads that layout too, so it and validation agree (200 or 422). docs/forms.md says so. | FIXED 902f302e, 5a4e104f |
+| FM112 | P3 | core/form/form_resolvers.go (the refresh resolver) | (Section 11, S11-5; reviewer suspect SC-26; predates the audit.) The refresh route renders a form from its draft when its event stream comes back (a hidden tab shown again) or when the user reloads a form whose record changed. It resolved the fields without their display values, unlike every other route, so time fields showed their raw state ("2026-09-22T09:05:56-04:00"); in Chromium the date-only picker then sent "2026-09-22T13:05:56.000" back as a changed date, and the next save stored midnight UTC, losing the stored time. The refresh renders the display values first; the other field types render exactly as on the fill route. | FIXED 2ec46f44 |
 
 ### Reviewed, no change needed (regression guards added)
 
@@ -620,6 +623,7 @@ N5); this table holds the shared browser runtime, with section 9's BR14–BR16.
 | BR14 | P2 | static/js/utils/htmx_alpine.js, iridium.core.js | (Owner report; section 9, S9-1.) In a table with selectable rows and row actions (infinite or paged), the first row threw "Alpine Expression Error: rowSelected is not defined" and "menuRendered is not defined", then uncaught errors. A live refresh morphs the table body; when the table showed its empty row, htmx's morph matched that row (a `tr` without `x-data`) with the first new row (`x-data="tableRowActionMenu"`), kept the old element and copied the new attributes onto it. Alpine had set it up without `x-data`, so the row's data, and its selection box wrapper's, was never created, and their children evaluated in the table's scope. Only the first row: the others had nothing to match and were inserted. An htmx extension now refuses htmx's soft match between an element with `x-data` and one without, so the new element is inserted and set up from scratch; elements that both have `x-data` still morph and keep their state. The refusal also covers a nav refresh where a group gains or loses its sub-links. Behaviour change. | FIXED bcb19bb1 |
 | BR15 | P3 (docs) | docs/assets.md | (Section 9, S9-4; S9-RV-1 note 2.) "Alpine components in live and refreshed markup": keep the same `x-data` on an element in every render. An element that gains or loses `x-data` is replaced by the morph (BR14) and loses focus and typed text, so a custom view keeps `x-data` on both renders. | DOCUMENTED 9821adf6 |
 | BR16 | P3 | htmx 4 morph (elements matched by id) | (Section 9, open; S9-RV-1 note 1.) BR14's refusal applies to soft matches only: htmx matches an element by a persistent id without asking `isSoftMatch`, so an element with an id that gains or loses `x-data` between renders is still kept and morphed (one uncaught "Undefined variable" error, then Alpine runs the new `x-data`). No Iridium view does that: the validation message's id moves between a `p` and a `ul`, which never match. Fix sketch: handle the id match too, for example by replacing such a node from the `htmx:before:morph:node` hook; BR15's docs line covers custom views meanwhile. | FLAG |
+| BR17 | P3 | static/js/utils/alpine_transitions.js (new), iridium.core.js | (Section 10, found by the final checks' flaky "upward flick" e2e test.) Alpine rejects a cancelled `x-show` transition's promise with `{ isFromCancelledTransition: true }` and means to ignore it, but attaches that handler a frame later. An infinite table's back-to-top button is hidden at the top and shown again when the prepended page restores the scroll position, sometimes within one frame, so the page reported an uncaught rejection (about 1 run in 10). An `unhandledrejection` listener ignores exactly that marker; every other rejection is reported as before. | FIXED ef719605 |
 
 ## Temporary ID map
 
@@ -969,6 +973,11 @@ produced no separate finding.
 | S9-RV-1 note 2 (s9-fixes.md) | BR15 |
 | S9-RV-2 note 1 (s9-fixes.md) | NT16 |
 | S9-RV-3 note (s9-fixes.md) | FM110 |
+| S11-1 (s11-final.md) | FM111 |
+| S11-RV-4 (s11-final.md) | FM111 |
+| S11-5, SC-26 (s11-final.md) | FM112 |
+| S11-2, S11-3, S11-4 (s11-final.md) | test fixes, in the [section 11 record](#section-11-finished-2026-10-03--date-and-time-fields-after-section-8) |
+| the two flaky e2e tests (section 10, no notes file) | T27, BR17; the seven-tabs timing is a test fix in the [section 10 record](#section-10-finished-2026-10-03--flaky-e2e-tests) |
 | AU8 compliance-sweep follow-up, e55a9e6a (s8-cleanup.md) | AU8 |
 | Q28 docs (s8-cleanup.md) | RU10 |
 | Q7 test (s8-cleanup.md) | N6 |
@@ -1463,6 +1472,42 @@ and the section 7 reviewer's verdicts S9-RV-1 to S9-RV-7, all OK.
 **Checks:** JS 461/461; Chromium e2e at the branch tip 242 of 244, the two failures being flakes that also fail at
 `e7771b3f` (an uncaught rejection during a fast upward infinite scroll, and the seven-tab stream wait); the section's
 regression tests fail with only their fix reverted.
+
+### Section 10 finished (2026-10-03) — flaky e2e tests
+
+Merged into `audit/hardening` at `b8a9db71`; the section 7 pair, reviewed as S10-RV-1 to S10-RV-3, all OK. Two e2e
+tests failed now and then in the section 9 checks; each hid something real.
+
+- **T27 (P2, predates the audit):** an infinite table with a full window, scrolled fast back to the top, reloaded
+  pages 1 and 11 in turn about 60 times a second for as long as the page stayed open.
+- **BR17 (P3):** Alpine's cancelled `x-show` transition surfaced as an uncaught rejection.
+- **Test fix (`1f9e7b6b`):** the seven-tabs test timed Playwright polling a background tab (7 to 903 ms) instead of
+  the reconnect (3 to 13 ms in the page). The tab is brought to the front and the reconnect is timed in the page.
+
+**Checks:** each fix's test fails before it (the flick test 20 of 20, the seven tabs 2 of 20) and passes 20 of 20
+after; JS tests pass.
+
+### Section 11 finished (2026-10-03) — date and time fields after section 8
+
+Merged into `audit/hardening` at `8ce6c6b2` and `ddd87526` (notes `e65a0133`). Files: `audit-notes/s11-final.md` and
+the section 8 reviewer's verdicts S11-RV-1 to S11-RV-8, all OK. The final checks found
+`modal_form.spec.ts:39` failing on every run: a disabled date-only picker showed the date at midnight since FM48. That
+rendering was decided (Q20), but asking whether a save rewrote the stored value found that an enabled field did.
+
+- **FM111 (S11-1, P2 data loss, a regression from FM47 and FM48):** untouched date-only and time-only values are
+  stored unchanged again, and a crafted value answers 422, never 500.
+- **FM112 (S11-5, P3, predates the audit):** the refresh route renders display values like every other route, so a
+  save after a refresh keeps the stored time.
+- **Test fixes:** S11-2, the helper behind the FM46–FM48 tests dropped the app zone they pinned, so those subtests ran
+  in the process's zone; S11-3, the disabled date picker spec expects the date-only rendering and checks the stored
+  value through a real save; S11-4, the seven-tabs spec also checks that a hidden tab's stream object is gone.
+
+**Behaviour change:** untouched date-only and time-only values are stored as they were (no migration; to normalise
+stored values, set them from the app or migrate the column). No breaking changes.
+
+**Checks:** core/form, core/field/components, core/blocks/bfield and test/integration under TZ=UTC and
+TZ=America/Toronto; full Chromium e2e at `b3b58b78` 245 of 246, the one failure a toast's dismiss button "not stable"
+during a slow 27-minute run, which passed on rerun (31 of 31). Each fix's test fails with only its fix reverted.
 
 ### Compliance sweep (2026-10-03)
 
