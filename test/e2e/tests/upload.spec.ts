@@ -481,6 +481,23 @@ test.describe('File upload - stored files', () => {
     expect(await reopenedLogoIds(page)).toEqual([fileUid]);
     expect(fs.existsSync(storedPath)).toBe(true);
   });
+
+  // A new upload on a single-file field was refused ("Maximum file count
+  // exceeded (1)"): the stored file still counted until a save.
+  test('replacing the stored logo saves the new file and deletes the old one', async ({ page }) => {
+    const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'replaced');
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`replacement-${crypto.randomUUID()}.png`));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
+    await saveCityForm(page);
+
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
 });
 
 test.describe('File upload - backend desync after server-side deletion', () => {
