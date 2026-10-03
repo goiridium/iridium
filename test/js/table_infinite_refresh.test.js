@@ -569,6 +569,58 @@ test('forward prefetch stays idle while the user is scrolling towards retained r
     }
 });
 
+// Back at page 1 with a full window, a forward load trimmed page 1 and the
+// upper boundary loaded it straight back, in an endless request loop.
+test('scrolling up at page 1 loads forward only while the window has room', () => {
+    const previousHtmx = globalThis.htmx;
+    const previousObserver = globalThis.IntersectionObserver;
+    let observeCallback;
+    const requested = [];
+    globalThis.htmx = {
+        values: () => ({}),
+        ajax(_method, url) {
+            requested.push(new URLSearchParams(url.split('?')[1]).get('page'));
+            return new Promise(() => {});
+        },
+    };
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observeCallback = callback; }
+        observe() {}
+        disconnect() {}
+    };
+
+    try {
+        const table = createTable();
+        table.loadedFromPage = 1;
+        table.infiniteScrollDirection = 'previous';
+        table.$refs = {};
+        table.getServerParams = () => ({});
+        table.startLoading = () => {};
+        let pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        table.infinitePageWindow = () => ({ pages, from: pages[0], through: pages[pages.length - 1] });
+
+        table.initInfiniteRow({ setAttribute() {} }, '10', 11, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        assert.deepEqual(requested, []);
+        assert.equal(table.infiniteRequestInFlight, false);
+
+        pages = [1, 2, 3];
+        table.initInfiniteRow({ setAttribute() {} }, '3', 4, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        assert.deepEqual(requested, ['4']);
+
+        table.infiniteRequestInFlight = false;
+        table.infiniteScrollDirection = 'next';
+        pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        table.initInfiniteRow({ setAttribute() {} }, '10', 11, '/events/table/row');
+        observeCallback([{ isIntersecting: true }]);
+        assert.deepEqual(requested, ['4', '11']);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.IntersectionObserver = previousObserver;
+    }
+});
+
 test('callbacks queued by a disconnected infinite observer are ignored', () => {
     const previousHtmx = globalThis.htmx;
     const previousObserver = globalThis.IntersectionObserver;
