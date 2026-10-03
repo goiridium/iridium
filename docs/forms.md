@@ -67,14 +67,18 @@ value, depending on what it shows:
   Read the date with `t.UTC().Date()`, not in a local zone: west of UTC,
   midnight UTC is still the day before. A stored time that isn't midnight UTC
   (saved by an earlier version, or by your own code) shows as the date it falls
-  on in the field's location.
+  on in the field's location, and a save that leaves the date as it was stores
+  that time unchanged; a date the user or your code sets is stored at midnight
+  UTC.
 - **A date and a time** (`ShowTime`). The value is an instant. The user picks
   a wall clock in the field's location (`Timezone`, `Location` or
   `LocationFn`, or the app's `TimeZone`), and the model gets that instant.
 - **A time of day** (`ShowTime().HideCalendar()`). The value is a clock with
   no date. The field stores it on 0000-01-01 in the field's location, so
   midnight is not the zero time and an empty value stays distinct from 00:00.
-  Use only the clock (`t.Clock()`), not the date.
+  Use only the clock (`t.Clock()`), not the date. A stored value with another
+  date (a timestamp column, or a value saved by an earlier version) shows its
+  clock, and a save that leaves the clock as it was stores it unchanged.
 
 `MinDate` and `MaxDate` follow the same kind: dates are compared as dates, a
 time of day as a clock, and an instant as an instant in the field's location.
