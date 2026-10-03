@@ -922,7 +922,10 @@ func registerFormResolver[T core.Model]() {
 				ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 			}
 			if rerendered != nil {
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, true, data.Values)
+				// The rerendered form replaces the one in the page, so its
+				// contract declares the controls it renders: a row the save
+				// added is one the next submission sends.
+				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, false, nil)
 			}
 			return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{
 				FEIDable: feIDable,
