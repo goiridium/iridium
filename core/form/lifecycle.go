@@ -1303,6 +1303,11 @@ type arrayEntry struct {
 // flat multi-value key (larry = ["a", "b"]) so the go-playground/form decoder
 // maps them into a []string struct field.
 //
+// Each indexed value replaces its own position in the key's existing values
+// (the stored record's or the sealed collection's), and nothing shifts: a
+// position without a submitted value keeps the existing one, or is empty when
+// there is none, so larry[0] and larry[2] alone give ["a", "", "c"].
+//
 // Only keys that match the pure array pattern — i.e. the key ends immediately
 // after the closing bracket — are touched.  Repeater-style keys such as
 // Items[0].Name contain content after ']' and are intentionally skipped;
