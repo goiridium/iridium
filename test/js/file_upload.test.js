@@ -225,6 +225,44 @@ test('server reconciliation removes stale stored files without touching temporar
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
 });
 
+// The record still lists a stored file deleted from storage, but the server
+// sends no metadata for it; the item stayed in the pond.
+test('server reconciliation drops a stored file that has left storage', async () => {
+    const removed = [];
+    const added = [];
+    let files = [
+        { id: 'gone-item', origin: 3, source: 'gone-id' },
+        { id: 'kept-item', origin: 3, source: 'kept-id' },
+        { id: 'temporary-item', origin: 1, source: 'new.csv', serverId: 'temporary-id' },
+    ];
+    const component = fileUpload();
+    component.$root = {
+        dataset: {
+            currentFiles: JSON.stringify(['gone-id', 'kept-id', 'temporary-id']),
+            initialFiles: JSON.stringify({ 'kept-id': { Name: 'kept.png' } }),
+        },
+    };
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async (id, options) => {
+            removed.push({ id, options });
+            const file = files.find(item => item.id === id);
+            files = files.filter(item => item.id !== id);
+            component.handleRemoveFile(null, file);
+        },
+        addFile: source => { added.push(source); return Promise.resolve(); },
+    };
+    let liveEdits = 0;
+    component.notifyLiveChangeAfterPaint = () => liveEdits++;
+
+    await component.syncFromServer();
+
+    assert.deepEqual(removed, [{ id: 'gone-item', options: { remove: false, revert: false } }]);
+    assert.deepEqual(files.map(file => file.id), ['kept-item', 'temporary-item']);
+    assert.deepEqual(added, []);
+    assert.equal(liveEdits, 0);
+});
+
 test('clearing acknowledged temporary uploads clears submission values without a storage request or live edit', async () => {
     const { root, inputs, restore } = uploadInputs(['first-id', 'second-id']);
     root.dataset.initialFiles = '{}';
