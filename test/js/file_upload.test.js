@@ -47,7 +47,7 @@ test('only a user removal makes an emptied upload field send a clear', () => {
     component.$root = root;
     component.pond = { getFiles: () => files };
     component._serverRemovedFileIds = new Set(['server-item']);
-    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._cleared });
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._clearedIds });
     let liveEdits = 0;
     component.notifyLiveChangeAfterPaint = () => liveEdits++;
     const clear = () => inputs.filter(input => input.value === '').map(input => input.dataset.iridiumClear);
@@ -93,7 +93,7 @@ test('a refused replacement never clears the stored file', () => {
     component.$root = root;
     component.pond = { getFiles: () => files };
     component._serverRemovedFileIds = new Set();
-    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._cleared });
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._clearedIds });
     component.notifyLiveChangeAfterPaint = () => {};
     let groupMarked = false;
     data.setAttribute = name => { groupMarked ||= name === 'data-iridium-multiple-values'; };
@@ -107,6 +107,51 @@ test('a refused replacement never clears the stored file', () => {
         // The user removes the refused upload: the stored file is not cleared.
         files = [];
         component.handleRemoveFile(null, refused);
+        assert.deepEqual(clear(), [undefined]);
+    } finally {
+        restore();
+    }
+});
+
+// The uploader outlives renders. Once the user had removed a file, a later
+// quiet removal of a file that left storage was sent as a clear.
+test('a removal the server has applied no longer clears the field', async () => {
+    const { root, inputs, restore } = uploadInputs(['a-id']);
+    root.dataset.initialFiles = '{"a-id":{"Name":"a.png"}}';
+    let files = [];
+    const component = fileUpload();
+    component.$root = root;
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async id => {
+            const file = files.find(item => item.id === id);
+            files = files.filter(item => item.id !== id);
+            component.handleRemoveFile(null, file);
+        },
+        addFile: async source => {
+            files = [...files, { id: `${source}-item`, origin: 3, source }];
+        },
+    };
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._clearedIds });
+    component.notifyLiveChangeAfterPaint = () => {};
+    const clear = () => inputs.filter(input => input.value === '').map(input => input.dataset.iridiumClear);
+    try {
+        // The user removes a, the last file: the empty field clears it.
+        component.handleRemoveFile(null, { id: 'a-item', origin: 3, source: 'a-id' });
+        assert.deepEqual(clear(), ['true']);
+
+        // The server applies the clear, later holds b, and b leaves storage.
+        root.dataset.currentFiles = '[]';
+        root.dataset.initialFiles = '{}';
+        await component.syncFromServer();
+        root.dataset.currentFiles = '["b-id"]';
+        root.dataset.initialFiles = '{"b-id":{"Name":"b.png"}}';
+        await component.syncFromServer();
+        assert.deepEqual(files.map(file => file.source), ['b-id']);
+        root.dataset.initialFiles = '{}';
+        await component.syncFromServer();
+
+        assert.deepEqual(files, []);
         assert.deepEqual(clear(), [undefined]);
     } finally {
         restore();

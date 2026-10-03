@@ -170,7 +170,7 @@ function fileId(file) {
     return file.serverId || (file.origin === localFileOrigin && typeof file.source === 'string' ? file.source : null);
 }
 
-export function syncServerFileInputs(root, name, pond, { cleared = false } = {}) {
+export function syncServerFileInputs(root, name, pond, { cleared = [] } = {}) {
     const ids = currentFileIds(root);
     if (!root || !name || !pond?.getFiles) return;
 
@@ -212,9 +212,10 @@ export function syncServerFileInputs(root, name, pond, { cleared = false } = {})
     // Omitted controls mean unchanged, so no input would retain the old ID.
     if (files.length === 0) {
         const input = appendInput('');
-        // Posted only once the user has removed files the server still
-        // holds. A file that never loaded, or left storage, stays unchanged.
-        if (cleared && ids.length > 0) input.dataset.iridiumClear = 'true';
+        // Posted only while the server still holds a file the user removed.
+        // A file that never loaded, or left storage, stays unchanged.
+        const clearedIds = new Set(cleared);
+        if (ids.some(id => clearedIds.has(id))) input.dataset.iridiumClear = 'true';
     }
 }
 
@@ -243,9 +244,9 @@ export default () => ({
     _locked: false,
     _serverFileIds: null,
     _serverRemovedFileIds: null,
-    // Set once the user's removal empties the field of a file the server
-    // holds: the empty field then clears the server's files.
-    _cleared: false,
+    // Files the user removed, emptying the field, while the server held
+    // them: until the server renders without them, the empty field clears.
+    _clearedIds: null,
     _completedUploads: null,
     _uploadReleases: null,
 
@@ -287,7 +288,8 @@ export default () => ({
             capture: root.dataset.capture === 'true'
         };
 
-        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._cleared });
+        this._clearedIds = new Set();
+        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._clearedIds });
         this._locked = root.dataset.locked === 'true';
         this._afterSettle = () => {
             window.requestAnimationFrame(this._syncServerFileInputs);
@@ -580,6 +582,11 @@ export default () => ({
         const files = this.pond.getFiles();
         this._serverFileIds = serverIds;
         this._serverRemovedFileIds ||= new Set();
+        // The component outlives renders: a removal the server has applied
+        // must not clear what the field holds later.
+        for (const id of this._clearedIds || []) {
+            if (!serverIds.has(id)) this._clearedIds.delete(id);
+        }
 
         // A cleared server value consumes acknowledged uploads. New uploads
         // still awaiting their live response remain in the pond.
@@ -624,7 +631,7 @@ export default () => ({
         // the pond empty, of a file the server holds, clears the field.
         const id = file ? fileId(file) : null;
         if (id && !this.pond?.getFiles?.().length && currentFileIds(this.$root).includes(String(id))) {
-            this._cleared = true;
+            (this._clearedIds ||= new Set()).add(String(id));
         }
         // Without a live field nothing else updates the inputs before a save.
         this._syncServerFileInputs?.();
@@ -677,6 +684,7 @@ export default () => ({
         this._uploadReleases?.clear();
         this._completedUploads?.clear();
         this._serverRemovedFileIds?.clear();
+        this._clearedIds?.clear();
         if (this._afterSettle) {
             this._removeAfterSettle?.();
             this._removeAfterSettle = null;
