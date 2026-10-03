@@ -823,7 +823,10 @@ func (ir *SelectResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *SelectResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
 	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir
