@@ -168,3 +168,98 @@ func TestARecordWhoseStoredFileLeftStorageCanStillBeSaved(t *testing.T) {
 		})
 	}
 }
+
+type goneAttachmentModel struct {
+	ID       uint
+	Name     string
+	Document string
+	Avatar   string
+}
+
+type goneUpload = components.FileUploadResolvable[goneAttachmentModel, string]
+
+// A stored file deleted on disk while the form showed it could not be
+// removed: the uploader's removal answered 400 ("Error during remove") and
+// the save kept the reference. The record's own file is now removed like a
+// stored one (nothing to delete), so the save clears it. Every other id, and
+// a locked field, is still refused.
+func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
+	open := func(f *goneUpload) *goneUpload { return f }
+	for name, tc := range map[string]struct {
+		lock   func(*goneUpload) *goneUpload
+		id     string
+		status int
+	}{
+		"the record's own file":         {lock: open, id: "stored-1", status: http.StatusOK},
+		"another field's file":          {lock: open, id: "avatar-1", status: http.StatusBadRequest},
+		"another record's file":         {lock: open, id: "stored-2", status: http.StatusBadRequest},
+		"a forged id":                   {lock: open, id: "forged-1", status: http.StatusBadRequest},
+		"own file of a disabled field":  {lock: func(f *goneUpload) *goneUpload { return f.Disabled() }, id: "stored-1", status: http.StatusBadRequest},
+		"own file of a read-only field": {lock: func(f *goneUpload) *goneUpload { return f.ReadOnly() }, id: "stored-1", status: http.StatusBadRequest},
+		"own file of a hidden field":    {lock: func(f *goneUpload) *goneUpload { return f.Hidden() }, id: "stored-1", status: http.StatusBadRequest},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[goneAttachmentModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			// Every referenced file has left storage.
+			uploads := newPromotionFileDriver()
+			rows := []goneAttachmentModel{
+				{ID: 1, Name: "old", Document: "stored-1", Avatar: "avatar-1"},
+				{ID: 2, Name: "other", Document: "stored-2"},
+			}
+			definition := form.NewForm[goneAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+				FEID("gone").
+				Operation("edit").
+				Schema(
+					components.NewInputResolvable[goneAttachmentModel, string]("Name"),
+					tc.lock(components.NewFileUploadResolvable[goneAttachmentModel]("Document", uploads).Path("documents")),
+					components.NewFileUploadResolvable[goneAttachmentModel]("Avatar", uploads).Path("documents"),
+				)
+			resolvable := form.NewFormResolvable("gone/{id}", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			initial := httptest.NewRequest(http.MethodGet, "/gone/1/form", nil)
+			initial.SetPathValue("id", "1")
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+
+			var body bytes.Buffer
+			writer := multipart.NewWriter(&body)
+			if err := writer.WriteField(form.StateFieldName, checkpoint.StateTokenStr); err != nil {
+				t.Fatal(err)
+			}
+			if err := writer.WriteField("Name", "old"); err != nil {
+				t.Fatal(err)
+			}
+			if err := writer.Close(); err != nil {
+				t.Fatal(err)
+			}
+			remove := httptest.NewRequest(http.MethodPost, "/gone/1/form/upload?feid=gone&_method=DELETE&id="+tc.id, &body)
+			remove.Header.Set("Content-Type", writer.FormDataContentType())
+			remove.Header.Set("Upload-File-Name", "Document")
+			for _, cookie := range cookies {
+				remove.AddCookie(cookie)
+			}
+			removed := httptest.NewRecorder()
+			mux.ServeHTTP(removed, remove)
+			if removed.Code != tc.status || len(uploads.deleted) != 0 {
+				t.Fatalf("remove %s: status %d %q, deleted %v; want status %d and nothing deleted", tc.id, removed.Code, firstBodyLine(removed.Body.String()), uploads.deleted, tc.status)
+			}
+			if tc.status != http.StatusOK {
+				return
+			}
+
+			// The save that follows the removal clears the reference.
+			save := statefulFormRequest[goneAttachmentModel](t, http.MethodPost, "/gone/1/form/action?feid=gone", checkpoint, cookies, "",
+				url.Values{"Name": {"new"}, "Document": {""}}, []string{"Name", "Document"}, nil)
+			save.Header.Set("HX-Request", "true")
+			save.Header.Set("HX-Current-URL", "/gone/1/edit")
+			saved := httptest.NewRecorder()
+			mux.ServeHTTP(saved, save)
+			if saved.Code != http.StatusOK || rows[0].Document != "" || rows[0].Avatar != "avatar-1" || rows[1].Document != "stored-2" {
+				t.Fatalf("save: status %d %q, rows %+v; want record 1's Document cleared and the rest kept", saved.Code, firstBodyLine(saved.Body.String()), rows)
+			}
+		})
+	}
+}

@@ -498,6 +498,18 @@ test.describe('File upload - stored files', () => {
     expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
   });
+
+  // A stored file deleted on disk while the form showed it could not be
+  // removed: the removal answered 400 and the save kept the reference.
+  test('a stored logo deleted on disk while shown can be removed', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'gone');
+    fs.unlinkSync(storedPath);
+
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await saveCityForm(page);
+    expect(await reopenedLogoIds(page)).not.toContain(fileUid);
+  });
 });
 
 test.describe('File upload - backend desync after server-side deletion', () => {
