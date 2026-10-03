@@ -257,6 +257,21 @@ The stylesheet and script are already in the page `<head>`, so the component
 just renders its markup. For a one‑off inline script inside a component, see CSP
 below — you must attach the nonce yourself.
 
+### Alpine components in live and refreshed markup
+
+Live form updates and live table refreshes morph the new markup onto the page:
+an element that is in both renders is kept and only its attributes change, so
+an Alpine component keeps its state and an input keeps its focus and typed
+text. For a custom field view or any component in such markup:
+
+- Render the same `x-data` on an element every time. Alpine sets a component
+  up once, so changing `x-data` on an element it already has (from one
+  component to another) leaves the old data in place.
+- An element that gains or loses `x-data` between renders is replaced rather
+  than morphed, and loses focus and typed text. When a component is only
+  sometimes needed, keep `x-data` on both renders: an empty `x-data`, or the
+  same component doing nothing when it isn't needed.
+
 ## Content Security Policy
 
 Iridium sends no Content-Security-Policy by itself. The policy, and the

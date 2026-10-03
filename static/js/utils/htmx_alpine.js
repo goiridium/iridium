@@ -1,5 +1,29 @@
 import { onHtmxEvent } from './htmx_events.js';
 
+const hasAlpineData = node => typeof node?.hasAttribute === 'function' && node.hasAttribute('x-data');
+
+// htmx's morph keeps an old element whenever a new one has the same tag, and
+// copies the new attributes onto it. An element that gains x-data that way
+// (a table's empty-state row turning into the first row of results) was set
+// up by Alpine without it, so Alpine never creates its data, and its new
+// children evaluate their expressions in the enclosing component. An element
+// that has x-data and one that doesn't are never matched: the new one is
+// inserted and Alpine sets it up from scratch.
+export function registerAlpineMorphMatching(htmx) {
+    if (typeof htmx?.registerExtension !== 'function') return false;
+    htmx.registerExtension('iridium-alpine-morph', {
+        init: api => {
+            const isSoftMatch = api?.isSoftMatch;
+            if (typeof isSoftMatch !== 'function') return;
+            api.isSoftMatch = (oldNode, newNode) => {
+                if (hasAlpineData(oldNode) !== hasAlpineData(newNode)) return false;
+                return isSoftMatch(oldNode, newNode);
+            };
+        },
+    });
+    return true;
+}
+
 // HTMX owns swapped markup; process its attributes before Alpine initializes
 // the new component tree.
 export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalThis.document) {

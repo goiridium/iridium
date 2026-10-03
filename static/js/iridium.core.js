@@ -56,7 +56,7 @@ import { motionIsDisabled } from './utils/motion.js';
 import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
-import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
@@ -178,6 +178,7 @@ export function init(Alpine, htmx) {
     registerPageNavigationFeedback();
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
+    registerAlpineMorphMatching(htmx);
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);

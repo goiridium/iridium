@@ -29,13 +29,12 @@ templ inputField(i *Input) {
 		passwordType := i.GetType() == "password"
 		revealsValue := passwordType || i.IsVisualPassword()
 		clearable := i.IsClearable() && !i.IsDisabled() && !i.IsReadOnly()
-		inputData := "{ show: false }"
-		if clearable {
-			inputData = "global_input"
-		}
 	}}
 
-	<div class="ir-input-wrapper" x-data={inputData}>
+	// Always global_input, with or without the clear control: a live update
+	// that enables a clearable input morphs this wrapper in place, and Alpine
+	// doesn't set up a new component on an element it already has.
+	<div class="ir-input-wrapper" x-data="global_input">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
             <div class="ir-input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().AttributesMap) != 0}>
@@ -136,12 +135,15 @@ templ inputField(i *Input) {
 			// bindings and any debounce still fire normally). Floats at the far right, or to
 		// the left of a postfix icon / password reveal when one is present.
 		if clearable {
+			// A live update can add this control to a wrapper set up without
+			// it, around an input that already holds a value: x-init reads it.
 			<button
 				type="button"
 				class="ir-input-clear"
 				data-icon-right?={!revealsValue && i.GetPostfixIcon() == nil}
 				data-icon-shift?={revealsValue || i.GetPostfixIcon() != nil}
 				data-input-clear
+				x-init="syncValue()"
 				x-show="hasValue"
 				x-cloak
 				x-transition.opacity

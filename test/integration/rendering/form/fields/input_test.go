@@ -66,6 +66,9 @@ func TestRenderTextInput(t *testing.T) {
 						"type":             "button",
 						"data-input-clear": "",
 						"x-show":           "hasValue",
+						// A live update can add the control to a wrapper set
+						// up without it, holding a value already.
+						"x-init": "syncValue()",
 					},
 				},
 				{
@@ -97,6 +100,34 @@ func TestRenderTextInput(t *testing.T) {
 				{
 					Selector: ".ir-input-clear",
 					Missing:  true,
+				},
+			},
+		},
+		// The wrapper was x-data="{ show: false }" without the clear control,
+		// so a live update that enabled a clearable input morphed the kept
+		// wrapper to global_input, which Alpine never set up: "hasValue" was
+		// undefined. The wrapper is the same component either way.
+		{
+			Name: "A disabled clearable input has the same wrapper component",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Clearable().Disabled(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector:   ".ir-input-wrapper",
+					Attributes: map[string]string{"x-data": "global_input"},
+				},
+			},
+		},
+		{
+			Name: "A plain input has the same wrapper component",
+			Form: Form("name", d).Schema(
+				FormInput("Name"),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector:   ".ir-input-wrapper",
+					Attributes: map[string]string{"x-data": "global_input"},
 				},
 			},
 		},

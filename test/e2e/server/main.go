@@ -128,6 +128,14 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		cfg.NotificationPosition = notification.TopRight
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: POST /e2e/notification-position?position=bottom sets
+	// the app's default toast position until the next /e2e/reset, as an
+	// app's config would at boot.
+	mux.HandleFunc("POST /e2e/notification-position", func(w http.ResponseWriter, r *http.Request) {
+		cfg.NotificationPosition = notification.NotificationPosition(r.URL.Query().Get("position"))
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.Handle("GET /e2e/bad-request", middleware.ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -149,6 +157,20 @@ func main() {
 		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(e2eUser{id: 1}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: POST /e2e/city-region?id=1&region=X&feid=<table>
+	// moves a city to another region, as another user's edit would, and
+	// tells the live table over SSE, as an app does when its data changes.
+	mux.HandleFunc("POST /e2e/city-region", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		if err := db.Model(&resources.City{}).Where("id = ?", query.Get("id")).Update("region", query.Get("region")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if feID := query.Get("feid"); feID != "" {
+			sse.GlobalBroker.UpdateByFEID(feID)
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -218,6 +240,9 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	timeoutMs := 30_000 // long timeout so Playwright can assert before it vanishes
 
 	n := notification.New(title).Description(description).TimeoutMs(timeoutMs)
+	if position := q.Get("position"); position != "" {
+		n.Position(notification.NotificationPosition(position))
+	}
 
 	switch q.Get("type") {
 	case "success":

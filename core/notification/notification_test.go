@@ -38,8 +38,10 @@ func TestNew(t *testing.T) {
 		if n.IconObj != icons.Lightbulb {
 			t.Error("expected the default info icon")
 		}
-		if n.PositionStr != notification.TopRight.String() {
-			t.Errorf("expected default position 'top-right', got %q", n.PositionStr)
+		// No position of its own: the app's default, top-right unless the
+		// config sets one (see notification_position_test.go).
+		if n.PositionStr != "" || n.GetPosition() != notification.TopRight {
+			t.Errorf("expected the default position (top-right), got %q / %q", n.PositionStr, n.GetPosition())
 		}
 		if !n.DismissableBool {
 			t.Errorf("expected default to be dismissable")
