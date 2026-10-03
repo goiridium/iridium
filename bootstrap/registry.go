@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 	"runtime/debug"
+	"strings"
 	"sync"
 
 	"github.com/a-h/templ"
@@ -414,6 +415,10 @@ func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error
 	views := namedReg.views.Load()
 	viewAny, ok := views[viewKey{typ: mType, name: viewName}]
 	if !ok {
+		// A generic payload's views come from registering its model type.
+		if strings.Contains(mType.String(), "[") {
+			return nil, fmt.Errorf("no named view registered for type %s with name %q. A table, column, filter or widget of a model without a table page needs batch.RegisterUserType[Model]() at startup", mType, viewName)
+		}
 		return nil, fmt.Errorf("no named view registered for type %s with name %q", mType, viewName)
 	}
 
