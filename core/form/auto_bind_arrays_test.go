@@ -58,19 +58,30 @@ func TestAutoBindArrays(t *testing.T) {
 		}
 	})
 
-	t.Run("non-contiguous indices: gaps are dropped, remaining order preserved", func(t *testing.T) {
-		// User declared [0] and [2] (e.g. [1] was removed from form).
-		// Result should be [val0, val2] — two entries in index order.
+	t.Run("non-contiguous indices: each value keeps its position", func(t *testing.T) {
+		// Only [0] and [2] have controls (say [1] is hidden). Positions don't
+		// shift, so x[2] stays the third entry and the gap is empty.
 		result := form.AutoBindArrays(
 			allowed("x[0]", "x[2]"),
 			data("x[0]", "val0", "x[2]", "val2"),
 		)
 		vals := result["x"]
-		if len(vals) != 2 {
-			t.Fatalf("expected 2 values, got %d: %v", len(vals), vals)
+		if len(vals) != 3 {
+			t.Fatalf("expected 3 values, got %d: %v", len(vals), vals)
 		}
-		if vals[0] != "val0" || vals[1] != "val2" {
-			t.Errorf("expected [val0 val2], got %v", vals)
+		if vals[0] != "val0" || vals[1] != "" || vals[2] != "val2" {
+			t.Errorf("expected [val0  val2], got %q", vals)
+		}
+	})
+
+	t.Run("a position without a control keeps the existing value", func(t *testing.T) {
+		// The existing values (the record's) fill the positions no control
+		// submitted.
+		submitted := data("x[0]", "A", "x[2]", "C")
+		submitted["x"] = []string{"a", "b", "c", "d"}
+		vals := form.AutoBindArrays(allowed("x[0]", "x[2]"), submitted)["x"]
+		if len(vals) != 4 || vals[0] != "A" || vals[1] != "b" || vals[2] != "C" || vals[3] != "d" {
+			t.Errorf("expected [A b C d], got %q", vals)
 		}
 	})
 
