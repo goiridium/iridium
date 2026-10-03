@@ -7,6 +7,9 @@ Dirty changes on `main` were intentionally **not** included.
 after the final checks; `audit/alpha-candidate` is updated to the same tip. Branches and the final checks are in [Run
 complete](#run-complete-2026-10-03-branches-and-the-pause-list).
 
+The working notes this file cites (`audit-notes/`: each section's findings, regression runs, review verdicts and
+checks) are not on the final branch; read them at `073a2fb3` on `audit/hardening`, or on the section branches.
+
 Goal: harden iridium-core ahead of its first production deployments (phase 1). Phase 2 audits all of Iridium to
 the same bar — see [Continuing the audit](#continuing-the-audit).
 
