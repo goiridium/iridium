@@ -40,6 +40,8 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 		"rows swapped":              {first: "stored-2", second: "stored-1", accepted: true},
 		"another record's file":     {first: "stored-9", second: "stored-2", accepted: false},
 		"rows unchanged (baseline)": {first: "stored-1", second: "stored-2", accepted: true},
+		// What an upload the user emptied sends: the row's file is cleared.
+		"a row's file cleared": {first: "", second: "stored-2", accepted: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)

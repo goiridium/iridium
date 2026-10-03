@@ -38,6 +38,50 @@ test('fallback file inputs follow selection and submit an explicit clear after r
     }
 });
 
+// The empty input left after a removal was never sent (an empty repeated
+// control is left out of a request), so a removed stored file was kept.
+test('only a user removal makes an emptied upload field send a clear', () => {
+    const { root, inputs, restore } = uploadInputs(['stored-id']);
+    let files = [];
+    const component = fileUpload();
+    component.$root = root;
+    component.pond = { getFiles: () => files };
+    component._serverRemovedFileIds = new Set(['server-item']);
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._cleared });
+    let liveEdits = 0;
+    component.notifyLiveChangeAfterPaint = () => liveEdits++;
+    const clear = () => inputs.filter(input => input.value === '').map(input => input.dataset.iridiumClear);
+    try {
+        // A stored file the pond never showed (it left storage) stays as it is.
+        component._syncServerFileInputs();
+        assert.deepEqual(clear(), [undefined]);
+
+        // So does one the server's re-render removed.
+        component.handleRemoveFile(null, { id: 'server-item' });
+        assert.deepEqual(clear(), [undefined]);
+        assert.equal(liveEdits, 0);
+
+        // The user removed the last file: the field clears the stored one.
+        component.handleRemoveFile(null, { id: 'stored-item' });
+        assert.deepEqual(clear(), ['true']);
+        assert.equal(inputs.length, 1);
+        assert.equal(liveEdits, 1);
+
+        // Nothing is sent once the server holds no files.
+        root.dataset.currentFiles = '[]';
+        component._syncServerFileInputs();
+        assert.deepEqual(clear(), [undefined]);
+
+        // A file in the pond is sent instead of a clear.
+        root.dataset.currentFiles = '["stored-id"]';
+        files = [{ id: 'new-item', origin: 1, serverId: 'new-id' }];
+        component._syncServerFileInputs();
+        assert.deepEqual(clear(), []);
+    } finally {
+        restore();
+    }
+});
+
 test('fallback inputs do not duplicate native IDs or restore an unselected server file', () => {
     const { root, inputs, data, restore } = uploadInputs(['first', 'second', 'removed']);
     const pond = { getFiles: () => [{ origin: 3, source: 'first' }, { serverId: 'second' }] };

@@ -393,6 +393,37 @@ test.describe('File upload - stored files', () => {
     const body = (await submitted).postData() || '';
     expect(body.split(fileUid).length - 1).toBe(1);
   });
+
+  // The empty input left after the removal was never sent (an omitted upload
+  // field keeps its files), so the save kept the stored logo.
+  test('removing the stored logo and saving clears it', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    const storedPath = path.join(storageDir, `${fileUid}_removed.png`);
+    fs.writeFileSync(storedPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/, { timeout: 10_000 });
+    await uploader.locator('.filepond--action-remove-item').click();
+    await expect(uploader.locator('.filepond--item')).toHaveCount(0);
+
+    const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await saved).status()).toBe(200);
+
+    await page.goto('/test/city/1/edit');
+    await page.waitForSelector('.filepond--root', { timeout: 10_000 });
+    expect(await logoUpload(page).getAttribute('data-current-files')).not.toContain(fileUid);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    // The record no longer references the file, so the save deleted it.
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
 });
 
 test.describe('File upload - backend desync after server-side deletion', () => {
