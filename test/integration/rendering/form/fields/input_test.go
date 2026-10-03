@@ -66,6 +66,9 @@ func TestRenderTextInput(t *testing.T) {
 						"type":             "button",
 						"data-input-clear": "",
 						"x-show":           "hasValue",
+						// A live update can add the control to a wrapper set
+						// up without it, holding a value already.
+						"x-init": "syncValue()",
 					},
 				},
 				{
