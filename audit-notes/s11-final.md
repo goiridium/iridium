@@ -38,7 +38,7 @@ which date a field shows and picks, not about rewriting a value nobody edited.
 - S11-RV-4 (902f302e): P3. The fix holds (16 cases fail at the parent under both TZs; no instant smuggling, min/max checked on a kept instant, repeater rows, live and refresh routes keep the value). Problem: the 500 on a posted kept-layout value; fixed in 5a4e104f.
 - SC-26 (reviewer suspect, predates the audit): the refresh resolver rendered canonical state; checked in Chromium (a stored time lost on the next save), fixed in 2ec46f44 (S11-5).
 - S11-RV-5 (a9e23ff5, notes): OK.
-- 5a4e104f, 2ec46f44 and this notes commit wait for verdicts.
+- S11-RV-6 (5a4e104f), S11-RV-7 (2ec46f44), S11-RV-8 (b3b58b78, notes): OK. The old code fails both new tests, the e2e refresh spec fails with the old resolver, and on the refresh route the other field types render exactly as on the fill route. S11-RV-4's 500 and SC-26 are closed.
 
 ## Behaviour changes
 
