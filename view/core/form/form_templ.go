@@ -307,7 +307,7 @@ func (cf *Form) Component() templ.Component {
 				}
 			}
 		}
-		if (cf.SubmitVisibleBool || len(cf.FooterActions) > 0) && !cf.HideFooterBool {
+		if cf.SubmitVisibleBool && !cf.HideFooterBool {
 			var templ_7745c5c3_Var16 = []any{fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var16...)
 			if templ_7745c5c3_Err != nil {

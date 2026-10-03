@@ -117,14 +117,17 @@ func BlockedExtensions(extensions []string) *FileRule {
 // application/json, ...) allow plain text, XML formats (image/svg+xml,
 // application/xml) XML or plain text, Office Open XML, OpenDocument and EPUB
 // files a zip archive, and legacy Office files (application/msword,
-// application/vnd.ms-excel, ...) any binary data. Pair those with
-// AllowedExtensions to limit the names.
+// application/vnd.ms-excel, ...) any binary data. A file matched only through
+// one of those generic names (plain text, XML, a zip archive, binary data)
+// must also have one of the declared type's usual extensions (.csv, .json,
+// .svg, .docx, .doc, ...): application/msword takes a .doc file but not a
+// program, and the xlsx type a .xlsx file but not any zip archive.
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !mimeTypeAllowed(f.GetMIMEType(), mimeTypes) {
+				if !mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
 					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
 				}
 			}
@@ -173,7 +176,33 @@ var sniffedAs = map[string][]string{
 // alias: "image/*" must not take any text file because SVG sniffs as text.
 var genericSniffedTypes = []string{"text/plain", "text/xml", "application/octet-stream", "application/zip"}
 
-func mimeTypeAllowed(sniffed string, allowed []string) bool {
+// The usual extensions of the declared types that sniff under a generic
+// name. A match through that name needs one of them: plain text, a zip
+// archive or binary data says nothing about which format a file holds.
+var declaredExtensions = map[string][]string{
+	"text/csv":                  {"csv"},
+	"text/tab-separated-values": {"tsv", "tab"},
+	"text/markdown":             {"md", "markdown"},
+	"text/calendar":             {"ics", "ifb"},
+	"application/json":          {"json"},
+	"application/ld+json":       {"jsonld"},
+	"application/x-ndjson":      {"ndjson", "jsonl"},
+	"application/xml":           {"xml"},
+	"image/svg+xml":             {"svg"},
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   {"docx"},
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         {"xlsx"},
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": {"pptx"},
+	"application/vnd.oasis.opendocument.text":                                   {"odt"},
+	"application/vnd.oasis.opendocument.spreadsheet":                            {"ods"},
+	"application/vnd.oasis.opendocument.presentation":                           {"odp"},
+	"application/epub+zip":          {"epub"},
+	"application/x-zip-compressed":  {"zip"},
+	"application/msword":            {"doc", "dot"},
+	"application/vnd.ms-excel":      {"xls", "xlt"},
+	"application/vnd.ms-powerpoint": {"ppt", "pot", "pps"},
+}
+
+func mimeTypeAllowed(sniffed, extension string, allowed []string) bool {
 	sniffed = mediaType(sniffed)
 	if sniffed == "" {
 		return false
@@ -189,11 +218,21 @@ func mimeTypeAllowed(sniffed string, allowed []string) bool {
 			if wildcardAllows(strings.TrimSuffix(candidate, "*"), sniffed) {
 				return true
 			}
-		case slices.Contains(sniffedAs[candidate], sniffed):
+		case slices.Contains(sniffedAs[candidate], sniffed) && aliasAllows(candidate, sniffed, extension):
 			return true
 		}
 	}
 	return false
+}
+
+// aliasAllows reports whether a file sniffed under another name of declared
+// is a declared file: always for a specific name (audio/wave for audio/wav),
+// and for a generic one only with one of declared's extensions.
+func aliasAllows(declared, sniffed, extension string) bool {
+	if !slices.Contains(genericSniffedTypes, sniffed) {
+		return true
+	}
+	return slices.Contains(declaredExtensions[declared], normalizeExtension(extension))
 }
 
 // wildcardAllows reports whether "<prefix>*" allows sniffed: a type under

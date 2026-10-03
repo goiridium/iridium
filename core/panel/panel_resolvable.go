@@ -54,6 +54,7 @@ type Panel struct {
 	authMiddleware         []func(next http.Handler) http.Handler
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
+	routeObserver          func(string)
 	muxStack               *wrapper.PanelMuxStack
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
@@ -153,6 +154,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navTopMenu,
 		a.navGroupOrder,
 	)
+	if len(navBar.RouteParams) > 0 {
+		navBar.RouteToken = a.NavRouteToken(r)
+	}
 
 	return &PanelConcrete{
 		id:                           a.id,
@@ -165,6 +169,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		PersistedNotificationCentre:  persistedCentre,
 		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
+		HideSidebarSwitcher:          a.hideSidebarSwitcher,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navBarObj:                    navBar,
@@ -438,10 +443,11 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		http.StripPrefix(a.path, subMux).ServeHTTP(w, r)
 	})
 
-	a.baseMux.Handle(a.path+"/{path...}", mountHandler)
-	a.baseMux.Handle(a.path, mountHandler)
+	base := wrapper.NewGeneralMux(a.baseMux).ObserveRoutes("", a.routeObserver)
+	base.Handle(a.path+"/{path...}", mountHandler)
+	base.Handle(a.path, mountHandler)
 
-	rootMux := wrapper.NewGeneralMux(subMux).WithMiddleware(a.middleware...)
+	rootMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver).WithMiddleware(a.middleware...)
 	panelMux := rootMux.WithMiddleware(a.panelMiddleware...)
 	authMux := panelMux.WithMiddleware(a.authMiddleware...)
 
@@ -585,5 +591,14 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 }
 func (a *Panel) NavTopHidden() *Panel {
 	a.NavTopMenu.HiddenBool = true
+	return a
+}
+
+// ObserveRoutes reports the panel mount and the full patterns registered on its submux.
+func (a *Panel) ObserveRoutes(observer func(string)) *Panel {
+	if a.muxStack != nil {
+		panic("panel: route observation must be configured before registration")
+	}
+	a.routeObserver = observer
 	return a
 }

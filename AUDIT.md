@@ -28,20 +28,22 @@ Every `FIXED` finding has a regression test that fails on `main` and passes on t
 ### Phase 2
 
 Phase 2 (round 1 solo auditors, then a pair per section) took the audit from iridium-core's most-used paths to
-**every `.templ` view, every hand-written `static/js` file and 97% of hand-written Go lines read in full** (the 27
-small Go files still Partial or unread are listed in [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) and are read in section 7),
-at the same hardening bar as phase 1: panics, data loss, wrong behaviour, concurrency, error handling, edge cases
-and APIs that invite misuse, plus the security holes that turned up along the way. It covers `core/form` +
-`core/formstate` + `core/field` in depth, `core/table` + filters + columns, pages/panels/widgets and the Widget API
-rename (owner request 3), sessions/auth/network/middleware/notifications, rules and actions, bootstrap/config/both
-drivers, and the CLI/generator/scaffold/i18n/test servers. Section 7 (the browser-side / CSP work) is still in
-progress and is not folded into these tables yet.
+**every `.templ` view, every hand-written `static/js` file and every hand-written Go file read in full**, except the
+three Go files of section 8's framework login limiter (AU8), which wait for the section 8 fold (see
+[AUDIT_COVERAGE.md](AUDIT_COVERAGE.md)), at the same hardening bar as phase 1: panics, data loss, wrong behaviour,
+concurrency, error handling, edge cases and APIs that invite misuse, plus the security holes that turned up along the
+way. It covers `core/form` + `core/formstate` + `core/field` in depth, `core/table` + filters + columns,
+pages/panels/widgets and the Widget API rename (owner request 3), sessions/auth/network/middleware/notifications,
+rules and actions, bootstrap/config/both drivers, the CLI/generator/scaffold/i18n/test servers, and (section 7, owner
+requests 1 and 2) the browser side: Alpine's CSP build, htmx 4 under the policy, the policy itself, history and
+navigation, and accessibility. Section 8 (Go cleanup) is still in progress and is not folded into these tables yet.
 
-Round 1 and sections 1–6 added **193 finding rows**: **143 fixed** (24 P1, 62 P2, 56 P3, 1 unrated; about 30 of
-them security fixes), 8 accepted after checking, and 29 `FLAG` and 13 `INPUT` still open (see [Still to
-fix](#still-to-fix-consolidated)). No P0 was found in phase 2. They came with about **90 breaking changes** (each with
-a one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q34 (under
-[Decisions](#decisions); Q13–Q15 were taken for section 7, Q16–Q34 for the open list after section 6).
+Round 1 and sections 1–7 added **250 finding rows**: **204 fixed** (25 P1, 75 P2, 103 P3, 1 unrated; 35 of them
+security fixes), 1 documented, 11 accepted after checking, and 21 `FLAG` and 13 `INPUT` still open (see [Still to
+fix](#still-to-fix-consolidated)). They also fixed 19 of the rows phase 1 had left as `FLAG`. No P0 was found in
+phase 2. They came with **104 breaking changes** (each with a one-line migration under [Breaking
+changes](#breaking-changes)) and owner decisions Q1–Q35 (under [Decisions](#decisions); Q13–Q15 were taken for
+section 7, Q16–Q34 for the open list after section 6, Q35 for an owner fix after the pause).
 
 Most important, in order:
 
@@ -215,20 +217,25 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | T12 | P3 | table.go `HandleTable` | `GET <slug>/table` asked the resolver for a `templ.Component` but the resolver produces `*TableInstance[T]`: every request answered 500. Fixed to resolve the table instance like the data/rows routes. | FIXED aca7c11 |
 | T13 | P3 | table_definition.go `PerPageFn`, `PaginationStyleFn` | Take `func(*ctxDriver.TableRow[T])` but store into a `Resolvable[*ctxDriver.Column]`: `SetFieldValue` asserts (panic in development) or silently ignores the callback (production). Fix sketch: change the parameter to `func(*ctxDriver.Column)` (breaking, but the API never worked). | FLAG |
 | T14 | P3 | column/column_resolvable.go `CellAttributesFn` | Same class as T13: takes `func(*ctxDriver.TypedColumn[T])` for a `TableCell` resolvable, shadowed by every component column's generated builder (only reachable via `.ColumnResolvable`). Fix sketch: `func(*ctxDriver.TableCell[T])`. | FLAG |
-| T15 | P3 | view/core/table/table.templ `ActiveFilters` | Active filter chips show the raw filter key (`status_id: Active`), not the filter's translated label; sort chips already use column labels. Fix sketch: send filter labels in the table config. | FLAG |
-| T16 | P3 | table.templ initial state, table_state.go | Filters/sorts from the URL or `LoadTableStateUsing` for filters/columns that no longer exist (renamed/removed) go into the client state as chips the server ignores (localStorage restore already filters them). Fix sketch: only emit known filter keys and sortable columns in `initialState`. | FLAG |
+| T15 | P3 | view/core/table/table.templ `ActiveFilters` | Active filter chips show the raw filter key (`status_id: Active`), not the filter's translated label; sort chips already use column labels. Section 7: the table config names each filter and the chips show its label; a render test reads the names from the rendered config (RV-58 note). | FIXED eeab2306, 54ac1d98 |
+| T16 | P3 | table.templ initial state, table_state.go | Filters/sorts from the URL or `LoadTableStateUsing` for filters/columns that no longer exist (renamed/removed) go into the client state as chips the server ignores (localStorage restore already filters them). Section 7: the initial state holds only the table's own filters and sortable columns. | FIXED 937536bd |
 | T17 | P3 | table_resolvers.go `ResolveBulkActions`; row/header action resolve | `resolved == nil` never catches a typed-nil `*ActionConcrete` from a failed resolve (a slug that can't resolve), so the next line dereferences it. Rare, needs a misconfigured slug. Fix sketch: check the concrete pointer. | FLAG |
 | T18 | P3 | column components image view | `<img src>` from data is attribute-escaped but not URL-sanitised; `javascript:` in an `<img src>` does not execute in current browsers. | ACCEPTED |
-| T19 | P3 | table.js `updateBrowserURL` | Writes `{feid}_selected` into the URL but nothing reads it back, and it goes stale (selection changes don't update the URL). Hygiene. | FLAG |
+| T19 | P3 | table.js `updateBrowserURL` | Writes `{feid}_selected` into the URL but nothing reads it back, and it goes stale (selection changes don't update the URL). Hygiene. Section 7: no longer written; a stale one is removed from the URL. | FIXED e67817cb |
 | T20 | — | filters: Disabled/Hidden | (Round 1 TBL-13.) Request values for a disabled or hidden filter are applied like any other, so a filter that "locks" a non-admin to a scope is bypassed by editing the URL. Options: (a) document that filters are not access control (scope in `DriverFn`); (b) ignore request values for disabled filters and apply their default; (c) also for hidden filters. Recommendation: (b) plus the doc note, matching forms (which reject values for disabled fields). | INPUT |
 | T21 | **P1** (security) | table/column/components/select_column_resolvable.go `HandleInlineUpdate` | (Section 1, SC-1.) An inline select column stored a posted value outside its `Options`/`OptionsFn` (how an app limits which values a role may pick): the select dropped the value before validating it, so the implicit `In` rule passed on the filtered value and the handler stored the unfiltered one. The handler now answers 422 unless the field kept the posted value. | FIXED cbbab7d |
+| T22 | **P1** | static/js/components/table.js `updateBrowserURL` | (Section 7, S7-1, found while fixing BR1.) The table wrote its state into the URL with `replaceState({}, ...)`, which wiped the state htmx stores on the history entry; htmx restores on Back only entries whose state says it wrote them. So after searching, filtering, sorting or paging any table, opening another page and pressing Back showed the table's URL in the address bar with the other page still on screen. Every admin user hits this. The table now keeps the entry's state. | FIXED b8d2912d |
+| T23 | P2 | view/core/table/table_row.templ; static/js/components/table_row_action_menu.js | (Section 7, plan B1.) The row actions menu (`GroupedActions`) was positioned by a `:style` template literal, which Alpine's CSP build can't parse. Both ways of opening the menu (right-click and its trigger) use that element, so with `CSPMode` on every row actions menu opened at the page's top left corner. The view binds `menuPositionStyle()`, an object applied through the CSSOM; a new e2e page (`/test/city/row-menu`, left out of the sidebar) covers right-click and a resized column. | FIXED 755a4cfd |
+| T24 | P3 | view/core/table/table.templ; static/js/components/table.js | (Section 7, plan B2.) The reset column widths control bound `Object.keys(columnWidths)`; `Object` isn't in the CSP build's scope, so the control never got its disabled state and every render raised an error. A `hasNoColumnWidths` getter replaces it. The same commit adds the guard test test/js/csp_directives.test.js: every static Alpine directive in the templ views is parsed with the installed CSP parser, and template literals, globals and `x-model` on a property are refused. | FIXED e03f4814 |
+| T25 | P3 | view/core/table/table_row.templ, table.templ; i18n | (Section 7, plan F3 (b), templ SC-2.) Every row's selection switch had the id `select` and no name, the select-all box had none, and the search box had no name. Row boxes get their own ids, which include the table's id so two tables showing the same record don't share one (RV-37 note, 7f910b69), and names ("Select row", "Select all rows", "Search", 9 locales). | FIXED d15dfc9b, 7f910b69 |
 
 ### Table filters (`core/table/filter`)
 
 | ID | Sev | Location | Finding | Status |
 |---|---|---|---|---|
 | F1 | **P0** | filter_field_resolvable.go `Resolve`; select/switch/text/time `*_filter_concrete.go` `Component()` | A filter configured with static `Attributes(map)` passed that **same map** to every request's concrete filter, and `Component()` wrote its Alpine bindings (`x-model`, `@change`, `:checked`, `data-table-filter-broadcast`) into it. Concurrent first renders of the same table could hit Go's **fatal `concurrent map writes`** (not recoverable: the process exits). Each request now gets its own copy. | FIXED f11ce5f8 |
-| F2 | P3 | filter/select/text/switch `Component()` | (Round 1 TBL-11.) Alpine expressions are built as `filters.` + key: a key with a dot (a nested `Owner.Name` filter, which the slice driver supports) breaks `x-model`/`:checked`. Fix sketch: `filters['key']`. Also, under Alpine's CSP build, `x-model` on a member expression throws on every keystroke (the filter still applies via `@input`/`@change`) — for the CSP work. | FLAG |
+| F2 | P3 | filter/select/text/switch `Component()` | (Round 1 TBL-11.) Alpine expressions are built as `filters.` + key: a key with a dot (a nested `Owner.Name` filter, which the slice driver supports) breaks `x-model`/`:checked`. Also, under Alpine's CSP build, `x-model` on a member expression throws on every keystroke (the filter still applies via `@input`/`@change`). Section 7 (with S7-3: a quote or backslash in a filter or column key also ended the hand-quoted string): filter and column keys are quoted with `csp.AlpineJSON` in the bracket form; the `x-model` half is F3. | FIXED 75a8e7fb |
+| F3 | P3 | core/table/filter/text_filter_concrete.go, select_filter_concrete.go; static/js/components/input.js | (Section 7, plan B3.) A text filter's default `x-model.debounce` on `filters.<Key>` assigns a property, which the CSP build refuses: every change raised "Property assignments are prohibited in the CSP build" (filtering still worked through `@input`). `setFilter` is now the only writer and the field follows the table state through a one-way `:value` binding in the bracket form (so a dotted key works too); the clearable wrapper watches that binding as it watched `x-model`. The single-select filter's default `x-model` is dropped: its hidden input never gets an input event and the select follows the table's filters itself. An `x-model` set through `Attributes` still wins. | FIXED 1c0956e6 |
 
 ### Forms (`core/form`, `core/formstate`, `core/field`)
 
@@ -314,8 +321,8 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM78 | P3 | form/lifecycle.go `rebaseRecordItemIDs` | (Section 1 S1-3.) Since FM62, a save re-mints the item IDs of rows whose stored position changed. A structural command queued by the client while that save is in flight still carries the old ID; the server refuses it with a 400 "reload" message. Fix sketch: keep item IDs stable and store each one's origin beside it in the sealed collection state (a checkpoint format change). | FLAG |
 | FM79 | P3 (security) / **DECIDED Q9** | form/record_overlay.go `restoreRow`; lifecycle.go; form_state_transport.go | (Section 1 S1-4, section 2 S2-28.) A repeater that shows an editable row-key field took the key from the draft, so a submission could give a stored row another row's key and overwrite it. Owner decision Q9: on rows loaded from the record, the key field (`ID`/`Id`, or what `GetID` reads) is now read-only; a browser change to it is refused. | FIXED eed4ca70 |
 | FM80 | P3 | form_resolvers.go (FM27/FORM-8's area) | (Section 1 S1-7.) An action that stores the record through its own code (the FM23/FORM-4 case) leaves `ctx.Record()` as loaded, so it still references a file the submission dropped: the file is kept and orphaned (the safe direction, not reclaimed). Fix sketch: re-read the record before deciding, or a periodic sweep. | FLAG |
-| FM81 | P3 | static/js/components/wizard.js | (Section 1 S1-8.) A wizard step shown/hidden by a live update changes `stepCount` in Alpine's `x-data`, but a morph can keep the old `active`/`stepCount`, so a wizard on its last step can point past the new last one. Fix sketch: read the step count from the DOM and clamp `active` after a morph. | FLAG |
-| FM82 | P3 | field/components select_resolvers.go | (Section 1 S1-9.) The custom select silently drops a stored value no longer among its options, while the native select (FM60/Q7) keeps it and fails validation until changed. Fix sketch: make the custom select behave the same. | FLAG |
+| FM81 | P3 | static/js/components/wizard.js | (Section 1 S1-8.) A wizard step shown/hidden by a live update changes `stepCount` in Alpine's `x-data`, but a morph can keep the old `active`/`stepCount`, so a wizard on its last step can point past the new last one. Section 7: the step count and step names are rendered; the wizard keeps the same step active by name and stays in range. | FIXED fe3c66e5 |
+| FM82 | P3 | field/components select_resolvers.go | (Section 1 S1-9.) The custom select silently drops a stored value no longer among its options, while the native select (FM60/Q7) keeps it and fails validation until changed. Section 7 (decided Q7): it keeps and shows the stored value, and the options rule refuses it on save, like the native select. Breaking change. | FIXED 268a2cee |
 | FM83 | P3 | input number / range step base | (Section 1 S1-10.) Without `min`, a browser takes a number input's step base from its `value` attribute, so a stored value off the steps from 0 is refused by the server on its next save. Rare; worth a docs line. | FLAG |
 | FM84 | P3 | form textarea values | (Section 1 S1-11.) A custom action reading `r.FormValue` directly still gets CRLF line breaks from a textarea (the multipart body); only the form state normalises them. Docs line. | FLAG |
 | FM85 | P3 (security) | field/components `UploadRefusedError`; rules/types.go | (Section 1 S1-12, fixed section 3.) Since FM73/SC-12 the upload route answered a limit's refusal with the rule's message, but a developer's own `FileRule` callback can return any error, so its raw text (an internal error) could reach the client. `rules.NewValidationError` now returns a typed error; only that type becomes an `UploadRefusedError`, anything else answers "Bad request". | FIXED 974a7b1d |
@@ -325,6 +332,16 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM89 | P2 | tools/generate_builders/templates/rules/general.go; core/field/components/custom_resolvable.go | (Section 6 SC-5.) `Rules(...)` replaced a field's rules while every other rule builder appended, so `.Email().Rules(rules.MaxLength(40))` silently dropped the `Email` rule. `Rules` now appends. | FIXED 63bf1301 |
 | FM90 | P2 | core/form/lifecycle.go `currentFormModel`, `record_overlay.go` | (Section 4, S4-I3 — the fuller option FM87/S3-6 left open.) A repeater row is still saved whole from the draft, so a locked (disabled/read-only) row field now validates its draft value (FM87) even when that value is untouched legacy data that breaks a rule tightened since, making the record unsaveable over a field nobody can edit. Options: (a) keep (current): safe, but a locked field can block a save with a value the user can't fix; (b) save locked row fields like top-level ones (stored value kept, rules skipped) — changes what a disabled field computed by a hook saves; (a') run a locked row field's rules only when its draft value differs from what the save would otherwise keep. Recommendation: (a'). | INPUT |
 | FM91 | P3 | core/types/value.go `Parse` (fast path), `parseSingleReflect` | (Section 5, SC-10.) The fast and slow paths disagreed: `Parse[time.Time]` accepted only the state layout while `Parse[*time.Time]` (reflection) also accepted RFC 3339, so a typed hook over `time.Time` refused a value its pointer twin accepted; floats accepted `NaN`/`Inf`/hex floats. One parse table now covers both paths; non-finite floats are refused. | FIXED 63450e35 |
+| FM92 | P3 | view/core/form/form.templ, view/blocks/fields/color.templ; core/security/csp `AlpineJSON` | (Section 7, plan B4.) JSON from `json.Marshal` in the form's and the colour field's `x-data` wrote `&`, `<` and `>` as unicode escapes, which the CSP parser doesn't decode: a record ID `R&D` arrived as `Ru0026D` and the form ignored change warnings for its own record. New `csp.AlpineJSON` writes JSON without HTML escaping (templ escapes the attribute) and with raw line and paragraph separators. | FIXED 865fa10d |
+| FM93 | P3 (security) | static/js/components/confirm_dialog.js | (Section 7, plan C4.) A record deletion or invalidation advisory navigated to the URL in the SSE payload as it came: a `javascript:` URL would run, an off-site URL would navigate away. Only a same-origin http(s) URL is followed; otherwise the dialog acts as if none was sent. | FIXED 068824a0 |
+| FM94 | P2 | view/blocks/fields/*.templ, validation_attrs.go (new); static/js/components/validation_message.js, iridium.core.js | (Section 7, plan D1, templ SC-1.) Validation messages weren't tied to their control or announced, focus fell to the page body after a refused save, and a field's list of several messages opened only on mouse hover. The messages' element gets the field's id plus `-error` (several messages: a visually hidden list of all of them) and every control the field views render carries `aria-invalid` and names it in `aria-describedby`, after any id the app's attributes give (ea0f5720); after a refused save focus moves to the first shown invalid control once tabs, cards and wizard steps have opened (546b712b); the count badge opens the list on focus or click and closes on blur or Escape, with `aria-expanded` and a name (a9dccb25). The file upload's label is FM98. Breaking change (`ValidationMessages` takes the field id). | FIXED ea0f5720, 546b712b, a9dccb25 |
+| FM95 | P2 | static/js/iridium.core.js, validation_message.js | (Section 7, D1 follow-ups, RV-20.) The live and refresh routes also answer a form with errors as a 422 validation response, so FM94's focus move after each one pulled focus out of the field being typed in. Focus now moves only for the form's submit event and not when focus is already on an invalid control (b89aef9f); the submit button's shake follows the same rule (it shook after every live request with an invalid field, 8d733b40). | FIXED b89aef9f, 8d733b40 |
+| FM96 | P2 | static/js/components/file_upload.js | (Section 7, S7-5, exposed by BR5; latent on forms with one upload.) The upload writes a stored file's id into a stand-in hidden input right after creating FilePond, so a save before FilePond has loaded it keeps the file; the stand-in stayed after FilePond wrote its own, so the stored id was posted twice, and a live re-render no longer dropped a stored file deleted from disk. Stand-ins are marked and removed once FilePond has its input. | FIXED 1d036631 |
+| FM97 | P3 | core/field/base_field_resolvers.go | (Section 7, plan F3 (a), templ SC-2.) A field's id was its bare name, so each repeater row rendered the same ids and every row's label focused the first row. A resolved field's default id now comes from its data path (`Items_1_Name`); top-level ids are unchanged and ids a component set itself are kept. | FIXED 721c0174 |
+| FM98 | P3 | view/blocks/fields/labels.go (new), field_wrapper.templ, select.templ; repeater.templ, file_upload.templ; select.js, file_upload.js, table.js | (Section 7, plan F4, templ SC-3.) A label's `for` named a hidden input (custom select: a click did nothing, and the trigger was announced by its placeholder), an id nothing had (file upload) or a div (repeater). Labels have an id and keep `for` only on a labelable target; the select trigger is a combobox named by the label (a label click focuses it); the upload points the label at FilePond's input once FilePond builds it; the repeater is a group named by its label. | FIXED 52f67075 |
+| FM99 | P3 | core/form/form_concrete.go, view/core/form/form.templ | (Section 7, templ SC-11.) `FormConcrete.FooterActions` was never set or rendered; its only effect was an empty footer when the submit button was hidden. Removed. Breaking change. | FIXED 18a75726 |
+| FM100 | P3 | view/blocks/fields radio and checkbox groups | (Section 7, RV-19 note.) FM94 puts `aria-invalid` on the radio and checkbox fieldset (role `group`), where it isn't an ARIA 1.2 state; browsers still expose it, and `aria-describedby` carries the messages. | ACCEPTED |
+| FM101 | P3 | FilePond (third party) on a disabled upload | (Section 7, open review note.) On a disabled upload (a view page) FilePond removes its file input but keeps its drop label's `for`, which then names a missing id. Fix sketch: drop that `for` once FilePond has built a disabled upload, or report it upstream. | FLAG |
 
 ### Reviewed, no change needed (regression guards added)
 
@@ -334,6 +351,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | N3 | form submissions | `TestMalformedFormSubmissionsAreRejectedWithoutServerErrors`: real edit form over HTTP with Input(string/int), Switch, Select (single/multi), Time, TextArea, Color, Range; 14 malformed payloads × fill/action routes → always 4xx, never persisted. |
 | N4 | repeater structural commands | `TestRepeaterStructuralCommandsRejectForgedIntent`: forged add/remove/duplicate/reorder commands against a Deletable+Reorderable slice repeater and a `FixedCount(2)` array repeater → 4xx on live/action/fill, nothing persisted; a valid remove still saves. |
 | N2 | formstate parsers | Fuzz targets in `core/formstate/fuzz_test.go`; seeds run with `go test`. Run longer with `go test ./core/formstate -run '^$' -fuzz FuzzParseSubmissionMeta`. |
+| N5 | e2e page errors and CSP violations | (Section 7, plan G3; covers RV-6.) Specs passed through uncaught page errors and CSP violations unless a spec listened for them. A shared auto fixture (test/e2e/fixtures.ts) fails a test on either, from any page in its browser context; a test that causes one on purpose lists it (`allowedPageProblems`), and a test that already failed gets them attached (e16548a3). It found NT15. From the same review: thirteen `page.waitForFunction` calls passed `{ timeout }` as the function's argument and waited the whole test timeout; the timeout is now passed as the option (3cfb01a7). |
 
 ### Server lifecycle (`core/iridium`)
 
@@ -354,7 +372,12 @@ Read in full. No panics found: nil nav elements and nil/hidden menu actions are 
 | L1 | P3 | nav_bar.go / nav_link_group.go `Sort` | Entries with the same order and name used `sort.Slice` (not stable), so their relative position could change between requests. Now stable with the key as a final tie-breaker. | FIXED 2ac6445c |
 | L2 | P3 | nav_link.go / nav_link_group.go `newNavLinkWithConcrete`, `newNavLinkGroupWithConcrete` | Sidebar URLs were the element's raw slug, so a nav-visible page with route parameters (e.g. `/teams/{team}/members`) rendered a literal `{team}` href, and a resource whose first accessible sub-page is a record page (`{id}/edit`) linked there. Links now fill route parameters from the nav's request (`routes.Resolve`, values escaped); an entry the request cannot fill is left unlinked (section 4). Follow-up L4: route values are only available on a full page load. | FIXED 97397e9c |
 | L3 | **P3** (fatal crash) | nav_link_group.go `newNavLinkGroupWithConcrete` | The nav tree recursion had no cycle guard; a custom `IPanelNavElement` whose children lead back to an ancestor (or itself) recursed until `fatal error: stack overflow`, ending the process on first render (built-in cycles already fail at boot). The builder now keeps an ancestor set and leaves a repeating child out with a warning, plus a depth cap of 32 for an element that returns fresh child objects on every call. | FIXED e3b95743, a9fb8867 |
-| L4 | P3 | core/panel `navFragment`; sidebar refresh | (Section 4, L2-b.) L2's route values come from the request the nav is built for: a full page load has them, but the nav-refresh fragment (`GET <panel>/ir/nav`) has none, so a refresh on a team page drops the team links, and HTMX navigation (which swaps only `#content`) keeps the sidebar's last full-load values (arriving at team 7 from team 5 still links Members to team 5). Fix sketch: match `HX-Current-URL` against the panel's mux in `navFragment` and fill route values from it; refresh the sidebar when an HTMX navigation changes route values. Or document that a page with route parameters should be `NavigationHidden`. | FLAG |
+| L4 | P3 | core/panel `navFragment`, panel_nav_route.go (new); sidebar refresh (nav.js, navbar.templ) | (Section 4, L2-b.) L2's route values come from the request the nav is built for: a full page load has them, but the nav-refresh fragment (`GET <panel>/ir/nav`) has none, so a refresh on a team page drops the team links, and HTMX navigation (which swaps only `#content`) keeps the sidebar's last full-load values (arriving at team 7 from team 5 still links Members to team 5). Section 7: a page response that passed the page's own checks (200 HTML, full load or content navigation) carries a signed copy of its route values (`Iridium-Nav-Route`; key derived from `app_key`; one panel, one user, one hour); the sidebar's refresh element keeps it and sends it back, the refresh fills the values from it (handing back the same copy, so it never extends), and the browser rebuilds the sidebar when a value its visible links use changes. Not the `HX-Current-URL` sketch: the page's checks never ran for that URL, so the sidebar's labels, badges and `CanAccess` callbacks would have run with values the user may not see. The token was first good for 24 hours; the reviewer's RV-76 note cut it to an hour (307ca035), and docs/nested-pages.md says callbacks that show data for route values check access themselves. | FIXED 65c68ab3, 307ca035 |
+| L5 | P3 | static/js/components/sidebar.js, table.js | (Section 7, plan F1, JS SC-1.) Escape anywhere resized and saved the desktop sidebar size, including an Escape that closed a select or date picker, left a text field or ended table row navigation. It now resizes only for an Escape no handler marked used (checked after dispatch) with focus on the page or in the sidebar; the table marks its row-navigation Escape used. | FIXED 1d1464cc |
+| L6 | P3 | static/iridium.css (sidebar) | (Section 7, S7-6, owner report.) A sidebar entry with sub-pages is a box holding its label link and the chevron toggle; the link was only as tall as its text and inside the padding, so a click near the box's upper or lower edge or in its left padding did nothing (full and mini sidebar). The link now covers the box through a positioned pseudo-element, and the chevron sits above it with its own area. | FIXED aebfcecc |
+| L7 | P3 | view/core/navigation/navbar.templ | (Section 7, plan F7, templ SC-6.) Every sidebar group named the same heading id. Each group has its own; a group without a heading has no `aria-labelledby`. | FIXED 92aa29da |
+| L8 | P3 | view/core/navigation/nav_top_menu.templ | (Section 7, plan F9, templ SC-8.) The top menu's link always said it was the current page; dropped (the sidebar links mark the current page). | FIXED 824bc185 |
+| L9 | P3 | static/js/components/sidebar.js; core/panel (`HideSidebarSwitcher` on the concrete); view/root/app/app_content.templ | (Section 7, plan E4, JS SC-2.) One saved sidebar layout applied to every panel, even with the switcher hidden. It is saved per panel path, and the saved side is ignored when the panel hides the switcher. Each user's saved layout resets once (the old key isn't read). Breaking change. | FIXED 3c7be7e2 |
 
 ### Assets (`core/asset`)
 
@@ -367,6 +390,7 @@ Read in full.
 | A3 | P3 | asset.go `FileAsset.ContentType`/`Header`; registry.go `RegisterRoutes` | Options were mutated after the asset was stored in the registry, without the lock, while the handler read them and ranged over the header map per request: a data race after `Serve` started. Options are now set under the registry lock; the handler reads the content type and a header copy under it (section 5). | FIXED c0408b09 |
 | A4 | P3 (performance) | registry.go `streamFile` caching | Outside production every registered asset was `Cache-Control: no-cache`, and `embed.FS` files have a zero modification time, so there was no `Last-Modified`/`ETag` to revalidate against: every full page load re-downloaded every registered asset. A file without a modification time now gets an `ETag` from a content hash (cached only for `embed.FS`, hashed per request otherwise); a matching `If-None-Match` gets 304 (section 5). | FIXED 643ee574, fa4c3034 |
 | A5 | P3 (performance) | network/http.go `GeneralRoutes` (`/static/assets/`) | Same class as A4 for Iridium's own bundle (iridium.js, iridium.css, charts, date picker): served from `embed.FS` with a zero modification time and no `Cache-Control`, so every full page load re-downloads it. Fix sketch: the same content-hash `ETag`, plus `Cache-Control: no-cache` (or content-hashed names with `immutable`). | FLAG |
+| A6 | P2 | static/assets.go (`//go:embed`) | (Section 7, reviewer coverage SC-1.) `go:embed` of a directory leaves out names starting with `_`, so Vite's shared chunk `_commonjsHelpers-<hash>.js` answered 404, every flatpickr locale chunk failed to import and the date picker showed English in every locale. Embedded with `all:`; a test checks that every built asset is served from the embedded files. | FIXED e976c657 |
 
 ### Other areas (pages, widgets, bootstrap, auth, misc.)
 
@@ -375,7 +399,7 @@ Read in full.
 | G1 | P3 | bootstrap/auth/gate/gates.go typed gates | Typed gates asserted (panic outside production) when the request had no authenticated user; they now deny. Also `DefineSimpleTypedGate` was built on `DefineTypedGate` and asserted "Target not provided" whenever it was checked — as designed — without a target, so simple typed gates were unusable in development; it no longer requires a target. Type mismatches still assert (configuration errors). First tests for the package. | FIXED 32ab9471 |
 | R1 | P3 | 19× `dynamic_resolvers.go` `register*Once`, `core/notification/action_resolver.go` | Lazy resolver registration marked a type as registered *before* registering it. A second request racing the very first use of a type could resolve before registration finished and get a one-off rendering error. All 19 copies now use `bootstrap.Registrations`: the first caller registers, any other waits (bounded 5 s, logged) until it finishes. An instrumented run of 60 packages found no registration that re-enters its own key, so the feared `sync.Once` deadlock does not occur in practice (section 5). | FIXED 344c424f |
 | NT1 | P3 | notification/slicestore `List` | Returned the shared record pointers; rendering read `ReadAt` after the lock was released while `MarkRead` could write it — a data race the tests now catch under `-race`. `List`/`Get` now return shallow copies (section 2, S2-18). | FIXED 18377eb2, 5f6612bc |
-| SSE1 | P3 | network/sse Notifier buffer (10) / client buffer (20) | Bursts beyond the buffers drop events (logged as a warning). Debounced table refreshes rarely hit it; the exposure is edge-triggered events (sent only on change) — a dropped one leaves the UI stale until the next change. Rechecked in section 2 and left as a behaviour-change decision: coalesce per client by event type and resend current state on reconnect. | FLAG |
+| SSE1 | P3 | network/sse Notifier buffer (10) / client buffer (20) | Bursts beyond the buffers drop events (logged as a warning). Debounced table refreshes rarely hit it; the exposure is edge-triggered events (sent only on change) — a dropped one leaves the UI stale until the next change. Rechecked in section 2 and left as a behaviour-change decision. Section 7 (decisions Q15 and Q24, with NW12): the broker coalesces refresh signals per stream (latest wins, other events kept, bounded at 128 then one resync message; a message the broker's queue had no room for makes every stream resync), and a reconnecting page refreshes its live components. A coalesced message moves to the end of the queue, so changed, deleted, changed for one record no longer arrives as changed then deleted (RV-52 note 1, 856a73c8). The resync's limit is NW16. | FIXED f55be59c, 856a73c8 |
 | MW1 | **P2** | network/middleware/compression.go, panic_catch.go, spa.go, error_pages.go | If a handler panicked after >512 bytes were written, the gzip stream had started and `RecoveryMiddleware` wrote its plain-text error into the same response (garbled output); the 500 also carried whatever headers (HX-Trigger, HX-Redirect, Content-Disposition) the handler had already set, which htmx acted on as if the request had succeeded. `RecoveryMiddleware` now aborts the connection once part of the response is out instead of appending to it, and Compression/Spa/ErrorPages no longer flush a panicking handler's unsent buffer (section 2, S2-14). | FIXED 423de542, 4286f9c4, 01b006fa, bb4b700d |
 | P1 | P3 | page/panel/panel_form_record_page.go `CanAccess` | A missing record (or a failed driver) was answered with `http.Redirect(..., 500)`; now the normal 404 / mapped status, and the log call has its format verb. The denial response is the project-wide `Redirect(403)` convention — see PG1. | FIXED 32ab9471 |
 | PG1 | P3 | page/panel `CanAccess` (all six page types) | A denied request was answered with `http.Redirect(w, r, "/", http.StatusForbidden)`: a 403 with a `Location` header and a bare "Forbidden" link body (browsers don't follow non-3xx redirects; HTMX showed an error toast with no text). Now answers the translated 403 error page (`errors.forbidden`), like actions and CSRF (section 1, PGS-2). Breaking change. | FIXED b473259 |
@@ -411,6 +435,7 @@ Read in full.
 | WG10 | P3 | core/action/actions `Callback`/`ModalForm` (`ActionRouting.SlugStr`) | (Section 4, S4-3.) One table/form definition object used by two pages (e.g. a list page and a dashboard widget built from the same `TableDefinition`) keeps only the route registered last, so both pages' buttons post to it; when the two pages have different access checks this can answer 403 for users the other page allows (no privilege gain). Fix sketch: resolve an action's URL per render from the page it renders on, or warn at registration on a second, different route. | FLAG |
 | WG11 | — | core/widget (stats, table, form default views) | (Section 4, S4-I1.) `Label` is on every widget type (OR3) but only the chart view renders it. Options: (a) leave it for custom views (current); (b) render it as the widget's heading in the default stats/table/form views when set. Recommendation: (b), otherwise `Label` on those types looks broken. | INPUT |
 | WG12 | — | core/panel `Panel.Widgets` | (Section 4, S4-I2.) Panel-level widgets register their routes (now gated, WG8) but the panel never renders them; the only real use is a widget a page's own content renders with `Component(w, r)`. Options: (a) keep and document that use; (b) remove `Panel.Widgets` and point that use at the page's `HeaderWidgets`/`FooterWidgets` or `CustomRoutes` + `widget.Register`. Recommendation: (b), a builder named like a dashboard that shows nothing invites misuse. | INPUT |
+| WG13 | P3 | static/js/components/apex_chart.js, apex_chart_options.js | (Section 7, plan E5, JS SC-4.) Charts kept the other colour scheme after a dark mode toggle and animated under reduced motion. They redraw when the page's scheme flips and animate only when motion is allowed. | FIXED 2f685d85 |
 
 ### Sessions and auth (`core/context`, `core/auth`, `config`)
 
@@ -425,6 +450,7 @@ Read in full.
 | AU7 | **P2** (security default) | config/config.go `GetCookieSecureForRequest` | Follow-up to AU6: plain HTTP to a loopback `Host` still dropped `Secure` whatever `AppEnv` — a same-machine reverse proxy that forwards `Host: 127.0.0.1` (nginx's default) served a public HTTPS site with a non-`Secure` session cookie. Cookies are now `Secure` outside development whatever the Host (section 5). Breaking change. | FIXED 9168d4d7 |
 | AU8 | **P2** (security) | core/context/cookie.go `LoginUser` | No login throttling (`ErrTooManyAttempts` was declared, never used), and every attempt costs a bcrypt comparison at cost 14 (~1 CPU-second): unauthenticated login posts are a CPU-exhaustion lever and guessing is unlimited. Options: (a) a limiter inside `LoginUser` (failures per identifier/address, `ErrTooManyAttempts`); (b) leave it to apps behind a documented hook; (c) cap concurrent password comparisons (a semaphore); (d) lower bcrypt cost for new hashes (12) and optionally rehash on login. Recommendation: (a) + (c) + (d). The example login page's own limiter is a correct pattern to copy (section 6, CL6–CL12) but framework-level throttling stays open. | INPUT |
 | AU9 | — / **DECIDED Q11** | core/context session store | Session revocation: a session cookie copied before logout stays valid until `expires_at` (stateless cookie store). Owner decision Q11 (2026-09-28): keep stateless sessions — Iridium runs with no files or services — and document the mitigations (`docs/sessions.md`: shorter `SessionMaxAge`, rotate `AppKey` to sign everyone out); a server-side revocation store may be revisited later. | ACCEPTED |
+| AU10 | P3 (privacy) | static/js/components/security.js, utils/table_state.js (new); docs/sessions.md | (Section 7, plan E3.) Logout's handler swept htmx session keys htmx 4 no longer writes, and each table's saved search, filters and sorts stayed in the browser for the next user. It clears the saved table states. Only an htmx sign-out runs the handler; docs/sessions.md says so (b7fa8615). | FIXED cc977b73 |
 
 ### Network and middleware (`network/middleware`, `network/sse`)
 
@@ -441,6 +467,11 @@ Read in full.
 | NW9 | P3 (security) | core/files/local_file_upload.go `Load` | `Load` served every stored upload `inline`; an app serving uploads through it on its own route rendered an uploaded HTML or SVG file in its own origin. Only raster images, PDFs and plain text are inline now; everything else downloads as an attachment, all with `nosniff` (section 2). Breaking change. | FIXED 7041265a |
 | NW10 | P3 (security) | network/middleware/cors.go | Listing `"null"` (or an empty entry) in `AllowedOrigins` admitted sandboxed frames and `file:` pages with credentials and the CSRF token header. Both are now refused even when listed (section 2). Breaking change. | FIXED bcfac545 |
 | NW11 | P3 | core/context/ctxkeys/ctxkeys.go | Request-context keys are exported untyped strings (`"ir-user"`, …), so another package using the same string collides (staticcheck SA1029). Sketch for a major version: `type Key string` for the context keys, with accessors — some of them (`AuthSessionID`, `AnonSessionID`, `FormBindingID`) are also cookie/session names, not just context keys. | FLAG |
+| NW12 | P2 (HTTP/1.1) | static/js/components/sse.js; network/sse/sse.go | (Section 7, plan E1, JS SC-6; decisions Q15 and Q24.) Each tab's event stream held one of HTTP/1.1's six connections to the host, so the seventh tab never loaded. A hidden tab closes its stream and reconnects at once when shown (a background tab connects when first shown; going back online after the give-up retries); on any reconnect the page refreshes its live components. Fixed with SSE1. | FIXED f55be59c |
+| NW13 | P3 | network/middleware/headers.go | (Section 7, plan A2.) `SecurityHeadersMiddleware` sent its Content-Security-Policy whatever `CSPMode` said, which breaks the regular Alpine build. The policy is sent only in `CSPMode`; `ContentSecurityPolicy` builds it. Breaking change. | FIXED df714dc1 |
+| NW14 | P3 (security) | network/middleware/headers.go; test/e2e/server (script fragment route) | (Section 7, plan A3, decision Q14.) With `'strict-dynamic'`, a script that a trusted script inserted ran whatever its origin. It is dropped: script-src is `'self'` and the nonce, so a script from another site in swapped HTML is refused (Chromium reports the request as failed with "csp"). Breaking change. | FIXED f1c1461a |
+| NW15 | P3 | network/middleware/headers.go, view/root/root_tags.templ, apex_chart*.js; test/e2e/server (hidden chart page) | (Section 7, plan A4.) style-src had no nonce, so nonce'd styles (the CSS variables block, `RootTags`, ApexCharts' stylesheet) were blocked. style-src takes the nonce; `RootTags` stamps style tags; charts pass the nonce to ApexCharts. | FIXED e238c87e |
+| NW16 | P3 | network/sse/queue.go | (Section 7, RV-52 note 2, on SSE1's queue.) Past 128 pending messages a stream's queue is replaced by one resync message, which also drops pending toasts that a resync doesn't bring back (persisted ones come back with the bell's refresh). Only a stream far behind its events gets there. | ACCEPTED |
 
 ### Notifications (`core/notification`)
 
@@ -451,6 +482,15 @@ Read in full.
 | NT4 | P3 | core/notification/notification.go | A notification sent to a user was rendered in the app's default language, not the recipient's (`user.LocaleProvider`) (section 2). | FIXED 82017c17 |
 | NT5 | P3 (security) | core/notification/action_temporary.go, action.go | Temporary action tokens were a bare HMAC under `AppKey`, the same key that signs session cookies; they are now signed with a key derived for this purpose (section 2). Breaking change (tokens issued before the upgrade fail after it). A token can still be used again until it expires (24 h default); documented as by-design (an action that must not run twice checks the state it changes). | FIXED 20713cd9 |
 | NT6 | P3 | core/notification/action_resolver.go | The toast action token travels in the query string, so it reaches access logs; accepted, since it is bound to the recipient's session and useless alone. | ACCEPTED |
+| NT7 | P2 | static/js/utils/safe_html.js (new), iridium.core.js; test/e2e/server/main.go | (Section 7, plan C3.) Toasts arrive over SSE or the notify `HX-Trigger` and go through `x-safe-html`, then `htmx.process`. Their action buttons were rendered by another request, so they carried that request's nonce, or none for a recipient's notification; hx-csp rewrites nonces only in htmx response bodies, so with `CSPMode` on it stripped `hx-post` from every toast button and notification actions did nothing. `x-safe-html` now gives the elements using the allowed htmx attributes (NT8) this page's nonce before htmx processes the toast. | FIXED 14aae735 |
+| NT8 | P3 (security) | static/js/utils/safe_html.js | (Section 7, plan C2.) The toast sanitizer let every `hx-` attribute through (and the `data-hx-` forms as data attributes): `hx-on` handlers, `hx-get` or `hx-trigger` on load, `js:` values. It now keeps only `hx-post`, `hx-swap`, `hx-push-url`, `hx-target`, `hx-confirm`, `hx-confirm-title` and `hx-nonce`, and removes `data-hx-` attributes; DOMPurify's URL check (kept for `hx-post`) drops `js:` and `javascript:` actions, which htmx would run as script. Fixed in one commit with NT7: stamping the nonce is only safe once the allowlist is in place. | FIXED 14aae735 |
+| NT9 | P3 | static/js/utils/safe_html.js | (Section 7, S7-2, found testing NT8.) DOMPurify checks every allowed attribute value as a URL and drops one whose first word is followed by a colon, so a toast action with the confirmation "Warning: this cannot be undone" (or such a title) lost `hx-confirm` and posted at once without asking. `hx-confirm` and `hx-confirm-title` are exempt from that check; NT10 removes script values. | FIXED 82c572b8 |
+| NT10 | **P2** (security, CSPMode) | static/js/utils/safe_html.js | (Section 7, S7-2 follow-up, reviewer.) NT9's exemption also let `js:` and `javascript:` confirmations through. htmx runs those as script when no dialog handles the confirm event (pages rendered with `root.Root` have no confirm dialog), and the toast button carries the page nonce, so with safeEval, injected toast markup ran script on one click. Such `hx-confirm` and `hx-confirm-title` values are removed before the nonce is stamped. | FIXED 76d8cfa4 |
+| NT11 | P3 | core/notification/notification.go, persisted.go | (Section 7, reviewer coverage SC-4.) A typed-nil recipient passed `recipient == nil` and `GetID` panicked in `SendTo`; `Persist` and `PersistAll` had the same check. `SendTo` skips it; `Persist` and `PersistAll` refuse it before writing. | FIXED 09e48644 |
+| NT12 | P3 | view/core/notification/global_notifications.templ | (Section 7, plan F6, templ SC-5.) Toasts weren't announced. The toast list is a polite live region (it keeps its list role; a status role would orphan its items). | FIXED a259cd2e |
+| NT13 | P3 | static/js/components/persisted_notifications.js, persisted.templ | (Section 7, plan E6, JS SC-10.) The swipe found its button by translated label in an attribute selector; a label with a double quote made the selector throw. Buttons carry `data-notification-action`. | FIXED ee93fd95 |
+| NT14 | P3 | view/core/notification/persisted.templ; static/js/utils/local_time.js (new) | (Section 7, plan E7, templ SC-9.) Notification times used the server's zone and a fixed format. The server sends UTC, and `x-local-time` formats it in the viewer's zone and language. | FIXED a71e5cc5 |
+| NT15 | P3 | static/js/components/toast_item.js | (Section 7, S7-8, found by the page-error guard N5.) A toast's swipe captured the pointer without a guard; `setPointerCapture` throws when the pointer is no longer active (it ended before the handler ran, or the event came from script), and the error escaped as an uncaught page error. The capture is tried and a failure ignored, as the notification centre's swipe does. | FIXED f682d13d |
 
 ### Rules (`core/rules`)
 
@@ -467,6 +507,10 @@ Read in full.
 | RU9 | P3 | core/field/components/input_resolvable.go `Pattern`/`PatternFn`; core/rules/strings.go `Regex` | `Pattern` mirrors the HTML pattern attribute, but the browser matches the whole value while the server matched anywhere (`Pattern("[0-9]+")` accepted `abc1def`), and a second `Pattern` call left the first server rule in place. The mirrored rule is now anchored, and a later call replaces the earlier one; an invalid pattern is now logged instead of silently failing every value (section 3). Breaking change. | FIXED badc95d1, fbbf4a7e |
 | RU10 | P3 | core/field/rules.go `RunFieldValidation` | A rule's (or `Custom`/`ValidateFn`'s) error text is shown to the user as-is, so a custom validator wrapping an internal failure (a driver error) leaks it. Options: (a) keep, and document that the error text is user-facing (recommended: wrap internal failures with `rules.NewValidationError`, log the original); (b) show only `rules.ValidationError` messages everywhere (breaking for `errors.New("Name taken")`-style custom rules); (c) a heuristic (wrapped vs plain). Recommendation: (a) now. | INPUT |
 | RU11 | P3 (security-adjacent) | core/field/components/input_resolvable.go `URL` | `URL()` adds no server rule (only `type=url`); a crafted post stores `javascript:alert(1)`, which the browser's `type=url` also accepts. Templates escape `href` through `templ.URL`, so the risk is app code building links/redirects from the value. Options: (a) `rules.URL(schemes...)` (default http/https), attached by `URL()`; (b) refuse only script-capable schemes; (c) add the rule without attaching it, document. Recommendation: (a). | INPUT |
+| RU12 | P2 | core/files/metadata.go `ExtractMetadata` | (Section 7, reviewer coverage SC-2.) `ExtractMetadata` sniffed a zero-padded 512-byte buffer, so every upload shorter than 512 bytes read as binary and MIME rules for text refused small CSV, JSON, TXT or SVG files. It sniffs only the bytes read. | FIXED a3e0a4c4 |
+| RU13 | P2 | core/rules/files.go `AllowedMIMETypes` | (Section 7, reviewer coverage SC-3.) The upload field's `Accept` list goes to the browser's picker and to this rule, which compared the exact sniffed string: `Accept("image/*")`, `text/plain`, `text/csv`, `application/json` or `image/svg+xml` let the picker offer a file and then refused every upload. Types now match without parameters or case, with `type/*` and `*/*`, and text formats accept sniffed plain text (XML formats sniffed XML or plain text), documented on the rule and on `Accept` and `AllowedMIMETypes`. | FIXED 97a37dbd |
+| RU14 | P2 | core/rules/files.go | (Section 7, RV-24, follow-up to RU13.) Office Open XML, OpenDocument and EPUB files sniff as zip, legacy Office files as binary data, gzip, WAV and Ogg under other names, and `image/jpg` is a common spelling: all were refused. An alias table covers them, documented as such, and a type wildcard also accepts the sniffed name of a type under it, except the generic ones, so `image/*` still takes no text file. | FIXED 713734f1 |
+| RU15 | P3 (security) | core/rules/files.go | (Section 7, RV-34, on RU14.) A declared type matched every file under its generic sniffed name: `application/msword` took a program (sniffed as binary data), the xlsx type any zip archive, `text/csv` any text file. A match only through a generic sniffed name (binary data, zip, plain text, XML) now also needs one of the declared type's usual extensions; specific other names (`audio/wave` for `audio/wav`) don't. Breaking change. | FIXED 0290591f |
 
 ### Actions (`core/action`, `core/attributes/shortcuts`)
 
@@ -475,7 +519,7 @@ Read in full.
 | AC1 | **P1** (security) | core/action/actions/action_resolvable.go `Callback`, `ModalForm` | An action's `Can` guarded only its callback route; the routes `ModalForm` registers (fill, refresh, live, action, upload, field actions) never consulted it, so a user the action refused could open the modal form and run its Action. `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` refused nothing either. Every route an action registers now checks `Can`/`Hidden`/`Disabled` for that request, answering 403 like a failed `Can` (section 2, owner decision Q5). Breaking change. | FIXED 9089ffc5 |
 | AC2 | P3 | core/action/actions/action_resolvers.go `registerPanelMenuAction` | A panel menu action over a model other than `any` had no context factory or button resolver: rendering it panicked and its route answered 500. Both are now registered for the action's model too (section 3). | FIXED c999ca91 |
 | AC3 | **P2** (DoS by a signed-in user) | core/action/actions/action_resolvers.go (bulk context factory) | A bulk action looked every posted ID up through the driver (one query each) before `Can`/`Hidden`/`Disabled` could refuse the request, so a few megabytes of IDs ran hundreds of thousands of lookups even for a refused user. More than `config.BulkActionMaxSelection` rows (default 1000) now answers 400 before any lookup (section 3). Breaking change. | FIXED 9a96163f |
-| AC4 | P3 | action_resolvers.go `uniqueSelectionIDs`; static/js/components/table.js `getSelectedRowsJSON` | Every `ids` value is split on commas (htmx 4 sends `hx-vals` arrays comma-joined), so a string key containing a comma can't be selected: it becomes two unknown IDs, silently skipped. Fix sketch: send `ids` as a JSON array and parse it when it starts with `[`. | FLAG |
+| AC4 | P3 | action_resolvers.go `uniqueSelectionIDs`; static/js/components/table.js `getSelectedRowsJSON` | Every `ids` value is split on commas (htmx 4 sends `hx-vals` arrays comma-joined), so a string key containing a comma can't be selected: it becomes two unknown IDs, silently skipped. Section 7: the table sends a JSON array; the server reads a value starting with `[` as JSON, anything else as before. Breaking change (the request format). | FIXED b060589b |
 | AC5 | P3 | action_resolvers.go (bulk lookup) | The selection is still looked up one `FindByID` per row (up to the limit). Fix sketch: a driver `FindByIDs` (one `WHERE id IN`) for both built-in drivers. | FLAG |
 | AC6 | P3 | core/blocks/button_concrete.go `Copy` | `ButtonConcrete.Copy` dropped `IsHTMLLinkBool` (latent: nothing copies a concrete button today). Fixed, with a test covering every field (section 3). | FIXED f7a84f81 |
 | AC7 | P3 | core/attributes/shortcuts/shortcuts.go `ToJavaScript`, `NewShortcut` | `ToJavaScript` (exported, unused by the framework) emits a window listener with the old matching (fires while typing, ignores extra modifiers); `NewShortcut` silently drops an unknown modifier (`"Crtl+S"` becomes a plain `S`) and accepts key names that never match. Fix sketch: remove `ToJavaScript` at the next breaking release; have `NewShortcut` log unknown modifiers. | FLAG |
@@ -485,6 +529,7 @@ Read in full.
 | AC11 | P3 | view/blocks/button.templ `ShortcutAttrs`, `ShortcutHint` | `ShortcutFn` returning `""` rendered an empty hint badge and a dead `x-shortcut` binding; a trailing `"Ctrl+"` rendered a hint for a shortcut that could never fire. Neither renders now (section 3). Breaking change. | FIXED f9c8e8f3 |
 | AC12 | P2 | static/js/utils/general.js, static/js/iridium.core.js | `general.js` registered `x-shortcut` on the standard `alpinejs` import, but the CSP entry starts `@alpinejs/csp`'s separate Alpine instance: with `CSPMode` on, no keyboard shortcut fired at all. `init()` now registers the directive on whichever Alpine each entry passes it (section 3, found by a new e2e spec). Breaking change (shortcuts now fire under CSP). | FIXED 4ecd4bac |
 | AC13 | — | S3-11 second half: a refused action's button still shows | Routes refuse a user `Can` refuses (AC1), but the button renders and answers 403 when clicked. Options: (a) hide the button when `Can` refuses (needs `Can` evaluated with the button's context); (b) render it disabled; (c) keep, and document that `Can` guards routes and `HiddenFn` hides. Recommendation: (a) where the contexts match (page/panel/general actions), as Filament hides unauthorized actions; (c) for bulk actions, whose `Can` needs the selection. | INPUT |
+| AC14 | P3 | view/blocks/button.templ | (Section 7, templ SC-10.) The Button block rendered a button without a type, which inside a form is a submit button: a Button an app placed in a form submitted it, and Enter in a field ahead of it clicked it. Latent in Iridium's own forms. It renders `type="button"` unless the app sets `type`, `:type` or `x-bind:type`. Breaking change. | FIXED 5f2475f8 |
 
 ### CLI and scaffold (`cmd/iridium`, `cmd/alias`, `tools/generate_builders`, `core/page/example`, test servers)
 
@@ -513,7 +558,8 @@ Read in full.
 | CL21 | P3 | cmd/iridium/cmd/shorts.go, main.go | The shipped CLI had cobra's leftover sample `short` command ("short called") and placeholder help text. Removed/fixed (section 6). Breaking change (none in practice). | FIXED 5965e611 |
 | CL22 | P2 | cmd/alias/templates/pages.go `ViewPage`, `EditPage`, `CreatePage` | The generated page helpers configure the form definition they are given: `ViewPage(f)` called `f.Disabled()` on the caller's form, so every page built from `f` afterward (`EditPage(f)`, `CreatePage(f)`) rendered disabled and could not save. `ViewPage` now disables `f.Copy()` (section 4/6, sec6 SC-10). Breaking change (regenerate with `go generate`). | FIXED 84fe663b |
 | CL23 | **P2** (security) | tools/generate_builders/templates/pages.go (four page types), core/panel/panel_resolvable.go | The panel and page middleware setters (`Middleware`, `PanelMiddleware`, `AuthMiddleware`, `SSE`, and generated page `Middleware`) kept the caller's slice while the `Append*` variants appended to it; a list reused with spare capacity made every tier, panel or page run whichever middleware was appended last, so a panel could run another panel's access check. The setters now copy (section 6). | FIXED df3c1032 |
-| CL24 | P3 | tools/generate_builders/templates/actions.go | The `Actions` template is dead (commented out) and holds nonsense code (`if time.Now().Hour() < 12 {}`). Fix sketch: delete the file. | FLAG |
+| CL24 | P3 | tools/generate_builders/templates/actions.go | The `Actions` template is dead (commented out) and holds nonsense code (`if time.Now().Hour() < 12 {}`). Section 7: deleted (its registration and every use were commented out, so it was never parsed). | FIXED e2b5a3d2 |
+| CL25 | P3 | test/e2e/server/main.go | (Section 7, plan G2.) The e2e server had no favicon: the browser's favicon request answered 404 and logged a console error on every first load, so any spec asserting no console errors from a first load failed (form.spec.ts:114 once BR1 was fixed). The server registers a small SVG favicon. | FIXED f38355b8 |
 
 ### i18n (`i18n`)
 
@@ -521,6 +567,28 @@ Read in full.
 |---|---|---|---|---|
 | I1 | P3 | i18n/translations/*.go | `validation.hour_increment` was a copy of the minute message in all 9 locales ("Minutes must be in increments of %d"). Each now says hours (section 6). | FIXED dde10c15 |
 | I2 | P3 | i18n/translator.go `SetDefaultLocale`, `supportedLocale` | An app's catalogue installed with `i18n.SetTranslator` at startup was replaced at `Initialize` by `SetDefaultLocale`, which always rebuilt over the built-in catalogue, so an app locale (`it`) normalised away to the default on every request. `SetDefaultLocale` now keeps the current catalogue (section 5). Breaking change. | FIXED 403a88c0 |
+
+### Browser runtime, CSP and accessibility (`static/js` shared code, `view/root`, `view/blocks`, `core/security/csp`)
+
+Section 7 (owner requests 1 and 2: Alpine's CSP build and accessibility). A finding tied to one feature is in that
+feature's area above (T22–T25, F3, FM92–FM101, RU12–RU15, NT7–NT15, NW12–NW16, L5–L9, A6, WG13, AU10, AC14, CL25,
+N5); this table holds the shared browser runtime.
+
+| ID | Sev | Location | Finding | Status |
+|---|---|---|---|---|
+| BR1 | P3 | static/js/utils/history_restore.js (new), iridium.core.js | (Section 7, plan G1.) form.spec.ts:114 ("the known CSP failure") was a real race, not a nonce problem: htmx starts on a timer after the entry script and only then restores pages on Back, and Chromium fires `load` about 50 ms earlier, so Back right after a reload changed the address bar and left the reloaded page on screen, with no restore request. Iridium notes a traversal to an htmx history entry from the moment its entry runs until htmx has processed the body, and then reloads so the page matches the address bar. | FIXED 7ba3e4c8 |
+| BR2 | P3 | core/security/csp/csp.go `containsHTMXAttribute` | (Section 7, plan C1.) `key[:4] == "data-hx-"` can never be true and the long Alpine form `x-bind:hx-` wasn't matched, so with `CSPMode` an attribute map using htmx 4's `data-hx-` prefix or `x-bind:hx-post` got no nonce and hx-csp stripped it. The check strips an Alpine binding prefix and matches `hx-` and `data-hx-`. | FIXED 94701fb6 |
+| BR3 | P3 | static/js/utils/request_errors.js (new), iridium.core.js | (Section 7, plan C5.) Every non-validation htmx error showed its whole body as the toast description: a proxy's HTML 502 page became a wall of markup. Only a short text/plain body (what Iridium's `i18n.Error` and `ErrorPages` write) is shown; anything else gets the generic text. | FIXED 2d624e67 |
+| BR4 | P3 (security) | static/js/components/security.js | (Section 7, plan C6.) The CSRF header went with every htmx request, to any origin (it matters if an app switches htmx to cors mode). It now goes only to same-origin URLs; documented with BR10. | FIXED 1c7dd0dc |
+| BR5 | P2 | static/js/components/tooltip.js, input.js, form.js, file_upload.js (+ sidebar.js, confirm_dialog.js) | (Section 7, S7-4, found fixing BR6.) Alpine writes a property a component never declared to the outermost scope (the page's `global_body` data), so every instance shared it: tooltips and clearable inputs replaced each other's handlers (destroying one removed another's listeners), every upload called the last upload's server-file sync, and two forms on a page shared their save-pending flag and edit counter. The fields are declared; a node test scans the components for undeclared assigned properties (two deliberate parent-state writes allowed). | FIXED e9657830 |
+| BR6 | P3 | static/js/components/tooltip.js, view/blocks/tooltip.templ | (Section 7, plan F2, JS SC-5; not the filter row F2.) A shown tooltip couldn't be dismissed with Escape, and a field's info icon was a plain span keyboard users couldn't reach and screen readers never read. Escape hides a shown tooltip and marks the key used; the info icon is focusable with the help text as its name; tooltip content has the tooltip role. | FIXED e00730ed |
+| BR7 | P3 | view/blocks/button.templ, static/*.templ, repeater_card.templ, card.templ, table.templ; i18n | (Section 7, plan F5, templ SC-4.) Buttons showing only an icon had no accessible name. The shared button takes its tooltip as its name unless the app named it; the bell, the theme switcher, the repeater card buttons (3 keys, 9 locales), the filter popover trigger and the collapsible card toggle get names. | FIXED 5b74ddb7 |
+| BR8 | P3 | view/root/document_title.go (new), root.templ, page/panel_page.templ; network/middleware/spa.go | (Section 7, plan F8, templ SC-7.) Every page's title was the app name, also after HTMX navigation. The title is now the page title and the app name; a full load records it for the shell's head, and an HTMX navigation carries its own title element, which htmx applies. | FIXED dc48c9e9 |
+| BR9 | P3 | static/js/utils/storage_guard.js, storage.js (new); dark_mode.js, general.js, theme.js; both entries | (Section 7, plan E2, JS SC-9.) With site data blocked, reading `localStorage` throws, and Alpine's CSP build reads every global as it loads: the bundle stopped and nothing on the page worked. A guard imported first replaces a throwing storage property; storage helpers guard every read and write. | FIXED b10f6d0f |
+| BR10 | P3 (docs) | docs/assets.md, config/config.go, cmd/iridium/templates/admin_panel.go | (Section 7, plans A1 and A5, decision Q13.) `CSPMode`'s policy is sent by `SecurityHeadersMiddleware`, which the docs didn't say. The docs' CSP section gives the policy as sent, the Alpine CSP build's limits, htmx nonce gating, the CSRF origin check (BR4) and the toast attribute allowlist (NT8, RV-10); the `CSPMode` comment no longer says inline Alpine expressions stop working, and the scaffold says the middleware is needed. | DOCUMENTED 844a1682 |
+| BR11 | P3 (security) | view/root/root.templ, htmx_config.go (new) | (Section 7, plan A6.) htmx reads its configuration from the first `htmx-config` meta in the page. The shell rendered none, so one that reached the head first (`RootTags`, a head hook, injected markup) could set htmx's mode or its extensions. The shell renders its own, with the same-origin mode, right after the charset. Breaking change. | FIXED 8d896fd6 |
+| BR12 | P2 | static/js/utils/htmx_events.js (new); iridium.core.js, security.js, sidebar.js, nav.js, modal.js, file_upload.js, htmx_alpine.js, apex_chart_options.js | (Section 7, S7-7; the owner's item 5 from the pause.) Once a swap detaches a request's source element, htmx 4 sends the rest of its events to `document`, which body listeners never saw: a queued request whose source was replaced went without the CSRF header; a request whose swap removed its source lost its error toast and 422 handling; an outer swap's swap and settle events missed the nav path, the nav refresh hold, the modal, the upload resync, charts and htmx/Alpine processing. `onHtmxEvent` listens on the body and, for events whose target is `document`, on `document`. form.js and repeater.js keep their element listeners: the component goes with its element, and repeater indexes are server-rendered. | FIXED 25bed49f |
+| BR13 | — | style policy (`style-src`) | (Section 7, plan H, decision Q31.) A strict style-src (no inline style attributes) stays out of this release; apps that want one can adjust the middleware. The plan's list (server-rendered colours, morph copying style, ApexCharts' inline styles) is kept for later. | ACCEPTED (decided non-change, Q31) |
 
 ## Temporary ID map
 
@@ -752,11 +820,83 @@ produced no separate finding.
 | SC-9 (s6-tools.md) | CL21 |
 | SC-10 (s6-tools.md) | CL22 |
 | S6-5 (s6-tools.md) | CL23 |
-| S6-6 (s6-tools.md) | CL24 |
+| S6-6 (s6-tools.md, s7-browser.md) | CL24 |
+| G2 (s7-browser.md) | CL25 |
+| G1 (s7-browser.md) | BR1 |
+| S7-1 (s7-browser.md) | T22 |
+| B1 (s7-browser.md) | T23 |
+| B2 (s7-browser.md) | T24 |
+| B3 (s7-browser.md) | F3 |
+| B4 (s7-browser.md) | FM92 |
+| C3 (s7-browser.md) | NT7 |
+| C2 (s7-browser.md) | NT8 |
+| S7-2 (s7-browser.md) | NT9 |
+| C1 (s7-browser.md) | BR2 |
+| C4 (s7-browser.md) | FM93 |
+| C5 (s7-browser.md) | BR3 |
+| C6 (s7-browser.md) | BR4 |
+| S7-3 (s7-browser.md) | F2 |
+| S7-2 follow-up (s7-browser.md) | NT10 |
+| D1 / templ SC-1 (s7-browser.md) | FM94 |
+| 6b SC-1 (s7-browser.md) | A6 |
+| 6b SC-2 (s7-browser.md) | RU12 |
+| 6b SC-3 (s7-browser.md) | RU13 |
+| 6b SC-4 (s7-browser.md) | NT11 |
+| D1 follow-ups / RV-20 (s7-browser.md) | FM95 |
+| F1 / JS SC-1 (s7-browser.md) | L5 |
+| S7-4 (s7-browser.md) | BR5 |
+| S7-5 (s7-browser.md) | FM96 |
+| F2 (plan) / JS SC-5 (s7-browser.md) | BR6 |
+| F3 (a) / templ SC-2 (s7-browser.md) | FM97 |
+| S7-6 (s7-browser.md) | L6 |
+| RV-24 (s7-browser.md) | RU14 |
+| F3 (b) / templ SC-2, RV-37 note (s7-browser.md) | T25 |
+| F4 / templ SC-3 (s7-browser.md) | FM98 |
+| F5 / templ SC-4 (s7-browser.md) | BR7 |
+| F6 / templ SC-5 (s7-browser.md) | NT12 |
+| F7 / templ SC-6 (s7-browser.md) | L7 |
+| F8 / templ SC-7 (s7-browser.md) | BR8 |
+| F9 / templ SC-8 (s7-browser.md) | L8 |
+| E2 / JS SC-9 (s7-browser.md) | BR9 |
+| E3 (s7-browser.md) | AU10 |
+| E4 / JS SC-2, RV-50 note (s7-browser.md) | L9 |
+| E5 / JS SC-4 (s7-browser.md) | WG13 |
+| E6 / JS SC-10 (s7-browser.md) | NT13 |
+| E7 / templ SC-9 (s7-browser.md) | NT14 |
+| E1 / JS SC-6 (s7-browser.md) | NW12 |
+| SSE1 (s7-browser.md) | SSE1 |
+| A2 (s7-browser.md) | NW13 |
+| A3 (s7-browser.md) | NW14 |
+| A4 (s7-browser.md) | NW15 |
+| T19 (s7-browser.md) | T19 |
+| T15 (s7-browser.md) | T15 |
+| T16 (s7-browser.md) | T16 |
+| F2 (AUDIT) (s7-browser.md) | F2 |
+| AC4 (s7-browser.md) | AC4 |
+| FM81 (s7-browser.md) | FM81 |
+| FM82 (s7-browser.md) | FM82 |
+| RV-52 note 1 (s7-browser.md) | SSE1 |
+| RV-52 note 2 (s7-browser.md) | NW16 |
+| A1 (s7-browser.md) | BR10 |
+| A5 (s7-browser.md) | BR10 |
+| A6 (s7-browser.md) | BR11 |
+| S7-7 (s7-browser.md) | BR12 |
+| SC-10 (templ) (s7-browser.md) | AC14 |
+| SC-11 (templ) (s7-browser.md) | FM99 |
+| RV-34 (s7-browser.md) | RU15 |
+| L4 / L2-b (s7-browser.md) | L4 |
+| S7-8 (s7-browser.md) | NT15 |
+| T15 test / RV-58 note (s7-browser.md) | T15 |
+| e2e waits (s7-browser.md) | N5 |
+| RV-76 note (s7-browser.md) | L4 |
+| G3 / RV-6 (s7-browser.md) | N5 |
+| H (s7-browser.md) | BR13 |
+| RV-19 (s7-browser.md) | FM100 |
+| FilePond note (s7-browser.md) | FM101 |
 
 ### Still to fix (consolidated)
 
-What is still open after sections 1–6, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
+What is still open after sections 1–7, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
 options and recommendation). Everything fixed by a section, and every decided item (Q1–Q12, in Decisions), is off
 this list; see the area tables above for the full write-up of each row.
 
@@ -766,12 +906,8 @@ this list; see the area tables above for the full write-up of each row.
 | D17 | P2 | Default filter matching has no type-aware mode: a text filter matches only the exact value, a time filter needs a custom query. | (a) keep, documented (current) · (b) give `driver.Filter` a match mode the filter type sets (text: contains; time: parsed date/range). Recommendation: (b), after the alpha. |
 | T13 | P3 | `PerPageFn`/`PaginationStyleFn` take the wrong callback type; `SetFieldValue` asserts or silently drops the callback. | Change the parameter to `func(*ctxDriver.Column)` (breaking; the API never worked). |
 | T14 | P3 | `CellAttributesFn` is the same class: wrong callback type, shadowed by every generated column builder. | `func(*ctxDriver.TableCell[T])`. |
-| T15 | P3 | Active filter chips show the raw filter key, not its translated label. | Send filter labels in the table config. |
-| T16 | P3 | Filters/sorts from the URL or `LoadTableStateUsing` for removed filters/columns still render as chips the server ignores. | Only emit known filter keys and sortable columns in `initialState`. |
 | T17 | P3 | A typed-nil `*ActionConcrete` from a failed slug resolve is dereferenced instead of caught by a nil check. | Check the concrete pointer, not just `resolved == nil`. |
-| T19 | P3 | Selected-row ids written into the URL are never read back and go stale. | Read them back on load, or stop writing them. |
 | T20 | — | Disabled/hidden filters still take request values, bypassing a filter meant to lock a scope. | (a) document that filters aren't access control · (b) ignore request values for disabled filters, apply their default · (c) also for hidden filters. Recommendation: (b), matching forms. |
-| F2 | P3 | Filter Alpine expressions break on a dotted key (`Owner.Name`); `x-model` on a member expression throws under Alpine's CSP build. | `filters['key']`; for the CSP work, make the binding one-way. |
 | FM46 | P3 | Pre-1900s zone offsets with odd seconds lose precision in RFC 3339, shifting a date-only value a day. | Format the canonical state in UTC when the offset isn't a whole minute. |
 | FM47 | P2 | A time-only midnight decodes to the zero time on a UTC-zoned server and reloads empty. | Store time-only values with year 0 (recommended) · keep year 1. |
 | FM48 | P2 | A date-only field shifts a day depending on the app/picker zone vs. a UTC-midnight DB value. | Calendar-date semantics, no zone conversion (recommended) · instant semantics, document `Location(time.UTC)` for DATE columns. |
@@ -784,15 +920,12 @@ this list; see the area tables above for the full write-up of each row.
 | FM77 | P3 | The `[]*time.Time` decoder drops values after an empty first entry; only reachable via a typed hook or `Set`. | Decode each `""` as a nil element. |
 | FM78 | P3 | A save re-mints repeater item IDs; a structural command queued during that save carries a stale ID and is refused (400). | Keep item IDs stable; store each one's origin beside it in the sealed collection state (a checkpoint format change). |
 | FM80 | P3 | A custom action that stores through its own code leaves a dropped upload's reference orphaned in storage. | Re-read the record before deciding, or a periodic sweep of unreferenced files. |
-| FM81 | P3 | A wizard's step count/active index can desync after a live morph hides or shows a step. | Read the step count from the DOM and clamp `active` after a morph. |
-| FM82 | P3 | The custom select silently drops a stored value no longer among its options; the native select (Q7) keeps and fails it instead. | Make the custom select match the native select's behaviour. |
 | FM83 | P3 | Without `min`, a number/range step base comes from the `value` attribute, so an off-step stored value is refused on the next save. | Docs line; rare. |
 | FM84 | P3 | A custom action reading `r.FormValue` on a textarea still sees CRLF line breaks, unlike the form state. | Docs line. |
 | FM90 | P2 | A locked (disabled/read-only) repeater row field with an untouched legacy value that breaks a rule tightened since makes the whole record unsaveable. | (a) keep (current) · (b) locked row fields keep their stored value and skip their rules, like top-level fields · (a′) run a locked row field's rules only when its draft value differs from what the save would keep anyway. Recommendation: (a′). |
+| FM101 | P3 | A disabled upload's drop label (FilePond, third party) keeps a `for` naming its removed input. | Drop that `for` once FilePond has built a disabled upload, or report it upstream. |
 | S4 | P2 | If the configured port is busy the UI silently moves to port+1…+9; behind a firewall it becomes unreachable with no error. | Config option to disable the fallback (default off in production), or fail with a clear error. Owner decision. |
-| L4 | P3 | The nav-refresh fragment and HTMX navigation keep the last full page load's route values, so a filled sidebar link (L2) can point at the wrong record or disappear. | Match `HX-Current-URL` against the panel's mux in the nav fragment and fill route values from it; refresh the sidebar when an HTMX navigation changes route values. Or document `NavigationHidden` for patterned pages. |
 | A5 | P3 | Iridium's own `/static/assets/` bundle (iridium.js/css, charts, date picker) has no cache validator: every full page load re-downloads it. | The same content-hash `ETag` as A4, plus `Cache-Control: no-cache` (or content-hashed names with `immutable`). |
-| SSE1 | P3 | Notifier buffer 10 / client buffer 20 drop events on bursts; an edge-triggered event then leaves the UI stale until the next change. | Coalesce per client by event type, and resend current state on reconnect. A delivery-behaviour change, left for a decision. |
 | WG10 | P3 | One table/form definition object shared by two pages keeps only the last-registered route; the other page's buttons post to it (can answer 403 for users the other page allows; no privilege gain). | Resolve an action's URL per render from the page it's rendered on, or warn at registration on a second, different route. |
 | WG11 | — | Widget `Label` isn't rendered by the default stats/table/form views, only the chart. | (a) leave for custom views (current) · (b) render it as a heading in the default views when set. Recommendation: (b). |
 | WG12 | — | `Panel.Widgets` registers routes (now gated) but the panel never renders them. | (a) keep and document the one real use (`Component(w, r)` from a page's own content) · (b) remove and point that use at `HeaderWidgets`/`FooterWidgets` or `CustomRoutes` + `widget.Register`. Recommendation: (b). |
@@ -801,11 +934,9 @@ this list; see the area tables above for the full write-up of each row.
 | RU4 | P3 | `Same`/`Prohibits` name the other field by its form path, not its resolved label; file/directory size-limit messages show raw bytes. | Resolve the other field's label in rule context; format sizes readably in all locales. |
 | RU10 | P3 | A rule's (or `Custom`/`ValidateFn`'s) error text is shown to the user as-is, so an unwrapped internal error can leak. | (a) keep, document that error text is user-facing (wrap internal failures with `rules.NewValidationError`) · (b) show only `rules.ValidationError` messages everywhere (breaking) · (c) a wrapped-vs-plain heuristic. Recommendation: (a) now. Owner decision pending. |
 | RU11 | P3 (security-adjacent) | `Input.URL()` adds no server rule; a crafted post can store a `javascript:` URL. | (a) `rules.URL(schemes...)` (default http/https), attached by `URL()` · (b) refuse only script-capable schemes · (c) add the rule without attaching it, document. Recommendation: (a). Owner decision pending. |
-| AC4 | P3 | Bulk-selection ids are comma-split (htmx 4 sends arrays comma-joined); a string key containing a comma can't be selected. | Send `ids` as a JSON array; parse it when it starts with `[`. |
 | AC5 | P3 | A bulk selection is still looked up one `FindByID` per row (up to the limit). | A driver `FindByIDs` (one `WHERE id IN`) for both built-in drivers. |
 | AC7 | P3 | `shortcuts.ToJavaScript`/`NewShortcut` still use the pre-section-3 key matching and silently drop unknown modifiers. | Remove `ToJavaScript` at the next breaking release; log unknown modifiers and map common key aliases in `NewShortcut`. |
 | AC13 | — | A refused action's button still renders and answers 403 when clicked. | (a) hide the button when `Can` refuses, where the contexts match · (b) render it disabled · (c) keep, document that `Can` guards routes and `HiddenFn` hides. Recommendation: (a) for page/panel/general actions; (c) for bulk actions (whose `Can` needs the selection). Owner decision pending. |
-| CL24 | P3 | The generator's `Actions` template is dead code (commented out) with nonsense logic left inside it. | Delete the file. |
 
 ---
 
@@ -930,12 +1061,15 @@ agent is running. Everything is pushed; nothing lives only in a container.
 
 **Left to do**
 
-1. Section 7 (`audit-wip/scratchpad/pair/browser/`: `SCOPE.md` items, `HANDOFF-impl.md`, `HANDOFF-rev.md`):
-   review the 12 unreviewed commits (the reviewer's scripts `rv_s7verify10.sh`/`rv_s7verify11.sh` are ready);
-   verify and split the WIP items; then A1/A5 docs (draft `csp_docs.md`), A6, G3 (page-error and CSP-violation
-   fixture; also covers RV-6), step 7 (Button `type`, dead `FooterActions`, CL24), L4. Open review items: RV-34 (P3,
-   generic MIME aliases accept unrelated files), RV-10 (docs: app `hx-vals` on notification actions dropped in
-   toasts), E3 (logout by 303 keeps table states: docs line), E4 (renamed `navLayout` key drops saved layouts once).
+1. **Done (2026-10-02):** merged into `audit/hardening` at `97f5a224` (notes `8d0a8350`, bundle `e7771b3f`) and
+   folded into this file; see [Section 7
+   finished](#section-7-finished-2026-10-02--browser-side-csp-build-accessibility). Was: section 7
+   (`audit-wip/scratchpad/pair/browser/`: `SCOPE.md` items, `HANDOFF-impl.md`, `HANDOFF-rev.md`): review the 12
+   unreviewed commits (the reviewer's scripts `rv_s7verify10.sh`/`rv_s7verify11.sh` are ready); verify and split the
+   WIP items; then A1/A5 docs (draft `csp_docs.md`), A6, G3 (page-error and CSP-violation fixture; also covers RV-6),
+   step 7 (Button `type`, dead `FooterActions`, CL24), L4. Open review items: RV-34 (P3, generic MIME aliases accept
+   unrelated files), RV-10 (docs: app `hx-vals` on notification actions dropped in toasts), E3 (logout by 303 keeps
+   table states: docs line), E4 (renamed `navLayout` key drops saved layouts once).
 2. Section 8 (`audit-wip/scratchpad/pair/final/`, and "Left to do" in `audit-notes/s8-cleanup.md`): verify and commit
    the WIP items one per fix; RV-26 as code (revert the candidate's revert of AC5 and add the fail-safe:
    the one-query path only when `FindByIDs` is the driver's own, and unparsable keys dropped; `s8_rv26.py` + tests are
@@ -948,22 +1082,24 @@ agent is running. Everything is pushed; nothing lives only in a container.
    soon as the port answers, but `Serve` listens before `signal.NotifyContext` is registered, so under load the
    default action can kill the test binary (`signal: terminated`). Register the signal handler before listening (also
    makes a SIGTERM right after start-up graceful), or have the test wait for it.
-5. htmx events on `document` (found by the owner on `main`, merged 2026-09-30: `023dcbda` form state, `a4f1146c`
-   loading bar). Once a swap detaches the element that started a request, htmx 4 dispatches that request's
-   remaining events on `document`, which body listeners never see. Check the other body listeners for the same miss
-   and cover each with a test like `form_state.test.js` "a request whose source was detached still finishes its
-   coordinator": `iridium.core.js` (after:request, after:swap, response:error, error: the error toast and the
-   validation focus), `security.js` (before:request, after:request), `sidebar.js`, `modal.js`, `file_upload.js`,
-   `nav.js`, `apex_chart.js`.
-6. Final: fold the section 7 and 8 notes into this file (findings, Breaking changes, Still to fix, summary figures);
-   set the coverage ledger to Full for the 27 Go files the reviewer read at `937d4951` (`pair/browser/review.md`,
-   "Coverage: remaining Go files"); delete `audit-notes/` before the final CSS build (Tailwind scans it); full
-   checks (UTC, Toronto, `-race`, `-coverpkg=./...`, JS, Chromium e2e); freeze `audit/complete`; write the app
-   migration checklist and the final report. Held for later by the owner: the test audit and repository hygiene.
+5. **Done in section 7 (BR12, `25bed49f`; test `test/js/htmx_document_events.test.js`).** Was: htmx events on
+   `document` (found by the owner on `main`, merged 2026-09-30: `023dcbda` form state, `a4f1146c` loading bar). Once
+   a swap detaches the element that started a request, htmx 4 dispatches that request's remaining events on
+   `document`, which body listeners never see. Check the other body listeners for the same miss and cover each with a
+   test like `form_state.test.js` "a request whose source was detached still finishes its coordinator":
+   `iridium.core.js` (after:request, after:swap, response:error, error: the error toast and the validation focus),
+   `security.js` (before:request, after:request), `sidebar.js`, `modal.js`, `file_upload.js`, `nav.js`,
+   `apex_chart.js`.
+6. Final: fold the section 8 notes into this file (findings, Breaking changes, Still to fix, summary figures; section
+   7 is folded); the coverage ledger now shows Full for the 27 Go files the reviewer read at `937d4951`
+   (`pair/browser/review.md`, "Coverage: remaining Go files"); delete `audit-notes/` before the final CSS build
+   (Tailwind scans it); full checks (UTC, Toronto, `-race`, `-coverpkg=./...`, JS, Chromium e2e); freeze
+   `audit/complete`; write the app migration checklist and the final report. Held for later by the owner: the test
+   audit and repository hygiene.
 
 **Breaking changes for apps on the candidate:** the tables under [Breaking changes](#breaking-changes) (sections
-1–6), plus the "Breaking changes" sections of `audit-notes/s7-browser.md` and `audit-notes/s8-cleanup.md` (sections
-7 and 8, not folded in yet). Every row has a one-line migration.
+1–7), plus the "Breaking changes" section of `audit-notes/s8-cleanup.md` (section 8, not folded in yet). Every row has
+a one-line migration.
 
 **Restarting next week**
 
@@ -1233,6 +1369,36 @@ changes (the CSS rebuild again picked up class-like words from `audit-notes/` an
 passed, 1 failed** (`form.spec.ts:114`, which the reviewer found is a timing race in the test, not a CSP problem: see the
 browser-side plan).
 
+### Section 7 finished (2026-10-02) — browser side: CSP build, accessibility
+
+Merged into `audit/hardening` at `97f5a224` (section notes `8d0a8350`, bundle rebuilt in `e7771b3f`). Files:
+`audit-notes/s7-browser.md` (findings, regression verification with each old-code failure, breaking changes, checks),
+`audit-notes/pair/browser/PLAN.md` (the merged JS and templ review plan, fix sets A to H) and the reviewer's
+`review.md` (RV-1 to RV-78, all OK; the notes' Review section lists them; the copy stored on `audit/wip-handoff` stops
+at RV-39). Owner decisions Q13–Q15 and Q31.
+
+**What's in it:**
+- **Alpine's CSP build and htmx 4 under `CSPMode`:** the row actions menu, filter bindings and reset control (T23,
+  F3, T24), JSON in `x-data` (FM92), toast actions and their sanitizer (NT7–NT10), nonces on `data-hx-` attributes
+  (BR2), the policy itself (NW13–NW15, BR11), undeclared component state shared page-wide (BR5), and the CSP docs
+  (BR10). A guard test parses every static Alpine directive with the CSP parser; an e2e fixture fails any test on
+  a page error or CSP violation (N5).
+- **History and navigation:** Back after any table search, filter, sort or page showed the wrong page (T22, P1), a
+  Back right after a reload kept the old page (BR1), sidebar route values went stale after HTMX navigation (L4), and
+  htmx events sent to `document` after a swap were missed (BR12).
+- **Accessibility:** validation messages tied to their controls with focus on the first invalid field (FM94, FM95),
+  labels, ids and names (FM97, FM98, T25, BR6, BR7, L7, L8, NT12), and page titles (BR8).
+- **Uploads and rules (reviewer coverage of the last 27 Go files):** the embedded bundle missed a chunk (A6), small
+  text uploads sniffed as binary (RU12) and `Accept` lists were refused or too loose (RU13–RU15).
+- The AUDIT items folded into the section: SSE1 with NW12, T15, T16, T19, F2, AC4, FM81, FM82, L4, CL24.
+
+**Still open from section 7:** FLAG FM101 (FilePond, third party); accepted FM100, NW16, BR13.
+
+**Checks (section notes, `8d0a8350`):** `npm run test:js` 457/457; Chromium e2e 234 passed, 0 failed with the
+page-error and CSP-violation guard on; `go build ./...`, `go vet` of the touched packages, and `TZ=UTC go test` of the
+48 packages that depend on a package changed since `8d896fd6`, all passing. Each fix's tests were run with the fix
+reverted (the failures are in the notes' regression table).
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -1439,6 +1605,21 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `make:resource` generates `<Model>Resource(d driver.IDriver[M])` and `List/View/Create/Edit(d)` pages (the old output never compiled) | Pass the resource's driver, for example `gormdriver.Get[M]()`. |
 | The alias generator's `-type` is required, `-group` and `-templates` are exclusive, and unknown names are errors | `go:generate` lines passing a nonexistent group or template name fix the name. |
 | `iridium short` removed | None (it printed "short called"). |
+
+**Section 7 (pair run, 2026-09-29 to 2026-10-02; browser side):**
+
+| Change | Migration |
+|---|---|
+| `fields.ValidationMessages(errors)` takes the field id first: `ValidationMessages(fieldID, errors)` (FM94; the messages' element gets the id the control names in `aria-describedby`) | Pass the field's `GetID()`; only custom field views that render messages themselves call it. |
+| `SecurityHeadersMiddleware` sends its Content-Security-Policy only with `config.CSPMode` on (NW13) | An app that mounted it without CSPMode had its Alpine components broken by the policy; nothing to do. An app that wants a policy without CSPMode writes its own middleware. |
+| The CSPMode policy has no `'strict-dynamic'`; script-src is `'self'` and the nonce (NW14, Q14) | A registered script that injects a script from another site (a CDN loader) is now refused: self-host it through `asset.JS`, or send your own policy. |
+| The sidebar's saved layout moved from the `navLayout` storage key to one key per panel path (L9) | None; each user's saved sidebar position and size reset once. |
+| A custom select keeps a stored value that is no longer an option and refuses it on save, like the native select (FM82, Q7) | Forms whose options change under a stored value (dependent selects) now ask the user to pick again instead of clearing it silently. |
+| Bulk actions receive `ids` as one JSON array value (AC4) | Handlers read the models Iridium resolves, so nothing changes; a hand-built request with comma-separated ids still works. |
+| The Button block renders `type="button"` unless the app sets a type (AC14) | A submit button an app builds from the Button block (for example a form's `SubmitButtonComponent`) no longer submits until it sets its type: `SetAttributes(map[string]any{"type": "submit"})`. |
+| The shell renders its own `htmx-config` meta first in the head, and htmx reads only the first one (BR11) | An app's own `htmx-config` meta (through `RootTags` or a head hook) is ignored: set `htmx.config` options from a registered script instead (`asset.JS`). |
+| `FormConcrete.FooterActions` is removed (FM99) | It was never rendered; put those actions in the form page's `HeaderActions`. |
+| `AllowedMIMETypes`: a file that matches a declared type only through a generic sniffed name (binary data, zip, plain text, XML) needs one of the type's usual extensions (RU15) | Uploads named with their format's extension are unaffected. To take any name, declare the generic type itself (`application/octet-stream`, `application/zip`, `text/plain`). |
 
 **After the pause (owner fixes, 2026-09-30):**
 

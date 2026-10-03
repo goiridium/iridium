@@ -2,6 +2,7 @@ import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, seriali
 import { t } from '../utils/i18n.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
+import { tableStateKey } from '../utils/table_state.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -46,6 +47,8 @@ export default () => ({
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
     filterLabels: {},
+    // filterNames: { [filterKey]: label } names each active-filter chip.
+    filterNames: {},
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
@@ -161,6 +164,7 @@ export default () => ({
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
+                this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
@@ -482,7 +486,7 @@ export default () => ({
     },
 
     tableStateStorageKey() {
-        return `iridium:table-state:${this.feId}`;
+        return tableStateKey(this.feId);
     },
 
     hasExplicitTableStateInURL() {
@@ -700,8 +704,9 @@ export default () => ({
         if (widthPairs.length > 0)
             urlParams.set(this.paramKey('col_widths'), widthPairs.join(','));
 
-        if (this.selectedRows.length > 0)
-            urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
+        // Selected rows stay out of the URL: nothing reads them back, and the
+        // URL isn't rewritten when the selection changes. A stale one from an
+        // older link is removed above.
 
         const newPath = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
         // Keep the entry's state: htmx restores a page on Back only when the
@@ -1668,8 +1673,10 @@ export default () => ({
 
 
 
+    // The ids go as one JSON array value: htmx would join an array with
+    // commas, splitting any id that contains one.
     getSelectedRowsJSON() {
-        return JSON.stringify({ ids: this.selectedRows });
+        return JSON.stringify({ ids: JSON.stringify(this.selectedRows) });
     },
 
     // Table helpers
@@ -1754,6 +1761,7 @@ export default () => ({
             .filter(([, value]) => !this.isEmptyFilterValue(value))
             .map(([key, value]) => ({
                 key,
+                name: this.filterNames[key] || key,
                 value,
                 label: this.filterDisplayValue(key, value),
                 required: this.isFilterRequired(key),

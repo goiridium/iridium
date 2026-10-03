@@ -157,6 +157,13 @@ func main() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = io.WriteString(w, "Iridium HTMX download")
 	})
+	// Test-only helper: an HTML fragment carrying a script from another
+	// origin, as if raw HTML had reached a response. htmx re-creates the
+	// script when it swaps the fragment in; the page's policy must stop it.
+	mux.HandleFunc("GET /e2e/script-fragment", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, `<p id="script-fragment">fragment</p><script src="http://127.0.0.2:18799/injected.js"></script>`)
+	})
 
 	// Every request is signed in as user 1 and the /e2e helpers take no
 	// credentials, so the server must not be reachable from the network.
@@ -248,7 +255,7 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).
-		PanelItems(resources.NewCityResource()).
+		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
 		Middleware(
 			middleware.SecurityHeadersMiddleware,
 			// Match production panels so concurrent and queued requests are

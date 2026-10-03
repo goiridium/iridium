@@ -621,6 +621,27 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		}
 	}
 
+	// Unedited indexed controls may still live only in the sealed base
+	// array. Project their positions before rebuilding the owned collection.
+	for path := range allowedFields {
+		if _, exists := modelData[path]; exists {
+			continue
+		}
+		start := strings.Index(path, "[")
+		if start < 0 || !strings.HasSuffix(path, "]") {
+			continue
+		}
+		index, err := strconv.Atoi(path[start+1 : len(path)-1])
+		base, exists := stateValues[path[:start]]
+		if err != nil || index < 0 || !exists || !base.IsPresent() {
+			continue
+		}
+		values := base.Values()
+		if index < len(values) {
+			modelData[path] = []string{values[index]}
+		}
+	}
+
 	for path, node := range flm.FlatForm {
 		state, exists := modelData[path]
 		if !exists {
@@ -673,11 +694,31 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	}
 
 	for path := range allowedFields {
+		start := strings.Index(path, "[")
+		if start < 0 || !strings.HasSuffix(path, "]") {
+			continue
+		}
+		if _, err := strconv.Atoi(path[start+1 : len(path)-1]); err != nil {
+			continue
+		}
+		base := path[:start]
+		// Indexed controls own their positions. Hidden and undeclared
+		// positions keep the current record, or the sealed fill model.
+		if values, exists := recordData[base]; exists {
+			modelData[base] = append([]string(nil), values...)
+		} else if _, exists := modelData[base]; !exists {
+			if value, exists := stateValues[base]; exists && value.IsPresent() {
+				modelData[base] = value.Values()
+			}
+		}
+	}
+	for path := range allowedFields {
 		delete(recordData, path)
 		if start := strings.Index(path, "["); start >= 0 && strings.HasSuffix(path, "]") {
 			delete(recordData, path[:start])
 		}
 	}
+
 	// A persisted record may still contain rows that the current draft removed.
 	// Replace every collection-owned subtree before overlaying the candidate so
 	// a trailing numeric key cannot recreate a deleted repeater item.
@@ -1252,8 +1293,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	return results, nil
 }
 
-// arrayEntry holds a single collected value for an array-style form field
-// together with its explicit index so entries can be sorted before appending.
+// arrayEntry keeps an indexed control value at its declared position.
 type arrayEntry struct {
 	index int
 	value string
@@ -1313,15 +1353,20 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 		delete(data, c)
 	}
 
-	// Second pass: sort each group by its declared index so the resulting
-	// slice respects larry[0] < larry[1] regardless of map iteration order.
+	// Second pass: replace declared positions without shifting hidden entries.
 	for fieldName, entries := range groups {
 		sort.Slice(entries, func(i, j int) bool {
 			return entries[i].index < entries[j].index
 		})
-		for _, e := range entries {
-			data[fieldName] = append(data[fieldName], e.value)
+		values := append([]string(nil), data[fieldName]...)
+		length := entries[len(entries)-1].index + 1
+		if len(values) < length {
+			values = append(values, make([]string, length-len(values))...)
 		}
+		for _, entry := range entries {
+			values[entry.index] = entry.value
+		}
+		data[fieldName] = values
 	}
 
 	return data

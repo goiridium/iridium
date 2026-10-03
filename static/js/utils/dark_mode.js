@@ -1,4 +1,5 @@
 import { motionIsDisabled } from './motion.js';
+import { readStorage, writeStorage } from './storage.js';
 
 const THEME_TRANSITION_MS = 200;
 const THEME_REVEAL_DURATION = 550;
@@ -57,13 +58,13 @@ export function registerDarkMode(Alpine) {
         on: false,
 
         init() {
-            this.on = localStorage.getItem('theme') === 'dark';
+            this.on = readStorage('theme') === 'dark';
             this.apply();
         },
 
         toggle() {
             this.on = !this.on;
-            localStorage.setItem('theme', this.on ? 'dark' : 'light');
+            writeStorage('theme', this.on ? 'dark' : 'light');
 
             const apply = () => {
                 document.documentElement.classList.toggle('dark', this.on);

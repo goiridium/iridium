@@ -104,6 +104,30 @@ test('JSON in an expression keeps its characters only without unicode escapes', 
     assert.equal(escaped.recordChange.recordId, 'Ru0026D');
 });
 
+// What the table's filters write for a dotted key (a nested Owner.Name
+// filter) and a key with a quote: filters.Owner.Name read the wrong value and
+// 'O'Brien' ended the string early.
+test('filter expressions keep a dotted or quoted key whole', () => {
+    globalThis.HTMLIFrameElement ??= class {};
+    globalThis.HTMLScriptElement ??= class {};
+    const calls = [];
+    const scope = {
+        filters: { 'Owner.Name': 'Ada', "O'Brien": 'on' },
+        setFilter: (key, value) => calls.push([key, value]),
+        $event: { target: { value: 'x', checked: true } },
+    };
+    const run = expression => generateRuntimeFunction(expression)({ scope });
+
+    assert.equal(run(`filters["Owner.Name"] || ''`), 'Ada');
+    assert.equal(run(`filters["O'Brien"] || false`), 'on');
+    run(`setFilter("O'Brien", $event.target.checked == true ? 'true' : '')`);
+    assert.deepEqual(calls, [["O'Brien", 'true']]);
+
+    // The old forms.
+    assert.throws(() => run(`filters.Owner.Name || false`));
+    assert.throws(() => run(`setFilter('O'Brien', $event.target.value)`));
+});
+
 test('the check refuses what the CSP build refuses', () => {
     const refused = [
         { name: ':style', expression: '`left: ${menuX}px;`' },

@@ -135,6 +135,7 @@ func NewCityResource() resource.IResource[City] {
 			newModalListPage(source),
 			newShortcutsPage(source),
 			newRowMenuPage(source),
+			newChartPage(source),
 			newCreatePage(source),
 			newEditPage(source),
 			newViewPage(source),
@@ -183,7 +184,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewTextFilterResolvable[City]("Region").AboveTable(),
+			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
 			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).

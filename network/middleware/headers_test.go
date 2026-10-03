@@ -36,7 +36,7 @@ func TestSecurityHeadersWithoutACSP(t *testing.T) {
 		t.Errorf("SecurityHeaders sent a CSP: %q", csp)
 	}
 
-	// SecurityHeadersMiddleware sends the same headers along with its CSP.
+	// SecurityHeadersMiddleware sends the same headers (and, in CSPMode, a CSP).
 	withCSP := httptest.NewRecorder()
 	SecurityHeadersMiddleware(okHandler).ServeHTTP(withCSP, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	for name, value := range want {

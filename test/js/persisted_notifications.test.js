@@ -117,7 +117,7 @@ test('mobile swipe left invokes the existing clear action', () => {
         item.finishSwipe(pointerEvent({ clientX: 90 }));
 
         assert.equal(clicked.length, 1);
-        assert.match(clicked[0], /Clear notification/);
+        assert.equal(clicked[0], 'button[data-notification-action="clear"]');
         assert.equal(item.$el.dataset.swipePending, 'left');
         assert.equal(content.style.transform, 'translateX(-320px)');
     } finally {
@@ -139,10 +139,53 @@ test('mobile swipe right marks an unread notification as read', () => {
         item.finishSwipe(pointerEvent({ clientX: 150 }));
 
         assert.equal(clicked.length, 1);
-        assert.match(clicked[0], /Mark notification as read/);
+        assert.equal(clicked[0], 'button[data-notification-action="mark-read"]');
         assert.equal(item.$el.dataset.swipePending, 'right');
     } finally {
         globalThis.window = previousWindow;
+    }
+});
+
+// The swipe found its button by the translated label: a label with a double
+// quote made the selector invalid (querySelector throws) and the swipe broke.
+test('a swipe finds its button whatever the labels say', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { matchMedia: () => ({ matches: true }), setTimeout };
+    registerI18n({
+        getElementById: () => ({
+            getAttribute: () => JSON.stringify({
+                'ui.notifications.clear_aria': 'Clear the "done" notification',
+                'ui.notifications.mark_read_aria': 'Mark as "read"',
+            }),
+        }),
+    });
+
+    try {
+        const { item, clicked } = createSwipeItem();
+        const buttons = [
+            { action: 'clear', label: 'Clear the "done" notification' },
+            { action: 'mark-read', label: 'Mark as "read"' },
+        ];
+        item.$el.querySelector = selector => {
+            // As the DOM does: a quote inside a quoted value ends it early.
+            if ((selector.match(/"/g) || []).length !== 2) throw new SyntaxError(`'${selector}' is not a valid selector`);
+            const button = buttons.find(b => selector === `button[data-notification-action="${b.action}"]`);
+            return button ? { click: () => clicked.push(button.action) } : null;
+        };
+        item.startSwipe(pointerEvent({ clientX: 200 }));
+        item.trackSwipe(pointerEvent({ clientX: 90 }));
+        item.finishSwipe(pointerEvent({ clientX: 90 }));
+        assert.deepEqual(clicked, ['clear']);
+    } finally {
+        globalThis.window = previousWindow;
+        registerI18n({
+            getElementById: () => ({
+                getAttribute: () => JSON.stringify({
+                    'ui.notifications.clear_aria': 'Clear notification',
+                    'ui.notifications.mark_read_aria': 'Mark notification as read',
+                }),
+            }),
+        });
     }
 });
 

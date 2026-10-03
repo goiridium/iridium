@@ -17,7 +17,7 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
                 @NavTopMenuContent(topMenu)
             </button>
        } else {
-            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" aria-current="page" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
+            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
                 @NavTopMenuContent(topMenu)
             </a>
        }

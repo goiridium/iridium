@@ -40,6 +40,14 @@ test('active filter labels include every selected option', () => {
     assert.equal(table.filterDisplayValue('Status', ['draft', 'published']), 'Draft, Published');
 });
 
+// Chips showed the filter's key; the table config now names each filter.
+test('active filter chips are named by the filter label', () => {
+    const table = createTable();
+    table.filterNames = { status_id: 'Status' };
+    table.filters = { status_id: 'active', region: 'north' };
+    assert.deepEqual(table.activeFilterEntries().map(entry => entry.name), ['Status', 'region']);
+});
+
 test('empty string filter values are swept from state and never surface as chips', () => {
     const table = createTable();
     let refreshes = 0;

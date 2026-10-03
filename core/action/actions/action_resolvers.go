@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -359,23 +360,46 @@ func (e *bulkSelectionTooLargeError) TranslationKey() string {
 	return "errors.bulk_selection_too_large"
 }
 
+// uniqueSelectionIDs reads the selected row ids. The table sends them as a
+// JSON array, so an id may contain a comma; a value that isn't one (an older
+// page, or a hand-built request) is read as comma-separated ids, which is how
+// htmx joins an array value.
 func uniqueSelectionIDs(ids []string) []string {
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
+	add := func(id string) {
+		if id == "" {
+			return
+		}
+		if _, exists := seen[id]; exists {
+			return
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
 	for _, rawID := range ids {
+		if list, ok := jsonSelectionIDs(rawID); ok {
+			for _, id := range list {
+				add(id)
+			}
+			continue
+		}
 		for _, id := range strings.Split(rawID, ",") {
-			id = strings.TrimSpace(id)
-			if id == "" {
-				continue
-			}
-			if _, exists := seen[id]; exists {
-				continue
-			}
-			seen[id] = struct{}{}
-			unique = append(unique, id)
+			add(strings.TrimSpace(id))
 		}
 	}
 	return unique
+}
+
+func jsonSelectionIDs(raw string) ([]string, bool) {
+	if !strings.HasPrefix(strings.TrimSpace(raw), "[") {
+		return nil, false
+	}
+	var list []string
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return nil, false
+	}
+	return list, true
 }
 
 func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](

@@ -253,3 +253,98 @@ test('clicking outside the sidebar closes the flyout cascade', async () => {
         globalThis.document = previousDocument;
     }
 });
+
+// A sidebar token is "<base64url JSON>.<signature>"; only the server checks
+// the signature.
+function routeToken(values) {
+    return `${Buffer.from(JSON.stringify({ p: '/admin', v: values, e: 1 })).toString('base64url')}.signature`;
+}
+
+function mockRouteSidebar(attributes) {
+    const previousDocument = globalThis.document;
+    const element = {
+        attributes: { ...attributes },
+        getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; },
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+    };
+    const refreshes = [];
+    globalThis.document = {
+        querySelector: selector => (selector === '[data-nav-refresh][data-nav-route]' && attributes ? element : null),
+        body: { dispatchEvent: event => refreshes.push(event.type) },
+    };
+    return { element, refreshes, restore: () => { globalThis.document = previousDocument; } };
+}
+
+function navigationResponse(token) {
+    return { detail: { ctx: { response: { headers: { get: name => (name === 'Iridium-Nav-Route' ? token : null) } } } } };
+}
+
+// Navigating swapped only the content, so a sidebar built from one page's
+// route values ({team}) kept linking to that page's team on the next.
+test('a navigation to other route values rebuilds the sidebar for them', async () => {
+    const sidebar = mockRouteSidebar({ 'data-nav-route': routeToken({ team: '5' }), 'data-nav-route-params': 'team' });
+    try {
+        const store = await createNavStore();
+        const next = routeToken({ team: '7' });
+        store.syncRouteValues(navigationResponse(next));
+
+        assert.deepEqual(sidebar.refreshes, ['iridium-nav-refresh']);
+        assert.equal(sidebar.element.getAttribute('data-nav-route'), next);
+        assert.deepEqual(JSON.parse(sidebar.element.getAttribute('hx-headers')), { 'Iridium-Nav-Route': next });
+    } finally {
+        sidebar.restore();
+    }
+});
+
+test('a navigation that keeps the values the links use only takes the new token', async () => {
+    const sidebar = mockRouteSidebar({ 'data-nav-route': routeToken({ team: '5', id: '1' }), 'data-nav-route-params': 'team' });
+    try {
+        const store = await createNavStore();
+        const next = routeToken({ team: '5', id: '2' });
+        store.syncRouteValues(navigationResponse(next));
+
+        assert.deepEqual(sidebar.refreshes, []);
+        assert.equal(sidebar.element.getAttribute('data-nav-route'), next);
+    } finally {
+        sidebar.restore();
+    }
+});
+
+test('leaving a page with route values rebuilds the sidebar without them', async () => {
+    const sidebar = mockRouteSidebar({ 'data-nav-route': routeToken({ team: '5' }), 'data-nav-route-params': 'team' });
+    try {
+        const store = await createNavStore();
+        store.syncRouteValues(navigationResponse(routeToken({})));
+        assert.deepEqual(sidebar.refreshes, ['iridium-nav-refresh']);
+    } finally {
+        sidebar.restore();
+    }
+});
+
+test('a sidebar without route values, or a response without a token, is left alone', async () => {
+    const plain = mockRouteSidebar(null);
+    try {
+        const store = await createNavStore();
+        store.syncRouteValues(navigationResponse(routeToken({ team: '7' })));
+        assert.deepEqual(plain.refreshes, []);
+    } finally {
+        plain.restore();
+    }
+
+    const routed = mockRouteSidebar({ 'data-nav-route': routeToken({ team: '5' }), 'data-nav-route-params': 'team' });
+    try {
+        const store = await createNavStore();
+        store.syncRouteValues(navigationResponse(null));
+        store.syncRouteValues({});
+        assert.deepEqual(routed.refreshes, []);
+    } finally {
+        routed.restore();
+    }
+});
+
+test('a token that cannot be read has no route values', async () => {
+    const { routeValuesOf } = await import('../../static/js/utils/nav.js');
+    assert.deepEqual(routeValuesOf('not a token'), {});
+    assert.deepEqual(routeValuesOf(''), {});
+    assert.deepEqual(routeValuesOf(routeToken({ region: 'north' })), { region: 'north' });
+});

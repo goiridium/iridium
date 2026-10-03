@@ -517,7 +517,7 @@ test.describe('Form - edit page', () => {
     await page.waitForFunction(() => {
       const el = document.querySelector('input[name="Population"]') as HTMLInputElement | null;
       return el !== null && el.value !== '';
-    }, { timeout: 3_000 }).catch(() => {});
+    }, undefined, { timeout: 3_000 }).catch(() => {});
     const value = await page.locator('input[name="Population"]').inputValue();
     expect(value.length).toBeGreaterThan(0);
   });

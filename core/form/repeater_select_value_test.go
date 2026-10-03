@@ -27,11 +27,13 @@ type statusLinesModel struct {
 	Lines []statusLine
 }
 
-// A select drops a value that is no longer among its options by setting its
-// own value. It did so through its data path ("Lines[0].Status"), which is
-// not a path through the form tree, so inside a repeater the Set failed its
-// assert: the request panicked whenever internal asserts are on.
-func TestSelectInARepeaterDropsAValueNotInItsOptions(t *testing.T) {
+// A select used to drop a value no longer among its options by setting its
+// own value through its data path ("Lines[0].Status"), which is not a path
+// through the form tree, so inside a repeater the Set failed its assert and
+// the request panicked whenever internal asserts were on. It now keeps such a
+// value (and refuses it on save); rendering and a live request inside a
+// repeater must still not panic.
+func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 	configureStatefulForms(t)
 	config.Config.EnableInternalAsserts = true
 	batch.RegisterUserType[statusLinesModel]()

@@ -449,7 +449,6 @@ read = {
  'cmd/alias/templates/table.go': (F,''),
  'cmd/alias/templates/templates.go': (F,''),
  'cmd/alias/templates/widgets.go': (F,''),
- 'tools/generate_builders/templates/actions.go': (F,''),
  'tools/generate_builders/templates/concrete_fields.go': (F,''),
  'tools/generate_builders/templates/filters.go': (F,''),
  'tools/generate_builders/templates/pages.go': (F,''),
@@ -539,13 +538,42 @@ read = {
  'bootstrap/views/defaults/forms.go': (F,''), 'bootstrap/views/defaults/notification.go': (F,''),
  'bootstrap/views/defaults/static.go': (F,''), 'bootstrap/views/defaults/table.go': (F,''),
  'bootstrap/views/defaults/navigation.go': (F,''), 'bootstrap/views/defaults/pages.go': (F,''),
+ # section 7 reviewer coverage ("Coverage: remaining Go files" in the section 7 reviewer's
+ # review.md, stored on audit/wip-handoff as audit-wip/scratchpad/pair/browser/review.md):
+ # the 27 files still Partial or unread after the sections 1-6 fold, read in full at 937d4951
+ 'bootstrap/register_once.go': (F,''),
+ 'bootstrap/views/defaults/blocks.go': (F,''), 'bootstrap/views/defaults/fields.go': (F,''),
+ 'bootstrap/views/defaults/layouts.go': (F,''), 'bootstrap/views/defaults/hooks/consts.go': (F,''),
+ 'bootstrap/views/typed/widgets.go': (F,''),
+ 'core/action/actions/action_authorization.go': (F,''), 'core/auth/user/session.go': (F,''),
+ 'core/blocks/bfield/constants/select.go': (F,''), 'core/blocks/bfield/constants/time.go': (F,''),
+ 'core/blocks/config/modal.go': (F,''), 'core/net/interfaces.go': (F,''), 'core/notification/enums.go': (F,''),
+ 'generate.go': (F,''), 'main.go': (F,''), 'static/assets.go': (F,''),
+ 'test/e2e/server/resources/city_live.go': (F,''), 'test/e2e/server/resources/city_widgets.go': (F,''),
+ 'view/blocks/fields/select_hidden.go': (F,''), 'view/core/field/components/util/hash.go': (F,''),
+ 'core/files/local_file_upload.go': (F,''), 'core/files/metadata.go': (F,''),
+ 'core/notification/notification.go': (F,''), 'core/notification/notify.go': (F,''),
+ 'core/security/csp/csp.go': (F,''), 'network/middleware/headers.go': (F,''),
+ 'test/e2e/server/resources/city.go': (F,''),
+ # section 7 (2026-10-03): Go files the section added; the reviewer read each in full with
+ # the commits that wrote it (review verdicts RV-1 to RV-78)
+ 'core/panel/panel_nav_route.go': (F,'new in section 7 (L4)'), 'core/table/filter/alpine_key.go': (F,'new in section 7 (F2)'),
+ 'network/sse/queue.go': (F,'new in section 7 (SSE1)'),
+ 'test/e2e/server/resources/city_chart.go': (F,'new in section 7 (NW15)'),
+ 'test/e2e/server/resources/city_row_menu.go': (F,'new in section 7 (T23)'),
+ 'test/e2e/server/resources/region.go': (F,'new in section 7 (L4)'),
+ 'view/blocks/fields/labels.go': (F,'new in section 7 (FM98)'), 'view/blocks/fields/validation_attrs.go': (F,'new in section 7 (FM94)'),
+ 'view/core/navigation/nav_route.go': (F,'new in section 7 (L4)'), 'view/core/table/alpine_key.go': (F,'new in section 7 (F2)'),
+ 'view/core/table/filter_names.go': (F,'new in section 7 (T15)'), 'view/core/table/initial_state.go': (F,'new in section 7 (T16)'),
+ 'view/root/document_title.go': (F,'new in section 7 (BR8)'), 'view/root/htmx_config.go': (F,'new in section 7 (BR11)'),
 }
 other = {
  # Sections 1-6 (2026-09-29): the templ and js reviewer's coverage lines confirm all 77
  # `.templ` views and all 61 hand-written `static/js` files are now read in full (see
  # audit-notes/pair/templ/review.md and audit-notes/pair/js/review.md SEARCH lines), so
  # every file defaults to Full below; entries here just keep a few notes of what was
- # specifically checked.
+ # specifically checked. Section 7 (2026-10-03) added eight `static/js/utils` files; the
+ # reviewer read each in full with the commits that wrote it (RV-1 to RV-78).
  'static/js/components/table.js': (F,'state init/restore, table reload, pagination keyboard, reconcile; all 2,474 lines'),
  'static/js/components/notifications.js': (F,'handleNotify, showToast'),
  'static/js/components/confirm_dialog.js': (F,'form confirmation handler'),

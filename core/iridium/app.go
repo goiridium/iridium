@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 var App *IridiumApp
@@ -23,6 +24,7 @@ type IridiumApp struct {
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
 	initialized            bool
+	routeObserver          func(string)
 }
 
 func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
@@ -87,6 +89,9 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 			p.PersistedNotifications(app.persistedNotifications)
 		}
 	}
+	for _, p := range panels {
+		p.ObserveRoutes(app.routeObserver)
+	}
 	app.Panels = append(app.Panels, panels...)
 	return app
 }
@@ -102,7 +107,7 @@ func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 	appKey, encryptKey := app.Config.GetBase64Keys()
 	auth.Store = sessions.NewCookieStore(appKey, encryptKey)
 	i18n.SetDefaultLocale(app.Config.AppLocale)
-	InitRoutes(mux, app)
+	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver), app)
 	app.initialized = true
 	return app
 }
@@ -147,4 +152,16 @@ func (app *IridiumApp) GetConfig() *config.IridiumConfig {
 
 func init() {
 	InitDefaultBootstraps()
+}
+
+// ObserveRoutes captures general, asset and nested panel patterns during initialization.
+func (app *IridiumApp) ObserveRoutes(observer func(string)) *IridiumApp {
+	if app.initialized {
+		panic("iridium: route observation must be configured before initialization")
+	}
+	app.routeObserver = observer
+	for _, p := range app.Panels {
+		p.ObserveRoutes(observer)
+	}
+	return app
 }

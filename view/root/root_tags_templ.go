@@ -44,17 +44,17 @@ func RootTags(tags []string, nonce string) templ.Component {
 	})
 }
 
-var scriptTagRe = regexp.MustCompile(`(?i)<script(\s[^>]*)?>`)
+var nonceTagRe = regexp.MustCompile(`(?i)<(?:script|style)(\s[^>]*)?>`)
 
-// InjectNonce rewrites any <script> tags in RootTags to include the given nonce.
-// This is required when using the RootTags config in CSP mode
+// InjectNonces gives the <script> and <style> tags in RootTags the given
+// nonce, which CSPMode's policy requires of both.
 func InjectNonces(tags []string, nonce string) []string {
 	if nonce == "" {
 		return tags
 	}
 	out := make([]string, len(tags))
 	for i, tag := range tags {
-		out[i] = scriptTagRe.ReplaceAllStringFunc(tag, func(match string) string {
+		out[i] = nonceTagRe.ReplaceAllStringFunc(tag, func(match string) string {
 			if strings.Contains(match, "nonce=") {
 				return match
 			}
