@@ -91,7 +91,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
 	request.AddCookie(&http.Cookie{
-		Name:  string(ctxkeys.CSRF),
+		Name:  ctxkeys.CSRFSession,
 		Value: "not-a-valid-secure-cookie",
 	})
 	response := httptest.NewRecorder()
@@ -125,7 +125,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	var csrfCookies int
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name != string(ctxkeys.CSRF) {
+		if cookie.Name != ctxkeys.CSRFSession {
 			continue
 		}
 		csrfCookies++

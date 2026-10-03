@@ -168,7 +168,7 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	}
 
 	cookies := initial.Result().Cookies()
-	csrfCookie := findCookie(cookies, ctxkeys.CSRF)
+	csrfCookie := findCookie(cookies, ctxkeys.CSRFSession)
 	if csrfCookie == nil {
 		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
 	}
