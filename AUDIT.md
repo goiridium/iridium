@@ -1129,7 +1129,12 @@ cleanup), and resumed on 2026-10-02. Sections 7 to 12 and the compliance sweep a
 and folded into this file; every hand-written Go file, templ view and `static/js` file is read in full
 ([AUDIT_COVERAGE.md](AUDIT_COVERAGE.md)).
 
-Final checks: …
+Final checks (2026-10-03, at `420f213e`; the bundle rebuilt after `audit-notes/` was removed, `d91c7c09` and
+`8cc9af45`): `go build ./...` and `go vet ./...` clean; `go tool templ generate` leaves no drift; `go test` of all
+143 packages, one at a time, passes under TZ=UTC (with `-cover`; `core/form` 78.8%), under TZ=America/Toronto and
+with `-race` (the `-race` run found S7, fixed in `491d7197`; `core/iridium` and the two packages that embed the
+assets were run again after their last change); `npm run test:js` 482/482; the full Chromium e2e suite 255/255 in
+two halves.
 
 **Branches**
 
