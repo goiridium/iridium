@@ -100,6 +100,34 @@ func TestRenderTextInput(t *testing.T) {
 				},
 			},
 		},
+		// The wrapper was x-data="{ show: false }" without the clear control,
+		// so a live update that enabled a clearable input morphed the kept
+		// wrapper to global_input, which Alpine never set up: "hasValue" was
+		// undefined. The wrapper is the same component either way.
+		{
+			Name: "A disabled clearable input has the same wrapper component",
+			Form: Form("name", d).Schema(
+				FormInput("Name").Clearable().Disabled(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector:   ".ir-input-wrapper",
+					Attributes: map[string]string{"x-data": "global_input"},
+				},
+			},
+		},
+		{
+			Name: "A plain input has the same wrapper component",
+			Form: Form("name", d).Schema(
+				FormInput("Name"),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector:   ".ir-input-wrapper",
+					Attributes: map[string]string{"x-data": "global_input"},
+				},
+			},
+		},
 		{
 			Name: "Password uses browser credential semantics",
 			Form: Form("name", d).Schema(
