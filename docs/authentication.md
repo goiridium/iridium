@@ -51,7 +51,8 @@ cfg.LoginThrottle = config.LoginThrottle{
 ```
 
 Throttling is off when `AppEnv` is a development value (`development`, `dev`,
-`local`, `test`), so local work and tests are never locked out.
+`local`, `test`), so local work and tests are never locked out or made to wait;
+that includes the cap on concurrent password checks below.
 
 The counts live in the process's memory: they start over when the app restarts,
 and each instance behind a load balancer counts on its own.
@@ -82,9 +83,9 @@ of sign-ins could take every CPU. `LoginUser` runs at most
 `LoginThrottle.MaxConcurrentChecks` checks at once (by default `GOMAXPROCS`, the
 number of CPUs Go uses); the others wait their turn, up to 10 seconds, then
 answer `ErrTooManyAttempts`. A sign-in whose client disconnects stops waiting.
-Unknown identifiers take their turn like known ones. This cap applies in
-development too, and with `Disabled`; a negative `MaxConcurrentChecks` removes
-it.
+Unknown identifiers take their turn like known ones. This cap applies with
+`Disabled` too, but not in development; a negative `MaxConcurrentChecks`
+removes it.
 
 ## Password hashes
 

@@ -165,8 +165,8 @@ type IridiumConfig struct {
 	// until this lifetime ends. See docs/sessions.md.
 	SessionMaxAge time.Duration
 	// LoginThrottle limits failed sign-ins and concurrent password checks in
-	// LoginUser; the zero value takes the defaults. See LoginThrottle and
-	// docs/authentication.md.
+	// LoginUser outside development; the zero value takes the defaults. See
+	// LoginThrottle and docs/authentication.md.
 	LoginThrottle LoginThrottle
 	// TrustedProxies are the reverse proxies and load balancers in front of
 	// the app; write a single address as a /32 or /128 prefix. A request from
