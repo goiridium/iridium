@@ -7,8 +7,7 @@ import (
 
 // LoginThrottle limits sign-ins through LoginUser; see docs/authentication.md.
 // A setting left at zero takes its default, and a negative limit turns that
-// limit off. The failure limits never apply when AppEnv is a development
-// value.
+// limit off. None of these limits apply when AppEnv is a development value.
 type LoginThrottle struct {
 	// Disabled turns the failure limits off. The cap on concurrent password
 	// checks (MaxConcurrentChecks) still applies.
@@ -40,7 +39,8 @@ type LoginThrottle struct {
 	// MaxConcurrentChecks caps the password checks running at once: each
 	// keeps a CPU busy for about a quarter of a second. A sign-in waits up to
 	// 10 seconds for its turn, then is refused with ErrTooManyAttempts.
-	// Default GOMAXPROCS; a negative value removes the cap.
+	// Default GOMAXPROCS; a negative value removes the cap. It applies with
+	// Disabled too, but not in development.
 	MaxConcurrentChecks int
 }
 
