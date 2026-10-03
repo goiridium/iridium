@@ -574,8 +574,11 @@ export default () => ({
         // A cleared server value consumes acknowledged uploads. New uploads
         // still awaiting their live response remain in the pond.
         const removed = files.filter(file => {
-            const id = fileId(file);
-            return !serverIds.has(String(id)) && (file.origin === localFileOrigin || previousIds.has(String(id)));
+            const id = String(fileId(file));
+            // A stored file the server sends no metadata for is gone from
+            // storage, even while the record still holds its id.
+            if (file.origin === localFileOrigin && !Object.hasOwn(serverFiles, id)) return true;
+            return !serverIds.has(id) && (file.origin === localFileOrigin || previousIds.has(id));
         });
         await Promise.all(removed.map(async file => {
             this._serverRemovedFileIds.add(file.id);
