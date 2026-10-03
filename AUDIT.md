@@ -1590,8 +1590,11 @@ Recorded 2026-09-28 at the owner's request; not part of this run.
 2. **Full shared driver suite:** filters, search, sort, scoped updates and deletes for both drivers (section 5 adds
    parity cases for the bugs it fixes), and a GORM run against Postgres (`scripts/test-all.sh` with
    `docker-compose.test.yml`), which hasn't been run in this audit.
-3. **CI matrix:** the repo has no CI config. A workflow running build, vet, tests under `TZ=UTC` and a non-UTC zone,
-   `-race`, JS tests, e2e on Chromium, Firefox and WebKit, and Postgres as a service.
+3. **CI matrix:** `.github/workflows/ci.yml` (added after the run, off until the repository variable
+   `IRIDIUM_CI_ENABLED` is `true`; `IRIDIUM_CI_RUNNER` names the runner). Every push to `main` and every pull request:
+   build, vet, templ and bundle drift, Go tests under `TZ=UTC`, JS tests and Chromium e2e. Nightly: Toronto, `-race`,
+   Firefox and WebKit, and the GORM driver on Postgres as a service. Not run yet: it needs a runner with more than 8 GB
+   for the `core/form` test build.
 4. **More fuzzing:** only the form-state parsers have fuzz targets; add the table request and filter parsers and upload
    file names.
 
