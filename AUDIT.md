@@ -1136,7 +1136,8 @@ Final checks: …
    audit and repository hygiene.
 
 **Breaking changes for apps:** the tables under [Breaking changes](#breaking-changes) (sections 1–9 and the owner's
-fixes). Every row has a one-line migration.
+fixes). Every row has a one-line migration; [AUDIT_MIGRATION.md](AUDIT_MIGRATION.md) has them as a checklist grouped by
+area, starting with the changes that stop an app from compiling or starting.
 
 The first phase 2 run was stopped early when its budget ran out, partway through round 1. Everything it
 produced is on `audit/hardening`.
