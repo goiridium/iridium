@@ -543,6 +543,29 @@ test.describe('File upload - stored files', () => {
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
   });
 
+  // While the new file uploads after the user removed the stored one, the
+  // field's empty input (the clear) stands in for it; the save waiting on
+  // the upload must send only the new id ('' and the id answered 400).
+  test('a save during the upload that follows a removal sends only the new file', async ({ page }) => {
+    const { fileUid, storageDir } = await openCityWithStoredLogo(page, 'removed-then-uploaded');
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    const uploads = await holdUploads(page);
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`after-removal-${crypto.randomUUID()}.png`));
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+    const saved = waitForSave(page);
+    await page.locator('button[type="submit"]').first().click();
+    await page.waitForTimeout(300);
+    uploads.release();
+
+    expect((await saved).status()).toBe(200);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+  });
+
   test('replacing the stored logo saves the new file and deletes the old one', async ({ page }) => {
     const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'replaced');
 
