@@ -781,11 +781,19 @@ func (s *State) ItemOrigin(itemID string) (RecordOrigin, bool) {
 // sorted by item ID: an origin whose item was removed is not kept.
 func (s *State) sealedOrigins() ([]string, []RecordOrigin) {
 	itemIDs := make([]string, 0, len(s.origins))
+	// An item ID may appear in more than one collection; its origin is
+	// sealed once.
+	sealed := make(map[string]struct{}, len(s.origins))
 	for _, collection := range s.collections {
 		for _, itemID := range collection.ItemIDs {
-			if _, ok := s.origins[itemID]; ok {
-				itemIDs = append(itemIDs, itemID)
+			if _, ok := s.origins[itemID]; !ok {
+				continue
 			}
+			if _, done := sealed[itemID]; done {
+				continue
+			}
+			sealed[itemID] = struct{}{}
+			itemIDs = append(itemIDs, itemID)
 		}
 	}
 	sortStrings(itemIDs)
