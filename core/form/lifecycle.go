@@ -1306,7 +1306,10 @@ type arrayEntry struct {
 // Each indexed value replaces its own position in the key's existing values
 // (the stored record's or the sealed collection's), and nothing shifts: a
 // position without a submitted value keeps the existing one, or is empty when
-// there is none, so larry[0] and larry[2] alone give ["a", "", "c"].
+// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. The
+// existing values must come from the server (the record or the form state),
+// never from the request: a submitted "larry" would fill the positions no
+// control covers, hidden ones included.
 //
 // Only keys that match the pure array pattern — i.e. the key ends immediately
 // after the closing bracket — are touched.  Repeater-style keys such as
