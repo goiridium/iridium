@@ -179,9 +179,15 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 				return
 			}
-			if !fileReferenceBelongsToFieldForOwner(concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID) ||
-				(fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) &&
-					!fileReferenceOwnedByRecord(ctx, concreteFileUploader.GetFormName(), fileUID)) {
+			belongs := fileReferenceBelongsToFieldForOwner(concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID)
+			owned := fileReferenceOwnedByRecord(ctx, concreteFileUploader.GetFormName(), fileUID)
+			// The record's own file that has left storage: nothing is deleted,
+			// and the save clears the reference.
+			if !belongs && owned {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			if !belongs || (fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) && !owned) {
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
