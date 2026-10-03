@@ -158,6 +158,30 @@ test('a removal the server has applied no longer clears the field', async () => 
     }
 });
 
+// FilePond marks its file input invalid while it lists a refused file and,
+// without checkValidity, never clears it: once the user removed the refused
+// replacement of a stored file, the form could not be sent.
+test('removing the last refused file lets the form be sent again', () => {
+    let validity = 'Field contains invalid files';
+    const browser = { setCustomValidity: message => { validity = message; } };
+    const refused = { id: 'refused-item', origin: 1, status: 8, serverId: null };
+    const valid = { id: 'valid-item', origin: 1, status: 5, serverId: 'valid-id' };
+    let files = [refused, valid];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]' }, querySelector: selector => (selector === '.filepond--browser' ? browser : null) };
+    component.pond = { getFiles: () => files };
+    component.notifyLiveChangeAfterPaint = () => {};
+
+    // Another refused file is still listed: the mark stays.
+    files = [refused];
+    component.handleRemoveFile(null, valid);
+    assert.equal(validity, 'Field contains invalid files');
+
+    files = [];
+    component.handleRemoveFile(null, refused);
+    assert.equal(validity, '');
+});
+
 test('fallback inputs do not duplicate native IDs or restore an unselected server file', () => {
     const { root, inputs, data, restore } = uploadInputs(['first', 'second', 'removed']);
     const pond = { getFiles: () => [{ origin: 3, source: 'first' }, { serverId: 'second' }] };
