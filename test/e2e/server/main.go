@@ -152,6 +152,20 @@ func main() {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// Test-only helper: POST /e2e/city-region?id=1&region=X&feid=<table>
+	// moves a city to another region, as another user's edit would, and
+	// tells the live table over SSE, as an app does when its data changes.
+	mux.HandleFunc("POST /e2e/city-region", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		if err := db.Model(&resources.City{}).Where("id = ?", query.Get("id")).Update("region", query.Get("region")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if feID := query.Get("feid"); feID != "" {
+			sse.GlobalBroker.UpdateByFEID(feID)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("GET /e2e/download", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="iridium-download.txt"`)
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
