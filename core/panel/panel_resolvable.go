@@ -92,9 +92,10 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
-		concreteActions = append(concreteActions, act.Resolve(&ctxAction.Action{
-			Context: ircontext.NewContext(r, w),
-		}))
+		// An action that can't resolve for this request is left out.
+		if concrete := act.Resolve(&ctxAction.Action{Context: ircontext.NewContext(r, w)}); concrete != nil {
+			concreteActions = append(concreteActions, concrete)
+		}
 	}
 
 	var concreteMenu *menu.MenuConcrete
@@ -126,7 +127,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
 		})
-		if resolvedAction != nil {
+		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
 			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
 			navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
 			maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)

@@ -277,30 +277,7 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 		return nil, err
 	}
 	var result T
-	query := d.db.WithContext(ctx).Model(&result)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
-	}
-
-	if len(relations) > 0 {
-		for _, rel := range relations {
-			// Check if the developer already handled this in GlobalQuery
-			_, isPreloaded := query.Statement.Preloads[rel]
-			var isJoined bool
-			for _, i := range query.Statement.Joins {
-				if i.Name == rel {
-					isJoined = true
-					break
-				}
-			}
-
-			// Only auto-preload if it's not already there
-			if !isPreloaded && !isJoined && rel != "" {
-				query = query.Preload(rel)
-			}
-		}
-	}
-
+	query := d.scopedQuery(ctx, &result, relations)
 	tableName := d.schemaTableName()
 	pkColumn := d.primaryKeyColumn()
 	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
@@ -311,6 +288,113 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 		return nil, err
 	}
 	return &result, nil
+}
+
+// FindByIDs returns the records among ids within the driver's scope, in the
+// order of ids, with one query (see driver.IFindByIDs).
+func (d *GormDriver[T]) FindByIDs(ctx context.Context, ids []string, relations ...string) ([]*T, error) {
+	if err := contextErr(ctx); err != nil {
+		return nil, err
+	}
+	ids = d.idsTheKeyHolds(ids)
+	if len(ids) == 0 {
+		return []*T{}, nil
+	}
+	var rows []T
+	query := d.scopedQuery(ctx, new(T), relations)
+	err := query.Where(fmt.Sprintf("%s.%s IN ?", d.schemaTableName(), d.primaryKeyColumn()), ids).Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*T, len(rows))
+	for i := range rows {
+		byID[core.GetID(&rows[i])] = &rows[i]
+	}
+	result := make([]*T, 0, len(rows))
+	for _, id := range ids {
+		if row, ok := byID[id]; ok {
+			result = append(result, row)
+			delete(byID, id)
+		}
+	}
+	return result, nil
+}
+
+// LookupDriver is the driver FindByIDs looks records up for (see
+// driver.IFindByIDs).
+func (d *GormDriver[T]) LookupDriver() driver.IDriver[T] {
+	return d
+}
+
+// idsTheKeyHolds leaves out the ids the primary key's type can't hold, such
+// as letters for an integer key. No record has such an id, and a database
+// that checks the cast would otherwise fail the whole query on one.
+func (d *GormDriver[T]) idsTheKeyHolds(ids []string) []string {
+	key := d.primaryKeyField()
+	if key == nil {
+		return ids
+	}
+	held := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if keyHolds(key, id) {
+			held = append(held, id)
+		}
+	}
+	return held
+}
+
+// keyHolds reports whether a value of the key column's Go type can be id. A
+// key of a type GORM doesn't classify (a database type set by tag, say) holds
+// anything, and the database decides.
+func keyHolds(key *schema.Field, id string) bool {
+	// GORM picks the integer column from the field's size as these bands do.
+	bits := 64
+	switch {
+	case key.Size > 0 && key.Size <= 8:
+		bits = 8
+	case key.Size > 8 && key.Size <= 16:
+		bits = 16
+	case key.Size > 16 && key.Size <= 32:
+		bits = 32
+	}
+	var err error
+	switch key.DataType {
+	case schema.Int:
+		_, err = strconv.ParseInt(id, 10, bits)
+	case schema.Uint:
+		_, err = strconv.ParseUint(id, 10, bits)
+	case schema.Float:
+		_, err = strconv.ParseFloat(id, 64)
+	case schema.Bool:
+		_, err = strconv.ParseBool(id)
+	}
+	return err == nil
+}
+
+// scopedQuery starts a query on model with the driver's global query and the
+// relations to preload.
+func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []string) *gorm.DB {
+	query := d.db.WithContext(ctx).Model(model)
+	if globalQuery := d.globalQuery(); globalQuery != nil {
+		query = globalQuery(query)
+	}
+	for _, rel := range relations {
+		// Check if the developer already handled this in GlobalQuery
+		_, isPreloaded := query.Statement.Preloads[rel]
+		var isJoined bool
+		for _, i := range query.Statement.Joins {
+			if i.Name == rel {
+				isJoined = true
+				break
+			}
+		}
+
+		// Only auto-preload if it's not already there
+		if !isPreloaded && !isJoined && rel != "" {
+			query = query.Preload(rel)
+		}
+	}
+	return query
 }
 
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
@@ -732,12 +816,21 @@ func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
 }
 
 func (d *GormDriver[T]) primaryKeyColumn() string {
-	var zero T
-	statement := &gorm.Statement{DB: d.db}
-	if err := statement.Parse(&zero); err == nil && statement.Schema != nil && statement.Schema.PrioritizedPrimaryField != nil {
-		return statement.Schema.PrioritizedPrimaryField.DBName
+	if key := d.primaryKeyField(); key != nil {
+		return key.DBName
 	}
 	return "id"
+}
+
+// primaryKeyField is the model's primary key as GORM's schema parser sees
+// it, or nil when the schema can't be parsed.
+func (d *GormDriver[T]) primaryKeyField() *schema.Field {
+	var zero T
+	statement := &gorm.Statement{DB: d.db}
+	if err := statement.Parse(&zero); err == nil && statement.Schema != nil {
+		return statement.Schema.PrioritizedPrimaryField
+	}
+	return nil
 }
 
 // schemaTableName returns the model's resolved database table name, honoring

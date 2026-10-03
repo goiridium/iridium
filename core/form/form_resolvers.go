@@ -222,6 +222,18 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 	// longer references it: an action that did not store the record keeps
 	// it (a leak, never a record pointing at a missing file).
 	lifecycleManager.actionPreparationCommit = func() {
+		if len(dropped) == 0 {
+			return
+		}
+		// An action may store the record through its own code, so the
+		// request's copy can still be the record as loaded: read it again,
+		// once. If it can't be read, every dropped file is kept.
+		if record, err := ctx.Record(); err == nil && record != nil {
+			if _, err := ctx.RefreshRecord(); err != nil {
+				logger.Error("removed file cleanup: the record could not be read again, its removed files are kept: " + err.Error())
+				return
+			}
+		}
 		for _, item := range dropped {
 			if recordReferencesFile(ctx, item.fileID) {
 				continue
@@ -917,7 +929,10 @@ func registerFormResolver[T core.Model]() {
 				ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 			}
 			if rerendered != nil {
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, true, data.Values)
+				// The rerendered form replaces the one in the page, so its
+				// contract declares the controls it renders: a row the save
+				// added is one the next submission sends.
+				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, false, nil)
 			}
 			return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{
 				FEIDable: feIDable,

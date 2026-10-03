@@ -30,7 +30,7 @@ func configureCSRFCookie(session *sessions.Session, request *http.Request) {
 
 func CSRFMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := string(ctxkeys.CSRF)
+		key := ctxkeys.CSRFSession
 
 		session, err := auth.Store.Get(r, key)
 		if err != nil {

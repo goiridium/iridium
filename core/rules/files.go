@@ -1,7 +1,9 @@
 package rules
 
 import (
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -39,7 +41,7 @@ func MaxFileSize(sizeBytes int64) *FileRule {
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if f.GetSize() > sizeBytes {
-					return NewValidationError(i18n.T(ctx, "validation.file_size_max", sizeBytes))
+					return NewValidationError(i18n.T(ctx, "validation.file_size_max", readableSize(ctx, sizeBytes)))
 				}
 			}
 			return nil
@@ -67,7 +69,7 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 				size += f.GetSize()
 			}
 			if size > bytes {
-				return NewValidationError(i18n.T(ctx, "validation.directory_size_max", bytes))
+				return NewValidationError(i18n.T(ctx, "validation.directory_size_max", readableSize(ctx, bytes)))
 			}
 			return nil
 		},
@@ -296,4 +298,25 @@ func normalizeExtensions(extensions []string) []string {
 		normalized[i] = normalizeExtension(ext)
 	}
 	return normalized
+}
+
+// sizeUnits are the translation keys of the units readableSize writes, each
+// 1024 times the one before.
+var sizeUnits = []string{"ui.size.bytes", "ui.size.kilobytes", "ui.size.megabytes", "ui.size.gigabytes", "ui.size.terabytes"}
+
+// readableSize writes a size as the user reads it: in the largest unit it is
+// at least one of, with at most one decimal, in the locale's words and
+// decimal separator ("5 MB", "1,5 Mo").
+func readableSize(ctx ctxRules.ICtxRule, bytes int64) string {
+	value := float64(bytes)
+	unit := 0
+	for value >= 1024 && unit < len(sizeUnits)-1 {
+		value /= 1024
+		unit++
+	}
+	number := strconv.FormatFloat(math.Round(value*10)/10, 'f', -1, 64)
+	if separator := i18n.T(ctx, "ui.number.decimal_separator"); separator != "" && separator != "." {
+		number = strings.Replace(number, ".", separator, 1)
+	}
+	return i18n.T(ctx, sizeUnits[unit], number)
 }
