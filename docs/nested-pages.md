@@ -100,6 +100,13 @@ doesn't have the values. When navigation moves to a page with other values,
 the sidebar is rebuilt for them. For this, a page that answered with its
 content sends a signed copy of its route values (the `Iridium-Nav-Route`
 header, signed with a key derived from `app_key`, good for that panel and user
-for 24 hours), and the sidebar's refresh (an `iridium-nav-refresh` SSE message
-or `HX-Trigger`) sends it back. The refresh never takes route values from the
-URL the browser reports: the page's own checks never ran for it.
+for an hour), and the sidebar's refresh (an `iridium-nav-refresh` SSE message
+or `HX-Trigger`) sends it back. A refresh more than an hour after the last
+page load or navigation leaves those links out until the next one. The
+refresh never takes route values from the URL the browser reports: the page's
+own checks never ran for it.
+
+Within that hour a refresh still runs the sidebar's callbacks (labels, badges,
+`CanAccess`) with the values of a page the user was allowed to see, even if
+that has since changed. A callback that reads route values to show data
+should check the user's access to them itself.
