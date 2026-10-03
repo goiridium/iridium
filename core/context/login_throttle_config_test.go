@@ -242,4 +242,55 @@ func TestLoginThrottleCapsConcurrentPasswordChecks(t *testing.T) {
 	wg.Wait()
 }
 
+// Development has no sign-in limits at all: the cap on concurrent password
+// checks made a sign-in wait, then refused it, as in production. Production
+// keeps the cap.
+func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
+	for _, tc := range []struct {
+		appEnv string
+		most   int32
+	}{{"development", 4}, {"production", 1}} {
+		t.Run(tc.appEnv, func(t *testing.T) {
+			throttledApp(t, config.LoginThrottle{MaxConcurrentChecks: 1, Disabled: true})
+			config.Config.AppEnv = tc.appEnv
+			// Each check waits briefly for the other three to be running.
+			var running, most atomic.Int32
+			compareHashAndPassword = func([]byte, []byte) error {
+				n := running.Add(1)
+				defer running.Add(-1)
+				for {
+					m := most.Load()
+					if n <= m || most.CompareAndSwap(m, n) {
+						break
+					}
+				}
+				deadline := time.Now().Add(200 * time.Millisecond)
+				for running.Load() < 4 && time.Now().Before(deadline) {
+					time.Sleep(time.Millisecond)
+				}
+				return errors.New("mismatch")
+			}
+			errs := make(chan error, 4)
+			var wg sync.WaitGroup
+			for range 4 {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					errs <- signInFrom("203.0.113.70:1", "ada@example.com", "wrong")
+				}()
+			}
+			wg.Wait()
+			close(errs)
+			for err := range errs {
+				if !errors.Is(err, ErrInvalidCredentials) {
+					t.Errorf("a sign-in answered %v, want ErrInvalidCredentials", err)
+				}
+			}
+			if got := most.Load(); got != tc.most {
+				t.Errorf("at most %d password checks ran at once, want %d", got, tc.most)
+			}
+		})
+	}
+}
+
 var _ user.IUser = (*loginTestUser)(nil)

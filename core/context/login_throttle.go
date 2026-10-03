@@ -92,7 +92,12 @@ func identifierKey(identifier string) string {
 // withPasswordCheck runs check once fewer than MaxConcurrentChecks password
 // checks are running. It gives up with ErrTooManyAttempts after
 // maxPasswordCheckWait, or with the request's error when the client has gone.
+// In development checks are not capped, as sign-ins aren't limited there.
 func (c *Context) withPasswordCheck(check func()) error {
+	if config.Config.IsDevelopment() {
+		check()
+		return nil
+	}
 	_, slots := loginState()
 	if slots == nil {
 		check()
