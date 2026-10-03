@@ -452,7 +452,10 @@ export function beginFormStateUpload(form) {
 
 function waitForFormStateUploads(form) {
     const pending = Array.from(form?.__iridiumPendingUploads || []);
-    return pending.length ? Promise.all(pending) : Promise.resolve();
+    if (!pending.length) return Promise.resolve();
+    // An upload can hand over to the next stage of the same file (a picked
+    // file to the one FilePond lists), so the set is read again each time.
+    return Promise.all(pending).then(() => waitForFormStateUploads(form));
 }
 
 function intentSource(form, intent) {
