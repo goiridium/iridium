@@ -333,9 +333,19 @@ test('a server clear retains new and processing uploads that have not been ackno
     assert.deepEqual(files, [newUpload, processing]);
 });
 
+// syncFromServer catches addFile's failures, so the calls are recorded rather
+// than failed from inside it.
 test('stored-file metadata cannot restore an ID cleared from canonical form state', async () => {
+    const added = [];
     const component = fileUpload();
     component.$root = { dataset: { currentFiles: '[]', initialFiles: '{"old-id":{"Name":"old.csv"}}' } };
-    component.pond = { getFiles: () => [], addFile: () => assert.fail('cleared files must stay cleared') };
+    component.pond = {
+        getFiles: () => [],
+        addFile: source => {
+            added.push(source);
+            return Promise.resolve();
+        },
+    };
     await component.syncFromServer();
+    assert.deepEqual(added, []);
 });
