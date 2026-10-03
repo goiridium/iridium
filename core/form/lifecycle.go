@@ -1304,7 +1304,7 @@ type arrayEntry struct {
 // maps them into a []string struct field.
 //
 // Each indexed value replaces its own position in the key's existing values
-// (the stored record's or the sealed collection's), and nothing shifts: a
+// (the stored record's or the sealed form state's), and nothing shifts: a
 // position without a submitted value keeps the existing one, or is empty when
 // there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. The
 // existing values must come from the server (the record or the form state),
