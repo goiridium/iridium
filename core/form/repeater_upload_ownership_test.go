@@ -35,13 +35,18 @@ type attachmentRowsModel struct {
 func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 	for name, tc := range map[string]struct {
 		first, second string
-		accepted      bool
+		// gone is deleted from storage after the form is shown.
+		gone     string
+		accepted bool
 	}{
 		"rows swapped":              {first: "stored-2", second: "stored-1", accepted: true},
 		"another record's file":     {first: "stored-9", second: "stored-2", accepted: false},
 		"rows unchanged (baseline)": {first: "stored-1", second: "stored-2", accepted: true},
 		// What an upload the user emptied sends: the row's file is cleared.
 		"a row's file cleared": {first: "", second: "stored-2", accepted: true},
+		// The record's own file that left storage is kept, in any row.
+		"a row's file left storage":               {first: "stored-2", second: "stored-1", gone: "stored-1", accepted: true},
+		"another record's file that left storage": {first: "stored-9", second: "stored-2", gone: "stored-9", accepted: false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
@@ -67,6 +72,7 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 			initial := httptest.NewRequest(http.MethodGet, "/rows/1/form", nil)
 			initial.SetPathValue("id", "1")
 			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+			delete(uploads.storage, tc.gone)
 
 			request := statefulFormRequest[attachmentRowsModel](t, http.MethodPost, "/rows/1/form/action?feid=rows", checkpoint, cookies, "",
 				url.Values{"Title": {"changed"}, "Items[0].Doc": {tc.first}, "Items[1].Doc": {tc.second}}, []string{"Title"}, nil)

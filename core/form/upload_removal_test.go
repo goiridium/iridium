@@ -127,3 +127,44 @@ func TestRemovingAStoredUploadWaitsForTheSave(t *testing.T) {
 		}
 	})
 }
+
+// A stored file that left storage (deleted by hand, or by another process)
+// made its record unsaveable: every save answered 400 "This form can no
+// longer be continued", whether the reference was posted or left out. The
+// record's own reference is now kept as it is; removing it still clears it,
+// and a missing id the record doesn't hold is still refused.
+func TestARecordWhoseStoredFileLeftStorageCanStillBeSaved(t *testing.T) {
+	for name, tc := range map[string]struct {
+		submitted url.Values
+		status    int
+		document  string
+	}{
+		"its reference posted":       {submitted: url.Values{"Name": {"new"}, "Document": {"stored-1"}}, status: http.StatusOK, document: "stored-1"},
+		"the field left out":         {submitted: url.Values{"Name": {"new"}}, status: http.StatusOK, document: "stored-1"},
+		"its reference removed":      {submitted: url.Values{"Name": {"new"}, "Document": {""}}, status: http.StatusOK, document: ""},
+		"another missing id refused": {submitted: url.Values{"Name": {"new"}, "Document": {"stored-9"}}, status: http.StatusBadRequest, document: "stored-1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newRemovalHarness(t)
+			delete(h.uploads.storage, "stored-1")
+
+			request := statefulFormRequest[lockedAttachmentModel](t, http.MethodPost, "/attachments/1/form/action?feid=attachment", h.checkpoint, h.cookies, "",
+				tc.submitted, []string{"Name"}, nil)
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Current-URL", "/attachments/1/edit")
+			response := httptest.NewRecorder()
+			h.mux.ServeHTTP(response, request)
+
+			if response.Code != tc.status || h.rows[0].Document != tc.document {
+				t.Fatalf("status %d %q, saved %+v; want status %d and Document %q", response.Code, firstBodyLine(response.Body.String()), h.rows[0], tc.status, tc.document)
+			}
+			wantName := "old"
+			if tc.status == http.StatusOK {
+				wantName = "new"
+			}
+			if h.rows[0].Name != wantName {
+				t.Fatalf("saved %+v; want Name %q", h.rows[0], wantName)
+			}
+		})
+	}
+}

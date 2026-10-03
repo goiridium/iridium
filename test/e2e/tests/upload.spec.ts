@@ -480,4 +480,32 @@ test.describe('File upload - backend desync after server-side deletion', () => {
 
     await expect(uploader.locator('.filepond--item')).toHaveCount(0, { timeout: 10_000 });
   });
+
+  // Every save of a record whose stored file was deleted on disk answered
+  // 400. The record's own reference is now kept as it is.
+  test('a record whose stored logo was deleted on disk can still be saved', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    const storedPath = path.join(storageDir, `${fileUid}_deleted.png`);
+    fs.writeFileSync(storedPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/, { timeout: 10_000 });
+    fs.unlinkSync(storedPath);
+    await page.locator('input[name="Name"]').fill('Renamed after deletion');
+
+    const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await saved).status()).toBe(200);
+
+    await page.goto('/test/city/1/edit');
+    await expect(page.locator('input[name="Name"]')).toHaveValue('Renamed after deletion');
+    expect(await logoUpload(page).getAttribute('data-current-files')).toContain(fileUid);
+  });
 });
