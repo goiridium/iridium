@@ -29,13 +29,12 @@ templ inputField(i *Input) {
 		passwordType := i.GetType() == "password"
 		revealsValue := passwordType || i.IsVisualPassword()
 		clearable := i.IsClearable() && !i.IsDisabled() && !i.IsReadOnly()
-		inputData := "{ show: false }"
-		if clearable {
-			inputData = "global_input"
-		}
 	}}
 
-	<div class="ir-input-wrapper" x-data={inputData}>
+	// Always global_input, with or without the clear control: a live update
+	// that enables a clearable input morphs this wrapper in place, and Alpine
+	// doesn't set up a new component on an element it already has.
+	<div class="ir-input-wrapper" x-data="global_input">
 		// Prefix icon
 		if i.GetPrefixIcon() != nil {
             <div class="ir-input-icon" data-icon-left data-clickable?={len(i.GetPrefixIcon().AttributesMap) != 0}>

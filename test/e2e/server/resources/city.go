@@ -142,6 +142,7 @@ func NewCityResource() resource.IResource[City] {
 			newInfiniteListPage(source),
 			newInfiniteActionsPage(source),
 			newPagedActionsPage(source),
+			newClearablePage(source),
 			newLayoutPage(source),
 			newQuietFormPage(source),
 			newRepeaterPage(source),
