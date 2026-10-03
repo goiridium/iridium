@@ -136,8 +136,9 @@ These were each a real bug at some point.
 ## Known open items
 
 - **Still to fix in AUDIT.md:** F4, FM101, BR16 and FM118 (FLAG) and AU11 (INPUT), each with a fix sketch.
-- **`make:resource`** doesn't add `batch.RegisterUserType[Model]()`, so a generated table's rows answer 500 until
-  the app adds it.
+- **Model views:** a table's views are registered per model type by `batch.RegisterUserType`, which `NewTablePage`
+  calls. `core/table` and `core/widget` can't call it without an import cycle, so a table widget for a model with no
+  table page still needs the app to register it.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;

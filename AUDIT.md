@@ -44,7 +44,7 @@ owner's own fixes from the alpha candidate; section 9 fixed what the owner repor
 fixed what the final checks found (two flaky e2e tests that hid real bugs, and a data-loss regression in section 8's
 date fields), and section 12 took in the owner's upload fix with its follow-ups.
 
-Round 1, sections 1–12 and the owner's fixes added **280 finding rows**: **257 fixed** (25 P1, 91 P2, 132 P3, and 9
+Round 1, sections 1–12 and the owner's fixes added **281 finding rows**: **258 fixed** (25 P1, 91 P2, 133 P3, and 9
 unrated: the owner's eight and the Widget API rename; 38 of them security fixes), 7 documented, 11 accepted after
 checking, and 4 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
 20 rows phase 1 had left as `FLAG`. No P0 was found in phase 2. They came with **132 breaking changes** (each with a
@@ -247,6 +247,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | T25 | P3 | view/core/table/table_row.templ, table.templ; i18n | (Section 7, plan F3 (b), templ SC-2.) Every row's selection switch had the id `select` and no name, the select-all box had none, and the search box had no name. Row boxes get their own ids, which include the table's id so two tables showing the same record don't share one (RV-37 note, 7f910b69), and names ("Select row", "Select all rows", "Search", 9 locales). | FIXED d15dfc9b, 7f910b69 |
 | T26 | — (owner report) | static/js/components/table_row_action_menu.js, view/core/table/table_row.templ | (Owner report, 2026-09-30.) The row actions menu closed on every htmx swap on the page: a stored notification arriving over SSE refreshes the bell's count with a swap, so it closed a context menu the user was reading. The menu now closes only when a swap replaces its row or the menu itself (a table refresh, a page change), and still closes when a swap's targets can't be read. | FIXED edcff850 |
 | T27 | P2 | static/js/components/table.js (infinite scroll boundaries) | (Section 10, found by the final checks' flaky "upward flick" e2e test; predates the audit.) After a fast scroll back to the top of an infinite table with a full window (ten pages), the table never settled: the forward boundary loaded page 11, which trimmed page 1, the upper boundary loaded page 1 again, which trimmed page 11, and so on, about 60 requests a second for as long as the page stayed open. The forward boundary already stayed idle while the user scrolled up, but only until page 1 was loaded. It now also stays idle while scrolling up with a full window; scrolling down re-arms it, and a window with room still grows forward. | FIXED fe332bb6 |
+| T28 | P3 | core/page/panel/table_page.go `NewTablePage`; bootstrap/registry.go | (After the run, owner report.) A table renders through views registered per model type, and only an explicit `batch.RegisterUserType[Model]()` registered them. An app that skipped it (`make:resource` never wrote it) got a table page without its table, and the rows route answered 500 ("no named view registered for type *table.TableInstance[...]"). `core/table` can't register the views without an import cycle, so `NewTablePage` does; table pages and resource lists work without the call, and apps that make it are unaffected. A table widget for a model with no table page still needs it; the missing-view error for a generic payload now says so. | FIXED f5dacf76 |
 
 ### Table filters (`core/table/filter`)
 
@@ -1135,6 +1136,10 @@ Final checks (2026-10-03, at `420f213e`; the bundle rebuilt after `audit-notes/`
 with `-race` (the `-race` run found S7, fixed in `491d7197`; `core/iridium` and the two packages that embed the
 assets were run again after their last change); `npm run test:js` 482/482; the full Chromium e2e suite 255/255 in
 two halves.
+
+After the final checks: the CI workflow (off), the agent guides (`AGENTS.md`, `MAINTAINING.md`) and T28, whose
+change ran with its tests and the packages that depend on it (`core/page/panel`, `core/panel`, `core/resource`,
+`bootstrap`, the CLI, integration and e2e server packages) and the table and pagination specs.
 
 **Branches**
 
