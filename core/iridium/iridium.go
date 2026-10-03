@@ -112,6 +112,13 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 		logger.Error("invalid port: %s", app.Config.AppPort)
 		return fmt.Errorf("iridium: invalid port %q: %w", app.Config.AppPort, err)
 	}
+	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
+	// and give in-flight requests up to 30s to complete. The handler is in
+	// place before the port opens: a signal sent as soon as the server
+	// answers would otherwise take the default action and kill the process.
+	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	ln, err := listen(app.Config.AppHost, startPort, app.Config.IsDevelopment())
 	if err != nil {
 		logger.Error("%v", err)
@@ -137,11 +144,6 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 	} else if app.Config.EnableInternalLogging {
 		logger.Info("Front-end: %s", hyperlink(frontEndURL, frontEndURL))
 	}
-
-	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
-	// and give in-flight requests up to 30s to complete before forcing exit.
-	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(ln) }()

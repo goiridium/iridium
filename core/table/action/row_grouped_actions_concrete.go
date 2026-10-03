@@ -13,6 +13,16 @@ type RowGroupedActionsConcrete struct {
 	Trigger blocks.ButtonConcrete
 }
 
+// HasVisibleActions reports whether any action in the group is shown.
+func (rac *RowGroupedActionsConcrete) HasVisibleActions() bool {
+	for _, a := range rac.Menu.MenuActions {
+		if a != nil && a.IActionConcrete != nil && !a.GetButtonBlock().IsHidden() {
+			return true
+		}
+	}
+	return false
+}
+
 func (rac *RowGroupedActionsConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableGroupedActions, rac)
 }

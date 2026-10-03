@@ -261,5 +261,5 @@ func (c *Context) DestroyCSRFToken() {
 	// Deleting client-controlled state must not require decoding it first. The
 	// cookie may be corrupt or signed with a key from an older deployment.
 	// It is deleted with the path and domain the CSRF middleware set it with.
-	http.SetCookie(c.Writer, sessions.NewCookie(string(ctxkeys.CSRF), "", config.Config.CookieOptions(c.Request, -1)))
+	http.SetCookie(c.Writer, sessions.NewCookie(ctxkeys.CSRFSession, "", config.Config.CookieOptions(c.Request, -1)))
 }

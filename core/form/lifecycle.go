@@ -760,7 +760,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	// fields tagged `form:"-"`) instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(record, model, collection, flm.collectionRowFields(collection.Path))
+			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, flm.collectionRowFields(collection.Path))
 		}
 	}
 	// A record-backed form saves into the record its route loaded. A form
@@ -934,31 +934,18 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 	return flm.syncDisplayValues()
 }
 
-// rebaseRecordItemIDs gives every repeater row of a saved model the item
-// identity of the stored row it now is. Rows already pointing at their own
-// position keep their identity.
+// rebaseRecordItemIDs points every repeater row of a saved model at the
+// stored row it now is. Rows keep their item IDs, so a change the browser
+// queued during the save still names them.
 func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
 	for _, collection := range flm.State.Collections() {
 		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
 		if !ok || rows.Len() != collection.Len() {
 			continue
 		}
-		ids := collection.IDs()
-		changed := false
-		for index := range ids {
-			fingerprint := rowKeyFingerprint(rows.Index(index))
-			if origin, recorded, ok := formstate.RecordItemOrigin(ids[index]); ok && origin == index && recorded == fingerprint {
-				continue
-			}
-			itemID, err := formstate.NewRecordItemID(index, fingerprint)
-			if err != nil {
-				return err
-			}
-			ids[index] = itemID
-			changed = true
-		}
-		if changed {
-			if err := flm.State.SetCollection(collection.Path, ids); err != nil {
+		for index, itemID := range collection.ItemIDs {
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(rows.Index(index))}
+			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
 				return err
 			}
 		}
@@ -1315,6 +1302,14 @@ type arrayEntry struct {
 // AutoBindArrays converts indexed form fields (e.g. larry[0], larry[1]) into a
 // flat multi-value key (larry = ["a", "b"]) so the go-playground/form decoder
 // maps them into a []string struct field.
+//
+// Each indexed value replaces its own position in the key's existing values
+// (the stored record's or the sealed collection's), and nothing shifts: a
+// position without a submitted value keeps the existing one, or is empty when
+// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. The
+// existing values must come from the server (the record or the form state),
+// never from the request: a submitted "larry" would fill the positions no
+// control covers, hidden ones included.
 //
 // Only keys that match the pure array pattern — i.e. the key ends immediately
 // after the closing bracket — are touched.  Repeater-style keys such as
@@ -1752,7 +1747,18 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			}
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
-		GetArrFn:         getArrFn,
+		GetArrFn: getArrFn,
+		LabelFn: func(path string) (string, bool) {
+			targetNode, err := node.GetNode(path)
+			if err != nil {
+				return "", false
+			}
+			target, err := flm.ResolveTargetNoValidation(targetNode.FullPath)
+			if err != nil || target == nil || target.GetLabel() == "" {
+				return "", false
+			}
+			return target.GetLabel(), true
+		},
 		WillValidateBool: requiresValidation,
 		// A repeater row is saved whole from the draft, which may hold a
 		// value refused while a now disabled or read-only row field was

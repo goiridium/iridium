@@ -89,8 +89,12 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 			p.PersistedNotifications(app.persistedNotifications)
 		}
 	}
-	for _, p := range panels {
-		p.ObserveRoutes(app.routeObserver)
+	// Without an observer there is nothing to pass on, and a panel whose
+	// routes are already registered is fine to list.
+	if app.routeObserver != nil {
+		for _, p := range panels {
+			p.ObserveRoutes(app.routeObserver)
+		}
 	}
 	app.Panels = append(app.Panels, panels...)
 	return app

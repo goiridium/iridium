@@ -51,3 +51,14 @@ func parseFiniteFloat(s string) (float64, error) {
 func fmtFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
 }
+
+// fieldLabel names the field at path in a message: by its label when the
+// rule's context can tell it, by the path otherwise.
+func fieldLabel(ctx ctxRules.ICtxRule, path string) string {
+	if labeler, ok := ctx.(ctxRules.IFieldLabeler); ok {
+		if label, found := labeler.FieldLabel(path); found {
+			return label
+		}
+	}
+	return path
+}

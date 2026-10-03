@@ -173,7 +173,7 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 // row it came from, with only the repeater's own row fields (owned, relative
 // to a row) taken from the draft. Rows added or duplicated in the draft, and
 // rows whose record row is gone, keep only their draft values.
-func restoreRecordRows(record, model any, collection formstate.Collection, owned *ownedPaths) {
+func restoreRecordRows(record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), owned *ownedPaths) {
 	stored, ok := fieldUtil.ModelCollection(record, collection.Path)
 	if !ok {
 		return
@@ -186,7 +186,11 @@ func restoreRecordRows(record, model any, collection formstate.Collection, owned
 		if index >= rows.Len() {
 			break
 		}
-		if origin, found := recordRowFor(stored, itemID); found {
+		recordOrigin, ok := originOf(itemID)
+		if !ok {
+			continue
+		}
+		if origin, found := recordRowFor(stored, recordOrigin); found {
 			restoreRow(rows.Index(index), stored.Index(origin), owned)
 		}
 	}
@@ -195,11 +199,8 @@ func restoreRecordRows(record, model any, collection formstate.Collection, owned
 // recordRowFor finds the stored row an item was loaded from: the row at its
 // recorded index, or, when the record's rows changed meanwhile, the row with
 // the same key.
-func recordRowFor(stored reflect.Value, itemID string) (int, bool) {
-	index, fingerprint, ok := formstate.RecordItemOrigin(itemID)
-	if !ok {
-		return 0, false
-	}
+func recordRowFor(stored reflect.Value, origin formstate.RecordOrigin) (int, bool) {
+	index, fingerprint := origin.Index, origin.KeyFingerprint
 	if index < stored.Len() && rowKeyFingerprint(stored.Index(index)) == fingerprint {
 		return index, true
 	}
@@ -367,7 +368,8 @@ func (flm *FormLifecycleManager[T]) lockStoredRowKeys(result *field.FormResoluti
 				continue
 			}
 			itemID := collection.ItemIDs[index]
-			if _, _, fromRecord := formstate.RecordItemOrigin(itemID); !fromRecord {
+			recordOrigin, fromRecord := flm.State.ItemOrigin(itemID)
+			if !fromRecord {
 				continue
 			}
 			lockable, ok := concrete.(interface{ SetReadOnly(bool) })
@@ -385,7 +387,7 @@ func (flm *FormLifecycleManager[T]) lockStoredRowKeys(result *field.FormResoluti
 			if !ok {
 				break
 			}
-			origin, found := recordRowFor(stored, itemID)
+			origin, found := recordRowFor(stored, recordOrigin)
 			if !found {
 				continue
 			}

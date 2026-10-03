@@ -70,7 +70,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 
 	csrf := httptest.NewRecorder()
 	CSRFMiddleware(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
-	checkScope(t, "CSRF token", setCookie(t, csrf, string(ctxkeys.CSRF)), false)
+	checkScope(t, "CSRF token", setCookie(t, csrf, ctxkeys.CSRFSession), false)
 
 	login := httptest.NewRecorder()
 	loginCtx := corecontext.NewContext(httptest.NewRequest(http.MethodPost, "/admin/login", nil), login)
@@ -78,7 +78,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 		t.Fatalf("LoginUser: %v", err)
 	}
 	checkScope(t, "auth session at login", setCookie(t, login, ctxkeys.AuthSessionID), false)
-	checkScope(t, "CSRF token rotated at login", setCookie(t, login, string(ctxkeys.CSRF)), true)
+	checkScope(t, "CSRF token rotated at login", setCookie(t, login, ctxkeys.CSRFSession), true)
 	checkScope(t, "anonymous session cleared at login", setCookie(t, login, ctxkeys.AnonSessionID), true)
 
 	logoutRequest := httptest.NewRequest(http.MethodPost, "/admin/logout", nil)
@@ -89,7 +89,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 		t.Fatalf("LogoutUser: %v", err)
 	}
 	checkScope(t, "auth session at logout", setCookie(t, logout, ctxkeys.AuthSessionID), true)
-	checkScope(t, "CSRF token rotated at logout", setCookie(t, logout, string(ctxkeys.CSRF)), true)
+	checkScope(t, "CSRF token rotated at logout", setCookie(t, logout, ctxkeys.CSRFSession), true)
 
 	anonymous := httptest.NewRecorder()
 	anonymousCtx := corecontext.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), anonymous)

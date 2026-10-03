@@ -73,8 +73,12 @@ templ inputField(i *Input) {
 				}
                 step = {i.GetNumericStep()}
             }else {
-                maxlength={i.GetMaxLength()}
-                minlength={i.GetMinLength()}
+                if i.GetMaxLength() > 0 {
+                    maxlength={i.GetMaxLength()}
+                }
+                if i.GetMinLength() > 0 {
+                    minlength={i.GetMinLength()}
+                }
             }
             if i.GetPlaceholder() != "" {
                 placeholder={i.GetPlaceholder()}

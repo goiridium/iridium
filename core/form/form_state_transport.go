@@ -1540,14 +1540,8 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 			stored, hasStored = fieldUtil.ModelCollection(record, path)
 		}
 		ids := make([]string, 0, len(repeater.GetFields()))
-		for index := range repeater.GetFields() {
-			var itemID string
-			var err error
-			if hasStored && index < stored.Len() {
-				itemID, err = formstate.NewRecordItemID(index, rowKeyFingerprint(stored.Index(index)))
-			} else {
-				itemID, err = formstate.NewItemID()
-			}
+		for range repeater.GetFields() {
+			itemID, err := formstate.NewItemID()
 			if err != nil {
 				return formstate.NewFailure(formstate.FailureConfiguration)
 			}
@@ -1555,6 +1549,15 @@ func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormR
 		}
 		if _, err := flm.State.InitializeCollection(path, ids); err != nil {
 			return formstate.NewFailure(formstate.FailureInvalid)
+		}
+		for index, itemID := range ids {
+			if !hasStored || index >= stored.Len() {
+				break
+			}
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(stored.Index(index))}
+			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
+				return formstate.NewFailure(formstate.FailureConfiguration)
+			}
 		}
 		repeater.SetRepeaterStateItemIDs(ids)
 	}

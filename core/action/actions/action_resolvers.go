@@ -270,20 +270,37 @@ func registerTableBulkAction[T core.Model]() {
 			}
 			models := make([]T, 0, len(ids))
 			skipped := 0
-			for _, id := range ids {
-				model, err := d.FindByID(r.Context(), id)
-				if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
-					// The row was deleted, or left the table's scope, after it was
-					// selected. Act on the rows that still exist and warn the user.
-					logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
-					skipped++
-					continue
-				}
+			if many, ok := driver.FindByIDsOf(d); ok {
+				// One query for the whole selection. A driver whose FindByIDs is
+				// not its own (embedded, under a FindByID of its own) is asked
+				// row by row, so that its FindByID runs.
+				found, err := many.FindByIDs(r.Context(), ids)
 				if err != nil {
 					recordlookup.Log("bulk action", err)
 					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
-				models = append(models, *model)
+				for _, model := range found {
+					models = append(models, *model)
+				}
+				// A selected row that no longer exists, or left the table's
+				// scope, is skipped with a warning.
+				skipped = len(ids) - len(found)
+			} else {
+				for _, id := range ids {
+					model, err := d.FindByID(r.Context(), id)
+					if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
+						// The row was deleted, or left the table's scope, after it was
+						// selected. Act on the rows that still exist and warn the user.
+						logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
+						skipped++
+						continue
+					}
+					if err != nil {
+						recordlookup.Log("bulk action", err)
+						return nil, &driver.RecordLookupError{Param: "ids", Err: err}
+					}
+					models = append(models, *model)
+				}
 			}
 			if skipped > 0 && len(models) == 0 {
 				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
@@ -395,6 +412,10 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			ac := &ActionConcrete{
 				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),
 				ActionRoute: ar.ActionRoute,
+			}
+			if !ac.ButtonObj.HiddenBool && ar.refusesButton(ctx) {
+				// The button would only answer 403.
+				ac.ButtonObj.HiddenBool = true
 			}
 			requiresConfirmation := ac.ButtonObj.RequiresConfirmationBool
 			confirmationMessage := ac.ButtonObj.ConfirmationMessageStr
