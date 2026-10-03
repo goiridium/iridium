@@ -3,8 +3,9 @@
 Branch: `audit/hardening` (worktree `.worktrees/iridium-core-audit-hardening`, based on `main` @ 962ee879).
 Dirty changes on `main` were intentionally **not** included.
 
-**Paused 2026-09-30 (owner out of usage).** Apps should target **`audit/alpha-candidate`** (sections 1–6 plus every
-reviewed commit of sections 7 and 8). What's left and how to restart are in [Paused 2026-09-30](#paused-2026-09-30-where-things-stand-and-how-to-finish).
+**Complete (2026-10-03).** Apps should target **`audit/complete`**, frozen from the final tip of `audit/hardening`
+after the final checks; `audit/alpha-candidate` is updated to the same tip. Branches and the final checks are in [Run
+complete](#run-complete-2026-10-03-branches-and-the-pause-list).
 
 Goal: harden iridium-core ahead of its first production deployments (phase 1). Phase 2 audits all of Iridium to
 the same bar — see [Continuing the audit](#continuing-the-audit).
@@ -36,12 +37,12 @@ pages/panels/widgets and the Widget API rename (owner request 3), sessions/auth/
 rules and actions, bootstrap/config/both drivers, the CLI/generator/scaffold/i18n/test servers, and (section 7, owner
 requests 1 and 2) the browser side: Alpine's CSP build, htmx 4 under the policy, the policy itself, history and
 navigation, and accessibility. Section 8 closed the open list with the owner's decisions Q16–Q34 and took in the
-owner's own fixes from the alpha candidate.
+owner's own fixes from the alpha candidate; section 9 fixed what the owner reported after the pause.
 
-Round 1, sections 1–8 and the owner's fixes added **262 finding rows**: **242 fixed** (25 P1, 84 P2, 125 P3, and 8
-unrated: the owner's seven and the Widget API rename; 38 of them security fixes), 6 documented, 11 accepted after
-checking, and 2 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
-20 rows phase 1 had left as `FLAG`. No P0 was found in phase 2. They came with **127 breaking changes** (each with a
+Round 1, sections 1–9 and the owner's fixes added **268 finding rows**: **246 fixed** (25 P1, 85 P2, 128 P3, and 8
+unrated: the owner's seven and the Widget API rename; 38 of them security fixes), 7 documented, 11 accepted after
+checking, and 3 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
+20 rows phase 1 had left as `FLAG`. No P0 was found in phase 2. They came with **132 breaking changes** (each with a
 one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q35 (under
 [Decisions](#decisions); Q13–Q15 were taken for section 7, Q16–Q34 for the open list after section 6, carried out in
 section 8, and Q35 for an owner fix after the pause).
@@ -131,9 +132,9 @@ Most important, in order:
     `MaxCount`) sent a command the server rejects, and the client re-sends a rejected command with every later
     request, so the form failed until reloaded; a wizard hid validation errors on earlier steps.
 
-Decisions: Q1 and Q2 were delegated and are implemented (see Decisions). Q3 is a deployment note: an app running
-with any `AppEnv` other than `"production"` keeps internal asserts on, so every remaining `logger.Assert` panics
-at runtime (turned into a 500 by `RecoveryMiddleware` on request paths).
+Decisions: Q1 and Q2 were delegated and are implemented (see Decisions). Q3 was a deployment note (an app running
+with any `AppEnv` other than `"production"` kept internal asserts on, so every remaining `logger.Assert` panicked);
+phase 2's Q10 superseded it: asserts are off for every `AppEnv` that isn't a development value.
 
 What was *not* found: no panics or 5xx from malformed form submissions, forged repeater commands, or ~3.3M
 fuzzed state/meta payloads; request parsing (pagination/sort/filter/search) is already bounded; the race
@@ -359,9 +360,11 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM103 | P2 | core/form/form_resolvers.go (the stay-on-page rerender after a save) | (Section 8, S8-3; predates the audit.) A form that stays on the page after saving answered with the contract sealed before the save, so a row the save's own queued change had added or duplicated was rendered but not declared, and the next save from that page was refused ("This form can no longer be continued"). The rerendered form now seals a contract built from the fields it renders. The ordinary browser flow (add a row with the button, whose live request declares it, then save twice) was not affected; a Chromium test keeps it working. | FIXED 78f2a5b0 |
 | FM104 | — (owner) | core/form/lifecycle.go `currentFormModel`, `AutoBindArrays` | (Owner, OWNER-2, from `audit/alpha-candidate`.) A save from indexed controls (`Names[0]`, `Names[1]`) prefixed a same-named layout's base value and dropped unedited positions (saved `[old a old b new a new b]`); unedited positions now come from the sealed base and the indexed controls own the collection. | FIXED aaa9895b (owner) |
 | FM105 | — (owner) | core/form/form_resolvers.go, form_state_transport.go | (Owner, OWNER-3, from `audit/alpha-candidate`.) A repeater inside tabs renders its trigger under its tree path, which the sealed contract didn't know, so a live add or remove from it was refused (400). The contract seals the rendered trigger path beside the repeater (`trigger_path`), and only that path resolves to the repeater; an invented one is still refused. With FM103 the rerender after a save carries it too. | FIXED 6f1ead42 (owner) |
-| FM106 | — (owner) | core/form/lifecycle.go `currentFormModel`, `AutoBindArrays` | (Owner, OWNER-4, from `audit/alpha-candidate`.) A save from indexed controls dropped the positions without a control, hidden or undeclared ones (`[new a, server update, new c, undeclared]` was saved as `[new a, new c]`); each submitted index now replaces only its own position, and the rest come from the current record or the sealed fill model. Follow-up (section 8 reviewer, P3): `TestAutoBindArrays` still expected sparse indices compacted; the test and the doc comment follow the kept positions, and the doc says the existing values must come from the server. Breaking change. | FIXED 48bbe7c6 (owner), b142a386, 64d11fe1 |
+| FM106 | — (owner) | core/form/lifecycle.go `currentFormModel`, `AutoBindArrays` | (Owner, OWNER-4, from `audit/alpha-candidate`.) A save from indexed controls dropped the positions without a control, hidden or undeclared ones (`[new a, server update, new c, undeclared]` was saved as `[new a, new c]`); each submitted index now replaces only its own position, and the rest come from the current record or the sealed fill model. Follow-up (section 8 reviewer, P3): `TestAutoBindArrays` still expected sparse indices compacted; the test and the doc comment follow the kept positions, and the doc says the existing values must come from the server: the sealed form state's value for the key (wording fixed in the compliance sweep, RV-49). Breaking change. | FIXED 48bbe7c6 (owner), b142a386, 64d11fe1, 8c2760e5 |
 | FM107 | — (owner report) | core/form/form_definition_resolvable.go, form_resolvers.go | (Owner report, 2026-09-30; decision Q35.) A form without a record route runs as a create form, and a create form treated every zero in its model as not filled in, including the model `FillModel` supplied: a settings page storing `Mode = 0` showed no option selected although "0" is one of the select's options, and only `Operation("edit")` worked around it. A model from `FillModel` now shows as it is, whatever the operation; only a create form without `FillModel` (the zero struct) skips zero values. Breaking change (Q35). | FIXED a666c4fb |
 | FM108 | — (owner report) | core/form/lifecycle.go | (Owner report, 2026-09-30.) The load lifecycle resolves the form once before the fields' `MutateStateBeforeFill` mutators run, so field defaults reach them, but that resolve also dropped values a field can't hold, such as a stored value that isn't one of a select's options: a mutator translating exactly such a value (a stored 80 into option 0) received "" and the select showed nothing. A field that loaded a value now hands the mutator that value; an empty field still gets its default, and the final resolve still drops whatever the mutator leaves invalid. | FIXED 31e1fc41 |
+| FM109 | P3 | view/blocks/fields/text_input.templ | (Section 9, S9-3; S9-RV-1 note 1.) A text input's wrapper was `x-data="{ show: false }"` without a clear control and `global_input` with one, so a live update that enabled a clearable input morphed the kept wrapper from one component to the other, which Alpine doesn't set up again: one uncaught "Undefined variable: hasValue". The wrapper is always `global_input`. | FIXED 15b9f948 |
+| FM110 | P3 | view/blocks/fields/text_input.templ | (Section 9, S9-5; S9-RV-3 note.) A clearable input that held a value while disabled showed no clear control after a live update enabled it, until the user typed: the wrapper's component had been set up without the control and never read the value. The control reads it when Alpine sets it up (`x-init="syncValue()"`). | FIXED e9f3bb0e |
 
 ### Reviewed, no change needed (regression guards added)
 
@@ -372,6 +375,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | N4 | repeater structural commands | `TestRepeaterStructuralCommandsRejectForgedIntent`: forged add/remove/duplicate/reorder commands against a Deletable+Reorderable slice repeater and a `FixedCount(2)` array repeater → 4xx on live/action/fill, nothing persisted; a valid remove still saves. |
 | N2 | formstate parsers | Fuzz targets in `core/formstate/fuzz_test.go`; seeds run with `go test`. Run longer with `go test ./core/formstate -run '^$' -fuzz FuzzParseSubmissionMeta`. |
 | N5 | e2e page errors and CSP violations | (Section 7, plan G3; covers RV-6.) Specs passed through uncaught page errors and CSP violations unless a spec listened for them. A shared auto fixture (test/e2e/fixtures.ts) fails a test on either, from any page in its browser context; a test that causes one on purpose lists it (`allowedPageProblems`), and a test that already failed gets them attached (e16548a3). It found NT15. From the same review: thirteen `page.waitForFunction` calls passed `{ timeout }` as the function's argument and waited the whole test timeout; the timeout is now passed as the option (3cfb01a7). |
+| N6 | custom select with a stored value that is now a disabled option | (Compliance sweep, decision Q7.) No test covered a stored value that is now a disabled option of a custom select. `TestCustomSelectRefusesAStoredValueThatIsNowDisabled` (core/form) stores "fr", disables it and saves through the rendered custom select: the untouched save is refused (422) with the value kept, and another option saves; with "fr" not disabled the untouched save goes through, so the test checks the disabled option. Q7 holds, no fix (43e43b17). |
 
 ### Server lifecycle (`core/iridium`)
 
@@ -470,7 +474,7 @@ Read in full.
 | AU5 | P3 (security) | core/context/cookie.go, network/middleware/csrf.go, require_authentication.go | `CookiePath`/`CookieDomain` applied only when the CSRF cookie was set (its deletion at login/logout used `Path=/`, so the token that should rotate could survive); the auth session and anonymous ID ignored both. `config.CookieOptions` now builds every Iridium cookie (section 2). | FIXED 6e8e36f7 |
 | AU6 | **P2** (security default) / **DECIDED Q10** | config/config.go `NewIridiumConfig`, `SetIridiumConfig`, `IsProduction`; core/iridium/app.go | Every safety default keyed off `AppEnv == "production"`, and the default was `"development"`: an app deployed without setting `AppEnv` (or `staging`, `prod-eu`) sent session cookies without `Secure`, kept internal asserts on, sent no HSTS and stored uploads under `./test_files`. Owner decision Q10: only `development`/`dev`/`local`/`test` relax the defaults; anything else, unset included, is production, with a startup warning in development (section 5). Breaking change. | FIXED e0a62ea5 |
 | AU7 | **P2** (security default) | config/config.go `GetCookieSecureForRequest` | Follow-up to AU6: plain HTTP to a loopback `Host` still dropped `Secure` whatever `AppEnv` — a same-machine reverse proxy that forwards `Host: 127.0.0.1` (nginx's default) served a public HTTPS site with a non-`Secure` session cookie. Cookies are now `Secure` outside development whatever the Host (section 5). Breaking change. | FIXED 9168d4d7 |
-| AU8 | **P2** (security) | core/context/cookie.go `LoginUser`; core/auth/throttle, core/context/login_throttle.go, config/login_throttle.go (new) | No login throttling (`ErrTooManyAttempts` was declared, never used), and every attempt costs a bcrypt comparison at cost 14 (~1 CPU-second): unauthenticated login posts are a CPU-exhaustion lever and guessing is unlimited. Section 8 (Q27): new hashes at cost 12 (the unknown-account hash too, built lazily), and a user model implementing `user.PasswordHashUpdater` is rehashed at its next sign-in (an older cost-14 hash otherwise shows by timing that the account exists; dormant accounts keep that gap until reset, documented). Outside development, failures are counted in memory per identifier and address (5, cleared by a success), per identifier (50) and per address (100) in a 15-minute window, each blocking for 15 minutes; a sign-in is reserved before the account lookup and charged alike for unknown and known identifiers, so a refusal shows nothing about which accounts exist; identifiers are trimmed, lower-cased and hashed; the client address is the peer or, behind `config.TrustedProxies`, the forwarded client (IPv6 by /64). At most `GOMAXPROCS` password checks (dummy ones included) run at once, and a sign-in waits up to 10 s or until its client leaves. `config.LoginThrottle` changes or disables it (docs/authentication.md); the example login page's own limiter is removed, so there is one. Follow-ups (RV-5, RV-7): sign-ins held open no longer pin a full table, and a failure whose entry made room for others still counts. The per-identifier limit's lockout trade-off is AU11. Breaking change. | FIXED 5e27c054, 67317ec0, bd8748e5, 5bc86df3 |
+| AU8 | **P2** (security) | core/context/cookie.go `LoginUser`; core/auth/throttle, core/context/login_throttle.go, config/login_throttle.go (new) | No login throttling (`ErrTooManyAttempts` was declared, never used), and every attempt costs a bcrypt comparison at cost 14 (~1 CPU-second): unauthenticated login posts are a CPU-exhaustion lever and guessing is unlimited. Section 8 (Q27): new hashes at cost 12 (the unknown-account hash too, built lazily), and a user model implementing `user.PasswordHashUpdater` is rehashed at its next sign-in (an older cost-14 hash otherwise shows by timing that the account exists; dormant accounts keep that gap until reset, documented). Outside development, failures are counted in memory per identifier and address (5, cleared by a success), per identifier (50) and per address (100) in a 15-minute window, each blocking for 15 minutes; a sign-in is reserved before the account lookup and charged alike for unknown and known identifiers, so a refusal shows nothing about which accounts exist; identifiers are trimmed, lower-cased and hashed; the client address is the peer or, behind `config.TrustedProxies`, the forwarded client (IPv6 by /64). At most `GOMAXPROCS` password checks (dummy ones included) run at once, and a sign-in waits up to 10 s or until its client leaves. `config.LoginThrottle` changes or disables it (docs/authentication.md); the example login page's own limiter is removed, so there is one. Follow-ups (RV-5, RV-7): sign-ins held open no longer pin a full table, and a failure whose entry made room for others still counts. Follow-up (compliance sweep, Q27): the cap on concurrent password checks still applied in development, where a sign-in could wait 10 s and be refused; development now has no sign-in limits at all. The per-identifier limit's lockout trade-off is AU11. Breaking change. | FIXED 5e27c054, 67317ec0, bd8748e5, 5bc86df3, e55a9e6a |
 | AU9 | — / **DECIDED Q11** | core/context session store | Session revocation: a session cookie copied before logout stays valid until `expires_at` (stateless cookie store). Owner decision Q11 (2026-09-28): keep stateless sessions — Iridium runs with no files or services — and document the mitigations (`docs/sessions.md`: shorter `SessionMaxAge`, rotate `AppKey` to sign everyone out); a server-side revocation store may be revisited later. | ACCEPTED |
 | AU10 | P3 (privacy) | static/js/components/security.js, utils/table_state.js (new); docs/sessions.md | (Section 7, plan E3.) Logout's handler swept htmx session keys htmx 4 no longer writes, and each table's saved search, filters and sorts stayed in the browser for the next user. It clears the saved table states. Only an htmx sign-out runs the handler; docs/sessions.md says so (b7fa8615). | FIXED cc977b73 |
 | AU11 | P3 (security trade-off) | config `LoginThrottle.MaxFailuresPerIdentifier` (AU8) | (Section 8, the AU8 INPUT.) The per-identifier limit (50 failures in 15 minutes) stops guessing one account's password from many addresses, but anyone who can send 50 failures from 10 addresses (the per-pair limit is 5) locks that account out everywhere for 15 minutes, its owner included. Options: (a) keep 50 (current; within NIST 800-63B's "no more than 100 consecutive failures"); (b) raise it to 100; (c) off by default (per-pair and per-address limits only), leaving distributed guessing to the per-address limit. Recommendation: (a), documented in docs/authentication.md with how to raise it or turn it off. | INPUT |
@@ -514,6 +518,7 @@ Read in full.
 | NT13 | P3 | static/js/components/persisted_notifications.js, persisted.templ | (Section 7, plan E6, JS SC-10.) The swipe found its button by translated label in an attribute selector; a label with a double quote made the selector throw. Buttons carry `data-notification-action`. | FIXED ee93fd95 |
 | NT14 | P3 | view/core/notification/persisted.templ; static/js/utils/local_time.js (new) | (Section 7, plan E7, templ SC-9.) Notification times used the server's zone and a fixed format. The server sends UTC, and `x-local-time` formats it in the viewer's zone and language. | FIXED a71e5cc5 |
 | NT15 | P3 | static/js/components/toast_item.js | (Section 7, S7-8, found by the page-error guard N5.) A toast's swipe captured the pointer without a guard; `setPointerCapture` throws when the pointer is no longer active (it ended before the handler ran, or the event came from script), and the error escaped as an uncaught page error. The capture is tried and a failure ignored, as the notification centre's swipe does. | FIXED f682d13d |
+| NT16 | P3 (feature) | config/config.go, core/enum/notification.go (new), core/notification, view/core/notification/global_notifications.templ, notifications.js, sse.js, core/iridium/app.go | (Owner request; section 9, S9-2.) An app couldn't choose where its toasts appear: toasts without a position went top-right and the ones the browser makes top-centre. New boot option `IridiumConfig.NotificationPosition` (top-right unless set): a toast without a position takes it when it is sent, and an explicit position still wins; the toast container carries it, so the toasts the browser makes (request and network errors, copied values, connection toasts) use it too; an unknown value means top-right, with a startup warning. The position type moves to core/enum, which config already imports, and the notification package keeps its names as aliases. Test follow-up (S9-6, S9-RV-2 note 1): an e2e test where the browser-made toast comes first (056cd115). Behaviour change. | FIXED a803fb7d, 056cd115 |
 
 ### Rules (`core/rules`)
 
@@ -528,7 +533,7 @@ Read in full.
 | RU7 | P3 | core/rules/strings.go `Email` | `Email` accepted what `net/mail` parses, including a display name, angle brackets or a comment around the address (`Bob <bob@example.com>` was stored). The parsed address must now be the whole value (section 3). Breaking change. | FIXED de815d3a |
 | RU8 | P3 | core/rules/helpers.go `parseFiniteFloat`; numbers.go `Decimals`, `Digits` | Go hex floats (`0x1p4`) passed every number rule; `Decimals` counted characters after the point including the exponent (so `1e-10` passed `Decimals(2)` while `1.5e1` was refused); `Digits` accepted any Unicode digit. All three fixed (section 3). Breaking change. | FIXED 4ea359c3, c896840b, 3f915f5a |
 | RU9 | P3 | core/field/components/input_resolvable.go `Pattern`/`PatternFn`; core/rules/strings.go `Regex` | `Pattern` mirrors the HTML pattern attribute, but the browser matches the whole value while the server matched anywhere (`Pattern("[0-9]+")` accepted `abc1def`), and a second `Pattern` call left the first server rule in place. The mirrored rule is now anchored, and a later call replaces the earlier one; an invalid pattern is now logged instead of silently failing every value (section 3). Breaking change. | FIXED badc95d1, fbbf4a7e |
-| RU10 | P3 | core/field/rules.go `RunFieldValidation` | A rule's (or `Custom`/`ValidateFn`'s) error text is shown to the user as-is, so a custom validator wrapping an internal failure (a driver error) leaks it. Section 8 (Q28, keep): docs/forms.md says a rule's error text is user-facing; wrap internal failures with `rules.NewValidationError` and log the original. | DOCUMENTED 9c18efd6 |
+| RU10 | P3 | core/field/rules.go `RunFieldValidation` | A rule's (or `Custom`/`ValidateFn`'s) error text is shown to the user as-is, so a custom validator wrapping an internal failure (a driver error) leaks it. Section 8 (Q28, keep): docs/forms.md says a rule's error text is user-facing; wrap internal failures with `rules.NewValidationError` and log the original. The compliance sweep put the same note in the godoc where such a check is written: `rules.Custom` and every `ValidateFn` (builder template, ten generated fields, the custom field). | DOCUMENTED 9c18efd6, aa0e1fe3 |
 | RU11 | P3 (security-adjacent) | core/field/components/input_resolvable.go `URL` | `URL()` adds no server rule (only `type=url`); a crafted post stores `javascript:alert(1)`, which the browser's `type=url` also accepts. Templates escape `href` through `templ.URL`, so the risk is app code building links/redirects from the value. Section 8 (Q29): new `rules.URL(schemes...)` (http and https by default; absolute with a host, the scheme compared regardless of case, an edge space or any control character refused, since browsers drop them from a link), an implicit rule of every url-type input (`URL()`, `Type`, `TypeFn`). Breaking change. | FIXED 4dc4089c |
 | RU12 | P2 | core/files/metadata.go `ExtractMetadata` | (Section 7, reviewer coverage SC-2.) `ExtractMetadata` sniffed a zero-padded 512-byte buffer, so every upload shorter than 512 bytes read as binary and MIME rules for text refused small CSV, JSON, TXT or SVG files. It sniffs only the bytes read. | FIXED a3e0a4c4 |
 | RU13 | P2 | core/rules/files.go `AllowedMIMETypes` | (Section 7, reviewer coverage SC-3.) The upload field's `Accept` list goes to the browser's picker and to this rule, which compared the exact sniffed string: `Accept("image/*")`, `text/plain`, `text/csv`, `application/json` or `image/svg+xml` let the picker offer a file and then refused every upload. Types now match without parameters or case, with `type/*` and `*/*`, and text formats accept sniffed plain text (XML formats sniffed XML or plain text), documented on the rule and on `Accept` and `AllowedMIMETypes`. | FIXED 97a37dbd |
@@ -595,7 +600,7 @@ Read in full.
 
 Section 7 (owner requests 1 and 2: Alpine's CSP build and accessibility). A finding tied to one feature is in that
 feature's area above (T22–T25, F3, FM92–FM101, RU12–RU15, NT7–NT15, NW12–NW16, L5–L9, A6, WG13, AU10, AC14, CL25,
-N5); this table holds the shared browser runtime.
+N5); this table holds the shared browser runtime, with section 9's BR14–BR16.
 
 | ID | Sev | Location | Finding | Status |
 |---|---|---|---|---|
@@ -612,6 +617,9 @@ N5); this table holds the shared browser runtime.
 | BR11 | P3 (security) | view/root/root.templ, htmx_config.go (new) | (Section 7, plan A6.) htmx reads its configuration from the first `htmx-config` meta in the page. The shell rendered none, so one that reached the head first (`RootTags`, a head hook, injected markup) could set htmx's mode or its extensions. The shell renders its own, with the same-origin mode, right after the charset. Breaking change. | FIXED 8d896fd6 |
 | BR12 | P2 | static/js/utils/htmx_events.js (new); iridium.core.js, security.js, sidebar.js, nav.js, modal.js, file_upload.js, htmx_alpine.js, apex_chart_options.js | (Section 7, S7-7; the owner's item 5 from the pause.) Once a swap detaches a request's source element, htmx 4 sends the rest of its events to `document`, which body listeners never saw: a queued request whose source was replaced went without the CSRF header; a request whose swap removed its source lost its error toast and 422 handling; an outer swap's swap and settle events missed the nav path, the nav refresh hold, the modal, the upload resync, charts and htmx/Alpine processing. `onHtmxEvent` listens on the body and, for events whose target is `document`, on `document`. form.js and repeater.js keep their element listeners: the component goes with its element, and repeater indexes are server-rendered. | FIXED 25bed49f |
 | BR13 | — | style policy (`style-src`) | (Section 7, plan H, decision Q31.) A strict style-src (no inline style attributes) stays out of this release; apps that want one can adjust the middleware. The plan's list (server-rendered colours, morph copying style, ApexCharts' inline styles) is kept for later. | ACCEPTED (decided non-change, Q31) |
+| BR14 | P2 | static/js/utils/htmx_alpine.js, iridium.core.js | (Owner report; section 9, S9-1.) In a table with selectable rows and row actions (infinite or paged), the first row threw "Alpine Expression Error: rowSelected is not defined" and "menuRendered is not defined", then uncaught errors. A live refresh morphs the table body; when the table showed its empty row, htmx's morph matched that row (a `tr` without `x-data`) with the first new row (`x-data="tableRowActionMenu"`), kept the old element and copied the new attributes onto it. Alpine had set it up without `x-data`, so the row's data, and its selection box wrapper's, was never created, and their children evaluated in the table's scope. Only the first row: the others had nothing to match and were inserted. An htmx extension now refuses htmx's soft match between an element with `x-data` and one without, so the new element is inserted and set up from scratch; elements that both have `x-data` still morph and keep their state. The refusal also covers a nav refresh where a group gains or loses its sub-links. Behaviour change. | FIXED bcb19bb1 |
+| BR15 | P3 (docs) | docs/assets.md | (Section 9, S9-4; S9-RV-1 note 2.) "Alpine components in live and refreshed markup": keep the same `x-data` on an element in every render. An element that gains or loses `x-data` is replaced by the morph (BR14) and loses focus and typed text, so a custom view keeps `x-data` on both renders. | DOCUMENTED 9821adf6 |
+| BR16 | P3 | htmx 4 morph (elements matched by id) | (Section 9, open; S9-RV-1 note 1.) BR14's refusal applies to soft matches only: htmx matches an element by a persistent id without asking `isSoftMatch`, so an element with an id that gains or loses `x-data` between renders is still kept and morphed (one uncaught "Undefined variable" error, then Alpine runs the new `x-data`). No Iridium view does that: the validation message's id moves between a `p` and a `ul`, which never match. Fix sketch: handle the id match too, for example by replacing such a node from the `htmx:before:morph:node` hook; BR15's docs line covers custom views meanwhile. | FLAG |
 
 ## Temporary ID map
 
@@ -950,10 +958,25 @@ produced no separate finding.
 | RV-40 (s8-cleanup.md) | FM78 |
 | D16, D17, T13/T14, T17, T20, FM46-FM49, FM51, FM52, FM54, FM56, FM61, FM77, FM78, FM80, FM83, FM84, FM90, S4, A5, WG10-WG12, AU8, NW11, RU4, RU10, RU11, AC5, AC7, AC13 (final IDs used as they are) (s8-cleanup.md) | the same IDs |
 | a666c4fb, edcff850, 31e1fc41 (owner reports between the sections; commit messages, no notes file) | FM107, T26, FM108 |
+| S9-1 (s9-fixes.md) | BR14 |
+| S9-2 (s9-fixes.md) | NT16 |
+| S9-3 (s9-fixes.md) | FM109 |
+| S9-4 (s9-fixes.md) | BR15 |
+| S9-5 (s9-fixes.md) | FM110 |
+| S9-6 (s9-fixes.md) | NT16 |
+| the open persistent-id note (s9-fixes.md; S9-RV-1 note 1) | BR16 |
+| S9-RV-1 note 1 (s9-fixes.md) | FM109, BR16 |
+| S9-RV-1 note 2 (s9-fixes.md) | BR15 |
+| S9-RV-2 note 1 (s9-fixes.md) | NT16 |
+| S9-RV-3 note (s9-fixes.md) | FM110 |
+| AU8 compliance-sweep follow-up, e55a9e6a (s8-cleanup.md) | AU8 |
+| Q28 docs (s8-cleanup.md) | RU10 |
+| Q7 test (s8-cleanup.md) | N6 |
+| RV-49 nit, 8c2760e5 (s8-cleanup.md) | FM106 |
 
 ### Still to fix (consolidated)
 
-What is still open after sections 1–8, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
+What is still open after sections 1–9, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
 options and recommendation). Everything fixed by a section, and every decided item (Q1–Q35, in Decisions), is off
 this list; see the area tables above for the full write-up of each row.
 
@@ -962,6 +985,7 @@ this list; see the area tables above for the full write-up of each row.
 | F4 | P3 (security-adjacent) | A select or tab filter's request value reaches the driver even when it isn't among the options the filter offers this user (S8-1). | Drop request values outside a select or tab filter's resolved options; a remote-search select filter needs its own check. Documented meanwhile: filters are not access control. |
 | FM101 | P3 | A disabled upload's drop label (FilePond, third party) keeps a `for` naming its removed input. | Drop that `for` once FilePond has built a disabled upload, or report it upstream. |
 | AU11 | P3 (security trade-off) | The AU8 per-identifier limit (50 failures in 15 minutes) lets anyone with 10 addresses lock an account out everywhere for 15 minutes. | (a) keep 50 (current) · (b) raise it to 100 · (c) off by default (per-pair and per-address limits only). Recommendation: (a), documented. Owner decision pending. |
+| BR16 | P3 | An element kept by a persistent id still morphs when it gains or loses `x-data`: htmx doesn't ask `isSoftMatch` for an id match. No Iridium view does this. | Handle the id match too, for example by replacing such a node from the `htmx:before:morph:node` hook; docs/assets.md covers custom views meanwhile. |
 
 ---
 
@@ -1067,80 +1091,46 @@ against the old code; build, vet, tests, race, JS and e2e are green; the executi
 
 ## Phase 2 run log (2026-09-25) and handoff
 
-### Paused 2026-09-30: where things stand and how to finish
+### Run complete (2026-10-03): branches and the pause list
 
-The run stopped when the owner's weekly usage ran out, partway through sections 7 (browser) and 8 (Go cleanup). No
-agent is running. Everything is pushed; nothing lives only in a container.
+The run paused on 2026-09-30 when the owner's weekly usage ran out, partway through sections 7 (browser) and 8 (Go
+cleanup), and resumed on 2026-10-02. Sections 7, 8 and 9 and the compliance sweep are merged into `audit/hardening`
+and folded into this file; every hand-written Go file, templ view and `static/js` file is read in full
+([AUDIT_COVERAGE.md](AUDIT_COVERAGE.md)).
+
+Final checks: …
 
 **Branches**
 
-| Branch | Tip | What it is |
-|---|---|---|
-| `audit/alpha-candidate` | the branch tip (2026-09-30) | **Target for apps.** `main` @ `fa5d02ce` (merged 2026-09-30) + `audit/hardening` (sections 1–6, decisions Q1–Q34) + section 7 through `5b74ddb7` (every commit reviewed, RV-1..RV-39 OK) + section 8 through `8eb89ee3` (every fix reviewed, RV-1..RV-27), with AC5 (`bcf45dcf`) reverted: RV-26 found that a driver embedding a built-in driver and overriding `FindByID` had bulk actions skip its override. Checks at `596e0213` (after merging `main`): `templ generate` shows no drift; build and vet pass; every Go package passes under `TZ=UTC` (`core/iridium` failed once at `048b6836`: the test race in item 4 below); Toronto time subset passes; JS 422/422; Chromium e2e 224/224. Frozen; don't commit to it. |
-| `audit/hardening` | same as the candidate | The audit trunk; continue here. |
-| `audit/s7-browser` | `b7fa8615` | Section 7. The 12 commits after `5b74ddb7` are **not reviewed yet**: E2, E3, E5, E6, T19, `7f910b69` (RV-37 follow-up), F6, F7, F9, F8, E4, and the sign-out docs line. |
-| `audit/wip-s7-browser` | `949d7560` | Section 7's **uncommitted** work as one WIP commit on `b7fa8615`: E1 + SSE1, A2/A3/A4, E7, FM81, T15, T16, F2 + S7-3, AC4, FM82. Written; JS and e2e pass on it; the Go batch and the old-code runs were not done. Split into one commit per fix (the implementer's plan is in its handoff). |
-| `audit/s8-cleanup` | `8eb89ee3` | Section 8 (notes only after `19278a57`). |
-| `audit/wip-s8-cleanup` | `f0b7fce1` | Section 8's **uncommitted** work as one WIP commit: RV-11, AC13, FM47, FM61, FM80, RU4. Old-code failures recorded for RV-11, AC13, FM47 and FM61; no run of the final versions yet. |
-| `audit/wip-handoff` | `4350aa4f` | Storage, never merge: `audit-wip/scratchpad` (pair brief, scopes, commits and review logs, `HANDOFF-impl.md`/`HANDOFF-rev.md` per section, prepared scripts such as `s8_fm48.py`, `s8_rv26.py`, `s8_nw11.py`, test drafts, commit message drafts) and both reviewers' probes (`audit-wip/s7-reviewer-probes`, `audit-wip/s8-reviewer-probes`; Go files carry `.txt`). |
+| Branch | What it is |
+|---|---|
+| `audit/complete` | **Target for apps.** Frozen from the final tip of `audit/hardening` after the final checks. |
+| `audit/alpha-candidate` | Updated to the same tip. |
+| `audit/hardening` | The audit trunk: sections 1–9, the compliance sweep, decisions Q1–Q35 and the owner's fixes. |
+| `audit/s7-browser`, `audit/s8-cleanup`, `audit/s9-fixes` | Section branches, merged (`97f5a224`, `5900c08e`, `e76df39c`). |
+| `audit/wip-s7-browser`, `audit/wip-s8-cleanup` | The pause's uncommitted work, superseded by the section branches. |
+| `audit/wip-handoff` | Storage from the pause, never merge: the scratchpad and both reviewers' probes. |
 
-**Left to do**
+**What was left at the pause**
 
-1. **Done (2026-10-02):** merged into `audit/hardening` at `97f5a224` (notes `8d0a8350`, bundle `e7771b3f`) and
-   folded into this file; see [Section 7
-   finished](#section-7-finished-2026-10-02--browser-side-csp-build-accessibility). Was: section 7
-   (`audit-wip/scratchpad/pair/browser/`: `SCOPE.md` items, `HANDOFF-impl.md`, `HANDOFF-rev.md`): review the 12
-   unreviewed commits (the reviewer's scripts `rv_s7verify10.sh`/`rv_s7verify11.sh` are ready); verify and split the
-   WIP items; then A1/A5 docs (draft `csp_docs.md`), A6, G3 (page-error and CSP-violation fixture; also covers RV-6),
-   step 7 (Button `type`, dead `FooterActions`, CL24), L4. Open review items: RV-34 (P3, generic MIME aliases accept
-   unrelated files), RV-10 (docs: app `hx-vals` on notification actions dropped in toasts), E3 (logout by 303 keeps
-   table states: docs line), E4 (renamed `navLayout` key drops saved layouts once).
-2. **Done (2026-10-03):** merged into `audit/hardening` at `5900c08e` (notes `aa08b59d`) and folded into this file;
-   see [Section 8 finished](#section-8-finished-2026-10-03--go-cleanup-decisions-q16q35-and-the-owners-fixes). Was:
-   section 8 (`audit-wip/scratchpad/pair/final/`, and "Left to do" in `audit-notes/s8-cleanup.md`): verify and commit
-   the WIP items one per fix; RV-26 as code (revert the candidate's revert of AC5 and add the fail-safe: the
-   one-query path only when `FindByIDs` is the driver's own, and unparsable keys dropped; `s8_rv26.py` + tests are
-   drafted); FM48 (after FM47), FM46, FM78 (checkpoint v2, v1 still readable), RV-15 (tab filter nil tabs), NW11 last
-   (typed context keys; `FormBindingID` and cookie names stay strings).
-3. Owner decisions still open: **Q18** (hidden filters keep taking request values because `Broadcast()` depends on
-   them; confirm; T20) and **AU8's per-identifier limit** (AU11: 50 failures in 15 minutes locks the account
-   everywhere; options: keep 50 / raise to 100 / off by default; recommendation: keep, documented in
-   `docs/authentication.md`).
-4. **Done in section 8 (S6, `5df3ad97`: the signal handler is registered before `Serve` listens).** Was: test race
-   (P3, test only, from S4 `ef835029`): `serveInBackground` in `core/iridium/port_test.go` sends SIGTERM as soon as
-   the port answers, but `Serve` listens before `signal.NotifyContext` is registered, so under load the default
-   action can kill the test binary (`signal: terminated`). Register the signal handler before listening (also makes a
-   SIGTERM right after start-up graceful), or have the test wait for it.
-5. **Done in section 7 (BR12, `25bed49f`; test `test/js/htmx_document_events.test.js`).** Was: htmx events on
-   `document` (found by the owner on `main`, merged 2026-09-30: `023dcbda` form state, `a4f1146c` loading bar). Once
-   a swap detaches the element that started a request, htmx 4 dispatches that request's remaining events on
-   `document`, which body listeners never see. Check the other body listeners for the same miss and cover each with a
-   test like `form_state.test.js` "a request whose source was detached still finishes its coordinator":
-   `iridium.core.js` (after:request, after:swap, response:error, error: the error toast and the validation focus),
-   `security.js` (before:request, after:request), `sidebar.js`, `modal.js`, `file_upload.js`, `nav.js`,
-   `apex_chart.js`.
-6. Final: sections 7 and 8 and the owner's fixes are folded into this file, and the coverage ledger shows them;
-   delete `audit-notes/` before the final CSS build (Tailwind scans it); full checks (UTC, Toronto, `-race`,
-   `-coverpkg=./...`, JS, Chromium e2e); freeze `audit/complete`; write the app migration checklist and the final
-   report. Held for later by the owner: the test audit and repository hygiene.
+1. Section 7: done, merged at `97f5a224` (notes `8d0a8350`); see [Section 7
+   finished](#section-7-finished-2026-10-02--browser-side-csp-build-accessibility).
+2. Section 8: done, merged at `5900c08e` (notes `aa08b59d`), with the compliance sweep at `45e9b45a`; see [Section 8
+   finished](#section-8-finished-2026-10-03--go-cleanup-decisions-q16q35-and-the-owners-fixes) and [Compliance
+   sweep](#compliance-sweep-2026-10-03).
+3. Owner decisions: Q18 is recorded as narrowed to disabled filters (T20; hidden filters carry `Broadcast()`), and the
+   AU8 per-identifier limit is the one `INPUT` left, AU11 in [Still to fix](#still-to-fix-consolidated).
+4. The busy-port test race: done in section 8 (S6, `5df3ad97`).
+5. htmx events on `document`: done in section 7 (BR12, `25bed49f`).
+6. Final: the folds and the coverage ledger are done; deleting `audit-notes/` before the final CSS build, the full
+   checks and freezing `audit/complete` go in the "Final checks" line above. Held for later by the owner: the test
+   audit and repository hygiene.
 
-**Breaking changes for apps on the candidate:** the tables under [Breaking changes](#breaking-changes) (sections 1–8
-and the owner's fixes). Every row has a one-line migration.
-
-**Restarting next week**
-
-1. Start from `audit/hardening`. Fetch the `audit/wip-*` branches. Copy `audit-wip/scratchpad/` from
-   `audit/wip-handoff` into the new session's scratchpad, and replace the old scratchpad path
-   (`/tmp/claude-0/-home-user-iridium/5ee30398-bb66-5612-947b-e3d4ce48ba82/scratchpad`) in its scripts and briefs.
-2. Recreate each implementer worktree on its section branch, then bring the WIP back as uncommitted changes:
-   `git checkout origin/audit/wip-s8-cleanup -- . && git reset` (same for section 7).
-3. Run one pair at a time (implementer + reviewer), briefed with `PAIR_BRIEF.md`, the section's `SCOPE.md`, its
-   `HANDOFF-*.md` files and `prompts/COMMON.md` (the takeover and running-handoff rules). The shared compile lock
-   makes a second pair mostly wait anyway, and one pair halves the usage per hour.
-4. Estimate: about 4–6 agent-hours for sections 7 and 8, then about 2 hours for the final steps.
+**Breaking changes for apps:** the tables under [Breaking changes](#breaking-changes) (sections 1–9 and the owner's
+fixes). Every row has a one-line migration.
 
 The first phase 2 run was stopped early when its budget ran out, partway through round 1. Everything it
-produced is on `audit/hardening`. **Start here when picking the audit back up.**
+produced is on `audit/hardening`.
 
 ### Where it stopped
 
@@ -1457,6 +1447,43 @@ and `go vet` of `./...` were clean and the touched packages passed under TZ=UTC,
 `TestAutoBindArrays` (fixed in b142a386); core/iridium and core/panel pass at 2a9b21b2. Each fix's regression test
 fails with only the fix reverted (the notes' regression table).
 
+### Section 9 finished (2026-10-03) — owner-reported fixes after the pause
+
+Merged into `audit/hardening` at `e76df39c` (notes `3be8f8f3`, bundle rebuilt in `82d2552a`; `text_input_templ.go`
+regenerated with templ at the merge, keeping FM61's conditional length attributes). Files: `audit-notes/s9-fixes.md`
+and the section 7 reviewer's verdicts S9-RV-1 to S9-RV-7, all OK.
+
+- **BR14 (S9-1, P2, owner report):** the first row of a live table refreshed from its empty state lost its Alpine
+  components; htmx's morph no longer turns an element into an Alpine component (or back). BR15 documents the rule for
+  custom views; BR16 (an element matched by id) stays open as a FLAG.
+- **NT16 (S9-2, owner request):** `NotificationPosition`, a boot option for where toasts appear by default.
+- **FM109, FM110 (S9-3, S9-5):** the text input wrapper is always `global_input`, and its clear control reads the
+  value when a live update adds it.
+
+**Checks:** JS 461/461; Chromium e2e at the branch tip 242 of 244, the two failures being flakes that also fail at
+`e7771b3f` (an uncaught rejection during a fast upward infinite scroll, and the seven-tab stream wait); the section's
+regression tests fail with only their fix reverted.
+
+### Compliance sweep (2026-10-03)
+
+At `audit/hardening` `e68f7a64` (base `962ee879`), before the section 9 merge:
+
+- **Code comments the audit added:** no references to the audit, finding IDs or the prompt (one hit is an app's
+  "audit log", a domain term); no emojis; US spellings only in code identifiers (12 lines), none in comments or docs.
+- **Commits:** 446 non-merge commits (403 by the audit's agents and lead, 43 by the owner); all 403 carry both
+  trailers exactly, and no model name appears outside them.
+- **Tree:** probe files only under `audit-notes/pair/_reviewer-probes` (an underscore directory Go never builds), and
+  `audit-notes/` is removed from the final branch. The owner's hygiene files (`REBASE_REVIEW.md`,
+  `playwright.tmp.config.ts`, `todo.txt`) are left for the owner; the owner's `tests/form_workflows` sits beside
+  `test/`.
+- **Decisions Q1–Q35** checked against the code by the section 8 reviewer: 33 as recorded, Q3 superseded by Q10 (its
+  entry rewritten), Q27 aligned in `e55a9e6a` (AU8: development no longer caps password checks). Q24's "resend the
+  current state" is a refresh of the page's live components on reconnect.
+- **Fixes:** `e55a9e6a` (Q27), `aa0e1fe3` (Q28 in the `Custom` and `ValidateFn` godoc, RU10), `43e43b17` (a test
+  for Q7's disabled option, N6) and `8c2760e5` (the RV-49 wording in `AutoBindArrays`' doc, FM106), reviewed as RV-51
+  to RV-55 and merged at `45e9b45a`.
+
+
 ### Proposed test audit (owner: hold for a later, separate audit)
 
 Recorded 2026-09-28 at the owner's request; not part of this run.
@@ -1644,7 +1671,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | Both drivers refuse a default filter on a field they can't compare (no such field, unexported, a time) with an error; the slice driver used to ignore it. A custom slice-driver filter no longer runs for a filter without values. | Register `WithFilter` for filters that aren't plain model fields, and for time filters. |
 | The GORM driver compares a default filter's values in the field's type (a switch filter now matches a `bool` column; a value that isn't a number matches no row of a number column). | None. |
 | The slice driver filters, searches and sorts a `driver.Valuer` field (`sql.NullString`, `sql.NullInt64`, ...) by the value it stores; both drivers refuse a default filter on `sql.NullTime` and types defined on it (`gorm.DeletedAt`). | None for filters (they matched nothing before); register `WithFilter` for a nullable time filter. |
-| An unset `AppEnv`, or any value but `development`, `dev`, `local` or `test`, runs with production settings: `Secure` session cookies, internal asserts off, HSTS, cached assets. `NewIridiumConfig` no longer sets `AppEnv`, and `IsProduction()` is true for every other value (new `IsDevelopment()`). | Set `AppEnv` to `"development"` for local work (and in tests that rely on development behaviour). A deployment that set `AppEnv` to something like `"staging"` and relied on the relaxed settings must now set `CookieSecure`/`EnableInternalAsserts` explicitly. |
+| An unset `AppEnv`, or any value but `development`, `dev`, `local` or `test`, runs with production settings: `Secure` session cookies, internal asserts off, HSTS, cached assets. `NewIridiumConfig` no longer sets `AppEnv`, and `IsProduction()` is true for every other value (new `IsDevelopment()`). | Set `AppEnv` to `"development"` for local work (and in tests that rely on development behaviour). A deployment that set `AppEnv` to something like `"staging"` and relied on the relaxed settings must now set `CookieSecure` explicitly; internal asserts stay off outside development whatever `EnableInternalAsserts` says (Q3, superseded by Q10). |
 | The default upload paths are `./storage/files` and `./storage/tmp` (were `./test_files/storage` and `./test_files/tmp`). | Set `RootFileStoragePath`/`RootFileTempStoragePath` to the old paths, or move the stored files. |
 | Cookies are `Secure` outside development whatever the request's Host: plain HTTP to `localhost` or a loopback address no longer drops it. | Set `AppEnv` to `"development"` for local work over plain HTTP (Chromium and Firefox accept the `Secure` cookie from `http://localhost` anyway; Safari doesn't), or set `CookieSecure` explicitly. |
 | `NewGormDriver` no longer sets the database `gormdriver.Get` uses; `SetGlobalDB` called again with another database replaces it (and the drivers `Get` built). | Call `gormdriver.SetGlobalDB(db)` before `Get` (it panicked without a database before too, unless some `NewGormDriver` had run first). |
@@ -1686,7 +1713,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `gormdriver.Get[T]()` returns a new driver on every call instead of one shared driver per model (D16). | Configure the driver once (`WithGlobalQuery`, `WithFilter`, ...) and pass that driver to every resource, table and form that should share the configuration; a second `Get[T]()` no longer sees it. |
 | A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). | Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. |
 | `HashPassword` makes bcrypt cost 12 hashes instead of 14 (AU8). Older hashes still verify, but checking one takes longer than an unknown account, which shows by timing that the account exists. | Implement `user.PasswordHashUpdater` on the user model so accounts are rehashed at their next sign-in, and reset dormant accounts' passwords if their existence must not show (docs/authentication.md). |
-| Outside development `LoginUser` answers `ErrTooManyAttempts` past its failure limits, and runs at most `GOMAXPROCS` password checks at once (AU8). | Set `config.LoginThrottle` to change the limits or `Disabled` to turn them off; behind a reverse proxy set `config.TrustedProxies`, or every client shares the proxy's address. Handle `ErrTooManyAttempts` on the login page. |
+| Outside development `LoginUser` answers `ErrTooManyAttempts` past its failure limits, and runs at most `GOMAXPROCS` password checks at once (AU8; development has neither, e55a9e6a). | Set `config.LoginThrottle` to change the limits or `Disabled` to turn them off; behind a reverse proxy set `config.TrustedProxies`, or every client shares the proxy's address. Handle `ErrTooManyAttempts` on the login page. |
 | `core/page/example`: `IPRateLimiter`, `IPRateLimiterConfig`, `DefaultConfig`, `NewIPRateLimiter`, `NewDefaultIPRateLimiter`, `Begin` and `BasicIPRateLimiter` removed; `UserLoginPage` no longer adds a middleware (AU8: one limiter). | Configure `config.LoginThrottle` (limits) and `config.TrustedProxies` (was `IPRateLimiterConfig.TrustedProxies`); a login form built on the example calls `LoginUser` and shows `errors.too_many_attempts` for `ErrTooManyAttempts`. |
 | A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). | To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. |
 | Outside development, `Serve` fails when the configured port is in use instead of moving to the next free one (S4). | Free the port, or set `AppEnv` to a development value for local work where the fallback is wanted. |
@@ -1713,12 +1740,23 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 |---|---|
 | A model from `FillModel` shows as it is on a create form too: its zero values are values, no longer "not filled in" (Q35) | A create form that relied on a zero from `FillModel` giving way to the field's `DefaultValue` or placeholder: leave that field empty in the model (a nil pointer such as `*int`, or an empty string), or put the default in the returned model. |
 
+**Section 9 (owner-reported fixes after the pause, 2026-10-03):**
+
+| Change | Migration |
+|---|---|
+| An element that gains or loses `x-data` between renders is replaced by htmx's morph instead of morphed (BR14). | None for Iridium's views. A custom view that adds or removes `x-data` around an input loses that input's focus and typed text on a live update: keep `x-data` on both renders (docs/assets.md, BR15). |
+| `notification.New()` no longer fills `PositionStr` (it was `"top-right"`); a toast without a position takes the app's default when it is sent (NT16). | Read `GetPosition()` for the position a toast will use. |
+| Toasts the browser makes (request errors, network errors, copied values, connection toasts) appear at the app's default, top-right unless set, instead of top-centre (connection toasts: top) (NT16). | None; set `NotificationPosition` to move them. |
+| A toast without a position moves the stack to the default; before, the stack stayed where the last positioned toast put it (NT16). | Give the toast a position to keep the stack elsewhere. |
+| `notification.NotificationPosition` is an alias of `enum.NotificationPosition` (NT16). | None; only `%T` prints the new name. |
+
 
 ---
 
 ## Decisions
 
-Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best"); Q3 is an application setting.
+Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best"); Q3 was an application setting,
+superseded by Q10.
 
 - **Q1 (T4) — bulk actions with a vanished row → skip and warn.** Rejecting the whole selection meant a user's
   bulk action also failed for every row that still existed. The action now runs on
@@ -1781,12 +1819,15 @@ Recorded 2026-09-24. The owner delegated Q1 and Q2 ("do what you think is best")
   `FillModel` and no record route, so a create form) stored `Mode = 0` and its select showed no option. Only a create
   form without `FillModel` skips zero values (its model is the zero struct). A field that should start empty is empty
   in the model: a nil pointer such as `*int`. The operation no longer changes how the model's values are read.
-- **Q3 — internal asserts in production → an application setting.** An app that sets `config.AppEnv` to
-  anything other than `"production"` keeps `EnableInternalAsserts` `true`, so every remaining `logger.Assert`
-  panics (for example G1 and FM2 above, and developer-error asserts such as "Driver not set for Row Action").
-  Recommendation: set `config.EnableInternalAsserts = false` for production. Do **not** switch `AppEnv` to
-  `"production"` without also setting `CookieSecure`: production defaults session cookies to `Secure`, which
-  breaks login over plain HTTP.
+- **Q3 — internal asserts in production: superseded by Q10.** Phase 1 recorded that an app with any `AppEnv` other
+  than `"production"` kept `EnableInternalAsserts` on, so every remaining `logger.Assert` panicked, and recommended
+  turning it off for production. Since Q10 (section 5), `SetIridiumConfig` turns internal asserts off for every
+  `AppEnv` that isn't a development value (`development`, `dev`, `local`, `test`), an unset one included, and an
+  app can't keep them on outside development (config `TestAppEnvGetsProductionSettingsUnlessItIsADevelopmentValue`).
+  Cookies are `Secure` outside development too (AU7), so local work over plain HTTP sets a development `AppEnv`.
+- **Verified (2026-10-03).** The section 8 reviewer checked all 35 decisions against the code at `e68f7a64`
+  (`pair/final/decisions-check.md` in the pair scratchpad): 33 as recorded, Q3 superseded by Q10, and Q27 aligned in
+  `e55a9e6a` (development no longer caps password checks).
 
 ---
 
