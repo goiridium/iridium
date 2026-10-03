@@ -300,6 +300,31 @@ test('server reconciliation removes stale stored files without touching temporar
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
 });
 
+// Object.hasOwn is ES2022: the build target (es2020, Safari 14) neither has
+// nor polyfills it, so the reconciliation threw there.
+test('server reconciliation needs no ES2022 built-in', async () => {
+    const hasOwn = Object.hasOwn;
+    delete Object.hasOwn;
+    const removed = [];
+    let files = [{ id: 'gone-item', origin: 3, source: 'gone-id' }];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '["gone-id"]', initialFiles: '{}' } };
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async id => {
+            removed.push(id);
+            files = files.filter(file => file.id !== id);
+        },
+        addFile: () => Promise.resolve(),
+    };
+    try {
+        await component.syncFromServer();
+    } finally {
+        Object.hasOwn = hasOwn;
+    }
+    assert.deepEqual(removed, ['gone-item']);
+});
+
 // The record still lists a stored file deleted from storage, but the server
 // sends no metadata for it; the item stayed in the pond.
 test('server reconciliation drops a stored file that has left storage', async () => {

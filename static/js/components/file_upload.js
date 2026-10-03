@@ -587,7 +587,7 @@ export default () => ({
             const id = String(fileId(file));
             // A stored file the server sends no metadata for is gone from
             // storage, even while the record still holds its id.
-            if (file.origin === localFileOrigin && !Object.hasOwn(serverFiles, id)) return true;
+            if (file.origin === localFileOrigin && !Object.prototype.hasOwnProperty.call(serverFiles, id)) return true;
             return !serverIds.has(id) && (file.origin === localFileOrigin || previousIds.has(id));
         });
         await Promise.all(removed.map(async file => {
