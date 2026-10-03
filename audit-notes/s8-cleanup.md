@@ -49,6 +49,9 @@ request values; their docs now say a hidden filter is not access control. The le
 | core/rules/strings.go, general.go, files.go; core/context/ctxRules, ctxForm; i18n/translations/*.go | Partial | RU4 |
 | core/table/filter/tab_filter_resolvable.go, tab_filter_concrete.go | Full | RV-15 |
 | core/context/ctxkeys/ctxkeys.go, core/context/cookie.go, network/middleware/csrf.go, every `ctxkeys` user | Full / Partial | NW11 |
+| core/auth/throttle/throttle.go, core/context/login_throttle.go, config/login_throttle.go | Full | AU8 (written in this section; for the coverage ledger) |
+| core/iridium/app.go (`RegisterPanels`, `ObserveRoutes`), core/panel/panel_resolvable.go (`ObserveRoutes`) | Partial | OWNER-1 follow-up |
+| core/form/lifecycle.go (`currentFormModel`, `AutoBindArrays`), core/form/auto_bind_arrays_test.go | Partial / Full | OWNER-2, OWNER-4 follow-up |
 
 ## Findings
 
@@ -88,6 +91,10 @@ request values; their docs now say a hidden filter is not access control. The le
 | S8-3 | P2 | core/form/form_resolvers.go (the stay-on-page rerender after a save) | New; predates the audit. A form that stays on the page after saving answered with the contract sealed before the save, so a row the save's own queued change had added or duplicated was rendered but not declared, and the next save from that page was refused ("This form can no longer be continued", undeclared control). The rerendered form now seals a contract built from the fields it renders. In a browser the ordinary flow (add a row with the button, whose live request declares it, then save twice) was not affected; a Chromium test keeps that flow working. | FIXED 78f2a5b0 |
 | S8-4 | P3 | core/iridium/iridium.go `Serve` | (SCOPE item 3, seen after S4.) `Serve` registered its SIGINT/SIGTERM handler only after listening and printing the banner, so a SIGTERM in that window took the default action and killed the process without a graceful shutdown (the port tests stop `Serve` as soon as it answers: "signal: terminated" once in a full run). `signal.NotifyContext` now runs before listening. | FIXED 5df3ad97 |
 | NW11 | P3 | core/context/ctxkeys/ctxkeys.go; core/context/cookie.go, network/middleware/csrf.go | Request-context keys were plain strings, so a package keeping a value under "ir-user" (or any of the eight keys) read or replaced Iridium's (staticcheck SA1029). They are `ctxkeys.Key` now (SC-18). The session, cookie and session-value names (`AuthSessionID`, `AnonSessionID`, `FormBindingID`) stay strings, and the CSRF token's session and cookie get their own name, `ctxkeys.CSRFSession`, beside the `CSRF` context key. | FIXED 4d930877 |
+| OWNER-1 | — (owner) | core/iridium/app.go, core/panel/panel_resolvable.go, network/wrapper | The owner's e05d47f2 (from audit/alpha-candidate, merged through audit/hardening 63c1156a): `IridiumApp.ObserveRoutes` and `Panel.ObserveRoutes` report every route pattern as mounted (general, asset and panel routes, panel path prefixed), after the mux accepts it. Follow-up (reviewer, P3): `RegisterPanels` passed the app's observer to every panel even when it had none, and a panel refuses an observer once its routes are registered, so listing such a panel panicked in an app that observes nothing; the observer is passed only when set. | OWNER e05d47f2; follow-up FIXED 2a9b21b2 |
+| OWNER-2 | — (owner) | core/form/lifecycle.go `currentFormModel`, `AutoBindArrays` | The owner's aaa9895b: a save from indexed controls (`Names[0]`, `Names[1]`) prefixed a same-named layout's base value and dropped unedited positions (saved `[old a old b new a new b]`); unedited positions now come from the sealed base and the indexed controls own the collection. | OWNER aaa9895b |
+| OWNER-3 | — (owner) | core/form/form_resolvers.go, form_state_transport.go | The owner's 6f1ead42: a repeater inside tabs renders its trigger under its tree path, which the sealed contract didn't know, so a live add or remove from it was refused (400). The contract seals the rendered trigger path beside the repeater (`trigger_path`), and only that path resolves to the repeater; an invented one is still refused. With S8-3 the rerender after a save carries it too. | OWNER 6f1ead42 |
+| OWNER-4 | — (owner) | core/form/lifecycle.go `currentFormModel`, `AutoBindArrays` | The owner's 48bbe7c6: a save from indexed controls dropped the positions without a control, hidden or undeclared ones (`[new a, server update, new c, undeclared]` was saved as `[new a, new c]`); each submitted index now replaces only its own position, the rest come from the current record or the sealed fill model. Follow-up (reviewer, P3): `TestAutoBindArrays` still expected sparse indices compacted and failed; test and doc comment updated to the kept positions, and the doc says the existing values must come from the server. | OWNER 48bbe7c6; follow-up FIXED b142a386, 64d11fe1 |
 
 ## Regression verification
 
@@ -133,6 +140,9 @@ request values; their docs now say a hidden filter is not access control. The le
 | S8-3 | core/form `TestRerenderedFormSavesAgainAfterRowChanges` (add, duplicate, remove, reorder, then save again from the rerendered form); e2e `repeater.spec.ts` "a form saved after adding a row with the button saves again" (Chromium; passes before and after) | `repeater_second_save_test.go:54: save: This form can no longer be continued. Reload it to continue.` (added, duplicated; removed and reordered passed already) |
 | RV-15 | core/table `TestTabFilterWithNilTabsRenders` | nil: `defining the filter panicked: [ASSERT FAILED] Invalid field value type for Resolvable ...`; nil `*OrderedMap`: `rendering the table panicked: runtime error: invalid memory address or nil pointer dereference` |
 | S8-4 | core/iridium `TestSigtermRightAfterListeningShutsDownGracefully` (holds the banner write on a full pipe so the signal lands in the window; -count=10 ok) | `signal: terminated`, then `FAIL github.com/iridiumgo/iridium/core/iridium` (the test binary killed) |
+| OWNER-1 to OWNER-4 | the owner's tests: core/panel `route_observer_test.go`; tests/form_workflows `indexed_layout_test.go`, `tab_repeater_test.go` | verified by the reviewer (Review below) |
+| OWNER-4 follow-up | core/form `TestAutoBindArrays` ("non-contiguous indices", "a position without a control keeps the existing value") | at the merge: `auto_bind_arrays_test.go:70: expected 2 values, got 3: [val0  val2]`; with the compacting code from before 48bbe7c6 the updated cases fail: `expected 3 values, got 2: [val0 val2]`, `expected [A b C d], got ["A" "C"]` |
+| OWNER-1 follow-up | core/iridium `TestRegisterPanelsTakesARegisteredPanelWithoutAnObserver` | `register_panels_test.go:39: registering a panel whose routes are registered panicked: panel: route observation must be configured before registration` |
 | NW11 | core/context/ctxkeys `TestContextKeysDoNotCollideWithStringKeys` | `ctxkeys_test.go:22: the "ir-user" key read another package's value ...` and `:26: setting the "ir-user" key changed another package's value ...`, for all eight keys |
 
 ## Review
@@ -184,7 +194,12 @@ request values; their docs now say a hidden filter is not access control. The le
 | SC-21 | FM78 in 1185fe10, FM80 in 9a66708e |
 | SC-24 | FM46 in 9d5001cc |
 | SC-25 | for the lead (test infrastructure): the core/form_test compile peaks near 11.3 GB at GOGC=25 and ran out of memory at the default GOGC on this 16 GB machine; every core/form run here used GOGC=25, one package per lock hold |
-| 78f2a5b0 (S8-3), 57ed548d (RV-40), 191f1703 (RV-15), 5df3ad97 (S8-4), 4d930877 (NW11) | verdicts pending at this commit |
+| RV-41 to RV-45 (78f2a5b0 S8-3, 57ed548d RV-40, 191f1703 RV-15, 5df3ad97 S8-4, 4d930877 NW11) | OK |
+| OWNER-1 (e05d47f2) | P3: `RegisterPanels` panicked for a registered panel with no observer; fixed in 2a9b21b2 |
+| OWNER-2 (aaa9895b), OWNER-3 (6f1ead42) | OK (OWNER-3 checked with S8-3: a tabbed repeater's add, save, add, save passes after the merge) |
+| OWNER-4 (48bbe7c6) | P3: `TestAutoBindArrays` expected compaction; test, doc comment and breaking row in b142a386, 64d11fe1 and this notes commit |
+| NW11 breaking row in AUDIT.md (reviewer) | the row is in Breaking changes below; AUDIT.md is the lead's to fold |
+| 7efaf784 (merge of hardening 63c1156a), b142a386, 2a9b21b2, 64d11fe1 | verdicts pending at this commit |
 
 ## Breaking changes
 
@@ -212,6 +227,7 @@ request values; their docs now say a hidden filter is not access control. The le
 | `driver.IFindByIDs` has a second method, `LookupDriver() IDriver[T]` (RV-26). | A driver implementing `FindByIDs` itself returns itself from `LookupDriver`; a driver embedding a built-in driver and overriding `FindByID` is asked row by row unless it implements both. |
 | The form state's checkpoint payload is version 2 (FM78); version 1 is still read. `formstate.NewRecordItemID` is deprecated. | Nothing for apps; during a rolling deploy a form opened on a newer instance asks to be reloaded on an older one. Code minting record item IDs uses `NewItemID` and `State.SetItemOrigin`. |
 | The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). | Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. |
+| `form.AutoBindArrays` and form saves keep sparse indices at their positions instead of compacting them: `x[0]` and `x[2]` give `[val0, "", val2]`, and a position without a control keeps the record's value (OWNER-4, 48bbe7c6). | Sparse indices keep their positions; an app relying on compaction compacts the slice itself. |
 
 ## INPUT
 
@@ -224,18 +240,17 @@ request values; their docs now say a hidden filter is not access control. The le
 
 ## Left to do
 
-Every SCOPE item is committed and pushed (tip 4d930877). Left:
+Every SCOPE item is committed and pushed, the final merge of origin/audit/hardening (63c1156a: section 7, its fold,
+the owner's four fixes) is in (7efaf784), and the two follow-ups on the owner's commits are done (b142a386 and
+64d11fe1 for OWNER-4, 2a9b21b2 for OWNER-1). After the merge the bulk lookup reads section 7's JSON-array IDs and
+still goes through `driver.FindByIDsOf` (RV-26), with AC13's render hide beside it; no context key is used as a
+string. Left:
 
-1. The final merge of origin/audit/hardening (e7771b3f, with section 7), held until the lead says hardening has the
-   owner's four form fixes from origin/audit/alpha-candidate (e05d47f2, aaa9895b, 6f1ead42, 48bbe7c6). A merge, never
-   a rebase; static/assets are hardening's. Overlaps to keep both behaviours in: core/action/actions/action_resolvers.go
-   (section 7's AC4 bulk IDs as a JSON array beside RV-26's `driver.FindByIDsOf` and AC13's render hide), the table
-   filter files (RV-15), and with the owner's fixes core/form/lifecycle.go, form_state_transport.go and
-   form_resolvers.go (FM78, S8-3). After it: grep for the context keys used as strings (NW11), `go build`/`go vet ./...`
-   under pair/locked.sh, the touched packages one per lock hold, core/form under TZ=UTC and America/Toronto.
-2. Reviewer verdicts on 78f2a5b0 (S8-3), 57ed548d (RV-40), 191f1703 (RV-15), 5df3ad97 (S8-4) and 4d930877 (NW11).
+1. Reviewer verdicts on 7efaf784 (merge), b142a386, 2a9b21b2 and 64d11fe1.
+2. For the lead: the NW11 and OWNER-4 breaking-change rows into AUDIT.md when section 8 is folded in; the three AU8
+   files (Files read) into the coverage ledger; SC-25 (test memory).
 3. Still open by decision: S8-1 (FLAG, option-limited filters), the Q18 hidden-filter deviation (with the owner),
-   WG10's per-render action URLs (not done), the AU8 INPUT, SC-25 (test memory, for the lead).
+   WG10's per-render action URLs (not done), the AU8 INPUT.
 
 Gotchas: run every command whose package's tests import core/form through pair/locked.sh, one package per hold,
 GOGC=25 with `-p 1 -gcflags=-c=1` (the core/form_test compile runs out of memory otherwise); the worktree harness
@@ -273,5 +288,13 @@ refuses loops and compound git commands, so run them one by one or from a scratc
 - S8-4 (5df3ad97): core/iridium ok, -count=10 ok.
 - NW11 (4d930877): `go build ./...` and `go vet ./...` clean; core/context/..., i18n, network/sse, network/middleware,
   core/notification ok.
-- Lapses of the lock rule, before the one-package-per-hold rule: `go build ./core/form/` and `go test`/`go vet` of
-  ./core/driver/... (the gormdriver tests import core/form) ran once each without the lock.
+- Merge 7efaf784 (hardening 63c1156a): `go build ./...` and `go vet ./...` clean under pair/locked.sh; core/form under
+  TZ=UTC failed only `TestAutoBindArrays` (OWNER-4, fixed in b142a386); tests/form_workflows, core/action/...,
+  core/panel, core/iridium, core/rules, core/table/..., network/..., core/formstate, core/context/..., core/driver/...,
+  cmd/..., config/..., core/asset, core/field/..., core/layout/..., core/routes, tools/generate_builders/..., view/...
+  ok (TZ=UTC, one pattern per lock hold).
+- b142a386: core/form ok under TZ=UTC and America/Toronto. 2a9b21b2: core/iridium and core/panel ok. `go vet` of
+  core/form and core/iridium ok at 64d11fe1.
+- Lapses of the lock rule: before the one-package-per-hold rule, `go build ./core/form/` and `go test`/`go vet` of
+  ./core/driver/... (the gormdriver tests import core/form) ran once each without the lock; after the final merge, one
+  `go test -run` of the new core/iridium test (core/iridium imports core/form) did too.
