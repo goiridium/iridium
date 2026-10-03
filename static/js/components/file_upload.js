@@ -56,6 +56,17 @@ export function parseFileSize(value) {
 
 const extensionValidationType = 'application/x-iridium-allowed-extension';
 const localFileOrigin = FilePond.FileOrigin?.LOCAL ?? 3;
+const loadErrorStatus = FilePond.FileStatus?.LOAD_ERROR ?? 8;
+
+// FilePond marks its file input invalid while it lists a file it refused,
+// but clears the mark only when it checks validity itself (checkValidity),
+// so after the user removed a refused file the form still could not be sent.
+function clearStaleRefusal(root, pond) {
+    const input = root?.querySelector?.('.filepond--browser');
+    if (!input?.setCustomValidity || !pond?.getFiles) return;
+    if (pond.getFiles().some(file => file.status === loadErrorStatus)) return;
+    input.setCustomValidity('');
+}
 
 function normaliseExtension(extension) {
     const normalised = extension.trim().toLowerCase();
@@ -625,6 +636,7 @@ export default () => ({
         // FilePond delivers this callback after its removal promise settles.
         // Server reconciliation must not issue a new live edit or validation.
         const fromServer = this._serverRemovedFileIds?.delete(file?.id);
+        clearStaleRefusal(this.$root, this.pond);
         if (error || fromServer) return;
         // FilePond also removes the stored file when a new one replaces it,
         // and the new one may still be refused: only a removal that leaves
