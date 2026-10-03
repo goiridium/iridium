@@ -63,3 +63,33 @@ func TestCheckpointPayloadKeepsItemOrigins(t *testing.T) {
 		t.Errorf("sealed origins %v, want only the legacy row's", decoded.origins)
 	}
 }
+
+// An item ID in two collections with an origin was sealed twice, one entry
+// per collection, and the checkpoint then failed to open ("too large": more
+// origins than distinct items). Its origin is sealed once.
+func TestCheckpointPayloadSealsASharedItemsOriginOnce(t *testing.T) {
+	shared, _ := NewItemID()
+	state := NewWithIdentity(Identity{FormID: "rows", RouteFamily: "/rows", SessionID: "session-a", DraftID: "draft-a"})
+	if err := state.SetSubmissionContract(SubmissionContract{SchemaVersion: SubmissionContractVersion}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"Comments", "Notes"} {
+		if err := state.SetCollection(path, []string{shared}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := state.SetItemOrigin(shared, RecordOrigin{Index: 1, KeyFingerprint: "ab12"}); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := encodeCheckpointPayload(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := decodeCheckpointPayload(payload, DefaultLimits())
+	if err != nil {
+		t.Fatalf("decoding: %v", err)
+	}
+	if got, ok := decoded.ItemOrigin(shared); !ok || got != (RecordOrigin{Index: 1, KeyFingerprint: "ab12"}) {
+		t.Fatalf("origin %+v, %v; want index 1, ab12", got, ok)
+	}
+}
