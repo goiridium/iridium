@@ -285,7 +285,6 @@ export default () => ({
                 id: id,
                 type: type,
                 message: message,
-                position: 'top',
                 description: description,
                 mustBeDismissed: mustBeDismissed,
                 timeout: timeoutMs

@@ -352,3 +352,36 @@ test('hover pauses automatic dismissal and resumes the remaining lifetime', () =
         globalThis.clearTimeout = previousClearTimeout;
     }
 });
+
+// The container's position was 'top-center' until a server toast moved it,
+// so toasts the browser shows itself (request errors, a lost connection)
+// ignored the app's NotificationPosition.
+test('toasts without a position of their own appear at the app default', () => {
+    const centre = notifications();
+    centre.$el = { dataset: { defaultPosition: 'bottom' } };
+    centre.$watch = () => {};
+    centre.stackToasts = () => {};
+    centre.reflow = mutate => mutate();
+    centre.init();
+    assert.equal(centre.position, 'bottom');
+
+    const show = detail => centre.showToast({ stopPropagation() {}, detail });
+    show({ message: 'Request failed' });
+    assert.equal(centre.position, 'bottom');
+    assert.equal(centre.toasts[0].position, 'bottom');
+
+    show({ message: 'Pinned', position: 'top-left' });
+    assert.equal(centre.position, 'top-left');
+
+    show({ message: 'Saved' });
+    assert.equal(centre.position, 'bottom', 'a toast without a position takes the stack back');
+});
+
+test('without a configured position toasts appear top-right', () => {
+    const centre = notifications();
+    centre.$el = { dataset: {} };
+    centre.$watch = () => {};
+    centre.stackToasts = () => {};
+    centre.init();
+    assert.equal(centre.position, 'top-right');
+});

@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
@@ -29,10 +30,12 @@ type Notification struct {
 	TimeoutMsInt        int
 	DismissableBool     bool
 	MustBeDismissedBool bool
-	PositionStr         string
-	ActionsArr          []ActionInvocation
-	ResolvedActionsArr  []actions.IActionConcrete
-	iconOverridden      bool
+	// PositionStr is where the toast appears; empty means the app's default
+	// (config NotificationPosition, top-right unless set).
+	PositionStr        string
+	ActionsArr         []ActionInvocation
+	ResolvedActionsArr []actions.IActionConcrete
+	iconOverridden     bool
 }
 
 func New(title string) *Notification {
@@ -41,7 +44,6 @@ func New(title string) *Notification {
 		TypeStr:             Info.String(),
 		IconObj:             icons.Lightbulb,
 		TimeoutMsInt:        5000,
-		PositionStr:         TopRight.String(),
 		DismissableBool:     true,
 		MustBeDismissedBool: false,
 	}
@@ -252,9 +254,19 @@ func (n *Notification) Bottom() *Notification {
 	return n.Position(Bottom)
 }
 
+// Position places this toast, whatever the app's default position is.
 func (n *Notification) Position(position NotificationPosition) *Notification {
 	n.PositionStr = position.String()
 	return n
+}
+
+// GetPosition is where this toast appears: its own position, or the app's
+// default (config NotificationPosition) when it has none.
+func (n *Notification) GetPosition() NotificationPosition {
+	if n.PositionStr != "" {
+		return NotificationPosition(n.PositionStr)
+	}
+	return config.Config.GetNotificationPosition()
 }
 
 func (n *Notification) TimeoutMs(timeout int) *Notification {

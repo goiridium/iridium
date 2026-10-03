@@ -215,10 +215,14 @@ type IridiumConfig struct {
 
 	// Notifications //
 
-	// NotificationPosition is the default notification position
-	// for toasts that do not specify their own position.
-	// Default is notification.TopRight
-	// NotificationPosition notification.NotificationPosition
+	// NotificationPosition is where toasts appear when they don't set a
+	// position of their own (notification.New(...).Position, .Bottom(), ...):
+	// notifications sent from the server, and the ones the browser shows
+	// itself (request errors, a lost connection, copied values). Use
+	// notification.Bottom for the centre of the bottom edge. Unset means
+	// notification.TopRight; an unknown value also means TopRight, with a
+	// warning at startup.
+	NotificationPosition enum.NotificationPosition
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -257,7 +261,7 @@ func NewIridiumConfig() *IridiumConfig {
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./storage/files",
 		RootFileTempStoragePath:   "./storage/tmp",
-		// NotificationPosition:      notification.TopRight,
+		NotificationPosition:      enum.NotificationPositionTopRight,
 	}
 }
 
@@ -268,6 +272,15 @@ func (c *IridiumConfig) GetAnimationMode() enum.AnimationMode {
 		return c.AnimationMode
 	}
 	return enum.AnimationModeFull
+}
+
+// GetNotificationPosition returns where toasts without a position of their
+// own appear: NotificationPosition, or top-right when it is unset or unknown.
+func (c *IridiumConfig) GetNotificationPosition() enum.NotificationPosition {
+	if c != nil && c.NotificationPosition.IsValid() {
+		return c.NotificationPosition
+	}
+	return enum.NotificationPositionTopRight
 }
 
 // GetInputDebounceMs returns the global input debounce rate. A value of 0

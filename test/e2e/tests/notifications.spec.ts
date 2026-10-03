@@ -721,3 +721,87 @@ test.describe('Notifications - persisted inbox', () => {
     await expect(page.locator('.ir-tooltip').filter({ hasText: /^Notifications$/ })).toBeVisible();
   });
 });
+
+// -----------------------------------------------------------------------
+// Default position (config NotificationPosition)
+// -----------------------------------------------------------------------
+
+test.describe('Notifications - default position', () => {
+  async function setDefaultPosition(page: Page, position: string) {
+    const response = await page.request.post(`/e2e/notification-position?position=${position}`);
+    expect(response.status()).toBe(204);
+  }
+
+  async function expectBottomCentre(page: Page, toastText: string) {
+    const toast = page.locator('.ir-toast-item', { hasText: toastText });
+    await expect(toast).toBeVisible();
+    const viewport = page.viewportSize()!;
+    await expect.poll(async () => {
+      const box = (await toast.boundingBox())!;
+      return {
+        bottom: viewport.height - (box.y + box.height) < 80,
+        centred: Math.abs(box.x + box.width / 2 - viewport.width / 2) < 4,
+      };
+    }).toEqual({ bottom: true, centred: true });
+  }
+
+  // An app couldn't move its toasts: every toast without a position of its
+  // own appeared top-right, and the ones the browser shows itself top-centre.
+  test('every toast without a position of its own appears where the app sets it', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'bottom');
+
+    await triggerNotification(page, { type: 'success', title: 'Saved at the bottom' });
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+    await expectBottomCentre(page, 'Saved at the bottom');
+
+    // The toast the browser shows for a refused request goes there too.
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expectBottomCentre(page, 'Your request was invalid or malformed.');
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+  });
+
+  // The stack started at the top centre in the browser, so a toast the
+  // browser made before any server toast ignored the app's default.
+  test('a toast the browser makes first appears where the app sets it', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expectBottomCentre(page, 'Your request was invalid or malformed.');
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+  });
+
+  test('a toast with its own position still goes there', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+
+    const status = await page.evaluate(async (url: string) => (await fetch(url, { method: 'POST' })).status,
+      `${NOTIFY_URL}?title=Pinned&position=top-left`);
+    expect(status).toBe(204);
+    await expect(page.locator('.ir-toast-item', { hasText: 'Pinned' })).toBeVisible();
+    await expect(container).toHaveAttribute('data-toast-position', 'top-left');
+  });
+
+  test('without the option toasts appear top-right', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'top-right');
+    await triggerNotification(page, { type: 'info', title: 'Top right' });
+    await expect(page.locator('.ir-toast-item', { hasText: 'Top right' })).toBeVisible();
+    await expect(container).toHaveAttribute('data-toast-position', 'top-right');
+  });
+});
