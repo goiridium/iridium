@@ -113,6 +113,86 @@ test('a refused replacement never clears the stored file', () => {
     }
 });
 
+// A new file can wait in FilePond's queue for a second before it is sent;
+// the save waited only once the upload had started, so a quick save went
+// without the file.
+test('a listed file counts as an upload until it is answered, refused or removed', () => {
+    const form = {};
+    let files = [];
+    const component = fileUpload();
+    component._uploadReleases = new Set();
+    component.$root = { dataset: { currentFiles: '[]' } };
+    component.pond = { getFiles: () => files };
+    component.notifyLiveChangeAfterPaint = () => {};
+    const pending = () => form.__iridiumPendingUploads?.size ?? 0;
+    const listed = id => {
+        const file = { id, origin: 1, serverId: null };
+        files = [...files, file];
+        component.trackListedUpload(file, form);
+        component.trackListedUpload(file, form);
+        return file;
+    };
+
+    // A stored file FilePond loads is not an upload.
+    component.trackListedUpload({ id: 'stored-item', origin: 3 }, form);
+    assert.equal(pending(), 0);
+
+    // Answered, or refused by the server or by FilePond itself.
+    const answered = listed('answered');
+    assert.equal(pending(), 1);
+    component.settleListedUpload(answered);
+    assert.equal(pending(), 0);
+
+    // Removed before it was sent.
+    const removed = listed('removed');
+    files = [];
+    component.handleRemoveFile(null, removed);
+    assert.equal(pending(), 0);
+
+    // Dropped from the list without a callback of its own.
+    listed('dropped');
+    files = [];
+    component.settleUnlistedUploads();
+    assert.equal(pending(), 0);
+});
+
+// FilePond lists a picked file 250 ms after the input changes; a save in
+// that time went without it.
+test('a picked file holds a save until FilePond lists it, or a few seconds at most', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const previousWindow = globalThis.window;
+    globalThis.window = globalThis;
+    try {
+        const form = {};
+        const component = fileUpload();
+        component._uploadReleases = new Set();
+        const pending = () => form.__iridiumPendingUploads?.size ?? 0;
+
+        component.expectUpload(form);
+        assert.equal(pending(), 1);
+        // FilePond lists it: the listed file holds the save from then on.
+        component.trackListedUpload({ id: 'item', origin: 1 }, form);
+        component.settleExpectedUpload();
+        assert.equal(pending(), 1);
+        component.settleListedUpload({ id: 'item' });
+        assert.equal(pending(), 0);
+
+        // FilePond lists nothing (a file it ignores): never a wait without end.
+        component.expectUpload(form);
+        t.mock.timers.tick(2999);
+        assert.equal(pending(), 1);
+        t.mock.timers.tick(1);
+        assert.equal(pending(), 0);
+
+        // A locked field takes no file.
+        component._locked = true;
+        component.expectUpload(form);
+        assert.equal(pending(), 0);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
 // The clear was only added while the pond was empty: after removing the
 // stored file, a refused upload left listed made the save keep it.
 test('a refused upload left listed does not undo the user removal', () => {

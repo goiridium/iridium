@@ -114,6 +114,25 @@ async function reopenedLogoIds(page: Page): Promise<string[]> {
   await page.waitForSelector('.filepond--root', { timeout: 10_000 });
   return JSON.parse(await logoUpload(page).getAttribute('data-current-files') || '[]').filter(Boolean);
 }
+
+/** Holds every new upload's request until release() is called. */
+async function holdUploads(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>(resolve => { release = resolve; });
+  let sent = 0;
+  await page.route('**/form/upload**', async route => {
+    const request = route.request();
+    if (request.method() !== 'POST' || request.url().includes('_method=')) return route.continue();
+    sent++;
+    await released;
+    await route.continue();
+  });
+  return { release: () => release(), sent: () => sent };
+}
+
+function waitForSave(page: Page) {
+  return page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+}
 // -----------------------------------------------------------------------
 // FilePond rendering
 // -----------------------------------------------------------------------
@@ -499,6 +518,54 @@ test.describe('File upload - stored files', () => {
 
   // A new upload on a single-file field was refused ("Maximum file count
   // exceeded (1)"): the stored file still counted until a save.
+  // A dropped file waits in FilePond's queue before its upload starts, and
+  // the save waited only for an upload already sent: a save at once went
+  // without the new file, which was lost.
+  test('a save right after dropping a file waits for its upload', async ({ page }) => {
+    const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'quick-save');
+    const uploads = await holdUploads(page);
+    let saves = 0;
+    page.on('request', r => { if (r.url().includes('/form/action') && r.method() === 'POST') saves++; });
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`quick-${crypto.randomUUID()}.png`));
+    await page.locator('button[type="submit"]').first().click();
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+    await page.waitForTimeout(300);
+    expect(saves).toBe(0);
+
+    const saved = waitForSave(page);
+    uploads.release();
+    expect((await saved).status()).toBe(200);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // While the new file uploads after the user removed the stored one, the
+  // field's empty input (the clear) stands in for it; the save waiting on
+  // the upload must send only the new id ('' and the id answered 400).
+  test('a save during the upload that follows a removal sends only the new file', async ({ page }) => {
+    const { fileUid, storageDir } = await openCityWithStoredLogo(page, 'removed-then-uploaded');
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    const uploads = await holdUploads(page);
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`after-removal-${crypto.randomUUID()}.png`));
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+    const saved = waitForSave(page);
+    await page.locator('button[type="submit"]').first().click();
+    await page.waitForTimeout(300);
+    uploads.release();
+
+    expect((await saved).status()).toBe(200);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+  });
+
   test('replacing the stored logo saves the new file and deletes the old one', async ({ page }) => {
     const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'replaced');
 
