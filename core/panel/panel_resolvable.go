@@ -152,6 +152,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navTopMenu,
 		a.navGroupOrder,
 	)
+	if len(navBar.RouteParams) > 0 {
+		navBar.RouteToken = a.NavRouteToken(r)
+	}
 
 	return &PanelConcrete{
 		id:                           a.id,
@@ -164,6 +167,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		PersistedNotificationCentre:  persistedCentre,
 		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
+		HideSidebarSwitcher:          a.hideSidebarSwitcher,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navBarObj:                    navBar,

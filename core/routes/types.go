@@ -77,6 +77,29 @@ func ResolvePartial(pattern string, r *http.Request, values ...Value) (string, e
 	}, true, values...)
 }
 
+// ParameterNames lists the named parameters of a route pattern in order,
+// without a catch-all's "...". The end marker {$} is not a parameter.
+func ParameterNames(pattern string) []string {
+	var names []string
+	for offset := 0; offset < len(pattern); {
+		open := strings.IndexByte(pattern[offset:], '{')
+		if open < 0 {
+			break
+		}
+		open += offset
+		end := strings.IndexByte(pattern[open+1:], '}')
+		if end < 0 {
+			break
+		}
+		end += open + 1
+		if name := strings.TrimSuffix(pattern[open+1:end], "..."); name != "" && name != "$" {
+			names = append(names, name)
+		}
+		offset = end + 1
+	}
+	return names
+}
+
 // ResolveContext expands route values from a framework request context.
 func ResolveContext(pattern string, ctx context.CustomContext, values ...Value) (string, error) {
 	return resolve(pattern, ctx.GetRouteValue, false, values...)

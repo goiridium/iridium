@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -25,6 +26,7 @@ type StreamMessage struct {
 // internalMessage wraps the content with a target for the dispatcher
 type internalMessage struct {
 	Content         string  // The JSON string to send
+	Key             string  // What the message coalesces under (see messageKey)
 	TargetUserID    *uint   // Target specific Logged In User
 	TargetSessionID *string // Target specific Anonymous Session
 	TargetPanel     string  // Only connections opened in this panel ("" for any)
@@ -49,6 +51,9 @@ type Broker struct {
 	// closed ends every stream when closed (see Close). The broker's panel
 	// views share it.
 	closed *closeSignal
+	// dropped is set when a message could not be queued (the Notifier was
+	// full); the loop then asks every stream to resync. Shared by panel views.
+	dropped *atomic.Bool
 }
 
 type closeSignal struct {
@@ -66,6 +71,9 @@ type clientConnection struct {
 	// PanelPath is the path of the panel the stream was opened in, "" when
 	// it was not opened through a panel.
 	PanelPath string
+	// queue holds the stream's pending messages (ServeHTTP's streams). A
+	// connection without one gets messages on Channel, dropped when full.
+	queue *clientQueue
 }
 
 type authorizedKey struct{}
@@ -84,16 +92,21 @@ func isAuthorized(r *http.Request) bool {
 
 const ClientMessageBufferSize = 20
 
+// NotifierBufferSize bounds the messages waiting for the broker loop. A
+// message that doesn't fit is dropped and every stream is asked to resync.
+const NotifierBufferSize = 256
+
 var GlobalBroker *Broker
 
 func NewBroker() *Broker {
 	GlobalBroker = &Broker{
-		Notifier:       make(chan internalMessage, 10), // Buffered to prevent blocking
+		Notifier:       make(chan internalMessage, NotifierBufferSize), // Buffered to prevent blocking
 		NewClients:     make(chan clientConnection),
 		ClosingClients: make(chan chan string),
 		Clients:        make(map[chan string]clientConnection),
 		RequiresAuth:   true,
 		closed:         &closeSignal{ch: make(chan struct{})},
+		dropped:        &atomic.Bool{},
 	}
 
 	return GlobalBroker
@@ -183,7 +196,7 @@ func (b *Broker) listen() {
 			logger.Debug("[SSE] Closing client connection")
 
 		case msg := <-b.Notifier:
-			for clientChan, clientInfo := range b.Clients {
+			for _, clientInfo := range b.Clients {
 				shouldSend := false
 
 				if msg.TargetPanel != "" && msg.TargetPanel != clientInfo.PanelPath {
@@ -201,13 +214,28 @@ func (b *Broker) listen() {
 				}
 
 				if shouldSend {
-					select {
-					case clientChan <- msg.Content:
-					default:
-					}
+					clientInfo.deliver(msg.Key, msg.Content)
+				}
+			}
+			if b.dropped != nil && b.dropped.Swap(false) {
+				// A message was lost before it reached this loop: every
+				// stream refreshes what it shows.
+				for _, clientInfo := range b.Clients {
+					clientInfo.deliver(ResyncEvent, resyncMessage)
 				}
 			}
 		}
+	}
+}
+
+func (c clientConnection) deliver(key, content string) {
+	if c.queue != nil {
+		c.queue.push(key, content)
+		return
+	}
+	select {
+	case c.Channel <- content:
+	default:
 	}
 }
 
@@ -246,6 +274,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Register client. Use a bounded wait so a stalled broker loop can't
 	// hang this HTTP goroutine indefinitely.
 	messageChan := make(chan string, ClientMessageBufferSize)
+	queue := newClientQueue()
 	select {
 	case b.NewClients <- clientConnection{
 		Channel:    messageChan,
@@ -253,6 +282,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		SessionID:  sessionID,
 		Authorized: isAuthorized(r),
 		PanelPath:  ctx.GetPanelPath(),
+		queue:      queue,
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
@@ -290,8 +320,10 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			// Send a keepalive message
 			fmt.Fprintf(w, ": keepalive\n\n")
 			flusher.Flush()
-		case msg := <-messageChan:
-			fmt.Fprintf(w, "data: %s\n\n", msg)
+		case <-queue.ready:
+			for _, msg := range queue.take() {
+				fmt.Fprintf(w, "data: %s\n\n", msg)
+			}
 			flusher.Flush()
 		}
 	}
@@ -637,6 +669,7 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 
 	internalMsg := internalMessage{
 		Content:     string(jsonBytes),
+		Key:         messageKey(eventName, payload),
 		TargetPanel: b.panel,
 	}
 
@@ -654,6 +687,9 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 	select {
 	case b.Notifier <- internalMsg:
 	default:
-		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName)
+		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName + " (streams will resync)")
+		if b.dropped != nil {
+			b.dropped.Store(true)
+		}
 	}
 }

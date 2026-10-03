@@ -36,7 +36,7 @@ async function gotoCreateForm(page: Page) {
   await page.waitForLoadState('load');
   // Wait for Alpine
   await page
-    .waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 })
+    .waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 })
     .catch(() => {});
   // Wait for FilePond to mount (it replaces the raw <input class="filepond">)
   await page.waitForSelector('.filepond--root', { timeout: 10_000 });

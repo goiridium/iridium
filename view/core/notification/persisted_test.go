@@ -50,6 +50,31 @@ func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 	}
 }
 
+// A notification's time was formatted in the server's time zone, in a fixed
+// format: the same notification read differently on servers in different
+// zones, and never in the viewer's. The server now writes UTC and the page
+// formats it for the viewer.
+func TestPersistedNotificationTimesDoNotDependOnTheServerZone(t *testing.T) {
+	previous := time.Local
+	t.Cleanup(func() { time.Local = previous })
+	time.Local = time.FixedZone("EDT", -4*60*60)
+
+	record := &corenotification.Record{ID: "n-1", UserID: 1, Title: "Saved", CreatedAt: time.Date(2026, time.July, 21, 12, 30, 0, 0, time.UTC).In(time.Local)}
+	var output bytes.Buffer
+	if err := notificationview.PersistedList("/admin/ir/notifications", []notificationview.PersistedListItem{{Record: record}}, 1).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render persisted list: %v", err)
+	}
+	html := output.String()
+	for _, expected := range []string{`datetime="2026-07-21T12:30:00Z"`, "x-local-time", "2026-07-21 12:30 UTC"} {
+		if !strings.Contains(html, expected) {
+			t.Errorf("expected %q in %s", expected, html)
+		}
+	}
+	if strings.Contains(html, "08:30") {
+		t.Errorf("the time follows the server's zone: %s", html)
+	}
+}
+
 func TestPersistedSlideOverExposesStablePublicEvents(t *testing.T) {
 	hooks.RegisterHooks()
 	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelHeaderActions, templ.Raw(`<span data-hook="header-actions"></span>`))

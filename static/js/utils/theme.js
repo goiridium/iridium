@@ -1,3 +1,5 @@
+import { browserStorage } from './storage.js';
+
 const THEME_STORAGE_KEY = 'iridium-theme';
 const BUILT_IN_THEME = 'default';
 const THEME_EVENT = 'iridium:theme';
@@ -12,7 +14,7 @@ function requestedTheme(detail) {
 export function registerThemeSwitcher(Alpine, {
     documentRef = document,
     windowRef = window,
-    storage = window.localStorage,
+    storage = browserStorage(),
 } = {}) {
     const link = documentRef.getElementById('iridium-theme');
     if (!link) return null;

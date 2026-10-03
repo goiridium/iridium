@@ -20,10 +20,47 @@ export default (opts = {}) => ({
     // revealing is the step opened by revealStep in the current burst of
     // validation events (null outside one).
     revealing: null,
+    // The key (step name) of the active step, so it stays active when a live
+    // update shows or hides a step before it.
+    activeKey: null,
+    _stepObserver: null,
 
     init() {
-        // No-op for now; placeholder for any persistence we'd want to
-        // add later (e.g. restoring progress from URL hash).
+        this.activeKey = this.stepKey(this.active);
+        this.$watch?.('active', () => { this.activeKey = this.stepKey(this.active); });
+        // A live update can show or hide a step. The morph keeps this
+        // component's state, so the count comes from the rendered wizard.
+        const root = this.$root;
+        if (root && typeof MutationObserver === 'function') {
+            this._stepObserver = new MutationObserver(() => this.syncSteps());
+            this._stepObserver.observe(root, { attributes: true, attributeFilter: ['data-step-count'] });
+        }
+    },
+
+    destroy() {
+        this._stepObserver?.disconnect();
+        this._stepObserver = null;
+    },
+
+    stepSections() {
+        return Array.from(this.$root?.querySelectorAll?.('.ir-wizard-step-content[data-step-index]') || []);
+    },
+
+    stepKey(index) {
+        return this.stepSections()[index]?.dataset?.stepKey ?? null;
+    },
+
+    // syncSteps takes the rendered step count and keeps the same step
+    // active (or the nearest one that still exists).
+    syncSteps() {
+        const count = Number(this.$root?.dataset?.stepCount);
+        if (!Number.isInteger(count) || count < 1) return;
+        this.stepCount = count;
+        const keys = this.stepSections().map(section => section.dataset.stepKey);
+        const kept = this.activeKey === null ? -1 : keys.indexOf(this.activeKey);
+        this.active = kept >= 0 ? kept : Math.min(this.active, count - 1);
+        this.furthest = Math.min(Math.max(this.furthest, this.active), count - 1);
+        this.activeKey = this.stepKey(this.active);
     },
 
     next() {

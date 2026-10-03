@@ -17,7 +17,11 @@ type readOnlySelectModel struct {
 	Language string
 }
 
-func TestReadOnlyResolutionFiltersStaleSelectValues(t *testing.T) {
+// A select whose options change under a stored value (Language depends on
+// Priority here) keeps that value: it shows as selected, and a save refuses
+// it until the user picks again, as the native select does. It used to be
+// cleared silently.
+func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 	ctx := ctxForm.NewFormSubmitContext[readOnlySelectModel](
 		httptest.NewRequest("GET", "/selections", nil),
 		httptest.NewRecorder(),
@@ -52,7 +56,7 @@ func TestReadOnlyResolutionFiltersStaleSelectValues(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected a read-only form resolution")
 	}
-	if got := result.FieldsMap["Language"].GetValue(); len(got) != 0 {
-		t.Fatalf("expected stale language value to be filtered during read-only resolution, got %v", got)
+	if got := result.FieldsMap["Language"].GetValue(); len(got) != 1 || got[0] != "es" {
+		t.Fatalf("expected the stale language value to be kept, got %v", got)
 	}
 }

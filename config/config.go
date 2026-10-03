@@ -194,17 +194,23 @@ type IridiumConfig struct {
 	// lookup. Defaults to 1000.
 	BulkActionMaxSelection int
 
-	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
-	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
-	// and Iridium avoids its optional evaluated attributes.
-	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
+	// CSPMode loads Alpine's CSP build and htmx's CSP extension, so the panel
+	// runs under a Content-Security-Policy without 'unsafe-eval'.
 	//
-	// Enabling this increases your application's security, but:
-	//   - Inline Alpine expressions in the Attributes system (e.g. x-init, @click, x-on:*)
-	//     will no longer work. Alpine behaviour must be registered via Alpine.data() in a
-	//     nonce-tagged <script> block.
-	//   - HTMX evaluated attributes require hx-csp's nonce-backed safe evaluator.
-	//     Iridium enables this automatically in the CSP bundle.
+	// CSPMode needs middleware.SecurityHeadersMiddleware mounted on the panel:
+	// it gives every request the nonce the page's scripts and htmx attributes
+	// carry, and sends the policy. Iridium mounts no middleware by itself, and
+	// without that one there is no nonce: htmx refuses to run anything and
+	// every htmx interaction in the panel does nothing.
+	//
+	// Alpine expressions in views and in Attributes maps still work, but the
+	// CSP build parses them itself and refuses template literals, globals
+	// (window, document, Object, JSON, ...), new, arrow functions, ?. and ??,
+	// assigning to a property (x-model="filters.name") and string escapes
+	// other than \n \t \r \\ and the quote; move such logic into an
+	// Alpine.data component in a registered script. See docs/assets.md,
+	// "Content Security Policy".
+	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 
 	// Notifications //

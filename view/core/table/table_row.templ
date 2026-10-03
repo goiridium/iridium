@@ -17,6 +17,15 @@ func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
     }
 }
 
+// selectBoxID is the id of the row's selection box: the table's id and the
+// row's, so two tables showing the same record don't share it.
+func (row *TableRow[T]) selectBoxID() string {
+    if row.TableFEID == "" {
+        return "select-" + row.ID
+    }
+    return "select-" + row.TableFEID + "-" + row.ID
+}
+
 templ (row *TableRow[T]) Component() {
     {{
         rowId := row.ID
@@ -127,7 +136,7 @@ templ (row *TableRow[T]) TableRowContent() {
                data-row-id={ rowId }
           >
               // Each row's box needs its own id and a name for assistive tech.
-              @components.NewSwitchConcrete("select-" + rowId).
+              @components.NewSwitchConcrete(row.selectBoxID()).
                  Label("").
                  Checkbox().
                  Attributes(map[string]any{

@@ -24,9 +24,10 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		).
 		// Every route of the panel, the login page included: recovery from
 		// panics, the security headers and CSRF protection. Iridium mounts no
-		// middleware on its own. With config.CSPMode on, use
-		// SecurityHeadersMiddleware instead of SecurityHeaders: it also sends
-		// the Content-Security-Policy and the page nonce that mode needs.
+		// middleware on its own. config.CSPMode needs
+		// SecurityHeadersMiddleware in place of SecurityHeaders: it gives each
+		// request the nonce that mode needs and sends the policy. Without it
+		// htmx refuses to run and nothing in the panel responds.
 		Middleware(
 			middleware.RecoveryMiddleware,
 			middleware.SecurityHeaders,

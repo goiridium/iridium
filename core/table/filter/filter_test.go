@@ -519,7 +519,7 @@ func TestTextFilter(t *testing.T) {
 				t.Errorf("unexpected default %s binding", key)
 			}
 		}
-		if got := tf.AttributesMap[":value"]; got != "filters['name'] || ''" {
+		if got := tf.AttributesMap[":value"]; got != `filters["name"] || ''` {
 			t.Errorf("expected a one-way value binding, got %v", got)
 		}
 	})
@@ -593,7 +593,7 @@ func TestSelectFilter(t *testing.T) {
 			t.Errorf("expected Multiple() to set MultipleBool=true")
 		}
 		sf.Component()
-		if got := sf.AttributesMap["@change"]; got != "setFilter('status', keys)" {
+		if got := sf.AttributesMap["@change"]; got != `setFilter("status", keys)` {
 			t.Errorf("expected multiple filter to submit all keys, got %q", got)
 		}
 		if _, exists := sf.AttributesMap["x-model"]; exists {
@@ -607,7 +607,7 @@ func TestSelectFilter(t *testing.T) {
 		if got, exists := sf.AttributesMap["x-model"]; exists {
 			t.Errorf("unexpected x-model %v: the CSP build refuses assigning filters.status", got)
 		}
-		if got := sf.AttributesMap["@change"]; got != "setFilter('status', $event.target.value)" {
+		if got := sf.AttributesMap["@change"]; got != `setFilter("status", $event.target.value)` {
 			t.Errorf("expected the change binding to set the filter, got %v", got)
 		}
 	})
