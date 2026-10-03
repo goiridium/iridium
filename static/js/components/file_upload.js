@@ -170,7 +170,7 @@ function fileId(file) {
     return file.serverId || (file.origin === localFileOrigin && typeof file.source === 'string' ? file.source : null);
 }
 
-export function syncServerFileInputs(root, name, pond) {
+export function syncServerFileInputs(root, name, pond, { cleared = false } = {}) {
     const ids = currentFileIds(root);
     if (!root || !name || !pond?.getFiles) return;
 
@@ -198,6 +198,7 @@ export function syncServerFileInputs(root, name, pond) {
         input.dataset.iridiumMultiple = 'true';
         input.value = value;
         data.appendChild(input);
+        return input;
     };
     for (const id of ids) {
         if (!selected.has(id) || kept.has(id)) continue;
@@ -207,7 +208,10 @@ export function syncServerFileInputs(root, name, pond) {
     // Keep an explicit empty array in form snapshots after the last removal.
     // Omitted controls mean unchanged, so no input would retain the old ID.
     if (files.length === 0) {
-        appendInput('');
+        const input = appendInput('');
+        // Posted only once the user has removed files the server still
+        // holds. A file that never loaded, or left storage, stays unchanged.
+        if (cleared && ids.length > 0) input.dataset.iridiumClear = 'true';
     }
 }
 
@@ -236,6 +240,9 @@ export default () => ({
     _locked: false,
     _serverFileIds: null,
     _serverRemovedFileIds: null,
+    // Set once the user removes a file: an empty field then clears the
+    // files the server holds.
+    _cleared: false,
     _completedUploads: null,
     _uploadReleases: null,
 
@@ -277,7 +284,7 @@ export default () => ({
             capture: root.dataset.capture === 'true'
         };
 
-        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond);
+        this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._cleared });
         this._locked = root.dataset.locked === 'true';
         this._afterSettle = () => {
             window.requestAnimationFrame(this._syncServerFileInputs);
@@ -608,7 +615,11 @@ export default () => ({
         // FilePond delivers this callback after its removal promise settles.
         // Server reconciliation must not issue a new live edit or validation.
         const fromServer = this._serverRemovedFileIds?.delete(file?.id);
-        if (!error && !fromServer) this.notifyLiveChangeAfterPaint();
+        if (error || fromServer) return;
+        // Without a live field nothing else updates the inputs before a save.
+        this._cleared = true;
+        this._syncServerFileInputs?.();
+        this.notifyLiveChangeAfterPaint();
     },
 
     // syncLock applies the field's lock when a later render of the form

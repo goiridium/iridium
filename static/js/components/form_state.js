@@ -190,7 +190,9 @@ function appendCompleteControl(formData, control) {
     }
 
     const value = String(control.value ?? '');
-    if (repeatedValueControl(control) && value === '') return;
+    // An empty repeated control adds no value, unless it stands for a clear
+    // the field must send (an omitted upload field keeps its files).
+    if (repeatedValueControl(control) && value === '' && control.dataset?.iridiumClear !== 'true') return;
     formData.append(name, type === 'checkbox' ? (value || 'true') : value);
 }
 

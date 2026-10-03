@@ -63,6 +63,24 @@ test('complete request serialization preserves repeated values and omits empty r
     coordinator.destroy();
 });
 
+// An upload field the user emptied must send its clear: an omitted upload
+// field keeps its stored files.
+test('an empty repeated control marked as a clear is sent', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const logo = input('Logo', '', { type: 'hidden', dataset: { iridiumMultiple: 'true', iridiumClear: 'true' } });
+    const tags = input('Tags', '', { type: 'hidden', dataset: { iridiumMultiple: 'true' } });
+    const form = formWith(state, logo, tags);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Logo'), ['']);
+    assert.deepEqual(body.getAll('Tags'), []);
+    assert.deepEqual([...snapshotFormState(form)].filter(([name]) => name !== '_iridium_state'), [['Logo', []], ['Tags', []]]);
+    coordinator.destroy();
+});
+
 test('state carrier hydrates a blank hidden state input before a request', () => {
     const state = input('_iridium_state', '', { type: 'hidden' });
     const name = input('Name', 'value');
