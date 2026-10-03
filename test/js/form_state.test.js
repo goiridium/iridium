@@ -521,6 +521,43 @@ test('direct submit waits for an in-flight upload before dispatching', async () 
     globalThis.htmx = previousHtmx;
 });
 
+// A picked file is held as an upload until FilePond lists it, which holds
+// it in turn: a submit that waited for the first went without the file.
+test('a waiting submit also waits for an upload begun while it waits', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, input('Name', 'value'));
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const picked = beginFormStateUpload(form);
+    const event = {
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body: new FormData(), method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() { this.prevented = true; },
+    };
+    let calls = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => { calls += 1; return Promise.resolve(); } };
+    try {
+        coordinator.onConfigRequest(event);
+        const listed = beginFormStateUpload(form);
+        picked();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(calls, 0);
+        listed();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(calls, 1);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});
+
 test('repeater structural triggers never enter the complete submission', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const trigger = input('Items', '', { type: 'hidden', dataset: { iridiumStructuralTrigger: 'repeater' } });
