@@ -253,10 +253,22 @@ test.describe('Infinite scroll - sort + scroll', () => {
       loadedThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
     }
     await expect(content).toHaveAttribute('data-loaded-from-page', '6');
+    const pageRequests: string[] = [];
+    page.on('request', request => {
+      if (!request.url().includes('/table/row')) return;
+      const params = new URL(request.url()).searchParams;
+      pageRequests.push(`${params.get('page')} ${params.get('infinite_direction') || 'next'}`);
+    });
     await wrapper.evaluate(element => { element.scrollTop = 0; });
 
     await expect(content).toHaveAttribute('data-loaded-from-page', '1');
     await expect(rows.first()).toHaveAttribute('data-row-id', '1');
+    // Back at the top with a full window, the table must not start loading
+    // forward again (that trimmed page 1 and reloaded it, endlessly).
+    await page.waitForTimeout(500);
+    expect(pageRequests).toEqual(['5 previous', '4 previous', '3 previous', '2 previous', '1 previous']);
+    await expect(content).toHaveAttribute('data-loaded-from-page', '1');
+    await expect(content).toHaveAttribute('data-loaded-through-page', '10');
   });
 
   test('page 2 loads after scrolling to the bottom', async ({ page }) => {

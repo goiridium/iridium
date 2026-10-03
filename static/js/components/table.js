@@ -1054,6 +1054,11 @@ export default () => ({
         };
     },
 
+    // Once the window is full, each forward load trims its oldest page.
+    infiniteWindowFull() {
+        return this.infinitePageWindow().pages.length >= this.infiniteWindowMaxPages;
+    },
+
     syncInfinitePageState() {
         const pageWindow = this.infinitePageWindow();
         this.loadedFromPage = pageWindow.from;
@@ -2121,7 +2126,14 @@ export default () => ({
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     if (observerGeneration !== this.infiniteObserverGeneration) return;
-                    if (this.loadedFromPage > 1 && this.infiniteScrollDirection === 'previous') return;
+                    // Scrolling up, a forward load would trim the rows the user is
+                    // heading for and the upper boundary would load them straight
+                    // back, again and again. At page 1 it is safe only while the
+                    // window still has room.
+                    if (
+                        this.infiniteScrollDirection === 'previous' &&
+                        (this.loadedFromPage > 1 || this.infiniteWindowFull())
+                    ) return;
                     if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
                         this.infiniteObservationQueued = true;
                         return;
