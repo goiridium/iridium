@@ -176,6 +176,9 @@ export function syncServerFileInputs(root, name, pond, { cleared = false } = {})
 
     const data = root.querySelector('.filepond--data');
     if (!data) return;
+    // FilePond's own inputs hold one id each. An empty one belongs to an
+    // upload not accepted (yet, or ever) and must not be sent as a clear.
+    data.setAttribute?.('data-iridium-multiple-values', '');
     const current = Array.from(data.querySelectorAll('input[type="hidden"]'))
         .filter(input => input.name === name);
     const files = pond.getFiles();
@@ -240,8 +243,8 @@ export default () => ({
     _locked: false,
     _serverFileIds: null,
     _serverRemovedFileIds: null,
-    // Set once the user removes a file: an empty field then clears the
-    // files the server holds.
+    // Set once the user's removal empties the field of a file the server
+    // holds: the empty field then clears the server's files.
     _cleared: false,
     _completedUploads: null,
     _uploadReleases: null,
@@ -616,8 +619,14 @@ export default () => ({
         // Server reconciliation must not issue a new live edit or validation.
         const fromServer = this._serverRemovedFileIds?.delete(file?.id);
         if (error || fromServer) return;
+        // FilePond also removes the stored file when a new one replaces it,
+        // and the new one may still be refused: only a removal that leaves
+        // the pond empty, of a file the server holds, clears the field.
+        const id = file ? fileId(file) : null;
+        if (id && !this.pond?.getFiles?.().length && currentFileIds(this.$root).includes(String(id))) {
+            this._cleared = true;
+        }
         // Without a live field nothing else updates the inputs before a save.
-        this._cleared = true;
         this._syncServerFileInputs?.();
         this.notifyLiveChangeAfterPaint();
     },

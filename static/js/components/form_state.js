@@ -45,7 +45,9 @@ function controlPath(control) {
 function repeatedValueControl(control) {
     return control?.dataset?.iridiumMultiple === 'true' ||
         control?.dataset?.iridiumMultiple === '' ||
-        control?.hasAttribute?.('data-iridium-multiple');
+        control?.hasAttribute?.('data-iridium-multiple') ||
+        // A group whose inputs a widget writes itself (an uploader's).
+        Boolean(control?.closest?.('[data-iridium-multiple-values]'));
 }
 
 function repeaterStateKey(form, control) {

@@ -86,6 +86,34 @@ function logoUpload(page: Page) {
 function e2eFileRoot(): string {
   return path.join(os.tmpdir(), 'iridium-e2e-files');
 }
+
+/** Stores a logo for city 1 and opens its edit form once FilePond shows it. */
+async function openCityWithStoredLogo(page: Page, label: string) {
+  const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+  fs.mkdirSync(storageDir, { recursive: true });
+  const fileUid = crypto.randomUUID();
+  const storedPath = path.join(storageDir, `${fileUid}_${label}.png`);
+  fs.writeFileSync(storedPath, Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  ));
+  expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+  await page.goto('/test/city/1/edit');
+  await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'idle', { timeout: 10_000 });
+  return { fileUid, storedPath, storageDir };
+}
+
+async function saveCityForm(page: Page) {
+  const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+  await page.locator('button[type="submit"]').first().click();
+  expect((await saved).status()).toBe(200);
+}
+
+async function reopenedLogoIds(page: Page): Promise<string[]> {
+  await page.goto('/test/city/1/edit');
+  await page.waitForSelector('.filepond--root', { timeout: 10_000 });
+  return JSON.parse(await logoUpload(page).getAttribute('data-current-files') || '[]').filter(Boolean);
+}
 // -----------------------------------------------------------------------
 // FilePond rendering
 // -----------------------------------------------------------------------
@@ -423,6 +451,20 @@ test.describe('File upload - stored files', () => {
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
     // The record no longer references the file, so the save deleted it.
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // FilePond removes the stored logo before a dropped file replaces it. The
+  // refused upload's empty input was sent, so the save cleared the logo and
+  // deleted its file.
+  test('a refused replacement never clears the stored logo', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'refused');
+
+    // The server refuses this one: its content is not an image.
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveCityForm(page);
+    expect(await reopenedLogoIds(page)).toEqual([fileUid]);
+    expect(fs.existsSync(storedPath)).toBe(true);
   });
 });
 

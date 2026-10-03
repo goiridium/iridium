@@ -62,7 +62,7 @@ test('only a user removal makes an emptied upload field send a clear', () => {
         assert.equal(liveEdits, 0);
 
         // The user removed the last file: the field clears the stored one.
-        component.handleRemoveFile(null, { id: 'stored-item' });
+        component.handleRemoveFile(null, { id: 'stored-item', origin: 3, source: 'stored-id' });
         assert.deepEqual(clear(), ['true']);
         assert.equal(inputs.length, 1);
         assert.equal(liveEdits, 1);
@@ -77,6 +77,37 @@ test('only a user removal makes an emptied upload field send a clear', () => {
         files = [{ id: 'new-item', origin: 1, serverId: 'new-id' }];
         component._syncServerFileInputs();
         assert.deepEqual(clear(), []);
+    } finally {
+        restore();
+    }
+});
+
+// Dropping a file on a single-file field makes FilePond remove the stored
+// one first. When the new upload was refused, its empty input was sent and
+// the next save cleared the stored file.
+test('a refused replacement never clears the stored file', () => {
+    const { root, inputs, data, restore } = uploadInputs(['stored-id']);
+    const refused = { id: 'new-item', origin: 1, serverId: null };
+    let files = [refused];
+    const component = fileUpload();
+    component.$root = root;
+    component.pond = { getFiles: () => files };
+    component._serverRemovedFileIds = new Set();
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Logo', component.pond, { cleared: component._cleared });
+    component.notifyLiveChangeAfterPaint = () => {};
+    let groupMarked = false;
+    data.setAttribute = name => { groupMarked ||= name === 'data-iridium-multiple-values'; };
+    const clear = () => inputs.filter(input => input.value === '').map(input => input.dataset.iridiumClear);
+    try {
+        // FilePond removed the stored file for the new one, which was refused.
+        component.handleRemoveFile(null, { id: 'stored-item', origin: 3, source: 'stored-id' });
+        assert.equal(groupMarked, true);
+        assert.deepEqual(clear(), []);
+
+        // The user removes the refused upload: the stored file is not cleared.
+        files = [];
+        component.handleRemoveFile(null, refused);
+        assert.deepEqual(clear(), [undefined]);
     } finally {
         restore();
     }
