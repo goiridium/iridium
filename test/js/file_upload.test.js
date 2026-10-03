@@ -1,8 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parseFileSize } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { snapshotFormState } from '../../static/js/components/form_state.js';
 import fileUpload from '../../static/js/components/file_upload.js';
+
+function uploadInputs(ids) {
+    const inputs = [];
+    const data = {
+        querySelectorAll: () => inputs,
+        appendChild: input => {
+            inputs.push(input);
+            input.remove = () => inputs.splice(inputs.indexOf(input), 1);
+        },
+    };
+    const root = { dataset: { currentFiles: JSON.stringify(ids) }, querySelector: () => data };
+    const previous = global.document;
+    global.document = { createElement: () => ({ tagName: 'INPUT', dataset: {} }) };
+    return { root, inputs, data, restore: () => { global.document = previous; } };
+}
+
+test('fallback file inputs follow selection and submit an explicit clear after removal', () => {
+    const { root, inputs, restore } = uploadInputs(['selected']);
+    let files = [{ origin: 3, source: 'selected' }];
+    const pond = { getFiles: () => files };
+    try {
+        syncServerFileInputs(root, 'Documents', pond);
+        assert.deepEqual([...snapshotFormState({ elements: inputs })], [['Documents', ['selected']]]);
+        files = [];
+        // The old server metadata remains until the removal's live request finishes.
+        syncServerFileInputs(root, 'Documents', pond);
+        syncServerFileInputs(root, 'Documents', pond);
+        assert.equal(inputs.length, 1);
+        assert.deepEqual([...snapshotFormState({ elements: inputs })], [['Documents', []]]);
+    } finally {
+        restore();
+    }
+});
+
+test('fallback inputs do not duplicate native IDs or restore an unselected server file', () => {
+    const { root, inputs, data, restore } = uploadInputs(['first', 'second', 'removed']);
+    const pond = { getFiles: () => [{ origin: 3, source: 'first' }, { serverId: 'second' }] };
+    try {
+        syncServerFileInputs(root, 'Documents', pond);
+        const native = { tagName: 'INPUT', type: 'hidden', name: 'Documents', value: 'first', dataset: {} };
+        data.appendChild(native);
+        syncServerFileInputs(root, 'Documents', pond);
+        assert.deepEqual([...snapshotFormState({ elements: inputs })], [['Documents', ['second', 'first']]]);
+        assert.equal(inputs.filter(input => input.value === 'first').length, 1);
+        assert.equal(inputs.some(input => input.value === 'removed'), false);
+    } finally {
+        restore();
+    }
+});
 
 // The field's label named an id no element had; FilePond builds the file
 // input itself, so the label is pointed at it once it exists.
@@ -157,6 +207,7 @@ test('server reconciliation removes stale stored files without touching temporar
     component.$root = {
         dataset: {
             endpoint: '/upload',
+            currentFiles: JSON.stringify(['kept-id', 'new-id']),
             initialFiles: JSON.stringify({
                 'kept-id': { Name: 'kept.png', Size: 10 },
                 'new-id': { Name: 'new.png', Size: 20 },
@@ -167,9 +218,86 @@ test('server reconciliation removes stale stored files without touching temporar
 
     await component.syncFromServer();
 
-    assert.deepEqual(removed, [{ id: 'stale-item', options: { remove: false } }]);
+    assert.deepEqual(removed, [{ id: 'stale-item', options: { remove: false, revert: false } }]);
     assert.equal(added.length, 1);
     assert.equal(added[0].source, 'new-id');
     assert.equal(added[0].options.type, 'local');
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
+});
+
+test('clearing acknowledged temporary uploads clears submission values without a storage request or live edit', async () => {
+    const { root, inputs, restore } = uploadInputs(['first-id', 'second-id']);
+    root.dataset.initialFiles = '{}';
+    let files = [
+        { id: 'first-item', origin: 1, source: 'first.csv', serverId: 'first-id' },
+        { id: 'second-item', origin: 1, source: 'second.csv', serverId: 'second-id' },
+    ];
+    const removed = [], callbacks = [];
+    const component = fileUpload();
+    component.$root = root;
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async (id, options) => {
+            removed.push({ id, options });
+            const file = files.find(file => file.id === id);
+            files = files.filter(file => file.id !== id);
+            callbacks.push(() => component.handleRemoveFile(null, file));
+        },
+        addFile: () => assert.fail('temporary uploads do not need stored-file metadata'),
+    };
+    component._syncServerFileInputs = () => syncServerFileInputs(root, 'Documents', component.pond);
+    let liveEdits = 0;
+    component.notifyLiveChangeAfterPaint = () => liveEdits++;
+    try {
+        // A live response acknowledges these IDs while their metadata remains empty.
+        await component.syncFromServer();
+        assert.deepEqual(removed, []);
+        assert.deepEqual([...snapshotFormState({ elements: inputs })], [['Documents', ['first-id', 'second-id']]]);
+
+        root.dataset.currentFiles = '[]';
+        await component.syncFromServer();
+        for (const callback of callbacks) callback();
+        assert.deepEqual(removed, [
+            { id: 'first-item', options: { remove: false, revert: false } },
+            { id: 'second-item', options: { remove: false, revert: false } },
+        ]);
+        assert.deepEqual(files, []);
+        assert.deepEqual([...snapshotFormState({ elements: inputs })], [['Documents', []]]);
+        assert.equal(liveEdits, 0);
+
+        // A later user removal still sends the normal live edit.
+        component.handleRemoveFile(null, { id: 'next-item' });
+        assert.equal(liveEdits, 1);
+    } finally {
+        restore();
+    }
+});
+
+test('a server clear retains new and processing uploads that have not been acknowledged', async () => {
+    const imported = { id: 'imported', origin: 1, source: 'imported.csv', serverId: 'imported-id' };
+    const newUpload = { id: 'new', origin: 1, source: 'new.csv', serverId: 'new-id' };
+    const processing = { id: 'processing', origin: 1, source: 'processing.csv', serverId: null };
+    let files = [imported, newUpload, processing];
+    const removed = [];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]', initialFiles: '{}' } };
+    component._serverFileIds = new Set(['imported-id']);
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async id => {
+            removed.push(id);
+            files = files.filter(file => file.id !== id);
+        },
+        addFile: () => assert.fail('no stored files were returned'),
+    };
+    await component.syncFromServer();
+    assert.deepEqual(removed, ['imported']);
+    assert.deepEqual(files, [newUpload, processing]);
+});
+
+test('stored-file metadata cannot restore an ID cleared from canonical form state', async () => {
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]', initialFiles: '{"old-id":{"Name":"old.csv"}}' } };
+    component.pond = { getFiles: () => [], addFile: () => assert.fail('cleared files must stay cleared') };
+    await component.syncFromServer();
 });
