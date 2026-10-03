@@ -221,7 +221,8 @@ export function syncServerFileInputs(root, name, pond, { cleared = [] } = {}) {
     }
     // Keep an explicit empty array in form snapshots after the last removal.
     // Omitted controls mean unchanged, so no input would retain the old ID.
-    if (files.length === 0) {
+    // A listed file without an id (refused, or still uploading) holds none.
+    if (selected.size === 0) {
         const input = appendInput('');
         // Posted only while the server still holds a file the user removed.
         // A file that never loaded, or left storage, stays unchanged.
@@ -564,6 +565,9 @@ export default () => ({
         // FilePond owns the input value, so notify HTMX only after the server ID
         // has been accepted and written back to the field.
         options.onprocessfile = (_error, file) => {
+            // The upload has its id now: the empty input that stood for the
+            // field while it uploaded goes before a waiting save is sent.
+            this._syncServerFileInputs?.();
             const serverID = file?.serverId;
             const release = this._completedUploads.get(serverID);
             if (!release) return;
