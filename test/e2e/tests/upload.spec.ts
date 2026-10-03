@@ -516,8 +516,6 @@ test.describe('File upload - stored files', () => {
     expect(fs.existsSync(storedPath)).toBe(true);
   });
 
-  // A new upload on a single-file field was refused ("Maximum file count
-  // exceeded (1)"): the stored file still counted until a save.
   // A dropped file waits in FilePond's queue before its upload starts, and
   // the save waited only for an upload already sent: a save at once went
   // without the new file, which was lost.
@@ -566,6 +564,8 @@ test.describe('File upload - stored files', () => {
     expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
   });
 
+  // A new upload on a single-file field was refused ("Maximum file count
+  // exceeded (1)"): the stored file still counted until a save.
   test('replacing the stored logo saves the new file and deletes the old one', async ({ page }) => {
     const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'replaced');
 
