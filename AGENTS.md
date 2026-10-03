@@ -26,23 +26,20 @@ refuse.
 1. **Boot with real keys and an explicit environment.** `AppKey` must decode to at least 32 bytes and
    `AppEncryptionKey` to exactly 32 (base64), or the app refuses to start. An unset `AppEnv` runs with production
    settings (secure cookies, HSTS, login throttling); set `AppEnv = "development"` for local work only.
-2. **Register every model once** with `batch.RegisterUserType[Model]()` (in an `init` or at startup). Without it
-   the pages render but a table's rows answer 500 ("Did you forget to batch register your type").
-   `make:resource` doesn't add this line.
-3. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
-4. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
+2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
+3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
    add columns to `Table` and fields to `Form`.
-5. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
+4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
    call, so configure one and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
-6. **Access control lives in three places**: `CanAccess` on pages, `Can`/`Hidden`/`Disabled` on actions, and the
+5. **Access control lives in three places**: `CanAccess` on pages, `Can`/`Hidden`/`Disabled` on actions, and the
    **driver** for which rows a user may see (`DriverFn` or `WithGlobalQuery`). Filters are not access control.
-7. **Never return a raw error from a validation rule.** A rule's error text is shown to the user as it is; log the
+6. **Never return a raw error from a validation rule.** A rule's error text is shown to the user as it is; log the
    cause and return `rules.NewValidationError("message for the user")`.
-8. **Saving**: a form's `Action` usually just calls `ctx.Save()`. Read submitted values with `ctx.FormModel()` or
+7. **Saving**: a form's `Action` usually just calls `ctx.Save()`. Read submitted values with `ctx.FormModel()` or
    `ctx.Get(...)`, never from `ctx.Request.FormValue`.
-9. **Test with `httptest`**: build the panel, `Initialize(mux)`, and check each page answers 200 (see
+8. **Test with `httptest`**: build the panel, `Initialize(mux)`, and check each page answers 200 (see
    [Testing your app](#testing-your-app)).
-10. **Upgrading Iridium**: work through `AUDIT_MIGRATION.md`, starting with "Do these first".
+9. **Upgrading Iridium**: work through `AUDIT_MIGRATION.md`, starting with "Do these first".
 
 Minimal app:
 
@@ -53,7 +50,6 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
@@ -65,7 +61,6 @@ import (
 )
 
 func main() {
-	batch.RegisterUserType[models.Order]()
 	gormdriver.SetGlobalDB(openDB())
 
 	cfg := config.NewIridiumConfig()
@@ -301,6 +296,8 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
+- A table widget for a model that has no table page or resource of its own needs
+  `batch.RegisterUserType[Model]()` at startup (table pages register their model themselves); the error says so.
 
 ### Views, assets and CSP
 
@@ -319,14 +316,13 @@ func TestPanelServesItsPages(t *testing.T) {
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
 	cfg.AppEnv = "test"
-	batch.RegisterUserType[models.Order]()
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
 	admin := panel.NewPanel(mux).ID("admin").Path("admin").
 		PanelItems(order_resource.OrderResource(slicedriver.NewSliceDriver(&orders, nil)))
 	iridium.NewIridiumApp(cfg).RegisterPanels(admin).Initialize(mux)
 
-	// table/data serves the rows, which need the model registered.
+	// table/data serves the table's rows.
 	for _, path := range []string{"/admin/order", "/admin/order/table/data", "/admin/order/create", "/admin/order/1/edit"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
