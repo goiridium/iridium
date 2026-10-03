@@ -501,6 +501,12 @@ func registerFormResolver[T core.Model]() {
 				return resolveFormDefinitionReadOnly(ctx, v)
 			})
 			lifecycleManager.markStateCanonical()
+			// Fields render their display values, as on every other route: a
+			// time field's canonical state is not what its picker shows or
+			// sends back.
+			if err := lifecycleManager.syncDisplayValues(); err != nil {
+				return nil, err
+			}
 			results := lifecycleManager.resolveForm()
 			results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
 			if !results.AllValidationPassed {

@@ -115,7 +115,8 @@ func main() {
 	// persisted notifications. The Playwright fixture calls it before every
 	// test so no spec depends on what an earlier one changed. ?logo=<file id>
 	// also points city 1's Logo at a stored file the test has written, and
-	// ?founded=<RFC 3339 time> sets city 1's Founded.
+	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
+	// Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -127,13 +128,17 @@ func main() {
 				return
 			}
 		}
-		if founded := r.URL.Query().Get("founded"); founded != "" {
-			at, err := time.Parse(time.RFC3339Nano, founded)
+		for _, column := range []string{"founded", "inspected"} {
+			value := r.URL.Query().Get(column)
+			if value == "" {
+				continue
+			}
+			at, err := time.Parse(time.RFC3339Nano, value)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
-			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update("founded", at).Error; err != nil {
+			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update(column, at).Error; err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -146,7 +151,7 @@ func main() {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Test-only helper: GET /e2e/city?id=1 answers the city as stored, so a
-	// spec can check what a save wrote (Founded in UTC, RFC 3339).
+	// spec can check what a save wrote (times in UTC, RFC 3339).
 	mux.HandleFunc("GET /e2e/city", func(w http.ResponseWriter, r *http.Request) {
 		var city resources.City
 		if err := db.First(&city, r.URL.Query().Get("id")).Error; err != nil {
@@ -155,8 +160,9 @@ func main() {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"name":    city.Name,
-			"founded": city.Founded.UTC().Format(time.RFC3339Nano),
+			"name":      city.Name,
+			"founded":   city.Founded.UTC().Format(time.RFC3339Nano),
+			"inspected": city.Inspected.UTC().Format(time.RFC3339Nano),
 		})
 	})
 	// Test-only helper: POST /e2e/notification-position?position=bottom sets
