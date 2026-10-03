@@ -331,7 +331,7 @@ test.describe('UI - event streams of hidden tabs', () => {
     // Time the reconnect in the page: Playwright polls a page that isn't the
     // front tab only every few hundred milliseconds, so timing it from here
     // measured the polling (up to 900 ms), not the reconnect (under 20 ms).
-    const connectedWhileHidden = await first.evaluate(() => {
+    const whileHidden = await first.evaluate(() => {
       const root = document.querySelector('[x-data="global_sse"]');
       const alpine = (window as any).Alpine;
       const data = alpine.$data(root);
@@ -339,9 +339,11 @@ test.describe('UI - event streams of hidden tabs', () => {
       alpine.effect(() => {
         if (data.connected && (window as any).__connectedAt === null) (window as any).__connectedAt = performance.now();
       });
-      return data.connected;
+      return { connected: data.connected, hasStream: data.source !== null };
     });
-    expect(connectedWhileHidden).toBe(false);
+    // Hidden, the tab has closed its stream and given its connection back,
+    // not merely lost it.
+    expect(whileHidden).toEqual({ connected: false, hasStream: false });
     // Showing a tab brings it to the front.
     await first.bringToFront();
     await first.evaluate(() => {

@@ -132,8 +132,9 @@ func parseClockState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
+	parsed, ok := keptInstant(value)
+	if !ok {
+		var err error
 		if parsed, err = time.ParseInLocation(globals.DateTimeLocalMilli, value, location); err != nil {
 			return time.Time{}, err
 		}
@@ -168,8 +169,9 @@ func parseDateState(value string, _ *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
 	}
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
+	parsed, ok := keptInstant(value)
+	if !ok {
+		var err error
 		if parsed, err = time.Parse(globals.DateTimeLocalMilli, value); err != nil {
 			return time.Time{}, err
 		}
@@ -182,10 +184,66 @@ func parseDateState(value string, _ *time.Location) (time.Time, error) {
 // Any other time is an instant, whose date is taken in the field's location:
 // a date saved at midnight in the field's zone reads back as that date.
 func modelDate(t time.Time, location *time.Location) time.Time {
-	if utc := t.UTC(); utc.Hour() == 0 && utc.Minute() == 0 && utc.Second() == 0 && utc.Nanosecond() == 0 {
-		return calendarDate(utc)
+	if isMidnightUTC(t) {
+		return calendarDate(t.UTC())
 	}
 	return calendarDate(t.In(location))
+}
+
+func isMidnightUTC(t time.Time) bool {
+	utc := t.UTC()
+	return utc.Hour() == 0 && utc.Minute() == 0 && utc.Second() == 0 && utc.Nanosecond() == 0
+}
+
+// keptLayout writes a kept instant whose zone offset has seconds (local mean
+// time), which RFC 3339 can't: its wall clock and instant both stay exact.
+const keptLayout = "2006-01-02T15:04:05.999999999Z07:00:00"
+
+// keepInstant writes a stored value that isn't in a date-only or time-only
+// field's own form (a date-only field's midnight UTC, a time-only field's
+// year 0) into the state as the instant it is, with its own offset, so that
+// a save leaving the field alone stores it unchanged. The field shows the
+// date or clock it holds; a value the user or the app sets is written in the
+// field's own form.
+func keepInstant(t time.Time) string {
+	if _, offset := t.Zone(); offset%60 != 0 {
+		return t.Format(keptLayout)
+	}
+	return t.Format(time.RFC3339Nano)
+}
+
+// keptInstant parses a value written with an offset, in RFC 3339 or, for an
+// offset with seconds, in keptLayout: a kept instant, a date-only field's own
+// midnight UTC, or a value posted that way. Every parser of a date-only or
+// time-only value reads both, so the browser codec and validation agree.
+func keptInstant(value string) (time.Time, bool) {
+	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
+		return parsed, true
+	}
+	if parsed, err := time.Parse(keptLayout, value); err == nil {
+		return parsed, true
+	}
+	return time.Time{}, false
+}
+
+// readDateState reads a date-only field's state: a kept instant is the date
+// it falls on in the field's location (as modelDate), anything else the date
+// it is written with.
+func readDateState(value string, location *time.Location) (time.Time, error) {
+	if parsed, ok := keptInstant(value); ok {
+		return modelDate(parsed, location), nil
+	}
+	return parseDateState(value, location)
+}
+
+// readClockState reads a time-only field's state: a kept instant gives the
+// wall clock it holds in the application's zone, where it was read from the
+// model, on 0000-01-01 in location.
+func readClockState(value string, location *time.Location) (time.Time, error) {
+	if parsed, ok := keptInstant(value); ok {
+		return timeOnlyClock(parsed, location), nil
+	}
+	return parseClockState(value, location)
 }
 
 // isDateOnly reports whether the field picks a date with no time of day.
@@ -198,10 +256,10 @@ func (i *TimeResolvable[T, Val]) isDateOnly(ctx *ctxForm.Field[T]) bool {
 // is an instant.
 func (i *TimeResolvable[T, Val]) stateParser(ctx *ctxForm.Field[T]) func(string, *time.Location) (time.Time, error) {
 	if i.HideCalendarBool.Get(ctx) {
-		return parseClockState
+		return readClockState
 	}
 	if !i.HasTimeBool.Get(ctx) {
-		return parseDateState
+		return readDateState
 	}
 	return parseTimeState
 }
@@ -385,20 +443,21 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 		if value == "" {
 			continue
 		}
-		if timeOnly {
-			clock, err := parseClockState(value, modelLocation)
-			if err != nil {
-				return nil, err
-			}
-			result[index] = clock.Format(globals.DateTimeLocalMilli)
-			continue
-		}
 		parsed, err := parseModelTimeState(value, modelLocation)
 		if err != nil {
 			return nil, err
 		}
-		if dateOnly {
-			result[index] = modelDate(parsed, i.resolvedLocation(ctx)).Format(time.RFC3339Nano)
+		if timeOnly && parsed.Year() == 0 {
+			result[index] = timeOnlyClock(parsed, modelLocation).Format(globals.DateTimeLocalMilli)
+			continue
+		}
+		if dateOnly && isMidnightUTC(parsed) {
+			result[index] = calendarDate(parsed.UTC()).Format(time.RFC3339Nano)
+			continue
+		}
+		if timeOnly || dateOnly {
+			// Stored with a date or time of day the field doesn't show.
+			result[index] = keepInstant(parsed)
 			continue
 		}
 		result[index] = canonicalInstant(parsed)
@@ -416,7 +475,7 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 			continue
 		}
 		if timeOnly {
-			clock, err := parseClockState(value, location)
+			clock, err := readClockState(value, location)
 			if err != nil {
 				return nil, err
 			}
@@ -424,7 +483,7 @@ func (i *TimeResolvable[T, Val]) StateForDisplay(state []string, ctx *ctxForm.Fi
 			continue
 		}
 		if dateOnly {
-			date, err := parseDateState(value, location)
+			date, err := readDateState(value, location)
 			if err != nil {
 				return nil, err
 			}
@@ -456,9 +515,16 @@ func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Fiel
 	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
 	for index, value := range state {
+		if dateOnly || timeOnly {
+			// A stored value nobody changed is stored again as it was.
+			if parsed, ok := keptInstant(value); ok {
+				result[index] = canonicalInstant(parsed)
+				continue
+			}
+		}
 		if dateOnly {
 			// The model gets the date at midnight UTC: no zone moves it.
-			date, err := parseDateState(value, location)
+			date, err := readDateState(value, location)
 			if err != nil {
 				return nil, err
 			}
