@@ -91,9 +91,12 @@ func newServer(mux *http.ServeMux, cfg *config.IridiumConfig) *http.Server {
 	}
 	// An open SSE stream never finishes by itself, so Shutdown would wait out
 	// the whole drain for any open tab; closing the broker ends the streams.
+	// Panels create the broker before Serve, so it is read here once: the hook
+	// runs on a goroutine Shutdown doesn't wait for.
+	broker := sse.GlobalBroker
 	server.RegisterOnShutdown(func() {
-		if sse.GlobalBroker != nil {
-			sse.GlobalBroker.Close()
+		if broker != nil {
+			broker.Close()
 		}
 	})
 	return server
