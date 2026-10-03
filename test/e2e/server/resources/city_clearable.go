@@ -29,6 +29,14 @@ func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
+			// Holds a value while disabled.
+			components.NewInputResolvable[City, string]("Description").
+				Clearable().
+				DefaultValue("Harbour view").
+				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
+					value, _ := ctx.Get("Featured")
+					return value != "true"
+				}),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
