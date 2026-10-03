@@ -51,7 +51,7 @@ func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxDriver.Column) []colle
 
 // TabsOrderedMap sets the tab list from an already-built ordered map.
 func (tfc *TabFilterResolvable[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsMap, tabs)
+	tools.SetFieldValue(&tfc.TabsMap, collections.OrEmpty(tabs))
 	return tfc
 }
 
@@ -141,9 +141,7 @@ func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T
 	concrete := NewTabFilterConcrete[T](tfc.GetKey())
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
-	if tabs := tfc.TabsMap.Get(ctx); tabs != nil {
-		concrete.TabsMap = tabs
-	}
+	concrete.TabsMap = collections.OrEmpty(tfc.TabsMap.Get(ctx))
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
 	concrete.MultipleBool = tfc.MultipleBool.Get(ctx)

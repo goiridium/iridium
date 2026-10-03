@@ -54,7 +54,7 @@ func (tfc *TabFilterConcrete[T]) Tabs(tabs []collections.Pair[string, string]) *
 // TabsOrderedMap replaces the tab list with an already-built ordered map, for
 // callers that have one on hand and don't want to convert it back into pairs.
 func (tfc *TabFilterConcrete[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T] {
-	tfc.TabsMap = tabs
+	tfc.TabsMap = collections.OrEmpty(tabs)
 	return tfc
 }
 
