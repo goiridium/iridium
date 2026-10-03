@@ -2,8 +2,11 @@ package notification
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/i18n"
+import "github.com/iridiumgo/iridium/config"
 
 templ NotificationCentre() {
+    // data-default-position is where toasts without a position of their own
+    // appear (config NotificationPosition).
     <ul
        x-data="global_notifications"
         @set-toasts-layout.window="handleSetLayout"
@@ -14,6 +17,7 @@ templ NotificationCentre() {
         @pointerleave="clearHovered"
        class="ir-toast-container"
        aria-live="polite"
+       data-default-position={ config.Config.GetNotificationPosition().String() }
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
        :data-toast-active="hasActiveToasts"

@@ -42,8 +42,18 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
 	logEnvironment(cfg)
+	logNotificationPosition(cfg)
 
 	return App
+}
+
+// logNotificationPosition warns at startup about a NotificationPosition that
+// isn't one, which leaves toasts at the default.
+func logNotificationPosition(cfg *config.IridiumConfig) {
+	if cfg.NotificationPosition == "" || cfg.NotificationPosition.IsValid() {
+		return
+	}
+	logger.Warn("NotificationPosition %q is not a notification position (top-left, top-right, bottom-left, bottom-right, top or bottom), so toasts appear at %s.", cfg.NotificationPosition, cfg.GetNotificationPosition())
 }
 
 // logEnvironment says at startup when the app runs with development settings,
