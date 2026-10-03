@@ -37,11 +37,13 @@ pages/panels/widgets and the Widget API rename (owner request 3), sessions/auth/
 rules and actions, bootstrap/config/both drivers, the CLI/generator/scaffold/i18n/test servers, and (section 7, owner
 requests 1 and 2) the browser side: Alpine's CSP build, htmx 4 under the policy, the policy itself, history and
 navigation, and accessibility. Section 8 closed the open list with the owner's decisions Q16–Q34 and took in the
-owner's own fixes from the alpha candidate; section 9 fixed what the owner reported after the pause.
+owner's own fixes from the alpha candidate; section 9 fixed what the owner reported after the pause. Sections 10 and 11
+fixed what the final checks found (two flaky e2e tests that hid real bugs, and a data-loss regression in section 8's
+date fields), and section 12 took in the owner's upload fix with its follow-ups.
 
-Round 1, sections 1–9 and the owner's fixes added **268 finding rows**: **246 fixed** (25 P1, 85 P2, 128 P3, and 8
-unrated: the owner's seven and the Widget API rename; 38 of them security fixes), 7 documented, 11 accepted after
-checking, and 3 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
+Round 1, sections 1–12 and the owner's fixes added **278 finding rows**: **255 fixed** (25 P1, 90 P2, 131 P3, and 9
+unrated: the owner's eight and the Widget API rename; 38 of them security fixes), 7 documented, 11 accepted after
+checking, and 4 `FLAG` and 1 `INPUT` still open (see [Still to fix](#still-to-fix-consolidated)). They also fixed all
 20 rows phase 1 had left as `FLAG`. No P0 was found in phase 2. They came with **132 breaking changes** (each with a
 one-line migration under [Breaking changes](#breaking-changes)) and owner decisions Q1–Q35 (under
 [Decisions](#decisions); Q13–Q15 were taken for section 7, Q16–Q34 for the open list after section 6, carried out in
@@ -368,6 +370,12 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM110 | P3 | view/blocks/fields/text_input.templ | (Section 9, S9-5; S9-RV-3 note.) A clearable input that held a value while disabled showed no clear control after a live update enabled it, until the user typed: the wrapper's component had been set up without the control and never read the value. The control reads it when Alpine sets it up (`x-init="syncValue()"`). | FIXED e9f3bb0e |
 | FM111 | **P2** (data loss; regression from FM47 and FM48) | core/field/components/time_resolvable.go (`StateFromModel`, `StateForModel`, `readDateState`, `readClockState`, `keepInstant`) | (Section 11, S11-1, found by the final checks.) FM48 read a stored value into a date-only field's state as its calendar date, and FM47 into a time-only field's as its clock on year 0, so every save of the form wrote that back: a stored 2026-09-22 13:05:56 in a date-only field became midnight UTC, and a timestamp in a time-only field lost its date, although nobody touched the field (a disabled field kept its value). A stored value that isn't in the field's own form (date-only: not midnight UTC; time-only: not year 0) now stays in the state as its instant, with its exact offset; the field shows its date in the field's location, or its clock in the app's zone, and a save that leaves it alone stores it unchanged. Picking the date or clock already shown is no change; another one is stored in the field's own form, as before. Follow-up (S11-RV-4): a client posting a value in the kept layout with a seconds offset ("…-05:17:32") got a 500; the browser codec now reads that layout too, so it and validation agree (200 or 422). docs/forms.md says so. | FIXED 902f302e, 5a4e104f |
 | FM112 | P3 | core/form/form_resolvers.go (the refresh resolver) | (Section 11, S11-5; reviewer suspect SC-26; predates the audit.) The refresh route renders a form from its draft when its event stream comes back (a hidden tab shown again) or when the user reloads a form whose record changed. It resolved the fields without their display values, unlike every other route, so time fields showed their raw state ("2026-09-22T09:05:56-04:00"); in Chromium the date-only picker then sent "2026-09-22T13:05:56.000" back as a changed date, and the next save stored midnight UTC, losing the stored time. The refresh renders the display values first; the other field types render exactly as on the fill route. | FIXED 2ec46f44 |
+| FM113 | — (owner) | static/js/components/file_upload.js | (Owner, OWNER-5, from `audit/alpha-candidate`, `a227f6a3`.) FilePond's selections follow the accepted form state: stored and acknowledged temporary uploads are matched with the rendered form IDs, stale submission controls are cleared, server cleanup sends no storage or live-validation requests, and uploads still awaiting acknowledgement are kept. Section 12's follow-ups: a stored file that left storage stayed in the uploader after a re-render (`upload.spec.ts:399`); the commit's own test could not fail; a refused replacement posted the field's empty input, so the next save cleared the stored file and deleted it from disk (P2 data loss the commit introduced, S12-RV-1); `Object.hasOwn` raised the browser floor. | FIXED a227f6a3, afd12a46, c9939e1a, 84ccb0e3, addcad1b |
+| FM114 | **P2** | static/js/components/file_upload.js, form_state.js | (Section 12.) Removing a stored file in the uploader and saving kept the file on a form without live fields: nothing rebuilt the field's hidden inputs after the removal, and the empty input was left out like any empty repeated control (an omitted upload field keeps its files). A removal by the user now rebuilds the inputs, and while the server still holds files the empty input is marked as a clear, which the form sends. Only the user's own removals in this edit clear: one is forgotten once the server has applied it, and a refused file left listed doesn't stop it (S12-RV-7). A file that never loaded, a refused upload or a file a re-render dropped is left out and kept. | FIXED cdc0db23, 97fba5bc, 66999dd7 |
+| FM115 | **P2** | core/form/form_resolvers.go `prepareActionFileReferences`, file_net.go | (Section 12.) A record whose stored file was deleted from storage could never be saved again: every save answered 400, with the reference posted or left out. The record's own reference is kept when its file is missing (matched by field, in any row), and the uploader's removal of it answers 200 without deleting anything, so the save then clears it. Another record's or another field's id, a forged id, and any change to a disabled, read-only or hidden field are still refused, deleting nothing. | FIXED 699b1512, 11da4220 |
+| FM116 | **P2** | core/field/components/file_upload_concrete.go `Validate` | (Section 12, S12-RV-1; predates the audit.) Dropping a new file on a single-file upload that held a stored file was refused with "Maximum file count exceeded (1)": the upload-time count included the stored file the upload replaces. A single-file field's upload now counts alone. The per-draft temporary limits, the directory size limit and the save-time count of the saved value still apply, and multi-file fields still count their stored files. | FIXED cfaa3d5d |
+| FM117 | P3 | static/js/components/file_upload.js | (Section 12; predates the audit.) After a refused upload (too big or the wrong type) was removed, the form could not be saved: FilePond 4.32 leaves "Field contains invalid files" on its input and clears it only with its `checkValidity` option, which is off. A removal clears the mark once no refused file is listed. | FIXED 6508a010 |
+| FM118 | P3 | static/js/components/file_upload.js | (Section 12, open; S12-RV-12 note.) A single-file uploader emptied without the user removing its stored file (a replacement, or a refused file, removed again before saving) shows empty until the save, which keeps the stored file; the next live render shows it at once. No data is lost, but the field misleads until then. | FLAG |
 
 ### Reviewed, no change needed (regression guards added)
 
@@ -978,6 +986,12 @@ produced no separate finding.
 | S11-5, SC-26 (s11-final.md) | FM112 |
 | S11-2, S11-3, S11-4 (s11-final.md) | test fixes, in the [section 11 record](#section-11-finished-2026-10-03--date-and-time-fields-after-section-8) |
 | the two flaky e2e tests (section 10, no notes file) | T27, BR17; the seven-tabs timing is a test fix in the [section 10 record](#section-10-finished-2026-10-03--flaky-e2e-tests) |
+| OWNER-5, S12-RV-1 (section 12, no notes file) | FM113, FM116 |
+| S12-RV-3, S12-RV-8 | FM113 |
+| S12-RV-5, S12-RV-7, S12-RV-9 | FM114 |
+| S12-RV-6, S12-RV-12 | FM115 |
+| S12-RV-10 | FM117 |
+| S12-RV-12 note (accepted behaviour) | FM118 |
 | AU8 compliance-sweep follow-up, e55a9e6a (s8-cleanup.md) | AU8 |
 | Q28 docs (s8-cleanup.md) | RU10 |
 | Q7 test (s8-cleanup.md) | N6 |
@@ -985,7 +999,7 @@ produced no separate finding.
 
 ### Still to fix (consolidated)
 
-What is still open after sections 1–9, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
+What is still open after sections 1–12, with final IDs: every `FLAG` (with a fix sketch) and every `INPUT` (with its
 options and recommendation). Everything fixed by a section, and every decided item (Q1–Q35, in Decisions), is off
 this list; see the area tables above for the full write-up of each row.
 
@@ -995,6 +1009,7 @@ this list; see the area tables above for the full write-up of each row.
 | FM101 | P3 | A disabled upload's drop label (FilePond, third party) keeps a `for` naming its removed input. | Drop that `for` once FilePond has built a disabled upload, or report it upstream. |
 | AU11 | P3 (security trade-off) | The AU8 per-identifier limit (50 failures in 15 minutes) lets anyone with 10 addresses lock an account out everywhere for 15 minutes. | (a) keep 50 (current) · (b) raise it to 100 · (c) off by default (per-pair and per-address limits only). Recommendation: (a), documented. Owner decision pending. |
 | BR16 | P3 | An element kept by a persistent id still morphs when it gains or loses `x-data`: htmx doesn't ask `isSoftMatch` for an id match. No Iridium view does this. | Handle the id match too, for example by replacing such a node from the `htmx:before:morph:node` hook; docs/assets.md covers custom views meanwhile. |
+| FM118 | P3 | A single-file uploader emptied without the user removing its stored file shows empty until the save, which keeps the file. | Re-add the server's stored files when the pond empties without a held file removed. |
 
 ---
 
@@ -1103,7 +1118,7 @@ against the old code; build, vet, tests, race, JS and e2e are green; the executi
 ### Run complete (2026-10-03): branches and the pause list
 
 The run paused on 2026-09-30 when the owner's weekly usage ran out, partway through sections 7 (browser) and 8 (Go
-cleanup), and resumed on 2026-10-02. Sections 7, 8 and 9 and the compliance sweep are merged into `audit/hardening`
+cleanup), and resumed on 2026-10-02. Sections 7 to 12 and the compliance sweep are merged into `audit/hardening`
 and folded into this file; every hand-written Go file, templ view and `static/js` file is read in full
 ([AUDIT_COVERAGE.md](AUDIT_COVERAGE.md)).
 
@@ -1115,8 +1130,8 @@ Final checks: …
 |---|---|
 | `audit/complete` | **Target for apps.** Frozen from the final tip of `audit/hardening` after the final checks. |
 | `audit/alpha-candidate` | Updated to the same tip. |
-| `audit/hardening` | The audit trunk: sections 1–9, the compliance sweep, decisions Q1–Q35 and the owner's fixes. |
-| `audit/s7-browser`, `audit/s8-cleanup`, `audit/s9-fixes` | Section branches, merged (`97f5a224`, `5900c08e`, `e76df39c`). |
+| `audit/hardening` | The audit trunk: sections 1–12, the compliance sweep, decisions Q1–Q35 and the owner's fixes. |
+| `audit/s7-browser`, `audit/s8-cleanup`, `audit/s9-fixes`, `audit/s10-flakes`, `audit/s11-final`, `audit/s12-uploads` | Section branches, merged (`97f5a224`, `5900c08e`, `e76df39c`, `b8a9db71`, `ddd87526`, `49fc9d4b`). |
 | `audit/wip-s7-browser`, `audit/wip-s8-cleanup` | The pause's uncommitted work, superseded by the section branches. |
 | `audit/wip-handoff` | Storage from the pause, never merge: the scratchpad and both reviewers' probes. |
 
@@ -1135,7 +1150,7 @@ Final checks: …
    checks and freezing `audit/complete` go in the "Final checks" line above. Held for later by the owner: the test
    audit and repository hygiene.
 
-**Breaking changes for apps:** the tables under [Breaking changes](#breaking-changes) (sections 1–9 and the owner's
+**Breaking changes for apps:** the tables under [Breaking changes](#breaking-changes) (sections 1–12 and the owner's
 fixes). Every row has a one-line migration; [AUDIT_MIGRATION.md](AUDIT_MIGRATION.md) has them as a checklist grouped by
 area, starting with the changes that stop an app from compiling or starting.
 
@@ -1509,6 +1524,29 @@ stored values, set them from the app or migrate the column). No breaking changes
 **Checks:** core/form, core/field/components, core/blocks/bfield and test/integration under TZ=UTC and
 TZ=America/Toronto; full Chromium e2e at `b3b58b78` 245 of 246, the one failure a toast's dismiss button "not stable"
 during a slow 27-minute run, which passed on rerun (31 of 31). Each fix's test fails with only its fix reverted.
+
+### Section 12 finished (2026-10-03) — uploads after the owner's FilePond fix
+
+Merged into `audit/hardening` at `49fc9d4b`; the section 7 pair, reviewed as S12-RV-1 to S12-RV-12 (OWNER-5 included), all OK
+with the follow-ups. Section 12 took in the owner's `a227f6a3` from `audit/alpha-candidate` (FM113), which broke
+`upload.spec.ts:399` and, the review found, could clear a stored file after a refused replacement. Its follow-ups
+fixed both, and the run fixed four upload bugs that predate it:
+
+- **FM114 (P2):** removing a stored file and saving kept it on a form without live fields.
+- **FM115 (P2):** a record whose stored file left storage could never be saved again (400).
+- **FM116 (P2):** replacing a single-file field's stored file was refused ("Maximum file count exceeded (1)").
+- **FM117 (P3):** after a refused upload was removed, the form could not be saved.
+- **Open:** FM118 (FLAG), an emptied single-file uploader shows empty until the save keeps its file. Accepted by the
+  lead: a replacement removed again before saving keeps the stored file.
+
+**Behaviour changes:** a removal in the uploader clears the field on save (it was kept on forms without live fields);
+a record's own reference to a missing file is kept on save and can be removed; a single-file field takes a
+replacement. No breaking changes.
+
+**Checks:** each fix's test fails with only that fix reverted (Go, JS and e2e); JS 478/478 or more; `upload.spec.ts`
+three times 75/75 and the form specs 101/102 (the one failure `modal_form.spec.ts:39`, fixed on hardening by
+S11-3); core/form, core/field/components and core/files pass. The security checks on the count and the removal route
+are in the review (S12-RV-11, S12-RV-12).
 
 ### Compliance sweep (2026-10-03)
 
