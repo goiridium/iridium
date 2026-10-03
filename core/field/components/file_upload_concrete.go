@@ -220,12 +220,17 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	// field with the same path, so its other files are not this field's. The
 	// saved value is counted again on save. The directory size limit stays
 	// directory-wide because it guards the disk.
+	// A single-file field's upload replaces the file it holds, so only the
+	// new one counts; the temporary limits below still count the draft's
+	// uploads, and the saved value is still counted on save.
 	var fieldStorageFiles []rules.FileRuleData
-	for _, t := range referencedFiles(storageFiles, i.GetValue()) {
-		fieldStorageFiles = append(fieldStorageFiles, t)
-	}
-	for _, t := range referencedFiles(draftFiles, i.GetValue()) {
-		fieldStorageFiles = append(fieldStorageFiles, t)
+	if i.MultipleBool {
+		for _, t := range referencedFiles(storageFiles, i.GetValue()) {
+			fieldStorageFiles = append(fieldStorageFiles, t)
+		}
+		for _, t := range referencedFiles(draftFiles, i.GetValue()) {
+			fieldStorageFiles = append(fieldStorageFiles, t)
+		}
 	}
 	fieldStorageFiles = append(fieldStorageFiles, newFiles...)
 
