@@ -91,6 +91,8 @@ test.describe('Table - text filter', () => {
     await expect(page.locator('table tbody')).not.toContainText('Auckland');
     // The debounce has passed and the table state holds the filter.
     await expect(page).toHaveURL(/filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/);
+    // The chip names the filter by its label, not its key.
+    await expect(page.locator('.ir-active-filter-badge[data-filter-key="Region"]')).toContainText('City region: Kamloops');
 
     // The field follows the state the table restores from the URL.
     await page.reload();
@@ -290,7 +292,7 @@ test.describe('Table - row actions menu', () => {
     await page.waitForFunction(() => {
       const root = document.querySelector('[x-data="global_sse"]');
       return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
-    }, { timeout: 5_000 });
+    }, undefined, { timeout: 15_000 });
     const cell = page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' });
     await cell.click({ button: 'right', position: { x: 10, y: 5 } });
     const menu = page.locator('.ir-table-context-menu');

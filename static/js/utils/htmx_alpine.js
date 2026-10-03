@@ -1,3 +1,5 @@
+import { onHtmxEvent } from './htmx_events.js';
+
 // HTMX owns swapped markup; process its attributes before Alpine initializes
 // the new component tree.
 export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalThis.document) {
@@ -67,12 +69,12 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         Alpine.nextTick(() => roots.forEach(initialise));
     };
 
-    documentRef.body.addEventListener('htmx:before:swap', handleBeforeSwap);
-    documentRef.body.addEventListener('htmx:before:settle', handleBeforeSettle);
-    documentRef.body.addEventListener('htmx:after:settle', handleAfterSettle);
-    return () => {
-        documentRef.body.removeEventListener('htmx:before:swap', handleBeforeSwap);
-        documentRef.body.removeEventListener('htmx:before:settle', handleBeforeSettle);
-        documentRef.body.removeEventListener('htmx:after:settle', handleAfterSettle);
-    };
+    // An outer swap settles on the element it removed (and a request whose
+    // source left the page swaps from there); htmx reports those on document.
+    const removers = [
+        onHtmxEvent('htmx:before:swap', handleBeforeSwap, documentRef),
+        onHtmxEvent('htmx:before:settle', handleBeforeSettle, documentRef),
+        onHtmxEvent('htmx:after:settle', handleAfterSettle, documentRef),
+    ];
+    return () => removers.forEach(remove => remove());
 }

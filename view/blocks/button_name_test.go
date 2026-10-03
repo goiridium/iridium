@@ -24,6 +24,31 @@ func renderButton(t *testing.T, button *coreblocks.ButtonConcrete) *goquery.Sele
 	return doc.Find("button, a").First()
 }
 
+// The Button block rendered <button> without a type, so inside a form every
+// action button was a submit button: clicking it, or pressing Enter in a
+// field before it, submitted the form.
+func TestActionButtonsDoNotSubmitTheirForm(t *testing.T) {
+	plain := renderButton(t, coreblocks.NewButton("Export"))
+	if got, _ := plain.Attr("type"); got != "button" {
+		t.Errorf("type = %q, want button", got)
+	}
+
+	submit := coreblocks.NewButton("Save").SetAttributes(map[string]any{"type": "submit"})
+	var rendered bytes.Buffer
+	if err := NewButton(submit).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if count := strings.Count(rendered.String(), "type="); count != 1 || !strings.Contains(rendered.String(), `type="submit"`) {
+		t.Errorf("the app's type was not kept alone: %s", rendered.String())
+	}
+
+	link := coreblocks.NewButton("Home")
+	link.IsHTMLLinkBool = true
+	if _, ok := renderButton(t, link).Attr("type"); ok {
+		t.Error("a link was given a button type")
+	}
+}
+
 // A button that shows only an icon had no accessible name: its tooltip is
 // shown on hover and focus but isn't part of the button.
 func TestIconOnlyButtonsAreNamedByTheirTooltip(t *testing.T) {

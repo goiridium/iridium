@@ -26,6 +26,9 @@ type NavLinkGroup struct {
 	Order     int
 	Link      *NavLink
 	SubGroups []*NavLinkGroup
+	// routeParams names the route values the subtree's visible links are
+	// filled from, including links left out because the request had none.
+	routeParams []string
 }
 
 // NewNavLinkGroup builds a nav subtree. Pass a panel page context to resolve
@@ -77,6 +80,7 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 		ancestors = append(slices.Clip(ancestors), key)
 	}
 	subGroups := make([]*NavLinkGroup, 0)
+	var routeParams []string
 	firstAccessibleURL := ""
 	children := navEle.GetNavigationChildren()
 	if depth >= maxNavDepth && len(children) > 0 {
@@ -94,12 +98,17 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 		}
 		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
 		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, ctx, subConcrete)
+		if subConcrete.Visible {
+			routeParams = append(routeParams, subLink.routeParams...)
+		}
 		if firstAccessibleURL == "" && subLink.Navigable && !subLink.Locked {
 			firstAccessibleURL = subLink.URL
 			if isResource {
 				if page, ok := sub.(interface{ GetRoutePattern() string }); ok {
 					firstAccessibleURL = ""
-					if resolved, ok := resolveNavRoute(routes.Join(navEle.GetSlug(), page.GetRoutePattern()), ctx); ok {
+					pattern := routes.Join(navEle.GetSlug(), page.GetRoutePattern())
+					routeParams = append(routeParams, routes.ParameterNames(pattern)...)
+					if resolved, ok := resolveNavRoute(pattern, ctx); ok {
 						firstAccessibleURL = prefix + resolved
 					}
 				}
@@ -113,11 +122,14 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 		unlinkedLeaf := leaf && !subLink.Navigable && !subLink.Locked
 		if subConcrete.Visible && !unlabelledLeaf && !unlinkedLeaf {
 			// Recurse through pages and navigation-only groups at any depth.
-			subGroups = append(subGroups, buildNavLinkGroup(prefix, sub, depth+1, ctx, subConcrete, ancestors))
+			subGroup := buildNavLinkGroup(prefix, sub, depth+1, ctx, subConcrete, ancestors)
+			routeParams = append(routeParams, subGroup.routeParams...)
+			subGroups = append(subGroups, subGroup)
 		}
 	}
 
 	link := newNavLinkWithConcrete(prefix, navEle, depth, ctx, concrete)
+	routeParams = append(routeParams, link.routeParams...)
 	if isResource && len(children) > 0 {
 		// Resources link to their first sub-page. Skip denied children so the
 		// resource cannot point at a page whose route middleware will reject it.
@@ -131,10 +143,11 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 	}
 
 	return &NavLinkGroup{
-		Group:     concrete.Group,
-		Order:     concrete.Order,
-		Link:      link,
-		SubGroups: subGroups,
+		Group:       concrete.Group,
+		Order:       concrete.Order,
+		Link:        link,
+		SubGroups:   subGroups,
+		routeParams: routeParams,
 	}
 }
 

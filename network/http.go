@@ -13,6 +13,7 @@ import (
 
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium/static"
 )
 
@@ -23,7 +24,7 @@ import (
 // from the local file system.
 var DebugLocalFiles bool
 
-func GeneralRoutes(mux *http.ServeMux) {
+func GeneralRoutes(mux wrapper.Registrar) {
 	var fileSystem http.FileSystem
 	if DebugLocalFiles {
 		fileSystem = http.Dir(config.Config.LocalAssetsPath)

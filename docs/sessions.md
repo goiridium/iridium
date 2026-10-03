@@ -30,6 +30,13 @@ does not revoke the session itself: a copy of the cookie taken before signing
 out (from another device, a backup, or a stolen browser profile) keeps working
 until it expires.
 
+It also asks the page to clear what the panel saved in that browser for the
+user (each table's search, filters and sorts), through an `HX-Trigger`
+header. Only an htmx request acts on that header, so sign out with an htmx
+request (`hx-post`); a plain form post or link leaves the saved table states
+for the next person on the browser, unless your signed-out page removes the
+`iridium:table-state:` keys from `localStorage` itself.
+
 To limit that without adding storage:
 
 - Shorten the session lifetime with `SessionMaxAge`. A copied cookie is only

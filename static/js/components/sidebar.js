@@ -1,4 +1,5 @@
 import { motionIsDisabled } from '../utils/motion.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
 
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
@@ -24,6 +25,7 @@ export default () => ({
     topBarPointerMoveHandler: null,
     _resizeHandler: null,
     _beforeSwapHandler: null,
+    _htmxListeners: [],
     _afterSwapHandler: null,
     _navRefreshFailureHandler: null,
     _navOrienting: false,
@@ -53,7 +55,8 @@ export default () => ({
             this.savePersisted();
             if (this.isNavRefreshTarget(event)) this.holdNavRefresh(event);
         };
-        document.body.addEventListener('htmx:before:swap', this._beforeSwapHandler);
+        // Events whose element has left the page arrive on document.
+        this._htmxListeners = [onHtmxEvent('htmx:before:swap', this._beforeSwapHandler)];
         this._afterSwapHandler = event => {
             this.recomputeLayout();
             if (!this.isNavRefreshTarget(event)) return;
@@ -61,10 +64,10 @@ export default () => ({
             if (this.$nextTick) this.$nextTick(finish);
             else finish();
         };
-        document.body.addEventListener('htmx:after:swap', this._afterSwapHandler);
+        this._htmxListeners.push(onHtmxEvent('htmx:after:swap', this._afterSwapHandler));
         this._navRefreshFailureHandler = event => this.handleNavRefreshFailure(event);
         this._navRefreshFailureEvents.forEach(name => {
-            document.body.addEventListener(name, this._navRefreshFailureHandler);
+            this._htmxListeners.push(onHtmxEvent(name, this._navRefreshFailureHandler));
         });
 
         // Once the nav tree has initialized (which auto-expands the branch
@@ -128,18 +131,11 @@ export default () => ({
             window.removeEventListener('pointermove', this.topBarPointerMoveHandler);
             this.topBarPointerMoveHandler = null;
         }
-        if (this._beforeSwapHandler) {
-            document.body.removeEventListener('htmx:before:swap', this._beforeSwapHandler);
-            this._beforeSwapHandler = null;
-        }
-        if (this._afterSwapHandler) {
-            document.body.removeEventListener('htmx:after:swap', this._afterSwapHandler);
-            this._afterSwapHandler = null;
-        }
+        this._htmxListeners.forEach(remove => remove());
+        this._htmxListeners = [];
+        this._beforeSwapHandler = null;
+        this._afterSwapHandler = null;
         if (this._navRefreshFailureHandler) {
-            this._navRefreshFailureEvents.forEach(name => {
-                document.body.removeEventListener(name, this._navRefreshFailureHandler);
-            });
             this._navRefreshFailureHandler = null;
         }
         if (this._navRefreshHold) {
@@ -221,13 +217,25 @@ export default () => ({
         return this.sidebarState === 'hidden' ? 'true' : 'false';
     },
 
+    // The saved layout belongs to one panel, since panels can set different
+    // navigation styles.
+    navLayoutKey() {
+        const panel = globalThis.document?.querySelector?.('meta[name="iridium-panel-path"]')?.getAttribute('content') || '';
+        return panel ? `navLayout:${panel}` : 'navLayout';
+    },
+    // The saved side is the switcher's choice: a panel that hides the
+    // switcher keeps its own navigation style.
+    switcherShown() {
+        return this.$el?.dataset?.navSwitcher !== 'false';
+    },
+
     savePersisted() {
         try {
             const payload = {
                 sideBarInitSide: this.sideBarInitSide,
                 lastDesktopState: this.lastDesktopState,
             };
-            localStorage.setItem('navLayout', JSON.stringify(payload));
+            localStorage.setItem(this.navLayoutKey(), JSON.stringify(payload));
             if (!Alpine.store('navLayout')) Alpine.store('navLayout', payload);
             else Object.assign(Alpine.store('navLayout'), payload);
         } catch {}
@@ -237,11 +245,13 @@ export default () => ({
             const s = Alpine.store('navLayout');
             let payload = s ? { ...s } : null;
             if (!payload) {
-                const raw = localStorage.getItem('navLayout');
+                const raw = localStorage.getItem(this.navLayoutKey());
                 if (raw) payload = JSON.parse(raw);
             }
             if (payload) {
-                if (payload.sideBarInitSide) this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
+                if (payload.sideBarInitSide && this.switcherShown()) {
+                    this.sideBarInitSide = parseNavigationSide(payload.sideBarInitSide);
+                }
                 if (payload.lastDesktopState === 'mini' || payload.lastDesktopState === 'full') {
                     this.lastDesktopState = payload.lastDesktopState;
                 }

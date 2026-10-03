@@ -321,6 +321,7 @@ func registerTableResolvers[T core.Model]() {
 
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
+					TableFEID:                 feID,
 					Model:                     rowResult.Model,
 					Columns:                   columnInstances,
 					Actions:                   concreteActions,

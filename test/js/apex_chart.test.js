@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createApexChartOptions } from '../../static/js/components/apex_chart_options.js';
+import { createApexChartOptions, watchColourScheme } from '../../static/js/components/apex_chart_options.js';
 
 test('chart preview uses the theme palette and data-point positioning', () => {
     const options = createApexChartOptions({
@@ -45,4 +45,61 @@ test('bar charts use a bordered internal gradient without the category crosshair
     assert.equal(options.stroke.show, true);
     assert.equal(options.stroke.width, 2);
     assert.equal(options.xaxis.crosshairs.show, false);
+});
+
+// Charts animated even when the user asked for reduced motion.
+test('chart animations follow the motion setting', () => {
+    const base = {
+        categories: ['Monday'],
+        series: [{ name: 'Audience', data: [42] }],
+        height: 280,
+        chartType: 'area',
+        chartColour: 'red',
+        mutedForeground: 'grey',
+        popoverColour: 'white',
+        isDark: false,
+    };
+    const still = createApexChartOptions({ ...base, animate: false }).chart.animations;
+    assert.equal(still.enabled, false);
+    assert.equal(still.animateGradually.enabled, false);
+    assert.equal(still.dynamicAnimation.enabled, false);
+    assert.equal(createApexChartOptions(base).chart.animations.enabled, true);
+});
+
+// Charts kept their light or dark colours after a dark-mode toggle.
+test('a chart is told when the page switches between light and dark mode', () => {
+    const classes = new Set();
+    const root = { classList: { contains: name => classes.has(name) } };
+    let notify;
+    let observed;
+    let disconnected = false;
+    class Observer {
+        constructor(callback) { notify = callback; }
+        observe(target, options) { observed = { target, options }; }
+        disconnect() { disconnected = true; }
+    }
+    const changes = [];
+    const stop = watchColourScheme(dark => changes.push(dark), { documentRef: { documentElement: root }, Observer });
+
+    assert.equal(observed.target, root);
+    assert.deepEqual(observed.options.attributeFilter, ['class']);
+    notify();
+    assert.deepEqual(changes, [], 'a class change that keeps the scheme is ignored');
+    classes.add('dark');
+    notify();
+    classes.delete('dark');
+    notify();
+    assert.deepEqual(changes, [true, false]);
+    stop();
+    assert.equal(disconnected, true);
+});
+
+// ApexCharts' injected stylesheet had no nonce, so CSPMode's policy blocked it.
+test('the chart passes the page nonce to its injected stylesheet', () => {
+    const base = {
+        categories: [], series: [], height: 280, chartType: 'area',
+        chartColour: 'red', mutedForeground: 'grey', popoverColour: 'white', isDark: false,
+    };
+    assert.equal(createApexChartOptions({ ...base, nonce: 'abc123' }).chart.nonce, 'abc123');
+    assert.equal('nonce' in createApexChartOptions(base).chart, false);
 });

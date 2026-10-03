@@ -1,4 +1,5 @@
-import { createApexChartOptions } from './apex_chart_options.js';
+import { createApexChartOptions, watchColourScheme, watchForPendingCharts } from './apex_chart_options.js';
+import { motionIsDisabled } from '../utils/motion.js';
 
 // charts.js
 // CSP-safe: no function arguments in the x-data expression.
@@ -6,6 +7,7 @@ import { createApexChartOptions } from './apex_chart_options.js';
 export const apex_chart = () => ({
     chart: null,
     chartId: null,
+    _stopWatchingColourScheme: null,
 
     init() {
         this.chartId = this.$id('chart');
@@ -16,6 +18,10 @@ export const apex_chart = () => ({
             if (this.chart) {
                 this.initChart();
             }
+        });
+        // And when dark mode is toggled.
+        this._stopWatchingColourScheme = watchColourScheme(() => {
+            if (this.chart) this.initChart();
         });
     },
 
@@ -57,6 +63,8 @@ export const apex_chart = () => ({
             mutedForeground,
             popoverColour,
             isDark,
+            animate: !motionIsDisabled(),
+            nonce: document.querySelector('script[nonce]')?.nonce || '',
         });
 
         this.chart = new ApexCharts(this.$el, options);
@@ -64,6 +72,8 @@ export const apex_chart = () => ({
     },
 
     destroy() {
+        this._stopWatchingColourScheme?.();
+        this._stopWatchingColourScheme = null;
         if (this.chart) {
             try {
                 this.chart.destroy();
@@ -97,20 +107,8 @@ const initPendingCharts = () => {
 // 3. Initialize charts on ctxPage load
 initPendingCharts();
 
-// 4. Reinitialize charts after HTMX content swaps
-document.body.addEventListener('htmx:after:swap', () => {
-    // Small delay to ensure DOM is settled
-    setTimeout(() => {
-        initPendingCharts();
-    }, 50);
-});
+// 4. Reinitialize charts after HTMX swaps and settles
+watchForPendingCharts(initPendingCharts);
 
-// 5. Also handle after:settle for more complex swaps
-document.body.addEventListener('htmx:after:settle', () => {
-    setTimeout(() => {
-        initPendingCharts();
-    }, 50);
-});
-
-// 6. Dispatch event for any other listeners
+// 5. Dispatch event for any other listeners
 document.dispatchEvent(new CustomEvent('apex-chart-loaded'));

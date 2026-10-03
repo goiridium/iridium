@@ -1,6 +1,9 @@
 package navigation
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
@@ -24,6 +27,11 @@ templ NavBar(nav *coreNav.NavBar) {
         <div
             class="hidden"
             data-nav-refresh
+            if nav.RouteToken != "" {
+                data-nav-route={ nav.RouteToken }
+                data-nav-route-params={ strings.Join(nav.RouteParams, " ") }
+                hx-headers={ navRouteHeaders(nav.RouteToken) }
+            }
             hx-get={ nav.URLPrefix + routes.NavRoute }
             hx-trigger="iridium-nav-refresh from:body"
             hx-target="#sidebar"
@@ -44,10 +52,16 @@ templ NavBar(nav *coreNav.NavBar) {
 
             <template x-if="showLeftContent">
                 <section data-sidebar-section>
-                    for _, pair := range nav.GroupedLinks().Items() {
-                        <div role="group" class="text-sm" aria-labelledby="group-label-sidebar-content-1">
+                    for index, pair := range nav.GroupedLinks().Items() {
+                        <div
+                            role="group"
+                            class="text-sm"
                             if pair.Key != "" {
-                                <h3 id="group-label-sidebar-content-1" data-sidebar-group-label>{ pair.Key }</h3>
+                                aria-labelledby={ sidebarGroupLabelID(index) }
+                            }
+                        >
+                            if pair.Key != "" {
+                                <h3 id={ sidebarGroupLabelID(index) } data-sidebar-group-label>{ pair.Key }</h3>
                             }
                             <ul data-sidebar-list>
                                 for _, menuLink := range pair.Value {
@@ -99,4 +113,8 @@ templ NavBar(nav *coreNav.NavBar) {
             </div>
         </nav>
     </aside>
+}
+
+func sidebarGroupLabelID(index int) string {
+	return "group-label-sidebar-content-" + strconv.Itoa(index+1)
 }

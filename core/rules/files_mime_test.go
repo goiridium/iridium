@@ -102,3 +102,47 @@ func TestAllowedMIMETypesReadsAcceptListsAsBrowsersDo(t *testing.T) {
 		}
 	}
 }
+
+// A declared type that sniffs under a generic name (binary data, a zip
+// archive, plain text, XML) took every file with that name: application/msword
+// took a program, the xlsx type any zip archive. Such a match also needs one
+// of the declared type's extensions.
+func TestAGenericSniffedNameNeedsTheDeclaredTypesExtension(t *testing.T) {
+	exe := []byte("MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00")
+	ole2 := []byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1\x00\x00\x00\x00\x00\x00\x00\x00")
+	zip := []byte("PK\x03\x04\x14\x00\x06\x00\x08\x00\x00\x00!\x00[Content_Types].xml")
+	csv := []byte(strings.Repeat("sku,price\nA1,9.99\n", 40))
+	svg := []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>`)
+	jpeg := []byte("\xff\xd8\xff\xe0\x00\x10JFIF\x00")
+	xlsx := "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+	tests := []struct {
+		accept  []string
+		name    string
+		content []byte
+		allowed bool
+	}{
+		{[]string{"application/msword"}, "setup.exe", exe, false},
+		{[]string{"application/msword"}, "letter.DOC", ole2, true},
+		{[]string{"application/vnd.ms-excel"}, "letter.doc", ole2, false},
+		{[]string{xlsx}, "backup.zip", zip, false},
+		{[]string{xlsx}, "Book.XLSX", zip, true},
+		{[]string{"text/csv"}, "notes.txt", csv, false},
+		{[]string{"application/json"}, "notes.txt", csv, false},
+		{[]string{"image/svg+xml"}, "feed.xml", svg, false},
+		{[]string{"application/xml"}, "feed.xml", svg, true},
+		// A specific other name needs no extension, and a declared generic
+		// type takes any file of that type.
+		{[]string{"image/jpg"}, "upload.bin", jpeg, true},
+		{[]string{"application/octet-stream"}, "setup.exe", exe, true},
+		{[]string{"application/zip"}, "backup.zip", zip, true},
+		{[]string{"text/plain"}, "prices.csv", csv, true},
+	}
+	for _, test := range tests {
+		rule := rules.AllowedMIMETypes(test.accept)
+		err := rule.ValidationCallback(nil, []rules.FileRuleData{uploadedMetadata(t, test.name, test.content)})
+		if allowed := err == nil; allowed != test.allowed {
+			t.Errorf("Accept %q, %s: allowed %v, want %v (%v)", test.accept, test.name, allowed, test.allowed, err)
+		}
+	}
+}
