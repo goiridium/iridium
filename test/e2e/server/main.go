@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing/fstest"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -112,7 +114,9 @@ func main() {
 	// Test-only helper: POST /e2e/reset restores the seeded cities and clears
 	// persisted notifications. The Playwright fixture calls it before every
 	// test so no spec depends on what an earlier one changed. ?logo=<file id>
-	// also points city 1's Logo at a stored file the test has written.
+	// also points city 1's Logo at a stored file the test has written, and
+	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
+	// Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -124,12 +128,42 @@ func main() {
 				return
 			}
 		}
+		for _, column := range []string{"founded", "inspected"} {
+			value := r.URL.Query().Get(column)
+			if value == "" {
+				continue
+			}
+			at, err := time.Parse(time.RFC3339Nano, value)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update(column, at).Error; err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
 		if err := persistedCentre.DeleteAll(1); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		cfg.NotificationPosition = notification.TopRight
 		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: GET /e2e/city?id=1 answers the city as stored, so a
+	// spec can check what a save wrote (times in UTC, RFC 3339).
+	mux.HandleFunc("GET /e2e/city", func(w http.ResponseWriter, r *http.Request) {
+		var city resources.City
+		if err := db.First(&city, r.URL.Query().Get("id")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"name":      city.Name,
+			"founded":   city.Founded.UTC().Format(time.RFC3339Nano),
+			"inspected": city.Inspected.UTC().Format(time.RFC3339Nano),
+		})
 	})
 	// Test-only helper: POST /e2e/notification-position?position=bottom sets
 	// the app's default toast position until the next /e2e/reset, as an

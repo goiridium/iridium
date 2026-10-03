@@ -72,10 +72,26 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 }
 
 // editSchedule loads the edit form for the stored row, returns what it shows,
-// and saves values into it when given some.
-func editSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []field.IFormFieldResolvable[scheduleModel], values url.Values) map[string]string {
+// and saves values into it when given some. The values are the fields the
+// user touched, unless touched names them.
+func editSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []field.IFormFieldResolvable[scheduleModel], values url.Values, touched ...string) map[string]string {
 	t.Helper()
+	shown, status, body := saveSchedule(t, d, schema, values, touched...)
+	if values != nil && status != http.StatusOK {
+		t.Fatalf("save: status %d, body %q", status, body)
+	}
+	return shown
+}
+
+// saveSchedule is editSchedule answering the save's status and first body
+// line instead of requiring a 200.
+func saveSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []field.IFormFieldResolvable[scheduleModel], values url.Values, touched ...string) (map[string]string, int, string) {
+	t.Helper()
+	// configureStatefulForms starts from a new config: keep the app zone the
+	// test pinned.
+	zone := config.Config.TimeZone
 	configureStatefulForms(t)
+	config.Config.TimeZone = zone
 	batch.RegisterUserType[scheduleModel]()
 	viewdefaults.RegisterDefaultViews()
 	definition := form.NewForm[scheduleModel](d).FEID("schedule").Operation("edit").Schema(schema...)
@@ -92,20 +108,19 @@ func editSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []fiel
 		}
 	}
 	if values != nil {
-		touched := make([]string, 0, len(values))
-		for name := range values {
-			touched = append(touched, name)
+		if touched == nil {
+			for name := range values {
+				touched = append(touched, name)
+			}
 		}
 		request := statefulFormRequest[scheduleModel](t, http.MethodPost, "/schedule/1/form/action?feid=schedule", checkpoint, cookies, "", values, touched, nil)
 		request.Header.Set("HX-Request", "true")
 		request.Header.Set("HX-Current-URL", "/schedule/1/edit")
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, request)
-		if response.Code != http.StatusOK {
-			t.Fatalf("save: status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
-		}
+		return shown, response.Code, firstBodyLine(response.Body.String())
 	}
-	return shown
+	return shown, 0, ""
 }
 
 func pinAppZone(t *testing.T, name string) {
