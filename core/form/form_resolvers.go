@@ -808,12 +808,16 @@ func registerFormResolver[T core.Model]() {
 			})
 			results, err = lifecycleManager.RunPreparedActionLifecycle()
 			if err != nil {
-				return nil, err
+				var he *HaltError
+				if !errors.As(err, &he) || results == nil {
+					return nil, err
+				}
+				halted = true
 			}
 			if lifecycleManager.definition != nil {
 				formDefinition = lifecycleManager.definition
 			}
-			if !results.AllValidationPassed {
+			if halted || !results.AllValidationPassed {
 				for _, resolvedField := range results.Fields {
 					fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
 				}
