@@ -1194,7 +1194,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 
 	if flm.FormHooks.BeforeAction != nil {
 		if err := flm.FormHooks.BeforeAction(flm.FormCtx); err != nil {
-			return nil, err
+			return actionFailure(results, err)
 		}
 	}
 	if err := flm.checkHalt(); err != nil {
@@ -1229,7 +1229,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	if flm.FormHooks.Action != nil {
 		if err := flm.FormHooks.Action(flm.FormCtx); err != nil {
 			flm.undoActionPreparation()
-			return nil, err
+			return actionFailure(results, err)
 		}
 	}
 
@@ -1251,7 +1251,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 
 	if flm.FormHooks.AfterAction != nil {
 		if err := flm.FormHooks.AfterAction(flm.FormCtx); err != nil {
-			return nil, err
+			return actionFailure(results, err)
 		}
 	}
 

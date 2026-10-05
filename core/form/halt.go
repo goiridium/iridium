@@ -1,5 +1,21 @@
 package form
 
+import (
+	"errors"
+
+	"github.com/iridiumgo/iridium/core/field"
+)
+
+// A halted action keeps its draft for the failure response. Other errors
+// retain the normal lifecycle contract and return no resolved form.
+func actionFailure(results *field.FormResolutionResult, err error) (*field.FormResolutionResult, error) {
+	var halt *HaltError
+	if errors.As(err, &halt) {
+		return results, err
+	}
+	return nil, err
+}
+
 // HaltError is the error raised by a ctx.Halt(msg) call. The form lifecycle
 // short-circuits on it, and the form resolvers recognise it (via errors.As) so
 // they can re-render the current form instead of surfacing a hard 500.
