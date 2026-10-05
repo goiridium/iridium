@@ -210,3 +210,32 @@ test.describe('Form layout - visual layout', () => {
     expect(nameBox!.width).toBeGreaterThan(popBox!.width * 1.5);
   });
 });
+
+// -----------------------------------------------------------------------
+// Labels name their controls
+// -----------------------------------------------------------------------
+
+test.describe('Form layout - labels', () => {
+  test('the custom select is named by its label and a label click focuses it', async ({ page }) => {
+    await page.goto('/test/city/live');
+    const trigger = page.getByRole('combobox', { name: 'Region' });
+    await expect(trigger).toHaveCount(1);
+    await page.locator('#Region-label').click();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("the upload label names FilePond's file input", async ({ page }) => {
+    await page.goto('/test/city/create');
+    const input = page.locator('[data-name="Logo"] .filepond--browser');
+    await expect(input).toHaveCount(1);
+    const id = await input.getAttribute('id');
+    await expect(page.locator('#Logo-label')).toHaveAttribute('for', id!);
+    await expect(page.getByLabel('Logo', { exact: false }).first()).toHaveAttribute('id', id!);
+  });
+
+  test('a repeater is a group named by its label', async ({ page }) => {
+    await page.goto('/test/city/repeater');
+    await expect(page.getByRole('group', { name: 'Items' })).toHaveCount(1);
+    await expect(page.locator('#Items-label')).not.toHaveAttribute('for', /.*/);
+  });
+});

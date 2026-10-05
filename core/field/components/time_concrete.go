@@ -6,6 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -195,11 +196,24 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 	case config.ModeRange:
 	}
 
-	if i.MaxDateT != nil {
-		outRules = append(outRules, rules.TimeBeforeOrEqual(*i.MaxDateT))
+	maxDate, minDate := i.MaxDateT, i.MinDateT
+	if i.HideCalendarBool {
+		// A time-only value is a clock on 0000-01-01 in the field's location:
+		// compare the bounds' clocks, whatever date they were written with.
+		location := i.LocationPtr
+		if location == nil {
+			location = appconfig.Config.GetLocation()
+		}
+		maxDate, minDate = clockBound(maxDate, location), clockBound(minDate, location)
+	} else if !i.HasTimeBool {
+		// A date-only value is a calendar date: compare the bounds' dates.
+		maxDate, minDate = dateBound(maxDate), dateBound(minDate)
 	}
-	if i.MinDateT != nil {
-		outRules = append(outRules, rules.TimeAfterOrEqual(*i.MinDateT))
+	if maxDate != nil {
+		outRules = append(outRules, rules.TimeBeforeOrEqual(*maxDate))
+	}
+	if minDate != nil {
+		outRules = append(outRules, rules.TimeAfterOrEqual(*minDate))
 	}
 	if len(i.WhitelistDatesT) > 0 {
 		outRules = append(outRules, rules.TimeInDates(i.WhitelistDatesT))
@@ -219,6 +233,26 @@ func (cr *TimeConcrete) Component() templ.Component {
 		return templ.NopComponent
 	}
 	return bootstrap.MustResolveTypedView(views.FormTimePicker, cr)
+}
+
+// clockBound is a time-only field's bound: its wall clock on 0000-01-01 in
+// location, as the field's values are.
+func clockBound(bound *time.Time, location *time.Location) *time.Time {
+	if bound == nil {
+		return nil
+	}
+	clock := timeOnlyClock(*bound, location)
+	return &clock
+}
+
+// dateBound is a date-only field's bound: the date it is written with, at
+// midnight UTC, as the field's values are.
+func dateBound(bound *time.Time) *time.Time {
+	if bound == nil {
+		return nil
+	}
+	date := calendarDate(*bound)
+	return &date
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

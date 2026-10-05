@@ -3,7 +3,8 @@
 Iridium has a shared asset system that lets your application — or a third‑party
 plugin — register CSS and JavaScript files (and a favicon) that Iridium then
 **serves** and **injects into the `<head>`** of every page, with the
-Content‑Security‑Policy nonce applied for you.
+Content‑Security‑Policy nonce applied for you (see
+[Content Security Policy](#content-security-policy) for when there is one).
 
 This is how you ship the JS/CSS your custom `templ` components need, a favicon,
 or a compiled Tailwind stylesheet.
@@ -28,8 +29,13 @@ package main
 
 import (
     "embed"
+    "log"
+    "net/http"
+    "os"
 
+    "github.com/iridiumgo/iridium/config"
     "github.com/iridiumgo/iridium/core/asset"
+    "github.com/iridiumgo/iridium/core/iridium"
 )
 
 //go:embed assets
@@ -37,8 +43,8 @@ var appAssets embed.FS
 
 func registerAssets() {
     asset.Register(
-        asset.Css("app", appAssets, "assets/app.css"),
-        asset.Js("app", appAssets, "assets/app.js").Module(),
+        asset.CSS("app", appAssets, "assets/app.css"),
+        asset.JS("app", appAssets, "assets/app.js").Module(),
     )
     asset.Favicon(appAssets, "assets/favicon.ico")
 }
@@ -46,7 +52,13 @@ func registerAssets() {
 func main() {
     registerAssets()
 
-    app := iridium.NewIridiumApp(config).RegisterPanels(/* ... */)
+    cfg := config.NewIridiumConfig()
+    cfg.AppKey = os.Getenv("APP_KEY")
+    cfg.AppEncryptionKey = os.Getenv("APP_ENCRYPTION_KEY")
+    cfg.AppEnv = os.Getenv("APP_ENV") // "development" for local work; unset in production
+
+    mux := http.NewServeMux()
+    app := iridium.NewIridiumApp(cfg).RegisterPanels(/* ... */)
     if err := app.Serve(mux); err != nil {
         log.Fatal(err)
     }
@@ -60,7 +72,7 @@ That's it — `app.css` and `app.js` now load in the `<head>` of every page, and
 
 ```go
 asset.Register(
-    asset.Css("custom-stylesheet", appAssets, "assets/custom.css"),
+    asset.CSS("custom-stylesheet", appAssets, "assets/custom.css"),
 )
 ```
 
@@ -74,22 +86,22 @@ External stylesheets are linked but **not** served or embedded by Iridium:
 
 ```go
 asset.Register(
-    asset.CssURL("fontawesome", "https://cdn.example.com/fa.css"),
+    asset.CSSURL("fontawesome", "https://cdn.example.com/fa.css"),
 )
 ```
 
-> External origins must be allowed by your CSP. See [CSP](#content-security-policy) below.
+> In `CSPMode`, external origins must be allowed by the policy. See [CSP](#content-security-policy) below.
 
 ## Registering JavaScript
 
 ```go
 asset.Register(
-    asset.Js("custom-script", appAssets, "assets/custom.js"),       // classic <script>
-    asset.Js("app-module", appAssets, "assets/app.js").Module(),    // <script type="module">
-    asset.Js("analytics", appAssets, "assets/analytics.js").Defer(),
+    asset.JS("custom-script", appAssets, "assets/custom.js"),       // classic <script>
+    asset.JS("app-module", appAssets, "assets/app.js").Module(),    // <script type="module">
+    asset.JS("analytics", appAssets, "assets/analytics.js").Defer(),
 )
 asset.Register(
-    asset.JsURL("stripe", "https://js.stripe.com/v3/"),             // external
+    asset.JSURL("stripe", "https://js.stripe.com/v3/"),             // external
 )
 ```
 
@@ -103,8 +115,8 @@ ids never clash with the host app or another plugin:
 
 ```go
 asset.Register(
-    asset.Css("styles", pluginAssets, "assets/styles.css").Package("acme/blog"),
-    asset.Js("editor", pluginAssets, "assets/editor.js").Package("acme/blog").Module(),
+    asset.CSS("styles", pluginAssets, "assets/styles.css").Package("acme/blog"),
+    asset.JS("editor", pluginAssets, "assets/editor.js").Package("acme/blog").Module(),
 )
 ```
 
@@ -174,7 +186,7 @@ page‑specific assets as load‑on‑request so they are **not** auto‑injecte
 
 ```go
 asset.Register(
-    asset.Css("editor", appAssets, "assets/editor.css").LoadedOnRequest(),
+    asset.CSS("editor", appAssets, "assets/editor.css").LoadedOnRequest(),
 )
 ```
 
@@ -227,8 +239,8 @@ var appAssets embed.FS
 
 func init() {
     asset.Register(
-        asset.Css("rating", appAssets, "assets/rating.css"),
-        asset.Js("rating", appAssets, "assets/rating.js").Module(),
+        asset.CSS("rating", appAssets, "assets/rating.css"),
+        asset.JS("rating", appAssets, "assets/rating.js").Module(),
     )
 }
 ```
@@ -245,15 +257,59 @@ The stylesheet and script are already in the page `<head>`, so the component
 just renders its markup. For a one‑off inline script inside a component, see CSP
 below — you must attach the nonce yourself.
 
+### Alpine components in live and refreshed markup
+
+Live form updates and live table refreshes morph the new markup onto the page:
+an element that is in both renders is kept and only its attributes change, so
+an Alpine component keeps its state and an input keeps its focus and typed
+text. For a custom field view or any component in such markup:
+
+- Render the same `x-data` on an element every time. Alpine sets a component
+  up once, so changing `x-data` on an element it already has (from one
+  component to another) leaves the old data in place.
+- An element that gains or loses `x-data` between renders is replaced rather
+  than morphed, and loses focus and typed text. When a component is only
+  sometimes needed, keep `x-data` on both renders: an empty `x-data`, or the
+  same component doing nothing when it isn't needed.
+
 ## Content Security Policy
 
-Iridium runs with a CSP and (in `CSPMode`) a strict, nonce‑based policy.
+Iridium sends no Content-Security-Policy by itself. The policy, and the
+per-request nonce every page needs in `CSPMode`, come from
+`middleware.SecurityHeadersMiddleware`, which you mount on the panel:
+
+```go
+panel.NewPanel(mux).
+    Middleware(
+        middleware.RecoveryMiddleware,
+        middleware.SecurityHeadersMiddleware, // instead of SecurityHeaders
+        middleware.CSRFMiddleware,
+    )
+```
+
+**`CSPMode` needs `SecurityHeadersMiddleware`.** Without it there is no nonce:
+the page's scripts render `nonce=""`, no element gets `hx-nonce`, and htmx's
+CSP extension refuses to run anything, so every htmx interaction in the panel
+does nothing. With `CSPMode` off the middleware sends only the other security
+headers (the same as `SecurityHeaders`), since the regular Alpine build
+evaluates expressions a policy without `'unsafe-eval'` refuses.
+
+The policy it sends in `CSPMode`:
+
+```
+default-src 'self'; script-src 'self' 'nonce-…'; connect-src 'self';
+style-src 'self' 'nonce-…'; style-src-attr 'unsafe-inline'; img-src 'self' data:;
+font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';
+object-src 'none';
+```
 
 - **Registered assets are handled for you.** Every `<link>`/`<script>` the asset
-  system injects gets the request nonce automatically, and is served from your
-  own origin, so it satisfies the policy.
-- **Inline scripts/styles inside your own templ components are NOT automatic.**
-  If you hand‑write an inline `<script>`, attach the nonce or it will be blocked:
+  system injects gets the request nonce automatically and is served from your
+  own origin, so it satisfies the policy. So do the `<style>` block from
+  `RegisterCSSVariables` and any `<script>` or `<style>` tag in
+  `config.RootTags`.
+- **Inline scripts and styles inside your own templ components are not
+  automatic.** Attach the nonce yourself or they are blocked:
 
   ```templ
   import "github.com/iridiumgo/iridium/core/security/csp"
@@ -265,9 +321,50 @@ Iridium runs with a CSP and (in `CSPMode`) a strict, nonce‑based policy.
   }
   ```
 
-  Prefer registering a real `.js` file via `asset.Js(...)` over inline scripts.
-- **External origins** (CDN `CssURL`/`JsURL`) must be added to your CSP's
-  `script-src` / `style-src`. Self‑hosting via `asset.Css/asset.Js` avoids this.
+  Prefer registering a real `.js` file via `asset.JS(...)` over inline scripts.
+- **External origins** (CDN `CSSURL`/`JSURL`) must be added to the policy's
+  `script-src` / `style-src`; write your own middleware for that.
+  Self-hosting via `asset.CSS`/`asset.JS` avoids this.
+- **Scripts in swapped HTML.** htmx 4 re-creates every `<script>` in the HTML it
+  swaps in. The policy has no `'strict-dynamic'`, so such a script runs only
+  if it comes from your own origin or carries the page nonce; a script from
+  another site never does. Don't serve user uploads as JavaScript from your
+  own origin.
+- **Style attributes** (`style="…"`) are allowed: Iridium's views and
+  ApexCharts set them. An app that wants a stricter `style-src` can send its
+  own policy.
+
+### What `CSPMode` changes in the browser
+
+`CSPMode` loads Alpine's CSP build and htmx's CSP extension:
+
+- **Alpine expressions** in your views and in `Attributes(...)` maps still
+  work, but the CSP build parses them itself and refuses some constructs:
+  template literals (`` `${x}px` ``), globals (`Object`, `window`, `document`,
+  `JSON`, `console`), `new`, arrow functions and function declarations, `?.`
+  and `??`, assigning to a property (`x-model="filters.name"`, `obj.x = 1`;
+  assigning a plain variable such as `open = true` is fine), and string
+  escapes other than `\n \t \r \\` and the quote. Put anything more complex in a component
+  registered with `Alpine.data(...)` from a registered script, and call its
+  methods from the expression. JSON in an expression must not use unicode
+  escapes; build it with `csp.AlpineJSON`.
+- **htmx attributes** (`hx-*`, `data-hx-*` and Alpine-bound `:hx-*`) are only
+  honoured on elements that carry the page's `hx-nonce`. Iridium adds it to
+  the attribute maps it renders (`csp.WithHTMXNonce`); add it yourself with
+  `csp.HTMXNonceAttrs(ctx)` on hand-written elements. htmx's evaluated
+  features (`hx-on`, `js:` values, filters) run through its nonce-gated safe
+  evaluator.
+- **Alpine directives in swapped HTML are not nonce-gated**: htmx checks the
+  nonce of `hx-*` attributes only, and Alpine initialises whatever reaches the
+  page. Never render untrusted HTML (`templ.Raw` of user content) into a
+  response.
+- **The CSRF token** travels in an `X-CSRF-Token` header that Iridium adds to
+  htmx requests to your own origin only.
+- **Notification toasts** are sanitised before they are shown: their buttons
+  keep only `hx-post`, `hx-swap`, `hx-push-url`, `hx-target`, `hx-confirm`,
+  `hx-confirm-title` and `hx-nonce`, and get the page's nonce. Anything else
+  an app puts on a notification action's button (such as `hx-vals`,
+  `hx-include` or `hx-indicator`) is dropped in the toast.
 
 ## Compiling your own Tailwind CSS
 
@@ -306,7 +403,7 @@ Then embed and register the **compiled** output:
 var appAssets embed.FS
 
 asset.Register(
-    asset.Css("app", appAssets, "assets/app.build.css"),
+    asset.CSS("app", appAssets, "assets/app.build.css"),
 )
 ```
 
@@ -324,10 +421,10 @@ asset.Register(
 
 | Function | Purpose |
 | --- | --- |
-| `asset.Css(id, fsys, path)` | Register a served stylesheet |
-| `asset.CssURL(id, url)` | Register an external stylesheet (linked only) |
-| `asset.Js(id, fsys, path)` | Register a served script |
-| `asset.JsURL(id, url)` | Register an external script (linked only) |
+| `asset.CSS(id, fsys, path)` | Register a served stylesheet |
+| `asset.CSSURL(id, url)` | Register an external stylesheet (linked only) |
+| `asset.JS(id, fsys, path)` | Register a served script |
+| `asset.JSURL(id, url)` | Register an external script (linked only) |
 | `.Package(name)` | Namespace the asset (plugins) |
 | `.Module()` / `.Defer()` | `type="module"` / `defer` on a script |
 | `.Theme(name)` / `.DefaultTheme()` | Register a client-switchable CSS theme |

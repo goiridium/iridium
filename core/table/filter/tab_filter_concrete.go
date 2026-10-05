@@ -54,7 +54,7 @@ func (tfc *TabFilterConcrete[T]) Tabs(tabs []collections.Pair[string, string]) *
 // TabsOrderedMap replaces the tab list with an already-built ordered map, for
 // callers that have one on hand and don't want to convert it back into pairs.
 func (tfc *TabFilterConcrete[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterConcrete[T] {
-	tfc.TabsMap = tabs
+	tfc.TabsMap = collections.OrEmpty(tabs)
 	return tfc
 }
 
@@ -220,7 +220,9 @@ func (swc *TabFilterConcrete[T]) Tooltip(tip string) *TabFilterConcrete[T] {
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *TabFilterConcrete[T]) Disabled() *TabFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc

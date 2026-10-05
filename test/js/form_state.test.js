@@ -63,6 +63,45 @@ test('complete request serialization preserves repeated values and omits empty r
     coordinator.destroy();
 });
 
+// An upload field the user emptied must send its clear: an omitted upload
+// field keeps its stored files.
+test('an empty repeated control marked as a clear is sent', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const logo = input('Logo', '', { type: 'hidden', dataset: { iridiumMultiple: 'true', iridiumClear: 'true' } });
+    const tags = input('Tags', '', { type: 'hidden', dataset: { iridiumMultiple: 'true' } });
+    const form = formWith(state, logo, tags);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Logo'), ['']);
+    assert.deepEqual(body.getAll('Tags'), []);
+    assert.deepEqual([...snapshotFormState(form)].filter(([name]) => name !== '_iridium_state'), [['Logo', []], ['Tags', []]]);
+    coordinator.destroy();
+});
+
+// An uploader writes one input per file; a refused upload's is empty and,
+// sent as a value, cleared the stored file on save.
+test('an empty input in a repeated-values group is not sent', () => {
+    const group = { name: 'group' };
+    const inGroup = selector => (selector === '[data-iridium-multiple-values]' ? group : null);
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const refused = input('Logo', '', { type: 'hidden', closest: inGroup });
+    const stored = input('Documents', 'stored-id', { type: 'hidden', closest: inGroup });
+    const name = input('Name', '');
+    const form = formWith(state, refused, stored, name);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+
+    coordinator.prepareRequest(body);
+
+    assert.deepEqual(body.getAll('Logo'), []);
+    assert.deepEqual(body.getAll('Documents'), ['stored-id']);
+    assert.deepEqual(body.getAll('Name'), ['']);
+    coordinator.destroy();
+});
+
 test('state carrier hydrates a blank hidden state input before a request', () => {
     const state = input('_iridium_state', '', { type: 'hidden' });
     const name = input('Name', 'value');
@@ -482,6 +521,43 @@ test('direct submit waits for an in-flight upload before dispatching', async () 
     globalThis.htmx = previousHtmx;
 });
 
+// A picked file is held as an upload until FilePond lists it, which holds
+// it in turn: a submit that waited for the first went without the file.
+test('a waiting submit also waits for an upload begun while it waits', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, input('Name', 'value'));
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const picked = beginFormStateUpload(form);
+    const event = {
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body: new FormData(), method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() { this.prevented = true; },
+    };
+    let calls = 0;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => { calls += 1; return Promise.resolve(); } };
+    try {
+        coordinator.onConfigRequest(event);
+        const listed = beginFormStateUpload(form);
+        picked();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(calls, 0);
+        listed();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(calls, 1);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});
+
 test('repeater structural triggers never enter the complete submission', () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });
     const trigger = input('Items', '', { type: 'hidden', dataset: { iridiumStructuralTrigger: 'repeater' } });
@@ -706,6 +782,31 @@ test('structural commands survive failures that may succeed on retry', () => {
     const ctx = claimCommands(coordinator, form, [command]);
     coordinator.onError({ detail: { ctx } });
     assert.deepEqual(form.__iridiumFormStateCommands, [command], 'a network failure keeps the command');
+    coordinator.destroy();
+});
+
+// Clicking "Add item" again while the first add was in flight queued a second,
+// identical add. Accepting the first response removed the sent commands from
+// the queue a second time, which took the new click with them: two clicks
+// added one row. Only a repeated remove or reorder, which could no longer
+// apply, is dropped.
+test('a structural command repeated during a request is still sent', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'value');
+    const form = formWith(state, name);
+    const coordinator = createFormStateCoordinator(form);
+    const add = { type: 'add', path: 'Items' };
+    const duplicate = { type: 'duplicate', path: 'Items', item_id: 'item-a' };
+    const remove = { type: 'remove', path: 'Items', item_id: 'item-b' };
+    const ctx = claimCommands(coordinator, form, [add, duplicate, remove]);
+    const request = coordinator.requests.get(ctx);
+
+    form.__iridiumFormStateCommands = [{ ...add }, { ...duplicate }, { ...remove }];
+    request.accepted = { snapshot: new Map([['Name', ['value']]]) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.deepEqual(form.__iridiumFormStateCommands, [add, duplicate]);
     coordinator.destroy();
 });
 

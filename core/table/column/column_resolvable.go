@@ -42,7 +42,7 @@ func (c *ColumnResolvable[T]) CellAttributes(attributes templ.Attributes) *Colum
 	return c
 }
 
-func (c *ColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxDriver.TypedColumn[T]) templ.Attributes) *ColumnResolvable[T] {
+func (c *ColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *ColumnResolvable[T] {
 	tools.SetFieldValue(&c.CellAttributesMap, fn)
 	return c
 }

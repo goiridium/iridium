@@ -61,22 +61,41 @@ func TestChartWidgetResolvable_ChartTypeFn(t *testing.T) {
 }
 
 // -----------------------------------------------------------------------
-// ChartWidgetResolvable - WidgetName
+// ChartWidgetResolvable - Label, Hidden, Visible
 // -----------------------------------------------------------------------
 
-func TestChartWidgetResolvable_WidgetName_Static(t *testing.T) {
-	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").WidgetName("Revenue")
-	if got := w.Name.Get(nilCtx); got != "Revenue" {
-		t.Errorf("expected name %q, got %q", "Revenue", got)
+func TestChartWidgetResolvable_Label_Static(t *testing.T) {
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").Label("Revenue")
+	if got := w.GetLabel(nilCtx); got != "Revenue" {
+		t.Errorf("expected label %q, got %q", "Revenue", got)
 	}
 }
 
-func TestChartWidgetResolvable_WidgetNameFn(t *testing.T) {
-	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").WidgetNameFn(func(_ *ctxWidget.Widget) string {
+func TestChartWidgetResolvable_LabelFn(t *testing.T) {
+	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").LabelFn(func(_ *ctxWidget.Widget) string {
 		return "Dynamic Revenue"
 	})
-	if got := w.Name.Get(nilCtx); got != "Dynamic Revenue" {
-		t.Errorf("expected name %q, got %q", "Dynamic Revenue", got)
+	if got := w.GetLabel(nilCtx); got != "Dynamic Revenue" {
+		t.Errorf("expected label %q, got %q", "Dynamic Revenue", got)
+	}
+}
+
+func TestChartWidgetResolvable_HiddenAndVisible(t *testing.T) {
+	yes := func(*ctxWidget.Widget) bool { return true }
+	for name, test := range map[string]struct {
+		widget *ChartWidgetResolvable[*ctxWidget.Widget]
+		hidden bool
+	}{
+		"default":        {NewChartWidgetResolvable[*ctxWidget.Widget]("chart"), false},
+		"Hidden":         {NewChartWidgetResolvable[*ctxWidget.Widget]("chart").Hidden(), true},
+		"HiddenFn":       {NewChartWidgetResolvable[*ctxWidget.Widget]("chart").HiddenFn(yes), true},
+		"Visible(false)": {NewChartWidgetResolvable[*ctxWidget.Widget]("chart").Visible(false), true},
+		"Hidden+Visible": {NewChartWidgetResolvable[*ctxWidget.Widget]("chart").Hidden().Visible(), false},
+		"VisibleFn":      {NewChartWidgetResolvable[*ctxWidget.Widget]("chart").VisibleFn(yes), false},
+	} {
+		if got := test.widget.IsHidden(nilCtx); got != test.hidden {
+			t.Errorf("%s: hidden = %v, want %v", name, got, test.hidden)
+		}
 	}
 }
 
@@ -112,7 +131,7 @@ func TestChartWidgetResolvable_Chaining(t *testing.T) {
 	w := NewChartWidgetResolvable[*ctxWidget.Widget]("chart").
 		ChartType("line").
 		ChartData(data).
-		WidgetName("Sales")
+		Label("Sales")
 
 	if w.Type.Get(nilCtx) != "line" {
 		t.Error("chained ChartType not set")
@@ -120,7 +139,7 @@ func TestChartWidgetResolvable_Chaining(t *testing.T) {
 	if w.Data.Get(nilCtx)["x"] != 1 {
 		t.Error("chained ChartData not set")
 	}
-	if w.Name.Get(nilCtx) != "Sales" {
-		t.Error("chained WidgetName not set")
+	if w.GetLabel(nilCtx) != "Sales" {
+		t.Error("chained Label not set")
 	}
 }

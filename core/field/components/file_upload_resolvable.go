@@ -89,6 +89,9 @@ func (i *FileUploadResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T])
 }
 
 // Accept determines the file types that can be uploaded.
+// The browser's file picker and the server both read the list: see
+// rules.AllowedMIMETypes for how sniffed content matches it ("image/*",
+// text formats such as text/csv).
 func (i *FileUploadResolvable[T, Val]) Accept(accept []string) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.AllowedMIMETypesArr, accept)
 	return i
@@ -161,7 +164,10 @@ func (i *FileUploadResolvable[T, Val]) MaxSizeBytesFn(size func(ctx *ctxForm.Fie
 	return i
 }
 
-// MaxFileCountStorage determines the maximum number of files that can be uploaded.
+// StorageMaxFileCount limits how many files the field holds: its stored files
+// plus the draft's pending uploads, checked on every upload and on save. 0
+// (the default) is no limit. Unless TempMaxFileCount is set, it also sets that
+// to three times count.
 func (i *FileUploadResolvable[T, Val]) StorageMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageFileCountInt, count)
 	if !i.setTempMaxFileCount {
@@ -181,6 +187,8 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxFileCountFn(files func(ctx *ctx
 	return i
 }
 
+// TempMaxFileCount limits how many uploads one draft keeps waiting before the
+// form is saved. 0 is no limit.
 func (i *FileUploadResolvable[T, Val]) TempMaxFileCount(count int) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxTempFileCountInt, count)
 	i.setTempMaxFileCount = true
@@ -193,6 +201,11 @@ func (i *FileUploadResolvable[T, Val]) TempMaxFileCountFn(count func(ctx *ctxFor
 	return i
 }
 
+// StorageMaxDirSize limits the total size in bytes of the storage directory
+// for the field's Path. Every record, field and form using that path shares
+// the directory, so this is an app-wide quota: once it is reached, every
+// upload to the path is refused. There is no limit by default. Unless
+// TempMaxDirSize is set, it also sets that to twice max.
 func (i *FileUploadResolvable[T, Val]) StorageMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, max)
 	if !i.setTempMaxDirSize {
@@ -211,6 +224,8 @@ func (i *FileUploadResolvable[T, Val]) StorageMaxDirSizeFn(fn func(ctx *ctxForm.
 	return i
 }
 
+// TempMaxDirSize limits the total size in bytes of the uploads one draft keeps
+// waiting before the form is saved (100 MB by default). 0 is no limit.
 func (i *FileUploadResolvable[T, Val]) TempMaxDirSize(max int64) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.MaxTempDirBytesInt, max)
 	i.setTempMaxDirSize = true
@@ -263,8 +278,11 @@ func (i *FileUploadResolvable[T, Val]) AllowedMIMETypesFn(mimeTypes func(ctx *ct
 }
 
 // FileRules appends file-specific validation rules (size, extension, mime type,
-// count, etc.) to this upload. For the generic rule set (Required, custom
-// validators, ...) use Rules/ValidateFn.
+// count, etc.) to this upload. They run on every upload and a failing rule
+// refuses it. A per-file rule (FileRule.PerFile: size, extension, mime type,
+// name) sees only the new upload; any other rule sees the field's stored files
+// plus the new one. For the generic rule set (Required, custom validators,
+// ...) use Rules/ValidateFn.
 func (i *FileUploadResolvable[T, Val]) FileRules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
 	i.RulesArr = append(i.RulesArr, rules...)
 	return i
@@ -650,9 +668,10 @@ func (r *FileUploadResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T])
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *FileUploadResolvable[T, Val]) Rules(fns ...*rules.Rule) *FileUploadResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+	r.ValidationRulesArr = append(r.ValidationRulesArr, fns...)
 	return r
 }
 
@@ -674,7 +693,10 @@ func (ir *FileUploadResolvable[T, Val]) SameFn(fn func(ctx *ctxForm.Field[T]) (o
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *FileUploadResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *FileUploadResolvable[T, Val] {
 	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir

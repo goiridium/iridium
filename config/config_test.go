@@ -75,9 +75,13 @@ func TestCookieSecureForRequest(t *testing.T) {
 		{name: "development HTTP", appEnv: "development", target: "http://example.com", want: false},
 		{name: "production HTTPS", appEnv: "production", target: "https://example.com", want: true},
 		{name: "production HTTP", appEnv: "production", target: "http://example.com", want: true},
-		{name: "production localhost HTTP", appEnv: "production", target: "http://localhost:3333", want: false},
-		{name: "production IPv4 loopback HTTP", appEnv: "production", target: "http://127.0.0.1:3333", want: false},
-		{name: "production IPv6 loopback HTTP", appEnv: "production", target: "http://[::1]:3333", want: false},
+		// A reverse proxy on the same machine forwards public traffic with a
+		// loopback Host (nginx's default), so the Host can't relax Secure.
+		{name: "production localhost HTTP", appEnv: "production", target: "http://localhost:3333", want: true},
+		{name: "production IPv4 loopback HTTP", appEnv: "production", target: "http://127.0.0.1:3333", want: true},
+		{name: "production IPv6 loopback HTTP", appEnv: "production", target: "http://[::1]:3333", want: true},
+		{name: "unset loopback HTTP", appEnv: "", target: "http://127.0.0.1:3333", want: true},
+		{name: "development localhost HTTP", appEnv: "development", target: "http://localhost:3333", want: false},
 		{name: "explicit secure localhost", appEnv: "production", target: "http://localhost:3333", explicit: boolPtr(true), want: true},
 		{name: "explicit insecure production", appEnv: "production", target: "https://example.com", explicit: boolPtr(false), want: false},
 	}

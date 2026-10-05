@@ -89,8 +89,8 @@ type actionFilePromotion struct {
 // current resolved field graph before the action callback can call Save. Only
 // references in the authenticated draft namespace are promoted; existing
 // stored references must already belong to the current record at that field.
-// The returned undo function is used when the action fails before it reports a
-// successful durable completion.
+// The returned undo function removes the promoted files again when the action
+// fails without having saved.
 func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifecycleManager *FormLifecycleManager[T]) (func(), error) {
 	if ctx == nil || lifecycleManager == nil || lifecycleManager.State == nil || lifecycleManager.currentResults == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
@@ -100,6 +100,14 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 	if owner == "" {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
+
+	// The record's stored files as loaded, so the files the submission drops
+	// can be deleted once the saved record no longer references them.
+	var recordValues map[string][]string
+	if record, err := ctx.Record(); err == nil && record != nil {
+		recordValues, _ = ParseTypeToValues(record)
+	}
+	dropped := make([]actionFilePromotion, 0)
 
 	planned := make([]actionFilePromotion, 0)
 	plannedKeys := make(map[string]struct{})
@@ -124,6 +132,15 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		if value.IsInvalid() {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
+		kept := make(map[string]struct{}, len(value.Values()))
+		for _, fileID := range value.Values() {
+			kept[fileID] = struct{}{}
+		}
+		for _, fileID := range recordValues[uploader.GetFormName()] {
+			if _, ok := kept[fileID]; fileID != "" && !ok {
+				dropped = append(dropped, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
+			}
+		}
 		if !value.IsPresent() || len(value.Values()) == 0 {
 			continue
 		}
@@ -132,12 +149,13 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		if node == nil {
 			node = lifecycleManager.FlatForm[statePath]
 		}
-		if node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
+		// A field the user may not change still carries the record's stored
+		// files, which are checked below like any other; it can never bring
+		// in a new upload.
+		locked := node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
 			effectiveFieldHidden(lifecycleManager, node, result) ||
 			effectiveFieldDisabled(lifecycleManager, node, result) ||
-			effectiveFieldReadOnly(lifecycleManager, node, result) {
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
-		}
+			effectiveFieldReadOnly(lifecycleManager, node, result)
 
 		stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
 		if err != nil {
@@ -158,6 +176,17 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 					return nil, formstate.NewFailure(formstate.FailureInvalid)
 				}
 				continue
+			}
+			// The record's own reference to a file that has left storage is
+			// kept as it is, so the record can still be saved. While the
+			// uploader still shows the file the user can remove it (the
+			// upload route accepts that removal), and the save then clears
+			// the reference. Any other missing id is refused.
+			if fileReferenceOwnedByRecord(ctx, uploader.GetFormName(), fileID) {
+				continue
+			}
+			if locked {
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 			if !temporaryLoaded {
 				temporary, err = uploader.Driver.ListTempFilesForOwner(uploader.PathStr, owner)
@@ -197,6 +226,32 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		promoted = append(promoted, item)
 	}
 
+	// A dropped file is deleted only when the record the action leaves no
+	// longer references it: an action that did not store the record keeps
+	// it (a leak, never a record pointing at a missing file).
+	lifecycleManager.actionPreparationCommit = func() {
+		if len(dropped) == 0 {
+			return
+		}
+		// An action may store the record through its own code, so the
+		// request's copy can still be the record as loaded: read it again,
+		// once. If it can't be read, every dropped file is kept.
+		if record, err := ctx.Record(); err == nil && record != nil {
+			if _, err := ctx.RefreshRecord(); err != nil {
+				logger.Error("removed file cleanup: the record could not be read again, its removed files are kept: " + err.Error())
+				return
+			}
+		}
+		for _, item := range dropped {
+			if recordReferencesFile(ctx, item.fileID) {
+				continue
+			}
+			if err := item.uploader.Driver.Delete(item.fileID, item.path); err != nil {
+				logger.Error("removed file cleanup failed: " + err.Error())
+			}
+		}
+	}
+
 	return func() {
 		for index := len(promoted) - 1; index >= 0; index-- {
 			item := promoted[index]
@@ -213,6 +268,15 @@ func resolveFormDefinitionReadOnly[T core.Model](ctx *ctxForm.FormSubmit[T], v *
 		definition = v.FormDefinition.Resolve(ctx)
 	})
 	return definition
+}
+
+// createdRecordOutsideRoute reports whether this request was a create whose
+// save moved the draft to a new record that the form's route cannot address
+// (the route has no record parameter), so the draft cannot continue there.
+func createdRecordOutsideRoute[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) bool {
+	return ctx.Operation == enum.FormOperationCreate.String() &&
+		ctx.TargetID != "" &&
+		ctx.Request.PathValue(v.RecordParamStr) == ""
 }
 
 func hasNavigationResponse(header http.Header) bool {
@@ -334,7 +398,11 @@ func registerFormResolver[T core.Model]() {
 			}
 			state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 			ctx.SetState(state)
-			if err := ctx.ReplaceState(initialValuesToState(initialValues, ctx.Operation != enum.FormOperationCreate.String())); err != nil {
+			// A new create form starts from the zero model, so its zeros carry
+			// no information and render empty. A model from FillModel shows as
+			// it is: a field it wants empty is a nil pointer or an empty value.
+			preserveZeroValues := ctx.Operation != enum.FormOperationCreate.String() || v.FormDefinition.FormHooksArr.FillModel != nil
+			if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
 				return nil, err
 			}
 
@@ -432,10 +500,8 @@ func registerFormResolver[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
-			}
-
+			// A form that became disabled while open (the record was locked
+			// meanwhile) re-renders disabled; its fields refuse further edits.
 			lifecycleManager := NewFormLifecycleManager(
 				formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
 			)
@@ -443,6 +509,12 @@ func registerFormResolver[T core.Model]() {
 				return resolveFormDefinitionReadOnly(ctx, v)
 			})
 			lifecycleManager.markStateCanonical()
+			// Fields render their display values, as on every other route: a
+			// time field's canonical state is not what its picker shows or
+			// sends back.
+			if err := lifecycleManager.syncDisplayValues(); err != nil {
+				return nil, err
+			}
 			results := lifecycleManager.resolveForm()
 			results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
 			if !results.AllValidationPassed {
@@ -507,7 +579,8 @@ func registerFormResolver[T core.Model]() {
 			}
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
@@ -557,14 +630,21 @@ func registerFormResolver[T core.Model]() {
 				return nil, err
 			}
 
-			livePaths := make([]string, 0, len(changedPaths))
+			liveTriggerPath := changedFieldPath
+			for _, item := range candidateState.SubmissionContract().Fields {
+				if item.Path == changedFieldPath && item.Codec == "repeater/v1" && item.Parameters["trigger_path"] != "" {
+					liveTriggerPath = item.Parameters["trigger_path"]
+					break
+				}
+			}
+			livePaths := make([]string, 0, len(changedPaths)+1)
 			// Structural repeater commands make the repeater itself the live
 			// trigger even when the submitted positional controls also changed.
 			// Those descendant paths are ordinary inputs and usually are not live;
 			// the repeater owns the structural lifecycle for the request.
 			if _, changed := changedSet[changedFieldPath]; changed ||
 				structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
-				livePaths = append(livePaths, changedFieldPath)
+				livePaths = append(livePaths, liveTriggerPath)
 			}
 			for _, path := range changedPaths {
 				if path != changedFieldPath {
@@ -659,7 +739,8 @@ func registerFormResolver[T core.Model]() {
 			confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 
 			if formDefinition.DisabledBool {
-				return nil, errors.New("Form is disabled")
+				// Disabled since it was rendered: refuse it like any stale form.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
@@ -791,16 +872,30 @@ func registerFormResolver[T core.Model]() {
 				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
 			}
 			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
+				// Only the panel the form belongs to hears about its records;
+				// the broker is shared by every panel of the app.
+				broker := sse.GlobalBroker.ForPanel(ctx.GetPanelPath())
 				if prefix := v.FEIDable.Prefix; prefix != "" {
-					sse.GlobalBroker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
 				} else {
-					sse.GlobalBroker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
+					broker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
 				}
 			}
 
 			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
 			var rerendered *FormConcrete
-			if (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse {
+			stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
+			if stays && createdRecordOutsideRoute(ctx, v) {
+				// The save moved this create draft to the new record, but the
+				// form still posts to a create route that cannot address it.
+				// Answer with a fresh create draft instead: a "create another"
+				// form. An app that wants to keep editing the new record
+				// redirects to its edit page from the action.
+				return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+					ctx.Writer, ctx.Request, resolvers.FormResolverFill, v,
+				)
+			}
+			if stays {
 				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
 				if err != nil {
 					return nil, err
@@ -848,7 +943,10 @@ func registerFormResolver[T core.Model]() {
 				ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 			}
 			if rerendered != nil {
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, true, data.Values)
+				// The rerendered form replaces the one in the page, so its
+				// contract declares the controls it renders: a row the save
+				// added is one the next submission sends.
+				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, false, nil)
 			}
 			return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{
 				FEIDable: feIDable,

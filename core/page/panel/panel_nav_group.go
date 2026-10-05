@@ -79,9 +79,25 @@ func nestGroupChildUnder(parentSlug string, child IPanel.IPanelGroupChild) {
 	}
 }
 
+// RegisterRoutes registers every child of the group on mux.
 func (g *PanelNavGroup) RegisterRoutes(mux wrapper.IMux) {
 	for _, child := range g.ChildrenArr {
 		child.RegisterRoutes(mux)
+	}
+}
+
+// RegisterTieredRoutes registers each page beneath the group on the tier of
+// the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
+func (g *PanelNavGroup) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
+	for _, child := range g.ChildrenArr {
+		switch item := child.(type) {
+		case IPanel.IPanelPage:
+			item.RegisterRoutes(stack.MuxFor(item))
+		case wrapper.TieredRegisterer:
+			item.RegisterTieredRoutes(stack)
+		default:
+			child.RegisterRoutes(stack.Auth)
+		}
 	}
 }
 

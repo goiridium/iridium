@@ -5,7 +5,6 @@ import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/form"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
-import "encoding/json"
 import "fmt"
 import "net/url"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
@@ -31,19 +30,17 @@ templ (cf *Form) Component() {
 
         touchedJSON := "[]"
         if cf.TouchedFields != nil && len(cf.TouchedFields) != 0 {
-            b, _ := json.Marshal(cf.TouchedFields)
-            touchedJSON = string(b)
+            touchedJSON, _ = csp.AlpineJSON(cf.TouchedFields)
         }
 
         recordChangeJSON := "{}"
         if cf.RecordIDStr != "" {
-            b, _ := json.Marshal(map[string]any{
+            recordChangeJSON, _ = csp.AlpineJSON(map[string]any{
                 "enabled": true,
                 "recordId": cf.RecordIDStr,
                 "observedAt": cf.RecordObservedAtInt,
                 "instanceId": cf.RecordInstanceIDStr,
             })
-            recordChangeJSON = string(b)
         }
 
         submitLabel := i18n.T(ctx, "ui.actions.submit")
@@ -113,7 +110,7 @@ templ (cf *Form) Component() {
         }
       }
 
-      if (cf.SubmitVisibleBool || len(cf.FooterActions) > 0) && !cf.HideFooterBool {
+      if cf.SubmitVisibleBool && !cf.HideFooterBool {
           <div
             data-form-footer
             class={fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}

@@ -1,0 +1,53 @@
+package example
+
+import (
+	"bytes"
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"testing"
+
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+var emailInput = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)
+
+// The generated ViewPage disabled the form definition it was given. Passing
+// one form to several helpers is natural (ViewPage(f), then EditPage(f) and
+// CreatePage(f)), and every page built from it after ViewPage was disabled:
+// its fields rendered disabled and it could not save.
+func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+
+	f := Form().Schema(FormInput("Email"))
+	_ = ViewPage(f)
+	create := CreatePage(f)
+	if f.DisabledBool.StaticValue {
+		t.Error("ViewPage disabled the form it was given")
+	}
+
+	create.CompileRoute("")
+	mux := http.NewServeMux()
+	create.RegisterRoutes(wrapper.NewGeneralMux(mux))
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/create", nil))
+	input := emailInput.FindString(response.Body.String())
+	if response.Code != http.StatusOK || input == "" {
+		t.Fatalf("create page: status %d, Email input %q", response.Code, input)
+	}
+	if regexp.MustCompile(`\sdisabled[\s=>]`).MatchString(input) {
+		t.Errorf("the create page built after ViewPage renders its fields disabled: %s", input)
+	}
+}

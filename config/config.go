@@ -3,11 +3,13 @@ package config
 import (
 	"encoding/base64"
 	"errors"
-	"net"
+	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
+	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,13 +27,17 @@ type IridiumConfig struct {
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// at least 32 bytes (MinAppKeyBytes); the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 64
 	// Never commit this value to source control. Use an environment variable.
+	// Changing it signs every user out: existing session cookies stop
+	// verifying.
 	AppKey string
 	// AppEncryptionKey is the secret key used to encrypt your session cookies.
 	// This is provided as the second argument to gorrila/sessions NewCookieStore method
-	// This must be set to a cryptographically random value
+	// This must be set to a cryptographically random, base64-encoded value of
+	// exactly 32 bytes; the app refuses to start otherwise.
 	// You can generate one with: openssl rand -base64 32
 	// Never commit this value to source control. Use an environment variable.
 	AppEncryptionKey string
@@ -47,12 +53,13 @@ type IridiumConfig struct {
 	FormStateLimits        formstate.Limits
 	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
-	// AppEnv determines the environment for the application.
-	// Iridium has two modes: 'production' and everything else ('test', 'debug', 'development', etc).
-	// In 'production' mode, Iridium defaults to embedding certain static files into your binary. Other modes will serve
-	// from Iridium's local files (enables faster iteration in style sheets for example)
-	// Additionally, 'production' mode overrides Iridium's logger.Assert method. In production this logs an Error
-	// and in other modes it will panic your app.
+	// AppEnv names the environment the application runs in. Only a development
+	// value (development, dev, local or test, in any case) relaxes Iridium's
+	// safety defaults: session cookies go out without Secure over plain HTTP,
+	// internal asserts panic (see EnableInternalAsserts), static assets are not
+	// cached, and no Strict-Transport-Security header is sent. Any other value,
+	// or none, runs with production settings. Set it to "development" for local
+	// work; Iridium logs a warning at startup while it is.
 	AppEnv string
 	// AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
 	AppHost string
@@ -86,8 +93,7 @@ type IridiumConfig struct {
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
 	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
-	// However, EnableInternalAsserts should be set to false in production to attempt to keep the application running.
-	// By default, Iridium checks if your AppEnv is "production" or "prod" and sets this to false.
+	// It is on by default, and Iridium turns it off unless AppEnv is a development value, so a deployment keeps running.
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -141,6 +147,10 @@ type IridiumConfig struct {
 	AllowedOrigins []string
 
 	// AUTH //
+	// CookiePath, CookieHTTPOnly, CookieSecure, CookieSameSite and CookieDomain
+	// apply to every cookie Iridium writes: the auth session, the CSRF token
+	// and the anonymous session ID (see CookieOptions). CookiePath defaults to
+	// "/" and CookieDomain to the request's host only.
 	CookiePath     string
 	CookieHTTPOnly *bool
 	CookieSecure   *bool
@@ -150,28 +160,69 @@ type IridiumConfig struct {
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
 	// SessionMaxAge sets the lifetime of the authenticated session.
-	// Defaults to 8 hours.
+	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
+	// server, so signing out does not revoke a copy of the cookie: it works
+	// until this lifetime ends. See docs/sessions.md.
 	SessionMaxAge time.Duration
+	// LoginThrottle limits failed sign-ins and concurrent password checks in
+	// LoginUser outside development; the zero value takes the defaults. See
+	// LoginThrottle and docs/authentication.md.
+	LoginThrottle LoginThrottle
+	// TrustedProxies are the reverse proxies and load balancers in front of
+	// the app; write a single address as a /32 or /128 prefix. A request from
+	// one of them is counted by login throttling against the client it
+	// forwards: the rightmost address in X-Forwarded-For that isn't itself a
+	// trusted proxy. Without them every request is counted against its direct
+	// peer, so behind a proxy all clients share its address.
+	TrustedProxies []netip.Prefix
 
-	// CSPMode swaps out Alpine.js for Alpine.js's CSP build and applies stricter
-	// client-side expression handling. HTMX 4 uses same-origin fetches by default,
-	// and Iridium avoids its optional evaluated attributes.
-	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
+	// StrictTransportSecurity is the Strict-Transport-Security header the
+	// security header middleware sends in production. Empty sends
+	// "max-age=31536000" (one year, this host only). includeSubDomains and
+	// preload bind every subdomain, and preload the browsers' built-in list,
+	// for a long time, so add them here only once that is what you want.
+	StrictTransportSecurity string
+
+	// ReadTimeout is how long the server waits for a whole request, its body
+	// included. Defaults to 30 seconds; an app taking large uploads over slow
+	// links needs longer. Serve reads it at start.
+	ReadTimeout time.Duration
+
+	// BulkActionMaxSelection is the most rows one bulk action request may
+	// select. Each selected row is looked up through the driver before the
+	// action's checks run, so a larger selection is refused (400) before any
+	// lookup. Defaults to 1000.
+	BulkActionMaxSelection int
+
+	// CSPMode loads Alpine's CSP build and htmx's CSP extension, so the panel
+	// runs under a Content-Security-Policy without 'unsafe-eval'.
 	//
-	// Enabling this increases your application's security, but:
-	//   - Inline Alpine expressions in the Attributes system (e.g. x-init, @click, x-on:*)
-	//     will no longer work. Alpine behaviour must be registered via Alpine.data() in a
-	//     nonce-tagged <script> block.
-	//   - HTMX evaluated attributes require hx-csp's nonce-backed safe evaluator.
-	//     Iridium enables this automatically in the CSP bundle.
+	// CSPMode needs middleware.SecurityHeadersMiddleware mounted on the panel:
+	// it gives every request the nonce the page's scripts and htmx attributes
+	// carry, and sends the policy. Iridium mounts no middleware by itself, and
+	// without that one there is no nonce: htmx refuses to run anything and
+	// every htmx interaction in the panel does nothing.
+	//
+	// Alpine expressions in views and in Attributes maps still work, but the
+	// CSP build parses them itself and refuses template literals, globals
+	// (window, document, Object, JSON, ...), new, arrow functions, ?. and ??,
+	// assigning to a property (x-model="filters.name") and string escapes
+	// other than \n \t \r \\ and the quote; move such logic into an
+	// Alpine.data component in a registered script. See docs/assets.md,
+	// "Content Security Policy".
+	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 
 	// Notifications //
 
-	// NotificationPosition is the default notification position
-	// for toasts that do not specify their own position.
-	// Default is notification.TopRight
-	// NotificationPosition notification.NotificationPosition
+	// NotificationPosition is where toasts appear when they don't set a
+	// position of their own (notification.New(...).Position, .Bottom(), ...):
+	// notifications sent from the server, and the ones the browser shows
+	// itself (request errors, a lost connection, copied values). Use
+	// notification.Bottom for the centre of the bottom edge. Unset means
+	// notification.TopRight; an unknown value also means TopRight, with a
+	// warning at startup.
+	NotificationPosition enum.NotificationPosition
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
@@ -193,7 +244,6 @@ func NewIridiumConfig() *IridiumConfig {
 		FormStateLimits:           formstate.DefaultLimits(),
 		AppIcon:                   icons.Anvil,
 		AppLocale:                 "en",
-		AppEnv:                    "development",
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
 		InternalLogLevel:          "debug",
@@ -209,9 +259,9 @@ func NewIridiumConfig() *IridiumConfig {
 		InputDebounceMs:           500,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
-		RootFileStoragePath:       "./test_files/storage",
-		RootFileTempStoragePath:   "./test_files/tmp",
-		// NotificationPosition:      notification.TopRight,
+		RootFileStoragePath:       "./storage/files",
+		RootFileTempStoragePath:   "./storage/tmp",
+		NotificationPosition:      enum.NotificationPositionTopRight,
 	}
 }
 
@@ -224,6 +274,15 @@ func (c *IridiumConfig) GetAnimationMode() enum.AnimationMode {
 	return enum.AnimationModeFull
 }
 
+// GetNotificationPosition returns where toasts without a position of their
+// own appear: NotificationPosition, or top-right when it is unset or unknown.
+func (c *IridiumConfig) GetNotificationPosition() enum.NotificationPosition {
+	if c != nil && c.NotificationPosition.IsValid() {
+		return c.NotificationPosition
+	}
+	return enum.NotificationPositionTopRight
+}
+
 // GetInputDebounceMs returns the global input debounce rate. A value of 0
 // means no debounce is applied.
 func (c *IridiumConfig) GetInputDebounceMs() uint {
@@ -233,22 +292,51 @@ func (c *IridiumConfig) GetInputDebounceMs() uint {
 	return c.InputDebounceMs
 }
 
+// MinAppKeyBytes is the shortest AppKey accepted, in bytes after base64
+// decoding. The key signs every session cookie with HMAC-SHA256, so a shorter
+// one makes sessions easier to forge.
+const MinAppKeyBytes = 32
+
+const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
+
 func SetIridiumConfig(config *IridiumConfig) {
 	Config = config
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. You can run this in your terminal to get them: openssl rand -base64 64, openssl rand -base64 32")
+		panic("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
+	}
+	if err := Config.validateKeys(); err != nil {
+		panic(err.Error() + ". " + keyHelp)
 	}
 	if _, err := Config.NewFormStateCodec(); err != nil {
 		panic("form-state configuration is invalid: " + err.Error())
 	}
-	if Config.IsProduction() {
+	if !Config.IsDevelopment() {
 		config.EnableInternalAsserts = false
 	}
 }
 
+// developmentEnvs are the AppEnv values that relax the safety defaults.
+var developmentEnvs = []string{"development", "dev", "local", "test"}
+
+// IsDevelopment reports whether AppEnv is a development value (see AppEnv).
+func (c *IridiumConfig) IsDevelopment() bool {
+	if c == nil {
+		return false
+	}
+	env := strings.TrimSpace(c.AppEnv)
+	for _, development := range developmentEnvs {
+		if strings.EqualFold(env, development) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsProduction reports whether the app runs with production settings: for
+// every AppEnv but a development one, an unset AppEnv included.
 func (c *IridiumConfig) IsProduction() bool {
-	return c.AppEnv == "production" || c.AppEnv == "prod"
+	return !c.IsDevelopment()
 }
 
 func (c *IridiumConfig) GetCookieSecure() bool {
@@ -258,26 +346,14 @@ func (c *IridiumConfig) GetCookieSecure() bool {
 	return c.IsProduction()
 }
 
-// GetCookieSecureForRequest keeps production cookies secure while allowing
-// plain HTTP on loopback hosts, which never sends the cookie over the network.
-func (c *IridiumConfig) GetCookieSecureForRequest(r *http.Request) bool {
-	if c.CookieSecure != nil {
-		return *c.CookieSecure
-	}
-	if r != nil && r.TLS == nil && isLoopbackHost(r.Host) {
-		return false
-	}
-	return c.IsProduction()
-}
-
-func isLoopbackHost(hostport string) bool {
-	host := hostport
-	if parsed, _, err := net.SplitHostPort(hostport); err == nil {
-		host = parsed
-	}
-	host = strings.Trim(strings.TrimSuffix(host, "."), "[]")
-	ip := net.ParseIP(host)
-	return strings.EqualFold(host, "localhost") || ip != nil && ip.IsLoopback()
+// GetCookieSecureForRequest reports whether the cookies written for a request
+// are Secure: CookieSecure when it is set, otherwise outside development (see
+// AppEnv). The request's Host doesn't relax it: a reverse proxy on the same
+// machine forwards public traffic with a loopback Host (nginx's default).
+// Chromium and Firefox accept a Secure cookie from http://localhost, so local
+// sign-in works there either way; set AppEnv to "development" for local work.
+func (c *IridiumConfig) GetCookieSecureForRequest(_ *http.Request) bool {
+	return c.GetCookieSecure()
 }
 
 func (c *IridiumConfig) GetCookieHTTPOnly() bool {
@@ -294,6 +370,59 @@ func (c *IridiumConfig) GetCookieSameSite() http.SameSite {
 	return http.SameSiteStrictMode
 }
 
+// GetStrictTransportSecurity returns the HSTS header value to send in
+// production (see StrictTransportSecurity).
+func (c *IridiumConfig) GetStrictTransportSecurity() string {
+	if c != nil && c.StrictTransportSecurity != "" {
+		return c.StrictTransportSecurity
+	}
+	return "max-age=31536000"
+}
+
+// GetBulkActionMaxSelection returns BulkActionMaxSelection, or 1000 when it
+// is not set.
+func (c *IridiumConfig) GetBulkActionMaxSelection() int {
+	if c != nil && c.BulkActionMaxSelection > 0 {
+		return c.BulkActionMaxSelection
+	}
+	return 1000
+}
+
+// GetReadTimeout returns ReadTimeout, or 30 seconds when it is not set.
+func (c *IridiumConfig) GetReadTimeout() time.Duration {
+	if c != nil && c.ReadTimeout > 0 {
+		return c.ReadTimeout
+	}
+	return 30 * time.Second
+}
+
+// GetCookiePath returns the path Iridium's cookies are written with: CookiePath,
+// or "/" when it is not set.
+func (c *IridiumConfig) GetCookiePath() string {
+	if c != nil && c.CookiePath != "" {
+		return c.CookiePath
+	}
+	return "/"
+}
+
+// CookieOptions returns the options for every cookie Iridium writes (the auth
+// session, the CSRF token and the anonymous session ID), so a cookie is
+// always deleted with the same path and domain it was set with. A negative
+// maxAge deletes the cookie.
+func (c *IridiumConfig) CookieOptions(r *http.Request, maxAge int) *sessions.Options {
+	if c == nil {
+		return &sessions.Options{Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	}
+	return &sessions.Options{
+		Path:     c.GetCookiePath(),
+		Domain:   c.CookieDomain,
+		MaxAge:   maxAge,
+		HttpOnly: c.GetCookieHTTPOnly(),
+		Secure:   c.GetCookieSecureForRequest(r),
+		SameSite: c.GetCookieSameSite(),
+	}
+}
+
 func (c *IridiumConfig) GetSessionMaxAge() int {
 	if c.SessionMaxAge > 0 {
 		return int(c.SessionMaxAge.Seconds())
@@ -306,6 +435,27 @@ func (c *IridiumConfig) GetAnonCookieMaxAge() int {
 		return int(c.AnonCookieMaxAge.Seconds())
 	}
 	return 24 * 60 * 60 * 30
+}
+
+// validateKeys checks the keys before the app uses them: AppKey must be at
+// least MinAppKeyBytes long, and AppEncryptionKey exactly 32 bytes (the form
+// state cipher's key size, and AES-256 for the session cookies).
+func (c *IridiumConfig) validateKeys() error {
+	appKey, err := base64.StdEncoding.DecodeString(c.AppKey)
+	if err != nil {
+		return errors.New("app_key could not be base64 decoded: " + err.Error())
+	}
+	if len(appKey) < MinAppKeyBytes {
+		return fmt.Errorf("app_key is %d bytes; it signs every session cookie and must be at least %d random bytes", len(appKey), MinAppKeyBytes)
+	}
+	encryptionKey, err := base64.StdEncoding.DecodeString(c.AppEncryptionKey)
+	if err != nil {
+		return errors.New("app_encryption_key could not be base64 decoded: " + err.Error())
+	}
+	if len(encryptionKey) != 32 {
+		return fmt.Errorf("app_encryption_key is %d bytes; it must be exactly 32 random bytes", len(encryptionKey))
+	}
+	return nil
 }
 
 func (c *IridiumConfig) GetBase64Keys() ([]byte, []byte) {

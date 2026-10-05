@@ -69,6 +69,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		return testUser
 	}
 	config.Config = config.NewIridiumConfig()
+	config.Config.AppEnv = "development"
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("0123456789abcdef0123456789abcdef"),
@@ -87,10 +88,10 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 	oldAuthCookie := oldResponse.Result().Cookies()[0]
 
-	request := httptest.NewRequest("POST", "/admin/login", nil)
+	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
 	request.AddCookie(&http.Cookie{
-		Name:  string(ctxkeys.CSRF),
+		Name:  ctxkeys.CSRFSession,
 		Value: "not-a-valid-secure-cookie",
 	})
 	response := httptest.NewRecorder()
@@ -119,12 +120,12 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		t.Fatal("successful login did not rotate the auth cookie")
 	}
 	if authCookie.Secure {
-		t.Fatal("loopback HTTP auth cookie must not be marked Secure")
+		t.Fatal("a development auth cookie over loopback HTTP must not be marked Secure")
 	}
 
 	var csrfCookies int
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name != string(ctxkeys.CSRF) {
+		if cookie.Name != ctxkeys.CSRFSession {
 			continue
 		}
 		csrfCookies++
@@ -147,6 +148,57 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 	if stale := session.Values["stale"]; stale != nil {
 		t.Fatalf("new session retained stale value %v", stale)
+	}
+}
+
+// A deployment that never sets AppEnv used to run with development settings,
+// so the session cookie went out without Secure on a public host over plain
+// HTTP (or behind a proxy ending TLS). Without AppEnv, the settings are
+// production's, whatever the Host: a reverse proxy on the same machine
+// forwards public traffic with a loopback Host (nginx's default), which also
+// used to drop Secure.
+func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
+	previousConfig := config.Config
+	previousStore := auth.Store
+	previousUserFactory := user.UserFactory
+	t.Cleanup(func() {
+		config.Config = previousConfig
+		auth.Store = previousStore
+		user.UserFactory = previousUserFactory
+	})
+
+	passwordHash, err := HashPassword("correct horse battery staple")
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+	testUser := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
+	user.UserFactory = func() user.IUser { return testUser }
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(
+		[]byte("0123456789abcdef0123456789abcdef"),
+		[]byte("0123456789abcdef0123456789abcdef"),
+	)
+
+	for _, target := range []string{"http://admin.example.com/admin/login", "http://127.0.0.1:3333/admin/login"} {
+		request := httptest.NewRequest("POST", target, nil)
+		request.Header.Set("X-Forwarded-Proto", "https")
+		response := httptest.NewRecorder()
+		ctx := NewContext(request, response)
+		if _, err := ctx.LoginUser(testUser.identifier, "correct horse battery staple"); err != nil {
+			t.Fatalf("login user: %v", err)
+		}
+		var authCookie *http.Cookie
+		for _, cookie := range response.Result().Cookies() {
+			if cookie.Name == ctxkeys.AuthSessionID {
+				authCookie = cookie
+			}
+		}
+		if authCookie == nil {
+			t.Fatalf("%s: no auth cookie; Set-Cookie: %v", target, response.Header().Values("Set-Cookie"))
+		}
+		if !authCookie.Secure {
+			t.Errorf("%s: the session cookie is not Secure: %s", target, response.Header().Values("Set-Cookie"))
+		}
 	}
 }
 

@@ -1,5 +1,7 @@
 package notification
 
+import "github.com/iridiumgo/iridium/core/enum"
+
 // NotificationType controls the visual style of a notification (success, danger, info, warning).
 type NotificationType string
 
@@ -15,17 +17,17 @@ func (nt NotificationType) String() string {
 }
 
 // NotificationPosition determines where a notification is anchored on screen.
-type NotificationPosition string
+// It is the same type as enum.NotificationPosition, which the app's config
+// uses for its default (config.IridiumConfig.NotificationPosition).
+type NotificationPosition = enum.NotificationPosition
 
 const (
-	TopLeft     NotificationPosition = "top-left"
-	TopRight    NotificationPosition = "top-right"
-	BottomLeft  NotificationPosition = "bottom-left"
-	BottomRight NotificationPosition = "bottom-right"
-	Top         NotificationPosition = "top"
-	Bottom      NotificationPosition = "bottom"
+	TopLeft     = enum.NotificationPositionTopLeft
+	TopRight    = enum.NotificationPositionTopRight
+	BottomLeft  = enum.NotificationPositionBottomLeft
+	BottomRight = enum.NotificationPositionBottomRight
+	// Top is the centre of the top edge.
+	Top = enum.NotificationPositionTop
+	// Bottom is the centre of the bottom edge.
+	Bottom = enum.NotificationPositionBottom
 )
-
-func (nt NotificationPosition) String() string {
-	return string(nt)
-}

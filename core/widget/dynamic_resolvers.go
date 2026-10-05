@@ -3,15 +3,13 @@ package widget
 import (
 	"reflect"
 	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var widgetResolverTypes sync.Map
+var widgetResolverTypes bootstrap.Registrations
 var widgetContextFactoryOnce sync.Once
 
 func registerWidgetResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := widgetResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	widgetResolverTypes.Do(reflect.TypeFor[T](), register)
 }

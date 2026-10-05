@@ -29,7 +29,7 @@ async function gotoAndWaitForAlpine(page: Page) {
   await page.goto(BASE_URL);
   await page.waitForLoadState('load');
   await page
-    .waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 })
+    .waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 })
     .catch(() => {});
   // Wait for the global_notifications Alpine component to be mounted
   await page
@@ -39,7 +39,7 @@ async function gotoAndWaitForAlpine(page: Page) {
     const root = document.querySelector('[x-data="global_sse"]');
     const alpine = (window as any).Alpine;
     return root !== null && alpine?.$data?.(root)?.connected === true;
-  }, { timeout: 5_000 });
+  }, undefined, { timeout: 15_000 });
 }
 
 /**
@@ -387,15 +387,40 @@ test.describe('Notifications - SSE transport', () => {
   test('bad-request notification does not expose formatting arguments', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
 
-    const status = await page.evaluate(async (url: string) => {
-      const response = await fetch(url, { headers: { 'HX-Request': 'true' } });
-      return response.status;
+    // The error page middleware answers an HTMX error in the response; the
+    // client shows it as a toast in this tab.
+    const response = page.waitForResponse(BAD_REQUEST_URL);
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
     }, BAD_REQUEST_URL);
-    expect(status).toBe(400);
+    expect((await response).status()).toBe(400);
 
     await waitForToast(page);
     await expect(page.locator('.ir-toast-description').last()).toHaveText(
       'Your request was invalid or malformed.',
+    );
+  });
+
+  test('a proxy error page is not shown as the error toast', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    // A reverse proxy answers with its own HTML page when the app is down.
+    await page.route('**/e2e/proxy-error', route => route.fulfill({
+      status: 502,
+      contentType: 'text/html',
+      body: '<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>',
+    }));
+
+    await page.evaluate(async () => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', '/e2e/proxy-error', { source, swap: 'none' }).catch(() => {});
+    });
+
+    await waitForToast(page);
+    await expect(page.locator('.ir-toast-description').last()).toHaveText(
+      'An error occurred while processing your request.',
     );
   });
 
@@ -415,6 +440,123 @@ test.describe('Notifications - SSE transport', () => {
     const response = await page.request.post(`${NOTIFY_URL}?title=No+Cookie`);
     const status = response.status();
     expect(status).toBe(400);
+  });
+});
+
+// -----------------------------------------------------------------------
+// Toast actions
+// -----------------------------------------------------------------------
+
+test.describe('Notifications - toast actions', () => {
+  // The toast arrives over SSE, rendered by another request, so the button's
+  // htmx attributes don't carry this page's nonce when they arrive.
+  test('a toast action button posts its action', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const status = await page.evaluate(async (url: string) => {
+      const res = await fetch(`${url}?title=With+action&action=mark`, { method: 'POST' });
+      return res.status;
+    }, NOTIFY_URL);
+    expect(status).toBe(204);
+
+    const toast = page.locator('.ir-toast-item', { hasText: 'With action' });
+    const button = toast.getByRole('button', { name: 'Mark' });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute('hx-post', /\/test\/.*\/actions\/e2e-mark\/invoke\?token=/);
+
+    const invoked = page.waitForResponse(r => r.url().includes('/actions/e2e-mark/invoke'));
+    await button.click();
+    const response = await invoked;
+    expect(response.status()).toBe(200);
+    expect(response.headers()['x-iridium-e2e-action']).toBe('mark');
+    // The action closes the toast it came from.
+    await expect(toast).toHaveCount(0);
+  });
+
+  // Toast buttons get this page's nonce, so the sanitizer must keep only the
+  // attributes an action button needs.
+  test('toast markup can neither run script nor send requests by itself', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('toast-probe')) probes.push(request.url());
+    });
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-injected',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=post" hx-swap="none" hx-on:click="window.__toastScript = true" hx-on::before-request="window.__toastScript = true">Injected</button>'
+            + '<div hx-post="/e2e/notify?toast-probe=load" hx-trigger="load"></div>'
+            + '<div hx-get="/test/city?toast-probe=get" hx-trigger="load"></div>'
+            + '<div data-hx-post="/e2e/notify?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>'
+            + '<button hx-post="js:window.__toastScript = true">Script action</button>'
+            + '<button hx-post="javascript:window.__toastScript = true">Script URL</button>',
+        },
+      }));
+    });
+    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Injected' });
+    await expect(button).toBeVisible();
+    await expect(button).not.toHaveAttribute('hx-on:click');
+
+    const posted = page.waitForRequest(r => r.url().includes('toast-probe=post'));
+    await button.click();
+    await posted;
+    // hx-post runs js: and javascript: values as script.
+    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script action' })).not.toHaveAttribute('hx-post');
+    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script URL' })).not.toHaveAttribute('hx-post');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
+    expect(probes.filter(url => !url.includes('toast-probe=post'))).toEqual([]);
+  });
+
+  test('a toast action keeps its confirmation', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes: string[] = [];
+    page.on('request', request => {
+      if (request.url().includes('toast-probe')) probes.push(request.url());
+    });
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-confirmed',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=confirmed" hx-swap="none" hx-confirm="Warning: this cannot be undone" hx-confirm-title="Delete: all records">Delete all</button>',
+        },
+      }));
+    });
+    await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
+
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toContainText('Warning: this cannot be undone');
+    await expect(dialog).toContainText('Delete: all records');
+    expect(probes).toEqual([]);
+  });
+
+  // Without Iridium's confirm dialog (pages rendered with root.Root) htmx
+  // handles the confirmation itself and runs a js: one as script, and a toast
+  // button carries the page nonce.
+  test('a toast confirmation written as script is dropped', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    await page.evaluate(() => {
+      const confirmDialog = document.querySelector('[x-data="global_confirm_dialog"]') as HTMLElement;
+      (window as any).Alpine.destroyTree(confirmDialog);
+      confirmDialog.remove();
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-confirm-script',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=script-confirm" hx-swap="none" hx-confirm="js:(window.__toastScript = true, false)">Scripted confirm</button>',
+        },
+      }));
+    });
+    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Scripted confirm' });
+    await expect(button).toBeVisible();
+    await expect(button).not.toHaveAttribute('hx-confirm');
+    await button.click();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
   });
 });
 
@@ -558,7 +700,7 @@ test.describe('Notifications - persisted inbox', () => {
 
   test('shows the trigger in top navigation', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('navLayout', JSON.stringify({
+      localStorage.setItem('navLayout:/test', JSON.stringify({
         sideBarInitSide: 'top',
         lastDesktopState: 'full',
       }));
@@ -577,5 +719,89 @@ test.describe('Notifications - persisted inbox', () => {
 
     await trigger.hover();
     await expect(page.locator('.ir-tooltip').filter({ hasText: /^Notifications$/ })).toBeVisible();
+  });
+});
+
+// -----------------------------------------------------------------------
+// Default position (config NotificationPosition)
+// -----------------------------------------------------------------------
+
+test.describe('Notifications - default position', () => {
+  async function setDefaultPosition(page: Page, position: string) {
+    const response = await page.request.post(`/e2e/notification-position?position=${position}`);
+    expect(response.status()).toBe(204);
+  }
+
+  async function expectBottomCentre(page: Page, toastText: string) {
+    const toast = page.locator('.ir-toast-item', { hasText: toastText });
+    await expect(toast).toBeVisible();
+    const viewport = page.viewportSize()!;
+    await expect.poll(async () => {
+      const box = (await toast.boundingBox())!;
+      return {
+        bottom: viewport.height - (box.y + box.height) < 80,
+        centred: Math.abs(box.x + box.width / 2 - viewport.width / 2) < 4,
+      };
+    }).toEqual({ bottom: true, centred: true });
+  }
+
+  // An app couldn't move its toasts: every toast without a position of its
+  // own appeared top-right, and the ones the browser shows itself top-centre.
+  test('every toast without a position of its own appears where the app sets it', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'bottom');
+
+    await triggerNotification(page, { type: 'success', title: 'Saved at the bottom' });
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+    await expectBottomCentre(page, 'Saved at the bottom');
+
+    // The toast the browser shows for a refused request goes there too.
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expectBottomCentre(page, 'Your request was invalid or malformed.');
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+  });
+
+  // The stack started at the top centre in the browser, so a toast the
+  // browser made before any server toast ignored the app's default.
+  test('a toast the browser makes first appears where the app sets it', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expectBottomCentre(page, 'Your request was invalid or malformed.');
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom');
+  });
+
+  test('a toast with its own position still goes there', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+
+    const status = await page.evaluate(async (url: string) => (await fetch(url, { method: 'POST' })).status,
+      `${NOTIFY_URL}?title=Pinned&position=top-left`);
+    expect(status).toBe(204);
+    await expect(page.locator('.ir-toast-item', { hasText: 'Pinned' })).toBeVisible();
+    await expect(container).toHaveAttribute('data-toast-position', 'top-left');
+  });
+
+  test('without the option toasts appear top-right', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'top-right');
+    await triggerNotification(page, { type: 'info', title: 'Top right' });
+    await expect(page.locator('.ir-toast-item', { hasText: 'Top right' })).toBeVisible();
+    await expect(container).toHaveAttribute('data-toast-position', 'top-right');
   });
 });

@@ -1,8 +1,11 @@
 package rules
 
 import (
+	"math"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
@@ -21,15 +24,24 @@ type RuleValidationCallback func(
 ) error
 
 type FileRule struct {
+	// ValidationCallback refuses an upload by returning NewValidationError
+	// with a message for the user. Any other error is the server's: it is
+	// logged and the upload is answered with a generic "Bad request".
 	ValidationCallback RuleValidationCallback
+	// PerFile marks a rule that judges each file on its own (size, type,
+	// name). An upload field runs it on the new upload only; files already
+	// stored were checked when they were uploaded. Other rules see the whole
+	// set, such as the field's stored files plus the new upload.
+	PerFile bool
 }
 
 func MaxFileSize(sizeBytes int64) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if f.GetSize() > sizeBytes {
-					return NewValidationError(i18n.T(ctx, "validation.file_size_max", sizeBytes))
+					return NewValidationError(i18n.T(ctx, "validation.file_size_max", readableSize(ctx, sizeBytes)))
 				}
 			}
 			return nil
@@ -57,7 +69,7 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 				size += f.GetSize()
 			}
 			if size > bytes {
-				return NewValidationError(i18n.T(ctx, "validation.directory_size_max", bytes))
+				return NewValidationError(i18n.T(ctx, "validation.directory_size_max", readableSize(ctx, bytes)))
 			}
 			return nil
 		},
@@ -67,6 +79,7 @@ func MaxDirSizeBytes(bytes int64) *FileRule {
 func AllowedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
@@ -82,6 +95,7 @@ func AllowedExtensions(extensions []string) *FileRule {
 func BlockedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
@@ -94,11 +108,26 @@ func BlockedExtensions(extensions []string) *FileRule {
 	}
 }
 
+// AllowedMIMETypes refuses files whose sniffed content type (see
+// files.ExtractMetadata) is not one of mimeTypes. Types are compared as a
+// browser's accept list reads them: without parameters ("text/plain" matches
+// "text/plain; charset=utf-8") and with "type/*" wildcards ("image/*").
+// Content sniffing names some formats differently or can't tell them apart,
+// so a declared type also allows its sniffed name: text formats (text/csv,
+// application/json, ...) allow plain text, XML formats (image/svg+xml,
+// application/xml) XML or plain text, Office Open XML, OpenDocument and EPUB
+// files a zip archive, and legacy Office files (application/msword,
+// application/vnd.ms-excel, ...) any binary data. A file matched only through
+// one of those generic names (plain text, XML, a zip archive, binary data)
+// must also have one of the declared type's usual extensions (.csv, .json,
+// .svg, .docx, .doc, ...): application/msword takes a .doc file but not a
+// program, and the xlsx type a .xlsx file but not any zip archive.
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if !slices.Contains(mimeTypes, f.GetMIMEType()) {
+				if !mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
 					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
 				}
 			}
@@ -107,11 +136,135 @@ func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	}
 }
 
+// Formats http.DetectContentType reports under another name: the value lists
+// the sniffed types that stand for the key.
+var sniffedAs = map[string][]string{
+	// Text formats sniff as plain text (or XML).
+	"text/csv":                  {"text/plain"},
+	"text/tab-separated-values": {"text/plain"},
+	"text/markdown":             {"text/plain"},
+	"text/calendar":             {"text/plain"},
+	"application/json":          {"text/plain"},
+	"application/ld+json":       {"text/plain"},
+	"application/x-ndjson":      {"text/plain"},
+	"application/xml":           {"text/xml", "text/plain"},
+	"image/svg+xml":             {"text/xml", "text/plain"},
+	// Office Open XML, OpenDocument and EPUB files are zip archives.
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   {"application/zip"},
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         {"application/zip"},
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": {"application/zip"},
+	"application/vnd.oasis.opendocument.text":                                   {"application/zip"},
+	"application/vnd.oasis.opendocument.spreadsheet":                            {"application/zip"},
+	"application/vnd.oasis.opendocument.presentation":                           {"application/zip"},
+	"application/epub+zip":         {"application/zip"},
+	"application/x-zip-compressed": {"application/zip"},
+	// Legacy Office files can't be told from other binary data.
+	"application/msword":            {"application/octet-stream"},
+	"application/vnd.ms-excel":      {"application/octet-stream"},
+	"application/vnd.ms-powerpoint": {"application/octet-stream"},
+	// Other names for the same formats.
+	"application/gzip": {"application/x-gzip"},
+	"audio/wav":        {"audio/wave"},
+	"audio/x-wav":      {"audio/wave"},
+	"audio/ogg":        {"application/ogg"},
+	"video/ogg":        {"application/ogg"},
+	"audio/mp3":        {"audio/mpeg"},
+	"image/jpg":        {"image/jpeg"},
+}
+
+// Sniffed types too generic for a "type/*" wildcard to accept through an
+// alias: "image/*" must not take any text file because SVG sniffs as text.
+var genericSniffedTypes = []string{"text/plain", "text/xml", "application/octet-stream", "application/zip"}
+
+// The usual extensions of the declared types that sniff under a generic
+// name. A match through that name needs one of them: plain text, a zip
+// archive or binary data says nothing about which format a file holds.
+var declaredExtensions = map[string][]string{
+	"text/csv":                  {"csv"},
+	"text/tab-separated-values": {"tsv", "tab"},
+	"text/markdown":             {"md", "markdown"},
+	"text/calendar":             {"ics", "ifb"},
+	"application/json":          {"json"},
+	"application/ld+json":       {"jsonld"},
+	"application/x-ndjson":      {"ndjson", "jsonl"},
+	"application/xml":           {"xml"},
+	"image/svg+xml":             {"svg"},
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   {"docx"},
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         {"xlsx"},
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": {"pptx"},
+	"application/vnd.oasis.opendocument.text":                                   {"odt"},
+	"application/vnd.oasis.opendocument.spreadsheet":                            {"ods"},
+	"application/vnd.oasis.opendocument.presentation":                           {"odp"},
+	"application/epub+zip":          {"epub"},
+	"application/x-zip-compressed":  {"zip"},
+	"application/msword":            {"doc", "dot"},
+	"application/vnd.ms-excel":      {"xls", "xlt"},
+	"application/vnd.ms-powerpoint": {"ppt", "pot", "pps"},
+}
+
+func mimeTypeAllowed(sniffed, extension string, allowed []string) bool {
+	sniffed = mediaType(sniffed)
+	if sniffed == "" {
+		return false
+	}
+	for _, candidate := range allowed {
+		candidate = mediaType(candidate)
+		switch {
+		case candidate == "":
+			continue
+		case candidate == sniffed, candidate == "*/*":
+			return true
+		case strings.HasSuffix(candidate, "/*"):
+			if wildcardAllows(strings.TrimSuffix(candidate, "*"), sniffed) {
+				return true
+			}
+		case slices.Contains(sniffedAs[candidate], sniffed) && aliasAllows(candidate, sniffed, extension):
+			return true
+		}
+	}
+	return false
+}
+
+// aliasAllows reports whether a file sniffed under another name of declared
+// is a declared file: always for a specific name (audio/wave for audio/wav),
+// and for a generic one only with one of declared's extensions.
+func aliasAllows(declared, sniffed, extension string) bool {
+	if !slices.Contains(genericSniffedTypes, sniffed) {
+		return true
+	}
+	return slices.Contains(declaredExtensions[declared], normalizeExtension(extension))
+}
+
+// wildcardAllows reports whether "<prefix>*" allows sniffed: a type under
+// prefix, or the sniffed name of one (audio/ogg sniffs as application/ogg).
+func wildcardAllows(prefix, sniffed string) bool {
+	if strings.HasPrefix(sniffed, prefix) {
+		return true
+	}
+	if slices.Contains(genericSniffedTypes, sniffed) {
+		return false
+	}
+	for declared, aliases := range sniffedAs {
+		if strings.HasPrefix(declared, prefix) && slices.Contains(aliases, sniffed) {
+			return true
+		}
+	}
+	return false
+}
+
+// mediaType returns value's type/subtype in lower case, without parameters.
+func mediaType(value string) string {
+	value, _, _ = strings.Cut(value, ";")
+	return strings.ToLower(strings.TrimSpace(value))
+}
+
 func MaxFilenameLength(length int) *FileRule {
 	return &FileRule{
+		PerFile: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
-				if len(f.GetName()) > length {
+				// Characters, as the uploader counts them, not bytes.
+				if utf8.RuneCountInString(f.GetName()) > length {
 					return NewValidationError(i18n.T(ctx, "validation.file_name_max_length", length))
 				}
 			}
@@ -145,4 +298,25 @@ func normalizeExtensions(extensions []string) []string {
 		normalized[i] = normalizeExtension(ext)
 	}
 	return normalized
+}
+
+// sizeUnits are the translation keys of the units readableSize writes, each
+// 1024 times the one before.
+var sizeUnits = []string{"ui.size.bytes", "ui.size.kilobytes", "ui.size.megabytes", "ui.size.gigabytes", "ui.size.terabytes"}
+
+// readableSize writes a size as the user reads it: in the largest unit it is
+// at least one of, with at most one decimal, in the locale's words and
+// decimal separator ("5 MB", "1,5 Mo").
+func readableSize(ctx ctxRules.ICtxRule, bytes int64) string {
+	value := float64(bytes)
+	unit := 0
+	for value >= 1024 && unit < len(sizeUnits)-1 {
+		value /= 1024
+		unit++
+	}
+	number := strconv.FormatFloat(math.Round(value*10)/10, 'f', -1, 64)
+	if separator := i18n.T(ctx, "ui.number.decimal_separator"); separator != "" && separator != "." {
+		number = strings.Replace(number, ".", separator, 1)
+	}
+	return i18n.T(ctx, sizeUnits[unit], number)
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
@@ -51,17 +52,18 @@ func (p *BasePage) RegisterRoutes(
 ) {
 
 	register := func(h http.HandlerFunc) {
-		var finalHandler http.Handler = h
-
-		for _, mw := range p.AuthMiddlewareArr {
-			finalHandler = mw(finalHandler)
-		}
-		for _, mw := range p.MiddlewareArr {
-			finalHandler = mw(finalHandler)
-		}
+		// The same middleware, in the same order, as the routes beneath the
+		// page (GetPageMux): first listed runs first, access checks last.
+		finalHandler := tools.ChainHandlers(h, p.pageMiddleware()...)
 
 		logger.Info("Registering page %s", p.SlugStr)
-		mux.HandleFunc(p.SlugStr, finalHandler.ServeHTTP)
+		pattern := p.SlugStr
+		if pattern == "/" {
+			// net/http treats "/" as a catch-all; a root page must not answer
+			// every unknown URL beneath the panel.
+			pattern = "/{$}"
+		}
+		mux.HandleFunc(pattern, finalHandler.ServeHTTP)
 	}
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		comp, err := getComponent(w, r)
@@ -89,19 +91,27 @@ func (p *BasePage) RegisterRoutes(
 	}
 }
 
-func (p *BasePage) SkipPanel() *BasePage                    { p.SkipPanelBool = true; return p }
-func (p *BasePage) SkipAuth() *BasePage                     { p.SkipAuthBool = true; return p }
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
+func (p *BasePage) SkipPanel() *BasePage { p.SkipPanelBool = true; return p }
+
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
+func (p *BasePage) SkipAuth() *BasePage { p.SkipAuthBool = true; return p }
+
 func (p *BasePage) GetSkipPanel() bool                      { return p.SkipPanelBool }
 func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthBool }
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
-// AuthMiddleware sets the authentication middleware for this page. Please note: this isn't meant to be used by users.
-// Please use `CanAccess` for your page instead.
-// This simply exists to allow users to use their `CanAccess` method and set general custom middleware
-// without accidentally overriding their authentication middleware and exposing their pages unintentionally...
-// Otherwise we'd have to place `CanAccess` middleware in the same array as their general middleware. They may overwrite this unintentionally
+// AuthMiddleware adds authentication middleware to this page. It isn't meant
+// to be used by applications: use the page's CanAccess instead.
+// It is kept apart from the general middleware so that setting Middleware can
+// never drop an access check. Each call adds to the checks already installed,
+// so a request must pass all of them.
 func (p *BasePage) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *BasePage {
-	p.AuthMiddlewareArr = middleware
+	p.AuthMiddlewareArr = append(p.AuthMiddlewareArr, middleware...)
 	return p
 }
 
@@ -126,13 +136,20 @@ func (p *BasePage) CompileRoute(parent string) string {
 	return p.SlugStr
 }
 
+// GetPageMux returns mux wrapped in this page's middleware, for the routes
+// registered beneath the page. The page's own route uses the same list.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
-	middleware = append(middleware, p.AuthMiddlewareArr...)
-	middleware = append(middleware, p.MiddlewareArr...)
-
+	middleware := p.pageMiddleware()
 	if len(middleware) == 0 {
 		return mux
 	}
 	return mux.WithMiddleware(middleware...)
+}
+
+// pageMiddleware is the page's middleware in the order it runs: the general
+// middleware first, then the access checks, each first listed first.
+func (p *BasePage) pageMiddleware() []func(http.Handler) http.Handler {
+	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware = append(middleware, p.MiddlewareArr...)
+	return append(middleware, p.AuthMiddlewareArr...)
 }

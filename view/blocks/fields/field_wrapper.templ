@@ -28,11 +28,18 @@ templ Label(field ViewFormField) {
         // page-size select, which intentionally have no label).
         showRequired := field.IsRequired() && !field.ShouldHideRequired()
         hasLabelContent := field.GetLabel() != "" || field.GetTooltip() != "" || showRequired
+        target := labelTarget(field)
     }}
     if field.IsInline() {
         // inline: just the label+tooltip, no description or row wrapper
         if hasLabelContent {
-            <label class="ir-field-label" for={ field.GetID() }>
+            <label
+                class="ir-field-label"
+                id={ LabelID(field.GetID()) }
+                if target != "" {
+                    for={ target }
+                }
+            >
                 <span class="ir-field-label-inner">
                     { field.GetLabel() }
                     if field.GetTooltip() != "" {
@@ -48,7 +55,13 @@ templ Label(field ViewFormField) {
         if hasLabelContent || field.GetDescription() != "" {
             <div class="ir-field-label-row">
                 if hasLabelContent {
-                    <label class="ir-field-label" for={ field.GetID() }>
+                    <label
+                        class="ir-field-label"
+                        id={ LabelID(field.GetID()) }
+                        if target != "" {
+                            for={ target }
+                        }
+                    >
                         // Always wrap in ir-field-label-inner so required and non-required
                         // labels share identical box/height — otherwise the required
                         // variant's inline-flex wrapper makes the label row slightly taller
@@ -89,24 +102,34 @@ templ FieldWrapper(field ViewFormField) {
             { children... }
         </div>
     }
-    @ValidationMessages(field.GetValidationMessages())
+    @ValidationMessages(field.GetID(), field.GetValidationMessages())
 }
 templ LabelDescription(text string) {
 	<span class="ir-field-description">{ text }</span>
 }
 
-templ ValidationMessages(errors []string) {
+// ValidationMessages renders a field's messages. The element with the id
+// ValidationMessageID(fieldID) holds all of them: the control names it in
+// aria-describedby.
+templ ValidationMessages(fieldID string, errors []string) {
 	if len(errors) > 0 {
 		<div
 			class="ir-validation-message"
 			x-data="global_validation_message"
 		>
 		    if len(errors) == 1 {
-		         <p class="ir-validation-message-primary">
+		         <p id={ ValidationMessageID(fieldID) } class="ir-validation-message-primary">
                     { errors[0] }
                 </p>
 		    }
 			if len(errors) > 1 {
+				// The list below opens on demand, so assistive technology
+				// reads the messages from this copy.
+				<ul id={ ValidationMessageID(fieldID) } class="sr-only">
+					for _, err := range errors {
+						<li>{ err }</li>
+					}
+				</ul>
 				<div
 					class="ir-validation-multiple-summary"
 					x-data="global_validation_popover"
@@ -117,10 +140,18 @@ templ ValidationMessages(errors []string) {
 						{ i18n.T(ctx, "validation.multiple_errors") }
 					</p>
 					<div class="ir-validation-popover-wrapper">
+					// Keyboard users open the list by focusing or clicking the
+					// badge; Escape closes it.
 					<button
 						type="button"
 						class="ir-validation-badge"
 						x-ref="trigger"
+						aria-label={ fmt.Sprintf("%s (%d)", i18n.T(ctx, "validation.all_errors"), len(errors)) }
+						:aria-expanded="open"
+						@click="show"
+						@focus="show"
+						@blur="hide"
+						@keydown.escape="hide"
 					>
 						{ fmt.Sprint(len(errors)) }
 					</button>

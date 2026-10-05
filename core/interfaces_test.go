@@ -1,6 +1,10 @@
 package core
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/google/uuid"
+)
 
 func TestGetIDFieldNameReturnsEmptyForNonStructModel(t *testing.T) {
 	if got := GetIDFieldName[any](); got != "" {
@@ -36,5 +40,28 @@ func TestIDThroughNilEmbeddedPointer(t *testing.T) {
 	}
 	if got := GetID(model); got != "7" {
 		t.Fatalf("GetID = %q, want 7", got)
+	}
+}
+
+type uuidIDModel struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// A model keyed by a UUID (an array type) had an ID SetID could not write
+// ("unsupported ID field type: array"). SetID now parses a key type from its
+// text form, and CopyID copies any ID as it is.
+func TestArrayIDs(t *testing.T) {
+	id := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
+	model := &uuidIDModel{}
+	if err := SetID(model, id.String()); err != nil || model.ID != id {
+		t.Fatalf("SetID: %v, ID %s", err, model.ID)
+	}
+	if err := SetID(model, "not-a-uuid"); err == nil {
+		t.Fatal("SetID accepted text that is not a UUID")
+	}
+	copied := &uuidIDModel{Name: "copy"}
+	if !CopyID(copied, &uuidIDModel{ID: id}) || copied.ID != id || copied.Name != "copy" {
+		t.Fatalf("CopyID gave %+v", copied)
 	}
 }

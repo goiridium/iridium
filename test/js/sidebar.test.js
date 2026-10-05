@@ -35,6 +35,55 @@ test('invalid persisted desktop state falls back to full', () => {
     }
 });
 
+// One saved layout applied to every panel, and it overrode a panel's own
+// navigation style even when the panel hid the switcher.
+test('the saved layout belongs to its panel and needs the switcher', () => {
+    const previousAlpine = globalThis.Alpine;
+    const previousStorage = globalThis.localStorage;
+    const previousDocument = globalThis.document;
+    const values = new Map();
+    let panelPath = '/admin';
+    globalThis.Alpine = { store: () => null };
+    globalThis.localStorage = {
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, value),
+    };
+    globalThis.document = {
+        querySelector: selector => (selector === 'meta[name="iridium-panel-path"]' ? { getAttribute: () => panelPath } : null),
+    };
+    const sidebar = (dataset = {}) => {
+        const component = createSidebar();
+        component.$el = { dataset: { navStyle: '"left"', ...dataset } };
+        component.sideBarInitSide = 'left';
+        return component;
+    };
+
+    try {
+        const admin = sidebar();
+        admin.sideBarInitSide = 'top';
+        admin.savePersisted();
+        assert.deepEqual([...values.keys()], ['navLayout:/admin']);
+
+        const adminAgain = sidebar();
+        adminAgain.loadPersisted();
+        assert.equal(adminAgain.sideBarInitSide, 'top');
+
+        panelPath = '/portal';
+        const portal = sidebar();
+        portal.loadPersisted();
+        assert.equal(portal.sideBarInitSide, 'left', 'another panel keeps its own style');
+
+        panelPath = '/admin';
+        const withoutSwitcher = sidebar({ navSwitcher: 'false' });
+        withoutSwitcher.loadPersisted();
+        assert.equal(withoutSwitcher.sideBarInitSide, 'left', 'a panel without the switcher keeps its style');
+    } finally {
+        globalThis.Alpine = previousAlpine;
+        globalThis.localStorage = previousStorage;
+        globalThis.document = previousDocument;
+    }
+});
+
 test('toggling sidebar size closes active flyouts before changing layout', () => {
     const previousAlpine = globalThis.Alpine;
     let closeCount = 0;
@@ -623,19 +672,84 @@ test('switching back to the rail runs three sequential parts', async () => {
     }
 });
 
-test('Escape leaves the sidebar unchanged while a confirmation dialog is open', () => {
+const afterDispatch = () => new Promise(resolve => setTimeout(resolve, 5));
+
+function escapeDocument({ dialogOpen = false, focused = null } = {}) {
+    const body = { id: 'body' };
+    const documentRef = {
+        body,
+        documentElement: { id: 'html' },
+        activeElement: focused ?? body,
+        querySelector: selector => (selector === 'dialog[open]' && dialogOpen ? {} : null),
+    };
+    return documentRef;
+}
+
+function escapeSidebar(sidebarElement = { contains: () => false }) {
+    const sidebar = createSidebar();
+    sidebar.$el = { querySelector: selector => (selector === '[data-sidebar]' ? sidebarElement : null) };
+    sidebar.toggles = 0;
+    sidebar.toggleDesktopLeftSize = () => { sidebar.toggles++; };
+    return sidebar;
+}
+
+test('Escape leaves the sidebar unchanged while a confirmation dialog is open', async () => {
     const previousDocument = globalThis.document;
-    let open = true;
-    globalThis.document = { querySelector: () => open ? {} : null };
     try {
-        const sidebar = createSidebar();
-        let toggles = 0;
-        sidebar.toggleDesktopLeftSize = () => { toggles++; };
+        globalThis.document = escapeDocument({ dialogOpen: true });
+        const sidebar = escapeSidebar();
         sidebar.handleEscape({});
-        assert.equal(toggles, 0);
-        open = false;
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 0);
+
+        globalThis.document = escapeDocument();
         sidebar.handleEscape({});
-        assert.equal(toggles, 1);
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+// Escape also closes selects and popovers, leaves fields and ends table row
+// navigation; each of those used to resize (and save) the sidebar as well.
+test('Escape resizes the sidebar only when nothing else used it', async () => {
+    const previousDocument = globalThis.document;
+    try {
+        // Focus in a text field, a select trigger or a menu button.
+        globalThis.document = escapeDocument({ focused: { id: 'Region' } });
+        const inField = escapeSidebar();
+        inField.handleEscape({});
+        await afterDispatch();
+        assert.equal(inField.toggles, 0);
+
+        // A select or picker that closed on the key marks it used.
+        globalThis.document = escapeDocument();
+        const used = escapeSidebar();
+        used.handleEscape({ defaultPrevented: true });
+        await afterDispatch();
+        assert.equal(used.toggles, 0);
+
+        // A handler after this one (the table leaving row navigation).
+        const claimedLater = escapeSidebar();
+        const event = { defaultPrevented: false };
+        claimedLater.handleEscape(event);
+        event.defaultPrevented = true;
+        await afterDispatch();
+        assert.equal(claimedLater.toggles, 0);
+
+        // Focus on the page, or in the sidebar itself, keeps the shortcut.
+        const onPage = escapeSidebar();
+        onPage.handleEscape({});
+        await afterDispatch();
+        assert.equal(onPage.toggles, 1);
+
+        const link = { id: 'nav-link' };
+        globalThis.document = escapeDocument({ focused: link });
+        const inSidebar = escapeSidebar({ contains: element => element === link });
+        inSidebar.handleEscape({});
+        await afterDispatch();
+        assert.equal(inSidebar.toggles, 1);
     } finally {
         globalThis.document = previousDocument;
     }

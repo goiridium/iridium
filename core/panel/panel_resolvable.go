@@ -21,7 +21,6 @@ import (
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/resource"
 	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/core/widget"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -48,7 +47,6 @@ type Panel struct {
 	panelPages             map[string]IPanel.IPanelPage
 	panelItems             []IPanel.IPanelItem
 	pages                  []page.IPage
-	widgets                []widget.IWidgetResolvable
 	themePath              string
 	navStyle               NavigationStyle
 	middleware             []func(next http.Handler) http.Handler
@@ -56,6 +54,7 @@ type Panel struct {
 	authMiddleware         []func(next http.Handler) http.Handler
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
+	routeObserver          func(string)
 	muxStack               *wrapper.PanelMuxStack
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
@@ -93,9 +92,10 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
-		concreteActions = append(concreteActions, act.Resolve(&ctxAction.Action{
-			Context: ircontext.NewContext(r, w),
-		}))
+		// An action that can't resolve for this request is left out.
+		if concrete := act.Resolve(&ctxAction.Action{Context: ircontext.NewContext(r, w)}); concrete != nil {
+			concreteActions = append(concreteActions, concrete)
+		}
 	}
 
 	var concreteMenu *menu.MenuConcrete
@@ -127,11 +127,13 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
 		})
-		actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
-		navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
-		maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)
-		maps.Copy(navTopMenu.Attributes, actionAttributes)
-		navTopMenu.IsAction = true
+		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
+			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
+			navTopMenu.Attributes = make(templ.Attributes, len(a.NavTopMenu.Attributes)+len(actionAttributes))
+			maps.Copy(navTopMenu.Attributes, a.NavTopMenu.Attributes)
+			maps.Copy(navTopMenu.Attributes, actionAttributes)
+			navTopMenu.IsAction = true
+		}
 	}
 
 	// The nav bar is resolved once per request, alongside the header actions
@@ -152,6 +154,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		navTopMenu,
 		a.navGroupOrder,
 	)
+	if len(navBar.RouteParams) > 0 {
+		navBar.RouteToken = a.NavRouteToken(r)
+	}
 
 	return &PanelConcrete{
 		id:                           a.id,
@@ -164,6 +169,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		PersistedNotificationCentre:  persistedCentre,
 		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
+		HideSidebarSwitcher:          a.hideSidebarSwitcher,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navBarObj:                    navBar,
@@ -282,30 +288,40 @@ func (a *Panel) HideSidebarSwitcher() *Panel {
 }
 
 // Middleware registers HTTP middleware that wraps *every* route under this
-// panel, both public pages and authenticated resources. Runs before both
-// AuthMiddleware and PanelMiddleware. Use for cross-cutting concerns like
-// request logging or CSRF.
+// panel, public pages included. It runs first, before PanelMiddleware and
+// AuthMiddleware. Use it for cross-cutting concerns like request logging,
+// security headers or CSRF.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = middleware
+	a.middleware = ownMiddleware(middleware)
 	return a
 }
 
-// PanelMiddleware registers middleware that wraps only the authenticated
-// panel routes (resources, panel pages) - not public Pages. Runs after
-// AuthMiddleware, so the request is already authenticated. Use for
-// panel-specific concerns like permission checks or tenant scoping.
+// PanelMiddleware registers middleware for the panel's routes, except pages
+// that call both SkipPanel and SkipAuth (such as a bare login page). It runs
+// after Middleware and before AuthMiddleware, so the request is not
+// authenticated yet: use it for handling that must also wrap what the auth
+// middleware answers (ErrorPages, Spa, Compression). Permission checks that
+// need the user belong in AuthMiddleware or a page's CanAccess.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = middleware
+	a.panelMiddleware = ownMiddleware(middleware)
 	return a
 }
 
 // AuthMiddleware registers middleware responsible for authenticating the
-// request and populating the auth context. Runs before PanelMiddleware.
-// Only applies to panel routes - public Pages bypass it. Typically a single
-// session-validation middleware.
+// request and populating the auth context. It runs last, after Middleware and
+// PanelMiddleware, on every panel route except pages marked SkipAuth.
+// Typically a single session-validation middleware, followed by any
+// panel-wide check that needs the user.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.authMiddleware = middleware
+	a.authMiddleware = ownMiddleware(middleware)
 	return a
+}
+
+// ownMiddleware copies a middleware list the caller passed, so the Append
+// variants never write into the caller's array: a list shared between tiers
+// or panels would otherwise have each addition overwrite the last.
+func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
+	return append([]func(next http.Handler) http.Handler(nil), middleware...)
 }
 
 // AppendMiddleware appends to the panel-wide middleware list set by Middleware.
@@ -328,12 +344,6 @@ func (a *Panel) AppendAuthMiddleware(middleware ...func(next http.Handler) http.
 
 func (a *Panel) ThemePath(path string) *Panel {
 	a.themePath = path
-	return a
-}
-
-// Widgets appends widgets to the panel's widget list.
-func (a *Panel) Widgets(widget ...widget.IWidgetResolvable) *Panel {
-	a.widgets = append(a.widgets, widget...)
 	return a
 }
 
@@ -433,10 +443,11 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		http.StripPrefix(a.path, subMux).ServeHTTP(w, r)
 	})
 
-	a.baseMux.Handle(a.path+"/{path...}", mountHandler)
-	a.baseMux.Handle(a.path, mountHandler)
+	base := wrapper.NewGeneralMux(a.baseMux).ObserveRoutes("", a.routeObserver)
+	base.Handle(a.path+"/{path...}", mountHandler)
+	base.Handle(a.path, mountHandler)
 
-	rootMux := wrapper.NewGeneralMux(subMux).WithMiddleware(a.middleware...)
+	rootMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver).WithMiddleware(a.middleware...)
 	panelMux := rootMux.WithMiddleware(a.panelMiddleware...)
 	authMux := panelMux.WithMiddleware(a.authMiddleware...)
 
@@ -462,12 +473,11 @@ func (a *Panel) registerPanelItems() {
 		if group, ok := item.(IPanel.IPanelNavGroup); ok {
 			group.NestUnder("")
 		}
+		if tiered, ok := item.(wrapper.TieredRegisterer); ok {
+			tiered.RegisterTieredRoutes(stack)
+			continue
+		}
 		item.RegisterRoutes(stack.Auth)
-	}
-}
-func (a *Panel) registerWidgets() {
-	for _, w := range a.widgets {
-		w.RegisterRoutes(a.generateStack().Auth)
 	}
 }
 
@@ -475,7 +485,6 @@ func (a *Panel) RegisterRoutes() {
 	a.generateStack()
 	a.registerPages()
 	a.registerPanelItems()
-	a.registerWidgets()
 	a.registerSSE()
 	a.registerPersistedNotificationRoutes()
 	a.registerNotificationActionRoutes()
@@ -542,7 +551,7 @@ func (d *discardResponseWriter) WriteHeader(int)             {}
 // SSE enables server-sent events for this panel.
 // SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
 func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.sseMiddleware = middleware
+	a.sseMiddleware = ownMiddleware(middleware)
 	return a
 }
 
@@ -582,5 +591,14 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 }
 func (a *Panel) NavTopHidden() *Panel {
 	a.NavTopMenu.HiddenBool = true
+	return a
+}
+
+// ObserveRoutes reports the panel mount and the full patterns registered on its submux.
+func (a *Panel) ObserveRoutes(observer func(string)) *Panel {
+	if a.muxStack != nil {
+		panic("panel: route observation must be configured before registration")
+	}
+	a.routeObserver = observer
 	return a
 }

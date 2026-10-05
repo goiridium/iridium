@@ -1,0 +1,84 @@
+# Forms: validation messages and submitted values
+
+## A rule's error text is shown to the user
+
+When a field's rule fails, the text of the error it returns is shown under the
+field, as it is. That holds for Iridium's own rules and for yours: `Rules(...)`,
+`rules.Custom(...)` and `ValidateFn(...)`.
+
+So a check that can fail for a reason the user must not see (a database error,
+an unreachable service) should log that failure and return a message written
+for the user:
+
+```go
+components.NewInputResolvable[User, string]("Email").
+	ValidateFn(func(ctx *ctxForm.Field[User]) error {
+		email, _ := ctx.Get("Email")
+		taken, err := users.EmailTaken(ctx.Request.Context(), email)
+		if err != nil {
+			log.Printf("checking the email: %v", err)
+			return rules.NewValidationError("The email could not be checked. Try again.")
+		}
+		if taken {
+			return rules.NewValidationError("That email is already in use.")
+		}
+		return nil
+	})
+```
+
+Returning `err` itself would show the database's message to whoever submitted
+the form.
+
+## Number and range steps
+
+The browser only offers the values of a number input that are a whole number
+of steps from its minimum, and Iridium checks the same steps on the server.
+Give a number input with a `Step` a minimum too (`MinValue`): without one,
+the browser counts steps from the input's current value, while Iridium counts
+them from 0. A stored value off the steps from 0 (2.5 with a step of 1) then
+makes the browser offer values (3.5, 4.5) that the server refuses on the next
+save. A range input always has a minimum (`Min`, 0 by default), so both count
+from it.
+
+## Line breaks in text areas
+
+Browsers send the line breaks of a text area as CRLF. Iridium stores them as LF
+in the form's state, so the model, `ctx.FormModel()` and `ctx.FormValues()`
+see LF. A form action reading the raw request (`ctx.Request.FormValue(...)`)
+still sees CRLF: read values through the form instead.
+
+## Locked fields in repeater rows
+
+A repeater row is saved from the form's draft, whole. A disabled or read-only
+field in a row still runs its rules on save, so a stored value that breaks a
+rule added or tightened since (a legacy value, say) refuses the save, and the
+user can't change it. Fix such data when you tighten a rule, or keep the field
+editable until it is fixed.
+
+## Time fields: what a value holds
+
+A time field (`components.NewTimeResolvable`) holds one of three kinds of
+value, depending on what it shows:
+
+- **A date** (the default: no `ShowTime`, no `HideCalendar`). The value is a
+  calendar date with no time of day and no zone. The field stores it at
+  midnight UTC (`2026-03-01 00:00:00 +0000 UTC`) and shows that date whatever
+  the app's or the field's zone, so a `DATE` column round-trips unchanged.
+  Read the date with `t.UTC().Date()`, not in a local zone: west of UTC,
+  midnight UTC is still the day before. A stored time that isn't midnight UTC
+  (saved by an earlier version, or by your own code) shows as the date it falls
+  on in the field's location, and a save that leaves the date as it was stores
+  that time unchanged; a date the user or your code sets is stored at midnight
+  UTC.
+- **A date and a time** (`ShowTime`). The value is an instant. The user picks
+  a wall clock in the field's location (`Timezone`, `Location` or
+  `LocationFn`, or the app's `TimeZone`), and the model gets that instant.
+- **A time of day** (`ShowTime().HideCalendar()`). The value is a clock with
+  no date. The field stores it on 0000-01-01 in the field's location, so
+  midnight is not the zero time and an empty value stays distinct from 00:00.
+  Use only the clock (`t.Clock()`), not the date. A stored value with another
+  date (a timestamp column, or a value saved by an earlier version) shows its
+  clock, and a save that leaves the clock as it was stores it unchanged.
+
+`MinDate` and `MaxDate` follow the same kind: dates are compared as dates, a
+time of day as a clock, and an instant as an instant in the field's location.

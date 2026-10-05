@@ -1,6 +1,7 @@
 package wizard
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -165,13 +166,13 @@ func (rg *WizardStepResolvable[T]) ColumnSpanFull() *WizardStepResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *WizardStepResolvable[T]) Attributes(attributes map[string]any) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) Attributes(attributes templ.Attributes) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *WizardStepResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

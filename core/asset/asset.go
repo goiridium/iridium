@@ -200,6 +200,8 @@ func File(url string, fsys fs.FS, path string) *FileAsset {
 // the file extension. Needed for types Go's mime package doesn't know, e.g.
 // .webmanifest -> "application/manifest+json".
 func (f *FileAsset) ContentType(ct string) *FileAsset {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
 	f.contentType = ct
 	return f
 }
@@ -208,9 +210,23 @@ func (f *FileAsset) ContentType(ct string) *FileAsset {
 // "Service-Worker-Allowed", "Access-Control-Allow-Origin", a custom
 // Cache-Control). Applied after the default Cache-Control, so it can override.
 func (f *FileAsset) Header(key, value string) *FileAsset {
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
 	if f.headers == nil {
 		f.headers = map[string]string{}
 	}
 	f.headers[key] = value
 	return f
+}
+
+// options returns the file's content type and a copy of its headers, read
+// under the registry lock: ContentType and Header may still change them.
+func (f *FileAsset) options() (string, map[string]string) {
+	reg.mu.RLock()
+	defer reg.mu.RUnlock()
+	headers := make(map[string]string, len(f.headers))
+	for key, value := range f.headers {
+		headers[key] = value
+	}
+	return f.contentType, headers
 }

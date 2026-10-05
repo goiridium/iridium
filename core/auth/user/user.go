@@ -29,6 +29,15 @@ func SessionUserID(v any) (uint, bool) {
 	return 0, false
 }
 
+// PasswordHashUpdater is an optional capability for user models that can
+// store a new password hash. After a successful sign-in whose stored hash was
+// made at another bcrypt cost than HashPassword's, LoginUser hashes the
+// password again and passes the new hash to UpdatePasswordHash. A failure is
+// logged and the sign-in still succeeds.
+type PasswordHashUpdater interface {
+	UpdatePasswordHash(hash string) error
+}
+
 // LocaleProvider is an optional capability for user models that persist a
 // preferred interface locale. Accounts that do not implement it use the
 // application's configured default locale.

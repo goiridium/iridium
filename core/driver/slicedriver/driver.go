@@ -3,12 +3,16 @@ package slicedriver
 import (
 	"cmp"
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"fmt"
+	"math"
 	"reflect"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -117,6 +121,8 @@ func (d *SliceDriver[T]) WithGlobalQuery(fn SliceGlobalQuery[T]) *SliceDriver[T]
 }
 
 // WithFilter configures a named filter on this driver and returns it for fluent chaining.
+// It replaces the default filter for that name (see driver.Filter), for example
+// for a partial match or a date range.
 func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *SliceDriver[T] {
 	d.configMu.Lock()
 	d.filterQueries[name] = query
@@ -185,6 +191,7 @@ func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
 // fieldCache stores the index path for a field to avoid name lookups in loops
 type fieldCache struct {
 	index []int
+	typ   reflect.Type
 	valid bool
 }
 
@@ -228,7 +235,7 @@ func getFieldIndices[T any](columns []string) map[string]fieldCache {
 		}
 
 		if isValid {
-			cache[colName] = fieldCache{index: finalIndex, valid: true}
+			cache[colName] = fieldCache{index: finalIndex, typ: currentType, valid: true}
 		} else {
 			cache[colName] = fieldCache{valid: false}
 		}
@@ -268,6 +275,9 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 		fieldNames = append(fieldNames, sort.Field)
 	}
 	fieldMap := getFieldIndices[T](fieldNames)
+	if err := d.checkDefaultFilters(request.Filters, fieldMap); err != nil {
+		return nil, err
+	}
 
 	// Pipeline: Filter -> Search -> Sort -> Pagination
 	resultIndices = d.applyFilters(resultIndices, request, fieldMap)
@@ -320,6 +330,58 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 	}
 	return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
 }
+
+// LookupDriver is the driver FindByIDs looks records up for (see
+// driver.IFindByIDs).
+func (d *SliceDriver[T]) LookupDriver() driver.IDriver[T] {
+	return d
+}
+
+// FindByIDs returns the records among ids within the driver's scope, in the
+// order of ids (see driver.IFindByIDs).
+func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...string) ([]*T, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("context is nil")
+	}
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	d.configMu.RLock()
+	defer d.configMu.RUnlock()
+
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if d.store == nil {
+		return nil, fmt.Errorf("no data source")
+	}
+
+	position := make(map[string]int, len(ids))
+	for i, id := range ids {
+		if _, seen := position[id]; !seen {
+			position[id] = i
+		}
+	}
+	found := make([]*T, len(ids))
+	for _, index := range d.scopedIndices() {
+		item := d.store.Get(index)
+		if item == nil {
+			continue
+		}
+		if at, ok := position[core.GetID[T](item)]; ok && found[at] == nil {
+			// A copy, so callers cannot mutate the store.
+			cpy := *item
+			found[at] = &cpy
+		}
+	}
+	result := make([]*T, 0, len(ids))
+	for _, item := range found {
+		if item != nil {
+			result = append(result, item)
+		}
+	}
+	return result, nil
+}
+
 func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context is nil")
@@ -504,21 +566,34 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(v) == 0 || d.store == nil {
+	if d.store == nil {
 		return fmt.Errorf("invalid args")
+	}
+	// Every model must name a record before anything is deleted, as in the
+	// GORM driver.
+	ids := make([]string, 0, len(v))
+	for _, item := range v {
+		if item == nil {
+			continue
+		}
+		id := core.GetID[T](item)
+		if !idAssigned[T](id) {
+			return fmt.Errorf("delete: a %T without an ID cannot be deleted", *item)
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return fmt.Errorf("delete: no records to delete")
 	}
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
 
 	// Build a set for O(1) lookups instead of O(n*m) nested loops
-	toDelete := make(map[string]struct{}, len(v))
-	for _, item := range v {
-		if item != nil {
-			if _, visible := visibleIDs[core.GetID[T](item)]; !visible {
-				continue
-			}
-			toDelete[core.GetID[T](item)] = struct{}{}
+	toDelete := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if _, visible := visibleIDs[id]; visible {
+			toDelete[id] = struct{}{}
 		}
 	}
 
@@ -570,7 +645,32 @@ func safeFieldByIndex(v reflect.Value, index []int) (reflect.Value, bool) {
 		}
 		v = v.Elem()
 	}
-	return v, true
+	return storedValue(v)
+}
+
+// storedValue replaces a field that implements driver.Valuer (sql.NullString,
+// a UUID, an enum stored as text) with the value it stores, as a database
+// holds it: the GORM driver filters, searches and sorts that, and printing
+// the Go value would give "{x true}". A NULL is no value.
+func storedValue(v reflect.Value) (reflect.Value, bool) {
+	if !v.CanInterface() {
+		return v, true
+	}
+	valuer, ok := v.Interface().(sqldriver.Valuer)
+	if !ok {
+		return v, true
+	}
+	if v.Kind() == reflect.Pointer && v.IsNil() {
+		return reflect.Value{}, false
+	}
+	stored, err := valuer.Value()
+	if err != nil || stored == nil {
+		return reflect.Value{}, false
+	}
+	if bytes, isBytes := stored.([]byte); isBytes {
+		stored = string(bytes)
+	}
+	return reflect.ValueOf(stored), true
 }
 
 func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
@@ -588,6 +688,9 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 		matchesAll := true
 
 		for _, filter := range request.Filters {
+			if len(filter.Values) == 0 {
+				continue
+			}
 			if custom := d.filterQueries[filter.Name]; custom != nil {
 				if !custom(item, filter) {
 					matchesAll = false
@@ -596,26 +699,16 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 				continue
 			}
 
-			if len(filter.Values) == 0 {
-				continue
-			}
-
 			itemValue := reflect.ValueOf(*item)
 			if itemValue.Kind() == reflect.Pointer {
 				itemValue = itemValue.Elem()
 			}
 
-			if info, ok := fieldMap[filter.Name]; ok && info.valid {
-				field, valid := safeFieldByIndex(itemValue, info.index)
-				if !valid {
-					matchesAll = false
-					break
-				}
-				valStr := tools.FastToString(field)
-				if !containsAnyFold(valStr, filter.Values) {
-					matchesAll = false
-					break
-				}
+			// checkDefaultFilters has made sure the field exists.
+			field, valid := safeFieldByIndex(itemValue, fieldMap[filter.Name].index)
+			if !valid || !equalsAnyValue(field, filter.Values) {
+				matchesAll = false
+				break
 			}
 		}
 
@@ -627,11 +720,70 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 	return indices[:n]
 }
 
-func containsAnyFold(value string, candidates []string) bool {
-	value = strings.ToLower(value)
-	for _, candidate := range candidates {
-		if strings.Contains(value, strings.ToLower(candidate)) {
-			return true
+// checkDefaultFilters refuses a default filter (one without a custom query)
+// on a field it can't compare: a name that is no readable field of the model,
+// or a time, whose filter sends the date picker's text.
+func (d *SliceDriver[T]) checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache) error {
+	for _, filter := range filters {
+		if len(filter.Values) == 0 || d.filterQueries[filter.Name] != nil {
+			continue
+		}
+		info := fieldMap[filter.Name]
+		if !info.valid {
+			return fmt.Errorf("slicedriver: filter %q names no exported field of %s; register a custom filter with WithFilter", filter.Name, reflect.TypeFor[T]())
+		}
+		if isTimeType(info.typ) {
+			return fmt.Errorf("slicedriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", filter.Name)
+		}
+	}
+	return nil
+}
+
+var (
+	timeType     = reflect.TypeFor[time.Time]()
+	nullTimeType = reflect.TypeFor[sql.NullTime]()
+)
+
+// isTimeType reports whether a field holds a time: time.Time, sql.NullTime or
+// a type defined on them (gorm.DeletedAt), or a pointer to one.
+func isTimeType(typ reflect.Type) bool {
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return typ.ConvertibleTo(timeType) || typ.ConvertibleTo(nullTimeType)
+}
+
+// equalsAnyValue reports whether the field equals one of the filter values,
+// compared in the field's type: text exactly, numbers by value, booleans by
+// their strconv.ParseBool forms. A value that doesn't fit the type matches
+// nothing.
+func equalsAnyValue(field reflect.Value, values []string) bool {
+	for _, value := range values {
+		switch field.Kind() {
+		case reflect.String:
+			if field.String() == value {
+				return true
+			}
+		case reflect.Bool:
+			if b, err := strconv.ParseBool(value); err == nil && b == field.Bool() {
+				return true
+			}
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+			if n, err := strconv.ParseInt(value, 10, 64); err == nil && n == field.Int() {
+				return true
+			}
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+			if n, err := strconv.ParseUint(value, 10, 64); err == nil && n == field.Uint() {
+				return true
+			}
+		case reflect.Float32, reflect.Float64:
+			if f, err := strconv.ParseFloat(value, field.Type().Bits()); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) && f == field.Float() {
+				return true
+			}
+		default:
+			if tools.FastToString(field) == value {
+				return true
+			}
 		}
 	}
 	return false

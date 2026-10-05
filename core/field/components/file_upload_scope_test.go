@@ -13,6 +13,8 @@ import (
 type sharedStorageDriver struct {
 	files.FilePondDriver
 	stored map[string]*files.FileReadData
+	// temp holds the draft's pending uploads.
+	temp map[string]*files.FileReadData
 }
 
 func (d sharedStorageDriver) ListStorageFiles(string) (map[string]*files.FileReadData, error) {
@@ -21,6 +23,13 @@ func (d sharedStorageDriver) ListStorageFiles(string) (map[string]*files.FileRea
 
 func (d sharedStorageDriver) ListTempFiles(string) (map[string]*files.FileReadData, error) {
 	return map[string]*files.FileReadData{}, nil
+}
+
+func (d sharedStorageDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
+	if d.temp == nil {
+		return map[string]*files.FileReadData{}, nil
+	}
+	return d.temp, nil
 }
 
 func TestReferencedFilesOnlyReturnsTheFieldsOwnFiles(t *testing.T) {
@@ -41,7 +50,7 @@ func TestReferencedFilesOnlyReturnsTheFieldsOwnFiles(t *testing.T) {
 func TestStorageFileCountIsScopedToTheFieldValue(t *testing.T) {
 	uploader := &FileUploadConcrete{
 		BaseFormFieldConcrete:    &field.BaseFormFieldConcrete{BaseFieldConcrete: &field.BaseFieldConcrete{ValueArr: []string{"mine"}}},
-		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{MaxStorageFileCountInt: 1},
+		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{MultipleBool: true, MaxStorageFileCountInt: 1},
 		Driver: sharedStorageDriver{stored: map[string]*files.FileReadData{
 			"mine":   {Name: "mine.png"},
 			"theirs": {Name: "theirs.png"},
@@ -49,11 +58,41 @@ func TestStorageFileCountIsScopedToTheFieldValue(t *testing.T) {
 	}
 
 	// Another record's stored file must not count against this field's limit.
-	if ok, err := uploader.Validate(nil, nil); !ok || err != nil {
+	if ok, err := uploader.Validate(nil, nil, "draft"); !ok || err != nil {
 		t.Fatalf("expected the field's single file to pass a limit of 1, got ok=%v err=%v", ok, err)
 	}
 	// A second file on this field does exceed it.
-	if ok, _ := uploader.Validate(nil, []*files.FileMetadata{{}}); ok {
+	if ok, _ := uploader.Validate(nil, []*files.FileMetadata{{}}, "draft"); ok {
 		t.Fatal("expected a second file on the same field to exceed the limit")
+	}
+}
+
+// A single-file field's new upload was refused while the field held a stored
+// file ("Maximum file count exceeded (1)"): the stored file counted until a
+// save. The upload replaces it now. The draft's temporary limit still bounds
+// the uploads, and a multi-file field still counts the files it holds.
+func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
+	uploader := func(multiple bool, pending map[string]*files.FileReadData) *FileUploadConcrete {
+		return &FileUploadConcrete{
+			BaseFormFieldConcrete: &field.BaseFormFieldConcrete{BaseFieldConcrete: &field.BaseFieldConcrete{ValueArr: []string{"mine"}}},
+			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{
+				MultipleBool:           multiple,
+				MaxStorageFileCountInt: 1,
+				MaxTempFileCountInt:    3,
+			},
+			Driver: sharedStorageDriver{stored: map[string]*files.FileReadData{"mine": {Name: "mine.png"}}, temp: pending},
+		}
+	}
+	upload := []*files.FileMetadata{{}}
+
+	if ok, err := uploader(false, nil).Validate(nil, upload, "draft"); !ok || err != nil {
+		t.Fatalf("a single-file field's replacement: ok=%v err=%v; want it accepted", ok, err)
+	}
+	full := map[string]*files.FileReadData{"pending-1": {}, "pending-2": {}, "pending-3": {}}
+	if ok, _ := uploader(false, full).Validate(nil, upload, "draft"); ok {
+		t.Fatal("a fourth pending upload was accepted past the draft's temporary limit of 3")
+	}
+	if ok, _ := uploader(true, nil).Validate(nil, upload, "draft"); ok {
+		t.Fatal("a multi-file field holding its limit accepted another file")
 	}
 }

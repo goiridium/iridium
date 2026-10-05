@@ -4,18 +4,25 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"testing/fstest"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/auth/user"
+	ircontext "github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxNotification"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/iridium"
@@ -29,6 +36,8 @@ import (
 )
 
 const port = "18787"
+
+const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#64748b"/></svg>`
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
@@ -52,6 +61,10 @@ func main() {
 	}
 	cfg.RootFileStoragePath = filepath.Join(testFilesRoot, "storage")
 	cfg.RootFileTempStoragePath = filepath.Join(testFilesRoot, "tmp")
+
+	// Without a favicon the browser's /favicon.ico request answers 404 and
+	// logs a console error, which the specs that collect console errors see.
+	asset.Favicon(fstest.MapFS{"favicon.svg": &fstest.MapFile{Data: []byte(e2eFavicon)}}, "favicon.svg")
 
 	persistedRecords := make([]*notification.Record, 0)
 	persistedCentre := notification.NewPersistedCentre(slicestore.New(&persistedRecords, nil), func() *notification.Record {
@@ -101,7 +114,9 @@ func main() {
 	// Test-only helper: POST /e2e/reset restores the seeded cities and clears
 	// persisted notifications. The Playwright fixture calls it before every
 	// test so no spec depends on what an earlier one changed. ?logo=<file id>
-	// also points city 1's Logo at a stored file the test has written.
+	// also points city 1's Logo at a stored file the test has written, and
+	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
+	// Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -113,10 +128,48 @@ func main() {
 				return
 			}
 		}
+		for _, column := range []string{"founded", "inspected"} {
+			value := r.URL.Query().Get(column)
+			if value == "" {
+				continue
+			}
+			at, err := time.Parse(time.RFC3339Nano, value)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update(column, at).Error; err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
 		if err := persistedCentre.DeleteAll(1); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		cfg.NotificationPosition = notification.TopRight
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: GET /e2e/city?id=1 answers the city as stored, so a
+	// spec can check what a save wrote (times in UTC, RFC 3339).
+	mux.HandleFunc("GET /e2e/city", func(w http.ResponseWriter, r *http.Request) {
+		var city resources.City
+		if err := db.First(&city, r.URL.Query().Get("id")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"name":      city.Name,
+			"founded":   city.Founded.UTC().Format(time.RFC3339Nano),
+			"inspected": city.Inspected.UTC().Format(time.RFC3339Nano),
+		})
+	})
+	// Test-only helper: POST /e2e/notification-position?position=bottom sets
+	// the app's default toast position until the next /e2e/reset, as an
+	// app's config would at boot.
+	mux.HandleFunc("POST /e2e/notification-position", func(w http.ResponseWriter, r *http.Request) {
+		cfg.NotificationPosition = notification.NotificationPosition(r.URL.Query().Get("position"))
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.Handle("GET /e2e/bad-request", middleware.ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -141,17 +194,59 @@ func main() {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// Test-only helper: POST /e2e/city-region?id=1&region=X&feid=<table>
+	// moves a city to another region, as another user's edit would, and
+	// tells the live table over SSE, as an app does when its data changes.
+	mux.HandleFunc("POST /e2e/city-region", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		if err := db.Model(&resources.City{}).Where("id = ?", query.Get("id")).Update("region", query.Get("region")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if feID := query.Get("feid"); feID != "" {
+			sse.GlobalBroker.UpdateByFEID(feID)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("GET /e2e/download", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="iridium-download.txt"`)
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = io.WriteString(w, "Iridium HTMX download")
 	})
+	// Test-only helper: an HTML fragment carrying a script from another
+	// origin, as if raw HTML had reached a response. htmx re-creates the
+	// script when it swaps the fragment in; the page's policy must stop it.
+	mux.HandleFunc("GET /e2e/script-fragment", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, `<p id="script-fragment">fragment</p><script src="http://127.0.0.2:18799/injected.js"></script>`)
+	})
 
-	addr := ":" + port
-	fmt.Printf("E2E test server listening on http://localhost%s\n", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	// Every request is signed in as user 1 and the /e2e helpers take no
+	// credentials, so the server must not be reachable from the network.
+	listeners, err := loopbackListeners(port)
+	if err != nil {
 		log.Fatal(err)
 	}
+	server := &http.Server{Handler: mux}
+	fmt.Printf("E2E test server listening on http://localhost:%s\n", port)
+	for _, listener := range listeners[1:] {
+		go func() { log.Fatal(server.Serve(listener)) }()
+	}
+	log.Fatal(server.Serve(listeners[0]))
+}
+
+// loopbackListeners listens on port on the IPv4 loopback address and, when
+// the machine has one, on the IPv6 loopback, which "localhost" may resolve to.
+func loopbackListeners(port string) ([]net.Listener, error) {
+	v4, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", port))
+	if err != nil {
+		return nil, err
+	}
+	listeners := []net.Listener{v4}
+	if v6, err := net.Listen("tcp", net.JoinHostPort("::1", port)); err == nil {
+		listeners = append(listeners, v6)
+	}
+	return listeners, nil
 }
 
 // handleTestNotify sends a notification directly to the anonymous SSE session
@@ -161,6 +256,7 @@ func main() {
 //	title       - notification title (default: "Test Notification")
 //	description - optional description
 //	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
+//	action      - "mark" adds a button that posts to the e2e-mark action
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie("ir-anon-id")
 	if err != nil || cookie.Value == "" {
@@ -178,6 +274,9 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	timeoutMs := 30_000 // long timeout so Playwright can assert before it vanishes
 
 	n := notification.New(title).Description(description).TimeoutMs(timeoutMs)
+	if position := q.Get("position"); position != "" {
+		n.Position(notification.NotificationPosition(position))
+	}
 
 	switch q.Get("type") {
 	case "success":
@@ -191,16 +290,31 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cmd := notification.GenerateNotifyCmd(n)
+	if q.Get("action") == "mark" {
+		// Resolve the button for user 1, whom every panel request is signed
+		// in as, so its token is valid when the toast's button is clicked.
+		n.Actions(notification.Invoke(e2eMarkAction))
+		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
+		ctx := ircontext.NewContext(signedIn, w)
+		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
+	}
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// e2eMarkAction is the button /e2e/notify?action=mark puts on its toast. It
+// names itself in a response header.
+var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-mark", func(ctx *ctxNotification.Action[struct{}]) error {
+	ctx.GetWriter().Header().Set("X-Iridium-E2E-Action", "mark")
+	return nil
+}).Label("Mark"))
 
 func newTestPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.NewPanel(mux).
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).
-		PanelItems(resources.NewCityResource()).
+		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
 		Middleware(
 			middleware.SecurityHeadersMiddleware,
 			// Match production panels so concurrent and queued requests are

@@ -10,10 +10,8 @@ import (
 )
 
 // WizardConcrete is the resolved wizard ready for the view.  Its
-// .Fields slice holds *WizardStepConcrete entries — anything else
-// shouldn't appear here in well-formed schemas (the resolvable rejects
-// non-step children at validation time, but the view treats unknowns
-// as inert).
+// .Fields slice holds *WizardStepConcrete entries (WizardResolvable.Schema
+// rejects any other child).
 type WizardConcrete struct {
 	*field.BaseFormFieldLayoutConcrete
 	SkippableBool  bool
@@ -29,13 +27,13 @@ func (w *WizardConcrete) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.Wizard, w)
 }
 
-// GetSteps returns the wizard's children typed as steps.  Non-step
+// GetSteps returns the wizard's visible children typed as steps.  Non-step
 // entries are filtered out so the view doesn't have to type-assert
-// inline.
+// inline, and a hidden step is left out of the step list altogether.
 func (w *WizardConcrete) GetSteps() []*WizardStepConcrete {
 	out := make([]*WizardStepConcrete, 0, len(w.Fields))
 	for _, f := range w.Fields {
-		if step, ok := f.(*WizardStepConcrete); ok {
+		if step, ok := f.(*WizardStepConcrete); ok && !step.HiddenBool {
 			out = append(out, step)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 )
@@ -54,7 +55,8 @@ func NewListPage() IPanel.IPanelPage {
 }
 
 func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm()).
+	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm().Disabled()).
+		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).

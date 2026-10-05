@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { registerHtmxAlpineProcessing } from '../../static/js/utils/htmx_alpine.js';
+import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from '../../static/js/utils/htmx_alpine.js';
 
 test('reprocesses swapped content after Alpine has evaluated dynamic htmx attributes', () => {
     const listeners = new Map();
@@ -161,4 +161,51 @@ test('does not register when Alpine cannot initialise swapped trees', () => {
 
     assert.equal(listeners.has('htmx:after:settle'), false);
     unregister();
+});
+
+// A live refresh morphs a table body. The empty-state row (no x-data) was
+// kept for the first row of results (x-data="tableRowActionMenu"), so Alpine
+// never set up that row's data and its children (the selection box, the
+// actions menu) evaluated in the table's scope: "rowSelected is not defined".
+test('an element with x-data and one without are never morphed into each other', () => {
+    const element = (tag, attributes = {}) => ({
+        tagName: tag,
+        hasAttribute: name => name in attributes,
+    });
+    const softMatches = [];
+    const api = {
+        isSoftMatch(oldNode, newNode) {
+            softMatches.push([oldNode, newNode]);
+            return oldNode.tagName === newNode.tagName;
+        },
+    };
+    let extension;
+    const htmx = { registerExtension(name, ext) { extension = { name, ext }; ext.init(api); } };
+
+    assert.equal(registerAlpineMorphMatching(htmx), true);
+    assert.equal(extension.name, 'iridium-alpine-morph');
+
+    const emptyRow = element('TR');
+    const dataRow = element('TR', { 'x-data': 'tableRowActionMenu' });
+    const otherDataRow = element('TR', { 'x-data': 'tableRowActionMenu' });
+    const plainRow = element('TR');
+
+    assert.equal(api.isSoftMatch(emptyRow, dataRow), false);
+    assert.equal(api.isSoftMatch(dataRow, emptyRow), false);
+    assert.equal(softMatches.length, 0, 'decided before htmx compares the elements');
+
+    assert.equal(api.isSoftMatch(dataRow, otherDataRow), true);
+    assert.equal(api.isSoftMatch(emptyRow, plainRow), true);
+    assert.equal(api.isSoftMatch(element('TD'), plainRow), false);
+    assert.equal(softMatches.length, 3);
+
+    // Text nodes still reach htmx's own rule.
+    const text = { nodeType: 3 };
+    api.isSoftMatch(text, text);
+    assert.equal(softMatches.length, 4);
+});
+
+test('morph matching is left alone without an extension API', () => {
+    assert.equal(registerAlpineMorphMatching({}), false);
+    assert.equal(registerAlpineMorphMatching(undefined), false);
 });

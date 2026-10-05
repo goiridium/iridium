@@ -278,10 +278,13 @@ func (tfc *TextFilterConcrete[T]) Component() templ.Component {
 		return false
 	}
 	if !hasBinding("@input") {
-		tfc.AttributesMap["@input"+debounce] = "setFilter('" + tfc.Key + "', $event.target.value)"
+		tfc.AttributesMap["@input"+debounce] = "setFilter(" + alpineKey(tfc.Key) + ", $event.target.value)"
 	}
-	if !hasBinding("x-model") {
-		tfc.AttributesMap["x-model"+debounce] = "filters." + tfc.Key
+	// setFilter is the only writer; the field follows the table's state one
+	// way. An x-model on filters.<Key> would assign a property, which the CSP
+	// build of Alpine refuses.
+	if !hasBinding("x-model") && !hasBinding(":value") && !hasBinding("x-bind:value") {
+		tfc.AttributesMap[":value"] = "filters[" + alpineKey(tfc.Key) + "] || ''"
 	}
 	return tfc.TextInputBlock.BlockComponent(tfc)
 }
@@ -314,7 +317,9 @@ func (swc *TextFilterConcrete[T]) Tooltip(tip string) *TextFilterConcrete[T] {
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *TextFilterConcrete[T]) Disabled() *TextFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc

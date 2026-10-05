@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -211,6 +212,76 @@ func TestBulkActionSkipsSelectedRowsThatNoLongerExist(t *testing.T) {
 	}
 	if trigger := rec.Header().Get("HX-Trigger"); strings.Contains(trigger, "notify") {
 		t.Fatalf("unexpected skip notice %q", trigger)
+	}
+}
+
+type countingLookupDriver struct {
+	driver.IDriver[tableDriverContextModel]
+	lookups int
+}
+
+func (d *countingLookupDriver) FindByID(ctx context.Context, id string, fields ...string) (*tableDriverContextModel, error) {
+	d.lookups++
+	return d.IDriver.FindByID(ctx, id, fields...)
+}
+
+// A bulk action looked every posted ID up, one query each, before Can or
+// Hidden could refuse the request, so one post with a million IDs ran a
+// million lookups. A selection larger than the limit is now refused first.
+func TestBulkActionRefusesAnOversizedSelectionBeforeLookingRowsUp(t *testing.T) {
+	ids, counting, h := newBulkSelectionHarness(t, 1001)
+	route := h.mux.route(t, "/archive-all")
+
+	rec := h.post(t, route, url.Values{"ids": {strings.Join(ids, ",")}})
+	if rec.Code != http.StatusBadRequest || counting.lookups != 0 || len(h.calls["bulk"]) != 0 {
+		t.Fatalf("1001 selected rows: status %d, %d lookups, callback models %d; want 400 before any lookup", rec.Code, counting.lookups, len(h.calls["bulk"]))
+	}
+	if body := strings.TrimSpace(rec.Body.String()); body != i18n.T("errors.bulk_selection_too_large") {
+		t.Fatalf("1001 selected rows: body %q, want the selection-too-large message", body)
+	}
+
+	// Repeats of one ID are one selected row.
+	repeated := strings.TrimSuffix(strings.Repeat("7,", 5000), ",")
+	if rec := h.post(t, route, url.Values{"ids": {repeated}}); rec.Code != http.StatusOK || len(h.calls["bulk"]) != 1 {
+		t.Fatalf("one row posted 5000 times: status %d, callback models %d; want 200 on one row", rec.Code, len(h.calls["bulk"]))
+	}
+
+	h.calls = map[string][]uint{}
+	if rec := h.post(t, route, url.Values{"ids": {strings.Join(ids[:1000], ",")}}); rec.Code != http.StatusOK || len(h.calls["bulk"]) != 1000 {
+		t.Fatalf("1000 selected rows: status %d, callback models %d; want 200 on all of them", rec.Code, len(h.calls["bulk"]))
+	}
+}
+
+// newBulkSelectionHarness serves a bulk action over n rows (IDs 1 to n)
+// through a driver that counts its lookups.
+func newBulkSelectionHarness(t *testing.T, n int) ([]string, *countingLookupDriver, *actionRecordsHarness) {
+	t.Helper()
+	rows := make([]tableDriverContextModel, 0, n)
+	ids := make([]string, 0, n)
+	for id := 1; id <= n; id++ {
+		rows = append(rows, tableDriverContextModel{ID: uint(id), Name: "row"})
+		ids = append(ids, strconv.Itoa(id))
+	}
+	counting := &countingLookupDriver{IDriver: slicedriver.NewSliceDriver(&rows, nil)}
+	return ids, counting, newActionRecordsHarnessWithDriver(t, counting)
+}
+
+func TestBulkActionSelectionLimitComesFromTheConfig(t *testing.T) {
+	previous := config.Config.BulkActionMaxSelection
+	t.Cleanup(func() { config.Config.BulkActionMaxSelection = previous })
+	ids, counting, h := newBulkSelectionHarness(t, 1001)
+	route := h.mux.route(t, "/archive-all")
+
+	config.Config.BulkActionMaxSelection = 2000
+	if rec := h.post(t, route, url.Values{"ids": {strings.Join(ids, ",")}}); rec.Code != http.StatusOK || len(h.calls["bulk"]) != 1001 {
+		t.Fatalf("1001 selected rows under a limit of 2000: status %d, callback models %d; want 200", rec.Code, len(h.calls["bulk"]))
+	}
+
+	config.Config.BulkActionMaxSelection = 10
+	counting.lookups = 0
+	h.calls = map[string][]uint{}
+	if rec := h.post(t, route, url.Values{"ids": {strings.Join(ids[:11], ",")}}); rec.Code != http.StatusBadRequest || counting.lookups != 0 {
+		t.Fatalf("11 selected rows under a limit of 10: status %d, %d lookups; want 400 before any lookup", rec.Code, counting.lookups)
 	}
 }
 

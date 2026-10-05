@@ -122,5 +122,8 @@ func (g *RepeaterConcrete) CanDuplicate() bool {
 }
 
 func (r *RepeaterConcrete) Component() templ.Component {
+	if r.HiddenBool {
+		return templ.NopComponent
+	}
 	return bootstrap.MustResolveViewFromConcrete(views.Repeater, r)
 }

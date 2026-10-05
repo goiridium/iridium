@@ -30,12 +30,12 @@ func TestSlugify(t *testing.T) {
 		{
 			name:     "route with parameter and text",
 			input:    "/User Profile/{UserID}",
-			expected: "/user-profile/{userid}",
+			expected: "/user-profile/{UserID}",
 		},
 		{
 			name:     "nested routes",
 			input:    "/Admin/Users/{User_ID}/Edit",
-			expected: "/admin/users/{user-id}/edit",
+			expected: "/admin/users/{User_ID}/edit",
 		},
 		{
 			name:     "symbols stripped but route preserved",
@@ -45,7 +45,27 @@ func TestSlugify(t *testing.T) {
 		{
 			name:     "repeated separators collapse",
 			input:    "/One---Two___Three/{param__id}",
-			expected: "/one-two-three/{param-id}",
+			expected: "/one-two-three/{param__id}",
+		},
+		{
+			name:     "catch-all parameter keeps its dots",
+			input:    "/Files/{path...}",
+			expected: "/files/{path...}",
+		},
+		{
+			name:     "invalid characters dropped from a parameter name",
+			input:    "/teams/{team id!}/members",
+			expected: "/teams/{teamid}/members",
+		},
+		{
+			name:     "strict root marker dropped",
+			input:    "/{$}",
+			expected: "/",
+		},
+		{
+			name:     "empty parameter dropped",
+			input:    "/teams/{}/members",
+			expected: "/teams/members",
 		},
 		{
 			name:     "leading and trailing slashes preserved",

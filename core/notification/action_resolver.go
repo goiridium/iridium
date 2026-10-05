@@ -4,7 +4,6 @@ import (
 	"maps"
 	"net/url"
 	"reflect"
-	"sync"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -15,7 +14,7 @@ import (
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
-var actionResolverTypes sync.Map
+var actionResolverTypes bootstrap.Registrations
 
 func (a *registeredNotificationAction[T]) Resolve(ctx context.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
 	payload, err := decodeActionPayload[T](invocation.Payload)
@@ -47,41 +46,38 @@ func (a *registeredNotificationAction[T]) resolve(ctx context.CustomContext, inv
 
 func registerNotificationActionResolvers[T any]() {
 	type resolvable = actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]
-	typeKey := reflect.TypeFor[*resolvable]()
-	if _, loaded := actionResolverTypes.LoadOrStore(typeKey, struct{}{}); loaded {
-		return
-	}
-
-	bootstrap.RegisterContextResolver[*resolvable, *actions.ActionConcrete, *ctxNotification.Action[T]](
-		notificationActionResolver,
-		func(ctx *ctxNotification.Action[T], definition *resolvable) (*actions.ActionConcrete, error) {
-			concrete := &actions.ActionConcrete{
-				ButtonObj:   definition.ButtonObj.ResolveToConcrete(ctx),
-				ActionRoute: definition.ActionRoute,
-			}
-			slug, err := definition.SlugResolver(concrete.SlugStr)(ctx)
-			if err != nil {
-				return nil, err
-			}
-			button := concrete.ButtonObj
-			generated := attributes.ActionAttributes(
-				slug,
-				button.RequiresConfirmationBool,
-				button.ConfirmationMessageStr,
-				button.ConfirmationTitleStr,
-				ctx.GetPanelPath(),
-				ctx.GetRequest().Context(),
-			)
-			merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
-			maps.Copy(merged, button.AttributesMap)
-			maps.Copy(merged, generated)
-			if !ctx.Persisted && ctx.GetPanelPath() == "" {
-				merged["data-ir-panel-relative-action"] = true
-			}
-			button.AttributesMap = merged
-			return concrete, nil
-		},
-	)
+	actionResolverTypes.Do(reflect.TypeFor[*resolvable](), func() {
+		bootstrap.RegisterContextResolver[*resolvable, *actions.ActionConcrete, *ctxNotification.Action[T]](
+			notificationActionResolver,
+			func(ctx *ctxNotification.Action[T], definition *resolvable) (*actions.ActionConcrete, error) {
+				concrete := &actions.ActionConcrete{
+					ButtonObj:   definition.ButtonObj.ResolveToConcrete(ctx),
+					ActionRoute: definition.ActionRoute,
+				}
+				slug, err := definition.SlugResolver(concrete.SlugStr)(ctx)
+				if err != nil {
+					return nil, err
+				}
+				button := concrete.ButtonObj
+				generated := attributes.ActionAttributes(
+					slug,
+					button.RequiresConfirmationBool,
+					button.ConfirmationMessageStr,
+					button.ConfirmationTitleStr,
+					ctx.GetPanelPath(),
+					ctx.GetRequest().Context(),
+				)
+				merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
+				maps.Copy(merged, button.AttributesMap)
+				maps.Copy(merged, generated)
+				if !ctx.Persisted && ctx.GetPanelPath() == "" {
+					merged["data-ir-panel-relative-action"] = true
+				}
+				button.AttributesMap = merged
+				return concrete, nil
+			},
+		)
+	})
 }
 
 func notificationActionSlugResolver(slug string) func(context.CustomContext) (string, error) {

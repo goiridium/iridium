@@ -3,6 +3,7 @@ package rules
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/i18n"
@@ -31,8 +32,12 @@ func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxRules.ICtxRule) string)
 
 // parseFiniteFloat parses a submitted number. strconv.ParseFloat also accepts
 // "NaN" and "Inf", which are not user numbers and compare false (NaN) or
-// unbounded (Inf) against every rule bound, so they are rejected here.
+// unbounded (Inf) against every rule bound, and Go's hexadecimal floats
+// (0x1p4), which no number input sends; all are rejected here.
 func parseFiniteFloat(s string) (float64, error) {
+	if strings.ContainsAny(s, "xX") {
+		return 0, strconv.ErrSyntax
+	}
 	n, err := strconv.ParseFloat(s, 64)
 	if err != nil {
 		return 0, err
@@ -45,4 +50,15 @@ func parseFiniteFloat(s string) (float64, error) {
 
 func fmtFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+// fieldLabel names the field at path in a message: by its label when the
+// rule's context can tell it, by the path otherwise.
+func fieldLabel(ctx ctxRules.ICtxRule, path string) string {
+	if labeler, ok := ctx.(ctxRules.IFieldLabeler); ok {
+		if label, found := labeler.FieldLabel(path); found {
+			return label
+		}
+	}
+	return path
 }

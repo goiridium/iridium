@@ -27,6 +27,10 @@ type Field[M core.Model] struct {
 	// GetFn retrieves the string value corresponding to the specified field by its relative path
 	GetFn func(path string, validate bool) (string, error)
 
+	// LabelFn returns the label of the field at a path, for a message that
+	// names it.
+	LabelFn func(path string) (string, bool)
+
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
 
@@ -39,8 +43,9 @@ type Field[M core.Model] struct {
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
 
-	// ValidateLockedFields lets targeted validation, such as Get(), validate
-	// disabled and readonly fields before their state is consumed.
+	// ValidateLockedFields lets disabled and read-only fields run their rules:
+	// for targeted validation, such as Get(), before their state is consumed,
+	// and for repeater row fields, which are saved from the draft.
 	ValidateLockedFieldsBool bool
 
 	// FormatState indicates whether presentation formatters should run while this
@@ -91,6 +96,17 @@ func (ctx *Field[M]) ParseDateTimeState(value string) (time.Time, error) {
 	return ParseState[time.Time](ctx, []string{value})
 }
 
+// FormatDateTimeState writes a time with the current field's state codec, as
+// wall-clock time in the field's location. Date rules use it to name their
+// bounds in their messages.
+func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
+	state, err := SerializeState[time.Time](ctx, value)
+	if err != nil || len(state) == 0 {
+		return "", err
+	}
+	return state[0], nil
+}
+
 // GetTyped validates a field and converts its state using that field's codec.
 func GetTyped[V types.Value, M core.Model](ctx *Field[M], path string) (V, error) {
 	var zero V
@@ -136,26 +152,57 @@ func (ctx *Field[M]) PendingFailures() []string {
 	return nil
 }
 
+// errDetachedField is returned by the state accessors of a Field context
+// built outside a form lifecycle (an app unit-testing a callback, say).
+var errDetachedField = errors.New("field context is not attached to a form lifecycle")
+
 func (ctx *Field[M]) Get(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
 	return ctx.GetFn(target, true)
 }
 
+// FieldLabel returns the label of the field at path (see
+// ctxRules.IFieldLabeler).
+func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
+	if ctx.LabelFn == nil {
+		return "", false
+	}
+	return ctx.LabelFn(path)
+}
+
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
 	return ctx.GetArrFn(target, true)
 }
 
 func (ctx *Field[M]) GetRaw(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
 	return ctx.GetFn(target, false)
 }
 
 func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
 	return ctx.GetArrFn(target, false)
 }
 
 func (ctx *Field[M]) Set(target string, value string) error {
+	if ctx.SetFn == nil {
+		return errDetachedField
+	}
 	return ctx.SetFn(target, value)
 }
 func (ctx *Field[M]) SetArr(target string, value []string) error {
+	if ctx.SetArrFn == nil {
+		return errDetachedField
+	}
 	return ctx.SetArrFn(target, value)
 }
 func (ctx *Field[M]) WillValidate() bool {

@@ -40,6 +40,16 @@ func PadModelCollection(model any, path string, n int) {
 	value.Set(reflect.AppendSlice(value, reflect.MakeSlice(value.Type(), n-value.Len(), n-value.Len())))
 }
 
+// ModelCollection returns the slice or array at a form data path on model,
+// resolved like ModelCollectionLen.
+func ModelCollection(model any, path string) (reflect.Value, bool) {
+	value, ok := modelPath(model, path)
+	if !ok || (value.Kind() != reflect.Slice && value.Kind() != reflect.Array) {
+		return reflect.Value{}, false
+	}
+	return value, true
+}
+
 func modelPath(model any, path string) (reflect.Value, bool) {
 	if model == nil {
 		return reflect.Value{}, false

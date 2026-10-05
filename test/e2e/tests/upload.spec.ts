@@ -36,7 +36,7 @@ async function gotoCreateForm(page: Page) {
   await page.waitForLoadState('load');
   // Wait for Alpine
   await page
-    .waitForFunction(() => (window as any).Alpine !== undefined, { timeout: 5_000 })
+    .waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 })
     .catch(() => {});
   // Wait for FilePond to mount (it replaces the raw <input class="filepond">)
   await page.waitForSelector('.filepond--root', { timeout: 10_000 });
@@ -85,6 +85,53 @@ function logoUpload(page: Page) {
 // lets tests inspect/delete files directly to simulate server-side mutations.
 function e2eFileRoot(): string {
   return path.join(os.tmpdir(), 'iridium-e2e-files');
+}
+
+/** Stores a logo for city 1 and opens its edit form once FilePond shows it. */
+async function openCityWithStoredLogo(page: Page, label: string) {
+  const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+  fs.mkdirSync(storageDir, { recursive: true });
+  const fileUid = crypto.randomUUID();
+  const storedPath = path.join(storageDir, `${fileUid}_${label}.png`);
+  fs.writeFileSync(storedPath, Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  ));
+  expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+  await page.goto('/test/city/1/edit');
+  await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'idle', { timeout: 10_000 });
+  return { fileUid, storedPath, storageDir };
+}
+
+async function saveCityForm(page: Page) {
+  const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+  await page.locator('button[type="submit"]').first().click();
+  expect((await saved).status()).toBe(200);
+}
+
+async function reopenedLogoIds(page: Page): Promise<string[]> {
+  await page.goto('/test/city/1/edit');
+  await page.waitForSelector('.filepond--root', { timeout: 10_000 });
+  return JSON.parse(await logoUpload(page).getAttribute('data-current-files') || '[]').filter(Boolean);
+}
+
+/** Holds every new upload's request until release() is called. */
+async function holdUploads(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>(resolve => { release = resolve; });
+  let sent = 0;
+  await page.route('**/form/upload**', async route => {
+    const request = route.request();
+    if (request.method() !== 'POST' || request.url().includes('_method=')) return route.continue();
+    sent++;
+    await released;
+    await route.continue();
+  });
+  return { release: () => release(), sent: () => sent };
+}
+
+function waitForSave(page: Page) {
+  return page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
 }
 // -----------------------------------------------------------------------
 // FilePond rendering
@@ -368,6 +415,185 @@ test.describe('File upload - field configuration', () => {
 //     same request lifecycle).
 //  4. Trigger a live morph re-render via the Population field.
 //  5. FilePond should now reconcile to the empty backend truth (0 items).
+test.describe('File upload - stored files', () => {
+  // A stand-in input keeps a stored file's id until FilePond has loaded it;
+  // left in place, the id was posted twice.
+  test('a stored file is posted once on save', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    fs.writeFileSync(path.join(storageDir, `${fileUid}_stored.png`), Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveCount(1, { timeout: 10_000 });
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/);
+    await page.waitForTimeout(300);
+    await expect(uploader.locator('input[type="hidden"][name="Logo"]')).toHaveCount(1);
+
+    const submitted = page.waitForRequest(r => r.url().includes('/form/action') && r.method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    const body = (await submitted).postData() || '';
+    expect(body.split(fileUid).length - 1).toBe(1);
+  });
+
+  // The empty input left after the removal was never sent (an omitted upload
+  // field keeps its files), so the save kept the stored logo.
+  test('removing the stored logo and saving clears it', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    const storedPath = path.join(storageDir, `${fileUid}_removed.png`);
+    fs.writeFileSync(storedPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/, { timeout: 10_000 });
+    await uploader.locator('.filepond--action-remove-item').click();
+    await expect(uploader.locator('.filepond--item')).toHaveCount(0);
+
+    const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await saved).status()).toBe(200);
+
+    await page.goto('/test/city/1/edit');
+    await page.waitForSelector('.filepond--root', { timeout: 10_000 });
+    expect(await logoUpload(page).getAttribute('data-current-files')).not.toContain(fileUid);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    // The record no longer references the file, so the save deleted it.
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // FilePond removes the stored logo before a dropped file replaces it. The
+  // refused upload's empty input was sent, so the save cleared the logo and
+  // deleted its file.
+  test('a refused replacement never clears the stored logo', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'refused');
+
+    // The server refuses this one: its content is not an image.
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveCityForm(page);
+    expect(await reopenedLogoIds(page)).toEqual([fileUid]);
+    expect(fs.existsSync(storedPath)).toBe(true);
+  });
+
+  // The clear was only added while the field was empty, so a refused upload
+  // left listed after the user removed the stored logo made the save keep it.
+  test('removing the stored logo still clears it with a refused upload listed', async ({ page }) => {
+    const { storedPath } = await openCityWithStoredLogo(page, 'removed-then-refused');
+
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveCityForm(page);
+
+    expect(await reopenedLogoIds(page)).toEqual([]);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // A file refused before it is sent (too big) left FilePond's input marked
+  // invalid after the user removed it, so the form could not be saved.
+  test('after removing a refused replacement the form saves and keeps the logo', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'too-big');
+    const refused = logoUpload(page).locator('.filepond--item[data-filepond-item-state="load-invalid"]');
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`too-big-${crypto.randomUUID()}.png`, Buffer.alloc(6 * 1024 * 1024)));
+    await expect(refused).toHaveCount(1, { timeout: 10_000 });
+    await refused.locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await saveCityForm(page);
+    expect(await reopenedLogoIds(page)).toEqual([fileUid]);
+    expect(fs.existsSync(storedPath)).toBe(true);
+  });
+
+  // A dropped file waits in FilePond's queue before its upload starts, and
+  // the save waited only for an upload already sent: a save at once went
+  // without the new file, which was lost.
+  test('a save right after dropping a file waits for its upload', async ({ page }) => {
+    const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'quick-save');
+    const uploads = await holdUploads(page);
+    let saves = 0;
+    page.on('request', r => { if (r.url().includes('/form/action') && r.method() === 'POST') saves++; });
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`quick-${crypto.randomUUID()}.png`));
+    await page.locator('button[type="submit"]').first().click();
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+    await page.waitForTimeout(300);
+    expect(saves).toBe(0);
+
+    const saved = waitForSave(page);
+    uploads.release();
+    expect((await saved).status()).toBe(200);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // While the new file uploads after the user removed the stored one, the
+  // field's empty input (the clear) stands in for it; the save waiting on
+  // the upload must send only the new id ('' and the id answered 400).
+  test('a save during the upload that follows a removal sends only the new file', async ({ page }) => {
+    const { fileUid, storageDir } = await openCityWithStoredLogo(page, 'removed-then-uploaded');
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    const uploads = await holdUploads(page);
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`after-removal-${crypto.randomUUID()}.png`));
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+    const saved = waitForSave(page);
+    await page.locator('button[type="submit"]').first().click();
+    await page.waitForTimeout(300);
+    uploads.release();
+
+    expect((await saved).status()).toBe(200);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+  });
+
+  // A new upload on a single-file field was refused ("Maximum file count
+  // exceeded (1)"): the stored file still counted until a save.
+  test('replacing the stored logo saves the new file and deletes the old one', async ({ page }) => {
+    const { fileUid, storedPath, storageDir } = await openCityWithStoredLogo(page, 'replaced');
+
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`replacement-${crypto.randomUUID()}.png`));
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
+    await saveCityForm(page);
+
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(fileUid);
+    expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // A stored file deleted on disk while the form showed it could not be
+  // removed: the removal answered 400 and the save kept the reference.
+  test('a stored logo deleted on disk while shown can be removed', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'gone');
+    fs.unlinkSync(storedPath);
+
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await saveCityForm(page);
+    expect(await reopenedLogoIds(page)).not.toContain(fileUid);
+  });
+});
+
 test.describe('File upload - backend desync after server-side deletion', () => {
   test('deleted stored file is removed from FilePond after a live re-render', async ({ page }) => {
     const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
@@ -421,5 +647,33 @@ test.describe('File upload - backend desync after server-side deletion', () => {
     ]);
 
     await expect(uploader.locator('.filepond--item')).toHaveCount(0, { timeout: 10_000 });
+  });
+
+  // Every save of a record whose stored file was deleted on disk answered
+  // 400. The record's own reference is now kept as it is.
+  test('a record whose stored logo was deleted on disk can still be saved', async ({ page }) => {
+    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const fileUid = crypto.randomUUID();
+    const storedPath = path.join(storageDir, `${fileUid}_deleted.png`);
+    fs.writeFileSync(storedPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    ));
+    expect((await page.request.post(`/e2e/reset?logo=${fileUid}`)).status()).toBe(204);
+
+    await page.goto('/test/city/1/edit');
+    const uploader = logoUpload(page);
+    await expect(uploader.locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', /idle|processing-complete/, { timeout: 10_000 });
+    fs.unlinkSync(storedPath);
+    await page.locator('input[name="Name"]').fill('Renamed after deletion');
+
+    const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await saved).status()).toBe(200);
+
+    await page.goto('/test/city/1/edit');
+    await expect(page.locator('input[name="Name"]')).toHaveValue('Renamed after deletion');
+    expect(await logoUpload(page).getAttribute('data-current-files')).toContain(fileUid);
   });
 });

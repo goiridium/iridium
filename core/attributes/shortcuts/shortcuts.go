@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type Platform string
@@ -24,9 +28,14 @@ type Shortcut struct {
 }
 
 // NewShortcut creates a shortcut from a string like "Ctrl+K" or "Cmd+Shift+P".
-// Cmd, Command, Mod, and Primary use the platform's primary modifier.
+// Cmd, Command, Mod, and Primary use the platform's primary modifier. A
+// modifier it doesn't know ("Crtl+S") is left out, and a shortcut without a
+// key ("Ctrl+") never matches: both are logged once as a warning.
 func NewShortcut(shortcut string) *Shortcut {
 	s := &Shortcut{}
+	if strings.TrimSpace(shortcut) == "" {
+		return s
+	}
 	parts := strings.Split(strings.ToLower(shortcut), "+")
 
 	for i, part := range parts {
@@ -34,24 +43,47 @@ func NewShortcut(shortcut string) *Shortcut {
 		if i == len(parts)-1 {
 			// Last part is the key
 			s.Key = strings.ToUpper(part)
-		} else {
-			// Modifiers
-			switch part {
-			case "cmd", "command", "mod", "primary":
-				s.Primary = true
-			case "ctrl", "control":
-				s.Ctrl = true
-			case "alt", "option", "opt":
-				s.Alt = true
-			case "shift":
-				s.Shift = true
-			case "meta", "win", "windows":
-				s.Meta = true
-			}
+			continue
+		}
+		switch part {
+		case "cmd", "command", "mod", "primary":
+			s.Primary = true
+		case "ctrl", "control":
+			s.Ctrl = true
+		case "alt", "option", "opt":
+			s.Alt = true
+		case "shift":
+			s.Shift = true
+		case "meta", "win", "windows":
+			s.Meta = true
+		default:
+			warnOnce(shortcut, "keyboard shortcut %q: unknown modifier %q is left out", shortcut, part)
 		}
 	}
-
+	if s.Key == "" {
+		warnOnce(shortcut, "keyboard shortcut %q has no key and never matches", shortcut)
+	}
 	return s
+}
+
+// warned holds the shortcuts already warned about: ShortcutFn builds its
+// shortcut on every request. It stops growing at maxWarned shortcuts.
+var (
+	warned      sync.Map
+	warnedCount atomic.Int32
+)
+
+const maxWarned = 256
+
+func warnOnce(shortcut string, message string, args ...any) {
+	if warnedCount.Load() >= maxWarned {
+		return
+	}
+	if _, seen := warned.LoadOrStore(shortcut, struct{}{}); seen {
+		return
+	}
+	warnedCount.Add(1)
+	logger.Warn(message, args...)
 }
 
 // ToDisplayString returns a user-friendly display string for the given platform.
@@ -98,44 +130,6 @@ func (s *Shortcut) ToDisplayString(platform Platform) string {
 	parts = append(parts, s.Key)
 
 	return strings.Join(parts, "")
-}
-
-// ToJavaScript generates the JavaScript event listener code
-func (s *Shortcut) ToJavaScript(refName string) string {
-	var conditions []string
-
-	if s.Primary {
-		conditions = append(conditions, "(/mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform) ? e.metaKey : e.ctrlKey)")
-	}
-	if s.Meta {
-		conditions = append(conditions, "e.metaKey")
-	}
-	if s.Ctrl {
-		conditions = append(conditions, "e.ctrlKey")
-	}
-	if s.Alt {
-		conditions = append(conditions, "e.altKey")
-	}
-	if s.Shift {
-		conditions = append(conditions, "e.shiftKey")
-	}
-
-	// Only one key check
-	conditions = append(conditions, fmt.Sprintf("e.key.toLowerCase() === %s", jsString(strings.ToLower(s.Key))))
-	conditions = append(conditions, "!e.repeat")
-
-	return fmt.Sprintf(`
-		if (!window._iridiumShortcuts) window._iridiumShortcuts = {};
-		if (!window._iridiumShortcuts[%s]) {
-			window._iridiumShortcuts[%s] = true;
-			window.addEventListener('keydown', (e) => {
-				if (%s) {
-					e.preventDefault();
-					$refs[%s]?.click();
-				}
-			});
-		}
-	`, jsString(refName), jsString(refName), strings.Join(conditions, " && "), jsString(refName))
 }
 
 func (s *Shortcut) ToAlpineDirective() string {

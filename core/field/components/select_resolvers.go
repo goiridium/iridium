@@ -53,26 +53,42 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				if options == nil {
 					options = collections.NewOrderedMap[string, string]()
 				}
+				// A current value outside the first results becomes an option
+				// only when it is known: OptionLabelFromValue finds it, or
+				// ValidateKey decides instead of the options. Any other key
+				// (a forged one, another tenant's record) fails the options
+				// rule.
 				for _, x := range baseField.ValueArr {
-					if x != "" {
-						if _, ok := options.Get(x); !ok {
-							label, err := i.OptionLabelFromValueCallback(ctx, x)
-							if err != nil {
-								label = x
-							}
-							options.Set(x, label)
+					if x == "" {
+						continue
+					}
+					if _, ok := options.Get(x); ok {
+						continue
+					}
+					label, known := x, i.HasCustomKeyValidation
+					if i.OptionLabelFromValueCallback != nil {
+						if found, err := i.OptionLabelFromValueCallback(ctx, x); err == nil {
+							label, known = found, true
 						}
+					}
+					if known {
+						options.Set(x, label)
 					}
 				}
 			} else {
-				options = i.OptionsArr.Get(ctx)
+				options = collections.OrEmpty(i.OptionsArr.Get(ctx))
 			}
 
 			if !i.SearchesRemoteBool {
-				filtered := filterSelectValues(baseField.ValueArr, options)
+				// A stored value no longer among the options is kept, shown and
+				// refused by the options rule until the user changes it, as the
+				// native select does; dropping it would save the form without it.
+				filtered := compactSelectValues(baseField.ValueArr)
 				if !sameSelectValues(baseField.ValueArr, filtered) {
 					if ctx.CanMutateState() {
-						if err := ctx.SetArr(i.GetDataPath(), filtered); err != nil {
+						// "." is this field in the form tree; its data path
+						// ("Lines[0].Status" inside a repeater) is not a tree path.
+						if err := ctx.SetArr(".", filtered); err != nil {
 							return nil, err
 						}
 					}
@@ -92,7 +108,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 
 					OptionsMap:             options,
 					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
-					GroupedOptionsMap:      i.GroupedOptionsArr.Get(ctx),
+					GroupedOptionsMap:      collections.OrEmpty(i.GroupedOptionsArr.Get(ctx)),
 					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
 					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
 					SearchesRemoteBool:     i.SearchesRemoteBool,
@@ -128,8 +144,9 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &bfield.SelectNativeBlock{
-					OptionsArr:            v.OptionsArr.Get(ctx),
+					OptionsArr:            collections.OrEmpty(v.OptionsArr.Get(ctx)),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
+					PlaceholderStr:        v.PlaceholderStr.Get(ctx),
 				},
 			}
 			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())
@@ -236,7 +253,7 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		var err error
 		label, ok := options.Get(key)
 		if !ok {
-			if i.SearchResultsCallback != nil && i.SearchesRemoteBool {
+			if i.SearchResultsCallback != nil && i.SearchesRemoteBool && i.OptionLabelFromValueCallback != nil {
 				// if we don't have a matching key in our first batch of options, we need to use the callback to get the label
 				label, err = i.OptionLabelFromValueCallback(ctx, key)
 				if err != nil {
@@ -248,11 +265,13 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 		return label
 	}
-	appendOption := func(key string) {
+	appendOption := func(key string, current bool) {
 		if key == "" {
 			return
 		}
-		if !i.SearchesRemoteBool {
+		// A default must be an option; a current value is shown even when it
+		// no longer is one, so the user sees what fails validation.
+		if !i.SearchesRemoteBool && !current {
 			if _, ok := options.Get(key); !ok {
 				return
 			}
@@ -271,17 +290,19 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 			return nil, nil
 		}
 		for _, key := range defaultVal {
-			appendOption(key)
+			appendOption(key, false)
 		}
 	} else {
 		for _, key := range currentKeys {
-			appendOption(key)
+			appendOption(key, true)
 		}
 	}
 	return
 }
 
-func filterSelectValues(values []string, options collections.IOrderedMap[string, string]) []string {
+// compactSelectValues drops empty values, keeping one when there is nothing
+// else (a cleared single select).
+func compactSelectValues(values []string) []string {
 	filtered := make([]string, 0, len(values))
 	hadEmpty := false
 	for _, value := range values {
@@ -289,9 +310,7 @@ func filterSelectValues(values []string, options collections.IOrderedMap[string,
 			hadEmpty = true
 			continue
 		}
-		if _, ok := options.Get(value); ok {
-			filtered = append(filtered, value)
-		}
+		filtered = append(filtered, value)
 	}
 	if len(filtered) == 0 && hadEmpty {
 		return []string{""}

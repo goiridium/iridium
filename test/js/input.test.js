@@ -76,6 +76,20 @@ test('hasValue follows the x-model binding after programmatic writes', () => {
     assert.equal(component.hasValue, false);
 });
 
+test('hasValue follows a one-way value binding, as table text filters use', () => {
+    const expression = "filters['Region'] || ''";
+    const { component, input, watchers } = makeInput('', { ':value': expression });
+    assert.ok(watchers[expression], 'expected a $watch on the bound expression');
+
+    input.value = 'restored';
+    watchers[expression]();
+    assert.equal(component.hasValue, true);
+
+    input.value = '';
+    watchers[expression]();
+    assert.equal(component.hasValue, false);
+});
+
 test('server-controlled value synchronization updates hasValue without firing input handlers', () => {
     const { component, input, events } = makeInput('');
     input.value = 'server value';

@@ -168,7 +168,7 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	}
 
 	cookies := initial.Result().Cookies()
-	csrfCookie := findCookie(cookies, ctxkeys.CSRF)
+	csrfCookie := findCookie(cookies, ctxkeys.CSRFSession)
 	if csrfCookie == nil {
 		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
 	}
@@ -552,6 +552,10 @@ func TestCORSMiddleware(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestSecurityHeadersMiddleware(t *testing.T) {
+	cspMode := config.Config.CSPMode
+	config.Config.CSPMode = true
+	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+
 	handler := SecurityHeadersMiddleware(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
@@ -608,6 +612,10 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 }
 
 func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
+	cspMode := config.Config.CSPMode
+	config.Config.CSPMode = true
+	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+
 	var capturedNonce string
 	captureHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		val, _ := r.Context().Value(ctxkeys.NonceKey).(string)

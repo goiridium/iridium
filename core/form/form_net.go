@@ -138,7 +138,7 @@ func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http
 func writeFormError(r *http.Request, w http.ResponseWriter, err error) {
 	var failure *formstate.Failure
 	if errors.As(err, &failure) {
-		http.Error(w, failure.Error(), failure.HTTPStatus())
+		i18n.Error(r.Context(), w, failure.TranslationKey(), failure.HTTPStatus())
 		return
 	}
 	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))

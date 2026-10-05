@@ -74,6 +74,38 @@ func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {
 	}
 }
 
+// A disabled or read-only upload rendered a fully working uploader: nothing
+// in the markup told the script to lock it, so the user could add and remove
+// files the server then refused.
+func TestLockedFileUploadIsRenderedLocked(t *testing.T) {
+	for name, tc := range map[string]struct {
+		disabled, readOnly bool
+		want               string
+	}{
+		"editable":  {want: `data-locked="false"`},
+		"disabled":  {disabled: true, want: `data-locked="true"`},
+		"read-only": {readOnly: true, want: `data-locked="true"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			base := field.NewBaseFormFieldConcrete("csv_file")
+			base.DataPathStr = "csv_file"
+			base.DisabledBool = tc.disabled
+			base.ReadOnlyBool = tc.readOnly
+			uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+				BaseFormFieldConcrete:    base,
+				FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
+			}}
+			var output bytes.Buffer
+			if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+				t.Fatalf("render file uploader: %v", err)
+			}
+			if !strings.Contains(output.String(), tc.want) {
+				t.Fatalf("expected %s on the uploader, got %s", tc.want, output.String())
+			}
+		})
+	}
+}
+
 func TestFileUploadRendersCurrentStateForMorphRecovery(t *testing.T) {
 	base := field.NewBaseFormFieldConcrete("csv_file")
 	base.DataPathStr = "csv_file"

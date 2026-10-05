@@ -97,6 +97,17 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	if err := notification.New("test").Persist(nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}
+	// A user lookup can hand back a typed nil, whose GetID panicked.
+	var missing *persistedTestUser
+	if err := notification.New("test").Persist(missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+		t.Fatalf("expected recipient error for a typed nil, got %v", err)
+	}
+	if err := notification.New("test").PersistAll(persistedTestUser{id: 1}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+		t.Fatalf("expected recipient error for a typed nil in PersistAll, got %v", err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("expected nothing stored, got %d records", len(records))
+	}
 }
 
 func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {

@@ -69,13 +69,13 @@ func (rg *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *{{.Name}}Resolvable[T]) Attributes(attributes map[string]any) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

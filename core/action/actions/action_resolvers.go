@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -10,6 +11,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
 	"github.com/iridiumgo/iridium/core/blocks"
@@ -68,15 +70,22 @@ func RegisterPanelMenuAction[T core.Model]() {
 	})
 }
 
+// registerPanelMenuAction registers the panel menu's actions for T and for
+// any, the model panel.NewMenuAction uses.
 func registerPanelMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
+	registerPanelMenuActionOf[any]()
+	registerPanelMenuActionOf[T]()
+}
+
+func registerPanelMenuActionOf[T core.Model]() {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, any](nil)
+	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T](nil)
 }
 
 func RegisterPageHeaderAction[T core.Model]() {
@@ -254,22 +263,44 @@ func registerTableBulkAction[T core.Model]() {
 				return nil, err
 			}
 			ids := uniqueSelectionIDs(r.Form["ids"])
+			// Each selected row costs a lookup, and the action's own checks
+			// need the rows, so an oversized selection is refused first.
+			if limit := appconfig.Config.GetBulkActionMaxSelection(); len(ids) > limit {
+				return nil, &bulkSelectionTooLargeError{selected: len(ids), limit: limit}
+			}
 			models := make([]T, 0, len(ids))
 			skipped := 0
-			for _, id := range ids {
-				model, err := d.FindByID(r.Context(), id)
-				if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
-					// The row was deleted, or left the table's scope, after it was
-					// selected. Act on the rows that still exist and warn the user.
-					logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
-					skipped++
-					continue
-				}
+			if many, ok := driver.FindByIDsOf(d); ok {
+				// One query for the whole selection. A driver whose FindByIDs is
+				// not its own (embedded, under a FindByID of its own) is asked
+				// row by row, so that its FindByID runs.
+				found, err := many.FindByIDs(r.Context(), ids)
 				if err != nil {
 					recordlookup.Log("bulk action", err)
 					return nil, &driver.RecordLookupError{Param: "ids", Err: err}
 				}
-				models = append(models, *model)
+				for _, model := range found {
+					models = append(models, *model)
+				}
+				// A selected row that no longer exists, or left the table's
+				// scope, is skipped with a warning.
+				skipped = len(ids) - len(found)
+			} else {
+				for _, id := range ids {
+					model, err := d.FindByID(r.Context(), id)
+					if (err == nil && model == nil) || errors.Is(err, driver.ErrNotFound) {
+						// The row was deleted, or left the table's scope, after it was
+						// selected. Act on the rows that still exist and warn the user.
+						logger.Debug("bulk action: skipping selected row %q that no longer exists", id)
+						skipped++
+						continue
+					}
+					if err != nil {
+						recordlookup.Log("bulk action", err)
+						return nil, &driver.RecordLookupError{Param: "ids", Err: err}
+					}
+					models = append(models, *model)
+				}
 			}
 			if skipped > 0 && len(models) == 0 {
 				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
@@ -304,23 +335,71 @@ func registerTableBulkAction[T core.Model]() {
 	)
 }
 
+// emptyBulkSelection reports whether ctx is a bulk action's context without
+// any selected record. The table only offers bulk actions for a selection, so
+// such a request is forged or raced, and a callback that acts on "the
+// selection" (deleting it, say) must not run with nothing selected.
+func emptyBulkSelection[RoutingContext context.CustomContext, T core.Model](ctx RoutingContext) bool {
+	bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T])
+	return ok && len(bulk.Models) == 0
+}
+
+// bulkSelectionTooLargeError refuses a bulk action whose selection is over
+// config.BulkActionMaxSelection.
+type bulkSelectionTooLargeError struct {
+	selected, limit int
+}
+
+func (e *bulkSelectionTooLargeError) Error() string {
+	return fmt.Sprintf("bulk action selects %d rows, more than BulkActionMaxSelection (%d)", e.selected, e.limit)
+}
+
+func (e *bulkSelectionTooLargeError) HTTPStatus() int { return http.StatusBadRequest }
+
+func (e *bulkSelectionTooLargeError) TranslationKey() string {
+	return "errors.bulk_selection_too_large"
+}
+
+// uniqueSelectionIDs reads the selected row ids. The table sends them as a
+// JSON array, so an id may contain a comma; a value that isn't one (an older
+// page, or a hand-built request) is read as comma-separated ids, which is how
+// htmx joins an array value.
 func uniqueSelectionIDs(ids []string) []string {
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]struct{}, len(ids))
+	add := func(id string) {
+		if id == "" {
+			return
+		}
+		if _, exists := seen[id]; exists {
+			return
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
 	for _, rawID := range ids {
+		if list, ok := jsonSelectionIDs(rawID); ok {
+			for _, id := range list {
+				add(id)
+			}
+			continue
+		}
 		for _, id := range strings.Split(rawID, ",") {
-			id = strings.TrimSpace(id)
-			if id == "" {
-				continue
-			}
-			if _, exists := seen[id]; exists {
-				continue
-			}
-			seen[id] = struct{}{}
-			unique = append(unique, id)
+			add(strings.TrimSpace(id))
 		}
 	}
 	return unique
+}
+
+func jsonSelectionIDs(raw string) ([]string, bool) {
+	if !strings.HasPrefix(strings.TrimSpace(raw), "[") {
+		return nil, false
+	}
+	var list []string
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return nil, false
+	}
+	return list, true
 }
 
 func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
@@ -333,6 +412,10 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			ac := &ActionConcrete{
 				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),
 				ActionRoute: ar.ActionRoute,
+			}
+			if !ac.ButtonObj.HiddenBool && ar.refusesButton(ctx) {
+				// The button would only answer 403.
+				ac.ButtonObj.HiddenBool = true
 			}
 			requiresConfirmation := ac.ButtonObj.RequiresConfirmationBool
 			confirmationMessage := ac.ButtonObj.ConfirmationMessageStr

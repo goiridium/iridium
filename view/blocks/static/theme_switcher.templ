@@ -11,6 +11,7 @@ templ ThemeSwitcher() {
 			<button
 				@click="toggle"
 				class="ir-btn-ghost p-2"
+				aria-label={ i18n.T(ctx, "ui.navigation.theme") }
 			>
 			    <span class="ir-theme-switcher-icons">
 					<span x-show="$store.darkMode.on" x-cloak x-transition.opacity>

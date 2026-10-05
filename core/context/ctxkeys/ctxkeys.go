@@ -1,15 +1,22 @@
+// Package ctxkeys names the values Iridium keeps in a request's context, and
+// the session and cookie names it uses.
 package ctxkeys
 
+// Key is the type of the request-context keys below. A key of its own type
+// can't collide with another package's string key of the same text.
+type Key string
+
+// Request-context keys: read them with ctx.Value(ctxkeys.User) and set them
+// with context.WithValue, never with their text as a plain string.
 const (
-	Panel         = "ir-panel"
-	PanelPath     = "ir-panelPath"
-	User          = "ir-user"
-	Locale        = "ir-locale"
-	CSRF          = "ir-csrf"
-	NonceKey      = "ir-nonce"
-	AuthSessionID = "ir-session"
-	AnonSessionID = "ir-anon-id"
-	FormBindingID = "ir-form-binding-id"
+	Panel     Key = "ir-panel"
+	PanelPath Key = "ir-panelPath"
+	User      Key = "ir-user"
+	Locale    Key = "ir-locale"
+	// CSRF holds the request's CSRF token (the session that keeps it is
+	// named CSRFSession).
+	CSRF     Key = "ir-csrf"
+	NonceKey Key = "ir-nonce"
 
 	// FEIDOverride lets a host (e.g. the layout manager) render the SAME table or
 	// form definition multiple times on one page, each with a distinct front-end
@@ -19,7 +26,7 @@ const (
 	// client echoes the effective FEID back on its data requests (the "feid"
 	// param), which ResolveFEID reads first — keeping the override stable across
 	// refreshes without mutating shared definition state.
-	FEIDOverride = "ir-feid-override"
+	FEIDOverride Key = "ir-feid-override"
 
 	// FEIDResolved carries the already-resolved front-end id for the current
 	// render, stashed by the form resolver after it runs ResolveFEID once. The
@@ -28,5 +35,21 @@ const (
 	// the form was rendered with — otherwise a live update would re-resolve to a
 	// bare host override and drop the grouping prefix, changing the form's DOM id
 	// out from under SSE/self-sync. Highest precedence in attribute.liveFEID.
-	FEIDResolved = "ir-feid-resolved"
+	FEIDResolved Key = "ir-feid-resolved"
+)
+
+// Session, cookie and session-value names. They are names stored in the
+// browser and in sessions, not context keys, so they stay plain strings:
+// changing their text signs everyone out.
+const (
+	// AuthSessionID names the signed-in user's session and its cookie.
+	AuthSessionID = "ir-session"
+	// AnonSessionID names the cookie of a visitor who isn't signed in.
+	AnonSessionID = "ir-anon-id"
+	// FormBindingID names the session value that binds form drafts to the
+	// browser.
+	FormBindingID = "ir-form-binding-id"
+	// CSRFSession names the session (and its cookie) that keeps the CSRF
+	// token.
+	CSRFSession = "ir-csrf"
 )

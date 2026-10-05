@@ -129,7 +129,7 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 	if value == nil {
 		return errors.New("persisted notification cannot be nil")
 	}
-	if recipient == nil || recipient.GetID() == 0 {
+	if isNilRecipient(recipient) || recipient.GetID() == 0 {
 		return ErrPersistedNotificationRecipient
 	}
 
@@ -152,7 +152,7 @@ func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.
 	unique := make(map[uint]struct{}, len(recipients))
 	userIDs := make([]uint, 0, len(recipients))
 	for _, recipient := range recipients {
-		if recipient == nil || recipient.GetID() == 0 {
+		if isNilRecipient(recipient) || recipient.GetID() == 0 {
 			return ErrPersistedNotificationRecipient
 		}
 		if _, exists := unique[recipient.GetID()]; exists {
@@ -176,7 +176,11 @@ func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.
 	if err := c.store.CreateMany(records); err != nil {
 		return fmt.Errorf("persist notification for all recipients: %w", err)
 	}
-	c.notifyAllChanged()
+	// Only the recipients' inboxes changed; a broadcast would make every
+	// connected client of every panel refetch its unread count.
+	for _, userID := range userIDs {
+		c.notifyChanged(userID)
+	}
 	return nil
 }
 
@@ -265,12 +269,6 @@ func (c *persistedCentre[T]) DeleteAll(userID uint) error {
 func (c *persistedCentre[T]) notifyChanged(userID uint) {
 	if sse.GlobalBroker != nil {
 		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
-	}
-}
-
-func (c *persistedCentre[T]) notifyAllChanged() {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.Broadcast("persisted-notifications-changed", nil)
 	}
 }
 

@@ -59,7 +59,7 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 	return NotifySSE{
 		ID:              toastID,
 		TypeStr:         notification.TypeStr,
-		Position:        notification.PositionStr,
+		Position:        notification.GetPosition().String(),
 		TimeoutMs:       notification.TimeoutMsInt,
 		Dismissable:     notification.DismissableBool,
 		MustBeDismissed: notification.MustBeDismissedBool,

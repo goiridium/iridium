@@ -1,0 +1,111 @@
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * Keyboard shortcut E2E tests on /test/city/shortcuts: a header action with the
+ * shortcut N and a row action with the shortcut E, next to the table search.
+ * Each action answers with an X-Iridium-E2E-Shortcut header naming itself.
+ */
+
+const URL = '/test/city/shortcuts';
+
+// Collects the actions the page's shortcut requests ran, in order.
+function recordShortcutActions(page: Page): string[] {
+  const ran: string[] = [];
+  page.on('response', (response) => {
+    const name = response.headers()['x-iridium-e2e-shortcut'];
+    if (name) ran.push(name);
+  });
+  return ran;
+}
+
+async function gotoShortcuts(page: Page) {
+  await page.goto(URL);
+  await page.waitForLoadState('load');
+  await page.waitForSelector('table tbody tr', { state: 'visible' });
+}
+
+// Nothing is expected to happen, so give a request time to show up first.
+async function settle(page: Page) {
+  await page.waitForTimeout(400);
+}
+
+test.describe('Keyboard shortcuts', () => {
+  test('a plain-letter shortcut fires on the page, not while typing in a field', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+
+    const search = page.locator('[data-table-search]').first();
+    await search.click();
+    await page.keyboard.type('n');
+    await settle(page);
+    expect(ran).toEqual([]);
+    await expect(search).toHaveValue('n');
+
+    await search.fill('');
+    await page.locator('h1, h2').first().click();
+    await Promise.all([
+      page.waitForResponse((r) => r.headers()['x-iridium-e2e-shortcut'] === 'new'),
+      page.keyboard.press('n'),
+    ]);
+    expect(ran).toEqual(['new']);
+  });
+
+  test('a shortcut ignores Ctrl it does not name', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    await page.locator('h1, h2').first().click();
+
+    await page.keyboard.press('Control+n');
+    await settle(page);
+    expect(ran).toEqual([]);
+  });
+
+  test('a row action shortcut acts on the focused row only', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    const rows = page.locator('table tbody tr[data-row-id]');
+    expect(await rows.count()).toBeGreaterThan(1);
+
+    const search = page.locator('[data-table-search]').first();
+
+    // A clicked row has focus: its action runs once, on that row only, and
+    // the key is not typed into the table search.
+    const second = rows.nth(1);
+    const id = await second.getAttribute('data-row-id');
+    await second.locator('td').first().click();
+    await Promise.all([
+      page.waitForResponse((r) => r.headers()['x-iridium-e2e-shortcut'] === `edit-${id}`),
+      page.keyboard.press('e'),
+    ]);
+    await settle(page);
+    expect(ran).toEqual([`edit-${id}`]);
+    await expect(search).toHaveValue('');
+
+    // No row has focus: no row action runs, and the key goes to the search.
+    await page.locator('h1').first().click();
+    await page.keyboard.press('e');
+    await settle(page);
+    expect(ran).toEqual([`edit-${id}`]);
+    await expect(search).toHaveValue('e');
+  });
+
+  test('while a modal is open, the page behind it does not answer shortcuts', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+
+    // A modal form action opens the global modal over the page.
+    await page.getByRole('button', { name: 'Add note' }).click();
+    const dialog = page.locator('#global-modal [role="dialog"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('input[name="Notes"]')).toBeVisible();
+
+    // Typing into the modal's field, and pressing the key on the modal itself.
+    await dialog.locator('input[name="Notes"]').fill('');
+    await dialog.locator('input[name="Notes"]').pressSequentially('nnn');
+    await expect(dialog.locator('input[name="Notes"]')).toHaveValue('nnn');
+    await dialog.click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('n');
+    await settle(page);
+    expect(ran).toEqual([]);
+  });
+});

@@ -89,6 +89,10 @@ func statefulFormRequest[T core.Model](
 		form.StateFieldName: {checkpoint.StateTokenStr},
 	}
 	for _, field := range checkpoint.FieldsArr {
+		// A hidden field renders no control, so a browser never submits it.
+		if field.IsHidden() {
+			continue
+		}
 		if name := field.GetFormName(); name != "" {
 			for _, item := range field.GetValue() {
 				values.Add(name, item)

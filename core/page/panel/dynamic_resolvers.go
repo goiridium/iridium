@@ -2,15 +2,12 @@ package panel
 
 import (
 	"reflect"
-	"sync"
+
+	"github.com/iridiumgo/iridium/bootstrap"
 )
 
-var pageResolverTypes sync.Map
+var pageResolverTypes bootstrap.Registrations
 
 func registerPageResolverOnce[T any](register func()) {
-	t := reflect.TypeFor[T]()
-	if _, loaded := pageResolverTypes.LoadOrStore(t, struct{}{}); loaded {
-		return
-	}
-	register()
+	pageResolverTypes.Do(reflect.TypeFor[T](), register)
 }

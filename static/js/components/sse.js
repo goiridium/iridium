@@ -1,5 +1,23 @@
 import { t } from '../utils/i18n.js';
 
+// The broker sends this in place of events it could not deliver.
+export const RESYNC_EVENT = 'iridium-resync';
+
+const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityState === 'hidden';
+
+// resyncPage refreshes every live component on the page: the events it
+// missed (while its tab was hidden or its stream was down) are gone, so it
+// asks for the current state instead.
+export function resyncPage(documentRef = globalThis.document) {
+    documentRef?.querySelectorAll?.('[data-syncable][id]').forEach(el => {
+        documentRef.body?.dispatchEvent(new CustomEvent('sync-' + el.id, {
+            bubbles: true,
+            composed: true,
+            detail: { sse: true, resync: true },
+        }));
+    });
+}
+
 export default () => ({
     endpoint: '/events',
     source: null,
@@ -11,6 +29,13 @@ export default () => ({
     destroyed: false,
     connected: false,
     networkFailureToastId: null,
+    finalFailureToastId: null,
+    // Streams are closed while the tab is hidden: over HTTP/1.1 a browser
+    // allows six connections per site, and each open tab's stream holds one.
+    pausedWhileHidden: false,
+    resyncOnOpen: false,
+    visibilityHandler: null,
+    onlineHandler: null,
 
     // Backoff State
     reconnectAttempts: 0,
@@ -27,7 +52,39 @@ export default () => ({
         if (!this.endpoint) return;
         this.beforeUnloadHandler = () => this.disconnect();
         window.addEventListener('beforeunload', this.beforeUnloadHandler);
+        this.visibilityHandler = () => this.handleVisibilityChange();
+        globalThis.document?.addEventListener?.('visibilitychange', this.visibilityHandler);
+        this.onlineHandler = () => this.handleOnline();
+        window.addEventListener('online', this.onlineHandler);
         this.scheduleInitialConnection();
+    },
+
+    handleVisibilityChange() {
+        if (this.destroyed) return;
+        if (isHidden()) {
+            if (!this.source && !this.reconnectTimeout) return;
+            this.disconnect();
+            this.pausedWhileHidden = true;
+            return;
+        }
+        if (!this.pausedWhileHidden) return;
+        // Back in view: reconnect now, with no retry delay, and catch up.
+        this.pausedWhileHidden = false;
+        this.reconnectAttempts = 0;
+        this.resyncOnOpen = true;
+        this.connect();
+    },
+
+    // After the retries gave up, coming back online tries again.
+    handleOnline() {
+        if (this.destroyed || this.connected || this.source?.readyState === 0) return;
+        if (isHidden()) {
+            this.pausedWhileHidden = true;
+            return;
+        }
+        this.reconnectAttempts = 0;
+        this.resyncOnOpen = true;
+        this.connect();
     },
 
     scheduleInitialConnection() {
@@ -47,7 +104,13 @@ export default () => ({
         const connect = () => {
             this.startupTimeout = null;
             this.startupIdleCallback = null;
-            if (!this.destroyed) this.connect();
+            if (this.destroyed) return;
+            // A tab opened in the background connects when it's first shown.
+            if (isHidden()) {
+                this.pausedWhileHidden = true;
+                return;
+            }
+            this.connect();
         };
         if (typeof window.requestIdleCallback === 'function') {
             this.startupIdleCallback = window.requestIdleCallback(connect, { timeout: 1000 });
@@ -63,6 +126,20 @@ export default () => ({
         this.source = new EventSource(this.endpoint);
 
         this.source.onopen = () => {
+            if (this.finalFailureToastId) {
+                window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.finalFailureToastId } }));
+                this.finalFailureToastId = null;
+            }
+            // Retries stopped while the tab was hidden: the warning goes quietly.
+            if (this.reconnectAttempts === 0 && this.networkFailureToastId) {
+                window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
+                this.networkFailureToastId = null;
+            }
+            // Events sent while the stream was down are gone: catch up.
+            if (this.reconnectAttempts > 0 || this.resyncOnOpen) {
+                this.resyncOnOpen = false;
+                resyncPage();
+            }
             // Send a successful reconnection message if we've been attempting, not on boot.
             if (this.reconnectAttempts > 0) {
                 if (this.networkFailureToastId) {
@@ -116,7 +193,9 @@ export default () => ({
                 if (this.networkFailureToastId) {
                     window.dispatchEvent(new CustomEvent('toast-burn', { detail: { id: this.networkFailureToastId } }));
                 }
+                this.finalFailureToastId = 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2);
                 this.notifyUser({
+                    id: this.finalFailureToastId,
                     type: 'error',
                     message: t('ui.sse.connection_failed'),
                     description: t('ui.sse.refresh_page'),
@@ -130,6 +209,9 @@ export default () => ({
     handleSseMessage(data) {
         const payload = data.payload || {};
         switch (data.type) {
+            case RESYNC_EVENT:
+                resyncPage();
+                break;
             case 'notify':
                 window.dispatchEvent(new CustomEvent('toast-show', {
                     detail: {
@@ -203,7 +285,6 @@ export default () => ({
                 id: id,
                 type: type,
                 message: message,
-                position: 'top',
                 description: description,
                 mustBeDismissed: mustBeDismissed,
                 timeout: timeoutMs
@@ -224,6 +305,10 @@ export default () => ({
         this.destroyed = true;
         if (this.pageLoadHandler) window.removeEventListener('load', this.pageLoadHandler);
         if (this.beforeUnloadHandler) window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+        if (this.visibilityHandler) globalThis.document?.removeEventListener?.('visibilitychange', this.visibilityHandler);
+        if (this.onlineHandler) window.removeEventListener('online', this.onlineHandler);
+        this.visibilityHandler = null;
+        this.onlineHandler = null;
         if (this.startupTimeout) window.clearTimeout(this.startupTimeout);
         if (this.startupIdleCallback !== null && typeof window.cancelIdleCallback === 'function') {
             window.cancelIdleCallback(this.startupIdleCallback);

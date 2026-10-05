@@ -64,6 +64,30 @@ test('horizontal touch gesture dismisses a notification in the swipe direction',
     assert.equal(content.style.transform, 'translateX(-110px)');
 });
 
+// setPointerCapture throws when the pointer is no longer active (it ended
+// before the handler ran, or the event came from script): the swipe threw an
+// uncaught error. The gesture completes without the capture.
+test('a swipe whose pointer cannot be captured still dismisses without an error', () => {
+    const content = { offsetWidth: 300, style: {} };
+    const item = toastItem();
+    let burned;
+    item.toast = { id: 'toast-1', dismissable: true };
+    item.$el = { firstElementChild: content };
+    item.burnToast = (id, options) => { burned = { id, options }; };
+
+    item.startSwipe({
+        pointerType: 'touch',
+        pointerId: 7,
+        clientX: 220,
+        clientY: 50,
+        currentTarget: { setPointerCapture() { throw new Error('No active pointer with the given id is found.'); } },
+    });
+    item.trackSwipe({ pointerId: 7, clientX: 110, clientY: 54, preventDefault() {} });
+    item.finishSwipe({ pointerId: 7 });
+
+    assert.deepEqual(burned, { id: 'toast-1', options: { direction: 'left' } });
+});
+
 test('expanded notifications use document flow instead of measured offsets', () => {
     const previousDocument = globalThis.document;
     const first = { style: { top: '120px', bottom: '30px' } };
@@ -327,4 +351,37 @@ test('hover pauses automatic dismissal and resumes the remaining lifetime', () =
         globalThis.setTimeout = previousSetTimeout;
         globalThis.clearTimeout = previousClearTimeout;
     }
+});
+
+// The container's position was 'top-center' until a server toast moved it,
+// so toasts the browser shows itself (request errors, a lost connection)
+// ignored the app's NotificationPosition.
+test('toasts without a position of their own appear at the app default', () => {
+    const centre = notifications();
+    centre.$el = { dataset: { defaultPosition: 'bottom' } };
+    centre.$watch = () => {};
+    centre.stackToasts = () => {};
+    centre.reflow = mutate => mutate();
+    centre.init();
+    assert.equal(centre.position, 'bottom');
+
+    const show = detail => centre.showToast({ stopPropagation() {}, detail });
+    show({ message: 'Request failed' });
+    assert.equal(centre.position, 'bottom');
+    assert.equal(centre.toasts[0].position, 'bottom');
+
+    show({ message: 'Pinned', position: 'top-left' });
+    assert.equal(centre.position, 'top-left');
+
+    show({ message: 'Saved' });
+    assert.equal(centre.position, 'bottom', 'a toast without a position takes the stack back');
+});
+
+test('without a configured position toasts appear top-right', () => {
+    const centre = notifications();
+    centre.$el = { dataset: {} };
+    centre.$watch = () => {};
+    centre.stackToasts = () => {};
+    centre.init();
+    assert.equal(centre.position, 'top-right');
 });

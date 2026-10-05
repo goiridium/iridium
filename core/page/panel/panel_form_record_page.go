@@ -75,6 +75,9 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 	)
 }
 
+// CanAccess installs a record-aware auth gate on this page and everything
+// registered beneath it. fn receives the page's record; false answers with the
+// 403 access-denied error. Each call adds a check: a request must pass every one.
 func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
 	// A sidebar request has no record to authorize. Keep record-aware access
 	// checks on the route middleware instead of invoking fn with a nil model
@@ -105,7 +108,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 					next.ServeHTTP(w, r)
 					return
 				}
-				http.Redirect(w, r, "/", http.StatusForbidden)
+				denyPageAccess(w, r)
 				return
 			},
 		)
@@ -155,9 +158,7 @@ func (ptp *PanelFormRecordPage[T]) CompileRoute(parent string) {
 	fullRoute := ptp.BasePage.CompileRoute(parent)
 	ptp.Form.SetSlug(fullRoute)
 	ptp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		ptp.Carrier.Prefix(parent)
-	}
+	ptp.prefixCarrier(parent)
 	ptp.configureRecordActions()
 	ptp.compileChildren(fullRoute)
 }
@@ -478,8 +479,9 @@ func (cpp *PanelFormRecordPage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *Pane
 }
 
 // Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+// The page keeps its own copy of the list, so AppendMiddleware never writes into the caller's.
 func (cpp *PanelFormRecordPage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *PanelFormRecordPage[T] {
-	cpp.MiddlewareArr = middleware
+	cpp.MiddlewareArr = append([]func(http.Handler) http.Handler(nil), middleware...)
 	return cpp
 }
 
@@ -523,13 +525,17 @@ func (cpp *PanelFormRecordPage[T]) NoVerticalPadding() *PanelFormRecordPage[T] {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
 }
 
-// SkipPanel will skip applying the panel middleware defined in your panel
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
 func (p *PanelFormRecordPage[T]) SkipPanel() *PanelFormRecordPage[T] {
 	p.SkipPanelBool = true
 	return p
 }
 
-// SkipAuth will skip applyinng the auth middleware defined in your panel
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
 func (p *PanelFormRecordPage[T]) SkipAuth() *PanelFormRecordPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

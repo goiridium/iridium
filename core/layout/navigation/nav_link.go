@@ -1,12 +1,15 @@
 package navigation
 
 import (
+	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/routes"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -28,6 +31,9 @@ type NavLink struct {
 	// greyed out and cannot be navigated to.
 	Locked               bool
 	NavigateToFirstChild bool
+	// routeParams names the route values ({team}) the destination is filled
+	// from, whether or not this request could fill them.
+	routeParams []string
 }
 
 // NewNavLink builds a sidebar leaf. Pass a panel page context to resolve
@@ -41,10 +47,10 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxP
 }
 
 func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
-	return newNavLinkWithConcrete(prefix, navEle, depth, IPanel.ResolveNavElementConcrete(navEle, ctx))
+	return newNavLinkWithConcrete(prefix, navEle, depth, ctx, IPanel.ResolveNavElementConcrete(navEle, ctx))
 }
 
-func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, concrete *IPanel.PanelNavElementConcrete) *NavLink {
+func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLink {
 	navigable := true
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
@@ -59,6 +65,7 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 	}
 	url := ""
 	external := false
+	var routeParams []string
 	key := prefix + navEle.GetSlug()
 	if navigable {
 		destination := navEle.GetSlug()
@@ -69,7 +76,12 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 			url = destination
 			external = isExternalURL(destination)
 		} else {
-			url = prefix + destination
+			routeParams = routes.ParameterNames(destination)
+			if resolved, ok := resolveNavRoute(destination, ctx); ok {
+				url = prefix + resolved
+			} else {
+				navigable = false
+			}
 		}
 	}
 	return &NavLink{
@@ -85,7 +97,26 @@ func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth
 		Navigable:            navigable,
 		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
+		routeParams:          routeParams,
 	}
+}
+
+// resolveNavRoute fills a destination's route parameters ({team}) from the
+// request the navigation is built for. A destination the request cannot fill
+// has no URL: linking the pattern itself would lead nowhere.
+func resolveNavRoute(destination string, ctx *ctxPanel.PanelPage) (string, bool) {
+	if !strings.Contains(destination, "{") {
+		return destination, true
+	}
+	var request *http.Request
+	if ctx != nil {
+		request = ctx.GetRequest()
+	}
+	resolved, err := routes.Resolve(destination, request)
+	if err != nil {
+		return "", false
+	}
+	return resolved, true
 }
 
 // isExternalURL identifies destinations that must be left to the browser's

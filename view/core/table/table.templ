@@ -50,6 +50,7 @@ templ (c *Table[T]) Component() {
 			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
+			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
 			DefaultFilters       map[string]string            `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
@@ -60,10 +61,18 @@ templ (c *Table[T]) Component() {
 			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
+			DefaultPerPage       int                          `json:"defaultPerPage"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
+		// The request can name filters and sorts the table doesn't have (an old
+		// link or saved state after a rename); the server ignores them, so the
+		// initial state leaves them out rather than showing chips for them.
+		knownFilters, sortable := knownFilterKeys(c.Filters), sortableColumnKeys(c.Columns)
 		filters := make(map[string]any, len(c.TableRequest.Filters))
 		for _, tableFilter := range c.TableRequest.Filters {
+			if !knownFilters[tableFilter.Name] {
+				continue
+			}
 			if tableFilter.Multiple {
 				filters[tableFilter.Name] = tableFilter.Values
 			} else {
@@ -73,6 +82,9 @@ templ (c *Table[T]) Component() {
 		sorts := make(map[string]string, len(c.TableRequest.Sort))
 		sortOrder := make([]string, 0, len(c.TableRequest.Sort))
 		for _, tableSort := range c.TableRequest.Sort {
+			if !sortable[tableSort.Column] {
+				continue
+			}
 			sorts[tableSort.Column] = string(tableSort.Direction)
 			sortOrder = append(sortOrder, tableSort.Column)
 		}
@@ -85,6 +97,7 @@ templ (c *Table[T]) Component() {
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
 			FilterLabels:         c.FilterValueLabels(),
+			FilterNames:          filterNames(c.Filters),
 			RequiredFilters:      c.RequiredFilterDefaults(),
 			DefaultFilters:       c.DefaultFilters(),
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
@@ -109,6 +122,7 @@ templ (c *Table[T]) Component() {
 			}(),
 			DragSelectRows:       c.DragSelectRows,
 			PersistLocal:         c.PersistClientState,
+			DefaultPerPage:       c.DefaultPerPage(),
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,
@@ -296,6 +310,7 @@ templ (c *Table[T]) TopBar() {
 							alpineModel:        "search",
 							alpineInput:        "setSearch($event.target.value)",
 							"data-table-search": true,
+							"aria-label":        i18n.T(ctx, "ui.actions.search"),
 						}).
 						Component()
 				}
@@ -351,7 +366,7 @@ templ (c *Table[T]) ActiveFilters() {
 						:data-filter-key="entry.key"
 						:data-required="entry.required"
 					>
-						<span><span x-text="entry.key"></span>: <span x-text="entry.label"></span></span>
+						<span><span x-text="entry.name"></span>: <span x-text="entry.label"></span></span>
 						<span x-show="entry.dismissable" x-transition.opacity>
 							@icons.X.Component()
 						</span>
@@ -562,13 +577,14 @@ templ (c *Table[T]) TableHeader() {
 			if c.HasSelectionColumn() {
 				<th @click.stop class="ir-table-header-checkbox-cell">
 					<div class="ir-table-header-checkbox-wrapper">
-						@components.NewSwitchConcrete("id").
+						@components.NewSwitchConcrete("select-all-" + c.GetFEID()).
 							Label("").
 							Checkbox().
 							Attributes(map[string]any{
 								"@change":              "toggleSelectAllVisibleRows()",
 								":checked":             "isAllVisibleRowsSelected()",
 								"data-table-select-all": true,
+								"aria-label":           i18n.T(ctx, "ui.table.select_all_rows"),
 							}).
 							Component()
 					</div>
@@ -639,7 +655,7 @@ templ (c *Table[T]) TableHeader() {
 								title={ i18n.T(ctx, "ui.table.resize_tooltip") }
 								aria-label={ i18n.T(ctx, "ui.table.resize_column", column.GetLabel()) }
 								@pointerdown.stop.prevent="startColumnResize"
-								@dblclick.stop.prevent={ "resetColumnWidth('" + column.GetKey() + "')" }
+								@dblclick.stop.prevent={ "resetColumnWidth(" + alpineKey(column.GetKey()) + ")" }
 								@click.stop
 							}
 						></span>
@@ -661,6 +677,7 @@ templ (c *Table[T]) FilterPopover() {
 				x-ref="popoverButton"
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
+				aria-label={ i18n.T(ctx, "ui.table.filters") }
 			>
 				@icons.Funnel.Component()
 				<span
@@ -766,7 +783,7 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 										class="ir-col-visibility-action"
 										aria-label={ i18n.T(ctx, "ui.table.reset_column_widths") }
 										@click.stop="resetAllColumnWidths"
-										:data-disabled="Object.keys(columnWidths).length === 0"
+										:data-disabled="hasNoColumnWidths"
 									>
 										@icons.StretchHorizontal.Size("sm").Component()
 									</button>
@@ -793,13 +810,13 @@ templ (c *Table[T]) ColumnVisibilityPopover() {
 								<div
 									role="option"
 									tabindex="0"
-									:aria-selected={ "!isColumnHidden('" + col.GetKey() + "')" }
-									@click={ "toggleColumnVisibility('" + col.GetKey() + "')" }
-									@keydown.enter={ "toggleColumnVisibility('" + col.GetKey() + "')" }
-									@keydown.space.prevent={ "toggleColumnVisibility('" + col.GetKey() + "')" }
+									:aria-selected={ "!isColumnHidden(" + alpineKey(col.GetKey()) + ")" }
+									@click={ "toggleColumnVisibility(" + alpineKey(col.GetKey()) + ")" }
+									@keydown.enter={ "toggleColumnVisibility(" + alpineKey(col.GetKey()) + ")" }
+									@keydown.space.prevent={ "toggleColumnVisibility(" + alpineKey(col.GetKey()) + ")" }
 								>
 									<span>{ col.GetLabel() }</span>
-									<template x-if={ "!isColumnHidden('" + col.GetKey() + "')" }>
+									<template x-if={ "!isColumnHidden(" + alpineKey(col.GetKey()) + ")" }>
 										@icons.Check.Component()
 									</template>
 								</div>
