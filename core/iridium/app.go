@@ -2,6 +2,7 @@ package iridium
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
@@ -12,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 var App *IridiumApp
@@ -22,6 +24,7 @@ type IridiumApp struct {
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
 	initialized            bool
+	routeObserver          func(string)
 }
 
 func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
@@ -40,8 +43,36 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
+	logEnvironment(cfg)
+	logNotificationPosition(cfg)
 
 	return App
+}
+
+// logNotificationPosition warns at startup about a NotificationPosition that
+// isn't one, which leaves toasts at the default.
+func logNotificationPosition(cfg *config.IridiumConfig) {
+	if cfg.NotificationPosition == "" || cfg.NotificationPosition.IsValid() {
+		return
+	}
+	logger.Warn("NotificationPosition %q is not a notification position (top-left, top-right, bottom-left, bottom-right, top or bottom), so toasts appear at %s.", cfg.NotificationPosition, cfg.GetNotificationPosition())
+}
+
+// logEnvironment says at startup when the app runs with development settings,
+// which a deployment must not, and which settings an AppEnv that is neither
+// development nor production gets.
+func logEnvironment(cfg *config.IridiumConfig) {
+	if cfg.IsDevelopment() {
+		asserts := ""
+		if cfg.EnableInternalAsserts {
+			asserts = " internal asserts panic,"
+		}
+		logger.Warn("Iridium is running with development settings (AppEnv %q): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset or set it to \"production\" for a deployment.", cfg.AppEnv, asserts)
+		return
+	}
+	if cfg.AppEnv != "" && !strings.EqualFold(cfg.AppEnv, "production") && !strings.EqualFold(cfg.AppEnv, "prod") {
+		logger.Info("AppEnv %q is not a development value (development, dev, local, test), so Iridium runs with production settings.", cfg.AppEnv)
+	}
 }
 
 // PersistedNotifications enables the authenticated notification inbox using
@@ -68,6 +99,13 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 			p.PersistedNotifications(app.persistedNotifications)
 		}
 	}
+	// Without an observer there is nothing to pass on, and a panel whose
+	// routes are already registered is fine to list.
+	if app.routeObserver != nil {
+		for _, p := range panels {
+			p.ObserveRoutes(app.routeObserver)
+		}
+	}
 	app.Panels = append(app.Panels, panels...)
 	return app
 }
@@ -83,7 +121,7 @@ func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
 	appKey, encryptKey := app.Config.GetBase64Keys()
 	auth.Store = sessions.NewCookieStore(appKey, encryptKey)
 	i18n.SetDefaultLocale(app.Config.AppLocale)
-	InitRoutes(mux, app)
+	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver), app)
 	app.initialized = true
 	return app
 }
@@ -128,4 +166,16 @@ func (app *IridiumApp) GetConfig() *config.IridiumConfig {
 
 func init() {
 	InitDefaultBootstraps()
+}
+
+// ObserveRoutes captures general, asset and nested panel patterns during initialization.
+func (app *IridiumApp) ObserveRoutes(observer func(string)) *IridiumApp {
+	if app.initialized {
+		panic("iridium: route observation must be configured before initialization")
+	}
+	app.routeObserver = observer
+	for _, p := range app.Panels {
+		p.ObserveRoutes(observer)
+	}
+	return app
 }

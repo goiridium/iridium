@@ -1,6 +1,8 @@
 package components
 
 import (
+	"slices"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
@@ -20,6 +22,9 @@ import (
 type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
+	// patternRule is the server rule mirroring the pattern attribute, kept so
+	// that a later Pattern or PatternFn call replaces it.
+	patternRule *rules.Rule
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
@@ -182,41 +187,74 @@ func (ir *InputResolvable[T, Val]) Telephone() *InputResolvable[T, Val] {
 	return ir
 }
 
-// URL sets the html input type to 'url'
+// URL sets the html input type to 'url'. The server then accepts only an
+// absolute http or https URL with a host (rules.URL), since the browser's
+// check lets javascript: and data: URLs through; add rules.URL with other
+// schemes through Rules and NoImplicitRules to allow them. The rule follows
+// the input's type, so Type and TypeFn set to url add it too.
 func (ir *InputResolvable[T, Val]) URL() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.URLInputType.String())
 	return ir
 }
 
 // Pattern adds the HTML pattern attribute and mirrors the same expression in
-// server-side Regex validation. Use a Go/JavaScript-compatible expression and
-// include anchors, such as ^[A-Za-z\-]+$, when the complete value must match.
-// Browsers compile pattern with the v flag, so escape any literal hyphen in a
-// character class; ^[A-Za-z-]+$ is rejected there even though Go accepts it.
-// An empty pattern removes the browser attribute and skips the automatic rule.
+// server-side Regex validation. Like the browser, the server matches it
+// against the whole value, so [0-9]+ means digits only. Use a
+// Go/JavaScript-compatible expression; browsers compile pattern with the v
+// flag, so escape any literal hyphen in a character class ([A-Za-z\-]+);
+// [A-Za-z-]+ is rejected there even though Go accepts it. An empty pattern
+// removes the browser attribute and the server rule. A later Pattern or
+// PatternFn call replaces this one on both sides.
 func (ir *InputResolvable[T, Val]) Pattern(pattern string) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PatternStr, pattern)
 
-	if ir.ImplicitRulesBool && pattern != "" {
-		ir.AddRule(rules.Regex(pattern))
+	var rule *rules.Rule
+	if pattern != "" {
+		rule = rules.Regex(wholeValuePattern(pattern))
 	}
+	ir.setPatternRule(rule)
 	return ir
 }
 
 // PatternFn resolves the HTML pattern attribute per request and mirrors it in
-// server-side validation. Return an empty pattern to omit both constraints for
-// that request. Keep the expression compatible with Go and JavaScript regex
-// syntax when the browser and server should enforce the same format.
+// server-side validation, matched against the whole value as the browser
+// does. Return an empty pattern to omit both constraints for that request.
+// Keep the expression compatible with Go and JavaScript regex syntax when the
+// browser and server should enforce the same format.
 func (ir *InputResolvable[T, Val]) PatternFn(fn func(ctx *ctxForm.Field[T]) string) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.PatternStr, fn)
 
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](func(ctx *ctxForm.Field[T]) (string, bool) {
-			pattern := fn(ctx)
-			return pattern, pattern != ""
-		})))
-	}
+	ir.setPatternRule(rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](func(ctx *ctxForm.Field[T]) (string, bool) {
+		pattern := fn(ctx)
+		return wholeValuePattern(pattern), pattern != ""
+	})))
 	return ir
+}
+
+// wholeValuePattern anchors a pattern as a browser does the pattern
+// attribute's.
+func wholeValuePattern(pattern string) string {
+	return "^(?:" + pattern + ")$"
+}
+
+// setPatternRule puts the server rule mirroring the pattern attribute in
+// place of the one an earlier Pattern or PatternFn call added; nil removes it.
+func (ir *InputResolvable[T, Val]) setPatternRule(rule *rules.Rule) {
+	previous := -1
+	if ir.patternRule != nil {
+		previous = slices.Index(ir.ValidationRulesArr, ir.patternRule)
+	}
+	switch {
+	case previous >= 0 && rule == nil:
+		ir.ValidationRulesArr = slices.Delete(ir.ValidationRulesArr, previous, previous+1)
+	case previous >= 0:
+		ir.ValidationRulesArr[previous] = rule
+	case rule != nil && ir.ImplicitRulesBool:
+		ir.AddRule(rule)
+	default:
+		rule = nil
+	}
+	ir.patternRule = rule
 }
 
 // Type programmatically sets the html input's type.
@@ -372,6 +410,7 @@ func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *In
 	return &InputResolvable[T, To]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),
+		patternRule:             ir.patternRule,
 	}
 }
 
@@ -756,9 +795,10 @@ func (r *InputResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *InputResolvable[T, Val]) Rules(fns ...*rules.Rule) *InputResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+	r.ValidationRulesArr = append(r.ValidationRulesArr, fns...)
 	return r
 }
 
@@ -792,7 +832,10 @@ func (ir *InputResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool)
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *InputResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *InputResolvable[T, Val] {
 	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir

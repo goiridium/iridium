@@ -13,6 +13,7 @@ import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "fmt"
+import "github.com/iridiumgo/iridium/i18n"
 
 type TableRow[T core.Model] struct {
 	*table.TableRowInstance[T]
@@ -22,6 +23,15 @@ func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
 	return &TableRow[T]{
 		TableRowInstance: u,
 	}
+}
+
+// selectBoxID is the id of the row's selection box: the table's id and the
+// row's, so two tables showing the same record don't share it.
+func (row *TableRow[T]) selectBoxID() string {
+	if row.TableFEID == "" {
+		return "select-" + row.ID
+	}
+	return "select-" + row.TableFEID + "-" + row.ID
 }
 
 func (row *TableRow[T]) Component() templ.Component {
@@ -98,7 +108,7 @@ func (row *TableRow[T]) Component() templ.Component {
 				var templ_7745c5c3_Var3 string
 				templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(row.ClickURL)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 50, Col: 37}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 60, Col: 37}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 				if templ_7745c5c3_Err != nil {
@@ -154,7 +164,7 @@ func (row *TableRow[T]) Component() templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(rowId)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 71, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 81, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 		if templ_7745c5c3_Err != nil {
@@ -167,7 +177,7 @@ func (row *TableRow[T]) Component() templ.Component {
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(rowId)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 72, Col: 27}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 82, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 		if templ_7745c5c3_Err != nil {
@@ -185,7 +195,7 @@ func (row *TableRow[T]) Component() templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprint(row.InfinitePage))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 74, Col: 61}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 84, Col: 61}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
@@ -208,7 +218,7 @@ func (row *TableRow[T]) Component() templ.Component {
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprint(row.InfiniteTriggerNextPage))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 79, Col: 68}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 89, Col: 68}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
 			if templ_7745c5c3_Err != nil {
@@ -221,7 +231,7 @@ func (row *TableRow[T]) Component() templ.Component {
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.ResolveAttributeValue(infiniteUrl)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 80, Col: 43}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 90, Col: 43}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
@@ -310,7 +320,7 @@ func (row *TableRow[T]) RowEventTargets() templ.Component {
 				var templ_7745c5c3_Var11 string
 				templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.ResolveAttributeValue(row.ClickURL)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 105, Col: 41}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 115, Col: 41}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 				if templ_7745c5c3_Err != nil {
@@ -376,7 +386,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.ResolveAttributeValue(rowId)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 126, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 136, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -386,13 +396,14 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.NewSwitchConcrete("switch").
+			templ_7745c5c3_Err = components.NewSwitchConcrete(row.selectBoxID()).
 				Label("").
 				Checkbox().
 				Attributes(map[string]any{
 					":checked":              "rowSelected",
 					"@change":               "toggleRow",
 					"data-table-select-row": true,
+					"aria-label":            i18n.T(ctx, "ui.table.select_row"),
 				}).
 				Component().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -470,7 +481,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 			}
 		}
 		if row.GroupedActions != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<template x-if=\"menuRendered\"><template x-teleport=\"body\"><div @click.away=\"closeRowActionMenu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before:swap.window=\"closeRowActionMenu\" @htmx:after:request=\"handleActionRequestFinished($event)\" @iridium:confirmation-cancelled.window=\"handleConfirmationCancelled($event)\" x-ref=\"rowActionMenu\" x-show=\"menuOpen\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-1\" class=\"ir-menu-popover ir-table-context-menu\" :data-menu-mode=\"menuMode\" :style=\"`left: ${menuX}px; top: ${menuY}px;`\"><div class=\"ir-menu-panel\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<template x-if=\"menuRendered\"><template x-teleport=\"body\"><div @click.away=\"closeRowActionMenu\" @iridium:popover-opened.window=\"closeWhenAnotherPopoverOpens($event)\" @iridium:popover-close-all.window=\"closeWhenAnotherPopoverOpens($event)\" @htmx:before:swap.window=\"closeWhenSwapReplacesMenu($event)\" @htmx:after:request=\"handleActionRequestFinished($event)\" @iridium:confirmation-cancelled.window=\"handleConfirmationCancelled($event)\" x-ref=\"rowActionMenu\" x-show=\"menuOpen\" x-transition:enter=\"transition ease-out duration-150\" x-transition:enter-start=\"opacity-0 scale-95 -translate-y-1\" x-transition:enter-end=\"opacity-100 scale-100 translate-y-0\" x-transition:leave=\"transition ease-in duration-100\" x-transition:leave-start=\"opacity-100 scale-100 translate-y-0\" x-transition:leave-end=\"opacity-0 scale-95 -translate-y-1\" class=\"ir-menu-popover ir-table-context-menu\" :data-menu-mode=\"menuMode\" :style=\"menuPositionStyle()\"><div class=\"ir-menu-panel\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -482,7 +493,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(row.GroupedActions.Menu.GetTitle())
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 192, Col: 97}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 204, Col: 97}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 				if templ_7745c5c3_Err != nil {
@@ -512,7 +523,7 @@ func (row *TableRow[T]) TableRowContent() templ.Component {
 					var templ_7745c5c3_Var15 string
 					templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(group.GetName())
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 200, Col: 82}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_row.templ`, Line: 212, Col: 82}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 					if templ_7745c5c3_Err != nil {

@@ -4,16 +4,19 @@ import (
 	stdcontext "context"
 	"net/http"
 	"net/url"
+	"reflect"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/sse"
 )
 
@@ -27,10 +30,12 @@ type Notification struct {
 	TimeoutMsInt        int
 	DismissableBool     bool
 	MustBeDismissedBool bool
-	PositionStr         string
-	ActionsArr          []ActionInvocation
-	ResolvedActionsArr  []actions.IActionConcrete
-	iconOverridden      bool
+	// PositionStr is where the toast appears; empty means the app's default
+	// (config NotificationPosition, top-right unless set).
+	PositionStr        string
+	ActionsArr         []ActionInvocation
+	ResolvedActionsArr []actions.IActionConcrete
+	iconOverridden     bool
 }
 
 func New(title string) *Notification {
@@ -39,7 +44,6 @@ func New(title string) *Notification {
 		TypeStr:             Info.String(),
 		IconObj:             icons.Lightbulb,
 		TimeoutMsInt:        5000,
-		PositionStr:         TopRight.String(),
 		DismissableBool:     true,
 		MustBeDismissedBool: false,
 	}
@@ -62,7 +66,7 @@ func NotifyTo(notification *Notification, recipients ...user.IUser) {
 
 	sent := make(map[uint]struct{}, len(recipients))
 	for _, recipient := range recipients {
-		if recipient == nil {
+		if isNilRecipient(recipient) {
 			continue
 		}
 		userID := recipient.GetID()
@@ -78,6 +82,20 @@ func NotifyTo(notification *Notification, recipients ...user.IUser) {
 		cmd := generateNotifyCmd(&ctx, notification, "")
 		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
 	}
+}
+
+// isNilRecipient also catches a typed nil, such as a user lookup's
+// (*User)(nil), whose methods would panic.
+func isNilRecipient(recipient user.IUser) bool {
+	if recipient == nil {
+		return true
+	}
+	value := reflect.ValueOf(recipient)
+	switch value.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice:
+		return value.IsNil()
+	}
+	return false
 }
 
 func Notify(ctx context.CustomContext, notification *Notification) {
@@ -118,6 +136,13 @@ func (w *notificationResponseWriter) WriteHeader(int) {}
 
 func newRecipientNotificationContext(recipient user.IUser) context.Context {
 	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
+	// Render in the recipient's language, as the Lang middleware would for
+	// their own requests, not in the sender's or the app's default.
+	locale := i18n.DefaultLocale()
+	if provider, ok := recipient.(user.LocaleProvider); ok {
+		locale = i18n.ResolveLocale(provider.GetLocale(), locale)
+	}
+	requestContext = stdcontext.WithValue(requestContext, ctxkeys.Locale, locale)
 	request := (&http.Request{
 		Method: http.MethodGet,
 		URL:    &url.URL{Path: "/"},
@@ -142,9 +167,15 @@ func (n *Notification) Description(description string) *Notification {
 	return n
 }
 
-// Actions attaches registered action invocations to this notification.
+// Actions attaches registered action invocations to this notification. An
+// empty invocation (one Invoke refused, such as an oversized payload) is left
+// out.
 func (n *Notification) Actions(invocations ...ActionInvocation) *Notification {
-	n.ActionsArr = append(n.ActionsArr, invocations...)
+	for _, invocation := range invocations {
+		if invocation.Key != "" {
+			n.ActionsArr = append(n.ActionsArr, invocation)
+		}
+	}
 	return n
 }
 
@@ -223,9 +254,19 @@ func (n *Notification) Bottom() *Notification {
 	return n.Position(Bottom)
 }
 
+// Position places this toast, whatever the app's default position is.
 func (n *Notification) Position(position NotificationPosition) *Notification {
 	n.PositionStr = position.String()
 	return n
+}
+
+// GetPosition is where this toast appears: its own position, or the app's
+// default (config NotificationPosition) when it has none.
+func (n *Notification) GetPosition() NotificationPosition {
+	if n.PositionStr != "" {
+		return NotificationPosition(n.PositionStr)
+	}
+	return config.Config.GetNotificationPosition()
 }
 
 func (n *Notification) TimeoutMs(timeout int) *Notification {

@@ -139,6 +139,12 @@ export default () => ({
         this.menuY = result.y;
     },
 
+    // An object binding sets left and top through the CSSOM. The CSP build of
+    // Alpine can't evaluate a template literal written in the view.
+    menuPositionStyle() {
+        return { left: `${this.menuX}px`, top: `${this.menuY}px` };
+    },
+
     clampContextPosition() {
         const padding = 8;
         const menu = this.$refs.rowActionMenu;
@@ -180,6 +186,20 @@ export default () => ({
         if (window.htmx && this.$refs.rowActionMenu) {
             window.htmx.process(this.$refs.rowActionMenu);
         }
+    },
+
+    // Close only when a swap replaces this row or the menu, such as a table
+    // refresh or a page change. Swaps elsewhere, like the notification bell's
+    // count, leave an open menu alone. A swap whose targets can't be read
+    // still closes it.
+    closeWhenSwapReplacesMenu(event) {
+        const detail = event?.detail ?? {};
+        const targets = (detail.tasks ?? []).map(task => task?.target).filter(Boolean);
+        if (targets.length === 0 && detail.ctx?.target) targets.push(detail.ctx.target);
+        const menu = this.$refs?.rowActionMenu;
+        const replacesMenu = target => typeof target.contains !== 'function' ||
+            target.contains(this.$el) || Boolean(menu && target.contains(menu));
+        if (targets.length === 0 || targets.some(replacesMenu)) this.closeRowActionMenu();
     },
 
     closeWhenAnotherPopoverOpens(event) {

@@ -69,7 +69,10 @@ func registerPageResolvers[T core.Model]() {
 					return nil, fmt.Errorf("resolve record panel form component: %w", err)
 				}
 
-				panelPageConcrete := v.PanelPageResolvable.Resolve(ctx)
+				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
+				if err != nil {
+					return nil, err
+				}
 				return &PanelPageInstance{
 					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
@@ -108,8 +111,12 @@ func registerPageResolvers[T core.Model]() {
 				} else {
 					comp = formConcrete.Component()
 				}
+				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
+				if err != nil {
+					return nil, err
+				}
 				return &PanelPageInstance{
-					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
 						Name:       v.NameStr,
 						Slug:       v.SlugStr,
@@ -132,8 +139,12 @@ func registerPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*CustomPanelPage, *PanelPageInstance, *ctxPanel.PanelPage](
 			resolvers.CustomPanelPageResolver, func(ctx *ctxPanel.PanelPage, v *CustomPanelPage) (*PanelPageInstance, error) {
+				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
+				if err != nil {
+					return nil, err
+				}
 				return &PanelPageInstance{
-					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
 						Name:       v.NameStr,
 						Slug:       v.SlugStr,
@@ -157,8 +168,12 @@ func registerPageResolvers[T core.Model]() {
 		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 			resolvers.TablePanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelTablePage[T]) (*PanelPageInstance, error) {
 				formPageContent := v.TablePage.TableResolvable.ResolveRaw(ctx.GetWriter(), ctx.GetRequest())
+				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
+				if err != nil {
+					return nil, err
+				}
 				return &PanelPageInstance{
-					PanelPageConcrete: v.PanelPageResolvable.Resolve(ctx),
+					PanelPageConcrete: panelPageConcrete,
 					BasePageInstance: &page.BasePageInstance{
 						Name:       v.TablePage.NameStr,
 						Slug:       v.TablePage.BasePage.SlugStr,
@@ -186,12 +201,27 @@ func registerPageResolvers[T core.Model]() {
 
 }
 
-// resolvePageWidgets resolves a page's widgets for this request. A widget
-// hidden with SetHidden/SetHiddenFn is left out, and one whose content could
-// not be resolved keeps its slot with the inline rendering error.
+// resolvePanelPage resolves a page's chrome (title, header actions, widgets,
+// tabs) through the registered resolver, returning its error so the page
+// fails with an error response instead of rendering a nil page.
+func resolvePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
+	return bootstrap.ResolveConcreteWithContext[*PanelPageResolvable[Context, T], *PanelPageConcrete, Context](
+		ctx, resolvers.BasePanelPageResolver, v,
+	)
+}
+
+// resolvePageWidgets resolves a page's widgets for this request. A hidden
+// widget is left out before its content (a table's rows, a form's record) is
+// loaded, and one whose content could not be resolved keeps its slot with the
+// inline rendering error.
 func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
 	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
 	for _, wid := range widgets {
+		if hideable, ok := wid.(interface {
+			HiddenFor(http.ResponseWriter, *http.Request) bool
+		}); ok && hideable.HiddenFor(ctx.GetWriter(), ctx.GetRequest()) {
+			continue
+		}
 		concrete := widget.OrUnavailable(wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()), wid.GetSlug())
 		if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
 			continue
@@ -204,7 +234,9 @@ func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []wi
 func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
-		headerActions = append(headerActions, a.Resolve(ctx))
+		if resolved := a.Resolve(ctx); resolved != nil {
+			headerActions = append(headerActions, resolved)
+		}
 	}
 
 	headerWidgets := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
@@ -273,7 +305,10 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 			// parameters that are unavailable on the current request.
 			url, err := routes.Resolve(tab.GetSlug(), ctx.GetRequest())
 			if err != nil {
-				return nil, err
+				// A visible tab must be linkable from every page sharing the
+				// strip. This is a configuration error, not a missing record,
+				// so it is reported as a server error rather than a 404.
+				return nil, fmt.Errorf("page tab %q cannot be linked from this page: %v", tab.GetSlug(), err)
 			}
 			concrete.URL = prefix + url
 			concrete.IsActive = currentPath == concrete.URL

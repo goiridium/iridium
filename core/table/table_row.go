@@ -48,6 +48,9 @@ type TableRowInstance[T core.Model] struct {
 	InfiniteTriggerURL      string
 	InfiniteTriggerNextPage int
 	InfiniteRowAttributes   templ.Attributes
+	// TableFEID is the front-end id of the table the row belongs to, so ids
+	// inside the row stay unique when two tables show the same record.
+	TableFEID string
 }
 
 func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {

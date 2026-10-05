@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import createSse from '../../static/js/components/sse.js';
+import createSse, { RESYNC_EVENT } from '../../static/js/components/sse.js';
 
 test('SSE waits for page load and an idle period before connecting', () => {
     const previousWindow = globalThis.window;
@@ -142,4 +142,114 @@ test('SSE expands prefix events for each matching syncable component', () => {
         globalThis.document = previousDocument;
         globalThis.CustomEvent = previousCustomEvent;
     }
+});
+
+// Each open tab held an EventSource, and over HTTP/1.1 a browser allows six
+// connections per site: the seventh tab never loaded. A hidden tab now closes
+// its stream and reconnects, with no retry delay, when it's shown again.
+function sseEnvironment({ visibility = 'visible', syncable = [] } = {}) {
+    const windowListeners = new Map();
+    const documentListeners = new Map();
+    const dispatched = [];
+    const sources = [];
+    const toasts = [];
+    const documentRef = {
+        readyState: 'complete',
+        visibilityState: visibility,
+        addEventListener(name, handler) { documentListeners.set(name, handler); },
+        removeEventListener(name) { documentListeners.delete(name); },
+        querySelectorAll: selector => (selector === '[data-syncable][id]' ? syncable.map(id => ({ id })) : []),
+        body: { dispatchEvent(event) { dispatched.push(event.type); } },
+    };
+    const windowRef = {
+        addEventListener(name, handler) { windowListeners.set(name, handler); },
+        removeEventListener(name) { windowListeners.delete(name); },
+        dispatchEvent(event) { toasts.push(event); },
+        // The first connection is scheduled on a timer: run it at once.
+        setTimeout: callback => { callback(); return 1; },
+        clearTimeout() {},
+    };
+    class FakeEventSource {
+        constructor(url) {
+            this.url = url;
+            this.readyState = 0;
+            this.closed = false;
+            sources.push(this);
+        }
+        close() { this.closed = true; this.readyState = 2; }
+    }
+    return { documentRef, windowRef, FakeEventSource, windowListeners, documentListeners, dispatched, sources, toasts };
+}
+
+function withSseEnvironment(env, run) {
+    const previous = [globalThis.window, globalThis.document, globalThis.EventSource];
+    globalThis.window = env.windowRef;
+    globalThis.document = env.documentRef;
+    globalThis.EventSource = env.FakeEventSource;
+    const component = createSse();
+    component.$el = { dataset: { sseRoute: '/events' } };
+    try {
+        run(component);
+    } finally {
+        component.destroy();
+        [globalThis.window, globalThis.document, globalThis.EventSource] = previous;
+    }
+}
+
+test('a hidden tab closes its stream and reconnects at once when shown', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        assert.deepEqual(env.dispatched, [], 'the first connection needs no catch-up');
+
+        env.documentRef.visibilityState = 'hidden';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources[0].closed, true);
+        assert.equal(component.source, null);
+
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources.length, 2, 'reconnected without waiting for a retry delay');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.equal(env.toasts.length, 0, 'no connection toasts for a pause');
+    });
+});
+
+test('a tab opened in the background connects when it is first shown', () => {
+    const env = sseEnvironment({ visibility: 'hidden' });
+    withSseEnvironment(env, component => {
+        component.init();
+        assert.equal(env.sources.length, 0);
+        env.documentRef.visibilityState = 'visible';
+        env.documentListeners.get('visibilitychange')();
+        assert.equal(env.sources.length, 1);
+    });
+});
+
+test('coming back online after the retries gave up reconnects', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.init();
+        component.reconnectAttempts = component.maxReconnectAttempts;
+        env.sources[0].onerror();
+        assert.equal(env.sources.length, 1, 'no more retries');
+        const finalToast = env.toasts.at(-1).detail.id;
+        assert.ok(finalToast);
+
+        env.windowListeners.get('online')();
+        assert.equal(env.sources.length, 2);
+        env.sources[1].onopen();
+        assert.ok(env.toasts.some(event => event.type === 'toast-burn' && event.detail.id === finalToast));
+        assert.deepEqual(env.dispatched, ['sync-table-cities']);
+    });
+});
+
+test('a resync message refreshes every live component on the page', () => {
+    const env = sseEnvironment({ syncable: ['table-cities', 'widget-stats'] });
+    withSseEnvironment(env, component => {
+        component.handleSseMessage({ type: RESYNC_EVENT, payload: null });
+        assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-widget-stats']);
+    });
 });

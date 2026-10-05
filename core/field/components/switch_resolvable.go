@@ -469,9 +469,10 @@ func (r *SwitchResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) boo
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *SwitchResolvable[T, Val]) Rules(fns ...*rules.Rule) *SwitchResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+	r.ValidationRulesArr = append(r.ValidationRulesArr, fns...)
 	return r
 }
 
@@ -505,7 +506,10 @@ func (ir *SwitchResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *SwitchResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *SwitchResolvable[T, Val] {
 	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir

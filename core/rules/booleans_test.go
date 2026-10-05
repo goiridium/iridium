@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 )
 
 type TestStruct struct{}
@@ -73,5 +74,32 @@ func TestDeclined(t *testing.T) {
 
 	if err := cb.Validate(NewFieldContext(), []string{"yes"}); err == nil {
 		t.Fatal("expected fail")
+	}
+}
+
+// Accepted and Declined mark their field required, but they skipped an
+// empty value, and a rule's requiredness only sets the field's marker: a
+// consent field that must be accepted ("type YES", a radio) accepted nothing.
+func TestAcceptedAndDeclinedRefuseAnEmptyValue(t *testing.T) {
+	for name, rule := range map[string]*Rule{"Accepted": Accepted(), "Declined": Declined()} {
+		for _, value := range [][]string{nil, {}, {""}, {"  "}} {
+			if err := rule.Validate(NewFieldContext(), value); err == nil {
+				t.Errorf("%s accepted %q", name, value)
+			}
+		}
+	}
+	for _, value := range []string{"yes", "on", "true", "1", " YES "} {
+		if err := Accepted().Validate(NewFieldContext(), []string{value}); err != nil {
+			t.Errorf("Accepted refused %q: %v", value, err)
+		}
+	}
+	for _, value := range []string{"no", "off", "false", "0"} {
+		if err := Declined().Validate(NewFieldContext(), []string{value}); err != nil {
+			t.Errorf("Declined refused %q: %v", value, err)
+		}
+	}
+	// A condition that is off still skips the rule.
+	if err := AcceptedFn(func(ctxRules.ICtxRule) bool { return false }).Validate(NewFieldContext(), nil); err != nil {
+		t.Errorf("AcceptedFn with its condition off refused an empty value: %v", err)
 	}
 }

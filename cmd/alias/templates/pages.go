@@ -1,14 +1,12 @@
 package templates
 
 var PageAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/resource",
 	"github.com/iridiumgo/iridium/core/table",
 	"github.com/iridiumgo/iridium/core/page/panel",
 	"github.com/iridiumgo/iridium/core/page",
 	"github.com/iridiumgo/iridium/core/form",
-	"github.com/iridiumgo/iridium/core/context/ctxDriver",
+	"github.com/iridiumgo/iridium/core/context/ctxForm",
 	"github.com/iridiumgo/iridium/core/context/ctxPanel",
-	"github.com/iridiumgo/iridium/core/table",
 	"github.com/iridiumgo/iridium/core/enum",
 	"github.com/iridiumgo/iridium/core/action/actions",
 	"github.com/iridiumgo/iridium/core/driver",
@@ -39,17 +37,20 @@ func ListPage(t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.PanelTabl
 		ContentSize(enum.PageSize6Xl)
 }
 
-// ViewPage is a preconfigured read-only detail page for a single record.
+// ViewPage is a preconfigured read-only detail page for a single record. It
+// disables its own copy of f, so f can also build the edit and create pages.
 func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	return PanelFormRecordPage("View",  f.Disabled()).
+	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("{{.TypeName}}").
 		Operation(enum.FormOperationView.String()).
 		PageTabHidden().
 		Description("View {{.TypeName}} details.")
 }
 
-// CreatePage is a preconfigured "Create" page for a new record.
+// CreatePage is a preconfigured "Create" page for a new record. Without an
+// Action on f, its own copy of f saves the record.
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
+	f = f.Copy()
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Save()
@@ -63,8 +64,10 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 		
 }
 
-// EditPage is a preconfigured "Edit" page for a single record.
+// EditPage is a preconfigured "Edit" page for a single record. Without an
+// Action on f, its own copy of f saves the record.
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
+	f = f.Copy()
 	if f.FormHooksArr.Action == nil {
 		f.Action(func(ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
 			_, err := ctx.Save()

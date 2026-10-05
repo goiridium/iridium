@@ -34,6 +34,10 @@ func init() {
 	}, time.Time{})
 
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+		// An empty value is no time at all, as for other pointer fields.
+		if len(vals) == 0 || vals[0] == "" {
+			return (*time.Time)(nil), nil
+		}
 		t, err := parseFunc(vals)
 		if err != nil {
 			return nil, err
@@ -41,11 +45,13 @@ func init() {
 		return &t, nil
 	}, &time.Time{})
 
+	// In a list, a lone empty value is no times at all; among others, an empty
+	// value keeps its place as the zero time (or nil for pointers).
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
-		if len(vals) == 0 || vals[0] == "" {
+		if noValues(vals) {
 			return []time.Time{}, nil
 		}
-		results := make([]time.Time, 0)
+		results := make([]time.Time, 0, len(vals))
 		for _, v := range vals {
 			t, err := parseFunc([]string{v})
 			if err != nil {
@@ -57,11 +63,15 @@ func init() {
 	}, []time.Time{})
 
 	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
-		if len(vals) == 0 || vals[0] == "" {
+		if noValues(vals) {
 			return []*time.Time{}, nil
 		}
-		results := make([]*time.Time, 0)
+		results := make([]*time.Time, 0, len(vals))
 		for _, v := range vals {
+			if v == "" {
+				results = append(results, nil)
+				continue
+			}
 			t, err := parseFunc([]string{v})
 			if err != nil {
 				return nil, err
@@ -145,4 +155,10 @@ func FormValuesToType[T core.Model](values url.Values) (*T, error) {
 
 func ParseTypeToValues[T core.Model](typ *T) (url.Values, error) {
 	return Encoder.Encode(typ)
+}
+
+// noValues reports whether a submitted list holds no values: nothing, or one
+// empty value.
+func noValues(vals []string) bool {
+	return len(vals) == 0 || (len(vals) == 1 && vals[0] == "")
 }

@@ -36,10 +36,10 @@ func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
 		swc.AttributesMap = map[string]any{}
 	}
 	if _, ok := swc.AttributesMap[":checked"]; !ok {
-		swc.AttributesMap[":checked"] = "filters." + swc.Key + " || false"
+		swc.AttributesMap[":checked"] = "filters[" + alpineKey(swc.Key) + "] || false"
 	}
 	if _, ok := swc.AttributesMap["@change"]; !ok {
-		swc.AttributesMap["@change"] = "setFilter('" + swc.Key + "', $event.target.checked == true ? 'true' : '')"
+		swc.AttributesMap["@change"] = "setFilter(" + alpineKey(swc.Key) + ", $event.target.checked == true ? 'true' : '')"
 	}
 
 	return swc.SwitchBlock.BlockComponent(swc)
@@ -85,7 +85,9 @@ func (swc *SwitchFilterConcrete[T]) Tooltip(tip string) *SwitchFilterConcrete[T]
 	return swc
 }
 
-// Disabled determines if the filter component should remain visible, yet disabled from user input
+// Disabled shows the filter but keeps the user from changing it. The table
+// ignores any value a request gives a disabled filter and applies its default
+// (or no value), so a disabled filter can keep a user to one scope.
 func (swc *SwitchFilterConcrete[T]) Disabled() *SwitchFilterConcrete[T] {
 	swc.DisabledBool = true
 	return swc

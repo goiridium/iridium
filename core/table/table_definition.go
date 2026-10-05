@@ -128,6 +128,11 @@ func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxDriver.Column) boo
 	return rt
 }
 
+// NewTable starts a table definition that reads its rows from d. A definition
+// belongs to one page or widget: its actions keep the route they were
+// registered at last, so two pages sharing one would both post to the last
+// page's routes (this is logged). Build a new definition for each page, from
+// a function that returns it.
 func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
 	drFn := driver.Static[*ctxDriver.TableResolve, T](d)
@@ -370,7 +375,7 @@ func (rt *TableDefinition[T]) PerPage(perPage []uint) *TableDefinition[T] {
 
 // PerPageFn is the per-request variant of PerPage — useful when the
 // available page sizes depend on user role / device class.
-func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.TableRow[T]) []uint) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.Column) []uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
@@ -383,7 +388,7 @@ func (rt *TableDefinition[T]) PaginationStyle(style config.PaginationStyle) *Tab
 }
 
 // PaginationStyleFn is the per-request variant of PaginationStyle.
-func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.TableRow[T]) config.PaginationStyle) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.Column) config.PaginationStyle) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
@@ -591,6 +596,12 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 // Filters adds or replaces filters by key (merges). Filters are displayed in the order they are provided in.
 // Filters are resolvable: their label, options, visibility, defaults, etc. may be
 // static or per-request callbacks, resolved into concrete filters at list time.
+//
+// Filters narrow what a user sees; they are not access control. A request can
+// give any filter that isn't disabled any value, including one outside its
+// options, and table action routes read the table state as the request sent
+// it. Scope the rows a user may see in the driver (DriverFn, WithGlobalQuery),
+// or lock a filter to its default with Disabled or DisabledFn.
 func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
@@ -947,7 +958,8 @@ func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column,
 }
 
 // OnTableRequest mutates the effective request before filters, columns, actions,
-// and the model driver resolve against it.
+// and the model driver resolve against it. It runs after disabled filters are
+// set to their defaults, so a value it gives one of them is kept.
 func (rt *TableDefinition[T]) OnTableRequest(fn func(ctx *ctxDriver.Column, state request.TableRequest) request.TableRequest) *TableDefinition[T] {
 	rt.OnTableRequestFn = fn
 	return rt

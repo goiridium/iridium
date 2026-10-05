@@ -1,0 +1,147 @@
+# Maintaining Iridium: a guide for agents
+
+This file is for an agent working **on Iridium itself**. Building an app with Iridium? Read [AGENTS.md](AGENTS.md).
+
+## Read first
+
+- [AUDIT.md](AUDIT.md): the state of the code after the hardening audit. Read these parts before changing related
+  code:
+  - every finding (by area) and the owner's decisions (Q1–Q35);
+  - what is still open ("Still to fix");
+  - the breaking changes;
+  - the proposed test audit.
+- [AUDIT_MIGRATION.md](AUDIT_MIGRATION.md): what apps had to change; add to it when you break something.
+- `docs/`: behaviour that apps rely on. Change the doc in the same commit as the behaviour.
+- A builder's doc comment is its contract. Keep it true.
+
+## Layout
+
+| Path | What lives there |
+|---|---|
+| `core/form`, `core/formstate` | Form definitions, the lifecycle (fill, live, submit), the server-side draft and signed checkpoint |
+| `core/field` | Field components and layouts (grid, card, fieldset, tabs, wizard, repeater) |
+| `core/table` | Tables, columns, filters, table actions, infinite scroll and live refresh |
+| `core/page`, `core/panel`, `core/resource` | Pages, panels, navigation, resources and their routes |
+| `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets, toasts and the notification centre |
+| `core/rules` | Validation rules |
+| `core/driver` | The driver interface, `gormdriver`, `slicedriver` |
+| `core/context` | Typed callback contexts, sessions, sign-in and throttling |
+| `core/iridium`, `config`, `bootstrap` | The app, `Serve`, configuration, the view registry and type registration |
+| `network` | Middleware (security headers, CSRF, CSP, recovery), SSE, the route wrapper |
+| `view` | templ views |
+| `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
+| `i18n/translations` | Message catalogues; every user-facing string has a key |
+| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`), the alias generator, the builder generator |
+| `test/integration`, `test/e2e`, `test/js`, `tests/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
+
+## Generated files
+
+Never hand-edit these; change their source and regenerate:
+
+| Files | Regenerate with |
+|---|---|
+| `// GENERATED METHODS` blocks in builders | `go run tools/generate_builders/main.go` (templates in `tools/generate_builders/templates`) |
+| `*_templ.go` | `go tool templ generate` |
+| `*_iridium.go` | `go generate ./...` (the alias generator in `cmd/alias`) |
+| `static/assets` | `npm run build` |
+
+**Bundle rebuilds:**
+- The compressed `.gz` and `.br` copies differ on every build. Restore the ones whose source file didn't change
+  before committing.
+- Rebuild once per merge, not once per commit, so merges don't conflict on hashed file names.
+- If two branches both rebuilt it, take one side's `static/assets` and rebuild after the merge.
+
+**Tailwind** v4 scans every file in the repository that git doesn't ignore, Markdown included. A class-like string
+in a note or a test can add a rule to the shipped stylesheet. Check the CSS diff after a rebuild.
+
+## Checks
+
+Run these before pushing. The workflow in `.github/workflows/ci.yml` runs the same set; it is switched off until
+the repository variable `IRIDIUM_CI_ENABLED` is `true`.
+
+```sh
+go build ./... && go vet ./...
+go tool templ generate && git diff --exit-code -- '*_templ.go'
+TZ=UTC go test -count=1 -p 1 ./...
+TZ=America/Toronto go test -count=1 -p 1 ./...   # time fields behave differently off UTC
+go test -count=1 -p 1 -race ./...
+npm run test:js
+npx playwright test --project=chromium            # starts the e2e server on port 18787
+```
+
+- **Memory:** building the `core/form` test binary takes 11 to 14 GB. On a smaller machine, run one package at a
+  time with `GOGC=25`, and don't build it while the e2e suite is running.
+- **Disk:** the Go build cache grows fast during full runs. `go clean -cache` frees it.
+- **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`); see
+  `playwright.config.ts`.
+- **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload
+  loop or a lost upload.
+
+## How changes are made
+
+- **One fix per commit, with a regression test that fails on the old code.** Prove it: revert only the fix, run the
+  test and see it fail, then restore.
+- **Breaking changes are allowed** when they fix something, with one line under "Breaking changes" in AUDIT.md and
+  in AUDIT_MIGRATION.md saying how an app migrates.
+- **Product decisions belong to the owner.** If a fix changes decided behaviour or picks between reasonable
+  behaviours, ask, or record it as `INPUT` in AUDIT.md with the options and a recommendation. Don't quietly choose.
+- **Keep AGENTS.md true.** When a public API or a default changes, update its examples; agents building apps copy
+  them.
+- **Findings go in AUDIT.md** with the area's ID prefix (`FM` forms, `T` tables, `F` filters, `BR` browser, `NT`
+  notifications, `AU` auth, `NW` network, and so on), a severity, and `FIXED <commit>`, `FLAG` or `INPUT`.
+- **Merge, don't rebase,** shared branches, and never force-push one. In a merge conflict on generated files,
+  regenerate rather than hand-resolve.
+
+## Invariants not to regress
+
+These were each a real bug at some point.
+
+- **Every route checks access itself:**
+  - an action's `Can`, `Hidden` and `Disabled` refuse its callback, its modal form and that form's field routes;
+  - a hidden widget refuses its routes;
+  - a page's `CanAccess` checks compose.
+- **Locked fields** (disabled, read-only, hidden) refuse a changed value and keep their stored one.
+- **A form saves into the record it loaded,** starting from a copy of it, so fields the form doesn't show keep their
+  values. Repeater rows keep their origin.
+- **Submitted values must be among the options offered:** selects, remote-search selects and inline select columns.
+- **Scoped driver writes need a key condition.** A scoped `Delete` or `Upsert` must never reach outside its scope.
+- **Validation messages reach the user verbatim,** so never pass an internal error through.
+- **CSP mode** means nonces, no inline handlers and Alpine's CSP build:
+  - no template literals or globals such as `Object` in view expressions;
+  - logic goes in component methods.
+- **htmx 4 and Alpine:**
+  - after a request's source element is detached, htmx sends its events to `document`; listen through
+    `static/js/utils/htmx_events.js`;
+  - htmx morph soft-matches elements by tag; an element that gains or loses `x-data` is replaced, not morphed.
+- **Form state:**
+  - the server's draft is the truth, and `form_state.js` is the client half of that protocol;
+  - fill mutators receive the loaded value;
+  - `AfterStateUpdated` never sees a value outside a field's options;
+  - zeros from `FillModel` are kept (Q35).
+- **Uploads:** FilePond's state must follow the server's. A refused or unfinished upload must never clear a stored
+  file, and a save waits for every upload the user started.
+- **Time fields:**
+  - date-only values are stored at midnight UTC, and times of day on 0000-01-01;
+  - a stored value nobody touched is saved unchanged;
+  - tests pin the app zone (`pinAppZone`), and the suite runs under two `TZ` values.
+
+## Style
+
+- **Comments:** brief, Canadian spelling, no emojis. Explain the code to someone reading it later; never mention
+  audits, finding IDs, reviews or prompts in code comments.
+- **Section headers in code:** a single line, `// Name //`.
+- **Commit messages:** say what changed and why, and name the failure the test reproduces.
+- **Every user-facing string** goes through `i18n`.
+
+## Known open items
+
+- **Still to fix in AUDIT.md:** F4, FM101, BR16 and FM118 (FLAG) and AU11 (INPUT), each with a fix sketch.
+- **Model views:** a table's views are registered per model type by `batch.RegisterUserType`, which `NewTablePage`
+  calls. `core/table` and `core/widget` can't call it without an import cycle, so a table widget for a model with no
+  table page still needs the app to register it.
+- **The proposed test audit, held by the owner:**
+  - a security test matrix across every route type;
+  - Postgres runs;
+  - the CI matrix, now written but off;
+  - more fuzzing.
+- **Repository hygiene, left for the owner:** `REBASE_REVIEW.md`, `playwright.tmp.config.ts` and `todo.txt`.

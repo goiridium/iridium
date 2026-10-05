@@ -1,26 +1,39 @@
+import { clearSavedTableStates } from '../utils/table_state.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
+
+function isSameOrigin(action, locationRef = globalThis.location) {
+    if (!locationRef?.origin) return true;
+    try {
+        return new URL(action ?? '', locationRef.href).origin === locationRef.origin;
+    } catch {
+        return false;
+    }
+}
+
 export function registerSecurity(Alpine) {
-    // Clears HTMX session variables. Must be run on logout to avoid exposing sensitive info in local storage.
-    // The HTMX history can easily expose private pages once a user logged out.
-    // Trigger via HTMX header. HX-Trigger: ClearHTMXSession
-    document.body.addEventListener("ClearHTMXSession", function(_) {
-        const keys = Object.keys(sessionStorage).filter(k => k.startsWith('htmx'));
-        keys.forEach(k => sessionStorage.removeItem(k));
-    });
+    // Logout (HX-Trigger: ClearHTMXSession) clears what the user left in this
+    // browser: each table's saved search, filters and sorts.
+    document.body.addEventListener("ClearHTMXSession", () => clearSavedTableStates());
 
     // Set headers at dispatch rather than when the request is built: HTMX
     // can hold a request in its queue while an earlier response replaces it.
-    document.body.addEventListener('htmx:before:request', (e) => {
+    // Its source has then left the page, and htmx reports it on document.
+    onHtmxEvent('htmx:before:request', (e) => {
         const ctx = e.detail?.ctx;
         if (!ctx?.request?.headers) return;
 
-        ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+        // htmx's default same-origin mode refuses other origins; an app that
+        // switches it to cors must still not send them the session's token.
+        if (isSameOrigin(ctx.request.action)) {
+            ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
+        }
         const field = ctx.sourceElement?.dataset?.iridiumLiveField;
         if (field) ctx.request.headers['X-Iridium-Field'] = field;
     });
 
     // The CSRF token lasts for the session, but the server issues a new one
     // when the session changes. Every response advertises the current token.
-    document.body.addEventListener('htmx:after:request', (e) => {
+    onHtmxEvent('htmx:after:request', (e) => {
         const newToken = e.detail?.ctx?.response?.headers.get('X-CSRF-Token');
         if (newToken) Alpine.store('security').csrf = newToken;
     });

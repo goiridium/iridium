@@ -22,3 +22,10 @@ func (s *PanelMuxStack) MuxFor(pg interface {
 		return s.Auth
 	}
 }
+
+// TieredRegisterer is a panel item holding pages of its own (a resource, a
+// navigation group). The panel hands it the whole stack so each of its pages
+// is registered on the tier its SkipAuth and SkipPanel ask for.
+type TieredRegisterer interface {
+	RegisterTieredRoutes(stack *PanelMuxStack)
+}

@@ -2,10 +2,11 @@
 package example
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
+	ircontext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -18,22 +19,21 @@ type User struct {
 	Password string
 }
 
+// UserLoginPage is a login page at <panel>/login. LoginUser limits failed
+// sign-ins outside development (config LoginThrottle); behind a reverse proxy
+// or load balancer, list it in config TrustedProxies, or every client shares
+// the proxy's address. See docs/authentication.md.
 func UserLoginPage() page.IPage {
-	p := FormPage("login", GetLoginForm()).
+	return FormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
-	if config.Config.IsProduction() {
-		limiter := NewDefaultIPRateLimiter()
-		p.Middleware(func(handler http.Handler) http.Handler {
-			return limiter.BasicIPRateLimiter(handler)
-		})
-	}
-	return p
 }
 
+// GetLoginForm is the login form: it signs the user in, or says why it
+// couldn't.
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
@@ -50,10 +50,15 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 			model, modelErr := ctx.FormModel()
 			if modelErr != nil {
 				return modelErr
-
 			}
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
+			if errors.Is(err, ircontext.ErrTooManyAttempts) {
+				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
+					Danger().
+					Send(ctx)
+				return nil
+			}
 			if err != nil {
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().

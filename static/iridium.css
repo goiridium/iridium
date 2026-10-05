@@ -2384,6 +2384,24 @@ html[data-iridium-animation-mode="none"] {
     @apply cursor-pointer select-none;
   }
 
+  /* A group row is a box holding its label link and the chevron toggle. The
+     link covers the whole box, so a click anywhere in it navigates; the
+     toggle sits above it and keeps its own area. */
+  [data-sidebar-link][data-has-chevron] {
+    position: relative;
+  }
+
+  [data-sidebar-link][data-has-chevron] > a::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  [data-sidebar-link][data-has-chevron] > [data-chevron-toggle] {
+    position: relative;
+    z-index: 1;
+  }
+
   [data-sidebar-link][aria-current="page"],
   [data-sidebar-link]:has(> a[aria-current="page"]) {
     @apply font-medium text-sidebar-primary;
@@ -4797,6 +4815,10 @@ html[data-iridium-animation-mode="none"] {
 
 /* Stat Widget */
 @layer components {
+  .ir-widget-heading {
+    @apply mb-3 text-base font-semibold text-foreground;
+  }
+
   .ir-stat-widgets {
     @apply flex flex-col gap-4 sm:flex-row;
   }

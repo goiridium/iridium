@@ -63,7 +63,6 @@ var templateMap = map[string]*template.Template{
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
 	TemplateWidgets:                template.Must(template.New("template_widgets").Parse(templates.Widgets)),
-	// TemplateActions:                template.Must(template.New("template_actions").Parse(templates.Actions)),
 }
 
 const (
@@ -75,7 +74,6 @@ const (
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
 	TemplateWidgets                = "template_widgets"
-	// TemplateActions                = "template_actions"
 )
 
 const (
@@ -186,18 +184,14 @@ func builderConfigs() []FieldConfig {
 		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
 		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
 
-		// Actions
-		// {Name: "RowAction", FilePath: "core/table/action/row_action_resolvable.go", TemplateType: TemplateActions},
-		// {Name: "BulkAction", FilePath: "core/table/action/bulk_action_resolvable.go", TemplateType: TemplateActions},
-		// {Name: "HeaderAction", FilePath: "core/table/action/header_action_resolvable.go", TemplateType: TemplateActions},
-
-		// Widgets. Option1 is the receiver's generic type-parameter clause: the
-		// generic widgets take one type param (any name works), Stats is
-		// non-generic so it must be empty.
-		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]"},
-		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: ""},
+		// Widgets. Option1 is the receiver's generic type-parameter clause (Stats
+		// is not generic, so it is empty) and Option2 the context the Fn
+		// variants receive: the chart's own Context, the widget context for
+		// the others.
+		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]", Option2: "Context"},
+		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxWidget.Widget"},
 	}
 }
 
@@ -262,7 +256,10 @@ func render(cfg FieldConfig, content []byte) ([]byte, error) {
 	}
 
 	// 2. Generate and append validation rules
-	ruleMethods := generateRuleMethods(cfg)
+	ruleMethods, err := generateRuleMethods(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", cfg.FilePath, err)
+	}
 	generatedMethods := buf.String() + ruleMethods
 	// Replace or insert the generated methods
 	newContent := replaceOrInsertGenerated(string(content), generatedMethods)
@@ -276,7 +273,7 @@ func render(cfg FieldConfig, content []byte) ([]byte, error) {
 	return formatted, nil
 }
 
-func generateRuleMethods(cfg FieldConfig) string {
+func generateRuleMethods(cfg FieldConfig) (string, error) {
 	var sb strings.Builder
 	excluded := make(map[string]bool)
 	for _, e := range cfg.ExcludeRules {
@@ -315,9 +312,14 @@ func generateRuleMethods(cfg FieldConfig) string {
 				continue
 			}
 
-			t := template.Must(template.New(ruleName).Parse(ruleTemplate))
+			t, err := template.New(ruleName).Parse(ruleTemplate)
+			if err != nil {
+				return "", fmt.Errorf("rule %s: %w", ruleName, err)
+			}
 			var buf bytes.Buffer
-			t.Execute(&buf, cfg)
+			if err := t.Execute(&buf, cfg); err != nil {
+				return "", fmt.Errorf("rule %s: %w", ruleName, err)
+			}
 			generated := buf.String()
 			if cfg.RuleTypeParams != "" {
 				generated = strings.ReplaceAll(
@@ -340,7 +342,7 @@ func generateRuleMethods(cfg FieldConfig) string {
 			sb.WriteString(generated)
 		}
 	}
-	return sb.String()
+	return sb.String(), nil
 }
 
 func replaceOrInsertGenerated(content, generated string) string {
@@ -363,11 +365,4 @@ func replaceOrInsertGenerated(content, generated string) string {
 
 	// 2. Append if not found
 	return strings.TrimRight(content, "\n") + "\n\n" + newBlock + "\n"
-}
-func init() {
-	// Create tools directory if it doesn't exist
-	if err := os.MkdirAll("tools/generate_builders", 0755); err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to create tools directory: %v\n", err)
-		os.Exit(1)
-	}
 }

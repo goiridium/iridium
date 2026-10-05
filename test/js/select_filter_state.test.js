@@ -367,18 +367,55 @@ test('clearing a table filter does not clear a form select with the same name', 
         formSelect.listenForExternalClear();
 
         const tableSelect = select();
+        tableSelect.$el = elementInTable('events');
         tableSelect.tableFilter = true;
         tableSelect.name = 'Status';
         tableSelect.keys = ['published'];
         tableSelect.values = ['Published'];
         tableSelect.listenForExternalClear();
 
-        clearHandlers.forEach(handler => handler({ detail: { name: 'Status' } }));
+        clearHandlers.forEach(handler => handler({ detail: { name: 'Status', feId: 'events' } }));
 
         assert.deepEqual(formSelect.keys, ['published']);
         assert.deepEqual(formSelect.values, ['Published']);
         assert.deepEqual(tableSelect.keys, []);
         assert.deepEqual(tableSelect.values, []);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+function elementInTable(feId) {
+    const root = { id: feId };
+    return { closest: selector => (selector === '[data-table-root]' ? root : null) };
+}
+
+test('clearing a filter in one table leaves a same-named filter in another table alone', () => {
+    const previousWindow = globalThis.window;
+    const clearHandlers = [];
+    globalThis.window = {
+        addEventListener(name, handler) {
+            if (name === 'table-filter:clear') clearHandlers.push(handler);
+        },
+    };
+
+    try {
+        const filters = ['orders', 'invoices'].map(feId => {
+            const component = select();
+            component.$el = elementInTable(feId);
+            component.tableFilter = true;
+            component.name = 'Status';
+            component.keys = ['published'];
+            component.values = ['Published'];
+            component.listenForExternalClear();
+            return component;
+        });
+
+        clearHandlers.forEach(handler => handler({ detail: { name: 'Status', feId: 'orders' } }));
+
+        assert.deepEqual(filters[0].keys, []);
+        assert.deepEqual(filters[1].keys, ['published']);
+        assert.deepEqual(filters[1].values, ['Published']);
     } finally {
         globalThis.window = previousWindow;
     }

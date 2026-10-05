@@ -3,6 +3,7 @@ package components
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -227,6 +228,13 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		_ = concrete.Component().Render(r.Context(), w)
 		return
 	}
+	// The select drops a value that is not among its options before it
+	// validates, so a value outside them (one this user may not pick) passes
+	// validation. Store only a value the field kept.
+	if !slices.Equal(concrete.GetValue(), updated) {
+		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
+		return
+	}
 	inlineCtx.State = updated
 	if err := s.UpdateFn(updated[0], inlineCtx); err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_save", http.StatusInternalServerError)
@@ -324,8 +332,15 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 		FormSubmit:       *formSubmit,
 		WillValidateBool: validate,
 	}
+	// "." names the field itself, as in a form field's context.
+	statePath := func(path string) string {
+		if path == "." {
+			return key
+		}
+		return path
+	}
 	getState := func(path string) []string {
-		value, ok := stateInstance.Get(path)
+		value, ok := stateInstance.Get(statePath(path))
 		if !ok {
 			return nil
 		}
@@ -351,10 +366,10 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 		return getState(path), nil
 	}
 	ctx.SetFn = func(path, value string) error {
-		return stateInstance.SetPresent(path, []string{value})
+		return stateInstance.SetPresent(statePath(path), []string{value})
 	}
 	ctx.SetArrFn = func(path string, value []string) error {
-		return stateInstance.SetPresent(path, value)
+		return stateInstance.SetPresent(statePath(path), value)
 	}
 	var failures []string
 	ctx.FailFn = func(message string) { failures = append(failures, message) }
@@ -664,9 +679,10 @@ func (r *SelectColumnResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bo
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *SelectColumnResolvable[T]) Rules(fns ...*rules.Rule) *SelectColumnResolvable[T] {
-	r.SelectField.ValidationRulesArr = fns
+	r.SelectField.ValidationRulesArr = append(r.SelectField.ValidationRulesArr, fns...)
 	return r
 }
 
@@ -700,7 +716,10 @@ func (ir *SelectColumnResolvable[T]) SingleFn(fn func(ctx *ctxForm.Field[T]) boo
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *SelectColumnResolvable[T]) ValidateFn(fn rules.CustomValidationCallback[T]) *SelectColumnResolvable[T] {
 	ir.SelectField.CustomValidationRulesArr = append(ir.SelectField.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir

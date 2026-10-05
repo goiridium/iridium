@@ -120,3 +120,16 @@ func TestResolveLocaleValidatesAccountPreference(t *testing.T) {
 		t.Fatalf("regional Portuguese locale = %q, want pt-br", got)
 	}
 }
+
+// HourIncrement's message was a copy of MinuteIncrement's in every locale,
+// so a time with the wrong hour told the user to fix the minutes.
+func TestHourIncrementMessageIsAboutHours(t *testing.T) {
+	for locale, catalog := range defaultCatalog {
+		if hour, minute := catalog["validation.hour_increment"], catalog["validation.minute_increment"]; hour == minute {
+			t.Errorf("locale %q: validation.hour_increment is the minute message %q", locale, hour)
+		}
+	}
+	if got := defaultCatalog["en"]["validation.hour_increment"]; got != "Hours must be in increments of %d" {
+		t.Errorf("English hour_increment = %q", got)
+	}
+}

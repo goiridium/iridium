@@ -224,3 +224,16 @@ func TestBaselineCollectionDigestIsUnambiguous(t *testing.T) {
 		t.Fatal("collection item IDs must not be ambiguous with adjacent collection sections")
 	}
 }
+
+// Set and Touch create the value map of a zero State; Initialize wrote into
+// it unguarded and panicked.
+func TestInitializeOnAZeroState(t *testing.T) {
+	var state formstate.State
+	stored, err := state.Initialize("Name", formstate.Present("draft"))
+	if err != nil || !stored {
+		t.Fatalf("Initialize on a zero state: stored %v, err %v", stored, err)
+	}
+	if value, ok := state.Get("Name"); !ok || len(value.Values()) != 1 || value.Values()[0] != "draft" {
+		t.Fatalf("Get after Initialize: %v %v", value, ok)
+	}
+}

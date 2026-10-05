@@ -2,9 +2,9 @@ package rules
 
 import (
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
@@ -67,15 +67,35 @@ func Decimals(maxDecimalPlaces int) *Rule {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
-				if dot := strings.IndexByte(v, '.'); dot != -1 {
-					if len(v)-dot-1 > maxDecimalPlaces {
-						return NewValidationError(i18n.T(ctx, "validation.decimal", strconv.Itoa(maxDecimalPlaces)))
-					}
+				if decimalPlaces(v) > maxDecimalPlaces {
+					return NewValidationError(i18n.T(ctx, "validation.decimal", strconv.Itoa(maxDecimalPlaces)))
 				}
 			}
 			return nil
 		},
 	}
+}
+
+// decimalPlaces counts the places after the point of a decimal number as
+// written, trailing zeros included, with what an exponent adds or takes
+// away: 1.50 has two, 1e-10 ten, 1.5e1 none.
+func decimalPlaces(v string) int {
+	mantissa, exponent := v, 0
+	if e := strings.IndexAny(v, "eE"); e != -1 {
+		mantissa = v[:e]
+		parsed, err := strconv.Atoi(v[e+1:])
+		if err != nil || parsed < -10000 || parsed > 10000 {
+			// Far past what a float64 holds either way; the value is not a
+			// number of a few places.
+			return math.MaxInt
+		}
+		exponent = parsed
+	}
+	places := 0
+	if dot := strings.IndexByte(mantissa, '.'); dot != -1 {
+		places = len(mantissa) - dot - 1
+	}
+	return max(places-exponent, 0)
 }
 
 // DecimalsFn is the dynamic variant of Decimals; resolves the max decimal places per request.
@@ -126,7 +146,8 @@ func NumberBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max float64, run bool)
 	}
 }
 
-// Digits fails if any non-empty value is not exactly n numeric digits long.
+// Digits fails if any non-empty value is not exactly n digits 0-9 long.
+// Digits of other scripts (full-width, Arabic-Indic) fail, as in Integer.
 func Digits(n int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -135,11 +156,11 @@ func Digits(n int) *Rule {
 					continue
 				}
 				if utf8.RuneCountInString(v) != n {
-					return NewValidationError(i18n.T(ctx, "validation.digits", n))
+					return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 				}
 				for _, r := range v {
-					if !unicode.IsDigit(r) {
-						return NewValidationError(i18n.T(ctx, "validation.digits", n))
+					if r < '0' || r > '9' {
+						return NewValidationError(i18n.T(ctx, "validation.digits", strconv.Itoa(n)))
 					}
 				}
 			}
@@ -331,6 +352,15 @@ func LessThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bo
 
 // Step fails if any non-empty value is not a multiple of step.
 func Step(step float64, epsilon ...float64) *Rule {
+	return StepFrom(0, step, epsilon...)
+}
+
+// StepFrom fails if any non-empty value is not base plus a multiple of step.
+// A browser counts a number or range input's steps from its min, so a field
+// with a minimum validates its step from there. The numbers are compared as
+// the decimals they spell; epsilon (default 1e-9) also lets a value within
+// that fraction of a step pass.
+func StepFrom(base, step float64, epsilon ...float64) *Rule {
 	e := EPSILON
 	if len(epsilon) > 0 {
 		e = epsilon[0]
@@ -353,15 +383,34 @@ func Step(step float64, epsilon ...float64) *Rule {
 					return NewValidationError(i18n.T(ctx, "validation.numeric"))
 				}
 
-				q := n / step
-				if math.Abs(q-math.Round(q)) > e {
-					return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
+				q := (n - base) / step
+				if !isDecimalStep(n, base, step) && math.Abs(q-math.Round(q)) > e {
+					if base == 0 {
+						return NewValidationError(i18n.T(ctx, "validation.step", fmtFloat(step)))
+					}
+					return NewValidationError(i18n.T(ctx, "validation.step_from", fmtFloat(step), fmtFloat(base)))
 				}
 			}
 
 			return nil
 		},
 	}
+}
+
+// isDecimalStep reports whether n is base plus a whole number of steps,
+// reading each number as the shortest decimal that spells it (0.01 as one
+// hundredth, not the binary fraction nearest to it). Dividing the floats
+// instead leaves a rounding error that grows with n, enough for
+// 1234567.89 / 0.01 to miss a whole number.
+func isDecimalStep(n, base, step float64) bool {
+	q := new(big.Rat).Sub(decimalRat(n), decimalRat(base))
+	q.Quo(q, decimalRat(step))
+	return q.IsInt()
+}
+
+func decimalRat(f float64) *big.Rat {
+	r, _ := new(big.Rat).SetString(strconv.FormatFloat(f, 'f', -1, 64))
+	return r
 }
 
 // StepFn is the dynamic variant of Step; resolves the step size per request.

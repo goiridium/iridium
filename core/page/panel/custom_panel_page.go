@@ -75,16 +75,16 @@ func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 }
 
 // CanAccess installs an auth gate that runs before the page renders.
-// Return true from fn to allow access; return false to redirect to "/"
-// with a 403.  Use this for per-page authorization that's not covered
-// by your panel-wide auth middleware.
+// Return true from fn to allow access; false answers with the 403
+// access-denied error. Use this for per-page authorization that's not
+// covered by your panel-wide auth middleware.
 //
-// Replaces any previously-set auth middleware on this page. The predicate is
+// Each call adds a check: a request must pass every one. The predicate is
 // also stored so the sidebar can render this page locked (greyed out, not
 // clickable) when access is denied; use NavigationHidden to remove it from the
 // sidebar entirely.
 func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
-	tools.SetFieldValue(&fp.PanelPageResolvable.NavigationAccessBool, fn)
+	addNavigationAccessCheck(fp.PanelPageResolvable.PanelNavElement, fn)
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
@@ -92,7 +92,7 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 					next.ServeHTTP(w, r)
 					return
 				}
-				http.Redirect(w, r, "/", http.StatusForbidden)
+				denyPageAccess(w, r)
 			},
 		)
 	})
@@ -114,9 +114,7 @@ func (fp *CustomPanelPage) Route(pattern string) *CustomPanelPage {
 func (fp *CustomPanelPage) CompileRoute(parent string) {
 	fullRoute := fp.BasePage.CompileRoute(parent)
 	fp.NavigationSlugStr = fullRoute
-	if parent != "" {
-		fp.Carrier.Prefix(parent)
-	}
+	fp.prefixCarrier(parent)
 	fp.compileChildren(fullRoute)
 }
 
@@ -419,8 +417,9 @@ func (cpp *CustomPanelPage) CustomRoutes(fn func(mux wrapper.IMux)) *CustomPanel
 }
 
 // Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+// The page keeps its own copy of the list, so AppendMiddleware never writes into the caller's.
 func (cpp *CustomPanelPage) Middleware(middleware ...func(http.Handler) http.Handler) *CustomPanelPage {
-	cpp.MiddlewareArr = middleware
+	cpp.MiddlewareArr = append([]func(http.Handler) http.Handler(nil), middleware...)
 	return cpp
 }
 
@@ -464,10 +463,14 @@ func (cpp *CustomPanelPage) NoVerticalPadding() *CustomPanelPage {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
 }
 
-// SkipPanel will skip applying the panel middleware defined in your panel
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
 func (p *CustomPanelPage) SkipPanel() *CustomPanelPage { p.SkipPanelBool = true; return p }
 
-// SkipAuth will skip applyinng the auth middleware defined in your panel
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
 func (p *CustomPanelPage) SkipAuth() *CustomPanelPage { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

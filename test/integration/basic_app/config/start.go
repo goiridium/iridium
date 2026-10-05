@@ -21,6 +21,7 @@ func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	// Test-only keys - never use these values in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+	cfg.AppEnv = "test"
 
 	return iridium.NewIridiumApp(cfg).
 		RegisterPanels(
@@ -36,9 +37,8 @@ func initDB() *gorm.DB {
 		panic("failed to connect database")
 	}
 
-	err = db.AutoMigrate(&city.City{})
-	if err != nil {
-		return nil
+	if err := db.AutoMigrate(&city.City{}); err != nil {
+		panic("failed to migrate database: " + err.Error())
 	}
 
 	cities := []city.City{
@@ -46,6 +46,8 @@ func initDB() *gorm.DB {
 		{Name: "Calgary", Founded: time.Now(), Population: 1_000_000},
 		{Name: "Vancouver", Founded: time.Now(), Population: 2_000_000},
 	}
-	db.Create(&cities)
+	if err := db.Create(&cities).Error; err != nil {
+		panic("failed to seed database: " + err.Error())
+	}
 	return db
 }

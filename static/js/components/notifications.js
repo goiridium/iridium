@@ -59,7 +59,10 @@ export default () => {
     toastsHovered: false,
     expanded: false,
     layout: 'default',
-    position: 'top-center',
+    // Where toasts without a position of their own appear: the app's
+    // NotificationPosition, rendered on the container (top-right unless set).
+    defaultPosition: 'top-right',
+    position: 'top-right',
     toastTimers: new Map(),
     // Coalesces positionToasts so a burst of inserts/removals in one frame only
     // re-positions the stack once instead of stacking up several heavy passes.
@@ -67,6 +70,8 @@ export default () => {
 
     init() {
         container = this.$el;
+        this.defaultPosition = this.$el?.dataset?.defaultPosition || 'top-right';
+        this.position = this.defaultPosition;
         if(this.layout === 'expanded'){
             this.expanded = true;
         }
@@ -153,8 +158,10 @@ export default () => {
     showToast(event) {
         event.stopPropagation();
         const detail = event.detail
-        let newPosition = detail.position || this.position || 'top-right';
-        if (detail.position) this.position = newPosition;
+        // The stack shares one position; a toast without its own goes to the
+        // app's default and takes the stack back there.
+        const newPosition = detail.position || this.defaultPosition;
+        this.position = newPosition;
 
         const timeout = detail.timeout ?? 5000;
         this.reflow(() => {

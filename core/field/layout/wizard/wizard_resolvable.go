@@ -18,6 +18,9 @@
 package wizard
 
 import (
+	"fmt"
+	"github.com/a-h/templ"
+
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -28,9 +31,8 @@ import (
 )
 
 // WizardResolvable is the wizard container.  It accepts a list of step
-// children via Schema(...) — each child must be a *WizardStepResolvable.
-// Other field types as direct children are not supported (they'd render
-// alongside step navigation in undefined ways).
+// children via Schema(...) — each child must be a *WizardStepResolvable;
+// Schema panics on anything else.
 //
 // The wizard uses the same BaseFormFieldLayoutResolvable plumbing as
 // tabs / cards / fieldsets, which gives it columns, attributes, and the
@@ -61,11 +63,21 @@ func NewWizardResolvable[T core.Model](name string) *WizardResolvable[T] {
 	}
 }
 
-// Schema declares the wizard's steps.  Each child should be a
-// *WizardStepResolvable[T] — anything else gets rendered but won't
-// participate in the step navigation.  Order is the user-facing
-// step order (left-to-right in the header strip).
+// Schema declares the wizard's steps.  Order is the user-facing step order
+// (left-to-right in the header strip).  A wizard only accepts steps (created
+// with WizardStep(...)) as direct children: the view renders nothing else,
+// so any other child panics at boot with a clear message instead of
+// silently disappearing from the form.
 func (w *WizardResolvable[T]) Schema(steps ...field.IFormFieldResolvable[T]) *WizardResolvable[T] {
+	for _, step := range steps {
+		if _, ok := step.(*WizardStepResolvable[T]); !ok {
+			panic(fmt.Sprintf(
+				"Wizard %q: schema only accepts WizardStep elements (WizardStep(...)); got %T. "+
+					"Wrap your fields in a WizardStep before adding them to the wizard.",
+				w.GetName(), step,
+			))
+		}
+	}
 	w.SetSchemaArr(steps)
 	return w
 }
@@ -206,13 +218,13 @@ func (rg *WizardResolvable[T]) ColumnSpanFull() *WizardResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *WizardResolvable[T]) Attributes(attributes map[string]any) *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) Attributes(attributes templ.Attributes) *WizardResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *WizardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *WizardResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

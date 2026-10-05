@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -131,13 +132,13 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFull() *FieldSetResolvable[T] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
-func (rg *FieldSetResolvable[T]) Attributes(attributes map[string]any) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) Attributes(attributes templ.Attributes) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *FieldSetResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) map[string]any) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }

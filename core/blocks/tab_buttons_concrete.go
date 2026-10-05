@@ -19,7 +19,7 @@ func NewTabButtonsConcrete() *TabButtonsConcrete {
 }
 
 func (tc *TabButtonsConcrete) Options(options collections.IOrderedMap[string, string]) *TabButtonsConcrete {
-	tc.OptionsMap = options
+	tc.OptionsMap = collections.OrEmpty(options)
 	return tc
 }
 

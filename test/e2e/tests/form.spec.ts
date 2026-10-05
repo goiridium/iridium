@@ -328,6 +328,74 @@ test.describe('Form - server-side validation', () => {
     expect(errText.toLowerCase()).toMatch(/minimum|length|short/);
   });
 
+  test('a refused save moves focus to the first invalid field', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+      const form = document.querySelector('form') as HTMLFormElement | null;
+      if (form) form.noValidate = true;
+    });
+    await page.locator('input[name="Name"]').fill('A');
+
+    const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
+    expect(response.status()).toBe(422);
+
+    const name = page.locator('input[name="Name"]');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    const describedBy = await name.getAttribute('aria-describedby');
+    await expect(page.locator(`[id="${describedBy}"]`)).toContainText(/length/i);
+  });
+
+  // Live responses report errors with the same 422 while the user types in
+  // another field; they must not pull focus back to the invalid one.
+  test('a live response leaves focus where the user is typing', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+    });
+    await page.locator('input[name="Name"]').fill('A');
+    const population = page.locator('input[name="Population"]');
+    await population.click();
+    const live = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX));
+    await population.pressSequentially('12');
+    expect((await live).status()).toBe(422);
+    await page.waitForTimeout(200);
+    await page.keyboard.type('34');
+
+    await expect(population).toBeFocused();
+    await expect(population).toHaveValue('1234');
+    await expect(page.locator('input[name="Name"]')).toHaveValue('A');
+  });
+
+  test('only a refused save shakes the submit button', async ({ page }) => {
+    await gotoCreate(page);
+    await page.evaluate(() => {
+      const input = document.querySelector('input[name="Name"]') as HTMLInputElement | null;
+      if (input) { input.removeAttribute('minlength'); input.removeAttribute('required'); }
+      const form = document.querySelector('form') as HTMLFormElement | null;
+      if (form) form.noValidate = true;
+      (window as any).__shakes = 0;
+      new MutationObserver(records => {
+        for (const record of records) {
+          if ((record.target as HTMLElement).classList.contains('ir-shake')) (window as any).__shakes++;
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+    await page.locator('input[name="Name"]').fill('A');
+    const live = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX));
+    await page.locator('input[name="Population"]').fill('12');
+    expect((await live).status()).toBe(422);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__shakes)).toBe(0);
+
+    const response = await submitAndWait(page, ACTION_ROUTE_SUFFIX);
+    expect(response.status()).toBe(422);
+    await expect.poll(() => page.evaluate(() => (window as any).__shakes)).toBeGreaterThan(0);
+  });
+
   test('validation error message is non-empty', async ({ page }) => {
     await gotoCreate(page);
     await disableBrowserValidation(page);
@@ -449,7 +517,7 @@ test.describe('Form - edit page', () => {
     await page.waitForFunction(() => {
       const el = document.querySelector('input[name="Population"]') as HTMLInputElement | null;
       return el !== null && el.value !== '';
-    }, { timeout: 3_000 }).catch(() => {});
+    }, undefined, { timeout: 3_000 }).catch(() => {});
     const value = await page.locator('input[name="Population"]').inputValue();
     expect(value.length).toBeGreaterThan(0);
   });

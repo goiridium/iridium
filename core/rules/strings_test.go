@@ -1,7 +1,12 @@
 package rules
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 func TestAlphaFamily(t *testing.T) {
@@ -42,6 +47,45 @@ func TestRegexInvalidPatternFailsWithoutPanicking(t *testing.T) {
 
 	if err := rule.ValidationCallback(ctx, []string{"value"}); err == nil {
 		t.Fatal("expected invalid pattern to fail validation")
+	}
+}
+
+type capturingLogger struct{ errors []string }
+
+func (l *capturingLogger) Debug(string, ...any) {}
+func (l *capturingLogger) Info(string, ...any)  {}
+func (l *capturingLogger) Warn(string, ...any)  {}
+func (l *capturingLogger) Error(msg string, args ...any) {
+	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
+}
+
+// An invalid pattern made every non-empty value fail with the generic "does
+// not match" message and said nothing about why. It is now logged, once.
+func TestRegexLogsAnInvalidPattern(t *testing.T) {
+	previous := logger.Log
+	captured := &capturingLogger{}
+	logger.SetLogger(captured)
+	t.Cleanup(func() { logger.SetLogger(previous) })
+	ctx := NewFieldContext()
+
+	static := Regex(`[0-9`)
+	dynamic := RegexFn(func(ctxRules.ICtxRule) (string, bool) { return `(a`, true })
+	for range 2 {
+		if err := static.ValidationCallback(ctx, []string{"1"}); err == nil {
+			t.Fatal("an invalid static pattern accepted a value")
+		}
+		if err := dynamic.ValidationCallback(ctx, []string{"a"}); err == nil {
+			t.Fatal("an invalid dynamic pattern accepted a value")
+		}
+	}
+	if len(captured.errors) != 2 || !strings.Contains(captured.errors[0], "[0-9") || !strings.Contains(captured.errors[1], "(a") {
+		t.Fatalf("logged %q; want each invalid pattern logged once", captured.errors)
+	}
+
+	captured.errors = nil
+	_ = Regex(`^[0-9]+$`).ValidationCallback(ctx, []string{"1"})
+	if len(captured.errors) != 0 {
+		t.Fatalf("a valid pattern logged %q", captured.errors)
 	}
 }
 
@@ -100,6 +144,31 @@ func TestEmailIPJSON(t *testing.T) {
 	}
 }
 
+// Email accepted anything net/mail parses as an address, including the forms
+// a mail header allows around it: a display name, angle brackets, a comment.
+// The field then stored "Bob <bob@example.com>", which is not an address to
+// send to or look a user up by, and which a browser's email input refuses.
+func TestEmailRefusesDisplayNameForms(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{
+		"Bob <bob@example.com>",
+		`"Bob" <bob@example.com>`,
+		"<bob@example.com>",
+		"bob@example.com (Bob)",
+		" bob@example.com",
+	} {
+		if err := Email().ValidationCallback(ctx, []string{value}); err == nil {
+			t.Errorf("accepted %q", value)
+		}
+	}
+	// A browser's email input accepts a domain without a dot (an intranet host).
+	for _, value := range []string{"bob@example.com", "first.last+tag@mail.example.co.uk", "bob@localhost"} {
+		if err := Email().ValidationCallback(ctx, []string{value}); err != nil {
+			t.Errorf("refused %q: %v", value, err)
+		}
+	}
+}
+
 func TestIPAddressWithPort(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := IPAddressWithPort()
@@ -151,5 +220,59 @@ func TestEmptyValues(t *testing.T) {
 	}
 	if err := IPAddressWithPort().ValidationCallback(ctx, []string{""}); err != nil {
 		t.Fatal("should skip empty IP with port")
+	}
+}
+
+func TestHexColor(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{"red", "#fff", "#12345g", "#123456\n", "#1234567", " #123456"} {
+		if err := HexColor().Validate(ctx, []string{value}); err == nil {
+			t.Errorf("HexColor() accepted %q", value)
+		}
+	}
+	for _, value := range []string{"#1e90ff", "#1E90FF", ""} {
+		if err := HexColor().Validate(ctx, []string{value}); err != nil {
+			t.Errorf("HexColor() refused %q: %v", value, err)
+		}
+	}
+}
+
+// URL accepts only an absolute URL with a host in the allowed schemes. A
+// browser's url input, and so a crafted post, lets script URLs through, and a
+// browser drops the spaces and controls around or inside one.
+func TestURLAcceptsOnlyAbsoluteURLsInItsSchemes(t *testing.T) {
+	ctx := NewFieldContext()
+	for _, value := range []string{
+		"javascript:alert(1)",
+		"JaVaScRiPt:alert(1)",
+		"data:text/html,<script>alert(1)</script>",
+		" javascript:alert(1)",
+		"\x01javascript:alert(1)",
+		"java\tscript:alert(1)",
+		"https://example.com\n",
+		" https://example.com",
+		"/relative/path",
+		"//evil.example",
+		"example.com",
+		"https://",
+		"https://:80",
+		"https:evil.example",
+		"https:///path",
+		"ftp://example.com",
+	} {
+		if err := URL().Validate(ctx, []string{value}); err == nil {
+			t.Errorf("URL() accepted %q", value)
+		}
+	}
+	for _, value := range []string{"https://example.com", "HTTPS://Example.com/a?b=c#d", "http://localhost:8080/x", "https://user@example.com"} {
+		if err := URL().Validate(ctx, []string{value}); err != nil {
+			t.Errorf("URL() refused %q: %v", value, err)
+		}
+	}
+	if err := URL("FTP").Validate(ctx, []string{"ftp://example.com"}); err != nil {
+		t.Errorf(`URL("FTP") refused an ftp URL: %v`, err)
+	}
+	if err := URL("ftp").Validate(ctx, []string{"https://example.com"}); err == nil {
+		t.Error(`URL("ftp") accepted an https URL`)
 	}
 }

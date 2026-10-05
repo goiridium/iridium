@@ -1,0 +1,185 @@
+name: CI
+
+# Off until a runner is set up: every job is skipped unless the repository
+# variable IRIDIUM_CI_ENABLED is "true" (Settings > Secrets and variables >
+# Actions > Variables). IRIDIUM_CI_RUNNER picks the runner label, for example
+# "self-hosted"; it defaults to ubuntu-latest. Building the core/form test
+# binary takes about 11 to 14 GB of memory, more than GitHub's standard runner
+# for private repositories has (8 GB). The actions run on Node 24, so a
+# self-hosted runner needs version 2.327.1 or later.
+#
+# Pull requests to main run "Checks" and "E2E (Chromium)", the two checks a
+# branch rule on main should require; drafts skip them until marked ready.
+# Commits on a branch with no pull request run nothing. The nightly run on
+# main (or a manual run) adds a second time zone, the race detector, Firefox
+# and WebKit, and the GORM driver on Postgres.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GOGC: '25'
+  GOWORK: 'off'
+
+jobs:
+  checks:
+    name: Checks
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !github.event.pull_request.draft
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+
+      - name: Build and vet
+        run: |
+          go build ./...
+          go vet ./...
+
+      - name: Generated templ views are up to date
+        run: |
+          go tool templ generate
+          git diff --exit-code -- '*_templ.go'
+
+      # The compressed copies differ byte for byte between builds, so only
+      # the files they're made from are compared.
+      - name: Committed frontend bundle is up to date
+        run: |
+          npm run build
+          git add -N static/assets
+          git diff --exit-code --stat -- static/assets ':(exclude)*.gz' ':(exclude)*.br'
+
+      - name: Go tests (UTC)
+        run: go test -count=1 -p 1 ./...
+        env:
+          TZ: UTC
+
+      - name: JS tests
+        run: npm run test:js
+
+  e2e:
+    name: E2E (Chromium)
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && !github.event.pull_request.draft
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # --with-deps installs system packages with sudo; a self-hosted runner
+      # without it needs them installed once by hand.
+      - run: npx playwright install --with-deps chromium
+      # Playwright gives the server a minute to start, so it's compiled first.
+      - run: go build -o /dev/null ./test/e2e/server
+      - run: npx playwright test --project=chromium
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-chromium
+          path: |
+            test/e2e/report
+            test-results
+          retention-days: 14
+
+  nightly-go:
+    name: Nightly Go (Toronto, race)
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Go tests (America/Toronto)
+        run: go test -count=1 -p 1 ./...
+        env:
+          TZ: America/Toronto
+
+      - name: Go tests with the race detector
+        run: go test -count=1 -p 1 -race ./...
+        env:
+          TZ: UTC
+
+  nightly-postgres:
+    name: Nightly Postgres
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: iridium
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: iridium_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U iridium -d iridium_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: GORM driver on Postgres
+        run: go test -count=1 ./core/driver/...
+        env:
+          TZ: UTC
+          TEST_POSTGRES_DSN: host=localhost port=5433 user=iridium password=secret dbname=iridium_test sslmode=disable
+
+  nightly-browsers:
+    name: Nightly E2E (Firefox, WebKit)
+    if: vars.IRIDIUM_CI_ENABLED == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ${{ vars.IRIDIUM_CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - run: go build -o /dev/null ./test/e2e/server
+      - run: npx playwright test --project=firefox --project=webkit
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-firefox-webkit
+          path: |
+            test/e2e/report
+            test-results
+          retention-days: 14

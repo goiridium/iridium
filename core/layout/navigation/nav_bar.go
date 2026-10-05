@@ -1,6 +1,7 @@
 package navigation
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/a-h/templ"
@@ -26,6 +27,13 @@ type NavBar struct {
 	// stable sort) keep their natural insertion order. An empty map leaves
 	// ordering unchanged.
 	GroupOrder map[string]int
+	// RouteParams names the route values ({team}) the sidebar's visible links
+	// are filled from, sorted. The browser rebuilds the sidebar when the page
+	// shown changes one of them.
+	RouteParams []string
+	// RouteToken is the signed copy of the page's route values the sidebar's
+	// refresh sends back, set by the panel when RouteParams isn't empty.
+	RouteToken string
 }
 
 // NewNavBar preserves the original static-construction API. Use
@@ -78,6 +86,7 @@ func newNavBar(prefix string,
 	IPanel.RegisterNavResolvers()
 
 	links := make([]*NavLinkGroup, 0)
+	var routeParams []string
 	for _, navEle := range navElements {
 		if navEle == nil {
 			continue
@@ -87,6 +96,7 @@ func newNavBar(prefix string,
 			continue
 		}
 		grp := newNavLinkGroupWithConcrete(prefix, navEle, 0, ctx, concrete)
+		routeParams = append(routeParams, grp.routeParams...)
 		// Locked (access-denied) elements stay visible as greyed-out
 		// entries; only elements that are neither navigable nor locked
 		// and carry no children are dropped.
@@ -105,6 +115,7 @@ func newNavBar(prefix string,
 		HeaderActionsArr:             actions,
 		NavTopMenu:                   navTopMenu,
 		GroupOrder:                   groupOrder,
+		RouteParams:                  slices.Compact(slices.Sorted(slices.Values(routeParams))),
 	}
 	navBar.Sort()
 	return navBar

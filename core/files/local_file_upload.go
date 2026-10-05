@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -28,6 +29,31 @@ func ownerTempDirectory(tmpDirectory, owner string) (string, error) {
 		return "", errors.New("invalid file draft owner")
 	}
 	return filepath.Join(tmpDirectory, ".drafts", owner), nil
+}
+
+// maxFileNameBytes is the usual file system limit for one file name.
+const maxFileNameBytes = 255
+
+// storedFileName shortens name to at most maxBytes bytes, keeping its
+// extension and whole characters, so any name the field allows can be
+// written after its UUID prefix.
+func storedFileName(name string, maxBytes int) string {
+	if len(name) <= maxBytes {
+		return name
+	}
+	ext := filepath.Ext(name)
+	if len(ext) > maxBytes/2 {
+		ext = ""
+	}
+	base := name[:len(name)-len(ext)]
+	cut := maxBytes - len(ext)
+	if cut > len(base) {
+		cut = len(base)
+	}
+	for cut > 0 && !utf8.RuneStart(base[cut]) {
+		cut--
+	}
+	return base[:cut] + ext
 }
 
 func NewLocalFileUploader(tempStoragePath string, storagePath string, loadCORSEnabled bool) *LocalFileUploader {
@@ -70,7 +96,7 @@ func (l *LocalFileUploader) process(fileHeaders []*FileMetadata, tmpDirectory st
 
 	uid, prefix := l.uuidPrefix()
 
-	filePath := filepath.Join(folderPath, prefix+targetFile.FilenameUnsafe)
+	filePath := filepath.Join(folderPath, prefix+storedFileName(targetFile.FilenameUnsafe, maxFileNameBytes-len(prefix)))
 
 	dst, err := os.Create(filePath)
 	if err != nil {
@@ -231,13 +257,22 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUID
 
 	cleanName := strings.TrimPrefix(fileName, fileUID+UUID_DELIMITER)
 
+	// An uploaded HTML or SVG file shown inline would run in this site's
+	// origin, so only types a browser shows without running anything are
+	// inline; everything else downloads. nosniff stops the browser second
+	// guessing the type from the content.
+	dispositionType := "attachment"
+	if servedInline(cleanName) {
+		dispositionType = "inline"
+	}
 	// mime.FormatMediaType handles quoting/escaping per RFC 2231 so filenames
 	// containing quotes or CRLF can't break out of the header.
-	disposition := mime.FormatMediaType("inline", map[string]string{"filename": cleanName})
+	disposition := mime.FormatMediaType(dispositionType, map[string]string{"filename": cleanName})
 	if disposition == "" {
-		disposition = "inline"
+		disposition = dispositionType
 	}
 	w.Header().Set("Content-Disposition", disposition)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if l.LoadCORSEnabledBool {
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}
@@ -361,4 +396,18 @@ func (l *LocalFileUploader) StoragePath(path string) *LocalFileUploader {
 func (l *LocalFileUploader) LoadCORSEnabled(enabled bool) *LocalFileUploader {
 	l.LoadCORSEnabledBool = enabled
 	return l
+}
+
+// servedInline reports whether a stored file may be shown in the browser
+// rather than downloaded: raster images, PDFs and plain text, by extension.
+func servedInline(name string) bool {
+	contentType, _, _ := mime.ParseMediaType(mime.TypeByExtension(filepath.Ext(name)))
+	switch {
+	case contentType == "image/svg+xml":
+		return false
+	case strings.HasPrefix(contentType, "image/"), contentType == "application/pdf", contentType == "text/plain":
+		return true
+	default:
+		return false
+	}
 }

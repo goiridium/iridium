@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/auth/user"
@@ -20,32 +21,19 @@ func FromCtx(ctx context.CustomContext) *SessionVars {
 		ctx: ctx,
 	}
 }
+
+// User returns the signed-in user of the request's session, with the same
+// checks (expiry included) as the auth middleware.
 func (a *SessionVars) User() (user.IUser, bool) {
 	session, err := auth.Store.Get(a.ctx.GetRequest(), ctxkeys.AuthSessionID)
 	if err != nil {
 		return nil, false
 	}
-	var userID any
-	if userID = session.Values["user_id"]; userID == nil {
-		return nil, false
-	}
-	if user.UserFactory == nil {
-		return nil, false
-	}
-	userType := user.UserFactory()
-	if userType == nil {
-		return nil, false
-	}
-
-	uid, ok := user.SessionUserID(userID)
-	if !ok {
-		return nil, false
-	}
-	user, err := userType.GetByID(uid)
+	u, err := user.SessionUser(session.Values, time.Now())
 	if err != nil {
 		return nil, false
 	}
-	return user, true
+	return u, true
 }
 
 func (a *SessionVars) UserPtr() user.IUser {

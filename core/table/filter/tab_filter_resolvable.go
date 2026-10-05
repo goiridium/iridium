@@ -51,7 +51,7 @@ func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxDriver.Column) []colle
 
 // TabsOrderedMap sets the tab list from an already-built ordered map.
 func (tfc *TabFilterResolvable[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsMap, tabs)
+	tools.SetFieldValue(&tfc.TabsMap, collections.OrEmpty(tabs))
 	return tfc
 }
 
@@ -141,9 +141,7 @@ func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T
 	concrete := NewTabFilterConcrete[T](tfc.GetKey())
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
-	if tabs := tfc.TabsMap.Get(ctx); tabs != nil {
-		concrete.TabsMap = tabs
-	}
+	concrete.TabsMap = collections.OrEmpty(tfc.TabsMap.Get(ctx))
 	concrete.DefaultTabKey = tfc.DefaultTabKey
 	concrete.RequiredBool = tfc.RequiredBool
 	concrete.MultipleBool = tfc.MultipleBool.Get(ctx)
@@ -179,11 +177,16 @@ func (tfc *TabFilterResolvable[T]) Tooltip(tip string) *TabFilterResolvable[T] {
 	return tfc
 }
 
+// Hidden hides the filter's control for this request. A hidden filter still
+// takes the value a request gives it (a field's Broadcast, a link into the
+// table), so it is not access control: scope the rows in the driver
+// (DriverFn, WithGlobalQuery).
 func (tfc *TabFilterResolvable[T]) Hidden() *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, true)
 	return tfc
 }
 
+// HiddenFn is a callback alias for Hidden
 func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, fn)
 	return tfc

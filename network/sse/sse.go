@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/iridiumgo/iridium/core/context"
@@ -24,8 +26,10 @@ type StreamMessage struct {
 // internalMessage wraps the content with a target for the dispatcher
 type internalMessage struct {
 	Content         string  // The JSON string to send
+	Key             string  // What the message coalesces under (see messageKey)
 	TargetUserID    *uint   // Target specific Logged In User
 	TargetSessionID *string // Target specific Anonymous Session
+	TargetPanel     string  // Only connections opened in this panel ("" for any)
 }
 
 type Broker struct {
@@ -41,6 +45,20 @@ type Broker struct {
 	// middleware). Unauthorized connections still receive events targeted at
 	// their own user or anonymous session. NoAuth disables the restriction.
 	RequiresAuth bool
+
+	// panel scopes what this broker value sends (see ForPanel).
+	panel string
+	// closed ends every stream when closed (see Close). The broker's panel
+	// views share it.
+	closed *closeSignal
+	// dropped is set when a message could not be queued (the Notifier was
+	// full); the loop then asks every stream to resync. Shared by panel views.
+	dropped *atomic.Bool
+}
+
+type closeSignal struct {
+	once sync.Once
+	ch   chan struct{}
 }
 
 type clientConnection struct {
@@ -50,6 +68,12 @@ type clientConnection struct {
 	// Authorized reports whether the connection passed the panel's auth
 	// middleware and may therefore receive broadcasts.
 	Authorized bool
+	// PanelPath is the path of the panel the stream was opened in, "" when
+	// it was not opened through a panel.
+	PanelPath string
+	// queue holds the stream's pending messages (ServeHTTP's streams). A
+	// connection without one gets messages on Channel, dropped when full.
+	queue *clientQueue
 }
 
 type authorizedKey struct{}
@@ -68,25 +92,68 @@ func isAuthorized(r *http.Request) bool {
 
 const ClientMessageBufferSize = 20
 
+// NotifierBufferSize bounds the messages waiting for the broker loop. A
+// message that doesn't fit is dropped and every stream is asked to resync.
+const NotifierBufferSize = 256
+
 var GlobalBroker *Broker
 
 func NewBroker() *Broker {
 	GlobalBroker = &Broker{
-		Notifier:       make(chan internalMessage, 10), // Buffered to prevent blocking
+		Notifier:       make(chan internalMessage, NotifierBufferSize), // Buffered to prevent blocking
 		NewClients:     make(chan clientConnection),
 		ClosingClients: make(chan chan string),
 		Clients:        make(map[chan string]clientConnection),
 		RequiresAuth:   true,
+		closed:         &closeSignal{ch: make(chan struct{})},
+		dropped:        &atomic.Bool{},
 	}
 
 	return GlobalBroker
 }
 
+// Close ends every open stream and refuses new ones. A browser keeps its
+// stream open for as long as the tab is, so without this a server shutdown
+// waits out its whole drain timeout whenever a tab is open. Iridium's Serve
+// calls it when the server shuts down.
+func (b *Broker) Close() {
+	if b == nil || b.closed == nil {
+		return
+	}
+	b.closed.once.Do(func() { close(b.closed.ch) })
+}
+
+// closing is closed once Close has been called (nil, which never fires, for a
+// broker not made by NewBroker).
+func (b *Broker) closing() <-chan struct{} {
+	if b == nil || b.closed == nil {
+		return nil
+	}
+	return b.closed.ch
+}
+
 // NoAuth delivers broadcasts to every connection, including anonymous ones.
-// The broker is shared by all panels, so this applies process-wide.
+// The broker is shared by all panels, so this applies process-wide: every
+// panel's unscoped broadcasts reach anonymous connections, the login page's
+// included. A panel without auth middleware does not need it, since its
+// connections already count as authorized.
 func (b *Broker) NoAuth() *Broker {
 	b.RequiresAuth = false
 	return b
+}
+
+// ForPanel returns a view of the broker whose messages reach only streams
+// opened in the panel mounted at panelPath (for example "/admin"). The broker
+// is shared by every panel, so an event about one panel's data (a record
+// change, a table refresh) should go through the panel's view: otherwise the
+// users of every other panel receive it too. An empty panelPath returns b.
+func (b *Broker) ForPanel(panelPath string) *Broker {
+	if b == nil || panelPath == "" {
+		return b
+	}
+	scoped := *b
+	scoped.panel = panelPath
+	return &scoped
 }
 
 // Start runs the broker loop in a goroutine. Needs to be called at startup.
@@ -129,10 +196,12 @@ func (b *Broker) listen() {
 			logger.Debug("[SSE] Closing client connection")
 
 		case msg := <-b.Notifier:
-			for clientChan, clientInfo := range b.Clients {
+			for _, clientInfo := range b.Clients {
 				shouldSend := false
 
-				if msg.TargetUserID == nil && msg.TargetSessionID == nil {
+				if msg.TargetPanel != "" && msg.TargetPanel != clientInfo.PanelPath {
+					// Sent through a panel's view: other panels' streams skip it.
+				} else if msg.TargetUserID == nil && msg.TargetSessionID == nil {
 					// 1. Broadcast (No specific targets). Broadcasts carry
 					// panel-wide data, so only authorized connections get them.
 					shouldSend = clientInfo.Authorized || !b.RequiresAuth
@@ -145,13 +214,28 @@ func (b *Broker) listen() {
 				}
 
 				if shouldSend {
-					select {
-					case clientChan <- msg.Content:
-					default:
-					}
+					clientInfo.deliver(msg.Key, msg.Content)
+				}
+			}
+			if b.dropped != nil && b.dropped.Swap(false) {
+				// A message was lost before it reached this loop: every
+				// stream refreshes what it shows.
+				for _, clientInfo := range b.Clients {
+					clientInfo.deliver(ResyncEvent, resyncMessage)
 				}
 			}
 		}
+	}
+}
+
+func (c clientConnection) deliver(key, content string) {
+	if c.queue != nil {
+		c.queue.push(key, content)
+		return
+	}
+	select {
+	case c.Channel <- content:
+	default:
 	}
 }
 
@@ -171,6 +255,12 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		i18n.Error(r.Context(), w, "errors.streaming_unsupported", http.StatusInternalServerError)
 		return
 	}
+	select {
+	case <-b.closing():
+		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+		return
+	default:
+	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -184,18 +274,23 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Register client. Use a bounded wait so a stalled broker loop can't
 	// hang this HTTP goroutine indefinitely.
 	messageChan := make(chan string, ClientMessageBufferSize)
+	queue := newClientQueue()
 	select {
 	case b.NewClients <- clientConnection{
 		Channel:    messageChan,
 		UserID:     userID,
 		SessionID:  sessionID,
 		Authorized: isAuthorized(r),
+		PanelPath:  ctx.GetPanelPath(),
+		queue:      queue,
 	}:
 	case <-time.After(time.Second):
 		logger.Warn("[SSE] Timed out registering client; broker stalled")
 		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
 		return
 	case <-r.Context().Done():
+		return
+	case <-b.closing():
 		return
 	}
 
@@ -219,12 +314,16 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-notify:
 			return
+		case <-b.closing():
+			return
 		case <-heartbeat.C:
 			// Send a keepalive message
 			fmt.Fprintf(w, ": keepalive\n\n")
 			flusher.Flush()
-		case msg := <-messageChan:
-			fmt.Fprintf(w, "data: %s\n\n", msg)
+		case <-queue.ready:
+			for _, msg := range queue.take() {
+				fmt.Fprintf(w, "data: %s\n\n", msg)
+			}
 			flusher.Flush()
 		}
 	}
@@ -246,7 +345,9 @@ func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 	b.send(userID, nil, eventName, payload)
 }
 
-// Broadcast sends to everyone
+// Broadcast sends to everyone: every authorized stream of every panel, since
+// the broker is shared. Send an event about one panel's data through
+// ForPanel.
 func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send(0, nil, eventName, payload)
 }
@@ -567,7 +668,9 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 	}
 
 	internalMsg := internalMessage{
-		Content: string(jsonBytes),
+		Content:     string(jsonBytes),
+		Key:         messageKey(eventName, payload),
+		TargetPanel: b.panel,
 	}
 
 	// Determine routing
@@ -584,6 +687,9 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 	select {
 	case b.Notifier <- internalMsg:
 	default:
-		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName)
+		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName + " (streams will resync)")
+		if b.dropped != nil {
+			b.dropped.Store(true)
+		}
 	}
 }

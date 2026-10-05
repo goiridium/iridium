@@ -1,11 +1,14 @@
 package navigation
 
 import (
+	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
 
@@ -23,6 +26,9 @@ type NavLinkGroup struct {
 	Order     int
 	Link      *NavLink
 	SubGroups []*NavLinkGroup
+	// routeParams names the route values the subtree's visible links are
+	// filled from, including links left out because the request had none.
+	routeParams []string
 }
 
 // NewNavLinkGroup builds a nav subtree. Pass a panel page context to resolve
@@ -42,34 +48,88 @@ func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, c
 }
 
 func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLinkGroup {
+	return buildNavLinkGroup(prefix, navEle, depth, ctx, concrete, nil)
+}
+
+// maxNavDepth is deeper than any real navigation goes. It stops an element
+// whose children are new objects on every call, which no ancestor check can
+// catch, from building a tree without end.
+const maxNavDepth = 32
+
+// navElementKey identifies a navigation element by its pointer, so the tree
+// builder can tell when an element's children lead back to one of its
+// ancestors. Elements that are not pointers have no identity to compare.
+type navElementKey struct {
+	elementType reflect.Type
+	pointer     uintptr
+}
+
+func keyOfNavElement(element IPanel.IPanelNavElement) (navElementKey, bool) {
+	value := reflect.ValueOf(element)
+	if value.Kind() != reflect.Pointer || value.IsNil() {
+		return navElementKey{}, false
+	}
+	return navElementKey{value.Type(), value.Pointer()}, true
+}
+
+// buildNavLinkGroup builds navEle's subtree. ancestors holds the elements
+// above it: a child that is one of them (or navEle itself) would repeat the
+// tree forever, so it is left out and logged.
+func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
+	if key, ok := keyOfNavElement(navEle); ok {
+		ancestors = append(slices.Clip(ancestors), key)
+	}
 	subGroups := make([]*NavLinkGroup, 0)
+	var routeParams []string
 	firstAccessibleURL := ""
 	children := navEle.GetNavigationChildren()
+	if depth >= maxNavDepth && len(children) > 0 {
+		logger.Warn("navigation: %q is %d levels deep; its children are left out", navEle.GetSlug(), depth)
+		children = nil
+	}
 	_, isResource := navEle.(interface{ IsPanelResource() })
 	for _, sub := range children {
 		if sub == nil {
 			continue
 		}
+		if key, ok := keyOfNavElement(sub); ok && slices.Contains(ancestors, key) {
+			logger.Warn("navigation: %q is its own ancestor under %q; it is left out there", sub.GetSlug(), navEle.GetSlug())
+			continue
+		}
 		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
-		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, subConcrete)
+		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, ctx, subConcrete)
+		if subConcrete.Visible {
+			routeParams = append(routeParams, subLink.routeParams...)
+		}
 		if firstAccessibleURL == "" && subLink.Navigable && !subLink.Locked {
 			firstAccessibleURL = subLink.URL
 			if isResource {
 				if page, ok := sub.(interface{ GetRoutePattern() string }); ok {
-					firstAccessibleURL = prefix + routes.Join(navEle.GetSlug(), page.GetRoutePattern())
+					firstAccessibleURL = ""
+					pattern := routes.Join(navEle.GetSlug(), page.GetRoutePattern())
+					routeParams = append(routeParams, routes.ParameterNames(pattern)...)
+					if resolved, ok := resolveNavRoute(pattern, ctx); ok {
+						firstAccessibleURL = prefix + resolved
+					}
 				}
 			}
 		}
+		leaf := len(sub.GetNavigationChildren()) == 0
 		// An unlabelled leaf (typically a resource's index page, which the
-		// parent row already links to) would render as a blank row.
-		unlabelledLeaf := strings.TrimSpace(subLink.Name) == "" && len(sub.GetNavigationChildren()) == 0
-		if subConcrete.Visible && !unlabelledLeaf {
+		// parent row already links to) would render as a blank row, and a leaf
+		// with nowhere to link (a route the request cannot fill) as a dead one.
+		unlabelledLeaf := leaf && strings.TrimSpace(subLink.Name) == ""
+		unlinkedLeaf := leaf && !subLink.Navigable && !subLink.Locked
+		if subConcrete.Visible && !unlabelledLeaf && !unlinkedLeaf {
 			// Recurse through pages and navigation-only groups at any depth.
-			subGroups = append(subGroups, newNavLinkGroupWithConcrete(prefix, sub, depth+1, ctx, subConcrete))
+			subGroup := buildNavLinkGroup(prefix, sub, depth+1, ctx, subConcrete, ancestors)
+			routeParams = append(routeParams, subGroup.routeParams...)
+			subGroups = append(subGroups, subGroup)
 		}
 	}
 
-	link := newNavLinkWithConcrete(prefix, navEle, depth, concrete)
+	link := newNavLinkWithConcrete(prefix, navEle, depth, ctx, concrete)
+	routeParams = append(routeParams, link.routeParams...)
 	if isResource && len(children) > 0 {
 		// Resources link to their first sub-page. Skip denied children so the
 		// resource cannot point at a page whose route middleware will reject it.
@@ -83,10 +143,11 @@ func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, 
 	}
 
 	return &NavLinkGroup{
-		Group:     concrete.Group,
-		Order:     concrete.Order,
-		Link:      link,
-		SubGroups: subGroups,
+		Group:       concrete.Group,
+		Order:       concrete.Order,
+		Link:        link,
+		SubGroups:   subGroups,
+		routeParams: routeParams,
 	}
 }
 

@@ -229,13 +229,31 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 		outRules = append(outRules, rules.Numeric())
 		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
 		if i.NumericStepFlt > 0 {
-			outRules = append(outRules, rules.Step(i.NumericStepFlt))
+			// The browser counts steps from min when the input renders one.
+			base := 0.0
+			if i.HasMinValue() {
+				base = i.MinValueFlt
+			}
+			outRules = append(outRules, rules.StepFrom(base, i.NumericStepFlt))
 
-			precision := rules.GetDecimalPlaces(i.NumericStepFlt)
+			// Its steps carry the minimum's decimals as well as the step's.
+			precision := max(rules.GetDecimalPlaces(i.NumericStepFlt), rules.GetDecimalPlaces(base))
 			outRules = append(outRules, rules.Decimals(precision))
 		}
 	default:
-		outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
+		// A length of 0 is no limit.
+		switch {
+		case i.MinLengthInt > 0 && i.MaxLengthInt > 0:
+			outRules = append(outRules, rules.LengthBetween(i.MinLengthInt, i.MaxLengthInt))
+		case i.MaxLengthInt > 0:
+			outRules = append(outRules, rules.MaxLength(i.MaxLengthInt))
+		case i.MinLengthInt > 0:
+			outRules = append(outRules, rules.MinLength(i.MinLengthInt))
+		}
+		if i.TypeStr == config.URLInputType.String() {
+			// The browser's url type accepts javascript: and data: URLs.
+			outRules = append(outRules, rules.URL())
+		}
 	}
 
 	return outRules

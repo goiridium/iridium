@@ -312,8 +312,9 @@ func (cpp *{{.Name}}) CustomRoutes(fn func(mux wrapper.IMux)) *{{.Name}} {
 }
 
 // Middleware accepts a list of custom middleware to be applied to the page itself. It replaces all custom middleware with what is provided.
+// The page keeps its own copy of the list, so AppendMiddleware never writes into the caller's.
 func (cpp *{{.Name}}) Middleware(middleware ...func(http.Handler) http.Handler) *{{.Name}} {
-	cpp.MiddlewareArr = middleware
+	cpp.MiddlewareArr = append([]func(http.Handler) http.Handler(nil), middleware...)
 	return cpp
 }
 
@@ -357,9 +358,13 @@ func (cpp *{{.Name}}) NoVerticalPadding() *{{.Name}} {
 	return cpp.VerticalPadding(enum.PageVerticalPaddingNone)
 }
 
-// SkipPanel will skip applying the panel middleware defined in your panel
+// SkipPanel, with SkipAuth, serves this page without the panel's
+// PanelMiddleware too. On its own it has no effect: the auth middleware runs
+// inside the panel middleware, so a page behind authentication gets both.
 func (p *{{.Name}}) SkipPanel() *{{.Name}} { p.SkipPanelBool = true; return p }
-// SkipAuth will skip applyinng the auth middleware defined in your panel
+// SkipAuth serves this page without the panel's AuthMiddleware (for example a
+// login page). The panel's PanelMiddleware still applies unless SkipPanel is
+// also set.
 func (p *{{.Name}}) SkipAuth() *{{.Name}}  { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

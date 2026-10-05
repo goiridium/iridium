@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/iridiumgo/iridium/core/field/layout/repeater"
 )
 
@@ -22,5 +23,38 @@ func TestRepeaterCardQuotesOpaqueSortItemIDs(t *testing.T) {
 	markup := rendered.String()
 	if !strings.Contains(markup, `x-sort:item="&#34;b3748589aab63664c15d91b1bc012d67&#34;"`) {
 		t.Fatalf("expected x-sort:item to contain a quoted string expression, got %s", markup)
+	}
+}
+
+// The card's drag handle, duplicate and remove buttons showed only an icon
+// and had no accessible name.
+func TestRepeaterCardButtonsHaveNames(t *testing.T) {
+	card := repeater.NewRepeaterCardConcrete("Contacts")
+	card.ReorderableBool = true
+	card.DuplicableBool = true
+	card.DeletableBool = true
+	card.SetRepeaterItemID("item-a")
+
+	var rendered bytes.Buffer
+	if err := NewRepeaterCard(card).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render repeater card: %v", err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(rendered.String()))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	for selector, want := range map[string]string{
+		"[data-repeater-handle]":    "Drag to reorder item",
+		"[data-repeater-duplicate]": "Duplicate item",
+		"[data-repeater-remove]":    "Remove item",
+	} {
+		button := doc.Find(selector)
+		if button.Length() != 1 {
+			t.Errorf("%s: %d buttons", selector, button.Length())
+			continue
+		}
+		if got, _ := button.Attr("aria-label"); got != want {
+			t.Errorf("%s aria-label = %q, want %q", selector, got, want)
+		}
 	}
 }

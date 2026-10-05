@@ -147,7 +147,7 @@ func (s *SelectResolvable[T, Val]) Options(options []collections.Pair[string, st
 // already-built ordered map, for callers that have one on hand (e.g. shared
 // enum collections) and don't want to convert it back into pairs first.
 func (s *SelectResolvable[T, Val]) OptionsOrderedMap(options collections.IOrderedMap[string, string]) *SelectResolvable[T, Val] {
-	tools.SetFieldValue(&s.OptionsArr, options)
+	tools.SetFieldValue(&s.OptionsArr, collections.OrEmpty(options))
 	return s
 }
 
@@ -195,6 +195,10 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsingUnordered(options map[strin
 	return s
 }
 
+// SearchResultsUsing makes the select search on the server as the user types.
+// The results for an empty search are the options every request starts from.
+// A submitted key outside them is accepted only when OptionLabelFromValue
+// knows it or ValidateKey accepts it; otherwise the field fails validation.
 func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T, Val] {
 	s.SearchesRemoteBool = true
 	s.SearchResultsCallback = func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
@@ -204,7 +208,13 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 		}
 		return collections.NewOrderedMapFromPairs(pairs), nil
 	}
+	s.registerSearchRoute()
+	return s
+}
 
+// registerSearchRoute registers the route the select's remote search calls,
+// on this resolvable's own actions.
+func (s *SelectResolvable[T, Val]) registerSearchRoute() {
 	// I am sure there are better ways than jumping off the nested actions for a nested route that returns content. Possible improvment for the future.
 	s.Actionable.Register(
 		"search/"+s.Name,
@@ -227,10 +237,13 @@ func (s *SelectResolvable[T, Val]) SearchResultsUsing(fn func(ctx *ctxForm.Selec
 			)
 		},
 	)
-	return s
 }
 
+// ValidateKey decides which keys a remote-search select accepts, for apps
+// that cannot look a key up with OptionLabelFromValue. Without either, only
+// keys among the first search results are accepted.
 func (s *SelectResolvable[T, Val]) ValidateKey(fn func(ctx *ctxForm.Field[T], value string) bool) *SelectResolvable[T, Val] {
+	s.HasCustomKeyValidation = true
 	s.CustomValidationRulesArr = append(s.CustomValidationRulesArr, &rules.CustomRule[T]{
 		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) error {
 			for _, x := range value {
@@ -255,6 +268,10 @@ func (s *SelectResolvable[T, Val]) Native() *SelectResolvable[T, Val] {
 	return s
 }
 
+// OptionLabelFromValue looks up the label of a key that is not among the
+// loaded options, such as a stored value beyond a remote search's first
+// results. Return an error for a key the current user may not pick: a
+// remote-search select only accepts keys its results or this lookup know.
 func (s *SelectResolvable[T, Val]) OptionLabelFromValue(fn func(ctx *ctxForm.Field[T], value string) (string, error)) *SelectResolvable[T, Val] {
 	s.OptionLabelFromValueCallback = fn
 	return s
@@ -330,10 +347,18 @@ func (s *SelectResolvable[T, Val]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) 
 }
 
 func cloneSelectResolvable[T core.Model, From types.Value, To types.Value](s *SelectResolvable[T, From]) *SelectResolvable[T, To] {
-	return &SelectResolvable[T, To]{
+	clone := &SelectResolvable[T, To]{
 		BaseFormFieldResolvable: s.BaseFormFieldResolvable.Copy(),
 		SelectBlockResolvable:   s.SelectBlockResolvable.Clone(),
 	}
+	// The clone starts with no actions of its own, and the form registers the
+	// routes of the field in its schema: the clone. A remote search set up
+	// before the clone (SearchResultsUsing(...).Multiple()) needs its route
+	// again, or the search URL the select renders answers 404.
+	if clone.SearchesRemoteBool && clone.SearchResultsCallback != nil {
+		clone.registerSearchRoute()
+	}
+	return clone
 }
 
 func (s *SelectResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IField {
@@ -761,9 +786,10 @@ func (r *SelectResolvable[T, Val]) RequiredFn(fn func(ctx *ctxForm.Field[T]) boo
 	return r
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, Email, earlier Rules calls, ...).
 func (r *SelectResolvable[T, Val]) Rules(fns ...*rules.Rule) *SelectResolvable[T, Val] {
-	r.ValidationRulesArr = fns
+	r.ValidationRulesArr = append(r.ValidationRulesArr, fns...)
 	return r
 }
 
@@ -797,7 +823,10 @@ func (ir *SelectResolvable[T, Val]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool
 	return ir
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (ir *SelectResolvable[T, Val]) ValidateFn(fn rules.CustomValidationCallback[T]) *SelectResolvable[T, Val] {
 	ir.CustomValidationRulesArr = append(ir.CustomValidationRulesArr, rules.Custom[T](fn))
 	return ir

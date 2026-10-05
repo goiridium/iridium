@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 	"runtime/debug"
+	"strings"
 	"sync"
 
 	"github.com/a-h/templ"
@@ -128,6 +129,7 @@ func RegisterStaticView(name string, component templ.Component) {
 }
 
 func ResolveStaticView(name string) (templ.Component, error) {
+	ensureInitialized()
 	views := staticReg.views.Load()
 	view, ok := views[name]
 	if !ok {
@@ -173,44 +175,10 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 	enforcePtrOrInterface(ctxType, "RegisterAction (Context)")
 
 	mux.HandleFunc(http.MethodPost+" "+path, func(writer http.ResponseWriter, request *http.Request) {
-		factories := namedReg.actionCtxFactories.Load()
-
-		resolverK := actionResolvers{typ: tType, ctxTyp: ctxType, path: path}
-		factory, ok := factories[resolverK]
-
-		if !ok {
-			// Fallback to wildcard
-			resolverK = actionResolvers{typ: tType, ctxTyp: ctxType, path: "*"}
-			factory, ok = factories[resolverK]
-			if !ok {
-				msg := fmt.Sprintf("no context factory registered for action type=%s, ctx=%s, path=%q", tType, ctxType, path)
-				logger.Error(msg)
-				i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
-				return
-			}
-		}
-
 		tracked := &trackedResponseWriter{ResponseWriter: writer}
-
-		// Factory: func(..., T) (Context, error)
-		builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
-		if !ok {
-			logger.Error("action factory signature mismatch")
-			i18n.Error(request, writer, "errors.internal", http.StatusInternalServerError)
-			return
-		}
-
-		ctx, err := builder(tracked, request, v)
+		ctx, err := ResolveActionContext[T, Context](tracked, request, v, path)
 		if err != nil {
-			// A 4xx is the request's fault (for example a row deleted after
-			// the page rendered); factories log their own server-side causes.
-			status := coreNet.ErrorStatus(err)
-			if status >= http.StatusInternalServerError {
-				logger.Error("context factory failed: %v", err)
-			} else {
-				logger.Warn("action request rejected (%d): %v", status, err)
-			}
-			i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), status)
+			WriteActionContextError(writer, request, err)
 			return
 		}
 
@@ -228,6 +196,43 @@ func RegisterAction[T any, Context context.CustomContext](path string, fn func(c
 			writer.Write([]byte(""))
 		}
 	})
+}
+
+// ResolveActionContext builds the context the action v registered at path
+// receives, with the factory registered for that path or, failing that, for
+// all routes.
+func ResolveActionContext[T any, Context context.CustomContext](w http.ResponseWriter, r *http.Request, v T, path string) (Context, error) {
+	ensureInitialized()
+	var zero Context
+	tType := reflect.TypeFor[T]()
+	ctxType := reflect.TypeFor[Context]()
+
+	factories := namedReg.actionCtxFactories.Load()
+	factory, ok := factories[actionResolvers{typ: tType, ctxTyp: ctxType, path: path}]
+	if !ok {
+		factory, ok = factories[actionResolvers{typ: tType, ctxTyp: ctxType, path: "*"}]
+	}
+	if !ok {
+		return zero, fmt.Errorf("no context factory registered for action type=%s, ctx=%s, path=%q", tType, ctxType, path)
+	}
+	builder, ok := factory.(func(http.ResponseWriter, *http.Request, T) (Context, error))
+	if !ok {
+		return zero, fmt.Errorf("action context factory signature mismatch (type=%s, ctx=%s)", tType, ctxType)
+	}
+	return builder(w, r, v)
+}
+
+// WriteActionContextError answers a request whose action context could not be
+// built. A 4xx is the request's fault (for example a row deleted after the
+// page rendered); factories log their own server-side causes.
+func WriteActionContextError(w http.ResponseWriter, r *http.Request, err error) {
+	status := coreNet.ErrorStatus(err)
+	if status >= http.StatusInternalServerError {
+		logger.Error("context factory failed: %v", err)
+	} else {
+		logger.Warn("action request rejected (%d): %v", status, err)
+	}
+	i18n.Error(r, w, coreNet.ErrorTranslationKey(err), status)
 }
 
 func RegisterActionContextFactory[T any, Context context.CustomContext](
@@ -312,6 +317,7 @@ func ResolveContextFromRequest[T any, C context.CustomContext](resolverName stri
 		return zero, errors.New("can not resolve context with a empty resolver name")
 	}
 
+	ensureInitialized()
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
@@ -409,6 +415,10 @@ func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error
 	views := namedReg.views.Load()
 	viewAny, ok := views[viewKey{typ: mType, name: viewName}]
 	if !ok {
+		// A generic payload's views come from registering its model type.
+		if strings.Contains(mType.String(), "[") {
+			return nil, fmt.Errorf("no named view registered for type %s with name %q. A table, column, filter or widget of a model without a table page needs batch.RegisterUserType[Model]() at startup", mType, viewName)
+		}
 		return nil, fmt.Errorf("no named view registered for type %s with name %q", mType, viewName)
 	}
 
@@ -462,6 +472,11 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C context.CustomCon
 }
 
 // ---------- MUST Guards ---------- //
+
+// The Must* resolvers log a failure instead of returning it. The concrete
+// ones then return the zero value, nil for the pointer concretes they
+// resolve, so a caller must check it before using it; the component ones
+// return the inline rendering error.
 
 func MustResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)

@@ -69,6 +69,12 @@ type TableInstance[T core.Model] struct {
 	ViewHooks          map[TableViewHook][]templ.Component
 }
 
+// DefaultPerPage is the page size the table uses when a request does not
+// carry one: the first configured option.
+func (tc *TableInstance[T]) DefaultPerPage() int {
+	return defaultPerPage(tc.PaginationPerPage)
+}
+
 func (tc *TableInstance[T]) HasViewHook(position TableViewHook) bool {
 	return len(tc.ViewHooks[position]) > 0
 }
@@ -221,12 +227,18 @@ func (tc *TableInstance[T]) FilterValueLabels() map[string]map[string]string {
 
 // RequiredFilterDefaults returns, per required (non-dismissable) filter key, the
 // default value the client should fall back to instead of removing the filter.
-// Only filters that report IsFilterRequired() are included.
+// Filters that report IsFilterRequired() are included, and disabled filters
+// with a default: the server applies that default whatever the client sends
+// (see lockDisabledFilters), so their chip can't be dismissed either.
 func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 	out := make(map[string]string)
 	for _, f := range tc.Filters {
 		if req, ok := f.(filter.IRequiredFilter); ok && req.IsFilterRequired() {
 			out[f.GetKey()] = req.GetRequiredDefault()
+		} else if isDisabledFilter[T](f) {
+			if v := filterDefaultValue[T](f); v != "" {
+				out[f.GetKey()] = v
+			}
 		}
 	}
 	return out

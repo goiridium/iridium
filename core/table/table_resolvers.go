@@ -249,8 +249,9 @@ func registerTableResolvers[T core.Model]() {
 					TableRequest: ctx.TableRequest,
 				}
 				for _, a := range concreteTable.ActionsArr {
-					resolved := a.Copy().Resolve(tableRowActionContext)
-					concreteActions = append(concreteActions, resolved)
+					if resolved := a.Copy().Resolve(tableRowActionContext); resolved != nil {
+						concreteActions = append(concreteActions, resolved)
+					}
 				}
 
 				// get Row Specific Values
@@ -263,6 +264,10 @@ func registerTableResolvers[T core.Model]() {
 				// TODO implement copy for actions
 				if concreteTable.GroupedActions != nil {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
+					if concreteGroupedActions != nil && !concreteGroupedActions.HasVisibleActions() {
+						// A group with nothing to offer shows no trigger.
+						concreteGroupedActions = nil
+					}
 				}
 
 				// Resolve the optional row actions down to their
@@ -272,14 +277,14 @@ func registerTableResolvers[T core.Model]() {
 				var rowClickAttrs templ.Attributes
 				if concreteTable.RowClickActionResolvable != nil {
 					resolved := concreteTable.RowClickActionResolvable.Copy().Resolve(tableRowActionContext)
-					if resolved != nil {
+					if resolved != nil && !resolved.GetButtonBlock().IsHidden() {
 						rowClickAttrs = resolved.GetButtonBlock().AttributesMap
 					}
 				}
 				var doubleClickAttrs templ.Attributes
 				if concreteTable.DoubleClickActionResolvable != nil {
 					resolved := concreteTable.DoubleClickActionResolvable.Copy().Resolve(tableRowActionContext)
-					if resolved != nil {
+					if resolved != nil && !resolved.GetButtonBlock().IsHidden() {
 						doubleClickAttrs = resolved.GetButtonBlock().AttributesMap
 					}
 				}
@@ -316,6 +321,7 @@ func registerTableResolvers[T core.Model]() {
 
 				tr := TableRowInstance[T]{
 					ID:                        rowResult.ID,
+					TableFEID:                 feID,
 					Model:                     rowResult.Model,
 					Columns:                   columnInstances,
 					Actions:                   concreteActions,
@@ -345,11 +351,12 @@ func registerTableResolvers[T core.Model]() {
 			tableFooter.ViewHooks = viewHooks
 
 			return &TableInstance[T]{
-				Title:            v.TableDefinition.TitleStr.Get(ctx),
-				TitleIcon:        v.TableDefinition.TitleIconObj.Get(ctx),
-				TitleDescription: v.TableDefinition.TitleDescriptionStr.Get(ctx),
-				FEIDable:         id.StaticFEIDable(feID),
-				BaseSlug:         resolvedTableSlug,
+				Title:             v.TableDefinition.TitleStr.Get(ctx),
+				TitleIcon:         v.TableDefinition.TitleIconObj.Get(ctx),
+				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(ctx),
+				FEIDable:          id.StaticFEIDable(feID),
+				BaseSlug:          resolvedTableSlug,
+				PaginationPerPage: concreteTable.PaginationPerPageArr,
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
 				// still gets the full set via this same slice.
@@ -729,7 +736,9 @@ func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []acti
 		TableRequest: ctx.TableRequest,
 	}
 	for _, a := range rt.TableDefinition.HeaderActionsArr {
-		actions = append(actions, a.Resolve(headerActionCtx))
+		if resolved := a.Resolve(headerActionCtx); resolved != nil {
+			actions = append(actions, resolved)
+		}
 	}
 	return actions
 }

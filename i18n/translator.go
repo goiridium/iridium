@@ -48,6 +48,10 @@ func NewTranslator(locale, defaultLocale string, catalog Catalog) *Translator {
 
 // SetTranslator sets the application translator. Configure this during
 // application startup; request-specific locales belong in request context.
+// Its catalogue replaces the built-in one, and its locales are the ones
+// requests can use: to add a locale or keys, build the catalogue from the
+// maps in i18n/translations (copy a map before changing it). Initialize keeps
+// the catalogue and sets the default locale from config.AppLocale.
 func SetTranslator(t *Translator) {
 	translatorMu.Lock()
 	defer translatorMu.Unlock()
@@ -55,10 +59,21 @@ func SetTranslator(t *Translator) {
 }
 
 // SetDefaultLocale configures the locale used when a request has no resolved
-// account preference. The catalogue remains shared and immutable per request.
+// account preference. It keeps the current translator's catalogue (the one
+// SetTranslator installed, or the built-in one), which remains shared and
+// immutable per request.
 func SetDefaultLocale(locale string) {
 	locale = ResolveLocale(locale, "en")
-	SetTranslator(NewTranslator(locale, locale, defaultCatalog))
+	SetTranslator(NewTranslator(locale, locale, activeCatalog()))
+}
+
+// activeCatalog returns the current translator's catalogue, or the built-in
+// one when there is none.
+func activeCatalog() Catalog {
+	if translator := currentTranslator(); translator != nil && translator.Catalog != nil {
+		return translator.Catalog
+	}
+	return defaultCatalog
 }
 
 // T translates a key using the application default or a request-aware
@@ -189,9 +204,20 @@ func NormalizeLocale(locale string) string {
 	return ""
 }
 
+// supportedLocale reports whether the active catalogue has locale.
+// Brazilian Portuguese and traditional Chinese are kept as requested (the
+// browser loads regional upload and date picker strings for them) and
+// translated from pt and zh when the catalogue has no regional entry.
 func supportedLocale(locale string) bool {
-	_, ok := defaultCatalog[locale]
-	return ok || locale == "pt-br" || locale == "zh-tw"
+	catalog := activeCatalog()
+	if _, ok := catalog[locale]; ok {
+		return true
+	}
+	if base, _, regional := strings.Cut(locale, "-"); regional && (locale == "pt-br" || locale == "zh-tw") {
+		_, ok := catalog[base]
+		return ok
+	}
+	return false
 }
 
 func translate(ctx stdcontext.Context, key string, args ...any) string {

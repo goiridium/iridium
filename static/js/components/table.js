@@ -1,5 +1,8 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 import { t } from '../utils/i18n.js';
+import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
+import { shortcutTakesKey } from '../utils/shortcut.js';
+import { tableStateKey } from '../utils/table_state.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -35,12 +38,17 @@ export default () => ({
     search: '',
     page: 1,
     perPage: 10,
+    // defaultPerPage: the page size the server uses when a request carries
+    // none (the table's first per-page option).
+    defaultPerPage: 10,
     hiddenColumns: [],
     defaultHiddenColumns: [],
     allToggleableColumnKeys: [],
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
     filterLabels: {},
+    // filterNames: { [filterKey]: label } names each active-filter chip.
+    filterNames: {},
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
@@ -156,6 +164,7 @@ export default () => ({
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
+                this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
@@ -165,10 +174,11 @@ export default () => ({
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
+                this.defaultPerPage = this.normalisePerPage(config.defaultPerPage, 10);
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
                 this.page = initial.page ?? 1;
-                this.perPage = initial.perPage ?? 10;
+                this.perPage = this.normalisePerPage(initial.perPage, this.defaultPerPage);
                 this.filters = initial.filters ?? {};
                 const initialSorts = initial.sorts ?? {};
                 const initialSortOrder = Array.isArray(initial.sortOrder) ? initial.sortOrder : [];
@@ -244,8 +254,8 @@ export default () => ({
             if (!this._suppressTableRefresh) this.updateAndRefresh();
         }));
         // Filters refresh through a dedicated watcher so empty-string values
-        // (written directly by text-filter x-model bindings) are swept from
-        // state before the refresh and never surface as blank filter chips.
+        // (written directly by an x-model an app puts on a filter) are swept
+        // from state before the refresh and never surface as blank chips.
         this.$watch('filters', () => {
             if (this._suppressTableRefresh) return;
             this.sweepEmptyFilters();
@@ -306,12 +316,13 @@ export default () => ({
             this.hiddenColumns = this.allToggleableColumnKeys.filter(k => !visibleKeys.includes(k));
         });
 
-        // Create event listener for table pagination change
-        this.addWindowListener('table-pagination:change', (e) => {
+        // The page-size select dispatches from inside its own table. Listening on
+        // the root keeps other tables on the page from following it.
+        this.addRootListener('table-pagination:change', (e) => {
             const { page, perPage } = e.detail;
             if (perPage !== undefined) {
                 this.mutateAndRefresh(() => {
-                    this.perPage = perPage;
+                    this.perPage = this.normalisePerPage(perPage, this.perPage);
                     this.page = 1;
                 });
                 return;
@@ -467,8 +478,15 @@ export default () => ({
         return this.feId ? `${this.feId}_${key}` : key;
     },
 
+    // Page sizes arrive as strings from the page-size select and storage.
+    normalisePerPage(value, fallback) {
+        const size = Number.parseInt(value, 10);
+        if (!Number.isFinite(size) || size < 1) return fallback;
+        return Math.min(500, size);
+    },
+
     tableStateStorageKey() {
-        return `iridium:table-state:${this.feId}`;
+        return tableStateKey(this.feId);
     },
 
     hasExplicitTableStateInURL() {
@@ -488,7 +506,7 @@ export default () => ({
         const state = {
             search: String(this.search ?? '').slice(0, 255),
             page: Math.max(1, Number(this.page) || 1),
-            perPage: Math.min(500, Math.max(1, Number(this.perPage) || 10)),
+            perPage: this.normalisePerPage(this.perPage, this.defaultPerPage),
             filters: this.filters,
             sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
@@ -527,7 +545,7 @@ export default () => ({
 
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
-            this.perPage = Math.min(500, Math.max(1, Number.parseInt(state.perPage, 10) || 10));
+            this.perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).
@@ -665,7 +683,7 @@ export default () => ({
         // Set new values (Namespaced)
         if (this.search) urlParams.set(this.paramKey('search'), this.search);
         if (this.page > 1) urlParams.set(this.paramKey('page'), this.page);
-        if (this.perPage !== 10) urlParams.set(this.paramKey('per_page'), this.perPage);
+        if (this.perPage !== this.defaultPerPage) urlParams.set(this.paramKey('per_page'), this.perPage);
 
         Object.entries(this.filters).forEach(([k, v]) => v && urlParams.set(`${prefix}filter[${k}]`, serializeFieldValue(v)));
         const sorts = this.sortStateForCurrentMode();
@@ -686,11 +704,14 @@ export default () => ({
         if (widthPairs.length > 0)
             urlParams.set(this.paramKey('col_widths'), widthPairs.join(','));
 
-        if (this.selectedRows.length > 0)
-            urlParams.set(this.paramKey('selected'), this.selectedRows.join(','));
+        // Selected rows stay out of the URL: nothing reads them back, and the
+        // URL isn't rewritten when the selection changes. A stale one from an
+        // older link is removed above.
 
         const newPath = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
-        window.history.replaceState({}, '', newPath);
+        // Keep the entry's state: htmx restores a page on Back only when the
+        // entry still carries the state it wrote.
+        window.history.replaceState(window.history.state, '', newPath);
     },
 
 
@@ -706,7 +727,9 @@ export default () => ({
         if (this.feId) p.feid = this.feId;
         if (this.search) p.search = this.search;
         if (this.page > 1) p.page = this.page;
-        if (this.perPage !== 10) p.per_page = this.perPage;
+        // Always sent: without it the server falls back to the table's default
+        // page size, which is only right while the user has not picked another.
+        p.per_page = this.perPage;
 
         Object.entries(this.filters).forEach(([k, v]) => v && (p[`filter[${k}]`] = serializeFieldValue(v)));
         const sorts = this.sortStateForCurrentMode();
@@ -1031,6 +1054,11 @@ export default () => ({
         };
     },
 
+    // Once the window is full, each forward load trims its oldest page.
+    infiniteWindowFull() {
+        return this.infinitePageWindow().pages.length >= this.infiniteWindowMaxPages;
+    },
+
     syncInfinitePageState() {
         const pageWindow = this.infinitePageWindow();
         this.loadedFromPage = pageWindow.from;
@@ -1226,7 +1254,7 @@ export default () => ({
 
     setSearch(v) { this.search = v; this.page = 1; },
     setPage(v) { this.page = Math.max(1, v); },
-    setPerPage(v) { this.perPage = v; this.page = 1; },
+    setPerPage(v) { this.perPage = this.normalisePerPage(v, this.perPage); this.page = 1; },
 
 	handlePaginationKeydown(event) {
 		if (this.isInfinite || event.defaultPrevented || event.repeat) return;
@@ -1253,11 +1281,18 @@ export default () => ({
 		this.setPage(Number.isFinite(targetPage) ? targetPage : this.page + direction);
 	},
 
+    // Whether a keyboard shortcut on the page (a header action's, or a row
+    // action's on the focused row) takes this key.
+    shortcutTakesKey(event) {
+        const elements = document.querySelectorAll?.('[x-shortcut]') ?? [];
+        return Array.from(elements).some(el => shortcutTakesKey(el, event));
+    },
+
     isTableKeyboardEvent(event) {
         if (this.hasBlockingKeyboardOverlay()) return false;
 
         const target = event.target;
-        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"]')) {
+        if (target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="combobox"]')) {
             return false;
         }
 
@@ -1297,7 +1332,7 @@ export default () => ({
     },
 
     activateTableRowFromEvent(event) {
-        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"]')) return;
+        if (event.target?.closest?.('button, a, input, select, textarea, label, [role="button"], [role="combobox"]')) return;
         this.setActiveRow(event.currentTarget);
     },
 
@@ -1310,6 +1345,8 @@ export default () => ({
         if (event.shiftKey && (event.key.length !== 1 || event.key === ' ')) return;
 
         if (event.key === 'Escape' && this.rowKeyboardNavigationActive && this.activeRowId) {
+            // The key is used: the sidebar doesn't resize for it too.
+            event.preventDefault();
             this.clearActiveRow();
             return;
         }
@@ -1325,6 +1362,8 @@ export default () => ({
         }
 
         if (!this.isTableKeyboardEvent(event)) return;
+        // A keyboard shortcut takes its key before type-to-search does.
+        if (this.shortcutTakesKey(event)) return;
 
         if (event.key === 'Backspace' && searchInput) {
             event.preventDefault();
@@ -1436,10 +1475,8 @@ export default () => ({
             this.filters = updated;
             this.page = 1;
         });
-        // Tell any listeners to clear their state - useful for alpine components like time or select
-        window.dispatchEvent(new CustomEvent('table-filter:clear', {
-            detail: { name: col }
-        }));
+        // Tell this table's filter controls (time, select) to clear their state.
+        dispatchTableFilterClear(this.feId, col);
     },
 
     clearAllFilters() {
@@ -1467,9 +1504,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col) || this.isFilterHiddenFromActive(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     clearFilters(keys) {
@@ -1482,9 +1517,7 @@ export default () => ({
         this.page = 1;
         keys.forEach(col => {
             if (this.isFilterRequired(col)) return;
-            window.dispatchEvent(new CustomEvent('table-filter:clear', {
-                detail: { name: col }
-            }));
+            dispatchTableFilterClear(this.feId, col);
         });
     },
     setSort(col, dir) {
@@ -1600,6 +1633,8 @@ export default () => ({
     },
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
+    // The CSP build can't reach globals such as Object from a view.
+    get hasNoColumnWidths() { return Object.keys(this.columnWidths).length === 0; },
     selectedRowCountLabel() {
         return t('ui.table.selected_count', this.selectedRowCount);
     },
@@ -1643,8 +1678,10 @@ export default () => ({
 
 
 
+    // The ids go as one JSON array value: htmx would join an array with
+    // commas, splitting any id that contains one.
     getSelectedRowsJSON() {
-        return JSON.stringify({ ids: this.selectedRows });
+        return JSON.stringify({ ids: JSON.stringify(this.selectedRows) });
     },
 
     // Table helpers
@@ -1653,9 +1690,10 @@ export default () => ({
     isEmptyFilterValue(value) {
         return value === '' || value == null || (Array.isArray(value) && value.length === 0);
     },
-    // Removes empty filter values from state. Text filters write straight into
-    // `filters` via x-model (bypassing setFilter's empty-value handling), so
-    // this sweeps those stray "" values before anything reads state.
+    // Removes empty filter values from state. They arrive from the URL, local
+    // storage, or an x-model an app puts on a filter (which bypasses
+    // setFilter's empty-value handling), so sweep them before anything reads
+    // state.
     sweepEmptyFilters() {
         let changed = false;
         for (const [key, value] of Object.entries(this.filters)) {
@@ -1728,6 +1766,7 @@ export default () => ({
             .filter(([, value]) => !this.isEmptyFilterValue(value))
             .map(([key, value]) => ({
                 key,
+                name: this.filterNames[key] || key,
                 value,
                 label: this.filterDisplayValue(key, value),
                 required: this.isFilterRequired(key),
@@ -2087,7 +2126,14 @@ export default () => ({
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     if (observerGeneration !== this.infiniteObserverGeneration) return;
-                    if (this.loadedFromPage > 1 && this.infiniteScrollDirection === 'previous') return;
+                    // Scrolling up, a forward load would trim the rows the user is
+                    // heading for and the upper boundary would load them straight
+                    // back, again and again. At page 1 it is safe only while the
+                    // window still has room.
+                    if (
+                        this.infiniteScrollDirection === 'previous' &&
+                        (this.loadedFromPage > 1 || this.infiniteWindowFull())
+                    ) return;
                     if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
                         this.infiniteObservationQueued = true;
                         return;
@@ -2262,7 +2308,7 @@ export default () => ({
     },
 
     rowEventTargetsControl(event) {
-        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
+        return event.target?.closest?.('button,a,input,select,textarea,label,[role="button"],[role="combobox"],.ir-table-row-actions-cell,.ir-table-row-checkbox-cell,.ir-table-row-grouped-actions-cell');
     },
 
     clearPendingRowSelection() {

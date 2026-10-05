@@ -14,19 +14,52 @@ import (
 
 	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/network"
+	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 const maxPortAttempts = 10
+
+// listen binds host and port. In development a port already in use moves it
+// to the next one, up to maxPortAttempts ports, so a second local copy of the
+// app still starts. Elsewhere a port in use is an error: a firewall, proxy or
+// load balancer sends traffic to the configured port only, so moving would
+// leave the app unreachable with no sign of why. Any other failure (an
+// address not on this machine, a port that needs privileges) is returned at
+// once.
+func listen(host string, startPort int, development bool) (net.Listener, error) {
+	attempts := 1
+	if development {
+		attempts = maxPortAttempts
+	}
+	var inUse error
+	for port := startPort; port < startPort+attempts; port++ {
+		addr := net.JoinHostPort(host, strconv.Itoa(port))
+		ln, err := net.Listen("tcp", addr)
+		if err == nil {
+			return ln, nil
+		}
+		if !errors.Is(err, syscall.EADDRINUSE) {
+			return nil, fmt.Errorf("iridium: cannot listen on %s: %w", addr, err)
+		}
+		inUse = err
+	}
+	if attempts == 1 {
+		return nil, fmt.Errorf("iridium: %s is already in use (AppHost/AppPort): %w", net.JoinHostPort(host, strconv.Itoa(startPort)), inUse)
+	}
+	return nil, fmt.Errorf("iridium: ports %d to %d on %s are all in use: %w", startPort, startPort+attempts-1, host, inUse)
+}
 
 func InitDefaultBootstraps() {
 	defaults.RegisterDefaultViews()
 	defaults2.RegisterDefaultOthers()
 }
 
-func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
+func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 	network.GeneralRoutes(mux)
 	// Serve consumer-registered assets (asset.Register / asset.Favicon).
 	asset.RegisterRoutes(mux)
@@ -35,65 +68,78 @@ func InitRoutes(mux *http.ServeMux, registry *IridiumApp) {
 	}
 }
 
+// newServer builds the HTTP server Serve runs.
+//
+// Conservative defaults protect against Slowloris and runaway requests.
+// WriteTimeout is deliberately unset so SSE long-lived streams aren't
+// killed mid-connection; tune here if you introduce non-SSE long polls.
+// ReadTimeout covers a whole request body, uploads included, so it comes
+// from the config (30 seconds unless set).
+//
+// MaxHeaderBytes caps per-connection header size - this applies to the
+// SSE handshake (and any future WebSocket upgrade), not the streamed
+// body that follows. Go's default is 1 MiB, which is a Slowloris-style
+// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
+// CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
+func newServer(mux *http.ServeMux, cfg *config.IridiumConfig) *http.Server {
+	server := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       cfg.GetReadTimeout(),
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 16, // 64 KiB
+	}
+	// An open SSE stream never finishes by itself, so Shutdown would wait out
+	// the whole drain for any open tab; closing the broker ends the streams.
+	// Panels create the broker before Serve, so it is read here once: the hook
+	// runs on a goroutine Shutdown doesn't wait for.
+	broker := sse.GlobalBroker
+	server.RegisterOnShutdown(func() {
+		if broker != nil {
+			broker.Close()
+		}
+	})
+	return server
+}
+
 // Serve listens on the configured host and port and blocks until the server
 // stops. It returns nil after a graceful shutdown on SIGINT/SIGTERM, and an
-// error when the server cannot start (invalid port, no port could be bound) or
-// stops unexpectedly. Serve never exits the process; the caller decides what a
-// failure means, e.g. log.Fatal(app.Serve(mux)).
+// error when the server cannot start (invalid port, the port is in use, the
+// address can't be bound) or stops unexpectedly. Only in development does a
+// port in use move it to the next free one (see listen). Serve never exits
+// the process; the caller decides what a failure means, e.g.
+// log.Fatal(app.Serve(mux)).
 func Serve(mux *http.ServeMux, app *IridiumApp) error {
-	host := app.Config.AppHost
 	startPort, err := strconv.Atoi(app.Config.AppPort)
 	if err != nil {
 		logger.Error("invalid port: %s", app.Config.AppPort)
 		return fmt.Errorf("iridium: invalid port %q: %w", app.Config.AppPort, err)
 	}
+	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
+	// and give in-flight requests up to 30s to complete. The handler is in
+	// place before the port opens: a signal sent as soon as the server
+	// answers would otherwise take the default action and kill the process.
+	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	var (
-		ln        net.Listener
-		port      = startPort
-		listenErr error
-	)
-
-	for range maxPortAttempts {
-		addr := net.JoinHostPort(host, strconv.Itoa(port))
-		ln, listenErr = net.Listen("tcp", addr)
-		if listenErr == nil {
-			break
-		}
-		port++
+	ln, err := listen(app.Config.AppHost, startPort, app.Config.IsDevelopment())
+	if err != nil {
+		logger.Error("%v", err)
+		return err
+	}
+	// The port bound, which differs from AppPort after a development
+	// fallback or for port 0 (any free port).
+	port := startPort
+	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
+		port = addr.Port
 	}
 
-	if ln == nil {
-		logger.Error(
-			"no available ports in range %d–%d: %v",
-			startPort,
-			startPort+maxPortAttempts-1,
-			listenErr,
-		)
-		return fmt.Errorf("iridium: no available ports in range %d–%d: %w", startPort, startPort+maxPortAttempts-1, listenErr)
-	}
-
-	// Conservative defaults protect against Slowloris and runaway requests.
-	// WriteTimeout is deliberately unset so SSE long-lived streams aren't
-	// killed mid-connection; tune here if you introduce non-SSE long polls.
-	//
-	// MaxHeaderBytes caps per-connection header size - this applies to the
-	// SSE handshake (and any future WebSocket upgrade), not the streamed
-	// body that follows. Go's default is 1 MiB, which is a Slowloris-style
-	// DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
-	// CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
-	server := &http.Server{
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       120 * time.Second,
-		MaxHeaderBytes:    1 << 16, // 64 KiB
-	}
+	server := newServer(mux, app.Config)
 	app.Config.AppPort = strconv.Itoa(port)
 	frontEndURL := frontendURL(app.Config.AppHost, app.Config.AppPort)
 
 	if app.Config.ShowStartupBanner {
-		if port != startPort {
+		if port != startPort && startPort != 0 {
 			printStartupBanner(frontEndURL, fmt.Sprintf(" due to port %d not being available", startPort))
 		} else {
 			printStartupBanner(frontEndURL, "")
@@ -101,11 +147,6 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 	} else if app.Config.EnableInternalLogging {
 		logger.Info("Front-end: %s", hyperlink(frontEndURL, frontEndURL))
 	}
-
-	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections
-	// and give in-flight requests up to 30s to complete before forcing exit.
-	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(ln) }()

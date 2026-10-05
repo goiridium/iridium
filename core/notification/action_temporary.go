@@ -86,7 +86,12 @@ func signTemporaryAction(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("notification actions require a valid app_key")
 	}
-	digest := hmac.New(sha256.New, key)
+	// AppKey also signs the session cookies. Signing with a key derived for
+	// this purpose keeps a signature made for one from ever checking out as
+	// the other.
+	derive := hmac.New(sha256.New, key)
+	_, _ = derive.Write([]byte("iridium notification action token v1"))
+	digest := hmac.New(sha256.New, derive.Sum(nil))
 	_, _ = digest.Write(data)
 	return digest.Sum(nil), nil
 }

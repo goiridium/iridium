@@ -9,13 +9,24 @@ import (
 	"github.com/iridiumgo/iridium/core/types"
 )
 
+// StateParseError means a typed field callback could not read the field's
+// value as its Go type ("abc" or 300 for an int8). The value is the user's
+// input, so the form reports it on the field rather than failing the request.
+type StateParseError struct {
+	Err error
+}
+
+func (e *StateParseError) Error() string { return fmt.Sprintf("failed to parse state: %v", e.Err) }
+
+func (e *StateParseError) Unwrap() error { return e.Err }
+
 func FieldStateTypeConverter[T core.Model, Val types.Value](
 	fn func(state Val, ctx *ctxForm.Field[T]) (Val, error),
 ) func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 	return func(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
 		typedInput, err := ctxForm.ParseState[Val](ctx, state)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse state: %w", err)
+			return nil, &StateParseError{Err: err}
 		}
 
 		// Call the user's typed function

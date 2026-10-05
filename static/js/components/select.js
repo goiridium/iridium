@@ -2,11 +2,14 @@ import { announcePopoverOpen, createPopoverPointerDistanceCloser, isDifferentPop
 import { deserializeFieldValue, fieldValuesEqual } from '../utils/field_values.js';
 import { motionIsDisabled } from '../utils/motion.js';
 import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.js';
+import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
 const SELECT_LEAVE_DURATION = 100;
 
 export const select = () => ({
     id: '',
+    _labelClickHandler: null,
+    _label: null,
     keys: [],
     values: [],
     optionKeys: [],
@@ -141,6 +144,19 @@ export const select = () => ({
             });
         });
         this.listenForExternalClear()
+        this.listenForLabelClick();
+    },
+    // The label can't point at the trigger with for (it isn't a labelable
+    // element), so a click on it focuses the trigger here.
+    listenForLabelClick() {
+        const label = this.id ? globalThis.document?.getElementById?.(`${this.id}-label`) : null;
+        if (!label) return;
+        this._label = label;
+        this._labelClickHandler = event => {
+            if (event.target?.closest?.('a, button, [tabindex]')) return;
+            this.$refs.trigger?.focus();
+        };
+        label.addEventListener('click', this._labelClickHandler);
     },
     hydrateTableFilterSelection(value) {
         value = deserializeFieldValue(value, this.multiple);
@@ -232,11 +248,11 @@ export const select = () => ({
     },
     listenForExternalClear() {
         this._externalClearHandler = (e) => {
-            if (this.tableFilter && e.detail.name === this.name) {
+            if (this.tableFilter && isTableFilterClearFor(e, this.$el, this.name)) {
                 this.removeAllOptions();
             }
         };
-        window.addEventListener('table-filter:clear', this._externalClearHandler);
+        window.addEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
     },
     bindPagination() {
         this.$watch('keys', (value) => {
@@ -311,11 +327,16 @@ export const select = () => ({
         clearTimeout(this._remoteTimer);
         this.clearRenderTimer();
         if (this._externalClearHandler) {
-            window.removeEventListener('table-filter:clear', this._externalClearHandler);
+            window.removeEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
             this._externalClearHandler = null;
         }
         if (this.open) this.notifySelectClosed();
         this._pointerDistanceCloser?.stop();
+        if (this._label && this._labelClickHandler) {
+            this._label.removeEventListener('click', this._labelClickHandler);
+        }
+        this._label = null;
+        this._labelClickHandler = null;
     },
 
     closeWhenAnotherPopoverOpens(event) {

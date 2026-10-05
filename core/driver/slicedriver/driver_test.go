@@ -26,6 +26,23 @@ func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
 	})
 }
 
+func TestArrayDriver_ScopedSuite(t *testing.T) {
+	drivertest.RunScopedSuite(t, func(t *testing.T) (driver.IDriver[drivertest.TestModel], driver.IDriver[drivertest.TestModel]) {
+		data := make([]drivertest.TestModel, 0)
+		mu := &sync.RWMutex{}
+		scoped := slicedriver.NewSliceDriver(&data, mu).WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+			visible := make([]int, 0, n)
+			for i := 0; i < n; i++ {
+				if get(i).Status == drivertest.ScopeStatus {
+					visible = append(visible, i)
+				}
+			}
+			return visible
+		})
+		return scoped, slicedriver.NewSliceDriver(&data, mu)
+	})
+}
+
 func TestArrayDriver_CancelledContextStopsCRUD(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
@@ -401,7 +418,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 // Default field-based filter (array-specific default behaviour)
 // -----------------------------------------------------------------------
 
-func TestArrayDriver_DefaultFilter_CaseInsensitiveContains(t *testing.T) {
+func TestArrayDriver_DefaultFilter_ExactValue(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
@@ -434,9 +451,9 @@ func TestArrayDriver_DefaultFilter_CaseInsensitiveContains(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListQuery with default filter: %v", err)
 	}
-	// "active" is a substring of both "active" and "inactive", so all 3 match.
-	if res.Count != 3 {
-		t.Errorf("expected 3 rows (active is substring of inactive), got %d", res.Count)
+	// A filter value is compared whole: "active" does not match "inactive".
+	if res.Count != 2 {
+		t.Errorf("expected the 2 active rows, got %d", res.Count)
 	}
 }
 
@@ -561,7 +578,9 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 	}
 }
 
-func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
+// A filter that is neither a field of the model nor registered with
+// WithFilter is refused: leaving it out would show every row as if filtered.
+func TestArrayDriver_FilterWithoutFieldOrCallbackIsRefused(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
 	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
@@ -590,11 +609,28 @@ func TestArrayDriver_CustomFilterWithoutCallbackIsSkipped(t *testing.T) {
 			},
 		}),
 	)
-	if err != nil {
-		t.Fatalf("ListQuery with nil custom filter callback: %v", err)
+	if err == nil {
+		t.Fatalf("a filter without a field or callback was not refused: %d rows", res.Count)
 	}
-	if res.Count != 2 {
-		t.Errorf("expected nil custom filter callback to be skipped, got %d rows", res.Count)
+}
+
+// A custom filter runs only when the filter has a value, as in the GORM
+// driver.
+func TestArrayDriver_CustomFilterSkippedWithoutValues(t *testing.T) {
+	t.Parallel()
+	data := []drivertest.TestModel{{ID: 1, Name: "A"}, {ID: 2, Name: "B"}}
+	d := slicedriver.NewSliceDriver(&data, nil)
+	runs := 0
+	d.WithFilter("Status", func(*drivertest.TestModel, driver.Filter) bool {
+		runs++
+		return false
+	})
+	page, err := d.Query(context.Background(), driver.Query{Filters: []driver.Filter{{Name: "Status"}}, Limit: 10})
+	if err != nil {
+		t.Fatalf("Query: %v", err)
+	}
+	if runs != 0 || len(page.Models) != 2 {
+		t.Fatalf("a filter without values ran its callback %d times and left %d rows", runs, len(page.Models))
 	}
 }
 

@@ -1,6 +1,5 @@
 // utils.js
-import Alpine from 'alpinejs';
-import { registerShortcutDirective } from './shortcut.js';
+import { readStorage } from './storage.js';
 
 window.resolveCssColor = function (varName) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -23,9 +22,7 @@ window.isMobileView = function() {
 
 // Theme init (toggle is handled by Alpine store 'darkMode' in dark_mode.js)
 document.addEventListener('DOMContentLoaded', function() {
-    const storedTheme = localStorage.getItem('theme') || 'light';
+    const storedTheme = readStorage('theme') || 'light';
     document.documentElement.classList.toggle('dark', storedTheme === 'dark');
     document.documentElement.classList.toggle('light', storedTheme !== 'dark');
 });
-
-registerShortcutDirective(Alpine);

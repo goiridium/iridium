@@ -288,9 +288,10 @@ func (cr *CustomResolvable[T]) NoImplicitRules() *CustomResolvable[T] {
 	return cr
 }
 
-// Rules sets a list of validation rules to run against this field's value.
+// Rules adds validation rules to run against this field's value, after the
+// rules set so far (Required, earlier Rules calls, ...).
 func (cr *CustomResolvable[T]) Rules(fns ...*rules.Rule) *CustomResolvable[T] {
-	cr.ValidationRulesArr = fns
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, fns...)
 	return cr
 }
 
@@ -300,7 +301,10 @@ func (cr *CustomResolvable[T]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.R
 	return cr
 }
 
-// ValidateFn adds a custom validator to this field.
+// ValidateFn adds a custom validator to this field. The text of the error it
+// returns is shown to the user under the field, as it is, so log an internal
+// failure and return rules.NewValidationError with a message written for the
+// user (docs/forms.md, "A rule's error text is shown to the user").
 func (cr *CustomResolvable[T]) ValidateFn(fn rules.CustomValidationCallback[T]) *CustomResolvable[T] {
 	cr.CustomValidationRulesArr = append(cr.CustomValidationRulesArr, rules.Custom[T](fn))
 	return cr

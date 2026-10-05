@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"errors"
+	"reflect"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -24,6 +25,44 @@ type IDriver[T core.Model] interface {
 	Delete(context.Context, ...*T) error
 }
 
+// IFindByIDs is a capability a driver may have: looking several records up
+// in one query. FindByIDs returns the records among ids that exist within the
+// driver's scope, each once, in the order of ids; an id with no record there,
+// or one the key's type can't hold, is left out.
+//
+// Bulk actions use it through FindByIDsOf, and FindByID for each selected row
+// otherwise. A driver that embeds a built-in driver inherits its FindByIDs,
+// which does not go through a FindByID the outer driver overrides (with a
+// check of its own, say): such a driver gets the one query only by
+// implementing both methods itself.
+type IFindByIDs[T core.Model] interface {
+	FindByIDs(ctx context.Context, ids []string, relations ...string) ([]*T, error)
+	// LookupDriver returns the driver FindByIDs looks records up for: the
+	// driver itself. Promoted from an embedded driver, it names that one.
+	LookupDriver() IDriver[T]
+}
+
+// FindByIDsOf returns d's one-query lookup when FindByIDs is d's own, that is
+// when LookupDriver returns d. A driver embedding another driver has the
+// other's, which names the embedded driver instead, and the caller then looks
+// each record up with FindByID.
+func FindByIDsOf[T core.Model](d IDriver[T]) (IFindByIDs[T], bool) {
+	many, ok := d.(IFindByIDs[T])
+	if !ok || !sameDriver(many.LookupDriver(), d) {
+		return nil, false
+	}
+	return many, true
+}
+
+// sameDriver reports whether a and b are the same driver value.
+func sameDriver[T core.Model](a, b IDriver[T]) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	return va.Type() == vb.Type() && va.Comparable() && vb.Comparable() && va.Equal(vb)
+}
+
 type Query struct {
 	Fields  []Field
 	Filters []Filter
@@ -40,6 +79,18 @@ type Field struct {
 	Relationship string
 }
 
+// Filter is a table filter's name and the values the user picked. A driver
+// runs the custom filter registered under Name (WithFilter) when there is one.
+// Otherwise the built-in drivers apply the default filter: a record matches
+// when its field Name equals one of Values, compared in the field's type
+// (text exactly, numbers by value, booleans in their strconv.ParseBool forms,
+// such as the "true" a switch filter sends; a driver.Valuer such as
+// sql.NullString by the value it stores, NULL matching nothing); a value that
+// doesn't fit the type matches nothing. The default refuses, with an error, a field it can't
+// compare: one the model doesn't have, a time (a time filter sends the date
+// picker's text), or, in the GORM driver, a field through a relation. Those,
+// and partial or case-insensitive matches, need a custom filter. A filter
+// without values is skipped.
 type Filter struct {
 	Name   string
 	Values []string

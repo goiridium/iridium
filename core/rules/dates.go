@@ -15,6 +15,31 @@ func parseDateTime(ctx ctxRules.ICtxRule, value string) (time.Time, error) {
 	return time.Parse(globals.DateTimeLocalMilli, value)
 }
 
+// displayDateTime writes a date rule's bound for its message: as the field's
+// wall-clock time when the context can say, without a zone name, and without
+// a time of day at midnight or a date for a clock-only bound.
+func displayDateTime(ctx ctxRules.ICtxRule, bound time.Time) string {
+	if formatter, ok := ctx.(ctxRules.IDateTimeStateFormatter); ok {
+		if state, err := formatter.FormatDateTimeState(bound); err == nil {
+			if local, err := time.Parse(globals.DateTimeLocalMilli, state); err == nil {
+				bound = local
+			}
+		}
+	}
+	clock := "15:04"
+	if bound.Second() != 0 {
+		clock = "15:04:05"
+	}
+	switch {
+	case bound.Year() <= 1:
+		return bound.Format(clock)
+	case bound.Hour() == 0 && bound.Minute() == 0 && bound.Second() == 0:
+		return bound.Format(time.DateOnly)
+	default:
+		return bound.Format(time.DateOnly + " " + clock)
+	}
+}
+
 func dateTimeMatches(ctx ctxRules.ICtxRule, value string, valid func(time.Time) bool) bool {
 	parsed, err := parseDateTime(ctx, value)
 	if err != nil {
@@ -92,7 +117,7 @@ func TimeAfter(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(min) }) {
-					return NewValidationError(i18n.T(ctx, "validation.after", min))
+					return NewValidationError(i18n.T(ctx, "validation.after", displayDateTime(ctx, min)))
 				}
 			}
 			return nil
@@ -123,7 +148,7 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(min) }) {
-					return NewValidationError(i18n.T(ctx, "validation.after_or_equal", min))
+					return NewValidationError(i18n.T(ctx, "validation.after_or_equal", displayDateTime(ctx, min)))
 				}
 			}
 			return nil
@@ -153,7 +178,7 @@ func TimeBefore(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(max) }) {
-					return NewValidationError(i18n.T(ctx, "validation.before", max))
+					return NewValidationError(i18n.T(ctx, "validation.before", displayDateTime(ctx, max)))
 				}
 			}
 			return nil
@@ -184,7 +209,7 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(max) }) {
-					return NewValidationError(i18n.T(ctx, "validation.before_or_equal", max))
+					return NewValidationError(i18n.T(ctx, "validation.before_or_equal", displayDateTime(ctx, max)))
 				}
 			}
 			return nil
@@ -215,7 +240,7 @@ func TimeEquals(exact time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(exact) }) {
-					return NewValidationError(i18n.T(ctx, "validation.date_equals", exact))
+					return NewValidationError(i18n.T(ctx, "validation.date_equals", displayDateTime(ctx, exact)))
 				}
 			}
 			return nil

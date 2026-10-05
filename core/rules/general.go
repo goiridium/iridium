@@ -87,7 +87,7 @@ func Prohibits(other string) *Rule {
 			if ov, err := ctx.GetArr(other); err == nil {
 				for _, s := range ov {
 					if strings.TrimSpace(s) != "" {
-						return NewValidationError(i18n.T(ctx, "validation.prohibits", other))
+						return NewValidationError(i18n.T(ctx, "validation.prohibits", fieldLabel(ctx, other)))
 					}
 				}
 			}
@@ -114,7 +114,7 @@ func MaxLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if slices.ContainsFunc(value, func(s string) bool {
-				if strings.TrimSpace(s) == "" {
+				if s == "" {
 					return false
 				}
 				return utf8.RuneCountInString(s) > length
@@ -144,7 +144,7 @@ func MinLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if slices.ContainsFunc(value, func(s string) bool {
-				if strings.TrimSpace(s) == "" {
+				if s == "" {
 					return false
 				}
 				return utf8.RuneCountInString(s) < length
@@ -174,7 +174,7 @@ func ExactLength(length int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
-				if strings.TrimSpace(s) == "" {
+				if s == "" {
 					continue
 				}
 				if utf8.RuneCountInString(s) != length {
@@ -204,7 +204,7 @@ func LengthBetween(min, max int) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			for _, s := range value {
-				if strings.TrimSpace(s) == "" {
+				if s == "" {
 					continue
 				}
 				if utf8.RuneCountInString(s) < min || utf8.RuneCountInString(s) > max {

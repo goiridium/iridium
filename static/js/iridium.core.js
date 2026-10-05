@@ -1,7 +1,6 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import DOMPurify from 'dompurify';
 import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
@@ -10,6 +9,8 @@ import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
+import { registerShortcutDirective } from "./utils/shortcut.js";
+import { registerLocalTimeDirective } from './utils/local_time.js';
 import { registerDarkMode } from "./utils/dark_mode.js";
 import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
@@ -30,7 +31,6 @@ import tableRowActionMenu from "./components/table_row_action_menu.js"
 import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import persistedNotifications, { persistedNotificationItem } from "./components/persisted_notifications.js"
-import { bindPanelRelativeActions } from "./components/panel_routes.js"
 import sidebar from "./components/sidebar.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
@@ -49,23 +49,29 @@ import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
-import { registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
+import { focusFirstInvalidControl, registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { registerI18n, t } from './utils/i18n.js';
 import { motionIsDisabled } from './utils/motion.js';
 import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
-import { registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
+import { registerEarlyHistoryRestore } from './utils/history_restore.js';
+import { renderSafeHtml } from './utils/safe_html.js';
+import { errorResponseDescription } from './utils/request_errors.js';
+import { onHtmxEvent } from './utils/htmx_events.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 
 
 function registerPageNavigationFeedback() {
-    document.body.addEventListener('htmx:after:swap', event => {
+    // Events whose element has left the page arrive on document.
+    onHtmxEvent('htmx:after:swap', event => {
         const target = event.detail?.ctx?.target || event.detail?.target;
         if (!target?.matches?.('[data-content]')) return;
 
@@ -103,7 +109,7 @@ const serverStateReconcilers = {
 const serverStateSelector = Object.keys(serverStateReconcilers).map(name => `[x-data="${name}"]`).join(', ');
 
 function registerServerStateReconciliation() {
-    document.body.addEventListener('htmx:after:swap', (event) => {
+    onHtmxEvent('htmx:after:swap', (event) => {
         const ctx = event.detail?.ctx;
         const target = ctx?.target || event.detail?.target;
         if (!target) return;
@@ -127,6 +133,7 @@ function registerServerStateReconciliation() {
 }
 
 export function init(Alpine, htmx) {
+    registerEarlyHistoryRestore();
     const translator = registerI18n();
 
     // HTMX
@@ -142,6 +149,9 @@ export function init(Alpine, htmx) {
     Alpine.plugin(persist)
     Alpine.plugin(sort)
     registerStableRefs(Alpine);
+    // On the Alpine the entry starts: the CSP entry's is not alpinejs's.
+    registerShortcutDirective(Alpine);
+    registerLocalTimeDirective(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.
@@ -149,15 +159,7 @@ export function init(Alpine, htmx) {
     Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
         const getHtml = evaluateLater(expression);
         effect(() => {
-            getHtml(html => {
-                el.innerHTML = DOMPurify.sanitize(html, {
-                    ADD_ATTR: attributeName => attributeName.startsWith('hx-'),
-                });
-                bindPanelRelativeActions(el);
-                if (window.htmx) {
-                    window.htmx.process(el);
-                }
-            });
+            getHtml(html => renderSafeHtml(el, html));
         });
     });
 
@@ -177,6 +179,8 @@ export function init(Alpine, htmx) {
     registerPageNavigationFeedback();
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
+    registerAlpineMorphMatching(htmx);
+    ignoreCancelledTransitions(window);
 
     // Alpine Data Loaders
     Alpine.data('global_table', table);
@@ -217,7 +221,9 @@ export function init(Alpine, htmx) {
 
     configureHtmx(htmx, document.body);
 
-    document.body.addEventListener('htmx:after:request', function(evt) {
+    // A request whose source left the page (htmx held it in its queue while
+    // an earlier response replaced it) is reported on document.
+    onHtmxEvent('htmx:after:request', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.status !== 422) return;
         if (ctx.response.headers.get('X-Iridium-Validation') === 'true') return;
@@ -226,23 +232,30 @@ export function init(Alpine, htmx) {
         ctx.swap = 'none';
     });
 
-    document.body.addEventListener('htmx:after:swap', function(evt) {
+    onHtmxEvent('htmx:after:swap', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.status !== 422) return;
         if (ctx.response.headers.get('X-Iridium-Validation') !== 'true') return;
 
         const target = ctx.target;
         const form = target?.closest?.('form') ?? target;
+        // Only a refused save shakes the submit button and moves focus: live
+        // and refresh responses report errors the same way while the user is
+        // typing in another field.
+        if (ctx.sourceEvent?.type !== 'submit') return;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
+        // Tabs, cards and wizard steps open for their errors on Alpine's next
+        // tick, so look for the first invalid control once they have.
+        Alpine.nextTick(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
     });
 
     // HTMX Errors
-    document.body.addEventListener('htmx:response:error', function(evt) {
+    onHtmxEvent('htmx:response:error', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
 
-        const errorMessage = ctx?.text || t('ui.request.processing');
+        const errorMessage = errorResponseDescription(ctx, t('ui.request.processing'));
 
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
@@ -254,7 +267,7 @@ export function init(Alpine, htmx) {
         }));
     });
 
-    document.body.addEventListener('htmx:error', function() {
+    onHtmxEvent('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 type: 'error',

@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
@@ -273,6 +275,70 @@ func TestExactLength(t *testing.T) {
 			t.Fatal("Expected pass")
 		}
 	})
+}
+
+// Only an empty value is absent. The length and count rules used to skip any
+// value that was only whitespace, so 50 spaces passed MaxLength(5) and were
+// stored.
+func TestLengthAndCountRulesCountWhitespace(t *testing.T) {
+	ctx := NewFieldContext()
+	spaces := strings.Repeat(" ", 50)
+	blanks := slices.Repeat([]string{" "}, 10)
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		value []string
+	}{
+		"MaxLength(5): 50 spaces":                {MaxLength(5), []string{spaces}},
+		"MaxLength(5): 50 tabs":                  {MaxLength(5), []string{strings.Repeat("\t", 50)}},
+		"MinLength(3): two spaces":               {MinLength(3), []string{"  "}},
+		"ExactLength(3): 50 newlines":            {ExactLength(3), []string{strings.Repeat("\n", 50)}},
+		"LengthBetween(0, 5): 50 spaces":         {LengthBetween(0, 5), []string{spaces}},
+		"ArrayMaxCount(5): 10 blank entries":     {ArrayMaxCount(5), blanks},
+		"ArrayCountBetween(0, 5): 10 blanks":     {ArrayCountBetween(0, 5), blanks},
+		"ArrayMinCount(3): one entry, two empty": {ArrayMinCount(3), []string{"a", "", ""}},
+	} {
+		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		value []string
+	}{
+		"MinLength(3): empty":               {MinLength(3), []string{""}},
+		"ExactLength(3): empty":             {ExactLength(3), []string{""}},
+		"LengthBetween(2, 5): empty":        {LengthBetween(2, 5), []string{""}},
+		"MaxLength(5): five spaces":         {MaxLength(5), []string{"     "}},
+		"ArrayMaxCount(2): empty sentinels": {ArrayMaxCount(2), []string{"a", "", "", ""}},
+	} {
+		if err := tc.rule.ValidationCallback(ctx, tc.value); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// A minimum count asks for entries that are there, and Required treats a
+// value of only whitespace as missing, so blank entries do not meet it; a
+// maximum limits every entry that would be stored.
+func TestArrayMinimumsCountOnlyFilledEntries(t *testing.T) {
+	ctx := NewFieldContext()
+	for name, tc := range map[string]struct {
+		rule  *Rule
+		value []string
+	}{
+		"ArrayMinCount(2): two blanks":               {ArrayMinCount(2), []string{" ", "\t", ""}},
+		"ArrayMinCount(2): one entry and a blank":    {ArrayMinCount(2), []string{"a", " "}},
+		"ArrayCountBetween(2, 5): two blanks":        {ArrayCountBetween(2, 5), []string{" ", "\t"}},
+		"ArrayCountBetween(0, 2): three blank lines": {ArrayCountBetween(0, 2), []string{"\n", "\n", "\n"}},
+	} {
+		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if err := ArrayCountBetween(2, 3).ValidationCallback(ctx, []string{"a", " b ", "", " "}); err != nil {
+		t.Errorf("ArrayCountBetween(2, 3) with two entries, a blank and an empty one: %v", err)
+	}
 }
 
 func TestLengthBetween(t *testing.T) {

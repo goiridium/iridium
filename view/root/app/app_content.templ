@@ -25,6 +25,9 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			x-data="global_sidebar"
 			data-nav-style={ string(navStyle) }
 			data-top-bar-visibility={ string(p.TopBarVisibility) }
+			if p.HideSidebarSwitcher {
+				data-nav-switcher="false"
+			}
 			:class="pageClass"
 			x-cloak
 		>

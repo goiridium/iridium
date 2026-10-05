@@ -36,7 +36,12 @@ func registerFileUploadResolver[T core.Model]() {
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
 				Driver:                   v.GetFilePondDriver(),
+				FileRulesArr:             v.RulesArr,
 			}
+			// The field's own rules (Required, Rules, ValidateFn) check the
+			// referenced files like any other field's value; the upload route
+			// checks each new file with the file rules.
+			fup.BaseFormFieldConcrete.Validate(ctx, fup.ValueArr, v.UserDefinedRules.GetRules(), fup.GenerateImplicitRules())
 			if !fup.DisabledBool && !fup.ReadOnlyBool {
 				var err error
 				fup.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(fup.BaseFormFieldConcrete, ctx)
