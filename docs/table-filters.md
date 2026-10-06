@@ -23,6 +23,12 @@ cities := gormdriver.Get[City]().
 type (contains for text, a parsed range for time) are planned for a later
 release.
 
+## Toolbar alignment
+
+Pinned filters align their control rows along the bottom of each toolbar line.
+Inline labels and compact switches use the same minimum row height as inputs,
+so a label above another filter does not move its neighbours out of alignment.
+
 ## Disabled and hidden filters
 
 - A **disabled** filter (`Disabled`, `DisabledFn`) is shown but can't be
