@@ -210,6 +210,40 @@ test('collapsed notifications of mixed height peek out past the front toast', ()
     }
 });
 
+test('collapsed notifications reveal only edge strips, then restore full cards on expansion', () => {
+    const previousDocument = globalThis.document;
+    const elements = [40, 220, 70].map(offsetHeight => ({ offsetHeight, style: { clipPath: '' } }));
+    globalThis.document = { getElementById: id => elements[Number(id)] };
+    try {
+        for (const position of ['top-right', 'bottom-right']) {
+            const centre = notifications();
+            centre.position = position;
+            centre.toasts = elements.map((_, id) => ({ id: String(id) }));
+            centre.positionToasts();
+            assert.equal(elements[0].style.clipPath, '');
+            for (const element of elements.slice(1)) {
+                const inset = element.offsetHeight - 16;
+                assert.equal(element.style.clipPath, position.startsWith('bottom')
+                    ? `inset(0px 0px ${inset}px 0px)`
+                    : `inset(${inset}px 0px 0px 0px)`);
+            }
+            centre.expanded = true;
+            centre.positionToasts();
+            for (const element of elements) {
+                assert.equal(element.style.clipPath, '');
+                assert.equal(element.style.pointerEvents, 'auto');
+                assert.equal(element.style.opacity, '1');
+            }
+            centre.toasts.shift();
+            centre.expanded = false;
+            centre.positionToasts();
+            assert.equal(elements[1].style.clipPath, '', 'the new front card is fully visible');
+        }
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 function fakeToastElement(layout, rect) {
     const element = {
         style: {},
