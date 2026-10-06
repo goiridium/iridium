@@ -427,6 +427,17 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	subMux := http.NewServeMux()
 	registerMountedPanelPath(a.path)
 
+	// Mux-generated 404 and 405 responses have no registered route to supply
+	// middleware. Give them the panel's response handling without authentication.
+	unmatched := tools.ChainHandlers(subMux, append(ownMiddleware(a.middleware), a.panelMiddleware...)...)
+	panelHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := subMux.Handler(r); pattern == "" {
+			unmatched.ServeHTTP(w, r)
+			return
+		}
+		subMux.ServeHTTP(w, r)
+	})
+
 	// Inject panel into context before stripping the prefix
 	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if redirectCrossPanelNavigation(w, r, a.path) {
@@ -440,7 +451,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		} else {
 			r = r.WithContext(ctx)
 		}
-		http.StripPrefix(a.path, subMux).ServeHTTP(w, r)
+		http.StripPrefix(a.path, panelHandler).ServeHTTP(w, r)
 	})
 
 	base := wrapper.NewGeneralMux(a.baseMux).ObserveRoutes("", a.routeObserver)
