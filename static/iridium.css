@@ -3610,6 +3610,12 @@ html[data-iridium-animation-mode="none"] {
       @apply shrink-0;
     }
 
+    /* Compact inline controls share the input row height, while labels above
+       controls still align at the bottom of the toolbar. */
+    .ir-field-wrapper-inline {
+      @apply min-h-9;
+    }
+
     /* Selects inside the topbar should be auto-sized, not expand to fill the row */
     .ir-select {
       @apply w-auto;
