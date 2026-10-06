@@ -200,7 +200,7 @@ func (a *Context) LogoutUser() error {
 	a.DestroyCSRFToken()
 
 	a.AppendHXTrigger("ClearHTMXSession", nil)
-	a.HardReload()
+	a.HardRedirect("/login")
 	return nil
 }
 
