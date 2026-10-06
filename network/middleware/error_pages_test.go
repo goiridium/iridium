@@ -13,10 +13,12 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/config"
+	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/panel"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 // The CLI scaffold lists ErrorPages in the panel's root middleware, which
@@ -159,5 +161,45 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 				t.Errorf("the error was also sent over SSE (%d message(s) queued for the user's tabs)", queued)
 			}
 		})
+	}
+}
+
+func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
+	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
+	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
+	sse.GlobalBroker = nil
+	viewdefaults.RegisterDefaultViews()
+	mux := http.NewServeMux()
+	panel.NewPanel(mux).ID("admin").Path("admin").
+		PanelMiddleware(Compression, Spa, ErrorPages).
+		AuthMiddleware(RequireUserAccount).
+		StandalonePages(pagepanel.NewCustomPanelPage("existing", "existing").SkipAuth().CustomRoutes(func(mux wrapper.IMux) {
+			mux.HandleFunc("GET /probe", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("existing route")) })
+		})).RegisterRoutes()
+	defer sse.GlobalBroker.Close()
+	for _, tc := range []struct {
+		method, path string
+		status       int
+	}{
+		{http.MethodGet, "/admin/appointments/create", http.StatusNotFound},
+		{http.MethodPost, "/admin/existing/probe", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/admin/existing/probe", http.StatusOK},
+	} {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, httptest.NewRequest(tc.method, tc.path, nil))
+		if recorder.Code != tc.status {
+			t.Fatalf("%s %s = %d, want %d", tc.method, tc.path, recorder.Code, tc.status)
+		}
+		if tc.status == http.StatusNotFound && !strings.Contains(recorder.Body.String(), "<!doctype html>") {
+			t.Errorf("unknown route did not render an error page: %s", recorder.Body.String())
+		}
+		if tc.status == http.StatusMethodNotAllowed && recorder.Header().Get("Allow") != "GET, HEAD" {
+			t.Errorf("wrong method lost Allow header: %q", recorder.Header().Get("Allow"))
+		}
+		if tc.status == http.StatusOK && recorder.Body.String() != "existing route" {
+			t.Errorf("registered route changed: %s", recorder.Body.String())
+		}
 	}
 }
