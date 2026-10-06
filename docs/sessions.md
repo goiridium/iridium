@@ -51,3 +51,6 @@ To limit that without adding storage:
 cfg := config.NewIridiumConfig()
 cfg.SessionMaxAge = 2 * time.Hour
 ```
+
+After logout, the browser returns to the current panel’s login page. The logout
+action’s POST URL is never used as a navigation destination.
