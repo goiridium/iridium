@@ -805,3 +805,48 @@ test.describe('Notifications - default position', () => {
     await expect(container).toHaveAttribute('data-toast-position', 'top-right');
   });
 });
+
+
+for (const position of ['top-right', 'bottom-right']) {
+  test(`unequal notifications reveal only edges until hovered at ${position}`, async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    await page.evaluate(position => {
+      for (const [message, description] of [
+        ['Older notice', 'A shorter description.'],
+        ['Large notification', 'Detailed operational information. '.repeat(14)],
+        ['Saved', ''],
+      ]) {
+        window.dispatchEvent(new CustomEvent('notify', { detail: {
+          message, description, position, mustBeDismissed: true,
+        } }));
+      }
+    }, position);
+    const rail = page.locator('.ir-toast-container');
+    const cards = rail.locator('.ir-toast-item');
+    await expect(cards).toHaveCount(3);
+    await expect(rail).toHaveAttribute('data-toast-stacking', 'default');
+    await expect.poll(() => cards.evaluateAll((nodes, position) => nodes.slice(1).every(node => {
+      const clip = getComputedStyle(node).clipPath.match(/inset\((.*)\)/);
+      if (!clip) return false;
+      const values = clip[1].split(' ').map(Number.parseFloat);
+      const inset = values[position.startsWith('bottom') ? 2 : 0];
+      return Math.abs((node as HTMLElement).offsetHeight - inset - 16) < 1;
+    }), position)).toBe(true);
+    await cards.first().hover();
+    await expect(rail).toHaveAttribute('data-toast-stacking', 'expanded');
+    await expect.poll(() => cards.evaluateAll(nodes => nodes.every(node =>
+      getComputedStyle(node).clipPath === 'none'))).toBe(true);
+    await expect.poll(() => cards.evaluateAll(nodes => {
+      const rects = nodes.map(node => node.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      return rects.every((rect, i) => i === 0 || rect.top >= rects[i - 1].bottom + 12);
+    })).toBe(true);
+    const gap = await cards.evaluateAll(nodes => {
+      const rects = nodes.map(node => node.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      return { x: rects[0].left + 30, y: (rects[0].bottom + rects[1].top) / 2 };
+    });
+    await page.mouse.move(gap.x, gap.y);
+    await expect(rail).toHaveAttribute('data-toast-stacking', 'expanded');
+    await page.mouse.move(1, 1);
+    await expect(rail).toHaveAttribute('data-toast-stacking', 'default');
+  });
+}

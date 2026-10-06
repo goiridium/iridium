@@ -490,6 +490,7 @@ export default () => {
                 el.style.top = '';
                 el.style.bottom = '';
                 el.style.pointerEvents = 'auto';
+                el.style.clipPath = '';
             } else {
                 const visualIndex = Math.min(activeIndex, COLLAPSED_PREVIEW_COUNT);
                 const scale = 1 - visualIndex * COLLAPSED_SCALE_STEP;
@@ -508,6 +509,11 @@ export default () => {
                 el.style.bottom = isBottom ? '0px' : '';
                 // Only the front toast should own the hitbox while the stack is collapsed.
                 el.style.pointerEvents = activeIndex === 0 ? 'auto' : 'none';
+                // Rear cards reveal only their edge, regardless of their full height.
+                const inset = Math.max(0, height - COLLAPSED_OFFSET);
+                el.style.clipPath = activeIndex === 0 ? '' : (isBottom
+                    ? `inset(0px 0px ${inset}px 0px)`
+                    : `inset(${inset}px 0px 0px 0px)`);
             }
 
             el.style.zIndex = activeToasts.length - activeIndex;
