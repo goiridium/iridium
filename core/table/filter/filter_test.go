@@ -863,6 +863,32 @@ func TestTimeFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("the picker shows the table's current value", func(t *testing.T) {
+		resolve := func(resolvable *filter.TimeFilterResolvable[FilterModel], values ...string) *filter.TimeFilterConcrete[FilterModel] {
+			state := request.TableRequest{}
+			if values != nil {
+				state.Filters = []request.TableFilter{{Name: "date", Values: values}}
+			}
+			ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), state)
+			return resolvable.Resolve(ctx).(*filter.TimeFilterConcrete[FilterModel])
+		}
+
+		single := filter.NewTimeFilterResolvable[FilterModel]("date")
+		if got := resolve(single, "2026-07-11").GetSingleValue(); got != "2026-07-11" {
+			t.Fatalf("single value: got %q", got)
+		}
+		if got := resolve(single).GetValue(); len(got) != 0 {
+			t.Fatalf("a table without the filter should show no value, got %v", got)
+		}
+		ranged := filter.NewTimeFilterResolvable[FilterModel]("date").Range()
+		if got := resolve(ranged, "2026-07-01 to 2026-07-31").GetValue(); !reflect.DeepEqual(got, []string{"2026-07-01", "2026-07-31"}) {
+			t.Fatalf("range values: got %v", got)
+		}
+		if html := renderFilter(t, resolve(single, "2026-07-11")); !strings.Contains(html, `data-picker-default="&#34;2026-07-11&#34;"`) {
+			t.Fatalf("picker should render the current value: %s", html)
+		}
+	})
+
 	t.Run("a static bound replaces an earlier callback", func(t *testing.T) {
 		bound := time.Date(2026, 7, 9, 0, 0, 0, 0, time.UTC)
 		resolvable := filter.NewTimeFilterResolvable[FilterModel]("date").
@@ -874,4 +900,13 @@ func TestTimeFilter(t *testing.T) {
 			t.Fatalf("maxDate: got %v", got)
 		}
 	})
+}
+
+func renderFilter(t *testing.T, f interface{ Component() templ.Component }) string {
+	t.Helper()
+	var out strings.Builder
+	if err := f.Component().Render(t.Context(), &out); err != nil {
+		t.Fatalf("render filter: %v", err)
+	}
+	return out.String()
 }
