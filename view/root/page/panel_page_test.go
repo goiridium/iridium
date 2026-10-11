@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	corepage "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/widget"
 )
 
 func TestWidgetsContainerClassKeepsSharedSpacingForGridLayouts(t *testing.T) {
@@ -64,5 +65,39 @@ func TestPanelPageRendersNativeCustomPageExtensions(t *testing.T) {
 	}
 	if strings.Index(html, `data-custom-header`) > strings.Index(html, `data-custom-content`) {
 		t.Fatalf("header component should render before page content: %s", html)
+	}
+}
+
+type headerWidgetStub struct{}
+
+func (headerWidgetStub) GetSlug() string               { return "stats" }
+func (headerWidgetStub) GetColumnSpan() map[string]int { return nil }
+func (headerWidgetStub) SetColumnSpan(map[string]int)  {}
+func (headerWidgetStub) Component() templ.Component    { return templ.Raw(`<div data-stub-widget></div>`) }
+
+// The stylesheet spaces page content below header widgets only when the
+// header container holds a widget, so an empty container adds no gap.
+func TestPanelPageMarksHeaderWidgetContainerOnlyWhenItHasWidgets(t *testing.T) {
+	render := func(widgets ...widget.IWidgetConcrete) string {
+		instance := &panel.PanelPageInstance{
+			PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Products", HeaderWidgetsArr: widgets},
+			BasePageInstance:  &corepage.BasePageInstance{ContentObj: templ.Raw(`<div data-table></div>`)},
+		}
+		var out bytes.Buffer
+		if err := NewPanelPage(instance).Component().Render(context.Background(), &out); err != nil {
+			t.Fatalf("render panel page: %v", err)
+		}
+		return out.String()
+	}
+
+	with := render(headerWidgetStub{})
+	if !strings.Contains(with, `class="ir-panel-page-widgets" data-has-widgets>`) {
+		t.Fatalf("header widget container should be marked when it has widgets: %s", with)
+	}
+	if strings.Count(with, "data-has-widgets") != 1 {
+		t.Fatalf("only the header container should be marked: %s", with)
+	}
+	if without := render(); strings.Contains(without, "data-has-widgets") {
+		t.Fatalf("an empty header container should not be marked: %s", without)
 	}
 }

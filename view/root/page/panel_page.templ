@@ -84,7 +84,7 @@ templ (p *PanelPage) Component() {
 			</div>
 		</header>
 		<section class="ir-panel-page-section">
-			<div class={ widgetsContainerClass(p.HeaderColumnsMap) }>
+			<div class={ widgetsContainerClass(p.HeaderColumnsMap) } data-has-widgets?={ len(p.HeaderWidgetsArr) > 0 }>
 				for _, w := range p.HeaderWidgetsArr {
 					if len(p.HeaderColumnsMap) > 0 {
 						<div class={ fieldUtil.BuildColumnSpanAttrs(w.GetColumnSpan()) }>
