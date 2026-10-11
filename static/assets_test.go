@@ -101,3 +101,15 @@ func TestConfirmationMessagePreservesLineBreaks(t *testing.T) {
 		t.Fatal("confirmation messages must preserve newline characters")
 	}
 }
+
+func TestHeaderWidgetsAreSpacedFromPageContent(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+
+	rule := regexp.MustCompile(`(?:^|\})\.ir-panel-page-widgets\[data-has-widgets\]\+\.ir-panel-page-content\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "margin-top:calc(var(--spacing) * 4)") {
+		t.Fatal("page content must keep the widget gap below header widgets")
+	}
+}

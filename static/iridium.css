@@ -4524,8 +4524,9 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col gap-4 pt-3;
   }
 
-  .ir-panel-page-content {
-    /* @apply mt-4; */
+  /* Header widgets keep the same gap above the page content as between widgets. */
+  .ir-panel-page-widgets[data-has-widgets] + .ir-panel-page-content {
+    @apply mt-4;
   }
 
   .ir-panel-page[data-vertical-padding="compact"] {
@@ -4535,6 +4536,10 @@ html[data-iridium-animation-mode="none"] {
 
     .ir-panel-page-widgets {
       @apply pt-2;
+    }
+
+    .ir-panel-page-widgets[data-has-widgets] + .ir-panel-page-content {
+      @apply mt-3;
     }
 
     .ir-panel-page-tabs {
