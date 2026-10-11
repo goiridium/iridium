@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"strings"
 	"time"
 
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -169,7 +170,32 @@ func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[
 		}
 		concrete.TimeBlock = &block
 	}
+	// The picker shows the table's current value: the default on a first load,
+	// or a date carried in a shared link.
+	if ctx != nil {
+		if values, ok := ctx.TableRequest.FilterValues(dtf.GetKey()); ok {
+			concrete.FilterField.ValueArr = pickerValues(values, concrete.ModeConst == config2.ModeRange)
+		}
+	}
 	return concrete
+}
+
+// pickerValues drops empty values and splits a range ("2026-01-01 to
+// 2026-01-31", as the picker submits it) into its two dates.
+func pickerValues(values []string, isRange bool) []string {
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		if isRange {
+			if from, to, ok := strings.Cut(v, " to "); ok {
+				out = append(out, strings.TrimSpace(from), strings.TrimSpace(to))
+				continue
+			}
+		}
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
