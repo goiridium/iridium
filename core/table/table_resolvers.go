@@ -102,19 +102,6 @@ func registerTableResolvers[T core.Model]() {
 			ctx.TableInlineUpdateRoute = panelPath + inlineRoute
 			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
 
-			// Resolve the driver only after the request lifecycle so dynamic driver
-			// callbacks observe the same effective state as the rest of the table.
-			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
-				Context:      ctx.Context,
-				TableRequest: ctx.TableRequest,
-			})
-			if err != nil {
-				return &TableInstance[T]{}, err
-			}
-			if d == nil {
-				return &TableInstance[T]{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
-			}
-
 			// FIRST PASS — inject filter defaults into ctx.TableRequest BEFORE
 			// resolving anything else. On the initial render each filter's
 			// configured default (default tab key, single default, required
@@ -138,6 +125,20 @@ func registerTableResolvers[T core.Model]() {
 			// would resurrect a filter the user just cleared.
 			if !isTableRefreshRequest(ctx.Request) {
 				applyFilterDefaults(ctx, v.TableDefinition.ResolveFilters(ctx).Values())
+			}
+
+			// Resolve the driver only after the request lifecycle and the filter
+			// defaults, so a DriverFn reading a filter (a date picking which day
+			// to load) sees the same effective state as the rest of the table.
+			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
+				Context:      ctx.Context,
+				TableRequest: ctx.TableRequest,
+			})
+			if err != nil {
+				return &TableInstance[T]{}, err
+			}
+			if d == nil {
+				return &TableInstance[T]{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
 
 			// SECOND PASS — resolve the full concrete table against the

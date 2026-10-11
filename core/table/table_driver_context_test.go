@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/network/request"
 	"gorm.io/driver/sqlite"
@@ -66,6 +67,33 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 	}
 	if len(seen.Filters) != 1 || seen.Filters[0].Name != "status" || seen.Filters[0].Get() != "unvalidated" {
 		t.Fatalf("expected raw filter request value, got %#v", seen.Filters)
+	}
+}
+
+// A DriverFn that loads data by a filter's value (one day of a log) must see
+// the filter's default on the first load, as the filter control does.
+func TestTableDriverFnSeesFilterDefaultsOnFirstLoad(t *testing.T) {
+	modelDriver := tableDriverContextTestDriver{}
+	var seen []string
+	definition := NewTable[tableDriverContextModel](nil).
+		FEID("audit").
+		Filters(filter.NewTimeFilterResolvable[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
+		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
+			value, _ := ctx.TableRequest.FilterValue("Date")
+			seen = append(seen, value)
+			return modelDriver, nil
+		})
+	resolvable := NewTableResolvable("/audit", definition)
+
+	_ = resolvable.ResolveRaw(httptest.NewRecorder(), httptest.NewRequest("GET", "/audit", nil))
+	if len(seen) != 1 || seen[0] != "2026-07-11" {
+		t.Fatalf("DriverFn saw date %q on the first load, want the filter default", seen)
+	}
+
+	seen = nil
+	_ = resolvable.ResolveRaw(httptest.NewRecorder(), httptest.NewRequest("GET", "/audit?audit_filter%5BDate%5D=2026-07-09", nil))
+	if len(seen) != 1 || seen[0] != "2026-07-09" {
+		t.Fatalf("DriverFn saw date %q, want the requested day", seen)
 	}
 }
 
