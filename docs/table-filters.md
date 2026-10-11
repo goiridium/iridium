@@ -23,6 +23,23 @@ cities := gormdriver.Get[City]().
 type (contains for text, a parsed range for time) are planned for a later
 release.
 
+## Defaults and date bounds per request
+
+A filter's default is applied on the table's first load, before the driver,
+`DriverFn` and every callback run. `DefaultValueFn` and `DefaultValueArrFn`
+resolve it for each request, so a default such as today's date stays current
+in a long-running server. A time filter's `MinDateFn`, `MaxDateFn` and
+`WhitelistDatesFn` resolve the picker's bounds the same way, for example to
+offer only the days a log has entries for:
+
+```go
+TimeFilter("Date").Pinned().
+	DefaultValueFn(func(ctx *ctxDriver.Column) string { return time.Now().Format("2006-01-02") }).
+	WhitelistDatesFn(func(ctx *ctxDriver.Column) []time.Time { return daysWithEntries(ctx) })
+```
+
+A static `MinDate`, `MaxDate` or `WhitelistDates` replaces an earlier callback.
+
 ## Toolbar alignment
 
 Pinned filters align their control rows along the bottom of each toolbar line.

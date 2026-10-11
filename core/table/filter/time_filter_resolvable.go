@@ -19,6 +19,9 @@ type TimeFilterResolvable[T core.Model] struct {
 	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 	*bfield.TimeBlock
+	minDateFn        func(ctx *ctxDriver.Column) *time.Time
+	maxDateFn        func(ctx *ctxDriver.Column) *time.Time
+	whitelistDatesFn func(ctx *ctxDriver.Column) []time.Time
 }
 
 func NewTimeFilterResolvable[T core.Model](name string) *TimeFilterResolvable[T] {
@@ -101,14 +104,40 @@ func (dtf *TimeFilterResolvable[T]) AllowInput() *TimeFilterResolvable[T] {
 }
 func (dtf *TimeFilterResolvable[T]) MaxDate(date time.Time) *TimeFilterResolvable[T] {
 	dtf.MaxDateT = &date
+	dtf.maxDateFn = nil
 	return dtf
 }
+
+// MaxDateFn resolves the latest selectable date for each request, such as
+// today. A nil result leaves the picker unbounded.
+func (dtf *TimeFilterResolvable[T]) MaxDateFn(fn func(ctx *ctxDriver.Column) *time.Time) *TimeFilterResolvable[T] {
+	dtf.maxDateFn = fn
+	return dtf
+}
+
 func (dtf *TimeFilterResolvable[T]) MinDate(date time.Time) *TimeFilterResolvable[T] {
 	dtf.MinDateT = &date
+	dtf.minDateFn = nil
 	return dtf
 }
+
+// MinDateFn resolves the earliest selectable date for each request. A nil
+// result leaves the picker unbounded.
+func (dtf *TimeFilterResolvable[T]) MinDateFn(fn func(ctx *ctxDriver.Column) *time.Time) *TimeFilterResolvable[T] {
+	dtf.minDateFn = fn
+	return dtf
+}
+
 func (dtf *TimeFilterResolvable[T]) WhitelistDates(dates ...time.Time) *TimeFilterResolvable[T] {
 	dtf.WhitelistDatesT = dates
+	dtf.whitelistDatesFn = nil
+	return dtf
+}
+
+// WhitelistDatesFn resolves the only selectable dates for each request, such
+// as the days that have data. An empty result allows every date.
+func (dtf *TimeFilterResolvable[T]) WhitelistDatesFn(fn func(ctx *ctxDriver.Column) []time.Time) *TimeFilterResolvable[T] {
+	dtf.whitelistDatesFn = fn
 	return dtf
 }
 func (dtf *TimeFilterResolvable[T]) PrefixIcon(ic *icon.Icon) *TimeFilterResolvable[T] {
@@ -126,6 +155,20 @@ func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[
 	concrete.UniversalFilter = dtf.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = dtf.FilterFieldResolvable.Resolve(ctx)
 	concrete.TimeBlock = dtf.TimeBlock
+	if dtf.minDateFn != nil || dtf.maxDateFn != nil || dtf.whitelistDatesFn != nil {
+		// Per-request bounds go on a copy; the static block is shared.
+		block := *dtf.TimeBlock
+		if dtf.minDateFn != nil {
+			block.MinDateT = dtf.minDateFn(ctx)
+		}
+		if dtf.maxDateFn != nil {
+			block.MaxDateT = dtf.maxDateFn(ctx)
+		}
+		if dtf.whitelistDatesFn != nil {
+			block.WhitelistDatesT = dtf.whitelistDatesFn(ctx)
+		}
+		concrete.TimeBlock = &block
+	}
 	return concrete
 }
 
@@ -216,9 +259,23 @@ func (swc *TimeFilterResolvable[T]) DefaultValue(value string) *TimeFilterResolv
 	return swc
 }
 
+// DefaultValueFn is a callback alias for DefaultValue, resolved for each request
+func (swc *TimeFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxDriver.Column) []string {
+		return []string{fn(ctx)}
+	})
+	return swc
+}
+
 // DefaultValueArr specifies the default values for this filter element
 func (swc *TimeFilterResolvable[T]) DefaultValueArr(value []string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
+	return swc
+}
+
+// DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
+func (swc *TimeFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Column) []string) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }
 

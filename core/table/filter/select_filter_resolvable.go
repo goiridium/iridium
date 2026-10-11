@@ -268,9 +268,23 @@ func (swc *SelectFilterResolvable[T]) DefaultValue(value string) *SelectFilterRe
 	return swc
 }
 
+// DefaultValueFn is a callback alias for DefaultValue, resolved for each request
+func (swc *SelectFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxDriver.Column) string) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxDriver.Column) []string {
+		return []string{fn(ctx)}
+	})
+	return swc
+}
+
 // DefaultValueArr specifies the default values for this filter element
 func (swc *SelectFilterResolvable[T]) DefaultValueArr(value []string) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, value)
+	return swc
+}
+
+// DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
+func (swc *SelectFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Column) []string) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }
 

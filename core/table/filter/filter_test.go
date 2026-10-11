@@ -823,4 +823,55 @@ func TestTimeFilter(t *testing.T) {
 			t.Fatalf("enable config: got %v want %v", got, want)
 		}
 	})
+
+	t.Run("date bounds and the default resolve for each request", func(t *testing.T) {
+		// Each request names its own day, standing in for "today" or the
+		// days a log has entries for.
+		day := func(ctx *ctxDriver.Column) time.Time {
+			parsed, err := time.Parse("2006-01-02", ctx.Request.URL.Query().Get("day"))
+			if err != nil {
+				t.Fatalf("parse day: %v", err)
+			}
+			return parsed
+		}
+		resolvable := filter.NewTimeFilterResolvable[FilterModel]("date").
+			MinDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx).AddDate(0, 0, -7); return &d }).
+			MaxDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx); return &d }).
+			WhitelistDatesFn(func(ctx *ctxDriver.Column) []time.Time { return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)} }).
+			DefaultValueFn(func(ctx *ctxDriver.Column) string { return day(ctx).Format("2006-01-02") })
+		resolve := func(d string) *filter.TimeFilterConcrete[FilterModel] {
+			ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/?day="+d, nil), httptest.NewRecorder(), request.TableRequest{})
+			return resolvable.Resolve(ctx).(*filter.TimeFilterConcrete[FilterModel])
+		}
+
+		for _, d := range []string{"2026-07-11", "2026-08-02"} {
+			concrete := resolve(d)
+			cfg := concrete.GetCustomConfig()
+			today, _ := time.Parse("2006-01-02", d)
+			if cfg["maxDate"] != d || cfg["minDate"] != today.AddDate(0, 0, -7).Format("2006-01-02") {
+				t.Fatalf("bounds for %s: min %v max %v", d, cfg["minDate"], cfg["maxDate"])
+			}
+			if want := []string{today.AddDate(0, 0, -1).Format("2006-01-02"), d}; !reflect.DeepEqual(cfg["enable"], want) {
+				t.Fatalf("enable for %s: got %v want %v", d, cfg["enable"], want)
+			}
+			if got := concrete.GetDefaultValue(); !reflect.DeepEqual(got, []string{d}) {
+				t.Fatalf("default for %s: got %v", d, got)
+			}
+		}
+		if resolvable.MinDateT != nil || resolvable.MaxDateT != nil || resolvable.WhitelistDatesT != nil {
+			t.Fatal("per-request bounds must not be written to the shared time block")
+		}
+	})
+
+	t.Run("a static bound replaces an earlier callback", func(t *testing.T) {
+		bound := time.Date(2026, 7, 9, 0, 0, 0, 0, time.UTC)
+		resolvable := filter.NewTimeFilterResolvable[FilterModel]("date").
+			MaxDateFn(func(*ctxDriver.Column) *time.Time { return nil }).
+			MaxDate(bound)
+		ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+		concrete := resolvable.Resolve(ctx).(*filter.TimeFilterConcrete[FilterModel])
+		if got := concrete.GetCustomConfig()["maxDate"]; got != "2026-07-09" {
+			t.Fatalf("maxDate: got %v", got)
+		}
+	})
 }
