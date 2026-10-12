@@ -85,21 +85,30 @@ func TestAutoBindArrays(t *testing.T) {
 		}
 	})
 
-	t.Run("missing submission: allowed key absent from data does not panic", func(t *testing.T) {
-		// larry[1] is registered but the browser never sent it (blank field).
+	t.Run("missing submission: a declared position without a value is empty", func(t *testing.T) {
+		// larry[1] is registered but has no value (a switch left off is not
+		// in the draft). It keeps its position, so the slice has one element
+		// per declared control.
 		result := form.AutoBindArrays(
 			allowed("larry[0]", "larry[1]"),
 			data("larry[0]", "only"),
 		)
 		vals := result["larry"]
-		if len(vals) != 1 {
-			t.Fatalf("expected 1 value for larry, got %d: %v", len(vals), vals)
-		}
-		if vals[0] != "only" {
-			t.Errorf("expected [only], got %v", vals)
+		if len(vals) != 2 || vals[0] != "only" || vals[1] != "" {
+			t.Fatalf("expected [only \"\"], got %q", vals)
 		}
 		if _, ok := result["larry[1]"]; ok {
 			t.Error("larry[1] key should have been cleaned up")
+		}
+	})
+
+	t.Run("declared positions past the existing values are empty", func(t *testing.T) {
+		// The record holds one value and the form shows three controls,
+		// none of them changed.
+		existing := map[string][]string{"x": {"a"}}
+		vals := form.AutoBindArrays(allowed("x[0]", "x[1]", "x[2]"), existing)["x"]
+		if len(vals) != 3 || vals[0] != "a" || vals[1] != "" || vals[2] != "" {
+			t.Errorf("expected [a \"\" \"\"], got %q", vals)
 		}
 	})
 
@@ -160,9 +169,10 @@ func TestAutoBindArrays(t *testing.T) {
 	})
 
 	t.Run("empty data map returns without panic", func(t *testing.T) {
+		// The declared control still owns its position.
 		result := form.AutoBindArrays(allowed("larry[0]"), map[string][]string{})
-		if len(result) != 0 {
-			t.Errorf("expected empty map, got %v", result)
+		if len(result) != 1 || len(result["larry"]) != 1 || result["larry"][0] != "" {
+			t.Errorf("expected larry = [\"\"], got %v", result)
 		}
 	})
 }
