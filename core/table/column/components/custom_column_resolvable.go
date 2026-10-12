@@ -10,6 +10,9 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// CustomColumnResolvable renders your own templ component in each cell. It has
+// no ClickToCopy or MaxTextWidth, which act on a cell's text value: a custom
+// cell's content is your component.
 type CustomColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	CustomColumnCellResolvable[T]
