@@ -59,13 +59,17 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 		logger.Error("notification render failed: " + err.Error())
 		compStr = `<div class="notification-error">` + i18n.T(renderCtx, "errors.internal") + `</div>`
 	}
+	// A toast without a timeout stays until it is dismissed; the client would
+	// otherwise show it for its default 5 seconds.
+	stays := notification.MustBeDismissedBool || notification.TimeoutMsInt <= 0
 	return NotifySSE{
-		ID:              toastID,
-		TypeStr:         notification.TypeStr,
-		Position:        notification.GetPosition().String(),
-		TimeoutMs:       notification.TimeoutMsInt,
-		Dismissable:     notification.DismissableBool,
-		MustBeDismissed: notification.MustBeDismissedBool,
+		ID:        toastID,
+		TypeStr:   notification.TypeStr,
+		Position:  notification.GetPosition().String(),
+		TimeoutMs: notification.TimeoutMsInt,
+		// A toast that stays until it is dismissed must be dismissable.
+		Dismissable:     notification.DismissableBool || stays,
+		MustBeDismissed: stays,
 		HTML:            compStr,
 		PadHTMLBool:     true,
 	}
