@@ -131,8 +131,8 @@ func main() {
   - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
   `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
-- Resources group pages: `resource.NewResource[T]("Order").Driver(d).NavigationGroup("Sales").NavigationIcon(...)
-  .Pages(list, create, edit, view)`.
+- Resources group pages: `resource.NewResource[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
+  .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
@@ -170,20 +170,28 @@ func main() {
 - **Scope rows per user or tenant in the driver**, never in filters:
 
   ```go
-  orders := resource.NewResource[Order]("Order").
-  	DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
-  		u, ok := ctx.User()
-  		if !ok {
-  			return nil, errors.New("not signed in")
-  		}
-  		teamID := u.(*models.User).TeamID
-  		return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
-  			return q.Where("team_id = ?", teamID)
-  		}), nil
-  	})
+  // teamOrders is the driver for the signed-in user's team.
+  func teamOrders(ctx context.CustomContext) (driver.IDriver[Order], error) {
+  	u, ok := ctx.User()
+  	if !ok {
+  		return nil, errors.New("not signed in")
+  	}
+  	teamID := u.(*models.User).TeamID
+  	return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+  		return q.Where("team_id = ?", teamID)
+  	}), nil
+  }
+
+  list := table.NewTable[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
+  	return teamOrders(ctx)
+  })
+  edit := form.NewForm[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
+  	return teamOrders(ctx)
+  })
   ```
 
-  Tables and forms take `DriverFn` too. A scoped `Update`, `Delete` or `Upsert` refuses records outside the scope.
+  Give every table and form of the model the scoped driver (actions take `DriverFn` too). A scoped `Update`,
+  `Delete` or `Upsert` refuses records outside the scope.
 - **Filters match exactly** by default (in the field's type). For partial or case-insensitive matching, a date
   range or a relation, register a query: `driver.WithFilter("Name", func(q *gorm.DB, f driver.Filter) *gorm.DB
   {...})`. See `docs/table-filters.md`.

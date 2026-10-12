@@ -313,9 +313,9 @@ func SelectFilter(name string) *filter.SelectFilterResolvable[User] {
 type UserResource = resource.IResource[User]
 
 // Resource constructs the top-level admin section for User.
-// Chain .Driver(...), .Pages(...), and .Navigation*(...) to wire up the
-// data source, the pages users navigate (List/Create/Edit/View), and the
-// sidebar entry.  See core/resource/resource.go for the full setter list.
+// Chain .Pages(...) and .Navigation*(...) to wire up the pages users navigate
+// (List/Create/Edit/View) and the sidebar entry; each page's table or form
+// takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[User] {
 	return resource.NewResource[User](name)
 }

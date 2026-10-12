@@ -128,7 +128,6 @@ func NewCityResource() resource.IResource[City] {
 			return query.Where("region = ?", filter.Get())
 		})
 	return resource.NewResource[City]("City").
-		Driver(source).
 		NavigationIcon(icons.Building).
 		NavigationGroup("Resources").
 		Pages(

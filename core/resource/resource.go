@@ -4,27 +4,21 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/table"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-// BaseResource bundles together all information required for a paritcular resource.
+// BaseResource groups the pages of one model under a slug and a sidebar
+// entry. Each page's table or form has its own driver.
 type BaseResource[T core.Model] struct {
 	*IPanel.PanelNavElement
 	*traits.Actionable
 	name     string
 	slug     string
 	icon     *icon.Icon
-	table    table.TableResolvable[T]
-	form     form.FormDefinitionResolvable[T]
-	driver   driver.Resolvable[*ctxDriver.Resolve, T]
 	subPages []IPanel.IPanelPage
 }
 
@@ -52,11 +46,9 @@ func (r *BaseResource[T]) GetNavigationDestination() string {
 
 func (r *BaseResource[T]) IsPanelResource() {}
 
-func (r *BaseResource[T]) GetName() string                           { return r.name }
-func (r *BaseResource[T]) GetSlug() string                           { return r.slug }
-func (r *BaseResource[T]) GetIcon() *icon.Icon                       { return r.icon }
-func (r *BaseResource[T]) GetTable() table.TableResolvable[T]        { return r.table }
-func (r *BaseResource[T]) GetForm() form.FormDefinitionResolvable[T] { return r.form }
+func (r *BaseResource[T]) GetName() string     { return r.name }
+func (r *BaseResource[T]) GetSlug() string     { return r.slug }
+func (r *BaseResource[T]) GetIcon() *icon.Icon { return r.icon }
 
 // Pages replaces the resource's sub-pages, which live underneath this
 // resource's slug in the URL tree (e.g. a custom "/admin/user/analytics" hung
@@ -70,24 +62,6 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 		r.NavigationChildren = append(r.NavigationChildren, page)
 	}
 	return r
-}
-
-// Driver sets the persistence backend for this resource. The framework uses
-// the driver for table listing, form load/save, and navigation badge counts.
-// See driver.IDriver for the contract implementations must honour.
-func (r *BaseResource[T]) Driver(d driver.IDriver[T]) *BaseResource[T] {
-	r.driver = driver.Static[*ctxDriver.Resolve, T](d)
-	return r
-}
-
-// DriverFn is a callback alias for Driver
-func (r *BaseResource[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *BaseResource[T] {
-	r.driver = driver.Dynamic[*ctxDriver.Resolve, T](fn)
-	return r
-}
-
-func (r *BaseResource[T]) GetDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
-	return r.driver
 }
 
 // RegisterRoutes registers every page of the resource on mux.
