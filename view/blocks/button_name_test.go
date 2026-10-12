@@ -92,3 +92,16 @@ func TestIconOnlyButtonsAreNamedByTheirTooltip(t *testing.T) {
 		}
 	})
 }
+
+// NewButton takes its argument as the label, and the view rendered an empty
+// name attribute for a button with no name.
+func TestAnUnnamedButtonHasNoNameAttribute(t *testing.T) {
+	if _, ok := renderButton(t, coreblocks.NewButton("Export")).Attr("name"); ok {
+		t.Error("an unnamed button renders a name attribute")
+	}
+	named := coreblocks.NewButton("Export")
+	named.NameStr = "export"
+	if got, _ := renderButton(t, named).Attr("name"); got != "export" {
+		t.Errorf("name = %q, want export", got)
+	}
+}
