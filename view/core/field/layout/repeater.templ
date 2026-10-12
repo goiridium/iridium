@@ -39,9 +39,10 @@ templ (r *Repeater) Component() {
            }
            x-data="global_repeater"
         >
+           // The repeater's live trigger. It has no name, so a form submitted
+           // as rendered never sends it: it carries no value.
            <input
               type="hidden"
-              name={ r.GetFormIdentifier() }
               data-iridium-live-field={ r.GetFormIdentifier() }
               data-iridium-structural-trigger="repeater"
               hx-post={ r.LiveRoute }
