@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	actions2 "github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -63,7 +64,7 @@ func registerTableResolvers[T core.Model]() {
 				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(ctx),
 				LiveBool:                       rt.TableDefinition.LiveBool.Get(ctx),
 				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(ctx),
-				SearchDebounceMsInt:            rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
+				SearchDebounceMsInt:            searchDebounceMs(rt.TableDefinition, ctx),
 			}, nil
 		},
 	)
@@ -848,4 +849,14 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 		}
 	}
 	return out
+}
+
+// searchDebounceMs is the table's own search debounce, or else the app's
+// InputDebounceMs as configured when the table resolves: a table is often
+// built before the app sets its configuration.
+func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) int {
+	if definition.SearchDebounceMsInt.IsSet() {
+		return definition.SearchDebounceMsInt.Get(ctx)
+	}
+	return int(irconfig.Config.GetInputDebounceMs())
 }

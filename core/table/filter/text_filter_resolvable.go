@@ -21,7 +21,10 @@ type TextFilterResolvable[T core.Model] struct {
 	// DebounceMs is the Alpine debounce applied to the input's model and change
 	// bindings. It matches the global form-input default (500ms) and prevents a
 	// server refresh per keystroke.
+	// DebounceMsInt is the filter's own debounce (see DebounceMs); zero
+	// without DebounceMs uses the app's InputDebounceMs.
 	DebounceMsInt uint
+	debounceSet   bool
 }
 
 func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T] {
@@ -29,7 +32,6 @@ func NewTextFilterResolvable[T core.Model](name string) *TextFilterResolvable[T]
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
 		TextInputBlock:            bfield.NewTextInputBlock(),
-		DebounceMsInt:             irconfig.Config.GetInputDebounceMs(),
 	}
 	resolvable.ClearableBool = true
 	return resolvable
@@ -119,9 +121,11 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 }
 
 // DebounceMs sets the debounce (in milliseconds) applied between keystrokes
-// and the table refresh. Defaults to the global 500ms input debounce rate.
+// and the table refresh. Defaults to the app's InputDebounceMs (500ms unless
+// configured), read when the filter renders.
 func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolvable[T] {
 	tfc.DebounceMsInt = debounce
+	tfc.debounceSet = true
 	return tfc
 }
 
@@ -192,7 +196,10 @@ func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
 	concrete.TextInputBlock = tfc.TextInputBlock
-	concrete.DebounceMsInt = tfc.DebounceMsInt
+	concrete.DebounceMsInt = irconfig.Config.GetInputDebounceMs()
+	if tfc.debounceSet || tfc.DebounceMsInt != 0 {
+		concrete.DebounceMsInt = tfc.DebounceMsInt
+	}
 	return concrete
 }
 

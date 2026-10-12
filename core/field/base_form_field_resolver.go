@@ -3,8 +3,10 @@ package field
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/tools"
 )
 
 func RegisterBaseFormField[T core.Model]() {
@@ -22,10 +24,20 @@ func registerBaseFormField[T core.Model]() {
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
 				LiveBool:      bf.LiveBool.Get(ctx),
-				DebounceMsInt: bf.DebounceMsInt.Get(ctx),
+				DebounceMsInt: debounceMs(bf.DebounceMsInt, ctx),
 				SlugResolver:  bf.SlugResolver,
 			}
 			return bcff, nil
 		},
 	)
+}
+
+// debounceMs is a field's own debounce, or else the app's InputDebounceMs as
+// configured when the field resolves: a field is often built (in a
+// package-level variable, say) before the app sets its configuration.
+func debounceMs[T core.Model](own tools.Resolvable[*ctxForm.Field[T], uint], ctx *ctxForm.Field[T]) uint {
+	if own.IsSet() {
+		return own.Get(ctx)
+	}
+	return config.Config.GetInputDebounceMs()
 }
