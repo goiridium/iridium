@@ -391,10 +391,32 @@ func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []s
 
 		// Only auto-preload if it's not already there
 		if !isPreloaded && !isJoined && rel != "" {
+			// Forms ask for the first segment of every dotted field and for
+			// every repeater; a serialized or embedded field is not a
+			// relationship, and GORM refuses to preload one.
+			if !isRelationshipPath(querySchema(query), rel) {
+				continue
+			}
 			query = query.Preload(rel)
 		}
 	}
 	return query
+}
+
+// isRelationshipPath reports whether path ("Lines", "Lines.Product") names a
+// relationship at every step from s.
+func isRelationshipPath(s *schema.Schema, path string) bool {
+	for _, name := range strings.Split(path, ".") {
+		if s == nil {
+			return false
+		}
+		relationship, ok := s.Relationships.Relations[name]
+		if !ok {
+			return false
+		}
+		s = relationship.FieldSchema
+	}
+	return true
 }
 
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {

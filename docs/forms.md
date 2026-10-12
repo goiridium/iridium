@@ -47,6 +47,16 @@ in the form's state, so the model, `ctx.FormModel()` and `ctx.FormValues()`
 see LF. A form action reading the raw request (`ctx.Request.FormValue(...)`)
 still sees CRLF: read values through the form instead.
 
+## Relationships an edit form loads
+
+An edit form asks its driver for the relationships its fields read, and the
+GORM driver preloads them with the record: the first segment of a dotted field
+(`Make.Name` loads `Make`) and each repeater's rows (`Lines`, with
+`Lines.Product` for a `Product.Name` field inside it). A name that isn't a
+relationship, such as a serialized slice, is skipped. A repeater whose rows come
+from a relationship with another name sets `Relationship(field.Relationship{Name:
+"Route.Stops"})`.
+
 ## Locked fields in repeater rows
 
 A repeater row is saved from the form's draft, whole. A disabled or read-only
