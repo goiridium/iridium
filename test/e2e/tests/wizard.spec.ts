@@ -23,4 +23,22 @@ test.describe('Wizard', () => {
     await expect(submits).toHaveCount(1);
     await expect(submits.first()).toHaveClass(/ir-wizard-btn-submit/);
   });
+
+  // With Back hidden on the first step, Next was the footer's only item, and
+  // the footer's justify-between put it on the left.
+  test('Next sits on the right on the first step, and Back on the left after it', async ({ page }) => {
+    await gotoWizard(page);
+    const footer = (await page.locator('.ir-wizard-footer').boundingBox())!;
+    const next = page.locator('.ir-wizard-btn-next');
+    const first = (await next.boundingBox())!;
+    expect(Math.abs((footer.x + footer.width) - (first.x + first.width))).toBeLessThan(2);
+
+    await next.click();
+    const back = page.locator('.ir-wizard-btn-back');
+    await expect(back).toBeVisible();
+    const backBox = (await back.boundingBox())!;
+    expect(Math.abs(backBox.x - footer.x)).toBeLessThan(2);
+    const second = (await next.boundingBox())!;
+    expect(Math.abs((footer.x + footer.width) - (second.x + second.width))).toBeLessThan(2);
+  });
 });

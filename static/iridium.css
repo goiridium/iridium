@@ -1114,13 +1114,13 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Next and Submit sit on the right, and Back, when it shows, on the
+     left: its auto margin pushes it away from them. On the first step,
+     with Back hidden, Next stays on the right. */
   .ir-wizard-footer {
-    @apply flex items-center justify-between gap-2 border-t pt-4 mt-2;
+    @apply flex items-center justify-end gap-2 border-t pt-4 mt-2;
   }
 
-  /* Back is left-aligned; Next + Submit are right-aligned.  Push
-     Back away from the others by giving it auto-margin on the right
-     when no other left-side content exists. */
   .ir-wizard-btn-back {
     @apply mr-auto;
   }
