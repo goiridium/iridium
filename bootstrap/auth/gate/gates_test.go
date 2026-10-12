@@ -101,3 +101,31 @@ func TestGateChecksKeepMethodDeadCodeElimination(t *testing.T) {
 		})
 	}
 }
+
+// A policy check that panics denies the ability, but a gate callback that
+// panicked failed the whole request. A panicking gate denies too.
+func TestAGateThatPanicsDenies(t *testing.T) {
+	DefineGate("export-panics", func(context.CustomContext, ...any) bool { panic("nil map") })
+	t.Cleanup(func() {
+		gatesMu.Lock()
+		delete(gates, "export-panics")
+		gatesMu.Unlock()
+	})
+	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+
+	var allowed bool
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("checking the gate panicked: %v", r)
+			}
+		}()
+		allowed = Can(&ctx, "export-panics")
+	}()
+	if allowed {
+		t.Fatal("a panicking gate allowed the ability")
+	}
+	if response := Inspect(&ctx, "export-panics"); !strings.Contains(response.Message, "panicked") {
+		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
+	}
+}
