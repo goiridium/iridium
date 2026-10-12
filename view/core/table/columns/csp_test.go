@@ -45,3 +45,27 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 		})
 	}
 }
+
+// An icon column's ComponentAttributes replaced the icon's own attributes,
+// so a class set on the icon (its size, colour) was lost. They are merged
+// over the icon's, and a class is added to the icon's own.
+func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
+	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "text-red-500", "data-probe": "1"}}
+	instance := components.IconColumnInstance[struct{}]{
+		ColumnInstance:         column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
+		IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle.Class("size-6")},
+	}
+	var rendered bytes.Buffer
+	if err := NewIconColumn(instance).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatal(err)
+	}
+	markup := rendered.String()
+	for _, want := range []string{"size-6", "text-red-500", `data-probe="1"`} {
+		if !strings.Contains(markup, want) {
+			t.Errorf("the icon lost %q: %s", want, markup)
+		}
+	}
+	if got := icons.Circle.AttributesMap["data-probe"]; got != nil {
+		t.Errorf("the shared icon was changed: data-probe=%v", got)
+	}
+}
