@@ -122,7 +122,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
-	navTopMenu := a.NavTopMenu
+	navTopMenu := a.NavTopMenu.WithAppDefaults()
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
@@ -583,16 +583,22 @@ func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
 
 // Top Menu
 
+// NavTopTitle sets the title in the panel's top menu. Without one (or with
+// ""), the app's AppName is shown, read when the panel renders.
 func (a *Panel) NavTopTitle(title string) *Panel {
 	a.NavTopMenu.TitleStr = title
 	return a
 }
 
+// NavTopDescription sets the description under the title. Without one (or
+// with ""), the app's AppDescription is shown.
 func (a *Panel) NavTopDescription(description string) *Panel {
 	a.NavTopMenu.DescriptionStr = description
 	return a
 }
 
+// NavTopIcon sets the icon in the panel's top menu. Without one, the app's
+// AppIcon is shown.
 func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 	a.NavTopMenu.IconObj = icon
 	return a
