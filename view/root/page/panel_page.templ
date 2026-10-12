@@ -7,6 +7,8 @@ import "fmt"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/config"
 import "github.com/iridiumgo/iridium/view/root"
+import "github.com/iridiumgo/iridium/bootstrap"
+import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 
 type PanelPage struct {
 	panel.PanelPageInstance
@@ -24,6 +26,9 @@ templ (p *PanelPage) Component() {
 	if !root.SetDocumentTitle(ctx, p.TitleStr) {
 		<title>{ root.DocumentTitle(p.TitleStr, config.Config.AppName) }</title>
 	}
+	// The content hooks come with the page, so a navigation that swaps the
+	// panel's #content keeps them.
+	@contentHook(hooks.ContentTop)
 	<div
 		class={ fmt.Sprintf("ir-panel-page %s", p.ContentSizeEnum.String()) }
 		data-vertical-padding={ string(p.VerticalPaddingStr) }
@@ -112,6 +117,16 @@ templ (p *PanelPage) Component() {
 
 		</section>
 	</div>
+	@contentHook(hooks.ContentBottom)
+}
+
+// contentHook renders a content hook an app registered (the defaults register
+// empty ones), and nothing when none is registered.
+func contentHook(name string) templ.Component {
+	if hook, err := bootstrap.ResolveStaticView(name); err == nil && hook != nil {
+		return hook
+	}
+	return templ.NopComponent
 }
 
 func ariaSelected(active bool) string {
