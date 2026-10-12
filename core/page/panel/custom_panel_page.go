@@ -99,6 +99,8 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 	return fp
 }
 
+// Slug sets the page's slug. It returns nothing, as page.IPage asks; chain
+// Route(...) instead.
 func (fp *CustomPanelPage) Slug(value string) {
 	fp.BasePage.SetSlug(value)
 	fp.NavigationSlugStr = fp.BasePage.SlugStr
