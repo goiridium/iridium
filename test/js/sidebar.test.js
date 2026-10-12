@@ -754,3 +754,35 @@ test('Escape resizes the sidebar only when nothing else used it', async () => {
         globalThis.document = previousDocument;
     }
 });
+
+// Every htmx swap saved the current layout, so a user who never touched the
+// switcher had the panel's navigation style saved and kept it after the app
+// changed NavStyle. Only an explicit choice is saved.
+test('an htmx swap does not save a layout the user never chose', () => {
+    const saved = ['window', 'document', 'Alpine', 'localStorage', 'requestAnimationFrame'].map(name => [name, globalThis[name]]);
+    const writes = [];
+    const listeners = {};
+    const target = { addEventListener: (name, handler) => { (listeners[name] ||= []).push(handler); }, removeEventListener() {} };
+    globalThis.window = { addEventListener() {}, removeEventListener() {} };
+    globalThis.document = { ...target, body: target, querySelector: () => null };
+    globalThis.localStorage = { getItem: () => null, setItem: (key, value) => writes.push([key, value]) };
+    globalThis.requestAnimationFrame = () => {};
+    const stores = {
+        pageDim: { isMobile: () => false },
+        nav: { setLayout() {}, closeFlyout() {}, scrollActiveIntoView() {} },
+    };
+    globalThis.Alpine = { store: (name, value) => (value === undefined ? stores[name] ?? null : (stores[name] = value)) };
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.$el = { dataset: { navStyle: '"left"' } };
+        sidebar.init();
+        listeners['htmx:before:swap'].forEach(handler => handler({ detail: {} }));
+        assert.deepEqual(writes, [], 'a swap saved the layout');
+
+        sidebar.switchTo('top');
+        assert.equal(writes.length, 1, 'an explicit switch is saved');
+    } finally {
+        for (const [name, value] of saved) globalThis[name] = value;
+    }
+});
