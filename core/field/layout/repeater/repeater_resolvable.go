@@ -528,19 +528,34 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T
 	return rg
 }
 
-// ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
-// For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T] {
+// ColumnSpanFixed allows you to set a fixed column span for your layout, as a field's ColumnSpanFixed does. This is for
+// the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
+// SchemaColumns methods.
+func (rg *RepeaterResolvable[T]) ColumnSpanFixed(columns int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
-// ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
+// ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
+func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
+}
+
+// ColumnsFixed is the former name of ColumnSpanFixed.
+//
+// Deprecated: use ColumnSpanFixed, as fields do.
+func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T] {
+	return rg.ColumnSpanFixed(columns)
+}
+
+// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
+//
+// Deprecated: use ColumnSpanFixedFn, as fields do.
+func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
+	return rg.ColumnSpanFixedFn(spans)
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
