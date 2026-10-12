@@ -41,6 +41,8 @@ templ inputField(i *Input) {
 				@i.GetPrefixIcon().Component()
 			</div>
 		}
+		// The server never keeps or renders a password, so data-iridium-unretained
+		// leaves its value to the browser (static/js/components/form_state.js).
 		<input
 		    if passwordType {
                 x-bind:type={ fmt.Sprintf("show ? 'text' : %s", string(typeJSON)) }
@@ -59,6 +61,7 @@ templ inputField(i *Input) {
 			}
 			name={ i.GetName() }
 			id={ i.GetID() }
+			data-iridium-unretained?={ passwordType }
 			if i.GetSingleValue() !="" {
 				value={ i.GetSingleValue() }
 			}

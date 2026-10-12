@@ -105,6 +105,11 @@ export function snapshotFormState(form) {
     const snapshot = new Map();
     controlsFor(form).forEach(control => {
         if (!usableControl(control)) return;
+        // The server never keeps or renders this control's value (a
+        // password), so its value belongs to the browser: left out of every
+        // snapshot, a response can't write the server's empty value over
+        // what the user typed. The control is still sent with each request.
+        if (control.dataset?.iridiumUnretained !== undefined) return;
         const key = controlStateKey(form, control);
         const values = controlValues(form, control);
         if (snapshot.has(key)) {
