@@ -13,6 +13,7 @@ import (
 
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
@@ -1402,14 +1403,7 @@ func (flm *FormLifecycleManager[T]) browserValuesForContract(path string, node *
 		}
 		return []string{strconv.FormatFloat(typed.GetMin(), 'f', -1, 64)}, nil
 	case *components.ColorConcrete:
-		value := firstNonEmptyBrowserValue(values)
-		if !validBrowserColour(value) {
-			value = typed.GetSingleDefaultValue()
-		}
-		if !validBrowserColour(value) {
-			value = "#000000"
-		}
-		return []string{value}, nil
+		return []string{bfield.BrowserColour(firstNonEmptyBrowserValue(values), typed.GetSingleDefaultValue())}, nil
 	case *components.TimeConcrete:
 		if timePickerIsRepeated(typed) {
 			return nonEmptyBrowserValues(values), nil
@@ -1500,18 +1494,6 @@ func timePickerIsRepeated(timeField *components.TimeConcrete) bool {
 	configMap := timeField.GetCustomConfig()
 	mode, _ := configMap["mode"].(string)
 	return mode == "multiple" || mode == "range"
-}
-
-func validBrowserColour(value string) bool {
-	if len(value) != 7 || value[0] != '#' {
-		return false
-	}
-	for _, char := range value[1:] {
-		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {
-			return false
-		}
-	}
-	return true
 }
 
 func (flm *FormLifecycleManager[T]) setRepeaterStateMetadata(result *field.FormResolutionResult) error {
