@@ -40,6 +40,28 @@ func displayDateTime(ctx ctxRules.ICtxRule, bound time.Time) string {
 	}
 }
 
+// fieldBound returns a rule's bound as the field holds its values, written
+// and read back through the field's codec: a date-only field's bound becomes
+// the date it is written with, at midnight UTC, and a time-only field's its
+// clock on 0000-01-01, as MinDate and MaxDate compare them. Without a codec
+// the bound is kept.
+func fieldBound(ctx ctxRules.ICtxRule, bound time.Time) time.Time {
+	formatter, formats := ctx.(ctxRules.IDateTimeStateFormatter)
+	parser, parses := ctx.(ctxRules.IDateTimeStateParser)
+	if !formats || !parses {
+		return bound
+	}
+	state, err := formatter.FormatDateTimeState(bound)
+	if err != nil || state == "" {
+		return bound
+	}
+	held, err := parser.ParseDateTimeState(state)
+	if err != nil {
+		return bound
+	}
+	return held
+}
+
 func dateTimeMatches(ctx ctxRules.ICtxRule, value string, valid func(time.Time) bool) bool {
 	parsed, err := parseDateTime(ctx, value)
 	if err != nil {
@@ -108,7 +130,9 @@ func Time() *Rule {
 // TimeFn runs Time only when the callback returns true.
 func TimeFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Time()) }
 
-// TimeAfter fails if any non-empty value is not strictly after min.
+// TimeAfter fails if any non-empty value is not strictly after min. The date
+// rules compare their bound as the field holds its values (see fieldBound):
+// on a date-only field, as the calendar date the bound is written with.
 func TimeAfter(min time.Time) *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -116,7 +140,7 @@ func TimeAfter(min time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(min) }) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(fieldBound(ctx, min)) }) {
 					return NewValidationError(i18n.T(ctx, "validation.after", displayDateTime(ctx, min)))
 				}
 			}
@@ -147,7 +171,7 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(min) }) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(fieldBound(ctx, min)) }) {
 					return NewValidationError(i18n.T(ctx, "validation.after_or_equal", displayDateTime(ctx, min)))
 				}
 			}
@@ -177,7 +201,7 @@ func TimeBefore(max time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(max) }) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(fieldBound(ctx, max)) }) {
 					return NewValidationError(i18n.T(ctx, "validation.before", displayDateTime(ctx, max)))
 				}
 			}
@@ -208,7 +232,7 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(max) }) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(fieldBound(ctx, max)) }) {
 					return NewValidationError(i18n.T(ctx, "validation.before_or_equal", displayDateTime(ctx, max)))
 				}
 			}
@@ -239,7 +263,7 @@ func TimeEquals(exact time.Time) *Rule {
 				if s == "" {
 					continue
 				}
-				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(exact) }) {
+				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(fieldBound(ctx, exact)) }) {
 					return NewValidationError(i18n.T(ctx, "validation.date_equals", displayDateTime(ctx, exact)))
 				}
 			}
