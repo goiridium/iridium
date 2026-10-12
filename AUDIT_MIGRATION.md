@@ -23,7 +23,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
 
-## Notifications (6)
+## Notifications (7)
 
 - [ ] An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. **Migration:** Put an ID in the payload and load the rest in the action. (Section 2)
 - [ ] Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. **Migration:** None; send the notification again if it matters. (Section 2)
@@ -31,8 +31,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Toasts the browser makes (request errors, network errors, copied values, connection toasts) appear at the app's default, top-right unless set, instead of top-centre (connection toasts: top) (NT16). **Migration:** None; set `NotificationPosition` to move them. (Section 9)
 - [ ] A toast without a position moves the stack to the default; before, the stack stayed where the last positioned toast put it (NT16). **Migration:** Give the toast a position to keep the stack elsewhere. (Section 9)
 - [ ] `notification.NotificationPosition` is an alias of `enum.NotificationPosition` (NT16). **Migration:** None; only `%T` prints the new name. (Section 9)
+- [ ] A toast with `TimeoutMs(0)` (or less) stays until it is dismissed instead of closing after 5 seconds, and a toast that must be dismissed is always dismissable (NT19). **Migration:** Give a toast that should close a positive `TimeoutMs`. (Docs rewrite)
 
-## Widgets (15)
+## Widgets (16)
 
 - [ ] A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. **Migration:** None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. (Section 1)
 - [ ] Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. **Migration:** Use `Label(name)` / `LabelFn(fn)` on the widget. (Section 4)
@@ -49,6 +50,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Registering a page again (e.g. the same resource in a second panel) keeps its action and widget routes; a widget listed twice on one page has one set of routes. **Migration:** None. (Section 4)
 - [ ] `Panel.Widgets` is removed (WG12). **Migration:** List the widget in a page's `HeaderWidgets` or `FooterWidgets`; for a widget a page's content renders itself, call `widget.Register` from the page's `CustomRoutes`. (Section 8)
 - [ ] Stats, table and form widgets show a non-empty `Label` as a heading (WG11). **Migration:** Clear `Label` where a table or form already shows its own title. (Section 8)
+- [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
 
 ## Actions (11)
 
@@ -64,11 +66,14 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `shortcuts.Shortcut.ToJavaScript` is removed (AC7). **Migration:** Bind a shortcut with the `x-shortcut` directive (`blocks.ShortcutAttrs`), as buttons do. (Section 8)
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
 
-## Tables, filters and columns (3)
+## Tables, filters and columns (6)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
 - [ ] `column.ColumnConcrete` has no `WidthStr` or `GetWidth`, and `IColumnConcrete` no `GetWidth`; `NewColumn` is not sortable by default (T34). **Migration:** Drop reads of `GetWidth`/`WidthStr` (no view used them). Set `SortableBool` on a column built with `NewColumn` that should sort. (Docs rewrite)
+- [ ] A range time filter posts its two dates as two values, so a custom `WithFilter` query gets them in `filter.Values` (F10). **Migration:** Read the dates with `filter.Range()`, which also splits a value from an older link that joins them with " to "; don't split `filter.Get()` yourself. (Docs rewrite)
+- [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
+- [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
 
 ## Rules and validation (17)
 
@@ -90,7 +95,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 
-## Forms and fields (35)
+## Forms and fields (38)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -127,6 +132,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Fields on the positions of a slice (`Tags[0]`, `Tags[1]`, ...) save one element per declared position, empty when the field has no value; `form.AutoBindArrays` sizes each slice to its highest declared index (FM135). **Migration:** Nothing for most apps: switches left off now save `false` instead of shortening the slice. An app that relied on trailing unchanged positions being left out trims the slice itself. (Docs rewrite)
 - [ ] `Set`, `SetArr` and the generated `Set[T]` return an error, and change nothing, for a value the target field can't hold (not its value type, refused by its model field, or unreadable by a time field); `Set[T]` writes a typed value in the target's format, a time in the target's zone (FM136). **Migration:** Handle `Set`'s error where it was ignored. A value that was stored and failed later (on the next render or save) now fails at the `Set`: write it in the target's type. Regenerate `*_iridium.go` for the new `Set[T]`. (Docs rewrite)
 - [ ] A time-only value (`ShowTime().HideCalendar()`) is a clock on 0000-01-01 in UTC, in the model and in typed callbacks, instead of in the field's or the app's zone (FM143). **Migration:** Read a time-only value's clock (`t.Clock()`), not its zone; code that compared one with a time built in a zone builds the other in UTC (`time.Date(0, 1, 1, h, m, 0, 0, time.UTC)`). Stored values load as their clock either way. (Docs rewrite)
+- [ ] `FileUploadResolvable.FilePondDriver` is nil unless a driver is given; `GetFilePondDriver()` builds the default uploader from the configured storage paths when the field is used (FM133). **Migration:** Call `GetFilePondDriver()` instead of reading the field. (Docs rewrite)
+- [ ] `bfield.ITextAreaBlock` asks for `IsSpellCheckSet()`, and a textarea set not to check spelling renders `spellcheck="false"` (FM137). **Migration:** A custom text area block implements `IsSpellCheckSet` (embed `bfield.TextAreaBlock`). (Docs rewrite)
+- [ ] Tab containers render plain, container-scoped ids (`<tree path>-tab-<tab>`, `<tree path>-panel-<tab>`) instead of `tabpanel-"<tab>"`, and show their `Label` above the tab strip (FM141, FM142). **Migration:** Select tab panels by `[role=tabpanel]` or the new ids; `data-tab-id` is unchanged. (Docs rewrite)
 
 ## Drivers (11)
 
@@ -170,7 +178,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (10)
+## Panels, pages and navigation (11)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -182,8 +190,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The sidebar's saved layout moved from the `navLayout` storage key to one key per panel path (L9) **Migration:** None; each user's saved sidebar position and size reset once. (Section 7)
 - [ ] `resource.BaseResource` has no `Driver`, `DriverFn`, `GetDriver`, `GetTable` or `GetForm`, and `resource.IResource` asks for `GetSubPages` instead of `GetTable`, `GetForm` and `GetDriver`; none of them was read (PG18). **Migration:** Delete `.Driver(...)` and `.DriverFn(...)` from resources (the `make:resource` template wrote one). A resource `DriverFn` that scoped rows scoped nothing: give that `DriverFn` to each table and form of the model (AGENTS.md shows one function for both). (Docs rewrite)
 - [ ] The sidebar and page tabs follow registration order by default: an element without `NavigationOrder`/`PageTabOrder` is at `IPanel.DefaultOrder` (1000) instead of a hash of its name, and entries of the same order keep registration order instead of sorting by name (PG19). **Migration:** List `PanelItems`, `Pages` and `SubPages` in the order they should appear, or set orders. An order of 1000 to 1999 set to sit among the hashed defaults now sorts after every entry without an order; equal explicit orders follow registration rather than the name. (Docs rewrite)
+- [ ] A standalone `TablePage` renders its table in the base page document (as a standalone `FormPage` does) instead of returning the bare table (PG21). **Migration:** Code that embedded `TablePage.GetComponent` as a fragment renders the table with `TableResolvable.ResolveRaw`, or sets `View` to return the table alone. (Docs rewrite)
 
-## Boot, config, logging and CLI (7)
+## Boot, config, logging and CLI (10)
 
 - [ ] `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). **Migration:** `if err := app.Serve(mux); err != nil { log.Fatal(err) }` (Round 1)
 - [ ] `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. **Migration:** None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. (Section 5)
@@ -192,9 +201,13 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The alias generator's `-type` is required, `-group` and `-templates` are exclusive, and unknown names are errors **Migration:** `go:generate` lines passing a nonexistent group or template name fix the name. (Section 6)
 - [ ] `iridium short` removed **Migration:** None (it printed "short called"). (Section 6)
 - [ ] Outside development, `Serve` fails when the configured port is in use instead of moving to the next free one (S4). **Migration:** Free the port, or set `AppEnv` to a development value for local work where the fallback is wanted. (Section 8)
+- [ ] `config.Config`'s package default has `EnableInternalAsserts` false, so an assert before `NewIridiumApp` sets the app's configuration logs instead of panicking (AU15). **Migration:** Tests that expect an assert's panic set `config.Config.EnableInternalAsserts = true` themselves. (Docs rewrite)
+- [ ] A logger installed with `logger.SetLogger` gets only the levels `SetLevel` allows (the app's `InternalLogLevel`; error only before the app sets it), and level names are read in any case with `warning` for warn (L10). **Migration:** A logger that did its own filtering can keep it; one that relied on getting every level sets `logger.SetLevel(logger.LevelDebug)`. Tests capturing warnings set the level they need (`logger.GetLevel` restores it). (Docs rewrite)
+- [ ] The application translator's `Locale` is the default locale (`i18n.DefaultLocale`), and `FallbackLocal` is only for missing keys, kept by `SetDefaultLocale`; with the built-in translator a missing key falls back to English (I4). **Migration:** Nothing for most apps. An app that read `DefaultLocale()` as the fallback reads `GlobalTranslator.FallbackLocal`. (Docs rewrite)
 
-## Browser and views (3)
+## Browser and views (4)
 
 - [ ] The Button block renders `type="button"` unless the app sets a type (AC14) **Migration:** A submit button an app builds from the Button block (for example a form's `SubmitButtonComponent`) no longer submits until it sets its type: `SetAttributes(map[string]any{"type": "submit"})`. (Section 7)
 - [ ] The shell renders its own `htmx-config` meta first in the head, and htmx reads only the first one (BR11) **Migration:** An app's own `htmx-config` meta (through `RootTags` or a head hook) is ignored: set `htmx.config` options from a registered script instead (`asset.JS`). (Section 7)
 - [ ] An element that gains or loses `x-data` between renders is replaced by htmx's morph instead of morphed (BR14). **Migration:** None for Iridium's views. A custom view that adds or removes `x-data` around an input loses that input's focus and typed text on a live update: keep `x-data` on both renders (docs/assets.md, BR15). (Section 9)
+- [ ] The `ContentTop` and `ContentBottom` hooks render in the panel page view, around each page, instead of in the shell's `#content` (BR19). **Migration:** A custom `PanelPage` view renders the hooks itself (see `view/root/page/panel_page.templ`); a custom shell no longer needs to. (Docs rewrite)
