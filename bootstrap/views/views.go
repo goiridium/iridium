@@ -2,11 +2,25 @@ package views
 
 const (
 	// Pages (panel container + specialized panel pages)
-	PagePanelBase  = "page::view:panel:base"
-	PagePanelForm  = "page::view:panel:form"
+
+	// PagePanelBase is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
+	PagePanelBase = "page::view:panel:base"
+	// PagePanelForm is registered by default, but no view renders it.
+	//
+	// Deprecated: overriding it has no effect.
+	PagePanelForm = "page::view:panel:form"
+	// PagePanelTable is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	PagePanelTable = "page::view:panel:table"
 
 	// Defaults
+
+	// Dashboard is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	Dashboard = "page::view:dashboard"
 
 	// External Pages
@@ -16,19 +30,28 @@ const (
 	BasePage      = "page::view:base"
 
 	// Form
-	FormViewBase     = "form::view:base"
+	FormViewBase = "form::view:base"
+	// FormViewExternal is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	FormViewExternal = "form::view:external"
 	// FormViewModal renders a form wrapped in modal-dialog chrome
 	// (header with title + description above the form).
 	FormViewModal = "form::view:modal"
 
 	// Navigation
-	NavBar           = "nav::view:bar"
-	NavLinkGroup     = "nav::view:link-group"
-	NavLink          = "nav::view:link"
-	NavTopMenu       = "nav::view:top:menu"
+	NavBar       = "nav::view:bar"
+	NavLinkGroup = "nav::view:link-group"
+	NavLink      = "nav::view:link"
+	NavTopMenu   = "nav::view:top:menu"
+	// NavSideBarFooter is registered by default, but no view renders it.
+	//
+	// Deprecated: overriding it has no effect.
 	NavSideBarFooter = "nav::view:side:footer"
-	NavTopBarFooter  = "nav::view:top:footer"
+	// NavTopBarFooter is registered by default, but no view renders it.
+	//
+	// Deprecated: overriding it has no effect.
+	NavTopBarFooter = "nav::view:top:footer"
 
 	// Table
 	TableViewBase   = "table::view:base"
@@ -39,17 +62,40 @@ const (
 	TableFooter     = "table::view:footer"
 
 	// Table Acitons
-	TableHeaderAction   = "table::view:header:action"
-	TableRowAction      = "table::view:row:action"
+
+	// TableHeaderAction is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
+	TableHeaderAction = "table::view:header:action"
+	// TableRowAction is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
+	TableRowAction = "table::view:row:action"
+	// TableBulkAction is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	TableBulkAction     = "table::view:bulk:action"
 	TableGroupedActions = "table::view:grouped:actions"
 
 	// Table Filters
+
+	// TableSwitchFilter is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	TableSwitchFilter = "table::view:filter:switch"
-	TableInputFilter  = "table::view:filter:input"
+	// TableInputFilter is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
+	TableInputFilter = "table::view:filter:input"
+	// TableSelectFilter is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	TableSelectFilter = "table::view:filter:select"
-	TableDateFilter   = "table::view:filter:date"
-	TableTabsFilter   = "table::view:filter:tabs"
+	// TableDateFilter is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
+	TableDateFilter = "table::view:filter:date"
+	TableTabsFilter = "table::view:filter:tabs"
 
 	// Columns
 	TextColumn   = "table::view:column:text"
@@ -109,6 +155,10 @@ const (
 	TextAreaBlock     = "block::view:textarea"
 
 	// Actions
+
+	// ActionView is registered by default, but actions render through Button.
+	//
+	// Deprecated: overriding it has no effect.
 	ActionView = "action::view:base"
 
 	// Error pages
@@ -121,15 +171,26 @@ const (
 	ErrorServiceUnavailableView  = "error::view:service-unavailable"
 
 	// Menu
+
+	// LayoutMenu is never registered, so resolving it fails; only MenuResolvable.ResolveToComponent resolves it, and nothing calls that.
+	//
+	// Deprecated: the user menu renders through Menu.UserMenuComponent.
 	LayoutMenu = "menu::view:layout"
 
 	// Fieldsets
+
+	// TextFieldSet is not used by any view or resolver.
+	//
+	// Deprecated: overriding it has no effect.
 	TextFieldSet = "fieldset::view:text"
 
 	// Static
-	ThemeSwitcher               = "static::view:theme-switcher"
-	SidebarSwitcher             = "static::view:sidebar-switcher"
-	SidebarCollapser            = "static::view:sidebar-collapser"
+	ThemeSwitcher    = "static::view:theme-switcher"
+	SidebarSwitcher  = "static::view:sidebar-switcher"
+	SidebarCollapser = "static::view:sidebar-collapser"
+	// DatabaseNotificationTrigger is registered by default, but no view renders it.
+	//
+	// Deprecated: overriding it has no effect.
 	DatabaseNotificationTrigger = "static::view:database-notification-trigger"
 
 	// Notifications
