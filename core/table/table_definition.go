@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/net"
 	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -460,10 +461,17 @@ func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable
 }
 
 // Columns adds or replaces columns by key (merges). The name of each column should exactly match the name of the field apart
-// of the underlying struct for the table.
+// of the underlying struct for the table. A table has one column per key: a later call replaces the column of the same
+// key, and two columns of the same key in one call are a mistake (the first would be lost), which asserts.
 func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDefinition[T] {
+	seen := make(map[string]bool, len(columns))
 	for _, c := range columns {
-		rt.ColumnsMap.Set(c.GetKey(), c)
+		key := c.GetKey()
+		if seen[key] {
+			logger.Assert("table %q: two columns are named %q; a table has one column per name, so the first is replaced. Give each column its own name.", rt.GetFEID(), key)
+		}
+		seen[key] = true
+		rt.ColumnsMap.Set(key, c)
 	}
 	return rt
 }
