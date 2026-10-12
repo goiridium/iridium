@@ -64,10 +64,11 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `shortcuts.Shortcut.ToJavaScript` is removed (AC7). **Migration:** Bind a shortcut with the `x-shortcut` directive (`blocks.ShortcutAttrs`), as buttons do. (Section 8)
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
 
-## Tables, filters and columns (2)
+## Tables, filters and columns (3)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
+- [ ] `column.ColumnConcrete` has no `WidthStr` or `GetWidth`, and `IColumnConcrete` no `GetWidth`; `NewColumn` is not sortable by default (T34). **Migration:** Drop reads of `GetWidth`/`WidthStr` (no view used them). Set `SortableBool` on a column built with `NewColumn` that should sort. (Docs rewrite)
 
 ## Rules and validation (17)
 
