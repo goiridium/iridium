@@ -89,7 +89,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 
-## Forms and fields (31)
+## Forms and fields (32)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -122,6 +122,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The form state's checkpoint payload is version 2 (FM78); version 1 is still read. `formstate.NewRecordItemID` is deprecated. **Migration:** Nothing for apps; during a rolling deploy a form opened on a newer instance asks to be reloaded on an older one. Code minting record item IDs uses `NewItemID` and `State.SetItemOrigin`. (Section 8)
 - [ ] `form.AutoBindArrays` and form saves keep sparse indices at their positions instead of compacting them: `x[0]` and `x[2]` give `[val0, "", val2]`, and a position without a control keeps the record's value (FM106, the owner's 48bbe7c6). **Migration:** An app relying on compaction compacts the slice itself. (Section 8)
 - [ ] A model from `FillModel` shows as it is on a create form too: its zero values are values, no longer "not filled in" (Q35) **Migration:** A create form that relied on a zero from `FillModel` giving way to the field's `DefaultValue` or placeholder: leave that field empty in the model (a nil pointer such as `*int`, or an empty string), or put the default in the returned model. (After the pause)
+- [ ] Select and radio `MultipleFn` return the `[]string`-typed field, as `Multiple()` does (FM123). **Migration:** Typed callbacks set after `MultipleFn` (`AfterStateUpdated`, `DefaultValue`, `DefaultValueFn`) take `[]string`; a single-select render holds one element. Set typed callbacks after `MultipleFn`. (Docs rewrite)
 
 ## Drivers (11)
 
