@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium/core/field/layout/wizard"
 import "fmt"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the
 // DOM at once; only the active step is x-show'd.  Back / Next / Submit
@@ -47,12 +48,13 @@ templ (w *Wizard) Component() {
         submitShow := fmt.Sprintf("active === %d", stepCount-1)
     }}
 
+    {{ wizardClass, wizardAttrs := blocks.MergeClass("ir-wizard", blocks.WithoutOwnAttribute(w.AttributesMap, "x-data", "A wizard")) }}
     <div
-        class="ir-wizard"
+        class={ wizardClass }
         x-data={ wizardData }
         data-step-count={ fmt.Sprint(stepCount) }
         data-form-hide-footer-when-wizard
-        { csp.WithHTMXNonce(ctx, w.AttributesMap)... }
+        { csp.WithHTMXNonce(ctx, wizardAttrs)... }
     >
         <nav class="ir-wizard-nav" aria-label={ i18n.T(ctx, "ui.wizard.steps") }>
             <ol class="ir-wizard-steps">
@@ -67,14 +69,15 @@ templ (w *Wizard) Component() {
                 {{
                     idxStr := fmt.Sprint(i)
                     activeMatch := fmt.Sprintf("active === %d", i)
+                    stepClass, stepAttrs := blocks.MergeClass("ir-wizard-step-content", step.AttributesMap)
                 }}
                 <section
-                    class="ir-wizard-step-content"
+                    class={ stepClass }
                     data-step-index={ idxStr }
                     @iridium:validation-error-visible="revealStep"
                     data-step-key={ step.GetName() }
                     x-show={ activeMatch }
-                    { csp.WithHTMXNonce(ctx, step.AttributesMap)... }
+                    { csp.WithHTMXNonce(ctx, stepAttrs)... }
                     x-transition:enter="transition ease-out duration-200"
                     x-transition:enter-start="opacity-0 translate-x-2"
                     x-transition:enter-end="opacity-100 translate-x-0"

@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "fmt"
@@ -29,13 +30,14 @@ templ (r *Radio) Component() {
 			inputType = "checkbox"
 		}
 	}}
+	{{ fieldsetClass, fieldsetAttrs := blocks.MergeClass("ir-radio-fieldset", r.GetAttributes()) }}
 	<div class="ir-radio-field">
 		<fieldset
-			class="ir-radio-fieldset"
+			class={ fieldsetClass }
 			disabled?={ r.IsDisabled() }
 			id={ r.GetID() }
 			name={ r.GetName() }
-            { csp.WithHTMXNonce(ctx, withValidationAttrs(r, r.GetAttributes()))... }
+            { csp.WithHTMXNonce(ctx, withValidationAttrs(r, fieldsetAttrs))... }
 		>
 			if r.IsRequired() && !r.ShouldHideRequired() {
 				<span class="inline-flex items-center gap-1">

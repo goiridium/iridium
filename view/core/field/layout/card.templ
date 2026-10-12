@@ -6,6 +6,7 @@ import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "encoding/json"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 
 type Card struct {
@@ -37,7 +38,7 @@ templ (s *Card) Component() {
         data-expanded={ string(startExpanded) }
         x-data="global_form_card"
         @iridium:validation-error-visible="openFromValidationError"
-        { csp.WithHTMXNonce(ctx, s.AttributesMap)... }>
+        { csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(s.AttributesMap, "x-data", "A card"))... }>
         if !s.NoHeaderBool {
             <header data-form-card-header
                 if canCollapse {

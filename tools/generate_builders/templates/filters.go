@@ -76,7 +76,8 @@ func (swc *{{.Name}}Resolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool)
 	return swc
 }
 
-// Attributes allows you to supply custom HTML attributes to this filter
+// Attributes allows you to supply custom HTML attributes to this filter. A
+// class joins the filter element's own classes.
 func (swc *{{.Name}}Resolvable[T]) Attributes(attrs map[string]any) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc

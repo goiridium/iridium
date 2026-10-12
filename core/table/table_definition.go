@@ -424,7 +424,9 @@ func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxDriver.R
 	)
 }
 
-// Attributes adds custom attributes to the table's root element.
+// Attributes adds custom attributes to the table's root element. The root is
+// the table's Alpine component, so an x-data given here is dropped, and
+// asserts: put yours on an element around the table.
 func (rt *TableDefinition[T]) Attributes(attributes templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.AttributesMap, attributes)
 	return rt

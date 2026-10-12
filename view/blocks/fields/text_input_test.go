@@ -3,9 +3,11 @@ package fields_test
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field/components"
 	fields "github.com/iridiumgo/iridium/view/blocks/fields"
 )
@@ -89,5 +91,23 @@ func TestOnlyAPasswordInputLeavesItsValueToTheBrowser(t *testing.T) {
 				t.Fatalf("data-iridium-unretained rendered %v, want %v: %s", got, tc.want, html.String())
 			}
 		})
+	}
+}
+
+// The input had a class of its own and spread the app's attributes after it,
+// so Attributes({"class": ...}) rendered a second class attribute that the
+// browser ignored. The app's class joins the input's.
+func TestAnAppsClassJoinsTheInputsOwn(t *testing.T) {
+	input := components.NewInputConcrete("Name")
+	input.AttributesMap = templ.Attributes{"class": "app-field", "data-app": "kept"}
+
+	var out bytes.Buffer
+	if err := fields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	tag := regexp.MustCompile(`<input[^>]*name="Name"[^>]*>`).FindString(out.String())
+	classes := regexp.MustCompile(`\sclass="([^"]*)"`).FindAllStringSubmatch(tag, -1)
+	if len(classes) != 1 || !strings.Contains(classes[0][1], "ir-input") || !strings.Contains(classes[0][1], "app-field") {
+		t.Fatalf("the input's class attributes are %q, want one holding ir-input and app-field: %s", classes, tag)
 	}
 }
