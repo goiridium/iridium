@@ -106,3 +106,41 @@ test("a step shown or hidden by a live update keeps the same step active", () =>
     globalThis.MutationObserver = previousObserver;
   }
 });
+
+// Enter in a field submitted the form through the wizard's Submit, its
+// default button even while hidden, from any step. Before the last step it
+// moves to the next step.
+function enterIn(tagName, type = "text", defaultPrevented = false) {
+  const event = {
+    target: { tagName, type },
+    defaultPrevented,
+    prevented: false,
+    preventDefault() { this.prevented = true; },
+  };
+  return event;
+}
+
+test("Enter in a field moves to the next step until the last one", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  const first = enterIn("INPUT");
+  wizard.handleEnter(first);
+  assert.equal(first.prevented, true);
+  assert.equal(wizard.active, 1);
+
+  wizard.handleEnter(enterIn("INPUT", "email"));
+  assert.equal(wizard.active, 2);
+
+  const last = enterIn("INPUT");
+  wizard.handleEnter(last);
+  assert.equal(last.prevented, false, "Enter on the last step submits");
+  assert.equal(wizard.active, 2);
+});
+
+test("Enter keeps its meaning in a text area, on a button and where a component took it", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  for (const event of [enterIn("TEXTAREA"), enterIn("BUTTON", "button"), enterIn("INPUT", "submit"), enterIn("INPUT", "text", true)]) {
+    wizard.handleEnter(event);
+    assert.equal(event.prevented, false);
+  }
+  assert.equal(wizard.active, 0);
+});

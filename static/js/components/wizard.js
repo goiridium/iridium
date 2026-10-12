@@ -78,6 +78,27 @@ export default (opts = {}) => ({
         }
     },
 
+    // Enter in a field submits the form through its default button, which is
+    // the wizard's Submit even while it is hidden on an earlier step. Before
+    // the last step, Enter in a field moves on to the next step instead. A
+    // text area keeps its new line, a button its click, and a component that
+    // handled the key itself (a picker opening) keeps it.
+    handleEnter(event) {
+        if (!event || event.defaultPrevented || this.active >= this.stepCount - 1) {
+            return;
+        }
+        const target = event.target;
+        if (String(target?.tagName || '').toLowerCase() !== 'input') {
+            return;
+        }
+        const type = String(target.type || '').toLowerCase();
+        if (['button', 'submit', 'reset', 'image', 'file'].includes(type)) {
+            return;
+        }
+        event.preventDefault();
+        this.next();
+    },
+
     go(target) {
         if (target < 0 || target >= this.stepCount) {
             return;
