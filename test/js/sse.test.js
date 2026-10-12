@@ -253,3 +253,23 @@ test('a resync message refreshes every live component on the page', () => {
         assert.deepEqual(env.dispatched, ['sync-table-cities', 'sync-widget-stats']);
     });
 });
+
+// The "connection lost" toast asks for no close button (dismissable: false,
+// it closes itself on reconnect), but notifyUser dropped the option, so it
+// showed an X.
+test('notifyUser passes on whether the toast can be dismissed', () => {
+    const previousWindow = globalThis.window;
+    const events = [];
+    globalThis.window = { dispatchEvent: event => events.push(event) };
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent ??= class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+
+    try {
+        createSse().notifyUser({ type: 'warning', message: 'Connection lost', dismissable: false, mustBeDismissed: true });
+        assert.equal(events.length, 1);
+        assert.equal(events[0].detail.dismissable, false);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});

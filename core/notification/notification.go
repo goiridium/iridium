@@ -269,16 +269,23 @@ func (n *Notification) GetPosition() NotificationPosition {
 	return config.Config.GetNotificationPosition()
 }
 
+// TimeoutMs sets how long the toast shows, in milliseconds (5000 by
+// default). Zero or less keeps it until the user dismisses it, as
+// MustBeDismissed does.
 func (n *Notification) TimeoutMs(timeout int) *Notification {
 	n.TimeoutMsInt = timeout
 	return n
 }
 
+// NotDismissable hides the toast's close button; it closes when its timeout
+// ends. A toast that must be dismissed keeps its button.
 func (n *Notification) NotDismissable() *Notification {
 	n.DismissableBool = false
 	return n
 }
 
+// MustBeDismissed keeps the toast until the user closes it. It always has a
+// close button, even with NotDismissable, or nobody could close it.
 func (n *Notification) MustBeDismissed() *Notification {
 	n.MustBeDismissedBool = true
 	return n
