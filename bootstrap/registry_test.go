@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -116,8 +117,18 @@ func EmptyRequestAndWriter() (*http.Request, http.ResponseWriter) {
 
 // --- Tests ---
 
+// enableAsserts turns internal asserts on for a test that expects a bad
+// registration to panic, as it does in development.
+func enableAsserts(t *testing.T) {
+	t.Helper()
+	previous := config.Config.EnableInternalAsserts
+	config.Config.EnableInternalAsserts = true
+	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+}
+
 func TestStaticViews(t *testing.T) {
 	beforeEach()
+	enableAsserts(t)
 
 	t.Run("Register and Resolve", func(t *testing.T) {
 		expectedText := "Static Content"
@@ -165,6 +176,7 @@ func TestStaticViews(t *testing.T) {
 
 func TestTypedViews(t *testing.T) {
 	ensureInitialized()
+	enableAsserts(t)
 
 	// Register the first view for a concrete type
 	cardView := "user-card"
