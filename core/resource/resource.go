@@ -123,8 +123,8 @@ func (r *BaseResource[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) b
 }
 
 // NavigationOrder sets the sort order among siblings in the sidebar.
-// Lower numbers appear first. Resources without an explicit order fall
-// back to insertion order, so set this when you want a deterministic
+// Lower numbers appear first. Entries without an order (IPanel.DefaultOrder,
+// 1000) keep the order they were registered in, so set this when you want an
 // arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, o)

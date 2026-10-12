@@ -303,7 +303,8 @@ func (cpp *PanelFormPage[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *
 	return cpp
 }
 
-// NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
+// NavigationOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
+// lower first. Entries without one (IPanel.DefaultOrder, 1000) keep the order they were registered in.
 func (cpp *PanelFormPage[T]) NavigationOrder(value int) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
 	return cpp
@@ -369,7 +370,8 @@ func (cpp *PanelFormPage[T]) PageTabIconFn(fn func(ctx *ctxPanel.PanelPage) *ico
 	return cpp
 }
 
-// PageTabOrder sets the page's order among sibling page tabs.
+// PageTabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// 1000) keep the order they were registered in.
 func (cpp *PanelFormPage[T]) PageTabOrder(value int) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
 	return cpp
