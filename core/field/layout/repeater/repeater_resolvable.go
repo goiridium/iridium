@@ -55,6 +55,51 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	return rr
 }
 
+// Relationship names the model relationship the repeater's rows come from,
+// which a driver that loads relationships (GORM preloads them) loads with the
+// record. Without it, the repeater's own name is used.
+func (rg *RepeaterResolvable[T]) Relationship(relation field.Relationship) *RepeaterResolvable[T] {
+	rg.RelationshipObj = relation
+	return rg
+}
+
+// GetFieldRelationship returns the relationships an edit form loads for the
+// repeater: the one its rows come from (its name, or the one set with
+// Relationship) and, beneath it, the ones its fields read ("Lines.Product").
+func (rg *RepeaterResolvable[T]) GetFieldRelationship() map[string]any {
+	out := make(map[string]any)
+	own := rg.RelationshipObj.Name
+	if own == "" {
+		own = relationshipPath(rg.GetName())
+	}
+	if own == "" {
+		return out
+	}
+	out[own] = nil
+	for _, f := range rg.originalFieldsArr {
+		for name := range f.GetFieldRelationship() {
+			if name == own || strings.HasPrefix(name, own+".") {
+				out[name] = nil
+				continue
+			}
+			out[own+"."+name] = nil
+		}
+	}
+	return out
+}
+
+// relationshipPath drops the row indexes from a data path: "Lines[0]" is
+// "Lines".
+func relationshipPath(name string) string {
+	segments := strings.Split(name, ".")
+	for i, segment := range segments {
+		if index := strings.Index(segment, "["); index != -1 {
+			segments[i] = segment[:index]
+		}
+	}
+	return strings.Join(segments, ".")
+}
+
 // Label sets the repeater header text. An empty label removes the header.
 func (rg *RepeaterResolvable[T]) Label(value string) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
