@@ -133,6 +133,8 @@ func main() {
   `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
 - Resources group pages: `resource.NewResource[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
   .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
+- The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
+  `NavigationOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
