@@ -39,6 +39,9 @@ func registerFileUploadResolver[T core.Model]() {
 				Driver:                   v.GetFilePondDriver(),
 				FileRulesArr:             v.RulesArr,
 			}
+			if visibility := v.VisibilityFn; visibility != nil {
+				fup.visibleFn = func(fileUID string) bool { return visibility(ctx, fileUID) }
+			}
 			// The field's own rules (Required, Rules, ValidateFn) check the
 			// referenced files like any other field's value; the upload route
 			// checks each new file with the file rules.

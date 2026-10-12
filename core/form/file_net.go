@@ -158,6 +158,10 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
+			if !concreteFileUploader.FileVisible(fileUID) {
+				i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
+				return
+			}
 
 			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
 				logger.Error("file load failed: " + err.Error())

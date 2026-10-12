@@ -298,7 +298,9 @@ func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver 
 	return i.FilePondDriver
 }
 
-// Visibility allows you to define a callback to determine if a user can view/download a file.
+// Visibility decides whether the user may open or download each stored file:
+// the upload route refuses the ones fn turns down (403). Such a file is still
+// listed by name, and a save keeps it.
 func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxForm.Field[T], fileUID string) bool) *FileUploadResolvable[T, Val] {
 	r.VisibilityFn = fn
 	return r
