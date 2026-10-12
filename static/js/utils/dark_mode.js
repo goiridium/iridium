@@ -1,5 +1,5 @@
 import { motionIsDisabled } from './motion.js';
-import { readStorage, writeStorage } from './storage.js';
+import { browserStorage, readStorage, writeStorage } from './storage.js';
 
 const THEME_TRANSITION_MS = 200;
 const THEME_REVEAL_DURATION = 550;
@@ -45,6 +45,29 @@ export function syncBrowserThemeColour(documentRef = document, getStyle = global
     return colour;
 }
 
+// chosenTheme is the theme the user picked with the theme switcher, or null
+// when they haven't picked one and the page follows the operating system.
+export function chosenTheme(storage = browserStorage()) {
+    const theme = readStorage('theme', storage);
+    return theme === 'dark' || theme === 'light' ? theme : null;
+}
+
+function systemDarkQuery(windowRef = globalThis.window) {
+    try {
+        return windowRef?.matchMedia?.('(prefers-color-scheme: dark)') || null;
+    } catch {
+        return null;
+    }
+}
+
+// prefersDark applies the rule of the inline script in the page's head
+// (view/root/theme_script.go): the user's choice, or else the system's.
+export function prefersDark(storage = browserStorage(), windowRef = globalThis.window) {
+    const chosen = chosenTheme(storage);
+    if (chosen) return chosen === 'dark';
+    return Boolean(systemDarkQuery(windowRef)?.matches);
+}
+
 export function registerDarkMode(Alpine) {
     const syncThemeColour = () => {
         if (typeof requestAnimationFrame === 'function') {
@@ -58,8 +81,15 @@ export function registerDarkMode(Alpine) {
         on: false,
 
         init() {
-            this.on = readStorage('theme') === 'dark';
+            this.on = prefersDark();
             this.apply();
+            // Until the user picks a theme, follow the system's as it changes.
+            const query = systemDarkQuery();
+            query?.addEventListener?.('change', () => {
+                if (chosenTheme()) return;
+                this.on = Boolean(query.matches);
+                this.apply();
+            });
         },
 
         toggle() {
