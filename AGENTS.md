@@ -228,6 +228,9 @@ table.NewTable[Order](d).
   a **hidden** one still takes them.
 - Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
+- `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
+  `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
+  `ctx.GetPanelPath()`. `Link()` only styles a button that still runs its callback.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - Bulk actions get the selected models in `ctx.Models`; a selection over `BulkActionMaxSelection` is refused.

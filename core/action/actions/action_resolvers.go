@@ -434,7 +434,11 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			}
 
 			var att map[string]any
-			if ar.Registerable != nil {
+			if url := ar.URLStr.Get(ctx); url != "" {
+				// A link action goes to its URL: no callback, no modal form.
+				ac.ButtonObj.IsHTMLLinkBool = true
+				att = linkAttributes(url, ac.ButtonObj.DisabledBool, ar.NewTabBool.Get(ctx))
+			} else if ar.Registerable != nil {
 				att = map[string]any{
 					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
 					"hx-target": "#modal-content",
@@ -460,4 +464,21 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			return ac, nil
 		},
 	)
+}
+
+// linkAttributes are a link action's: its address, sanitized (templ.URL
+// refuses a javascript: URL), or none when it is disabled, and a new tab
+// opened without access to this page.
+func linkAttributes(url string, disabled, newTab bool) map[string]any {
+	att := map[string]any{}
+	if disabled {
+		att["aria-disabled"] = "true"
+	} else {
+		att["href"] = string(templ.URL(url))
+	}
+	if newTab {
+		att["target"] = "_blank"
+		att["rel"] = "noopener noreferrer"
+	}
+	return att
 }

@@ -47,6 +47,10 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	// callbackRegistered marks an action whose callback route is registered:
 	// a later Callback only replaces the function the route calls.
 	callbackRegistered bool
+	// URLStr makes the action a link (URL, URLFn); NewTabBool opens it in a
+	// new tab (OpenInNewTab).
+	URLStr     tools.Resolvable[ButtonContext, string]
+	NewTabBool tools.Resolvable[ButtonContext, bool]
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -359,9 +363,34 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Ghost() *ActionRe
 	return mar
 }
 
-// Link sets the button style to Link.
+// Link sets the button style to Link: it looks like a link but still runs
+// the action. URL makes an action that goes to an address.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleLink)
+	return mar
+}
+
+// URL makes the action a link to url: it renders as an <a href> (in a menu
+// too) and goes there when clicked, instead of running a callback or opening
+// a modal form. The URL is used as given, so build a link into the panel with
+// page.URL or ctx.GetPanelPath() in URLFn; a javascript: URL is refused.
+// Hidden, HiddenFn and Can still hide the link, and a disabled link has no
+// address. A bulk action's link doesn't carry the selection.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URL(url string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.URLStr, url)
+	return mar
+}
+
+// URLFn is URL with the address worked out per request: per row, for a row
+// action.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URLFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.URLStr, fn)
+	return mar
+}
+
+// OpenInNewTab opens a link action's URL (URL, URLFn) in a new tab.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.NewTabBool, true)
 	return mar
 }
 
@@ -598,5 +627,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		modalSubmitLabel:   mar.modalSubmitLabel,
 		modalSize:          mar.modalSize,
 		callbackRegistered: mar.callbackRegistered,
+		URLStr:             mar.URLStr,
+		NewTabBool:         mar.NewTabBool,
 	}
 }

@@ -359,6 +359,24 @@ func (mar *MenuActionResolvable[Context, T]) applyModalChromeIfRegistered() {
 	mar.ActionResolvable.applyModalChromeIfRegistered()
 }
 
+// URL makes the menu item a link to url; see ActionResolvable.URL.
+func (mar *MenuActionResolvable[Context, T]) URL(url string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.URL(url)
+	return mar
+}
+
+// URLFn is URL with the address worked out per request.
+func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.URLFn(fn)
+	return mar
+}
+
+// OpenInNewTab opens the menu item's URL in a new tab.
+func (mar *MenuActionResolvable[Context, T]) OpenInNewTab() *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.OpenInNewTab()
+	return mar
+}
+
 // Other
 
 // Resolve returns the menu entry for ctx, or nil when its action can't be
