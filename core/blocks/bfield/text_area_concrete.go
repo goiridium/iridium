@@ -13,6 +13,7 @@ type ITextAreaBlock interface {
 	GetMaxLength() int
 	GetMinLength() int
 	IsSpellChecked() bool
+	IsSpellCheckSet() bool
 	GetRows() int
 	BlockComponent(block ITextAreaBlock) templ.Component
 }
@@ -23,7 +24,10 @@ type TextAreaBlock struct {
 	MaxLengthInt   int
 	MinLengthInt   int
 	SpellCheckBool bool
-	RowsInt        int
+	// SpellCheckSetBool marks SpellCheckBool as set: the textarea then says
+	// spellcheck="true" or "false". Unset, the browser decides.
+	SpellCheckSetBool bool
+	RowsInt           int
 }
 
 func NewTextAreaBlock() *TextAreaBlock {
@@ -51,6 +55,11 @@ func (tib *TextAreaBlock) GetMinLength() int {
 
 func (tib *TextAreaBlock) IsSpellChecked() bool {
 	return tib.SpellCheckBool
+}
+
+// IsSpellCheckSet reports whether spell checking was turned on or off.
+func (tib *TextAreaBlock) IsSpellCheckSet() bool {
+	return tib.SpellCheckSetBool
 }
 
 func (tib *TextAreaBlock) GetRows() int {
