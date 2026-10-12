@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	fieldConfig "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -21,6 +22,7 @@ type FileUploadConcrete struct {
 	PathStr           string
 	UploadEndpointStr string
 	CaptureBool       bool
+	CaptureModeStr    fieldConfig.FileUploadCapture
 	DraggableBool     bool
 	DeletableBool     bool
 	InitialFiles      map[string]*files.FileReadData
