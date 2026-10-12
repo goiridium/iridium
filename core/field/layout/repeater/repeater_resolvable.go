@@ -564,7 +564,8 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section).
 func (rg *RepeaterResolvable[T]) Attributes(attributes templ.Attributes) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

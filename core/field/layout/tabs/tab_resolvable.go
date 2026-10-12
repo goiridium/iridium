@@ -191,7 +191,8 @@ func (rg *TabResolvable[T]) ColumnSpanFull() *TabResolvable[T] {
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section).
 func (rg *TabResolvable[T]) Attributes(attributes templ.Attributes) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

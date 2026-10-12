@@ -2,6 +2,7 @@ package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Grid struct {
 	*layout.GridConcrete
@@ -17,6 +18,7 @@ templ (g *Grid) Component() {
 	<div
 	  data-grid
       class={ fieldUtil.BuildGridColsClass(g.GridColumnMap)}
+      { csp.WithHTMXNonce(ctx, g.AttributesMap)... }
 	>
 		for _, field := range g.GetSchema() {
             if !field.IsHidden() {
