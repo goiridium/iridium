@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
+	fieldConfig "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
@@ -28,6 +29,7 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	// The location of temporary files is not affected by this field.
 	PathStr             tools.Resolvable[*ctxForm.Field[T], string]
 	CaptureBool         tools.Resolvable[*ctxForm.Field[T], bool]
+	CaptureModeStr      tools.Resolvable[*ctxForm.Field[T], fieldConfig.FileUploadCapture]
 	DraggableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	DeletableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	FilePondDriver      files.FilePondDriver
@@ -104,8 +106,9 @@ func (i *FileUploadResolvable[T, Val]) AcceptFn(accept func(ctx *ctxForm.Field[T
 	return i
 }
 
-// Capture enables the `capture` api for this file upload. That attribute is
-// generally used for mobile to allow users to open their camera directly.
+// Capture lets users take the file with their device's camera directly, on
+// devices that support it (mostly phones); the browser picks the camera. Use
+// CaptureMode to pick it.
 func (i *FileUploadResolvable[T, Val]) Capture() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, true)
 	return i
@@ -114,6 +117,22 @@ func (i *FileUploadResolvable[T, Val]) Capture() *FileUploadResolvable[T, Val] {
 // CaptureFn is the per-request variant of Capture.
 func (i *FileUploadResolvable[T, Val]) CaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, capture)
+	return i
+}
+
+// CaptureMode is Capture with the camera picked: the one facing the user
+// (config.UserCapture) or the one facing away (config.EnvironmentCapture).
+func (i *FileUploadResolvable[T, Val]) CaptureMode(mode fieldConfig.FileUploadCapture) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, true)
+	tools.SetFieldValue(&i.CaptureModeStr, mode)
+	return i
+}
+
+// CaptureModeFn is the per-request variant of CaptureMode; an empty mode
+// leaves the camera to the browser.
+func (i *FileUploadResolvable[T, Val]) CaptureModeFn(fn func(ctx *ctxForm.Field[T]) fieldConfig.FileUploadCapture) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, true)
+	tools.SetFieldValue(&i.CaptureModeStr, fn)
 	return i
 }
 
@@ -322,6 +341,7 @@ func (i *FileUploadResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 		PathStr:                    i.PathStr,
 		DeletableBool:              i.DeletableBool,
 		CaptureBool:                i.CaptureBool,
+		CaptureModeStr:             i.CaptureModeStr,
 		DraggableBool:              i.DraggableBool,
 		FilePondDriver:             i.FilePondDriver,
 		VisibilityFn:               i.VisibilityFn,

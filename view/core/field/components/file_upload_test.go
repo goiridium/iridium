@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/field"
 	fieldcomponents "github.com/iridiumgo/iridium/core/field/components"
+	componentsconfig "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 )
 
@@ -147,5 +148,47 @@ func TestFileUploadRendersWhetherStoredFilesAreDeletable(t *testing.T) {
 		if !strings.Contains(output.String(), want) {
 			t.Fatalf("deletable %v: expected %s, got %s", deletable, want, output.String())
 		}
+	}
+}
+
+// FilePond copies the input's capture attribute onto its own file input, but
+// reads a bare `capture` as off, so Capture() never reached the picker; the
+// user and environment modes had no builder at all.
+func TestFileUploadRendersTheCaptureFilePondReads(t *testing.T) {
+	for name, tc := range map[string]struct {
+		capture bool
+		mode    componentsconfig.FileUploadCapture
+		want    string
+	}{
+		"off":         {want: ""},
+		"browser":     {capture: true, want: ` capture="capture"`},
+		"user":        {capture: true, mode: componentsconfig.UserCapture, want: ` capture="user"`},
+		"environment": {capture: true, mode: componentsconfig.EnvironmentCapture, want: ` capture="environment"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			base := field.NewBaseFormFieldConcrete("photo")
+			base.DataPathStr = "photo"
+			uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+				BaseFormFieldConcrete:    base,
+				FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
+				CaptureBool:              tc.capture,
+				CaptureModeStr:           tc.mode,
+			}}
+
+			var output bytes.Buffer
+			if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+				t.Fatalf("render file uploader: %v", err)
+			}
+			markup := output.String()
+			if tc.want == "" {
+				if strings.Contains(markup, ` capture=`) || strings.Contains(markup, ` capture>`) || strings.Contains(markup, ` capture `) {
+					t.Fatalf("expected no capture attribute, got %s", markup)
+				}
+				return
+			}
+			if !strings.Contains(markup, tc.want) {
+				t.Fatalf("expected %s, got %s", tc.want, markup)
+			}
+		})
 	}
 }

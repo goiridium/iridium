@@ -35,6 +35,7 @@ func registerFileUploadResolver[T core.Model]() {
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
+				CaptureModeStr:           v.CaptureModeStr.Get(ctx),
 				DeletableBool:            v.DeletableBool.Get(ctx),
 				Driver:                   v.GetFilePondDriver(),
 				FileRulesArr:             v.RulesArr,
