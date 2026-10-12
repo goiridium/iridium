@@ -39,10 +39,13 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	setTempMaxDirSize   bool
 }
 
+// NewFileUploadResolvable builds an upload field. Without a driver it stores
+// files with the local uploader on the configured storage paths, read when the
+// field is used, so a field built before the app's config is set (a package
+// variable, say) still uses its paths.
 func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T, string] {
 	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
-	driver = files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 	if len(drivers) > 0 {
 		driver = drivers[0]
 	}
@@ -313,8 +316,13 @@ func (i *FileUploadResolvable[T, Val]) FileRules(rules ...*rules.FileRule) *File
 	return i
 }
 
+// GetFilePondDriver returns the field's upload driver: the one it was given,
+// or the local uploader on the storage paths configured now.
 func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver {
-	return i.FilePondDriver
+	if i.FilePondDriver != nil {
+		return i.FilePondDriver
+	}
+	return files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 }
 
 // Visibility decides whether the user may open or download each stored file:
