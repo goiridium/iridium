@@ -6,6 +6,7 @@ import {
     registerShortcutDirective,
     shortcutConfig,
     shortcutDisplay,
+    shortcutKeyMatches,
     shortcutMatches,
 } from '../../static/js/utils/shortcut.js';
 
@@ -364,4 +365,23 @@ test('a row action\'s shortcut acts on the focused row only', () => {
         globalThis.document = previousDocument;
         globalThis.getComputedStyle = previousGetComputedStyle;
     }
+});
+
+test('Alt and Shift shortcuts match the key pressed when it types another character', () => {
+    const none = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false };
+    const altOne = shortcutConfig({ shortcutKey: '1', shortcutAlt: 'true' });
+    const altS = shortcutConfig({ shortcutKey: 's', shortcutAlt: 'true' });
+    const shiftOne = shortcutConfig({ shortcutKey: '1', shortcutShift: 'true' });
+
+    // Option+1 types ¡ and Option+S types ß on a Mac; Shift+1 types ! everywhere.
+    assert.equal(shortcutMatches({ ...none, altKey: true, key: '¡', code: 'Digit1' }, altOne, true), true);
+    assert.equal(shortcutMatches({ ...none, altKey: true, key: 'ß', code: 'KeyS' }, altS, true), true);
+    assert.equal(shortcutMatches({ ...none, shiftKey: true, key: '!', code: 'Digit1' }, shiftOne, false), true);
+    // Where Alt types the letter itself, the character still matches.
+    assert.equal(shortcutMatches({ ...none, altKey: true, key: 's', code: 'KeyS' }, altS, false), true);
+
+    // Without Alt or Shift in the shortcut, the character decides.
+    assert.equal(shortcutKeyMatches({ key: '¡', code: 'Digit1' }, shortcutConfig({ shortcutKey: '1' })), false);
+    // Another key never matches.
+    assert.equal(shortcutMatches({ ...none, altKey: true, key: '™', code: 'Digit2' }, altOne, true), false);
 });
