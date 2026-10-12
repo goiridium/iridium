@@ -4,7 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/page"
@@ -16,6 +18,8 @@ import (
 type TablePage[T core.Model] struct {
 	page.BasePage
 	*table.TableResolvable[T]
+	// viewFn renders the page around its table (View); nil uses the default.
+	viewFn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)
 }
 
 func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
@@ -31,8 +35,37 @@ func NewTablePage[T core.Model](name string, slug string, t *table.TableDefiniti
 	return tp
 }
 
+// View overrides how the page renders around its table, as FormPage.View
+// does for a form: fn gets the resolved table to embed. Without it a
+// standalone table page renders the table in the base page document, and a
+// panel table page in the panel's page.
+func (fp *TablePage[T]) View(fn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)) *TablePage[T] {
+	fp.viewFn = fn
+	return fp
+}
+
+// content is what the page shows: the View's rendering of the table, or the
+// table itself.
+func (fp *TablePage[T]) content(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
+	table := fp.TableResolvable.ResolveRaw(w, r)
+	if fp.viewFn != nil {
+		return fp.viewFn(w, r, table)
+	}
+	return table, nil
+}
+
+// GetComponent renders a standalone table page: its View, or the table in
+// the base page document (as a standalone form page renders), not a bare
+// fragment.
 func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return fp.TableResolvable.ResolveRaw(w, r), nil
+	if fp.viewFn != nil {
+		return fp.content(w, r)
+	}
+	return bootstrap.ResolveTypedView(views.BasePage, &page.BasePageInstance{
+		Name:       fp.NameStr,
+		Slug:       fp.SlugStr,
+		ContentObj: fp.TableResolvable.ResolveRaw(w, r),
+	})
 }
 
 func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {

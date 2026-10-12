@@ -50,6 +50,13 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.RegisterCarrier(scopedMux)
 }
 
+// View overrides how the page's content renders around its table: fn gets
+// the resolved table to embed, and its component is shown in the panel page.
+func (pfp *PanelTablePage[T]) View(fn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)) *PanelTablePage[T] {
+	pfp.TablePage.View(fn)
+	return pfp
+}
+
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,

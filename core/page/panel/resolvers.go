@@ -166,7 +166,10 @@ func registerPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 			resolvers.TablePanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelTablePage[T]) (*PanelPageInstance, error) {
-				formPageContent := v.TablePage.TableResolvable.ResolveRaw(ctx.GetWriter(), ctx.GetRequest())
+				formPageContent, err := v.TablePage.content(ctx.GetWriter(), ctx.GetRequest())
+				if err != nil {
+					return nil, err
+				}
 				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
 				if err != nil {
 					return nil, err
