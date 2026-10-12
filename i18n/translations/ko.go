@@ -196,6 +196,7 @@ var Ko = map[string]string{
 	"ui.repeater.reorder_item":          "드래그하여 순서 변경",
 	"ui.repeater.duplicate_item":        "항목 복제",
 	"ui.repeater.remove_item":           "항목 제거",
+	"ui.repeater.toggle_item":           "항목 접기/펼치기",
 	"ui.select.search":                  "검색",
 	"ui.select.search_placeholder":      "검색...",
 	"ui.select.remove":                  "{0} 제거",

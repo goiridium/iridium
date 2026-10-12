@@ -196,6 +196,7 @@ var Ja = map[string]string{
 	"ui.repeater.reorder_item":          "ドラッグして並べ替え",
 	"ui.repeater.duplicate_item":        "項目を複製",
 	"ui.repeater.remove_item":           "項目を削除",
+	"ui.repeater.toggle_item":           "項目を折りたたむ/展開する",
 	"ui.select.search":                  "検索",
 	"ui.select.search_placeholder":      "検索...",
 	"ui.select.remove":                  "{0}を削除",

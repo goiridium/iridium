@@ -196,6 +196,7 @@ var Es = map[string]string{
 	"ui.repeater.reorder_item":          "Arrastrar para reordenar",
 	"ui.repeater.duplicate_item":        "Duplicar elemento",
 	"ui.repeater.remove_item":           "Eliminar elemento",
+	"ui.repeater.toggle_item":           "Contraer o expandir elemento",
 	"ui.select.search":                  "Buscar",
 	"ui.select.search_placeholder":      "Buscar...",
 	"ui.select.remove":                  "Eliminar {0}",

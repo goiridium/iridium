@@ -196,6 +196,7 @@ var Fr = map[string]string{
 	"ui.repeater.reorder_item":          "Faire glisser pour réorganiser",
 	"ui.repeater.duplicate_item":        "Dupliquer l’élément",
 	"ui.repeater.remove_item":           "Supprimer l’élément",
+	"ui.repeater.toggle_item":           "Replier ou déplier l’élément",
 	"ui.select.search":                  "Rechercher",
 	"ui.select.search_placeholder":      "Rechercher...",
 	"ui.select.remove":                  "Supprimer {0}",

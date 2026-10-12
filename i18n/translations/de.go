@@ -196,6 +196,7 @@ var De = map[string]string{
 	"ui.repeater.reorder_item":          "Zum Neuordnen ziehen",
 	"ui.repeater.duplicate_item":        "Element duplizieren",
 	"ui.repeater.remove_item":           "Element entfernen",
+	"ui.repeater.toggle_item":           "Element ein- oder ausklappen",
 	"ui.select.search":                  "Suchen",
 	"ui.select.search_placeholder":      "Suchen...",
 	"ui.select.remove":                  "{0} entfernen",

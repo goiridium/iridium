@@ -34,6 +34,11 @@ templ (r *RepeaterCard) Component() {
         data-repeater-index={ fmt.Sprint(r.Index) }
         data-repeater-item-id={ itemID }
         x-sort:item={ fmt.Sprintf("%q", itemID) }
+        if r.CollapsibleBool {
+            x-data="global_form_card"
+            data-expanded="true"
+            @iridium:validation-error-visible="openFromValidationError"
+        }
     >
        <div data-repeater-toolbar>
           <div class="flex items-center gap-2">
@@ -48,6 +53,23 @@ templ (r *RepeaterCard) Component() {
           </div>
 
           <div class="flex items-center gap-1">
+             if r.CollapsibleBool {
+                <button
+                   type="button"
+                   data-repeater-toggle
+                   aria-label={ i18n.T(ctx, "ui.repeater.toggle_item") }
+                   x-on:click="toggle"
+                   :aria-expanded="expanded ? 'true' : 'false'"
+                   class="p-1 hover:bg-muted rounded"
+                >
+                   <span x-show="expanded" x-cloak>
+                      @icons.ChevronUp.Size("sm").Component()
+                   </span>
+                   <span x-show="!expanded" x-cloak>
+                      @icons.ChevronDown.Size("sm").Component()
+                   </span>
+                </button>
+             }
              if r.DuplicableBool && !r.DisabledBool {
                 <button
                    type="button"
@@ -73,7 +95,14 @@ templ (r *RepeaterCard) Component() {
           </div>
        </div>
 
-       <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
+       <div
+          data-repeater-content
+          class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }
+          if r.CollapsibleBool {
+             x-show="expanded"
+             x-collapse
+          }
+       >
           for _, f := range r.GetFields() {
              if !f.IsHidden() {
                 <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>

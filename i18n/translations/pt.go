@@ -196,6 +196,7 @@ var Pt = map[string]string{
 	"ui.repeater.reorder_item":          "Arrastar para reordenar",
 	"ui.repeater.duplicate_item":        "Duplicar item",
 	"ui.repeater.remove_item":           "Remover item",
+	"ui.repeater.toggle_item":           "Recolher ou expandir item",
 	"ui.select.search":                  "Pesquisar",
 	"ui.select.search_placeholder":      "Pesquisar...",
 	"ui.select.remove":                  "Remover {0}",
