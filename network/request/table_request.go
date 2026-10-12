@@ -423,3 +423,21 @@ func orderTableSorts(sorts []TableSort, order []string) []TableSort {
 	}
 	return result
 }
+
+// RowIndexParam carries a row action's row index: the clicked row's position
+// among the rows the user saw.
+const RowIndexParam = "_row_index"
+
+// RowIndex reads a row action's posted row index. It comes from the browser,
+// so it is only a hint about the row's position (0 when absent, negative or
+// malformed); the action's Model identifies the record.
+func RowIndex(r *http.Request) int {
+	if r == nil {
+		return 0
+	}
+	index, err := strconv.Atoi(r.FormValue(RowIndexParam))
+	if err != nil || index < 0 {
+		return 0
+	}
+	return index
+}
