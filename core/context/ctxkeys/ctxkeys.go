@@ -36,6 +36,11 @@ const (
 	// bare host override and drop the grouping prefix, changing the form's DOM id
 	// out from under SSE/self-sync. Highest precedence in attribute.liveFEID.
 	FEIDResolved Key = "ir-feid-resolved"
+
+	// StandalonePage marks a request for one of a panel's StandalonePages,
+	// which render a document of their own: the panel's Spa middleware leaves
+	// their response unwrapped.
+	StandalonePage Key = "ir-standalone-page"
 )
 
 // Session, cookie and session-value names. They are names stored in the
