@@ -354,34 +354,19 @@ func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 		Description("View City details.")
 }
 
-// CreatePage is a preconfigured "Create" page for a new record. Without an
-// Action on f, its own copy of f saves the record.
+// CreatePage is a preconfigured "Create" page for a new record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[City] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[City]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}
-	return PanelFormPage("Create", f).
+	return PanelFormPage("Create", f.Copy()).
 		Title("Create City").
 		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new City.")
-
 }
 
-// EditPage is a preconfigured "Edit" page for a single record. Without an
-// Action on f, its own copy of f saves the record.
+// EditPage is a preconfigured "Edit" page for a single record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[City]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}
-	return PanelFormRecordPage("Edit", f).
+	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit City").
 		PageTabHidden().
 		Operation(enum.FormOperationEdit.String()).
