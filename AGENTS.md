@@ -247,7 +247,9 @@ form.NewForm[Order](d).
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
 - **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change. In `HiddenFn`,
   `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
-  `AfterStateUpdated` with `ctx.Set("Field", value)`.
+  `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
+  target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an
+  `Integer()` input), and runs the target's `AfterStateUpdated` but not its rules.
 - **Lifecycle hooks**, in order:
   - `FillModel`: the record (or starting model) for the first render.
   - `FillState`: set draft state directly.

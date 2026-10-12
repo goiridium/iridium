@@ -17,11 +17,10 @@ import (
 type Field[M core.Model] struct {
 	FormSubmit[M]
 
-	// Set is a function used to set a string value for a specified target.
+	// SetFn sets the value of the field at target (see Set).
 	SetFn func(target string, value string) error
 
-	// TODO - update to be consistent with GET. Add comments for get too.
-	// SetArr sets the values of a multi-value input
+	// SetArrFn sets every value of the field at target (see SetArr).
 	SetArrFn func(target string, value []string) error
 
 	// GetFn retrieves the string value corresponding to the specified field by its relative path
@@ -39,6 +38,9 @@ type Field[M core.Model] struct {
 	ParseStateFn     func(state []string, target reflect.Type) (any, bool, error)
 	SerializeStateFn func(value any) ([]string, bool, error)
 	ParseTargetFn    func(path string, state []string, target reflect.Type) (any, bool, error)
+	// SerializeTargetFn writes value for the field at path with that field's
+	// state codec; handled is false when it has none for the value's type.
+	SerializeTargetFn func(path string, value any) ([]string, bool, error)
 
 	// WillValidate indicates whether the field will be validated during form submission.
 	WillValidateBool bool
@@ -105,6 +107,24 @@ func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
 		return "", err
 	}
 	return state[0], nil
+}
+
+// SetTyped sets the field at path to value, written as that field writes its
+// values: a time field writes a time as a wall clock in its own zone (as a
+// date on a date-only field). Otherwise it is Set with value as text; see Set
+// for the values it refuses and what it runs.
+func SetTyped[V types.Value, M core.Model](ctx *Field[M], path string, value V) error {
+	state := types.ToStringArr(value)
+	if ctx.SerializeTargetFn != nil {
+		serialized, handled, err := ctx.SerializeTargetFn(path, value)
+		if err != nil {
+			return err
+		}
+		if handled {
+			state = serialized
+		}
+	}
+	return ctx.SetArr(path, state)
 }
 
 // GetTyped validates a field and converts its state using that field's codec.
@@ -201,12 +221,20 @@ func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
 	return ctx.GetArrFn(target, false)
 }
 
+// Set sets the value of the field at target, written as the browser sends
+// it (SetTyped writes a typed value). It returns an error, and changes
+// nothing, when the field can't hold the value: one that isn't its value type
+// ("abc" for an Integer() input), that its model field would refuse on save,
+// or that a time field can't read. Set runs the target's AfterStateUpdated
+// but not its rules: they run when the form is validated.
 func (ctx *Field[M]) Set(target string, value string) error {
 	if ctx.SetFn == nil {
 		return errDetachedField
 	}
 	return ctx.SetFn(target, value)
 }
+
+// SetArr is Set for every value of the field at target.
 func (ctx *Field[M]) SetArr(target string, value []string) error {
 	if ctx.SetArrFn == nil {
 		return errDetachedField
