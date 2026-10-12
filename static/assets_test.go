@@ -153,3 +153,48 @@ func classSelector(class string) string {
 	}
 	return b.String()
 }
+
+// An image column kept its 2rem size whatever class it was given (the rule
+// was outside the components layer, so it beat utilities), and preflight's
+// max-width: 100% could squash it in a narrow column. The rule crops the
+// image, keeps its size and is in the components layer.
+func TestImageColumnSizeCanBeOverridden(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	rule := regexp.MustCompile(`\.ir-image-column\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 {
+		t.Fatal("no .ir-image-column rule in the embedded stylesheet")
+	}
+	for _, want := range []string{"object-fit:cover", "max-width:none", "flex-shrink:0"} {
+		if !strings.Contains(string(rule[1]), want) {
+			t.Errorf(".ir-image-column has no %s: %s", want, rule[1])
+		}
+	}
+	if blocks := enclosingBlocks(string(css), strings.Index(string(css), ".ir-image-column{")); len(blocks) == 0 || blocks[0] != "@layer components" {
+		t.Errorf(".ir-image-column is in %q, not the components layer", blocks)
+	}
+}
+
+// enclosingBlocks returns the selectors or at-rules of the blocks open at
+// position at in css, outermost first.
+func enclosingBlocks(css string, at int) []string {
+	var open []string
+	start := 0
+	for i := 0; i < at; i++ {
+		switch css[i] {
+		case '{':
+			open = append(open, strings.TrimSpace(css[start:i]))
+			start = i + 1
+		case '}':
+			if len(open) > 0 {
+				open = open[:len(open)-1]
+			}
+			start = i + 1
+		case ';':
+			start = i + 1
+		}
+	}
+	return open
+}

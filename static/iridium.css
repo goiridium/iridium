@@ -2724,11 +2724,15 @@ html[data-iridium-animation-mode="none"] {
 }
 
 /* Columns */
-/* Image Column */
-.ir-image-column {
-  @apply w-8 h-8;
-  &[data-image-circle] {
-    @apply rounded-full;
+/* Image Column. In the components layer, so a size class given with
+   ComponentAttributes (w-16 h-16) overrides the default. It keeps its size in
+   a narrow column (no max-width squash) and crops rather than stretches. */
+@layer components {
+  .ir-image-column {
+    @apply w-8 h-8 max-w-none shrink-0 object-cover;
+    &[data-image-circle] {
+      @apply rounded-full;
+    }
   }
 }
 
