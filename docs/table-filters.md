@@ -23,6 +23,12 @@ cities := gormdriver.Get[City]().
 type (contains for text, a parsed range for time) are planned for a later
 release.
 
+A table whose driver is fixed (not `DriverFn`) asks it, when the table's routes
+are registered, whether it can apply each filter: a filter naming no field of
+the model (with the slice driver) or a time field without a query of its own
+stops the app in development and is logged in production. In development a
+failed table request also answers with the driver's message.
+
 A time filter in range mode sends its two dates as two values; read them with
 `filter.Range()`, which also splits the "2026-01-01 to 2026-01-31" form older
 links carry:
