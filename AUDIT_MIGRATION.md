@@ -89,7 +89,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 
-## Forms and fields (33)
+## Forms and fields (34)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -124,6 +124,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A model from `FillModel` shows as it is on a create form too: its zero values are values, no longer "not filled in" (Q35) **Migration:** A create form that relied on a zero from `FillModel` giving way to the field's `DefaultValue` or placeholder: leave that field empty in the model (a nil pointer such as `*int`, or an empty string), or put the default in the returned model. (After the pause)
 - [ ] Select and radio `MultipleFn` return the `[]string`-typed field, as `Multiple()` does (FM123). **Migration:** Typed callbacks set after `MultipleFn` (`AfterStateUpdated`, `DefaultValue`, `DefaultValueFn`) take `[]string`; a single-select render holds one element. Set typed callbacks after `MultipleFn`. (Docs rewrite)
 - [ ] Fields on the positions of a slice (`Tags[0]`, `Tags[1]`, ...) save one element per declared position, empty when the field has no value; `form.AutoBindArrays` sizes each slice to its highest declared index (FM135). **Migration:** Nothing for most apps: switches left off now save `false` instead of shortening the slice. An app that relied on trailing unchanged positions being left out trims the slice itself. (Docs rewrite)
+- [ ] `Set`, `SetArr` and the generated `Set[T]` return an error, and change nothing, for a value the target field can't hold (not its value type, refused by its model field, or unreadable by a time field); `Set[T]` writes a typed value in the target's format, a time in the target's zone (FM136). **Migration:** Handle `Set`'s error where it was ignored. A value that was stored and failed later (on the next render or save) now fails at the `Set`: write it in the target's type. Regenerate `*_iridium.go` for the new `Set[T]`. (Docs rewrite)
 
 ## Drivers (11)
 

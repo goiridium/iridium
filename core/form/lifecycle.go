@@ -1731,6 +1731,10 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return fmt.Errorf("max set chain depth of %d reached at field %s. You've chained too many methods together!", MAX_SET_CHAIN_DEPTH, targetNode.FullPath)
 		}
 
+		if err := flm.checkSetValue(targetNode, value); err != nil {
+			return err
+		}
+
 		flm.activeSets.Add(targetNode.FullPath)
 		defer func() {
 			flm.activeSets.Delete(targetNode.FullPath)
@@ -1836,6 +1840,20 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		}
 	}
 
+	fieldCtx.SerializeTargetFn = func(path string, value any) ([]string, bool, error) {
+		targetNode, err := node.GetNode(path)
+		if err != nil {
+			// SetArr reports the path.
+			return nil, false, nil
+		}
+		codec, ok := targetNode.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok || !codec.SupportsStateType(reflect.TypeOf(value)) {
+			return nil, false, nil
+		}
+		state, err := codec.SerializeState(value, flm.createFieldLevelContext(targetNode))
+		return state, true, err
+	}
+
 	fieldCtx.ParseTargetFn = func(path string, state []string, target reflect.Type) (any, bool, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
@@ -1850,6 +1868,42 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	}
 
 	return fieldCtx
+}
+
+// checkSetValue returns an error when value, set on the field at node as the
+// browser would send it, is one the field can't hold: a time field can't read
+// it, it isn't the field's value type ("abc" for an Integer() input), or the
+// model field the field saves to would refuse it on save.
+func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []string) error {
+	if node.ResolvableField == nil {
+		return nil
+	}
+	refuse := func(err error) error {
+		return fmt.Errorf("Set: %s cannot hold %q: %w", node.FullPath, value, err)
+	}
+	ctx := flm.createFieldLevelContext(node)
+	state := value
+	codec, hasCodec := node.ResolvableField.(field.IFieldStateCodec[T])
+	if hasCodec {
+		canonical, err := codec.StateFromBrowser(value, ctx)
+		if err != nil {
+			return refuse(err)
+		}
+		state = canonical
+	}
+	if typed, ok := node.ResolvableField.(field.IFieldValueState[T]); ok {
+		if err := typed.CheckValueState(state, ctx); err != nil {
+			return refuse(err)
+		}
+	}
+	// A codec's state is not what the model decoder reads; the codec has
+	// read it above.
+	if !hasCodec {
+		if _, err := FormValuesToType[T](url.Values{node.FullPath: state}); err != nil {
+			return refuse(err)
+		}
+	}
+	return nil
 }
 
 // resolveForm resolves a form. It will return all resolved fields and a status result struct

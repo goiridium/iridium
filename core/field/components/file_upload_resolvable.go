@@ -579,10 +579,18 @@ func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state V
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *FileUploadResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
