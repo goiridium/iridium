@@ -3,6 +3,7 @@ package context
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -148,15 +149,26 @@ func (a *Context) HXRedirectRaw(url string) {
 	a.Writer.Header().Set("HX-Location", string(payload))
 }
 
+// pageURL is the page the request came from: HX-Current-Url, else this
+// site's Referer (a plain form post sends one), else the request's own URL
+// with the panel prefix put back. From an action, the request's URL is the
+// action's POST route, which answers a GET with 405.
+func (a *Context) pageURL() string {
+	if current := a.Request.Header.Get("HX-Current-Url"); current != "" {
+		return current
+	}
+	if referer, err := url.Parse(a.Request.Header.Get("Referer")); err == nil && referer.Host != "" && referer.Host == a.Request.Host {
+		return referer.RequestURI()
+	}
+	// Inside a panel the request's path has the panel prefix stripped.
+	return joinPanelPath(a.GetPanelPath(), a.Request.URL.RequestURI())
+}
+
 // Reload performs a soft reload of the #content element only, preserving the
 // sidebar and other layout chrome. Falls back to a full redirect for non-HTMX requests.
+// It reloads the page the request came from (see pageURL).
 func (a *Context) Reload() {
-	currentURL := a.Request.Header.Get("HX-Current-Url")
-	if currentURL == "" {
-		// Inside a panel the request's path has the panel prefix stripped;
-		// put it back, as HardReload does.
-		currentURL = joinPanelPath(a.GetPanelPath(), a.Request.URL.RequestURI())
-	}
+	currentURL := a.pageURL()
 
 	if a.Request.Header.Get("HX-Request") != "true" {
 		http.Redirect(a.Writer, a.Request, currentURL, http.StatusSeeOther)
@@ -181,11 +193,7 @@ func (a *Context) Reload() {
 // on (HX-Current-Url), not the action's own URL. Works for both HTMX and
 // standard requests.
 func (a *Context) HardReload() {
-	if current := a.Request.Header.Get("HX-Current-Url"); current != "" {
-		a.HardRedirectRaw(current)
-		return
-	}
-	a.HardRedirect(a.Request.URL.RequestURI())
+	a.HardRedirectRaw(a.pageURL())
 }
 
 // HardRedirect triggers a full page navigation to a panel-relative URL.

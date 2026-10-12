@@ -56,3 +56,31 @@ func TestHardReloadFromAnActionReloadsItsPage(t *testing.T) {
 		t.Fatalf("HardReload redirected to %q, want the page the action was clicked on", got)
 	}
 }
+
+// Without HX-Current-Url (a client that doesn't send it), Reload and
+// HardReload sent the browser to the action's own POST route, which answers
+// a GET with 405. They reload the page the form was on, from this site's
+// Referer; another site's Referer is ignored.
+func TestReloadWithoutHXCurrentURLUsesThisSitesReferer(t *testing.T) {
+	reload := func(referer string, hard bool) string {
+		request := httptest.NewRequest(http.MethodPost, "/header-actions/export", nil)
+		request.Header.Set("Referer", referer)
+		request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
+		recorder := httptest.NewRecorder()
+		ctx := NewContext(request, recorder)
+		if hard {
+			ctx.HardReload()
+		} else {
+			ctx.Reload()
+		}
+		return recorder.Header().Get("Location")
+	}
+	for _, hard := range []bool{false, true} {
+		if got := reload("http://example.com/admin/orders?search=ann", hard); got != "/admin/orders?search=ann" {
+			t.Errorf("hard %t: redirected to %q, want the Referer's page", hard, got)
+		}
+		if got := reload("http://elsewhere.test/admin/orders", hard); got != "/admin/header-actions/export" {
+			t.Errorf("hard %t: another site's Referer gave %q", hard, got)
+		}
+	}
+}
