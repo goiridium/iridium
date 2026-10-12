@@ -12,7 +12,9 @@ type TableRowAction[T core.Model] struct {
 	TableRequest request.TableRequest
 	// Model is your underlying model. Note: Can be null! Please check.
 	Model *T
-	// RowIndex is the index of the row in the table's data slice shown to the user
+	// RowIndex is the index of the row among the rows shown to the user. In an
+	// action's callback it is the index the browser posted, so only a hint
+	// about the row's position: identify the record with Model.
 	RowIndex int
 }
 

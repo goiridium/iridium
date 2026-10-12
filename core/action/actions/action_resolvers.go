@@ -200,12 +200,13 @@ func registerTableRowAction[T core.Model]() {
 			return &ctxTable.TableRowAction[T]{
 				Context:      context.NewContext(r, w),
 				Model:        model,
+				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
@@ -235,12 +236,13 @@ func registerTableMenuAction[T core.Model]() {
 			return &ctxTable.TableRowAction[T]{
 				Context:      context.NewContext(r, w),
 				Model:        model,
+				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
