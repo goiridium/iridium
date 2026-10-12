@@ -160,14 +160,18 @@ func RegisterTableHeaderAction[T core.Model]() {
 func registerTableHeaderAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
-			tableRequest := request.NewTableRequest(r)
+			// The button posts the table's current state in its URL (see
+			// TableRowActionAttributes), with the table's front-end id.
 			return &ctxTable.Table[T]{
 				Context:      context.NewContext(r, w),
-				TableRequest: tableRequest,
+				TableRequest: request.NewTableRequest(r),
+				TableFEID:    r.URL.Query().Get("feid"),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](nil)
+	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+	})
 }
 
 func RegisterTableRowAction[T core.Model]() {
