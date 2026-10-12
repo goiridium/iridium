@@ -27,6 +27,9 @@ type TabFilterConcrete[T core.Model] struct {
 	// component (tab_filter.js) when the URL has no filter value yet
 	// for this filter - effectively a pre-selection on first render.
 	DefaultTabKey string
+	// LabelShownBool shows the label above the tabs: it was set with Label
+	// or LabelFn. The default label, the filter's name, labels only the chip.
+	LabelShownBool bool
 	// RequiredBool marks this tab filter as non-dismissable: the user must
 	// always have one tab selected. Clearing it (via the active-filter chip or
 	// "Clear all") re-applies the default tab instead of removing the filter.
@@ -82,6 +85,14 @@ func (tfc *TabFilterConcrete[T]) DefaultTab(key string) *TabFilterConcrete[T] {
 
 func (tfc *TabFilterConcrete[T]) GetName() string {
 	return tfc.Key
+}
+
+// GetShownLabel is the label shown above the tabs, or "" when none was set.
+func (tfc *TabFilterConcrete[T]) GetShownLabel() string {
+	if !tfc.LabelShownBool {
+		return ""
+	}
+	return tfc.GetLabel()
 }
 
 func (tfc *TabFilterConcrete[T]) GetTabs() collections.IOrderedMap[string, string] {
