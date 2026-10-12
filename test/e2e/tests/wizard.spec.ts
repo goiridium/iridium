@@ -24,6 +24,15 @@ test.describe('Wizard', () => {
     await expect(submits.first()).toHaveClass(/ir-wizard-btn-submit/);
   });
 
+  // The wizard's Submit said "Submit" whatever the form's SubmitLabel.
+  test('the wizard\'s Submit carries the form\'s label', async ({ page }) => {
+    await gotoWizard(page);
+    const next = page.locator('.ir-wizard-btn-next');
+    await next.click();
+    await next.click();
+    await expect(page.locator('.ir-wizard-btn-submit')).toHaveText('Create city');
+  });
+
   // With Back hidden on the first step, Next was the footer's only item, and
   // the footer's justify-between put it on the left.
   test('Next sits on the right on the first step, and Back on the left after it', async ({ page }) => {
