@@ -7,6 +7,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/iridiumgo/iridium/core/resource"
 )
 
 // Entries of the same order keep the order they were registered in: every
@@ -57,5 +58,20 @@ func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("sidebar %v, want %v", got, want)
 		}
+	}
+}
+
+// A resource's group carries the URL all its pages live under, so the
+// sidebar can open it on a record page that isn't a link in it.
+func TestAResourceGroupKnowsItsBranch(t *testing.T) {
+	IPanel.RegisterNavResolvers()
+	cities := resource.NewResource[struct{}]("Cities").Pages(panel.NewCustomPanelPage("List", "/list"))
+	for _, page := range cities.GetSubPages() {
+		page.CompileRoute(cities.GetSlug())
+	}
+	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin/cities/1/view", nil), httptest.NewRecorder())
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 || navBar.Links[0].BranchPrefix != "/admin/cities" {
+		t.Fatalf("the resource group's branch is %q, want /admin/cities", navBar.Links[0].BranchPrefix)
 	}
 }

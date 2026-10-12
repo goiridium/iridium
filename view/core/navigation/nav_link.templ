@@ -16,6 +16,9 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
         x-data="global_nav_item"
 		data-menu-url={menuKey}
         data-sub-urls={subLinks}
+        if menu.BranchPrefix != "" {
+            data-branch-prefix={ menu.BranchPrefix }
+        }
         data-flyout-name={urlName}
         x-effect="expandActiveBranch()"
     >

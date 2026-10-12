@@ -55,6 +55,7 @@ export function recursiveFlyoutReference(trigger) {
 export default () => ({
     parentUrl: '',
     subUrls: [],
+    branchPrefix: '',
     flyoutName: '',
     flyoutId: '',
     expanded: false,
@@ -66,6 +67,7 @@ export default () => ({
         // Read all config from data attributes on the x-data element (CSP-safe)
         this.parentUrl = this.$el.dataset.menuUrl || '';
         this.subUrls = JSON.parse(this.$el.dataset.subUrls || '[]');
+        this.branchPrefix = this.$el.dataset.branchPrefix || '';
         this.flyoutName = this.$el.dataset.flyoutName || '';
         this.flyoutId = `nav-flyout-${++nextFlyoutId}`;
         // Auto-expand the branch that contains the current page on first render.
@@ -80,12 +82,16 @@ export default () => ({
         this.stopFlyoutPositioning();
     },
 
-    // isActiveBranch reports whether this group is, or contains, the current page.
+    // isActiveBranch reports whether this group is, or contains, the current
+    // page. A resource is also the branch of every page under its URL, such
+    // as its record pages, which aren't in the sidebar.
     isActiveBranch() {
         const nav = Alpine.store('nav');
         const cur = nav.normalize(nav.path || location.pathname);
         if (nav.normalize(this.parentUrl) === cur) return true;
-        return this.subUrls.map(u => nav.normalize(u)).includes(cur);
+        if (this.subUrls.map(u => nav.normalize(u)).includes(cur)) return true;
+        const prefix = nav.normalize(this.branchPrefix);
+        return prefix !== '' && (cur === prefix || cur.startsWith(prefix + '/'));
     },
 
     // Bound to x-effect so the branch opens whenever navigation lands inside
