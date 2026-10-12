@@ -40,10 +40,15 @@ type BaseFieldConcrete struct {
 	AttributesMap        templ.Attributes
 }
 
+// NewBaseFieldConcrete builds a field named name. Its data and tree paths start
+// as the name, so a field built on its own (outside a form, whose resolution
+// sets the full paths) posts under it.
 func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	return &BaseFieldConcrete{
 		IDStr:                fieldUtil.SanitizeNameToID(name),
 		NameStr:              name,
+		DataPathStr:          name,
+		TreePathStr:          name,
 		ValueArr:             []string{},
 		ValidationMessageArr: []string{},
 		DefaultValueArr:      []string{},

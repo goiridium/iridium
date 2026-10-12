@@ -100,7 +100,9 @@ templ (b *Button) Element() {
                 type="button"
             }
             class={ b.GetCSSStyle() }
-            name={ b.GetName() }
+            if b.GetName() != "" {
+                name={ b.GetName() }
+            }
             disabled?={ b.IsDisabled() }
             if iconOnlyName != "" {
                 aria-label={ iconOnlyName }

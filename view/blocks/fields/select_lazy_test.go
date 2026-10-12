@@ -62,13 +62,12 @@ func TestSelectRendersEveryRepeatedHiddenInput(t *testing.T) {
 	}
 
 	markup := output.String()
-	// The name comes from the resolved data path, which a bare concrete lacks,
-	// so match on the id and value only.
+	// A bare concrete posts under its name.
 	for i, key := range []string{"1", "2"} {
 		if strings.Count(markup, `value="`+key+`" data-iridium-multiple data-select-extra-input>`) != 1 {
 			t.Fatalf("expected exactly one repeated input for %q, got %s", key, markup)
 		}
-		if !strings.Contains(markup, `<input hidden id="HeadEnds-`+strconv.Itoa(i+1)+`" name="" value="`+key+`"`) {
+		if !strings.Contains(markup, `<input hidden id="HeadEnds-`+strconv.Itoa(i+1)+`" name="HeadEnds" value="`+key+`"`) {
 			t.Fatalf("expected repeated input HeadEnds-%d to hold %q, got %s", i+1, key, markup)
 		}
 	}
