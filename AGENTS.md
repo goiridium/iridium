@@ -343,7 +343,12 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
 - A control whose value the server never keeps or renders carries `data-iridium-unretained`, as Iridium's password
   inputs do; form state then leaves the value the user typed alone across live updates. Give a custom view's
   control of that kind the same attribute.
-- `bootstrap.RegisterStaticView(hooks.RootTop, component)` adds your own header, footer or content markup.
+- `bootstrap.OverrideStaticView(hooks.RootTop, component)` adds your own header, footer or content markup.
+- Replace one of Iridium's views or resolvers with `bootstrap.OverrideView`, `OverrideStaticView` or
+  `OverrideResolver` (names in `bootstrap/views` and `bootstrap/resolvers`). An override wins whenever it runs;
+  a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
+  type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
+  the one it replaces, to wrap it.
 
 ### Testing your app
 

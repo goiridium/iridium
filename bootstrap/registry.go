@@ -129,6 +129,9 @@ func RegisterStaticView(name string, component templ.Component) {
 }
 
 func ResolveStaticView(name string) (templ.Component, error) {
+	if view, ok := overriddenStaticView(name); ok {
+		return view, nil
+	}
 	ensureInitialized()
 	views := staticReg.views.Load()
 	view, ok := views[name]
@@ -364,8 +367,11 @@ func ResolveConcreteWithContext[T any, M any, C context.CustomContext](ctx C, re
 	tType := reflect.TypeFor[T]()
 	cType := reflect.TypeFor[C]()
 
-	resolvers := namedReg.ctxResolvers.Load()
-	fn, ok := resolvers[resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}]
+	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: resolverName}
+	fn, ok := overriddenResolver(key)
+	if !ok {
+		fn, ok = namedReg.ctxResolvers.Load()[key]
+	}
 
 	if !ok {
 		return zero, fmt.Errorf("no resolver registered for type=%s, ctx=%s, name=%q. Did you forget to batch register your type with batch.RegisterUserType[T]()?", tType, cType, resolverName)
@@ -412,8 +418,11 @@ func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error
 		return nil, fmt.Errorf("can not resolve named view %q for type %s with a nil payload", viewName, mType)
 	}
 
-	views := namedReg.views.Load()
-	viewAny, ok := views[viewKey{typ: mType, name: viewName}]
+	key := viewKey{typ: mType, name: viewName}
+	viewAny, ok := overriddenView(key)
+	if !ok {
+		viewAny, ok = namedReg.views.Load()[key]
+	}
 	if !ok {
 		// A generic payload's views come from registering its model type.
 		if strings.Contains(mType.String(), "[") {
