@@ -24,6 +24,11 @@ func Dynamic[Context any, T core.Model](resolver func(Context) (IDriver[T], erro
 	return Resolvable[Context, T]{Resolver: resolver}
 }
 
+// IsSet reports whether a driver, or a function choosing one, was given.
+func (r Resolvable[Context, T]) IsSet() bool {
+	return r.StaticValue != nil || r.Resolver != nil
+}
+
 // Resolve returns the driver selected for ctx.
 func (r Resolvable[Context, T]) Resolve(ctx Context) (IDriver[T], error) {
 	if r.IsStatic || r.Resolver == nil {
