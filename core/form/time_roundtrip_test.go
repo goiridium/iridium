@@ -194,3 +194,30 @@ func TestDateOnlyFieldsKeepTheirCalendarDate(t *testing.T) {
 		})
 	}
 }
+
+// MinDate on a date-only field compares calendar dates, but an explicit date
+// rule compared the field's value (the picked date at midnight UTC) with its
+// bound as an instant: DateAfterOrEqual with local midnight on 1 January in
+// Toronto (05:00 UTC) refused 1 January itself. Date rules compare the bound
+// as the field holds its values, so the same day passes and the day before
+// is still refused.
+func TestDateRulesOnADateOnlyFieldCompareCalendarDates(t *testing.T) {
+	pinAppZone(t, "America/Toronto")
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newYear := time.Date(2026, 1, 1, 0, 0, 0, 0, toronto)
+	for value, want := range map[string]int{
+		"2026-01-01T00:00:00.000": http.StatusOK,
+		"2025-12-31T00:00:00.000": http.StatusUnprocessableEntity,
+	} {
+		store := scheduleStores(t, scheduleModel{Day: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)})["slice driver"]
+		schema := []field.IFormFieldResolvable[scheduleModel]{
+			components.NewTimeResolvable[scheduleModel, time.Time]("Day").DateAfterOrEqual(newYear),
+		}
+		if _, status, body := saveSchedule(t, store.driver, schema, url.Values{"Day": {value}}); status != want {
+			t.Errorf("Day %s: status %d, want %d (%q)", value, status, want, body)
+		}
+	}
+}

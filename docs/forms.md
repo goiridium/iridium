@@ -90,5 +90,8 @@ value, depending on what it shows:
   date (a timestamp column, or a value saved by an earlier version) shows its
   clock, and a save that leaves the clock as it was stores it unchanged.
 
-`MinDate` and `MaxDate` follow the same kind: dates are compared as dates, a
-time of day as a clock, and an instant as an instant in the field's location.
+`MinDate`, `MaxDate` and the date rules (`DateAfter`, `DateAfterOrEqual`,
+`DateBefore`, `DateBeforeOrEqual`, `DateEquals`) follow the same kind: dates
+are compared as dates, a time of day as a clock, and an instant as an instant
+in the field's location. On a date field, `DateAfterOrEqual(time.Now())`
+accepts today.
