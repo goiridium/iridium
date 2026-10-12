@@ -165,7 +165,8 @@ func (rg *WizardStepResolvable[T]) ColumnSpanFull() *WizardStepResolvable[T] {
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section).
 func (rg *WizardStepResolvable[T]) Attributes(attributes templ.Attributes) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
