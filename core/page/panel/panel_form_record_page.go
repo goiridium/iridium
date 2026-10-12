@@ -250,9 +250,15 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
+// An action without a driver of its own loads its record with the page form's.
 func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
 	headerActions := make([]actions.IActionResolvable[T], 0, len(recordActions))
 	for _, a := range recordActions {
+		if !a.ModelDriver.IsSet() {
+			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, T](func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
+				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
+			}))
+		}
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
