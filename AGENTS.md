@@ -275,8 +275,8 @@ form.NewForm[Order](d).
 - **Selects keep a stored value that is no longer an option**, but refuse it on save, so the user must pick a valid
   one.
 - **Time fields** hold a date (stored at midnight UTC), a date and time (`ShowTime`, an instant in the field's
-  zone) or a time of day (`ShowTime().HideCalendar()`, stored on 0000-01-01). A stored value nobody touched is saved
-  unchanged. See `docs/forms.md`.
+  zone) or a time of day (`ShowTime().HideCalendar()`, stored on 0000-01-01 in UTC). A stored value nobody
+  touched is saved unchanged. See `docs/forms.md`.
 - Options: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification` / `DisableSuccessNotification`.
 - After a save: `ctx.HXRedirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.

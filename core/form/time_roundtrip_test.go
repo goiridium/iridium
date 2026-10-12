@@ -221,3 +221,27 @@ func TestDateRulesOnADateOnlyFieldCompareCalendarDates(t *testing.T) {
 		}
 	}
 }
+
+// A time-only value was stored on 0000-01-01 in the app's zone, where year 0
+// is in the zone's local mean time: 14:45 in Toronto was saved as 14:45
+// -0517 LMT, and converting it to UTC, as drivers and JSON encoders do, gave
+// 20:02:32. It is stored in UTC, so its clock survives the conversion, and it
+// reloads as the same clock, in each driver.
+func TestTimeOnlyValuesAreStoredInUTC(t *testing.T) {
+	pinAppZone(t, "America/Toronto")
+	for name, store := range scheduleStores(t, scheduleModel{}) {
+		t.Run(name, func(t *testing.T) {
+			opens := []field.IFormFieldResolvable[scheduleModel]{
+				components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().HideCalendar(),
+			}
+			editSchedule(t, store.driver, opens, url.Values{"Opens": {"0001-01-01T14:45:00.000"}})
+			saved := store.read().Opens
+			if got := saved.UTC().Format("15:04:05"); got != "14:45:00" {
+				t.Fatalf("saved %v, which is %s in UTC, want 14:45:00", saved, got)
+			}
+			if shown := editSchedule(t, store.driver, opens, nil)["Opens"]; shown != "0001-01-01T14:45:00.000" {
+				t.Fatalf("the reloaded field shows %q, want 0001-01-01T14:45:00.000", shown)
+			}
+		})
+	}
+}

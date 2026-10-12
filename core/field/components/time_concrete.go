@@ -6,7 +6,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
-	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -198,13 +197,9 @@ func (i *TimeConcrete) GenerateImplicitRules() []rules.IRule {
 
 	maxDate, minDate := i.MaxDateT, i.MinDateT
 	if i.HideCalendarBool {
-		// A time-only value is a clock on 0000-01-01 in the field's location:
-		// compare the bounds' clocks, whatever date they were written with.
-		location := i.LocationPtr
-		if location == nil {
-			location = appconfig.Config.GetLocation()
-		}
-		maxDate, minDate = clockBound(maxDate, location), clockBound(minDate, location)
+		// A time-only value is a clock on 0000-01-01 in UTC: compare the
+		// bounds' clocks, whatever date they were written with.
+		maxDate, minDate = clockBound(maxDate), clockBound(minDate)
 	} else if !i.HasTimeBool {
 		// A date-only value is a calendar date: compare the bounds' dates.
 		maxDate, minDate = dateBound(maxDate), dateBound(minDate)
@@ -236,12 +231,12 @@ func (cr *TimeConcrete) Component() templ.Component {
 }
 
 // clockBound is a time-only field's bound: its wall clock on 0000-01-01 in
-// location, as the field's values are.
-func clockBound(bound *time.Time, location *time.Location) *time.Time {
+// UTC, as the field's values are.
+func clockBound(bound *time.Time) *time.Time {
 	if bound == nil {
 		return nil
 	}
-	clock := timeOnlyClock(*bound, location)
+	clock := timeOnlyClock(*bound)
 	return &clock
 }
 
