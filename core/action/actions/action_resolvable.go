@@ -173,8 +173,17 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn dr
 // Resolve returns the action's button for ctx, or nil when it can't be
 // resolved (its route didn't resolve, say; the failure is logged).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
+	// A page's HeaderActions take any action of the model, so an action built
+	// for another place (a table's header or row action) can end up rendered
+	// with a context it can't use.
+	buttonCtx, ok := ctx.(ButtonContext)
+	if !ok {
+		logger.Assert("action %q is rendered with a %T, but it was built for a %T: use an action made for this place",
+			mar.ButtonObj.NameStr, ctx, *new(ButtonContext))
+		return nil
+	}
 	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
-		ctx.(ButtonContext), mar.Resolver, mar,
+		buttonCtx, mar.Resolver, mar,
 	))
 }
 
