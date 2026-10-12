@@ -93,9 +93,10 @@ value, depending on what it shows:
   a wall clock in the field's location (`Timezone`, `Location` or
   `LocationFn`, or the app's `TimeZone`), and the model gets that instant.
 - **A time of day** (`ShowTime().HideCalendar()`). The value is a clock with
-  no date. The field stores it on 0000-01-01 in the field's location, so
-  midnight is not the zero time and an empty value stays distinct from 00:00.
-  Use only the clock (`t.Clock()`), not the date. A stored value with another
+  no date. The field stores it on 0000-01-01 in UTC, so midnight is not the
+  zero time, an empty value stays distinct from 00:00, and converting it to
+  UTC keeps the clock. Use only the clock (`t.Clock()`), not the date or the
+  zone. A stored value with another
   date (a timestamp column, or a value saved by an earlier version) shows its
   clock, and a save that leaves the clock as it was stores it unchanged.
 
