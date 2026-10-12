@@ -601,16 +601,21 @@ func registerFormResolver[T core.Model]() {
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
 
+			// A live request names the field that changed; one without that
+			// header, or with an oversized one, is malformed: a 400, as for a
+			// field the form doesn't have.
 			changedFieldName := ctx.Request.Header.Get("X-Iridium-Field")
 			if changedFieldName == "" {
-				diagnostic.rejection("live trigger", "missing_trigger_header", formstate.NewFailure(formstate.FailureInvalid))
-				return &FormConcrete{}, errors.New("missing X-Iridium-Field header")
+				failure := formstate.NewFailure(formstate.FailureInvalid)
+				diagnostic.rejection("live trigger", "missing_trigger_header", failure)
+				return nil, failure
 			}
 			// Cap client-supplied header length to bound allocations and error-message size.
 			const maxTriggerNameLen = 256
 			if len(changedFieldName) > maxTriggerNameLen {
-				diagnostic.rejection("live trigger", "trigger_header_too_large", formstate.NewFailure(formstate.FailureInvalid))
-				return &FormConcrete{}, errors.New("invalid live request")
+				failure := formstate.NewFailure(formstate.FailureInvalid)
+				diagnostic.rejection("live trigger", "trigger_header_too_large", failure)
+				return nil, failure
 			}
 			changedFieldPath, ok := statePathForControl(candidateState, changedFieldName)
 			if !ok {
