@@ -472,20 +472,13 @@ func (a *Panel) registerPages() {
 	// The same tiers, with every request marked as a standalone page first,
 	// so panel middleware (Spa) can tell it renders a document of its own.
 	standalone := &wrapper.PanelMuxStack{
-		Root:  stack.Root.WithMiddleware(markStandalonePage),
-		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{markStandalonePage}, a.panelMiddleware...)...),
-		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{markStandalonePage}, a.panelMiddleware...), a.authMiddleware...)...),
+		Root:  stack.Root.WithMiddleware(page.MarkStandalone),
+		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...)...),
+		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...), a.authMiddleware...)...),
 	}
 	for _, p := range a.pages {
 		p.RegisterRoutes(standalone.MuxFor(p))
 	}
-}
-
-// markStandalonePage marks a request as one for a standalone page.
-func markStandalonePage(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.StandalonePage, true)))
-	})
 }
 
 func (a *Panel) registerPanelItems() {

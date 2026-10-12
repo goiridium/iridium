@@ -178,7 +178,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (11)
+## Panels, pages and navigation (12)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -191,6 +191,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `resource.BaseResource` has no `Driver`, `DriverFn`, `GetDriver`, `GetTable` or `GetForm`, and `resource.IResource` asks for `GetSubPages` instead of `GetTable`, `GetForm` and `GetDriver`; none of them was read (PG18). **Migration:** Delete `.Driver(...)` and `.DriverFn(...)` from resources (the `make:resource` template wrote one). A resource `DriverFn` that scoped rows scoped nothing: give that `DriverFn` to each table and form of the model (AGENTS.md shows one function for both). (Docs rewrite)
 - [ ] The sidebar and page tabs follow registration order by default: an element without `NavigationOrder`/`PageTabOrder` is at `IPanel.DefaultOrder` (1000) instead of a hash of its name, and entries of the same order keep registration order instead of sorting by name (PG19). **Migration:** List `PanelItems`, `Pages` and `SubPages` in the order they should appear, or set orders. An order of 1000 to 1999 set to sit among the hashed defaults now sorts after every entry without an order; equal explicit orders follow registration rather than the name. (Docs rewrite)
 - [ ] A standalone `TablePage` renders its table in the base page document (as a standalone `FormPage` does) instead of returning the bare table (PG21). **Migration:** Code that embedded `TablePage.GetComponent` as a fragment renders the table with `TableResolvable.ResolveRaw`, or sets `View` to return the table alone. (Docs rewrite)
+- [ ] A standalone page's default view wraps its content in `root.StandaloneShell` (the panel's notification stream and `#content`, with the content area's padding), and `ctx.HXRedirect` from a standalone page loads the URL as a full page (PG29). **Migration:** nothing for most apps. A custom standalone `View` with its own `global_sse` wrapper can render `root.StandaloneShell` instead; one that relied on `HXRedirect` swapping its own `#content` now gets a full page load.
 
 ## Boot, config, logging and CLI (10)
 

@@ -135,8 +135,13 @@ func (a *Context) HXRedirect(url string) {
 }
 
 // HXRedirectRaw performs an HTMX-boosted navigation to an absolute URL,
-// swapping only the #content element.
+// swapping only the #content element. From a standalone page, which has no
+// panel chrome to keep, it loads the URL as a full page (HardRedirectRaw).
 func (a *Context) HXRedirectRaw(url string) {
+	if standalone, _ := a.Request.Context().Value(ctxkeys.StandalonePage).(bool); standalone {
+		a.HardRedirectRaw(url)
+		return
+	}
 	payload, err := json.Marshal(map[string]string{
 		"path":   url,
 		"target": "#content",
