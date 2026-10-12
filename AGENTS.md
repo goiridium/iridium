@@ -136,6 +136,11 @@ func main() {
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up). Such a page has no notification
+  stream and no `#content`, so toasts, `ctx.Reload` and `ctx.HXRedirect` need its view to provide them: wrap a custom
+  view's content in an element with `x-data="global_sse"` and `data-sse-route` (the panel path plus
+  `routes.SSERoute`, JSON-encoded), as `core/page/example/login.templ` does, and leave the page with
+  `ctx.HardRedirect` after a save.
 
 ### Authentication
 
