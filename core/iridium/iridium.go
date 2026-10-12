@@ -66,6 +66,19 @@ func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
 	}
+	// Pages outside every panel (RegisterExternalPages) add their own
+	// middleware, so they register through an IMux. Initialize passes one.
+	if len(registry.GetExternalPages()) == 0 {
+		return
+	}
+	pageMux, ok := mux.(wrapper.IMux)
+	if !ok {
+		logger.Assert("InitRoutes: external pages need a wrapper.IMux; pass wrapper.NewGeneralMux(mux)")
+		return
+	}
+	for _, p := range registry.GetExternalPages() {
+		p.RegisterRoutes(pageMux)
+	}
 }
 
 // newServer builds the HTTP server Serve runs.
