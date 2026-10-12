@@ -5,7 +5,6 @@ var PageAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/page/panel",
 	"github.com/iridiumgo/iridium/core/page",
 	"github.com/iridiumgo/iridium/core/form",
-	"github.com/iridiumgo/iridium/core/context/ctxForm",
 	"github.com/iridiumgo/iridium/core/context/ctxPanel",
 	"github.com/iridiumgo/iridium/core/enum",
 	"github.com/iridiumgo/iridium/core/action/actions",
@@ -47,34 +46,19 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 		Description("View {{.TypeName}} details.")
 }
 
-// CreatePage is a preconfigured "Create" page for a new record. Without an
-// Action on f, its own copy of f saves the record.
+// CreatePage is a preconfigured "Create" page for a new record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormPage[{{.QualifiedTypeName}}] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}	
-	return PanelFormPage("Create",  f).
+	return PanelFormPage("Create", f.Copy()).
 		Title("Create {{.TypeName}}").
 		Operation(enum.FormOperationCreate.String()).
 		Description("Define a new {{.TypeName}}.")
-		
 }
 
-// EditPage is a preconfigured "Edit" page for a single record. Without an
-// Action on f, its own copy of f saves the record.
+// EditPage is a preconfigured "Edit" page for a single record, on its own
+// copy of f. A form saves its record unless you give it another Action.
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
-	f = f.Copy()
-	if f.FormHooksArr.Action == nil {
-		f.Action(func(ctx *ctxForm.FormSubmit[{{.QualifiedTypeName}}]) error {
-			_, err := ctx.Save()
-			return err
-		})
-	}
-	return PanelFormRecordPage("Edit", f).
+	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit {{.TypeName}}").
 		PageTabHidden().
 		Operation(enum.FormOperationEdit.String()).
