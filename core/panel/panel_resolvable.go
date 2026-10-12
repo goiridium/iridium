@@ -574,8 +574,10 @@ func (d *discardResponseWriter) Header() http.Header         { return d.header }
 func (d *discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
 func (d *discardResponseWriter) WriteHeader(int)             {}
 
-// SSE enables server-sent events for this panel.
-// SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
+// SSE sets the middleware of the panel's server-sent events stream (at
+// <path> + routes.SSERoute), which carries live table refreshes and
+// notifications. The stream is registered for every panel whether or not
+// SSE is called; it only adds middleware.
 func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.sseMiddleware = ownMiddleware(middleware)
 	return a
@@ -604,6 +606,9 @@ func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 	return a
 }
 
+// NavTopLink sets where the top menu links. The URL is used as written, not
+// relative to the panel's path as PanelNavLink and HXRedirect are: give the
+// full path ("/admin") or another site's URL.
 func (a *Panel) NavTopLink(link string) *Panel {
 	a.NavTopMenu.LinkStr = link
 	return a
