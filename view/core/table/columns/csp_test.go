@@ -50,17 +50,17 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 // so a class set on the icon (its size, colour) was lost. They are merged
 // over the icon's, and a class is added to the icon's own.
 func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
-	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "text-red-500", "data-probe": "1"}}
+	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "tone-probe", "data-probe": "1"}}
 	instance := components.IconColumnInstance[struct{}]{
 		ColumnInstance:         column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
-		IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle.Class("size-6")},
+		IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle.Class("icon-probe")},
 	}
 	var rendered bytes.Buffer
 	if err := NewIconColumn(instance).Component().Render(context.Background(), &rendered); err != nil {
 		t.Fatal(err)
 	}
 	markup := rendered.String()
-	for _, want := range []string{"size-6", "text-red-500", `data-probe="1"`} {
+	for _, want := range []string{"icon-probe", "tone-probe", `data-probe="1"`} {
 		if !strings.Contains(markup, want) {
 			t.Errorf("the icon lost %q: %s", want, markup)
 		}
@@ -72,20 +72,20 @@ func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
 
 // An image or custom column rendered its own class, then the class given in
 // ComponentAttributes as a second class attribute, which the browser ignores:
-// an image couldn't be enlarged with ComponentAttributes({"class": "w-16
-// h-16"}). The classes are merged into one attribute.
+// an image couldn't be resized with a class in ComponentAttributes. The
+// classes are merged into one attribute.
 func TestColumnComponentClassesAreMerged(t *testing.T) {
-	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "w-16 h-16", "data-probe": "1"}}
+	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "thumb-large", "data-probe": "1"}}
 	for name, tc := range map[string]struct {
 		component templ.Component
 		want      string
 	}{
 		"image": {NewImageColumn(components.ImageColumnInstance[struct{}]{
 			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
-		}).Component(), `class="ir-image-column w-16 h-16"`},
+		}).Component(), `class="ir-image-column thumb-large"`},
 		"custom": {NewCustomColumn(components.CustomColumnInstance[struct{}]{
 			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
-		}).Component(), `class="ir-table-cell-content w-16 h-16"`},
+		}).Component(), `class="ir-table-cell-content thumb-large"`},
 	} {
 		var rendered bytes.Buffer
 		if err := tc.component.Render(context.Background(), &rendered); err != nil {

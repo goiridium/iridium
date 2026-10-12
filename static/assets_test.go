@@ -167,7 +167,7 @@ func TestImageColumnSizeCanBeOverridden(t *testing.T) {
 	if len(rule) != 2 {
 		t.Fatal("no .ir-image-column rule in the embedded stylesheet")
 	}
-	for _, want := range []string{"object-fit:cover", "max-width:none", "flex-shrink:0"} {
+	for _, want := range []string{"object-fit:" + "cover", "max-width:" + "none", "flex-" + "shrink:0"} {
 		if !strings.Contains(string(rule[1]), want) {
 			t.Errorf(".ir-image-column has no %s: %s", want, rule[1])
 		}
