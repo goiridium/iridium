@@ -382,6 +382,19 @@ func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...strin
 	return result, nil
 }
 
+// syncNextID moves the next ID past every numeric ID in the store, so that a
+// record appended to the slice outside the driver doesn't have its ID handed
+// out again. Call it with the write lock held.
+func (d *SliceDriver[T]) syncNextID() {
+	for i := 0; i < d.store.Len(); i++ {
+		if stored := d.store.Get(i); stored != nil {
+			if n, err := strconv.ParseUint(core.GetID[T](stored), 10, 64); err == nil && uint(n) >= *d.nextID {
+				*d.nextID = uint(n) + 1
+			}
+		}
+	}
+}
+
 func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context is nil")
@@ -418,6 +431,7 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		existing[id] = struct{}{}
 	}
 
+	d.syncNextID()
 	for _, item := range v {
 		if item == nil {
 			continue
@@ -505,6 +519,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
+	d.syncNextID()
 
 	for _, item := range v {
 		if item == nil {
