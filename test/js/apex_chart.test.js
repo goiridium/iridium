@@ -37,11 +37,11 @@ test('bar charts use a bordered internal gradient without the category crosshair
 
     assert.equal(options.fill.type, 'gradient');
     assert.equal(options.fill.gradient.type, 'vertical');
-    assert.deepEqual(options.fill.gradient.colorStops, [
+    assert.deepEqual(options.fill.gradient.colorStops, [[
         { offset: 0, color: 'oklch(0.6 0.2 30)', opacity: 0.65 },
         { offset: 55, color: 'oklch(0.6 0.2 30)', opacity: 0.38 },
         { offset: 100, color: 'oklch(0.6 0.2 30)', opacity: 0.16 }
-    ]);
+    ]]);
     assert.equal(options.stroke.show, true);
     assert.equal(options.stroke.width, 2);
     assert.equal(options.xaxis.crosshairs.show, false);
@@ -102,4 +102,51 @@ test('the chart passes the page nonce to its injected stylesheet', () => {
     };
     assert.equal(createApexChartOptions({ ...base, nonce: 'abc123' }).chart.nonce, 'abc123');
     assert.equal('nonce' in createApexChartOptions(base).chart, false);
+});
+
+const paletteChart = (chartType, series, categories = ['Mon', 'Tue']) => createApexChartOptions({
+    categories,
+    series,
+    height: 280,
+    chartType,
+    chartColour: 'c1',
+    chartColours: ['c1', 'c2', 'c3', '', ''],
+    mutedForeground: 'grey',
+    popoverColour: 'white',
+    isDark: false,
+});
+
+// Every series used the first chart colour, so a chart with two series drew
+// them in one colour; each series now takes the next of the theme's colours.
+test('each series takes the next of the theme chart colours', () => {
+    const options = paletteChart('area', [{ name: 'A', data: [1, 2] }, { name: 'B', data: [3, 4] }]);
+
+    assert.deepEqual(options.colors, ['c1', 'c2', 'c3']);
+    assert.deepEqual(options.stroke.colors, ['c1', 'c2', 'c3']);
+    assert.deepEqual(options.fill.gradient.colorStops.map(stops => stops[0].color), ['c1', 'c2']);
+});
+
+// The area's fading gradient was applied to line charts too, which drew a
+// faint line, and turned a heatmap's cells grey.
+test('line charts and heatmaps use a solid fill', () => {
+    for (const chartType of ['line', 'heatmap']) {
+        const options = paletteChart(chartType, [{ name: 'A', data: [1, 2] }]);
+        assert.deepEqual(options.fill, { type: 'solid', opacity: 1 }, chartType);
+    }
+});
+
+// Pie and donut charts got the axis options: no labels for their slices, one
+// colour, and a series ApexCharts can't plot as slices.
+test('pie and donut charts label their slices in the theme colours', () => {
+    for (const chartType of ['pie', 'donut']) {
+        const options = paletteChart(chartType, [{ name: 'Share', data: [60, 40] }], ['Online', 'Store']);
+        assert.deepEqual(options.series, [60, 40], chartType);
+        assert.deepEqual(options.labels, ['Online', 'Store'], chartType);
+        assert.deepEqual(options.colors, ['c1', 'c2', 'c3'], chartType);
+        assert.equal(options.legend.show, true, chartType);
+        assert.equal(options.dataLabels.enabled, true, chartType);
+        assert.equal(options.xaxis, undefined, chartType);
+    }
+    // A flat series is kept as it is.
+    assert.deepEqual(paletteChart('pie', [5, 7]).series, [5, 7]);
 });
