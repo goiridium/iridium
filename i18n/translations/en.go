@@ -22,7 +22,7 @@ var En = map[string]string{
 	"validation.accepted_unless":            "Must be accepted",
 	"validation.accepted_with":              "Must be accepted",
 	"validation.alpha":                      "All values must contain only letters",
-	"validation.alpha_dash":                 "Only letters, dashes and underscores are allowed",
+	"validation.alpha_dash":                 "Only letters, numbers, dashes and underscores are allowed",
 	"validation.alpha_num":                  "Only letters and numbers",
 	"validation.alpha_numeric":              "All values must contain only letters and numbers",
 	"validation.regex":                      "The value does not match the required format",

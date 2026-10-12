@@ -21,7 +21,7 @@ var Fr = map[string]string{
 	"validation.accepted_unless":            "Doit être accepté",
 	"validation.accepted_with":              "Doit être accepté",
 	"validation.alpha":                      "Toutes les valeurs doivent contenir uniquement des lettres",
-	"validation.alpha_dash":                 "Seules les lettres, les tirets et les underscores sont autorisés",
+	"validation.alpha_dash":                 "Seules les lettres, les chiffres, les tirets et les underscores sont autorisés",
 	"validation.alpha_num":                  "Lettres et chiffres uniquement",
 	"validation.alpha_numeric":              "Toutes les valeurs doivent contenir uniquement des lettres et des chiffres",
 	"validation.regex":                      "La valeur ne correspond pas au format requis",
