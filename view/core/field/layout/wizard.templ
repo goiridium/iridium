@@ -12,11 +12,12 @@ import "github.com/iridiumgo/iridium/view/blocks"
 // are wired to the global_wizard Alpine component (see
 // static/js/components/wizard.js).
 //
-// Submit is special: it only renders on the LAST step.  This keeps the
-// user from accidentally posting a half-filled form by hitting Enter
-// from inside an early step's field.  The wizard also hides the form's
-// own footer (via data-form-hide-footer-when-wizard) so we don't get
-// two submit buttons stacked on top of each other.
+// Submit only shows on the LAST step. It is still in the DOM, and the
+// form's default button, so Enter in an early step's field would post a
+// half-filled form: handleEnter moves to the next step instead.  The
+// wizard also hides the form's own footer (via
+// data-form-hide-footer-when-wizard) so we don't get two submit buttons
+// stacked on top of each other.
 type Wizard struct {
     *wizard.WizardConcrete
 }
@@ -52,6 +53,7 @@ templ (w *Wizard) Component() {
     <div
         class={ wizardClass }
         x-data={ wizardData }
+        @keydown.enter="handleEnter"
         data-step-count={ fmt.Sprint(stepCount) }
         data-form-hide-footer-when-wizard
         { csp.WithHTMXNonce(ctx, wizardAttrs)... }

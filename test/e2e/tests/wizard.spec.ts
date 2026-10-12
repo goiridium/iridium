@@ -41,4 +41,20 @@ test.describe('Wizard', () => {
     const second = (await next.boundingBox())!;
     expect(Math.abs((footer.x + footer.width) - (second.x + second.width))).toBeLessThan(2);
   });
+
+  // Enter in a field of an early step posted the whole form through the
+  // wizard's Submit, the form's default button even while hidden.
+  test('Enter in an early step moves on instead of submitting', async ({ page }) => {
+    await gotoWizard(page);
+    const posts: string[] = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && request.url().includes('/form/action')) posts.push(request.url());
+    });
+    const name = page.locator('input[name="Name"]');
+    await name.fill('Calgary');
+    await name.press('Enter');
+    await expect(page.locator('.ir-wizard-step-content[data-step-index="1"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(posts).toEqual([]);
+  });
 });
