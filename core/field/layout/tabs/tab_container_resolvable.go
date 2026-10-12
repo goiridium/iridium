@@ -43,11 +43,14 @@ func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) 
 	return tcr
 }
 
+// DefaultTab names the tab that opens first, by the name it was declared with
+// (its id works too). A hidden or disabled default opens the first usable tab.
 func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, tab)
 	return tcr
 }
 
+// DefaultTabFn is the per-request variant of DefaultTab.
 func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxForm.Field[T]) string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
