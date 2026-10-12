@@ -1,0 +1,28 @@
+package filter_test
+
+import (
+	"net/http/httptest"
+	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/iridiumgo/iridium/network/request"
+)
+
+// A text filter's clear button is on by default, and Clearable() could only
+// turn it on. Clearable(false) removes it.
+func TestATextFiltersClearButtonCanBeTurnedOff(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+	resolve := func(f *filter.TextFilterResolvable[FilterModel]) bool {
+		return f.Resolve(ctx).(*filter.TextFilterConcrete[FilterModel]).IsClearable()
+	}
+	if !resolve(filter.NewTextFilterResolvable[FilterModel]("Name")) {
+		t.Error("a text filter has no clear button by default")
+	}
+	if resolve(filter.NewTextFilterResolvable[FilterModel]("Name").Clearable(false)) {
+		t.Error("Clearable(false) kept the clear button")
+	}
+	if !resolve(filter.NewTextFilterResolvable[FilterModel]("Name").Clearable(false).Clearable()) {
+		t.Error("Clearable() didn't turn it back on")
+	}
+}
