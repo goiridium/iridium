@@ -93,7 +93,11 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 	return ir
 }
 
-// Number sets the html input type to 'number'.
+// Number sets the html input type to 'number'. Its typed callbacks take an
+// int (Float gives them a float32), but the value is stored in the model
+// field's own type: a float field keeps decimals, and on an integer field the
+// input steps by 1, unless NumericStep sets another step, and refuses
+// fractions.
 func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	registerInput[T, int]()

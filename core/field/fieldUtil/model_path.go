@@ -105,3 +105,64 @@ func formField(value reflect.Value, name string) (reflect.Value, bool) {
 	}
 	return reflect.Value{}, false
 }
+
+// ModelFieldType returns the Go type of the field at a form data path
+// ("Items[0].Count") on model type t, resolved like ModelCollectionLen; a row
+// index takes the slice's or array's element type.
+func ModelFieldType(t reflect.Type, path string) (reflect.Type, bool) {
+	for _, part := range strings.Split(path, formConfig.DataPathDelimiter) {
+		name, _, _ := strings.Cut(part, "[")
+		var ok bool
+		if t, ok = formFieldType(t, name); !ok {
+			return nil, false
+		}
+		for range strings.Count(part, "[") {
+			t = derefType(t)
+			if t.Kind() != reflect.Slice && t.Kind() != reflect.Array {
+				return nil, false
+			}
+			t = t.Elem()
+		}
+	}
+	return t, true
+}
+
+func derefType(t reflect.Type) reflect.Type {
+	for t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	return t
+}
+
+func formFieldType(t reflect.Type, name string) (reflect.Type, bool) {
+	t = derefType(t)
+	if t == nil || t.Kind() != reflect.Struct {
+		return nil, false
+	}
+	var embedded []reflect.Type
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if f.Anonymous {
+			embedded = append(embedded, f.Type)
+		}
+		if !f.IsExported() && !f.Anonymous {
+			continue
+		}
+		tag, _, _ := strings.Cut(f.Tag.Get("form"), ",")
+		if tag == "-" {
+			continue
+		}
+		if tag == "" {
+			tag = f.Name
+		}
+		if tag == name {
+			return f.Type, true
+		}
+	}
+	for _, e := range embedded {
+		if found, ok := formFieldType(e, name); ok {
+			return found, true
+		}
+	}
+	return nil, false
+}
