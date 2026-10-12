@@ -151,6 +151,7 @@ func NewCityResource() resource.IResource[City] {
 			newDatesPage(source),
 			newLivePage(source),
 			newLivePasswordPage(source),
+			newWizardPage(source),
 			newWidgetsPage(source),
 			newFlyoutFixturePage(),
 		)
