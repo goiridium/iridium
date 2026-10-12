@@ -49,7 +49,10 @@ func generateNotifyCmd(ctx context.CustomContext, notification *Notification, re
 	}
 	var renderCtx stdctx.Context = stdctx.Background()
 	if ctx != nil {
-		renderCtx = ctx.GetRequest().Context()
+		// The request's values (locale, nonce) without its end: a toast sent
+		// from work that outlives the handler rendered against a cancelled
+		// context and showed the user an error instead.
+		renderCtx = stdctx.WithoutCancel(ctx.GetRequest().Context())
 	}
 	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
