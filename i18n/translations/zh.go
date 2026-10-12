@@ -229,6 +229,7 @@ var Zh = map[string]string{
 	"ui.table.resize_tooltip":           "拖动调整大小。双击重置。",
 	"ui.table.filters":                  "筛选条件",
 	"ui.table.columns":                  "列",
+	"ui.table.empty":                    "没有记录",
 	"ui.table.toggle_columns":           "切换列",
 	"ui.table.reset_column_order":       "重置列顺序",
 	"ui.table.reset_column_widths":      "重置列宽",

@@ -155,7 +155,7 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ModelDriver:              drFn,
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr: tools.Resolvable[*ctxDriver.Column, string]{
-			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "fields.select.no_options") },
+			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "ui.table.empty") },
 		},
 		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}

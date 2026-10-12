@@ -229,6 +229,7 @@ var Ar = map[string]string{
 	"ui.table.resize_tooltip":           "اسحب لتغيير الحجم. انقر نقرًا مزدوجًا لإعادة التعيين.",
 	"ui.table.filters":                  "عوامل التصفية",
 	"ui.table.columns":                  "الأعمدة",
+	"ui.table.empty":                    "لا توجد سجلات",
 	"ui.table.toggle_columns":           "تبديل الأعمدة",
 	"ui.table.reset_column_order":       "إعادة تعيين ترتيب الأعمدة",
 	"ui.table.reset_column_widths":      "إعادة تعيين عرض الأعمدة",
