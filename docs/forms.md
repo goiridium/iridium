@@ -103,4 +103,6 @@ value, depending on what it shows:
 `DateBefore`, `DateBeforeOrEqual`, `DateEquals`) follow the same kind: dates
 are compared as dates, a time of day as a clock, and an instant as an instant
 in the field's location. On a date field, `DateAfterOrEqual(time.Now())`
-accepts today.
+accepts today. The picker of a field with a time gets `MinDate` and `MaxDate`
+with their time, to the minute (or second) it can pick, so it offers no time
+on the bound's day that the server refuses.
