@@ -110,7 +110,9 @@ func Date() *Rule {
 // DateFn runs Date only when the callback returns true.
 func DateFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Date()) }
 
-// Time fails if any non-empty value cannot be parsed as a time (HH:MM:SS).
+// Time fails if any non-empty value is not a time of day: HH:MM, HH:MM:SS,
+// or a clock the field reads from its own format (a time-only field posts
+// 0001-01-01THH:MM:SS.000). A value with a date is not a time of day.
 func Time() *Rule {
 	return &Rule{
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
@@ -118,13 +120,29 @@ func Time() *Rule {
 				if s == "" {
 					continue
 				}
-				if _, err := time.Parse("15:04:05", s); err != nil {
+				if !isTimeOfDay(ctx, s) {
 					return NewValidationError(i18n.T(ctx, "validation.time"))
 				}
 			}
 			return nil
 		},
 	}
+}
+
+// isTimeOfDay reports whether value is a clock: written as one, or read by
+// the field as one (on year 0 or 1, where time-only values live).
+func isTimeOfDay(ctx ctxRules.ICtxRule, value string) bool {
+	for _, layout := range []string{"15:04", "15:04:05"} {
+		if _, err := time.Parse(layout, value); err == nil {
+			return true
+		}
+	}
+	parser, ok := ctx.(ctxRules.IDateTimeStateParser)
+	if !ok {
+		return false
+	}
+	parsed, err := parser.ParseDateTimeState(value)
+	return err == nil && parsed.Year() <= 1
 }
 
 // TimeFn runs Time only when the callback returns true.
