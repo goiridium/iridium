@@ -156,6 +156,9 @@ func (ctx *Field[M]) PendingFailures() []string {
 // built outside a form lifecycle (an app unit-testing a callback, say).
 var errDetachedField = errors.New("field context is not attached to a form lifecycle")
 
+// Get returns the value of the field at target after validating it; a value
+// the field refuses is an error. A field already being resolved, such as the
+// one whose callback is asking, answers with its current value.
 func (ctx *Field[M]) Get(target string) (string, error) {
 	if ctx.GetFn == nil {
 		return "", errDetachedField
@@ -172,6 +175,7 @@ func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
 	return ctx.LabelFn(path)
 }
 
+// GetArr is Get for every value of the field at target.
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
 	if ctx.GetArrFn == nil {
 		return nil, errDetachedField
@@ -179,6 +183,9 @@ func (ctx *Field[M]) GetArr(target string) ([]string, error) {
 	return ctx.GetArrFn(target, true)
 }
 
+// GetRaw returns the value of the field at target without validating it. A
+// field already being resolved, such as the one whose callback is asking,
+// answers with its current value.
 func (ctx *Field[M]) GetRaw(target string) (string, error) {
 	if ctx.GetFn == nil {
 		return "", errDetachedField
@@ -186,6 +193,7 @@ func (ctx *Field[M]) GetRaw(target string) (string, error) {
 	return ctx.GetFn(target, false)
 }
 
+// GetRawArr is GetRaw for every value of the field at target.
 func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
 	if ctx.GetArrFn == nil {
 		return nil, errDetachedField

@@ -29,6 +29,12 @@ import (
 // This is a safety mechanism.
 const MAX_SET_CHAIN_DEPTH = 20
 
+// MAX_GET_CHAIN_DEPTH is the maximum number of fields a chain of callbacks can
+// be resolving at once while reading each other's values. A field already being
+// resolved answers with its current value, so only a long chain of different
+// fields reaches it.
+const MAX_GET_CHAIN_DEPTH = 64
+
 // FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
 // For example, your form's Action hook will never run if validation failed or any prior hooks returned errors.
 // Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
@@ -89,6 +95,11 @@ type FormLifecycleManager[T core.Model] struct {
 	// Validating ctx.Get calls can point back to the same field, and should not
 	// recursively validate that field forever.
 	activeValidations collections.Set[string]
+	// activeResolutions tracks fields currently being resolved for a callback's
+	// ctx.Get or ctx.GetRaw. A field read from one of its own callbacks (or
+	// from a field it reads) answers with its current value instead of being
+	// resolved again, which would run the same callback forever.
+	activeResolutions collections.Set[string]
 	// touchedFields tracks fields the user changed during the live request. Programmatic Set calls do not
 	// mark their targets as touched because they should retain the user's existing validation state.
 	touchedFields collections.Set[string]
@@ -272,6 +283,7 @@ func NewFormLifecycleManager[T core.Model](
 		SuccessNotificationDisabled: definition.SuccessNotificationDisabled,
 		activeSets:                  collections.SetOf[string](),
 		activeValidations:           collections.SetOf[string](),
+		activeResolutions:           collections.SetOf[string](),
 		touchedFields:               collections.SetOf[string](),
 		fieldFailures:               map[string][]string{},
 		State:                       state,
@@ -1593,6 +1605,8 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 
 	flm.activeValidations.Add(targetedFieldNode.FullPath)
 	defer flm.activeValidations.Delete(targetedFieldNode.FullPath)
+	flm.activeResolutions.Add(targetedFieldNode.FullPath)
+	defer flm.activeResolutions.Delete(targetedFieldNode.FullPath)
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
@@ -1628,6 +1642,8 @@ func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (fiel
 	defer func() {
 		flm.ValidationOptions = validationOptions
 	}()
+	flm.activeResolutions.Add(targetedFieldNode.FullPath)
+	defer flm.activeResolutions.Delete(targetedFieldNode.FullPath)
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, _ := targetedFieldNode.Resolve(fctx)
@@ -1651,9 +1667,13 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return []string{}, err
 		}
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
-		// one of its callbacks).
-		if validate && flm.activeValidations.Contains(targetNode.FullPath) {
+		// one of its callbacks, or a field reading its own value), validating or not.
+		if flm.activeResolutions.Contains(targetNode.FullPath) ||
+			(validate && flm.activeValidations.Contains(targetNode.FullPath)) {
 			return flm.displayStateValues(targetNode), nil
+		}
+		if len(flm.activeResolutions) >= MAX_GET_CHAIN_DEPTH {
+			return []string{}, fmt.Errorf("Get: %d fields are already being resolved while reading %s; check the callbacks that read other fields' values", MAX_GET_CHAIN_DEPTH, targetNode.FullPath)
 		}
 
 		var f field.IField
@@ -1751,6 +1771,11 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		LabelFn: func(path string) (string, bool) {
 			targetNode, err := node.GetNode(path)
 			if err != nil {
+				return "", false
+			}
+			// A field asking for its own label while it is being resolved
+			// would resolve itself again, forever.
+			if flm.activeResolutions.Contains(targetNode.FullPath) || len(flm.activeResolutions) >= MAX_GET_CHAIN_DEPTH {
 				return "", false
 			}
 			target, err := flm.ResolveTargetNoValidation(targetNode.FullPath)
