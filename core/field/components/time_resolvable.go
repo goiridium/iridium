@@ -978,7 +978,8 @@ func (r *TimeResolvable[T, Val]) ColumnSpanFull() *TimeResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes.
 func (r *TimeResolvable[T, Val]) Attributes(attributes templ.Attributes) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
