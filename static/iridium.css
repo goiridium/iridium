@@ -1023,9 +1023,9 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
     z-index: 1;
 
-    /* Skipable wizards make markers clickable — give them the same
-       hover affordance as a button. */
-    &[role="button"] {
+    /* A marker that can open its step has a button's hover
+       affordance; a locked one (aria-disabled) doesn't. */
+    &[role="button"]:not([aria-disabled="true"]) {
       @apply cursor-pointer;
 
       &:hover .ir-wizard-step-circle {
@@ -1043,6 +1043,11 @@ html[data-iridium-animation-mode="none"] {
 
     &[aria-disabled="true"] {
       @apply cursor-default;
+    }
+
+    /* A disabled step can't be visited. */
+    &[data-step-disabled] {
+      @apply opacity-50 cursor-not-allowed;
     }
   }
 

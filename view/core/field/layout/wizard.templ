@@ -28,6 +28,13 @@ func NewWizard(u *wizard.WizardConcrete) *Wizard {
     }
 }
 
+// stepUnvisitable reports whether a step can't be visited: it is disabled
+// while the wizard isn't. A disabled wizard (or form, as on a record's view
+// page) disables every step, and all of them can still be read.
+func (w *Wizard) stepUnvisitable(step *wizard.WizardStepConcrete) bool {
+    return step.IsDisabled() && !w.IsDisabled()
+}
+
 templ (w *Wizard) Component() {
     {{
         steps := w.GetSteps()
@@ -45,8 +52,6 @@ templ (w *Wizard) Component() {
             submitLabel = i18n.T(ctx, "ui.actions.submit")
         }
         wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
-        nextShow := fmt.Sprintf("active < %d", stepCount-1)
-        submitShow := fmt.Sprintf("active === %d", stepCount-1)
     }}
 
     {{ wizardClass, wizardAttrs := blocks.MergeClass("ir-wizard", blocks.WithoutOwnAttribute(w.AttributesMap, "x-data", "A wizard")) }}
@@ -76,6 +81,7 @@ templ (w *Wizard) Component() {
                 <section
                     class={ stepClass }
                     data-step-index={ idxStr }
+                    data-step-disabled?={ w.stepUnvisitable(step) }
                     @iridium:validation-error-visible="revealStep"
                     data-step-key={ step.GetName() }
                     x-show={ activeMatch }
@@ -96,7 +102,7 @@ templ (w *Wizard) Component() {
                 type="button"
                 class="ir-wizard-btn ir-wizard-btn-back"
                 @click="back"
-                x-show="active > 0"
+                x-show="hasBack()"
                 x-transition.opacity
                 x-cloak
             >
@@ -106,7 +112,7 @@ templ (w *Wizard) Component() {
                 type="button"
                 class="ir-wizard-btn ir-wizard-btn-next"
                 @click="next"
-                x-show={ nextShow }
+                x-show="hasNext()"
                 x-transition.opacity
                 x-cloak
             >
@@ -115,7 +121,7 @@ templ (w *Wizard) Component() {
             <button
                 type="submit"
                 class="ir-wizard-btn ir-wizard-btn-submit"
-                x-show={ submitShow }
+                x-show="onLastStep()"
                 x-transition.opacity
                 x-cloak
             >
@@ -125,36 +131,31 @@ templ (w *Wizard) Component() {
     </div>
 }
 
-// stepMarker renders one entry in the header strip.  Pulled into a
-// helper templ because the conditional skip-vs-locked rendering needs
-// element-level branching that's awkward inline.
+// stepMarker renders one entry in the header strip. Every marker is a
+// button for the mouse and the keyboard; go() refuses a step the marker
+// can't open (a disabled step, or one a guided wizard hasn't reached yet),
+// and markerLocked says so in aria-disabled.
 templ (w *Wizard) stepMarker(idx int, step *wizard.WizardStepConcrete) {
     {{
         idxStr := fmt.Sprint(idx)
-        clickHandler := fmt.Sprintf("go(%d)", idx)
+        goTo := fmt.Sprintf("go(%d)", idx)
         stateAttr := fmt.Sprintf("stepState(%d)", idx)
+        lockedAttr := fmt.Sprintf("markerLocked(%d)", idx)
     }}
-    if w.SkippableBool {
-        <li
-            class="ir-wizard-step-marker"
-            data-step-index={ idxStr }
-            :data-state={ stateAttr }
-            @click={ clickHandler }
-            role="button"
-            tabindex="0"
-        >
-            @w.stepMarkerInner(idx, step)
-        </li>
-    } else {
-        <li
-            class="ir-wizard-step-marker"
-            data-step-index={ idxStr }
-            :data-state={ stateAttr }
-            aria-disabled="true"
-        >
-            @w.stepMarkerInner(idx, step)
-        </li>
-    }
+    <li
+        class="ir-wizard-step-marker"
+        data-step-index={ idxStr }
+        data-step-disabled?={ w.stepUnvisitable(step) }
+        :data-state={ stateAttr }
+        :aria-disabled={ lockedAttr }
+        @click={ goTo }
+        @keydown.enter.prevent={ goTo }
+        @keydown.space.prevent={ goTo }
+        role="button"
+        tabindex="0"
+    >
+        @w.stepMarkerInner(idx, step)
+    </li>
 }
 
 templ (w *Wizard) stepMarkerInner(idx int, step *wizard.WizardStepConcrete) {
