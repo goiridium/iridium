@@ -44,6 +44,9 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalSize        config.ModalSize
 	// registeredRoute is the route the action was last registered at.
 	registeredRoute string
+	// callbackRegistered marks an action whose callback route is registered:
+	// a later Callback only replaces the function the route calls.
+	callbackRegistered bool
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -90,8 +93,13 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 
 // Callback runs when the action is triggered. Returning an error stops successful response handling and produces an internal server error.
 // RoutingContext is generated from the request with the context-specific values for the action.
+// Calling it again replaces the callback.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(ctx RoutingContext) error) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.CallbackFn = fn
+	if mar.callbackRegistered {
+		return mar
+	}
+	mar.callbackRegistered = true
 	mar.Actionable.Register(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
@@ -564,18 +572,19 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 // silently strip those attributes and the modal would never open.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
-		Actionable:       mar.Actionable.DeepCopy(),
-		ActionRouting:    *mar.ActionRouting.DeepCopy(),
-		ButtonObj:        *mar.ButtonObj.Copy(),
-		routeprefix:      mar.routeprefix,
-		SlugResolver:     mar.SlugResolver,
-		ModelDriver:      mar.ModelDriver,
-		RecordParamStr:   mar.RecordParamStr,
-		Resolver:         mar.Resolver,
-		Registerable:     mar.Registerable,
-		modalTitle:       mar.modalTitle,
-		modalDescription: mar.modalDescription,
-		modalSubmitLabel: mar.modalSubmitLabel,
-		modalSize:        mar.modalSize,
+		Actionable:         mar.Actionable.DeepCopy(),
+		ActionRouting:      *mar.ActionRouting.DeepCopy(),
+		ButtonObj:          *mar.ButtonObj.Copy(),
+		routeprefix:        mar.routeprefix,
+		SlugResolver:       mar.SlugResolver,
+		ModelDriver:        mar.ModelDriver,
+		RecordParamStr:     mar.RecordParamStr,
+		Resolver:           mar.Resolver,
+		Registerable:       mar.Registerable,
+		modalTitle:         mar.modalTitle,
+		modalDescription:   mar.modalDescription,
+		modalSubmitLabel:   mar.modalSubmitLabel,
+		modalSize:          mar.modalSize,
+		callbackRegistered: mar.callbackRegistered,
 	}
 }
