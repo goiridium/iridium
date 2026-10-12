@@ -141,7 +141,7 @@ templ (c *Table[T]) Component() {
 		data-table-root
 		data-table-config={ string(config) }
 		data-syncable
-		{ csp.WithHTMXNonce(ctx, c.Attributes)... }
+		{ csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(c.Attributes, "x-data", "A table"))... }
 	>
 		for _, component := range c.ViewHooks[table.HookBeforeTable] {
 			@component

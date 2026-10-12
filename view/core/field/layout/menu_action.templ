@@ -47,8 +47,9 @@ templ (ma *MenuAction) Component() {
 // A menu item shows its action's style as data-style (a destructive item is
 // coloured as a danger), and a link action is a link.
 templ (ma *MenuAction) MenuButton() {
+	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item", ma.GetAttributes()) }}
 	if ma.IsHTMLLink() {
-		<a class="ir-menu-item"
+		<a class={ itemClass }
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
 		    }
@@ -56,7 +57,7 @@ templ (ma *MenuAction) MenuButton() {
 		        data-disabled
 		        aria-disabled="true"
 		    }
-		    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
+		    { csp.WithHTMXNonce(ctx, itemAttrs)... }
 		    if ma.GetShortcut() != nil {
 		        { blocks.ShortcutAttrs(ma.GetShortcut())... }
 		    }
@@ -64,13 +65,13 @@ templ (ma *MenuAction) MenuButton() {
 			@ma.menuItemContent()
 		</a>
 	} else {
-		<button class="ir-menu-item"
+		<button class={ itemClass }
 		    name={ ma.GetName() }
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
 		    }
 		    disabled?={ma.IsDisabled()}
-		    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
+		    { csp.WithHTMXNonce(ctx, itemAttrs)... }
 		    if ma.GetShortcut() != nil {
 		        { blocks.ShortcutAttrs(ma.GetShortcut())... }
 		    }

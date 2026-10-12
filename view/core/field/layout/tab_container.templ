@@ -26,11 +26,18 @@ templ (tc *TabContainer) Component() {
             defaultTabJSON, _ := json.Marshal(tc.GetDefaultTabKey())
     }}
 
-        <div class={ "ir-tabs", templ.KV("ir-tabs-disabled", tc.IsDisabled()) }
+        {{
+            containerClass := "ir-tabs"
+            if tc.IsDisabled() {
+                containerClass += " ir-tabs-disabled"
+            }
+            containerClass, containerAttrs := blocks.MergeClass(containerClass, blocks.WithoutOwnAttribute(tc.AttributesMap, "x-data", "A tab container"))
+        }}
+        <div class={ containerClass }
              data-orientation={ tc.GetOrientation() }
              x-data="global_tab_container"
              data-default-tab={ string(defaultTabJSON) }
-             {csp.WithHTMXNonce(ctx, tc.AttributesMap)...}>
+             {csp.WithHTMXNonce(ctx, containerAttrs)...}>
 
             <div class="ir-tabs-nav-wrapper">
                 if tc.GetLabel() != "" {
@@ -56,7 +63,7 @@ templ (tc *TabContainer) Component() {
                                 aria-controls={ tc.domID("panel", tab.GetID()) }
                             }
                             { blocks.ShortcutAttrs(tab.ShortcutObj)... }
-                            {csp.WithHTMXNonce(ctx, tab.GetAttributes())...}
+                            {csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(tab.GetAttributes(), "x-data", "A tab"))...}
                             :aria-selected="isSelected"
                             disabled?={tab.IsDisabled()}
                             >

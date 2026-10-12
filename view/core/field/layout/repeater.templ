@@ -5,6 +5,7 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/core/security/csp"
+	"github.com/iridiumgo/iridium/view/blocks"
 	"github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
@@ -30,7 +31,7 @@ func (r *Repeater) LabelTargetID() string {
 templ (r *Repeater) Component() {
     @fields.FieldWrapper(r) {
         <div
-           { csp.WithHTMXNonce(ctx, r.AttributesMap)... }
+           { csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(r.AttributesMap, "x-data", "A repeater"))... }
            data-field-repeater
            data-repeater-name={ r.GetName() }
            role="group"

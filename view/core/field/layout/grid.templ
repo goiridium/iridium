@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type Grid struct {
 	*layout.GridConcrete
@@ -15,10 +16,11 @@ func NewGrid(u *layout.GridConcrete) *Grid {
 }
 
 templ (g *Grid) Component() {
+	{{ gridClass, gridAttrs := blocks.MergeClass(fieldUtil.BuildGridColsClass(g.GridColumnMap), g.AttributesMap) }}
 	<div
 	  data-grid
-      class={ fieldUtil.BuildGridColsClass(g.GridColumnMap)}
-      { csp.WithHTMXNonce(ctx, g.AttributesMap)... }
+      class={ gridClass }
+      { csp.WithHTMXNonce(ctx, gridAttrs)... }
 	>
 		for _, field := range g.GetSchema() {
             if !field.IsHidden() {

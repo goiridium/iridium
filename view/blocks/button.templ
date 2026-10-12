@@ -73,14 +73,15 @@ func (b *Button) hasType() bool {
 
 templ (b *Button) Element() {
     {{ iconOnlyName := b.iconOnlyName() }}
+    {{ buttonClass, buttonAttrs := MergeClass(b.GetCSSStyle(), b.GetAttributes()) }}
     if b.IsHTMLLink() {
         <a
-            class={ b.GetCSSStyle() }
+            class={ buttonClass }
             if iconOnlyName != "" {
                 aria-label={ iconOnlyName }
             }
             { b.ShortcutAttrs()... }
-            { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
+            { csp.WithHTMXNonce(ctx, buttonAttrs)... }
         >
             if b.GetIcon() != nil {
                 @b.GetIcon().Component()
@@ -99,7 +100,7 @@ templ (b *Button) Element() {
             if !b.hasType() {
                 type="button"
             }
-            class={ b.GetCSSStyle() }
+            class={ buttonClass }
             if b.GetName() != "" {
                 name={ b.GetName() }
             }
@@ -108,7 +109,7 @@ templ (b *Button) Element() {
                 aria-label={ iconOnlyName }
             }
             { b.ShortcutAttrs()... }
-            { csp.WithHTMXNonce(ctx, b.GetAttributes())... }
+            { csp.WithHTMXNonce(ctx, buttonAttrs)... }
         >
             if b.GetIcon() != nil {
                 @b.GetIcon().Component()

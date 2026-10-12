@@ -70,7 +70,8 @@ templ (f *TabFilter) Component() {
 	    {{return}}
 	}
 	@fields.FieldWrapper(shownField{f.IViewTabFilter}) {
-	<div class="ir-tabs" { csp.WithHTMXNonce(ctx, f.GetAttributes())... }>
+	{{ tabsClass, tabsAttrs := blocks.MergeClass("ir-tabs", f.GetAttributes()) }}
+	<div class={ tabsClass } { csp.WithHTMXNonce(ctx, tabsAttrs)... }>
 		<nav role="tablist" aria-orientation="horizontal"
 			if f.GetShownLabel() != "" {
 				aria-labelledby={ fields.LabelID(f.GetID()) }

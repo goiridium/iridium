@@ -3,6 +3,7 @@ package navigation
 import "github.com/iridiumgo/iridium/core/context/helper"
 import "github.com/iridiumgo/iridium/core/layout/navigation"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     {{
@@ -11,13 +12,14 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
         linkPath = topMenu.LinkStr
     }
     }}
+    {{ linkClass, linkAttrs := blocks.MergeClass("ir-nav-top-link", topMenu.Attributes) }}
     <header class="ir-nav-top-header" data-sidebar-header>
        if topMenu.IsAction {
-            <button type="button" class="ir-nav-top-link" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
+            <button type="button" class={ linkClass } { csp.WithHTMXNonce(ctx, linkAttrs)... }>
                 @NavTopMenuContent(topMenu)
             </button>
        } else {
-            <a href={ templ.URL(linkPath) } class="ir-nav-top-link" { csp.WithHTMXNonce(ctx, topMenu.Attributes)... }>
+            <a href={ templ.URL(linkPath) } class={ linkClass } { csp.WithHTMXNonce(ctx, linkAttrs)... }>
                 @NavTopMenuContent(topMenu)
             </a>
        }

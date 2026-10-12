@@ -118,7 +118,8 @@ func (swc *SwitchFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bo
 	return swc
 }
 
-// Attributes allows you to supply custom HTML attributes to this filter
+// Attributes allows you to supply custom HTML attributes to this filter. A
+// class joins the filter element's own classes.
 func (swc *SwitchFilterResolvable[T]) Attributes(attrs map[string]any) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc

@@ -147,7 +147,9 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFull() *FieldSetResolvable[T] {
 }
 
 // Attributes adds custom HTML attributes to the layout's outer element (a tab's
-// button, a wizard step's section).
+// button, a wizard step's section). A class joins the element's own classes. A
+// layout with an Alpine component of its own (a card, a repeater, tabs, a
+// wizard) drops an x-data given here, and asserts.
 func (rg *FieldSetResolvable[T]) Attributes(attributes templ.Attributes) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

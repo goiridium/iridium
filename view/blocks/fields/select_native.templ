@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 
@@ -24,13 +25,14 @@ templ (s *SelectNative) Component() {
             if s.IsReadOnly() {
                 <input type="text" readonly name={ s.GetName() } value={ currentValue } />
             } else {
+                {{ selectClass, selectAttrs := blocks.MergeClass("ir-select", s.GetAttributes()) }}
                 <select
-                    class="ir-select"
+                    class={ selectClass }
                     id={s.GetID()}
                     name={ s.GetName() }
                     disabled?={ s.IsDisabled() }
                     required?={ s.IsRequired() }
-                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, s.GetAttributes()))...}
+                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, selectAttrs))...}
                 >
                     if s.ShowsEmptyOption(currentValue, s.IsRequired()) {
                         <option value="" selected?={ !known }>{ s.GetPlaceholder() }</option>

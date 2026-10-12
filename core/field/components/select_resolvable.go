@@ -575,7 +575,8 @@ func (r *SelectResolvable[T, Val]) ColumnSpanFull() *SelectResolvable[T, Val] {
 }
 
 // Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
-// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes.
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *SelectResolvable[T, Val]) Attributes(attributes templ.Attributes) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r

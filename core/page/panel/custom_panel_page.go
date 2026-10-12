@@ -164,7 +164,8 @@ func (cpp *CustomPanelPage) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool)
 	return cpp
 }
 
-// Attributes adds attributes to the native panel-page root.
+// Attributes adds attributes to the native panel-page root. A class joins the
+// root's own classes.
 func (cpp *CustomPanelPage) Attributes(attributes templ.Attributes) *CustomPanelPage {
 	cpp.PanelPageResolvable.AttributesObj = attributes
 	return cpp

@@ -20,12 +20,13 @@ templ (bc *BadgeColumn[T]) Component() {
 	<td { csp.WithHTMXNonce(ctx, bc.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
 			if bc.ValueStr != "" {
+				{{ badgeClass, badgeAttrs := blocks.MergeClass(bc.GetBadgeClasses(), bc.ComponentAttributeMap) }}
 				<span
-					class={ bc.GetBadgeClasses() }
+					class={ badgeClass }
 					if style := bc.GetCustomStyle(); style != "" {
 						style={ style }
 					}
-					{ csp.WithHTMXNonce(ctx, bc.ComponentAttributeMap)... }
+					{ csp.WithHTMXNonce(ctx, badgeAttrs)... }
 				>
 					if bc.PrefixIconObj != nil {
 						@bc.PrefixIconObj.Component()

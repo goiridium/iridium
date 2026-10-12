@@ -45,7 +45,8 @@ func (cpp *{{.Name}}) BreadcrumbsFn(fn func(ctx {{.Option1}}) bool) *{{.Name}} {
 	return cpp
 }
 
-// Attributes adds attributes to the native panel-page root.
+// Attributes adds attributes to the native panel-page root. A class joins the
+// root's own classes.
 func (cpp *{{.Name}}) Attributes(attributes templ.Attributes) *{{.Name}} {
 	cpp.PanelPageResolvable.AttributesObj = attributes
 	return cpp
