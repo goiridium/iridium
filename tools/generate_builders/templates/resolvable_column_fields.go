@@ -66,7 +66,7 @@ func (tcr *{{.Name}}Resolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableCel
 	return tcr
 }
 
-{{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
+{{/* A custom column renders a component, not a text value, so it has no ClickToCopy (which copies the value). */}}{{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
 func (tcr *{{.Name}}Resolvable[T]) ClickToCopy(enabled ...bool) *{{.Name}}Resolvable[T] {
 	on := true
 	if len(enabled) > 0 {
@@ -121,7 +121,7 @@ func (tcr *{{.Name}}Resolvable[T]) Resizable() *{{.Name}}Resolvable[T] {
 	return tcr
 }
 
-{{if ne .Name "CustomColumn"}}// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
+{{/* Nor MaxTextWidth, which truncates text. */}}{{if ne .Name "CustomColumn"}}// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
 func (tcr *{{.Name}}Resolvable[T]) MaxTextWidth(width int) *{{.Name}}Resolvable[T] {
 	if width < 0 {
 		width = 0
