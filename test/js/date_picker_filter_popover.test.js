@@ -294,3 +294,29 @@ test('hidden inputs created for a disabled picker stay disabled', () => {
     assert.equal(appended.length, 1);
     assert.equal(appended[0].disabled, true);
 });
+
+// A range's input joins its dates with the locale's word for "to" (" to ",
+// " bis ", " au "), and a range filter sent that text, which the server
+// couldn't split outside English. The two dates now go out as a list.
+test('a range picker broadcasts its two dates as a list', () => {
+    const picker = date_picker();
+    const events = [];
+    picker.isRange = true;
+    picker.isMultipleOrRange = true;
+    picker._config = { dateFormat: 'Y-m-d' };
+    picker.fp = { formatDate: date => date.toISOString().slice(0, 10) };
+    picker.$refs = {
+        input: {
+            value: '2026-01-01 bis 2026-01-31',
+            dataset: { name: 'CreatedAt', tableFilterBroadcast: 'true' },
+            dispatchEvent: event => events.push(event),
+        },
+    };
+
+    picker.dispatchChange([new Date('2026-01-01T00:00:00Z'), new Date('2026-01-31T00:00:00Z')]);
+
+    const broadcast = events.find(event => event.type === 'iridium:field-broadcast');
+    assert.ok(broadcast, 'no broadcast');
+    assert.deepEqual(broadcast.detail.values, ['2026-01-01', '2026-01-31']);
+    assert.equal(broadcast.detail.multiple, true);
+});
