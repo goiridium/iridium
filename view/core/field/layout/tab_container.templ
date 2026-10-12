@@ -3,7 +3,8 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 import "encoding/json"
 import "github.com/iridiumgo/iridium/view/blocks"
-import "github.com/iridiumgo/iridium/view/blocks/fields"
+import "strings"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 type TabContainer struct {
@@ -33,11 +34,11 @@ templ (tc *TabContainer) Component() {
 
             <div class="ir-tabs-nav-wrapper">
                 if tc.GetLabel() != "" {
-                    <div class="ir-tabs-title" id={ fields.LabelID(tc.GetID()) }>{ tc.GetLabel() }</div>
+                    <div class="ir-tabs-title" id={ tc.domID("label") }>{ tc.GetLabel() }</div>
                 }
                 <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() }
                     if tc.GetLabel() != "" {
-                        aria-labelledby={ fields.LabelID(tc.GetID()) }
+                        aria-labelledby={ tc.domID("label") }
                     }
                     x-cloak>
                     for _, tab := range visibleTabs {
@@ -50,7 +51,10 @@ templ (tc *TabContainer) Component() {
                             role="tab"
                             x-data="global_tab_button"
                             data-tab-id={tabId}
-                            aria-controls={"tabpanel-" + tabId}
+                            id={ tc.domID("tab", tab.GetID()) }
+                            if !tab.IsDisabled() {
+                                aria-controls={ tc.domID("panel", tab.GetID()) }
+                            }
                             { blocks.ShortcutAttrs(tab.ShortcutObj)... }
                             {csp.WithHTMXNonce(ctx, tab.GetAttributes())...}
                             :aria-selected="isSelected"
@@ -84,13 +88,29 @@ templ (tc *TabContainer) Component() {
                     }}
 
                     if tab.IsDisabled() == false {
-                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" role="tabpanel" id={"tabpanel-" + tabId} class="ir-tabs-content">
+                       <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" role="tabpanel" id={ tc.domID("panel", tab.GetID()) } aria-labelledby={ tc.domID("tab", tab.GetID()) } class="ir-tabs-content">
                            @tab.Component()
                        </div>
                     }
                 }
             </div>
         </div>
+}
+
+// domID is the id of one of this container's elements: its tree path,
+// unique within its form (each repeater row has its own, where names
+// repeat), then the parts, each made safe for an id. data-tab-id keeps the
+// tab's id as JSON for the scripts.
+func (tc *TabContainer) domID(parts ...string) string {
+    base := tc.GetTreePath()
+    if base == "" {
+        base = tc.GetID()
+    }
+    ids := []string{fieldUtil.SanitizeNameToID(base)}
+    for _, part := range parts {
+        ids = append(ids, fieldUtil.SanitizeNameToID(part))
+    }
+    return strings.Join(ids, "-")
 }
 
 func (tc *TabContainer) GetAriaOrientation() string {
