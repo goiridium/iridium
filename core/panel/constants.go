@@ -17,6 +17,8 @@ func NewMenuAction(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMen
 	return actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any](name)
 }
 
+// NewHeaderAction builds an action for the panel's header (HeaderActions). It
+// resolves with resolvers.ActionResolver, as a page's header actions do.
 func NewHeaderAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-	return actions.NewActionResolvableDisparate[*ctxAction.Action, *ctxAction.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix) // TODO - double check that resolver!
+	return actions.NewActionResolvableDisparate[*ctxAction.Action, *ctxAction.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }
