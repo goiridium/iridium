@@ -1142,7 +1142,7 @@ html[data-iridium-animation-mode="none"] {
   /* Hide the form's own footer when a wizard is in the form — the
      wizard renders its own submit button on the final step.  Without
      this users see two submit buttons stacked. */
-  .ir-form:has([data-form-hide-footer-when-wizard]) > footer {
+  .ir-form:has([data-form-hide-footer-when-wizard]) > [data-form-footer] {
     @apply hidden;
   }
 }
