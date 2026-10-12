@@ -21,7 +21,7 @@ var Ar = map[string]string{
 	"validation.accepted_unless":            "يجب القبول",
 	"validation.accepted_with":              "يجب القبول",
 	"validation.alpha":                      "يجب أن تحتوي جميع القيم على أحرف فقط",
-	"validation.alpha_dash":                 "يُسمح بالأحرف والشرطات والشرطات السفلية فقط",
+	"validation.alpha_dash":                 "يُسمح بالأحرف والأرقام والشرطات والشرطات السفلية فقط",
 	"validation.alpha_num":                  "يُسمح بالأحرف والأرقام فقط",
 	"validation.alpha_numeric":              "يجب أن تحتوي جميع القيم على أحرف وأرقام فقط",
 	"validation.regex":                      "القيمة لا تطابق التنسيق المطلوب",

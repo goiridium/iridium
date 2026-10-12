@@ -21,7 +21,7 @@ var De = map[string]string{
 	"validation.accepted_unless":            "Muss akzeptiert werden",
 	"validation.accepted_with":              "Muss akzeptiert werden",
 	"validation.alpha":                      "Alle Werte dürfen nur Buchstaben enthalten",
-	"validation.alpha_dash":                 "Nur Buchstaben, Bindestriche und Unterstriche sind zulässig",
+	"validation.alpha_dash":                 "Nur Buchstaben, Zahlen, Bindestriche und Unterstriche sind zulässig",
 	"validation.alpha_num":                  "Nur Buchstaben und Zahlen",
 	"validation.alpha_numeric":              "Alle Werte dürfen nur Buchstaben und Zahlen enthalten",
 	"validation.regex":                      "Der Wert entspricht nicht dem erforderlichen Format",

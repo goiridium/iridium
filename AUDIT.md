@@ -657,6 +657,7 @@ Read in full.
 |---|---|---|---|---|
 | I1 | P3 | i18n/translations/*.go | `validation.hour_increment` was a copy of the minute message in all 9 locales ("Minutes must be in increments of %d"). Each now says hours (section 6). | FIXED dde10c15 |
 | I2 | P3 | i18n/translator.go `SetDefaultLocale`, `supportedLocale` | An app's catalogue installed with `i18n.SetTranslator` at startup was replaced at `Initialize` by `SetDefaultLocale`, which always rebuilt over the built-in catalogue, so an app locale (`it`) normalised away to the default on every request. `SetDefaultLocale` now keeps the current catalogue (section 5). Breaking change. | FIXED 403a88c0 |
+| I3 | P3 | i18n/translations/*.go | (Docs rewrite D30.) `AlphaDash` accepts digits, as its doc comment says, but its message said only letters, dashes and underscores were allowed, in all 9 locales. Each now names numbers too, with the word its `AlphaNumeric` message uses. | FIXED (this commit) |
 
 ### Browser runtime, CSP and accessibility (`static/js` shared code, `view/root`, `view/blocks`, `core/security/csp`)
 

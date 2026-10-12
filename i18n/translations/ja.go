@@ -21,7 +21,7 @@ var Ja = map[string]string{
 	"validation.accepted_unless":            "承認してください",
 	"validation.accepted_with":              "承認してください",
 	"validation.alpha":                      "英字のみ入力してください",
-	"validation.alpha_dash":                 "英字、ハイフン、アンダースコアのみ使用できます",
+	"validation.alpha_dash":                 "英字、数字、ハイフン、アンダースコアのみ使用できます",
 	"validation.alpha_num":                  "英字と数字のみ入力してください",
 	"validation.alpha_numeric":              "英字と数字のみ入力してください",
 	"validation.regex":                      "値が必要な形式と一致しません",
