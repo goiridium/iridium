@@ -130,9 +130,10 @@ func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolva
 }
 
 // Clearable renders a clear (X) control at the filter input's far right that
-// empties the input via Alpine when clicked. On by default for text filters.
-func (tfc *TextFilterResolvable[T]) Clearable() *TextFilterResolvable[T] {
-	tfc.ClearableBool = true
+// empties the input via Alpine when clicked. On by default for text filters;
+// Clearable(false) removes it.
+func (tfc *TextFilterResolvable[T]) Clearable(enabled ...bool) *TextFilterResolvable[T] {
+	tfc.ClearableBool = len(enabled) == 0 || enabled[0]
 	return tfc
 }
 
