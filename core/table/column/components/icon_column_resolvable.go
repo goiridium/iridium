@@ -58,6 +58,14 @@ func (tcr *IconColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDriver
 	return tcr
 }
 
+// Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
+// it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
+// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+func (tcr *IconColumnResolvable[T]) Relationship(name string) *IconColumnResolvable[T] {
+	tcr.RelationshipNameStr = name
+	return tcr
+}
+
 // ComponentAttributes allows you to specify the attributes directly on this column's component. This contrasts CellAttributes which allows you to set attributes directly
 // on the cell's <td> tag. For example, for a BadgeColumn, you can use ComponentAttributes to directly set a style attribute to change its colour.
 func (tcr *IconColumnResolvable[T]) ComponentAttributes(attrs templ.Attributes) *IconColumnResolvable[T] {
