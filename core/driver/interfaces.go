@@ -108,6 +108,14 @@ func (f Filter) GetAll() []string {
 	return append([]string(nil), f.Values...)
 }
 
+// IFilterChecker is implemented by a driver that can tell, before any query,
+// whether it can apply a filter by name: one with its own query (WithFilter),
+// or one on a field it compares by default. A table checks its filters with
+// it when its routes are registered.
+type IFilterChecker interface {
+	CheckFilter(name string) error
+}
+
 // legacyRangeSeparator joined a range time filter's dates before they were
 // posted as two values ("2026-01-01 to 2026-01-31"); older links still carry
 // it.

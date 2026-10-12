@@ -256,6 +256,26 @@ func (d *GormDriver[T]) WithAfterSave(callback func(model *T)) *GormDriver[T] {
 	return d
 }
 
+// CheckFilter reports whether the driver can apply a filter by this name: one
+// registered with WithFilter, or a column that isn't a time nor through a
+// relation (see driver.IFilterChecker). A name that is no field of the model
+// is taken as a column only the database can vouch for.
+func (d *GormDriver[T]) CheckFilter(name string) error {
+	d.queryMu.RLock()
+	custom := d.filterQueries[name]
+	d.queryMu.RUnlock()
+	if custom != nil || d.db == nil {
+		return nil
+	}
+	var zero T
+	_, field, err := schemaColumn(d.db.Model(&zero), name, "filter")
+	if err != nil {
+		return err
+	}
+	_, err = filterValues(field, name, nil)
+	return err
+}
+
 func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()

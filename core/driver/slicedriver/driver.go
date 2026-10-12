@@ -720,6 +720,14 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 	return indices[:n]
 }
 
+// CheckFilter reports whether the driver can apply a filter by this name: one
+// registered with WithFilter, or a readable field of the model that isn't a
+// time (see driver.IFilterChecker).
+func (d *SliceDriver[T]) CheckFilter(name string) error {
+	probe := []driver.Filter{{Name: name, Values: []string{""}}}
+	return d.checkDefaultFilters(probe, getFieldIndices[T]([]string{name}))
+}
+
 // checkDefaultFilters refuses a default filter (one without a custom query)
 // on a field it can't compare: a name that is no readable field of the model,
 // or a time, whose filter sends the date picker's text.
