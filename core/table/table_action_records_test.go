@@ -339,6 +339,9 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 	previous := logger.Log
 	logger.SetLogger(capture)
 	t.Cleanup(func() { logger.SetLogger(previous) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
 	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{

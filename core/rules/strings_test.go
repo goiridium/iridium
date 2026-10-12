@@ -66,6 +66,9 @@ func TestRegexLogsAnInvalidPattern(t *testing.T) {
 	captured := &capturingLogger{}
 	logger.SetLogger(captured)
 	t.Cleanup(func() { logger.SetLogger(previous) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 	ctx := NewFieldContext()
 
 	static := Regex(`[0-9`)

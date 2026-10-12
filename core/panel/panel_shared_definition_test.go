@@ -33,6 +33,9 @@ func captureWarnings(t *testing.T) *warningLog {
 	previous := logger.Log
 	logger.SetLogger(log)
 	t.Cleanup(func() { logger.SetLogger(previous) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 	return log
 }
 
