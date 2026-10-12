@@ -198,3 +198,17 @@ func enclosingBlocks(css string, at int) []string {
 	}
 	return open
 }
+
+// A disabled select said aria-disabled="true", but its trigger is a div and
+// the stylesheet styled only :disabled, so it looked enabled (on a view page,
+// say). The trigger is dimmed and inert when aria-disabled.
+func TestADisabledSelectLooksDisabled(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	rule := regexp.MustCompile(`\.ir-select-trigger\[aria-disabled=true\]\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "opacity:.5") || !strings.Contains(string(rule[1]), "pointer-events:none") {
+		t.Fatalf("no disabled style for the select trigger: %q", rule)
+	}
+}
