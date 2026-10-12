@@ -659,11 +659,6 @@ func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
 	return ""
 }
 
-// applyFilterDefaults injects each filter's configured default into the request
-// when the request doesn't already specify a value for that filter. A filter is
-// considered "already specified" if its key appears in TableRequest.Filters at
-// all (even with an empty value), so an explicit clear on the base URL is still
-// honoured.
 // filterDefaultValues returns every value a filter applies by default: a
 // multiple filter's DefaultValueArr whole, otherwise its single default
 // (required, tab or first default value), or none.
@@ -692,6 +687,11 @@ func isMultipleFilter[T core.Model](f filter.ITableFilter[T]) bool {
 	return ok && multiple.IsMultiple()
 }
 
+// applyFilterDefaults injects each filter's configured default into the
+// request when the request has no value for that filter. An empty value is no
+// value: the request parser drops filter[X]= (and an empty list), and the
+// client leaves empty filters out of the URL, so a filter the user cleared
+// gets its default back on a reload or from a shared link.
 func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
