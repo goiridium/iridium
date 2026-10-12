@@ -952,13 +952,17 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Column) bool) *Ta
 	return rt
 }
 
-// LoadTableStateUsing opts into server-backed persistence and loads table state.
+// LoadTableStateUsing loads a table's persisted state from your own store (a
+// user's saved view, say) when the table persists: it runs only with Persist
+// or a PersistFn that returns true, which it does not turn on itself.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
-// SaveTableStateUsing opts into server-backed persistence and saves table state.
+// SaveTableStateUsing saves a table's state to your own store when the user
+// changes it, if the table persists (Persist or PersistFn, which it does not
+// turn on itself).
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt
