@@ -264,8 +264,9 @@ func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAct
 	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City](name)
 }
 
-// HeaderAction is an action placed within the table header.
-// It will receive the current table's state in it's action callback.
+// HeaderAction is an action placed within the table header. Its callback
+// receives the table's current state: search, filters, sort, page and the
+// table's front-end id (ctx.TableRequest, ctx.TableFEID).
 func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[City], *ctxTable.Table[City], City] {
 	return action.NewHeaderActionResolvable[City](name)
 }
