@@ -28,6 +28,15 @@ type FileUploadConcrete struct {
 	// FileRulesArr are the developer's own rules (FileRules), checked with
 	// the built-in limits on every upload.
 	FileRulesArr []*rules.FileRule
+	// visibleFn is the field's Visibility check, bound to the request.
+	visibleFn func(fileUID string) bool
+}
+
+// FileVisible reports whether the user may open or download the stored file
+// fileUID: the field's Visibility check decides, and without one every file
+// is visible.
+func (i *FileUploadConcrete) FileVisible(fileUID string) bool {
+	return i.visibleFn == nil || i.visibleFn(fileUID)
 }
 
 func (i *FileUploadConcrete) GetName() string {
