@@ -224,8 +224,8 @@ func ImageColumn(name string) *tableComponents.ImageColumnResolvable[Company] {
 	return tableComponents.NewImageColumnResolvable[Company](name)
 }
 
-// BadgeColumn will render a new icon column in your table.
-// BadgeColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
+// IconColumn will render a new icon column in your table.
+// IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
 func IconColumn(name string) *tableComponents.IconColumnResolvable[Company] {
 	return tableComponents.NewIconColumnResolvable[Company](name)

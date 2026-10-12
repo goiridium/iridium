@@ -17,7 +17,7 @@ type ColumnCellResolvable[T core.Model] struct {
 	StateCallbackFn func(val string, ctx *ctxDriver.TableCell[T]) string
 	ClickToCopyBool bool
 	CellTooltipStr  tools.Resolvable[*ctxDriver.TableCell[T], string]
-	// CellAttributesMap is a map of attributes that are applied to the cell's <tr> tag
+	// CellAttributesMap is a map of attributes that are applied to the cell's <td> tag
 	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
 	// ComponentAttributeMap is a map of attributes that are applied to the component itself. This is similar to
 	// how form's have their Attributes. For example, providing a style attribute here will apply it directly
