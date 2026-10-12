@@ -79,6 +79,33 @@ test.describe('UI - theme switcher', () => {
     );
     expect(finalDark).toBe(initialDark);
   });
+
+  // The page started dark and turned light once the bundle ran, whatever the
+  // system asked for. It follows the system's colour scheme from the first
+  // paint until the user picks a theme with the switcher.
+  test('the page follows the system colour scheme until the user picks one', async ({ page }) => {
+    await page.addInitScript(() => {
+      try { localStorage.removeItem('theme'); } catch {}
+      document.addEventListener('DOMContentLoaded', () => {
+        (window as any).__themeAtLoad = document.documentElement.className;
+      });
+    });
+    const html = page.locator('html');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/test/city');
+    await waitForThemeButton(page);
+    expect(await page.evaluate(() => (window as any).__themeAtLoad)).toMatch(/\bdark\b/);
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(html).not.toHaveClass(/\bdark\b/);
+
+    await page.locator('[data-main] [x-data="theme_switcher"] button').first().click();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(html).toHaveClass(/\bdark\b/);
+  });
 });
 
 // -----------------------------------------------------------------------

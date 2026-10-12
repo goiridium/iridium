@@ -15,7 +15,7 @@ import (
 templ Root() {
 	{{ locale := i18n.Locale(ctx) }}
 	<!DOCTYPE html>
-	<html lang={ locale } dir={ i18n.Direction(locale) } class="dark" data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }>
+	<html lang={ locale } dir={ i18n.Direction(locale) } data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }>
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)
@@ -39,6 +39,8 @@ templ Root() {
 			<meta name="csrf-token" content={ csrfStr }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
 			<meta id="iridium-translations" data-messages={ string(clientTranslations) }/>
+			// Sets the light or dark theme before the page paints.
+			@templ.Raw(ThemeScript(nonce))
 			<script type="module" src={ irScript } nonce={ nonce }></script>
 			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/ir-theme.css" nonce={ nonce }/>
