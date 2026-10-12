@@ -15,11 +15,12 @@ func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *C
 }
 
 templ (column *CustomColumn[T]) Component() {
+	{{ class, attributes := blocks.MergeClass("ir-table-cell-content", csp.WithHTMXNonce(ctx, column.ComponentAttributeMap)) }}
 	<td { csp.WithHTMXNonce(ctx, column.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(column.CellTooltipStr, "ir-table-cell-tooltip") {
 			<div
-				class="ir-table-cell-content"
-					{ csp.WithHTMXNonce(ctx, column.ComponentAttributeMap)... }
+				class={ class }
+				{ attributes... }
 			>
 				if column.TemplComponent != nil {
 					@column.TemplComponent

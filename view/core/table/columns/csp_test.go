@@ -69,3 +69,31 @@ func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
 		t.Errorf("the shared icon was changed: data-probe=%v", got)
 	}
 }
+
+// An image or custom column rendered its own class, then the class given in
+// ComponentAttributes as a second class attribute, which the browser ignores:
+// an image couldn't be enlarged with ComponentAttributes({"class": "w-16
+// h-16"}). The classes are merged into one attribute.
+func TestColumnComponentClassesAreMerged(t *testing.T) {
+	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "w-16 h-16", "data-probe": "1"}}
+	for name, tc := range map[string]struct {
+		component templ.Component
+		want      string
+	}{
+		"image": {NewImageColumn(components.ImageColumnInstance[struct{}]{
+			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
+		}).Component(), `class="ir-image-column w-16 h-16"`},
+		"custom": {NewCustomColumn(components.CustomColumnInstance[struct{}]{
+			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
+		}).Component(), `class="ir-table-cell-content w-16 h-16"`},
+	} {
+		var rendered bytes.Buffer
+		if err := tc.component.Render(context.Background(), &rendered); err != nil {
+			t.Fatalf("render %s column: %v", name, err)
+		}
+		markup := rendered.String()
+		if !strings.Contains(markup, tc.want) || strings.Count(markup, "class=") != 1 || !strings.Contains(markup, `data-probe="1"`) {
+			t.Errorf("%s column: want one %s and the other attributes, got %s", name, tc.want, markup)
+		}
+	}
+}
