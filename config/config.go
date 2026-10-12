@@ -118,7 +118,8 @@ type IridiumConfig struct {
 	// table search input, remote-select search, and table text filters. Defaults
 	// to 500ms. Set to 0 to disable debouncing entirely. Individual
 	// fields/filters/tables can still override this with their own DebounceMs
-	// setting.
+	// setting. It is read when a field, filter or table renders, so one built
+	// before NewIridiumApp(cfg) still uses the configured value.
 	InputDebounceMs uint
 
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
