@@ -176,9 +176,15 @@ func (a *Context) Reload() {
 	a.Writer.Header().Set("HX-Location", string(payload))
 }
 
-// HardReload triggers a full page reload of the current URL, re-fetching all
-// scripts and layout. Works for both HTMX and standard requests.
+// HardReload triggers a full page reload of the page the request came from,
+// re-fetching all scripts and layout: from an action, the page it was clicked
+// on (HX-Current-Url), not the action's own URL. Works for both HTMX and
+// standard requests.
 func (a *Context) HardReload() {
+	if current := a.Request.Header.Get("HX-Current-Url"); current != "" {
+		a.HardRedirectRaw(current)
+		return
+	}
 	a.HardRedirect(a.Request.URL.RequestURI())
 }
 

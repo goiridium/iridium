@@ -39,3 +39,20 @@ func TestReloadKeepsThePanelPrefix(t *testing.T) {
 		t.Errorf("HTMX Reload without HX-Current-URL sent HX-Location %q, want path /admin/settings", hxLocation)
 	}
 }
+
+// HardReload redirected to the request's own URL. From an action that is the
+// action's POST route (/admin/header-actions/export), which answers a GET
+// with 405. It reloads the page the action was clicked on, as Reload does.
+func TestHardReloadFromAnActionReloadsItsPage(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/header-actions/export", nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-Url", "http://example.com/admin/orders?search=ann")
+	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
+	recorder := httptest.NewRecorder()
+	ctx := NewContext(request, recorder)
+	ctx.HardReload()
+
+	if got := recorder.Header().Get("HX-Redirect"); got != "http://example.com/admin/orders?search=ann" {
+		t.Fatalf("HardReload redirected to %q, want the page the action was clicked on", got)
+	}
+}
