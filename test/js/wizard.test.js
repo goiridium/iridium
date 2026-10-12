@@ -144,3 +144,51 @@ test("Enter keeps its meaning in a text area, on a button and where a component 
   }
   assert.equal(wizard.active, 0);
 });
+
+// A disabled step's marker looked like the others and the step could be
+// visited. Next, Back and the markers pass over it, and Submit shows on the
+// last step that can be visited.
+function stepsWithDisabled(disabled, count) {
+  return {
+    dataset: { stepCount: String(count) },
+    querySelectorAll: () => Array.from({ length: count }, (_, index) => ({
+      dataset: disabled.includes(index)
+        ? { stepIndex: String(index), stepKey: `step${index}`, stepDisabled: "" }
+        : { stepIndex: String(index), stepKey: `step${index}` },
+    })),
+  };
+}
+
+test("a disabled step is passed over and can't be opened", () => {
+  const wizard = createWizard({ stepCount: 4, skipable: true });
+  wizard.$root = stepsWithDisabled([1, 3], 4);
+  wizard.next();
+  assert.equal(wizard.active, 2, "Next passes over the disabled step");
+  assert.equal(wizard.onLastStep(), true, "the last step that can be visited shows Submit");
+  assert.equal(wizard.hasNext(), false);
+  wizard.back();
+  assert.equal(wizard.active, 0, "Back passes over it too");
+  wizard.go(1);
+  assert.equal(wizard.active, 0, "its marker doesn't open it");
+  assert.equal(wizard.markerLocked(1), "true");
+  assert.equal(wizard.markerLocked(2), null);
+});
+
+test("a guided wizard's markers open the steps reached, not those ahead", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  wizard.next();
+  assert.equal(wizard.markerLocked(0), null);
+  assert.equal(wizard.markerLocked(2), "true");
+  wizard.go(2);
+  assert.equal(wizard.active, 1);
+  wizard.go(0);
+  assert.equal(wizard.active, 0);
+});
+
+test("a wizard whose first step is disabled starts on the first open one", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  wizard.$root = stepsWithDisabled([0], 3);
+  wizard.init();
+  assert.equal(wizard.active, 1);
+  assert.equal(wizard.hasBack(), false);
+});

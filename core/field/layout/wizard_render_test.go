@@ -35,20 +35,20 @@ func init() {
 	batch.RegisterUserType[wizardRenderModel]()
 }
 
-// wizardSteps is a three-step wizard; build changes it before it renders.
-func wizardSteps(build func(*wizard.WizardResolvable[wizardRenderModel])) *wizard.WizardResolvable[wizardRenderModel] {
-	w := wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(
+// wizardSteps is a three-step wizard with the steps at disabled disabled.
+func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
+	steps := []*wizard.WizardStepResolvable[wizardRenderModel]{
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").
 			Schema(components.NewInputResolvable[wizardRenderModel, string]("Name")),
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Location").
 			Schema(components.NewInputResolvable[wizardRenderModel, string]("Region")),
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Details").
 			Schema(components.NewInputResolvable[wizardRenderModel, string]("Description")),
-	)
-	if build != nil {
-		build(w)
 	}
-	return w
+	for _, index := range disabled {
+		steps[index].Disabled()
+	}
+	return wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
 }
 
 // renderWizardForm renders definition's create form as a request would and
@@ -111,12 +111,52 @@ func stylesheetSelector(t *testing.T, marker string) string {
 // as well as the wizard's. The rule's selector matches the footer the form
 // renders.
 func TestTheStylesheetHidesTheFormsFooterUnderAWizard(t *testing.T) {
-	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps(nil)))
+	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps()))
 	if doc.Find("[data-form-footer]").Length() != 1 {
 		t.Fatal("the form rendered no footer of its own")
 	}
 	selector := stylesheetSelector(t, "Hide the form's own footer when a wizard is in the form")
 	if doc.Find(selector).Length() != 1 {
 		t.Fatalf("the stylesheet hides %q, which matches nothing in the rendered form", selector)
+	}
+}
+
+// A guided wizard's markers had no click handler, so a step already visited
+// couldn't be reopened from its marker, and no marker answered Enter or
+// Space; a disabled step's marker looked like the others. Every marker is a
+// button for the mouse and the keyboard, and a step disabled inside an
+// enabled wizard is marked so it can't be visited. In a disabled form (a
+// record's view page), every step can still be read.
+func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
+	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps(1)))
+	markers := doc.Find(".ir-wizard-step-marker")
+	if markers.Length() != 3 {
+		t.Fatalf("%d markers, want 3", markers.Length())
+	}
+	markers.Each(func(i int, marker *goquery.Selection) {
+		goTo := "go(" + string(rune('0'+i)) + ")"
+		for _, attr := range []string{"@click", "@keydown.enter.prevent", "@keydown.space.prevent"} {
+			if got, _ := marker.Attr(attr); got != goTo {
+				t.Errorf("marker %d: %s=%q, want %q", i, attr, got, goTo)
+			}
+		}
+		if role, _ := marker.Attr("role"); role != "button" {
+			t.Errorf("marker %d has role %q, want button", i, role)
+		}
+		if tabindex, _ := marker.Attr("tabindex"); tabindex != "0" {
+			t.Errorf("marker %d can't be focused", i)
+		}
+		_, disabled := marker.Attr("data-step-disabled")
+		if disabled != (i == 1) {
+			t.Errorf("marker %d data-step-disabled %v, want %v", i, disabled, i == 1)
+		}
+	})
+	if _, disabled := doc.Find(`.ir-wizard-step-content[data-step-index="1"]`).Attr("data-step-disabled"); !disabled {
+		t.Error("the disabled step's content isn't marked disabled")
+	}
+
+	readOnly := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps()))
+	if n := readOnly.Find("[data-step-disabled]").Length(); n != 0 {
+		t.Errorf("a disabled form marks %d steps unvisitable; its steps must stay readable", n)
 	}
 }

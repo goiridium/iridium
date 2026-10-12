@@ -57,4 +57,27 @@ test.describe('Wizard', () => {
     await page.waitForTimeout(300);
     expect(posts).toEqual([]);
   });
+
+  // A guided wizard's markers had no click handler, so a step already
+  // visited couldn't be reopened from its marker, and no marker answered
+  // the keyboard.
+  test('a visited step\'s marker reopens it, by mouse and keyboard; one ahead stays locked', async ({ page }) => {
+    await gotoWizard(page);
+    const step = (i: number) => page.locator(`.ir-wizard-step-content[data-step-index="${i}"]`);
+    const marker = (i: number) => page.locator(`.ir-wizard-step-marker[data-step-index="${i}"]`);
+    await page.locator('.ir-wizard-btn-next').click();
+    await expect(step(1)).toBeVisible();
+
+    await marker(0).click();
+    await expect(step(0)).toBeVisible();
+
+    await expect(marker(2)).toHaveAttribute('aria-disabled', 'true');
+    await marker(2).focus();
+    await page.keyboard.press('Enter');
+    await expect(step(0)).toBeVisible();
+
+    await marker(1).focus();
+    await page.keyboard.press(' ');
+    await expect(step(1)).toBeVisible();
+  });
 });
