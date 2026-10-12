@@ -37,10 +37,16 @@ const (
 	// out from under SSE/self-sync. Highest precedence in attribute.liveFEID.
 	FEIDResolved Key = "ir-feid-resolved"
 
-	// StandalonePage marks a request for one of a panel's StandalonePages,
-	// which render a document of their own: the panel's Spa middleware leaves
-	// their response unwrapped.
+	// StandalonePage marks a request for a standalone page (one of a panel's
+	// StandalonePages, or a page outside every panel), which renders a
+	// document of its own: the panel's Spa middleware leaves its response
+	// unwrapped.
 	StandalonePage Key = "ir-standalone-page"
+
+	// ContentNavigation marks a request that replaces the page's #content
+	// (ctx.Reload, HXRedirect, a sidebar link): a standalone page answers it
+	// with its content alone.
+	ContentNavigation Key = "ir-content-navigation"
 )
 
 // Session, cookie and session-value names. They are names stored in the

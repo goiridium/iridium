@@ -315,6 +315,7 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		Path("test").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersMiddleware,
 			// Match production panels so concurrent and queued requests are
