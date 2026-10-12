@@ -196,6 +196,7 @@ var Ar = map[string]string{
 	"ui.repeater.reorder_item":          "اسحب لإعادة الترتيب",
 	"ui.repeater.duplicate_item":        "تكرار العنصر",
 	"ui.repeater.remove_item":           "إزالة العنصر",
+	"ui.repeater.toggle_item":           "طي العنصر أو توسيعه",
 	"ui.select.search":                  "بحث",
 	"ui.select.search_placeholder":      "بحث...",
 	"ui.select.remove":                  "إزالة {0}",

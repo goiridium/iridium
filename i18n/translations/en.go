@@ -200,6 +200,7 @@ var En = map[string]string{
 	"ui.repeater.reorder_item":          "Drag to reorder item",
 	"ui.repeater.duplicate_item":        "Duplicate item",
 	"ui.repeater.remove_item":           "Remove item",
+	"ui.repeater.toggle_item":           "Collapse or expand item",
 	"ui.select.search":                  "Search",
 	"ui.select.search_placeholder":      "Search...",
 	"ui.select.remove":                  "Remove {0}",

@@ -196,6 +196,7 @@ var Zh = map[string]string{
 	"ui.repeater.reorder_item":          "拖动以重新排序",
 	"ui.repeater.duplicate_item":        "复制项目",
 	"ui.repeater.remove_item":           "移除项目",
+	"ui.repeater.toggle_item":           "折叠或展开项目",
 	"ui.select.search":                  "搜索",
 	"ui.select.search_placeholder":      "搜索...",
 	"ui.select.remove":                  "移除 {0}",
