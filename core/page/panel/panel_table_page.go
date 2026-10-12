@@ -131,13 +131,17 @@ func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) str
 	return cpp
 }
 
-// Breadcrumbs enables breadcrumbs for the page.
+// Breadcrumbs is meant to show breadcrumbs above the page, but no view renders them yet.
+//
+// Deprecated: it has no effect; it is kept so code calling it still compiles.
 func (cpp *PanelTablePage[T]) Breadcrumbs() *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
 // BreadcrumbsFn is a callback alias for Breadcrumbs.
+//
+// Deprecated: it has no effect, as Breadcrumbs.
 func (cpp *PanelTablePage[T]) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
