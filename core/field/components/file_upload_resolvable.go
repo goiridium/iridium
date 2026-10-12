@@ -48,6 +48,7 @@ func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePon
 	u := &FileUploadResolvable[T, string]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
+		DeletableBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: true, IsStatic: true},
 		FilePondDriver:             driver,
 		RulesArr:                   []*rules.FileRule{},
 		setTempMaxFileCount:        false,
@@ -128,11 +129,16 @@ func (i *FileUploadResolvable[T, Val]) NoCaptureFn(capture func(ctx *ctxForm.Fie
 	return i
 }
 
+// Deletable lets the user remove the field's stored files, which is the
+// default. Without it (DeletableFn returning false) the uploader shows no
+// remove or replace for them, and a save that drops one is refused; files
+// uploaded since the form opened can still be taken back.
 func (i *FileUploadResolvable[T, Val]) Deletable() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.DeletableBool, true)
 	return i
 }
 
+// DeletableFn is the per-request variant of Deletable.
 func (i *FileUploadResolvable[T, Val]) DeletableFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.DeletableBool, fn)
 	return i

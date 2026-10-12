@@ -123,3 +123,29 @@ func TestFileUploadRendersCurrentStateForMorphRecovery(t *testing.T) {
 		t.Fatalf("expected the current upload state to be available after a form morph, got %s", output.String())
 	}
 }
+
+// The uploader learns whether stored files may be removed from data-deletable;
+// it was never rendered, so every field offered to remove its files.
+func TestFileUploadRendersWhetherStoredFilesAreDeletable(t *testing.T) {
+	for _, deletable := range []bool{true, false} {
+		base := field.NewBaseFormFieldConcrete("documents")
+		base.DataPathStr = "documents"
+		uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+			BaseFormFieldConcrete:    base,
+			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
+			DeletableBool:            deletable,
+		}}
+
+		var output bytes.Buffer
+		if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+			t.Fatalf("render file uploader: %v", err)
+		}
+		want := `data-deletable="false"`
+		if deletable {
+			want = `data-deletable="true"`
+		}
+		if !strings.Contains(output.String(), want) {
+			t.Fatalf("deletable %v: expected %s, got %s", deletable, want, output.String())
+		}
+	}
+}

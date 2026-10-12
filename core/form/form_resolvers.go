@@ -136,11 +136,27 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		for _, fileID := range value.Values() {
 			kept[fileID] = struct{}{}
 		}
+		var droppedHere []actionFilePromotion
 		for _, fileID := range recordValues[uploader.GetFormName()] {
 			if _, ok := kept[fileID]; fileID != "" && !ok {
-				dropped = append(dropped, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
+				droppedHere = append(droppedHere, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
 			}
 		}
+		// A field that isn't deletable keeps its stored files; the uploader
+		// offers no remove, so a submission without one is refused. A
+		// reference to a file that has left storage can still be cleared.
+		if !uploader.DeletableBool && len(droppedHere) > 0 {
+			stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range droppedHere {
+				if _, exists := stored[item.fileID]; exists {
+					return nil, formstate.NewFailure(formstate.FailureInvalid)
+				}
+			}
+		}
+		dropped = append(dropped, droppedHere...)
 		if !value.IsPresent() || len(value.Values()) == 0 {
 			continue
 		}

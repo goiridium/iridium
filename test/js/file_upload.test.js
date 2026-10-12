@@ -364,6 +364,32 @@ test('a later render that locks or unlocks the field updates the pond', () => {
     assert.equal(applied[1].allowDrop, true);
 });
 
+test('a field that is not deletable takes new files but removes and replaces no stored ones', () => {
+    const options = fileUploadLockOptions(false, true, false);
+    assert.equal(options.disabled, false);
+    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRevert']) {
+        assert.equal(options[option], true, option);
+    }
+    assert.equal(options.allowRemove, false);
+    assert.equal(options.allowReplace, false);
+});
+
+test('a later render that changes whether the field is deletable updates the pond', () => {
+    const applied = [];
+    const component = fileUpload();
+    component.pond = { setOptions: options => applied.push(options) };
+    component.$root = { dataset: { locked: 'false', draggable: 'true', deletable: 'false' } };
+
+    component.syncLock();
+    assert.equal(applied.length, 1);
+    assert.equal(applied[0].allowRemove, false);
+
+    component.$root.dataset.deletable = 'true';
+    component.syncLock();
+    assert.equal(applied.length, 2);
+    assert.equal(applied[1].allowRemove, true);
+});
+
 test('formatted upload limits are converted to bytes for FilePond', () => {
     assert.equal(parseFileSize('5.00MB'), 5 * 1024 * 1024);
     assert.equal(parseFileSize('512KB'), 512 * 1024);

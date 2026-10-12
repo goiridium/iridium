@@ -1,0 +1,74 @@
+package form_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/files"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+func newUndeletableHarness(t *testing.T) *removalHarness {
+	t.Helper()
+	configureStatefulForms(t)
+	batch.RegisterUserType[lockedAttachmentModel]()
+	viewdefaults.RegisterDefaultViews()
+	h := &removalHarness{
+		rows:    []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}},
+		uploads: newPromotionFileDriver(),
+		mux:     http.NewServeMux(),
+	}
+	h.uploads.storage["stored-1"] = &files.FileReadData{}
+	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&h.rows, nil)).
+		FEID("attachment").
+		Operation("edit").
+		Schema(
+			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+			components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents").
+				DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false }),
+		)
+	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
+	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
+	initial := httptest.NewRequest(http.MethodGet, "/attachments/1/form", nil)
+	initial.SetPathValue("id", "1")
+	h.checkpoint, h.cookies = renderStatefulFormRequest(t, h.resolvable, initial)
+	return h
+}
+
+// Deletable and DeletableFn were stored on an upload field but never read:
+// the uploader always offered to remove a stored file, and a save could drop
+// it. A field that isn't deletable now tells the uploader so, and both the
+// removal and a save without the file are refused; the record keeps it.
+func TestAnUploadFieldThatIsNotDeletableKeepsItsStoredFiles(t *testing.T) {
+	h := newUndeletableHarness(t)
+	for _, f := range h.checkpoint.FieldsArr {
+		if upload, ok := f.(*components.FileUploadConcrete); ok && upload.DeletableBool {
+			t.Fatal("the resolved upload field is deletable; DeletableFn returned false")
+		}
+	}
+
+	if response := h.remove(t, "stored-1"); response.Code != http.StatusBadRequest {
+		t.Fatalf("removing a stored file: status %d, want 400", response.Code)
+	}
+	if response := h.save(t, ""); response.Code == http.StatusOK {
+		t.Fatalf("a save without the stored file was accepted: %q", firstBodyLine(response.Body.String()))
+	}
+	if h.rows[0].Document != "stored-1" || len(h.uploads.deleted) != 0 {
+		t.Fatalf("record %+v, deleted %v; want the stored file kept", h.rows[0], h.uploads.deleted)
+	}
+
+	// Saving with the file kept still works.
+	if response := h.save(t, "stored-1"); response.Code != http.StatusOK {
+		t.Fatalf("a save keeping the file: status %d %q", response.Code, firstBodyLine(response.Body.String()))
+	}
+	if h.rows[0].Name != "new" || h.rows[0].Document != "stored-1" {
+		t.Fatalf("saved %+v; want the new name and the kept file", h.rows[0])
+	}
+}
