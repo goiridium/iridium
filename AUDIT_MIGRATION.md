@@ -95,7 +95,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 
-## Forms and fields (38)
+## Forms and fields (39)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -135,6 +135,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `FileUploadResolvable.FilePondDriver` is nil unless a driver is given; `GetFilePondDriver()` builds the default uploader from the configured storage paths when the field is used (FM133). **Migration:** Call `GetFilePondDriver()` instead of reading the field. (Docs rewrite)
 - [ ] `bfield.ITextAreaBlock` asks for `IsSpellCheckSet()`, and a textarea set not to check spelling renders `spellcheck="false"` (FM137). **Migration:** A custom text area block implements `IsSpellCheckSet` (embed `bfield.TextAreaBlock`). (Docs rewrite)
 - [ ] Tab containers render plain, container-scoped ids (`<tree path>-tab-<tab>`, `<tree path>-panel-<tab>`) instead of `tabpanel-"<tab>"`, and show their `Label` above the tab strip (FM141, FM142). **Migration:** Select tab panels by `[role=tabpanel]` or the new ids; `data-tab-id` is unchanged. (Docs rewrite)
+- [ ] `ColorResolvable` no longer has `Alpha`, `AlphaNumeric`, `AlphaDash`, `Ascii`, `IPAddress`, `IPAddressWithPort`, `JSON`, `Lowercase`, `Uppercase`, `ExactLength` or `LengthBetween`, or their `Fn` forms (FM152). **Migration:** delete those calls on colour fields, as each refused every colour or accepted every one; restrict colours with `Regex` or `In`.
 
 ## Drivers (11)
 
