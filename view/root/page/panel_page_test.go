@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
 	corepage "github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/core/widget"
@@ -99,5 +101,32 @@ func TestPanelPageMarksHeaderWidgetContainerOnlyWhenItHasWidgets(t *testing.T) {
 	}
 	if without := render(); strings.Contains(without, "data-has-widgets") {
 		t.Fatalf("an empty header container should not be marked: %s", without)
+	}
+}
+
+// The content hooks rendered in the shell, inside #content, which a sidebar
+// navigation replaces with the page alone: ContentTop and ContentBottom
+// showed on a full load and vanished on the next navigation. They come with
+// the page now.
+func TestPanelPageRendersTheContentHooks(t *testing.T) {
+	bootstrap.RegisterStaticView(hooks.ContentTop, templ.Raw(`<div data-content-top-hook></div>`))
+	bootstrap.RegisterStaticView(hooks.ContentBottom, templ.Raw(`<div data-content-bottom-hook></div>`))
+	t.Cleanup(func() {
+		bootstrap.RegisterStaticView(hooks.ContentTop, templ.NopComponent)
+		bootstrap.RegisterStaticView(hooks.ContentBottom, templ.NopComponent)
+	})
+	instance := &panel.PanelPageInstance{
+		PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Orders"},
+		BasePageInstance:  &corepage.BasePageInstance{ContentObj: templ.Raw(`<div data-page-content></div>`)},
+	}
+
+	var out bytes.Buffer
+	if err := NewPanelPage(instance).Component().Render(context.Background(), &out); err != nil {
+		t.Fatalf("render panel page: %v", err)
+	}
+	html := out.String()
+	top, content, bottom := strings.Index(html, "data-content-top-hook"), strings.Index(html, "data-page-content"), strings.Index(html, "data-content-bottom-hook")
+	if top < 0 || bottom < 0 || !(top < content && content < bottom) {
+		t.Fatalf("want the top hook, the page, then the bottom hook: %s", html)
 	}
 }
