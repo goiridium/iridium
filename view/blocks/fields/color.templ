@@ -16,13 +16,9 @@ func NewColor(u bfield.IColorBlock) *Color {
 
 templ (c *Color) Component() {
 	{{
-		value := c.GetSingleValue()
-		if value == "" {
-			value = c.GetSingleDefaultValue()
-		}
-		if value == "" {
-			value = "#000000"
-		}
+		// The colour as the browser keeps it (#rrggbb, lower case), so the
+		// label shows what the swatch does and what the form will send.
+		value := bfield.BrowserColour(c.GetSingleValue(), c.GetSingleDefaultValue())
 		valueJSON, _ := csp.AlpineJSON(value)
 	}}
 	@FieldWrapper(c) {
