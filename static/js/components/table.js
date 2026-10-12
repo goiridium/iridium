@@ -53,7 +53,8 @@ export default () => ({
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
     // defaultFilters: { [filterKey]: defaultValue } — every filter that carries
-    // a first-render default (tab default, single default, required default).
+    // a first-render default (tab default, single default, required default),
+    // a list for a multiple filter.
     // Seeded into `filters` on init BEFORE watchers attach so the control shows
     // selected and no redundant refresh fires; the server already rendered with
     // these applied.

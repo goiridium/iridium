@@ -79,7 +79,7 @@ func (c *Table[T]) Component() templ.Component {
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
-			DefaultFilters       map[string]string            `json:"defaultFilters"`
+			DefaultFilters       map[string]any               `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			MultiSort            bool                         `json:"multiSort"`

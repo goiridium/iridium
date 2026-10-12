@@ -663,6 +663,34 @@ func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
 // considered "already specified" if its key appears in TableRequest.Filters at
 // all (even with an empty value), so an explicit clear on the base URL is still
 // honoured.
+// filterDefaultValues returns every value a filter applies by default: a
+// multiple filter's DefaultValueArr whole, otherwise its single default
+// (required, tab or first default value), or none.
+func filterDefaultValues[T core.Model](f filter.ITableFilter[T]) []string {
+	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
+		values := make([]string, 0, len(d.GetDefaultValue()))
+		for _, v := range d.GetDefaultValue() {
+			if v != "" {
+				values = append(values, v)
+			}
+		}
+		if len(values) > 1 {
+			return values
+		}
+	}
+	if v := filterDefaultValue[T](f); v != "" {
+		return []string{v}
+	}
+	return nil
+}
+
+// isMultipleFilter reports whether a filter takes several values, which the
+// client holds as a list.
+func isMultipleFilter[T core.Model](f filter.ITableFilter[T]) bool {
+	multiple, ok := any(f).(interface{ IsMultiple() bool })
+	return ok && multiple.IsMultiple()
+}
+
 func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
@@ -674,13 +702,14 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.I
 		if present[key] {
 			continue
 		}
-		def := filterDefaultValue[T](f)
-		if def == "" {
+		values := filterDefaultValues[T](f)
+		if len(values) == 0 {
 			continue
 		}
 		ctx.TableRequest.Filters = append(ctx.TableRequest.Filters, request.TableFilter{
-			Name:   key,
-			Values: []string{def},
+			Name:     key,
+			Values:   values,
+			Multiple: len(values) > 1 || isMultipleFilter[T](f),
 		})
 		present[key] = true
 	}
