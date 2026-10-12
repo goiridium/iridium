@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"strings"
+
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -21,8 +23,13 @@ type WidgetResolvable[Context context.CustomContext] struct {
 	ColumnSpanMap tools.Resolvable[Context, map[string]int]
 }
 
+// NewWidgetResolvable builds a widget at slug, which starts with "/" (one is
+// added): a page puts its widgets' slugs after its own route.
 func NewWidgetResolvable[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
 	RegisterWidgetResolversWithContext[Context]()
+	if !strings.HasPrefix(slug, "/") {
+		slug = "/" + slug
+	}
 	return &WidgetResolvable[Context]{
 		Slug: slug,
 	}
