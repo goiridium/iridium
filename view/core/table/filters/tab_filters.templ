@@ -4,15 +4,40 @@ import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/core/collections"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
 import "strconv"
 
 type IViewTabFilter interface {
+	fields.ViewFormField
 	GetName() string
+	GetShownLabel() string
+	GetAttributes() templ.Attributes
 	GetTabs() collections.IOrderedMap[string, string]
 	GetDefaultTabKey() string
 	GetTabsAttributesMap() map[string]templ.Attributes
 	GetTabsShortcutMap() map[string]*shortcuts.Shortcut
 	IsMultiple() bool
+}
+
+// shownField is the tab filter as its field wrapper shows it: with a label
+// only when one was set (the default, the filter's name, labels its chip),
+// and no required mark without one.
+type shownField struct {
+	IViewTabFilter
+}
+
+func (f shownField) GetLabel() string {
+	return f.GetShownLabel()
+}
+
+func (f shownField) IsRequired() bool {
+	return f.IViewTabFilter.IsRequired() && f.GetShownLabel() != ""
+}
+
+// LabelTargetID: a tablist can't be a label's target; it names the label in
+// aria-labelledby instead.
+func (f shownField) LabelTargetID() string {
+	return ""
 }
 
 type TabFilter struct {
@@ -44,8 +69,13 @@ templ (f *TabFilter) Component() {
 	if !hasRenderableTab {
 	    {{return}}
 	}
-	<div class="ir-tabs">
-		<nav role="tablist" aria-orientation="horizontal">
+	@fields.FieldWrapper(shownField{f.IViewTabFilter}) {
+	<div class="ir-tabs" { csp.WithHTMXNonce(ctx, f.GetAttributes())... }>
+		<nav role="tablist" aria-orientation="horizontal"
+			if f.GetShownLabel() != "" {
+				aria-labelledby={ fields.LabelID(f.GetID()) }
+			}
+		>
 			for _, tab := range tabs.Items() {
 				if tab.Key == "" {
 					{{ continue }}
@@ -71,6 +101,7 @@ templ (f *TabFilter) Component() {
 					{ blocks.ShortcutAttrs(shortcut)... }
 					{ csp.WithHTMXNonce(ctx, attrs)... }
 					:aria-selected="isSelected"
+					disabled?={ f.IsDisabled() }
 				>
 					<span>{ tab.Value }</span>
 					@blocks.TabShortcutHint(shortcut)
@@ -78,4 +109,5 @@ templ (f *TabFilter) Component() {
 			}
 		</nav>
 	</div>
+	}
 }
