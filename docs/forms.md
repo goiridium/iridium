@@ -47,6 +47,15 @@ in the form's state, so the model, `ctx.FormModel()` and `ctx.FormValues()`
 see LF. A form action reading the raw request (`ctx.Request.FormValue(...)`)
 still sees CRLF: read values through the form instead.
 
+## Fields on slice positions
+
+Fields named after the positions of a slice or array (`EnabledServices[0]`,
+`EnabledServices[1]`, `EnabledServices[2]`) save one element for each field the
+form shows, in position order, whether the user changed it or not: a switch
+left off saves `false` and an empty input an empty value, so three switches
+with only the first on save `[true false false]`. Positions no field shows
+(hidden or disabled fields, or past the last field) keep the record's values.
+
 ## Relationships an edit form loads
 
 An edit form asks its driver for the relationships its fields read, and the

@@ -6,7 +6,6 @@ import (
 	"mime/multipart"
 	"net/url"
 	"reflect"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -1318,10 +1317,13 @@ type arrayEntry struct {
 // Each indexed value replaces its own position in the key's existing values
 // (the stored record's or the sealed form state's), and nothing shifts: a
 // position without a submitted value keeps the existing one, or is empty when
-// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. The
-// existing values must come from the server (the record or the form state),
-// never from the request: a submitted "larry" would fill the positions no
-// control covers, hidden ones included.
+// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. Every
+// declared control owns its position, value or not: with larry[0] to
+// larry[2] declared, larry[0] alone gives ["a", "", ""], so a switch left off
+// (not in the draft, as it shows the zero value) decodes as false instead of
+// shortening the slice. The existing values must come from the server (the
+// record or the form state), never from the request: a submitted "larry"
+// would fill the positions no control covers, hidden ones included.
 //
 // Only keys that match the pure array pattern — i.e. the key ends immediately
 // after the closing bracket — are touched.  Repeater-style keys such as
@@ -1335,6 +1337,8 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 	// First pass: group entries by base field name, parsing and validating the
 	// numeric index so we can emit values in declared order.
 	groups := map[string][]arrayEntry{}
+	// lengths holds one past each array's highest declared index.
+	lengths := map[string]int{}
 
 	for _, c := range allowedFields.ToSlice() {
 		start := strings.Index(c, "[")
@@ -1358,6 +1362,8 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 		if err != nil || idx < 0 {
 			continue
 		}
+		fieldName := c[:start]
+		lengths[fieldName] = max(lengths[fieldName], idx+1)
 
 		// Guard against blank submissions: if the browser didn't send this
 		// field at all (or sent it with no values), treat it as absent rather
@@ -1368,22 +1374,17 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 			continue
 		}
 
-		fieldName := c[:start]
 		groups[fieldName] = append(groups[fieldName], arrayEntry{index: idx, value: vals[0]})
 		delete(data, c)
 	}
 
 	// Second pass: replace declared positions without shifting hidden entries.
-	for fieldName, entries := range groups {
-		sort.Slice(entries, func(i, j int) bool {
-			return entries[i].index < entries[j].index
-		})
+	for fieldName, length := range lengths {
 		values := append([]string(nil), data[fieldName]...)
-		length := entries[len(entries)-1].index + 1
 		if len(values) < length {
 			values = append(values, make([]string, length-len(values))...)
 		}
-		for _, entry := range entries {
+		for _, entry := range groups[fieldName] {
 			values[entry.index] = entry.value
 		}
 		data[fieldName] = values
