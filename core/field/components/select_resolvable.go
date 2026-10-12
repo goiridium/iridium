@@ -112,9 +112,15 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
 	return cloneSelectResolvable[T, Val, []string](s)
 }
 
-func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
+// MultipleFn is the per-request variant of Multiple: the select takes several
+// values while fn returns true. Its value is a []string either way, so typed
+// callbacks (AfterStateUpdated, DefaultValue, ctx.Get[T]) see every selection;
+// set them after MultipleFn.
+func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, []string] {
 	tools.SetFieldValue(&s.MultipleBool, fn)
-	return s
+
+	registerSelectResolvers[T, []string]()
+	return cloneSelectResolvable[T, Val, []string](s)
 }
 
 // NormalizeStateForModel removes the hidden input's empty no-selection marker.

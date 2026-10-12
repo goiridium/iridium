@@ -92,10 +92,14 @@ func (r *RadioResolvable[T, Val]) Multiple() *RadioResolvable[T, []string] {
 	return cloneRadioResolvable[T, Val, []string](r)
 }
 
-// MultipleFn is a callback wrapper for Multiple.
-func (r *RadioResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, Val] {
+// MultipleFn is the per-request variant of Multiple: the group takes several
+// values (rendered as checkboxes) while fn returns true. Its value is a
+// []string either way, so typed callbacks (AfterStateUpdated, DefaultValue,
+// ctx.Get[T]) see every selection; set them after MultipleFn.
+func (r *RadioResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *RadioResolvable[T, []string] {
 	tools.SetFieldValue(&r.MultipleBool, fn)
-	return r
+	registerRadio[T, []string]()
+	return cloneRadioResolvable[T, Val, []string](r)
 }
 
 func cloneRadioResolvable[T core.Model, From types.Value, To types.Value](r *RadioResolvable[T, From]) *RadioResolvable[T, To] {
