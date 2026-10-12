@@ -438,7 +438,7 @@ func TableWidget(slug string, t *table.TableDefinition[Company]) *widgetTable.Ta
 	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
 
-// StatWidget creates a new basic staticitics widget. You can provide a list of Stats via the Stats
+// StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
 	return stats.NewStatsWidgetResolvable(slug)

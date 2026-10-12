@@ -6,6 +6,9 @@ import (
     "log"
     "math"
     "strconv"
+    "strings"
+
+    "github.com/iridiumgo/iridium/core/field/fieldUtil"
 
     "github.com/iridiumgo/iridium/core/widget/chart"
     "github.com/iridiumgo/iridium/i18n"
@@ -26,7 +29,7 @@ func NewChart(u *chart.ChartWidgetConcrete) *Chart {
         ChartWidgetConcrete: u,
         Title: title,
         Description: description,
-        ID: "chart-" + u.Slug,
+        ID: "chart-" + strings.Trim(fieldUtil.SanitizeNameToID(u.Slug), "_"),
     }
 }
 
