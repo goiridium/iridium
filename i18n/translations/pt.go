@@ -229,6 +229,7 @@ var Pt = map[string]string{
 	"ui.table.resize_tooltip":           "Arraste para redimensionar. Clique duas vezes para redefinir.",
 	"ui.table.filters":                  "Filtros",
 	"ui.table.columns":                  "Colunas",
+	"ui.table.empty":                    "Nenhum registro encontrado",
 	"ui.table.toggle_columns":           "Mostrar ou ocultar colunas",
 	"ui.table.reset_column_order":       "Redefinir ordem das colunas",
 	"ui.table.reset_column_widths":      "Redefinir larguras das colunas",

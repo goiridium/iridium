@@ -229,6 +229,7 @@ var De = map[string]string{
 	"ui.table.resize_tooltip":           "Zum Ändern ziehen. Doppelklicken zum Zurücksetzen.",
 	"ui.table.filters":                  "Filter",
 	"ui.table.columns":                  "Spalten",
+	"ui.table.empty":                    "Keine Einträge gefunden",
 	"ui.table.toggle_columns":           "Spalten ein- oder ausblenden",
 	"ui.table.reset_column_order":       "Spaltenreihenfolge zurücksetzen",
 	"ui.table.reset_column_widths":      "Spaltenbreiten zurücksetzen",

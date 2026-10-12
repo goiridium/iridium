@@ -233,6 +233,7 @@ var En = map[string]string{
 	"ui.table.resize_tooltip":           "Drag to resize. Double-click to reset.",
 	"ui.table.filters":                  "Filters",
 	"ui.table.columns":                  "Columns",
+	"ui.table.empty":                    "No records found",
 	"ui.table.toggle_columns":           "Toggle columns",
 	"ui.table.reset_column_order":       "Reset column order",
 	"ui.table.reset_column_widths":      "Reset column widths",

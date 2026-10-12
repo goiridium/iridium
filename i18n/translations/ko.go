@@ -229,6 +229,7 @@ var Ko = map[string]string{
 	"ui.table.resize_tooltip":           "끌어서 크기를 조정합니다. 두 번 클릭하면 초기화됩니다.",
 	"ui.table.filters":                  "필터",
 	"ui.table.columns":                  "열",
+	"ui.table.empty":                    "레코드가 없습니다",
 	"ui.table.toggle_columns":           "열 전환",
 	"ui.table.reset_column_order":       "열 순서 초기화",
 	"ui.table.reset_column_widths":      "열 너비 초기화",

@@ -229,6 +229,7 @@ var Es = map[string]string{
 	"ui.table.resize_tooltip":           "Arrastre para cambiar el tamaño. Haga doble clic para restablecer.",
 	"ui.table.filters":                  "Filtros",
 	"ui.table.columns":                  "Columnas",
+	"ui.table.empty":                    "No se encontraron registros",
 	"ui.table.toggle_columns":           "Mostrar u ocultar columnas",
 	"ui.table.reset_column_order":       "Restablecer orden de columnas",
 	"ui.table.reset_column_widths":      "Restablecer anchos de columna",

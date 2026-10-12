@@ -229,6 +229,7 @@ var Fr = map[string]string{
 	"ui.table.resize_tooltip":           "Faire glisser pour redimensionner. Double-cliquer pour réinitialiser.",
 	"ui.table.filters":                  "Filtres",
 	"ui.table.columns":                  "Colonnes",
+	"ui.table.empty":                    "Aucun enregistrement",
 	"ui.table.toggle_columns":           "Afficher ou masquer les colonnes",
 	"ui.table.reset_column_order":       "Réinitialiser l'ordre des colonnes",
 	"ui.table.reset_column_widths":      "Réinitialiser la largeur des colonnes",

@@ -229,6 +229,7 @@ var Ja = map[string]string{
 	"ui.table.resize_tooltip":           "ドラッグしてサイズ変更。ダブルクリックでリセットします。",
 	"ui.table.filters":                  "フィルター",
 	"ui.table.columns":                  "列",
+	"ui.table.empty":                    "レコードがありません",
 	"ui.table.toggle_columns":           "列の表示を切り替え",
 	"ui.table.reset_column_order":       "列の順序をリセット",
 	"ui.table.reset_column_widths":      "列の幅をリセット",
