@@ -150,6 +150,7 @@ func NewCityResource() resource.IResource[City] {
 			newReadOnlyPickerPage(source),
 			newDatesPage(source),
 			newLivePage(source),
+			newLivePasswordPage(source),
 			newWidgetsPage(source),
 			newFlyoutFixturePage(),
 		)

@@ -337,6 +337,9 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   `Object` in Alpine expressions; put the logic in a registered component's methods.
 - Keep the same `x-data` on an element in every render. htmx morphs live updates, and an element that gains or
   loses `x-data` is replaced rather than morphed.
+- A control whose value the server never keeps or renders carries `data-iridium-unretained`, as Iridium's password
+  inputs do; form state then leaves the value the user typed alone across live updates. Give a custom view's
+  control of that kind the same attribute.
 - `bootstrap.RegisterStaticView(hooks.RootTop, component)` adds your own header, footer or content markup.
 
 ### Testing your app

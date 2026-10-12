@@ -844,3 +844,31 @@ test('a request whose source was detached still finishes its coordinator', () =>
         globalThis.requestAnimationFrame = previousRequestAnimationFrame;
     }
 });
+
+// The server never renders a password back, so the response's snapshot held
+// it empty and restoring it after a live update wiped what the user typed.
+// The server marks such a control, and form state leaves its value to the
+// browser while still sending it.
+test('a response does not write over a password the server never renders', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'Edmonton');
+    const password = input('Password', 's3cret', { type: 'password', dataset: { iridiumUnretained: '' } });
+    const form = formWith(state, name, password);
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    const request = coordinator.prepareRequest(body, null, 'live');
+    assert.equal(body.get('Password'), 's3cret');
+
+    const rendered = formWith(
+        input('_iridium_state', 'next-token', { type: 'hidden' }),
+        input('Name', 'Edmonton'),
+        input('Password', '', { type: 'password', dataset: { iridiumUnretained: '' } }),
+    );
+    request.accepted = { snapshot: snapshotFormState(rendered) };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+
+    assert.equal(password.value, 's3cret');
+    assert.equal(name.value, 'Edmonton');
+    coordinator.destroy();
+});

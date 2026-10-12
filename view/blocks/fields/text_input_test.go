@@ -68,3 +68,26 @@ func TestTextInputRendersExplicitNumericBounds(t *testing.T) {
 		t.Fatalf("expected explicit numeric bounds, got %s", markup)
 	}
 }
+
+// The server never keeps or renders a password, so form state must leave its
+// value to the browser; the input says so, and only a password does.
+func TestOnlyAPasswordInputLeavesItsValueToTheBrowser(t *testing.T) {
+	for name, tc := range map[string]struct {
+		input *components.InputConcrete
+		want  bool
+	}{
+		"password":        {components.NewInputConcrete("Secret").Password(), true},
+		"visual password": {components.NewInputConcrete("Code").VisualPassword(), false},
+		"text":            {components.NewInputConcrete("Name"), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var html bytes.Buffer
+			if err := fields.NewInput(tc.input).Component().Render(context.Background(), &html); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			if got := strings.Contains(html.String(), "data-iridium-unretained"); got != tc.want {
+				t.Fatalf("data-iridium-unretained rendered %v, want %v: %s", got, tc.want, html.String())
+			}
+		})
+	}
+}
