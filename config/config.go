@@ -494,5 +494,15 @@ func (c *IridiumConfig) NewFormStateCodec() (*formstate.Codec, error) {
 }
 
 func init() {
-	Config = NewIridiumConfig()
+	Config = defaultConfig()
+}
+
+// defaultConfig is the configuration until the app sets its own. AppEnv is
+// unset, so it has production settings: an assert hit while the app is being
+// built (a theme or asset registered before NewIridiumApp) is logged instead
+// of panicking in production.
+func defaultConfig() *IridiumConfig {
+	cfg := NewIridiumConfig()
+	cfg.EnableInternalAsserts = false
+	return cfg
 }
