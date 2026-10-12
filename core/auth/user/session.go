@@ -57,6 +57,12 @@ func SessionUser(values map[any]any, now time.Time) (IUser, error) {
 	return u, nil
 }
 
+// IsNil reports whether u is no user: nil, or a typed nil (a nil *User a
+// lookup returned without an error).
+func IsNil(u IUser) bool {
+	return isNilUser(u)
+}
+
 func isNilUser(u IUser) bool {
 	if u == nil {
 		return true

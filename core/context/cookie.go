@@ -114,12 +114,17 @@ func (c *Context) checkCredentials(identifier, password string) (user.IUser, err
 		return nil, ErrInvalidCredentials
 	}
 
+	if user.UserFactory == nil {
+		return nil, user.ErrNoUserType
+	}
 	userType := user.UserFactory()
-	if userType == nil {
-		return nil, errors.New("user factory not configured")
+	if user.IsNil(userType) {
+		return nil, user.ErrNoUserType
 	}
 	u, err := userType.GetByIdentifier(identifier)
-	if err != nil || u == nil {
+	// A lookup that finds nothing without saying so (a nil *User) is an
+	// unknown identifier, like an error.
+	if err != nil || user.IsNil(u) {
 		if _, err := c.passwordMatches(dummyHash(), "wrong"); err != nil {
 			return nil, err
 		}
