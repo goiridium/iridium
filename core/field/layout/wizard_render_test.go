@@ -160,3 +160,27 @@ func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
 		t.Errorf("a disabled form marks %d steps unvisitable; its steps must stay readable", n)
 	}
 }
+
+// The wizard's Submit fell back to "Submit", not to the form's SubmitLabel as
+// its doc comment says, and rendered in a disabled form (a record's view
+// page) and in a disabled wizard. It takes the form's label unless it has
+// its own, and shows only where the form would show a submit.
+func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
+	submit := func(definition *form.FormDefinitionResolvable[wizardRenderModel]) (string, bool) {
+		t.Helper()
+		button := renderWizardForm(t, definition).Find(".ir-wizard-btn-submit")
+		return strings.TrimSpace(button.Text()), button.Length() == 1
+	}
+	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {
+		t.Errorf("with the form's label: shown %v, text %q; want Create city", shown, text)
+	}
+	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps().SubmitLabel("Finish"))); !shown || text != "Finish" {
+		t.Errorf("with the wizard's own label: shown %v, text %q; want Finish", shown, text)
+	}
+	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps())); shown {
+		t.Error("a disabled form's wizard shows a Submit")
+	}
+	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Schema(wizardSteps().Disabled())); shown {
+		t.Error("a disabled wizard shows a Submit")
+	}
+}

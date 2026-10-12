@@ -99,14 +99,18 @@ templ (cf *Form) Component() {
           hidden
         ></div>
       <input type="hidden" name="_iridium_state" value={ cf.StateTokenStr } />
- for _, component := range cf.FieldsArr {
-        if !component.IsHidden() {
+      // A layout with a submit of its own (a wizard) uses the form's label,
+      // and shows no submit where the form shows none.
+      @blocks.WithFormSubmit(blocks.FormSubmit{Label: submitLabel, Shown: cf.SubmitVisibleBool && !cf.DisabledBool}) {
+        for _, component := range cf.FieldsArr {
+          if !component.IsHidden() {
             <div
               class={ fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan()) }
               data-grid-item
             >
               @component.Component()
             </div>
+          }
         }
       }
 

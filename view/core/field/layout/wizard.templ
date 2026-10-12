@@ -47,10 +47,18 @@ templ (w *Wizard) Component() {
         if backLabel == "" {
             backLabel = i18n.T(ctx, "ui.actions.back")
         }
+        // The wizard's own label, else the form's (which falls back to
+        // "Submit"); no submit where the form shows none (a disabled form,
+        // a view page) or the wizard is disabled.
+        formSubmit := blocks.FormSubmitOf(ctx)
         submitLabel := w.SubmitLabelStr
+        if submitLabel == "" {
+            submitLabel = formSubmit.Label
+        }
         if submitLabel == "" {
             submitLabel = i18n.T(ctx, "ui.actions.submit")
         }
+        showSubmit := formSubmit.Shown && !w.IsDisabled()
         wizardData := fmt.Sprintf("global_wizard({ stepCount: %d, skipable: %t })", stepCount, w.SkippableBool)
     }}
 
@@ -118,15 +126,17 @@ templ (w *Wizard) Component() {
             >
                 { nextLabel }
             </button>
-            <button
-                type="submit"
-                class="ir-wizard-btn ir-wizard-btn-submit"
-                x-show="onLastStep()"
-                x-transition.opacity
-                x-cloak
-            >
-                { submitLabel }
-            </button>
+            if showSubmit {
+                <button
+                    type="submit"
+                    class="ir-wizard-btn ir-wizard-btn-submit"
+                    x-show="onLastStep()"
+                    x-transition.opacity
+                    x-cloak
+                >
+                    { submitLabel }
+                </button>
+            }
         </footer>
     </div>
 }
