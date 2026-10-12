@@ -2,15 +2,28 @@ import { motionIsDisabled } from '../utils/motion.js';
 
 const COUNT_UP_DURATION = 800;
 
-export const statCount = () => ({
+export const statCount = (Observer = globalThis.MutationObserver) => ({
     displayValue: '0',
     _animationFrame: null,
+    _observer: null,
 
     init() {
+        this.countToTarget();
+        // A morph (ctx.Reload) changes data-count-to on the same element,
+        // which Alpine doesn't initialise again.
+        if (typeof Observer === 'function') {
+            this._observer = new Observer(() => this.countToTarget());
+            this._observer.observe(this.$el, { attributes: true, attributeFilter: ['data-count-to'] });
+        }
+    },
+
+    countToTarget() {
+        if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
+        this._animationFrame = null;
         const rawTarget = String(this.$el.dataset.countTo ?? '').trim();
         const target = Number(rawTarget);
         if (!Number.isFinite(target) || !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(rawTarget)) {
-            this.displayValue = this.$el.textContent ?? '';
+            this.displayValue = this.$el.dataset.countTo ?? this.$el.textContent ?? '';
             return;
         }
         this.animateCount(target, rawTarget);
@@ -37,5 +50,6 @@ export const statCount = () => ({
 
     destroy() {
         if (this._animationFrame) cancelAnimationFrame(this._animationFrame);
+        this._observer?.disconnect();
     },
 });
