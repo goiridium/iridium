@@ -73,7 +73,10 @@ func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 // NewPtrSliceDriver is the pointer-slice variant of NewSliceDriver.
 // Use this when your data is naturally *T — typically because the
 // model has methods on the pointer receiver and you need stable
-// identity across reads.
+// identity across reads. Create, Update and Upsert store the pointers they
+// are given, so a model changed after the call changes the stored record,
+// outside the driver's lock: don't change a model once it is saved, or pass a
+// copy.
 func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
