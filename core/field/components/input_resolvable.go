@@ -1,8 +1,6 @@
 package components
 
 import (
-	"slices"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
@@ -23,8 +21,12 @@ type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
 	// patternRule is the server rule mirroring the pattern attribute, kept so
-	// that a later Pattern or PatternFn call replaces it.
+	// that a later Pattern or PatternFn call replaces it. It applies while the
+	// field's implicit rules do.
 	patternRule *rules.Rule
+	// integerBool marks a field whose value is an integer: a number input
+	// refuses fractions while the field's implicit rules apply.
+	integerBool bool
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
@@ -62,9 +64,6 @@ func (ir *InputResolvable[T, Val]) PrefixIconFn(icon func(ctx *ctxForm.Field[T])
 // Email sets the html input type to 'email'
 func (ir *InputResolvable[T, Val]) Email() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Email())
-	}
 	return ir
 }
 
@@ -97,9 +96,6 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 // Number sets the html input type to 'number'.
 func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
@@ -107,9 +103,7 @@ func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric(), rules.Integer())
-	}
+	ir.integerBool = true
 	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
@@ -118,18 +112,13 @@ func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric(), rules.Integer())
-	}
+	ir.integerBool = true
 	registerInput[T, *int]()
 	return cloneInputResolvable[T, Val, *int](ir)
 }
 
 func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, float32]()
 	return cloneInputResolvable[T, Val, float32](ir)
 }
@@ -137,9 +126,6 @@ func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 // NullableFloat casts callback state to *float32 so an empty value remains nil.
 func (ir *InputResolvable[T, Val]) NullableFloat() *InputResolvable[T, *float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, *float32]()
 	return cloneInputResolvable[T, Val, *float32](ir)
 }
@@ -238,22 +224,9 @@ func wholeValuePattern(pattern string) string {
 }
 
 // setPatternRule puts the server rule mirroring the pattern attribute in
-// place of the one an earlier Pattern or PatternFn call added; nil removes it.
+// place of the one an earlier Pattern or PatternFn call set; nil removes it.
+// The field adds it to its implicit rules when it resolves.
 func (ir *InputResolvable[T, Val]) setPatternRule(rule *rules.Rule) {
-	previous := -1
-	if ir.patternRule != nil {
-		previous = slices.Index(ir.ValidationRulesArr, ir.patternRule)
-	}
-	switch {
-	case previous >= 0 && rule == nil:
-		ir.ValidationRulesArr = slices.Delete(ir.ValidationRulesArr, previous, previous+1)
-	case previous >= 0:
-		ir.ValidationRulesArr[previous] = rule
-	case rule != nil && ir.ImplicitRulesBool:
-		ir.AddRule(rule)
-	default:
-		rule = nil
-	}
 	ir.patternRule = rule
 }
 
@@ -411,6 +384,7 @@ func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *In
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),
 		patternRule:             ir.patternRule,
+		integerBool:             ir.integerBool,
 	}
 }
 
@@ -737,7 +711,9 @@ func (ir *InputResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *InputResolvable[T, Val]) NoImplicitRules() *InputResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

@@ -638,7 +638,9 @@ func (ir *FileUploadResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (all
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir
