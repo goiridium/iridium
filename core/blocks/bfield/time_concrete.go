@@ -67,6 +67,28 @@ func (dtb *TimeBlock) pickerDay(t time.Time) string {
 	return t.Format("2006-01-02")
 }
 
+// pickerBound is a MinDate or MaxDate bound as the picker takes it. A date
+// and time is an instant, so the picker gets its wall clock in the field's
+// location, in the picker's format, rounded inward to the minute (the second
+// when the picker shows seconds): the picker then offers no time on the
+// bound's day that the server refuses. Other bounds are a day (pickerDay).
+func (dtb *TimeBlock) pickerBound(t time.Time, min bool) string {
+	if !dtb.HasTimeBool || dtb.HideCalendarBool {
+		return dtb.pickerDay(t)
+	}
+	step, layout := time.Minute, "2006-01-02 15:04"
+	if dtb.HasSecondsBool {
+		step, layout = time.Second, "2006-01-02 15:04:05"
+	}
+	t = t.In(dtb.location())
+	if rounded := t.Truncate(step); min && !rounded.Equal(t) {
+		t = rounded.Add(step)
+	} else {
+		t = rounded
+	}
+	return t.Format(layout)
+}
+
 // location is the field's location, or the app's when the field has none (a
 // table filter never sets one).
 func (dtb *TimeBlock) location() *time.Location {
@@ -116,10 +138,10 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	}
 
 	if dtb.MaxDateT != nil {
-		configMap["maxDate"] = dtb.pickerDay(*dtb.MaxDateT)
+		configMap["maxDate"] = dtb.pickerBound(*dtb.MaxDateT, false)
 	}
 	if dtb.MinDateT != nil {
-		configMap["minDate"] = dtb.pickerDay(*dtb.MinDateT)
+		configMap["minDate"] = dtb.pickerBound(*dtb.MinDateT, true)
 	}
 	if len(dtb.WhitelistDatesT) > 0 {
 		allowedDates := make([]string, 0, len(dtb.WhitelistDatesT))
