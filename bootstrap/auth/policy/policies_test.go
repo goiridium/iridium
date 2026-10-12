@@ -2,73 +2,128 @@ package policy
 
 import (
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-type policyTarget struct{}
+type policyTarget struct{ Owner string }
 
-type invocationPolicy struct {
-	called bool
+func newPolicyContext() *context.Context {
+	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	return &ctx
 }
 
-func (p *invocationPolicy) View(ctx *context.Context, target *policyTarget) bool {
-	p.called = ctx != nil && target != nil
-	return p.called
-}
+func TestModelPolicyRunsTheAbilitysCheckWithTheModel(t *testing.T) {
+	var seen *policyTarget
+	p := For[policyTarget]().Ability("view", func(ctx context.CustomContext, target *policyTarget) bool {
+		seen = target
+		return ctx != nil && target.Owner == "ann"
+	})
 
-func (p *invocationPolicy) Optional(ctx *context.Context, target *policyTarget) *bool {
-	return nil
-}
-
-func TestCallPolicyMethodIncludesContextInSignature(t *testing.T) {
-	request := httptest.NewRequest("GET", "/", nil)
-	response := httptest.NewRecorder()
-	ctx := context.NewContext(request, response)
-	target := &policyTarget{}
-	policy := &invocationPolicy{}
-
-	result, found := CallPolicyMethod(policy, "view", &ctx, target)
-
-	if !found {
-		t.Fatal("expected policy method to be found")
+	target := &policyTarget{Owner: "ann"}
+	result, defined := Check(p, "view", newPolicyContext(), target)
+	if !defined || !result.Allowed {
+		t.Fatalf("view = %#v, defined %v; want allowed", result, defined)
 	}
-	if !result.Allowed {
-		t.Fatalf("expected policy method to allow access, got %q", result.Message)
+	if seen != target {
+		t.Fatal("the check should receive the model the gate was given")
 	}
-	if !policy.called {
-		t.Fatal("expected policy method to be invoked")
+
+	// A model passed by value reaches the check as a pointer to a copy.
+	result, defined = Check(p, "view", newPolicyContext(), policyTarget{Owner: "bob"})
+	if !defined || result.Allowed {
+		t.Fatalf("view by value = %#v, defined %v; want denied", result, defined)
 	}
 }
 
-func TestCallPolicyMethodAllowsNilBoolToContinue(t *testing.T) {
-	request := httptest.NewRequest("GET", "/", nil)
-	response := httptest.NewRecorder()
-	ctx := context.NewContext(request, response)
+func TestModelPolicyLeavesUnknownAbilitiesUndefined(t *testing.T) {
+	p := For[policyTarget]().Ability("view", func(context.CustomContext, *policyTarget) bool { return true })
 
-	result, found := CallPolicyMethod(&invocationPolicy{}, "optional", &ctx, &policyTarget{})
-
-	if found {
-		t.Fatalf("expected nil policy result to continue, got %#v", result)
+	// Names match exactly: no capitalising, and kebab-case works like any other name.
+	for _, ability := range []string{"View", "update"} {
+		if _, defined := Check(p, ability, newPolicyContext(), &policyTarget{}); defined {
+			t.Fatalf("%q should not be defined", ability)
+		}
+	}
+	p.Ability("view-any", func(context.CustomContext, *policyTarget) bool { return true })
+	if result, defined := Check(p, "view-any", newPolicyContext(), &policyTarget{}); !defined || !result.Allowed {
+		t.Fatalf("view-any = %#v, defined %v", result, defined)
 	}
 }
 
-func TestCallPolicyMethodRejectsInvalidParameterCount(t *testing.T) {
-	request := httptest.NewRequest("GET", "/", nil)
-	response := httptest.NewRecorder()
-	ctx := context.NewContext(request, response)
+func TestModelPolicyResponsesAndExtraArguments(t *testing.T) {
+	p := For[policyTarget]().AbilityResponse("transfer", func(ctx context.CustomContext, target *policyTarget, args ...any) auth.Response {
+		if len(args) == 1 && args[0] == "ann" {
+			return auth.Allow()
+		}
+		return auth.Deny("only to ann", "transfer_refused")
+	})
 
-	result, found := CallPolicyMethod(&invocationPolicy{}, "view", &ctx)
+	if result, _ := Check(p, "transfer", newPolicyContext(), &policyTarget{}, "ann"); !result.Allowed {
+		t.Fatalf("transfer to ann = %#v", result)
+	}
+	result, _ := Check(p, "transfer", newPolicyContext(), &policyTarget{}, "bob")
+	if result.Allowed || result.Code != "transfer_refused" || result.Message != "only to ann" {
+		t.Fatalf("transfer to bob = %#v; want the check's own denial", result)
+	}
+}
 
-	if !found {
-		t.Fatal("expected policy method to be found")
+func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
+	p := For[policyTarget]().
+		Ability("view", func(context.CustomContext, *policyTarget) bool { return true }).
+		Ability("boom", func(context.CustomContext, *policyTarget) bool { panic("boom") })
+
+	result, defined := Check(p, "view", newPolicyContext(), "not a target")
+	if !defined || result.Allowed || !strings.Contains(result.Message, "policy.policyTarget") {
+		t.Fatalf("wrong model = %#v, defined %v; want a denial naming the expected type", result, defined)
 	}
-	if result.Allowed {
-		t.Fatal("expected invalid signature invocation to be denied")
+	if result, defined := Check(p, "view", newPolicyContext()); !defined || result.Allowed {
+		t.Fatalf("no model = %#v, defined %v; want denied", result, defined)
 	}
-	if result == (auth.Response{}) {
-		t.Fatal("expected a denial response")
+	result, defined = Check(p, "boom", newPolicyContext(), &policyTarget{})
+	if !defined || result.Allowed || !strings.Contains(result.Message, "panicked") {
+		t.Fatalf("panicking check = %#v, defined %v; want denied", result, defined)
+	}
+
+	// A nil model reaches the check, for abilities asked without a record.
+	var seenNil bool
+	p.Ability("create", func(_ context.CustomContext, target *policyTarget) bool {
+		seenNil = target == nil
+		return true
+	})
+	if result, _ := Check(p, "create", newPolicyContext(), (*policyTarget)(nil)); !result.Allowed || !seenNil {
+		t.Fatalf("create with a nil model = %#v, saw nil %v", result, seenNil)
+	}
+}
+
+func TestModelPolicyHooks(t *testing.T) {
+	allow := true
+	p := For[policyTarget]().
+		BeforeFn(func(_ context.CustomContext, ability string) *bool {
+			if ability == "admin" {
+				return &allow
+			}
+			return nil
+		}).
+		AfterFn(func(_ context.CustomContext, ability string, _ bool) bool { return ability == "fallback" })
+
+	var withBefore PolicyWithBefore = p
+	var withAfter PolicyWithAfter = p
+	if got := withBefore.Before(newPolicyContext(), "admin"); got == nil || !*got {
+		t.Fatal("Before should decide the admin ability")
+	}
+	if got := withBefore.Before(newPolicyContext(), "view"); got != nil {
+		t.Fatal("Before should carry on for other abilities")
+	}
+	if !withAfter.After(newPolicyContext(), "fallback", false) || withAfter.After(newPolicyContext(), "view", false) {
+		t.Fatal("After should allow only the fallback ability")
+	}
+
+	bare := For[policyTarget]()
+	if bare.Before(newPolicyContext(), "view") != nil || bare.After(newPolicyContext(), "view", false) {
+		t.Fatal("a policy without hooks should carry on, then deny")
 	}
 }

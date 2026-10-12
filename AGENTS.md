@@ -153,6 +153,14 @@ func main() {
 4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
 5. `ctx.User()` / `ctx.UserPtr()` give the signed-in user in every callback context.
+6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
+   asks `update` by default). Name every ability; a check gets the model as a pointer:
+
+   ```go
+   policy.RegisterTypedPolicy[Order](policy.For[Order]().
+   	Ability("view", func(ctx context.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
+   	Ability("refund", canRefund))
+   ```
 
 ### Drivers and data access
 

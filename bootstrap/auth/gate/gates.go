@@ -166,13 +166,13 @@ func check(ctx context.CustomContext, ability string, args ...any) auth.Response
 				}
 			}
 
-			// Try to call the ability method - pass all args
-			response, found := policy.CallPolicyMethod(p, ability, ctx, args...)
-			if found {
+			// Run the policy's check for the ability with all args
+			response, defined := policy.Check(p, ability, ctx, args...)
+			if defined {
 				return response
 			}
 
-			// Check After hook if method not found
+			// Check After hook if the policy has no check for the ability
 			if policyWithAfter, ok := p.(policy.PolicyWithAfter); ok {
 				if policyWithAfter.After(ctx, ability, false) {
 					return auth.Allow("Allowed by policy After hook")
