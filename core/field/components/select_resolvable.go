@@ -90,10 +90,16 @@ func (s *SelectResolvable[T, Val]) SearchableFn(fn func(ctx *ctxForm.Field[T]) b
 }
 
 // Scrollable caps the dropdown's height and adds a scrollbar instead
-// of letting it grow to fit every option.  Sensible default for any
-// list that might exceed viewport height.
+// of letting it grow to fit every option. It is the default; NoScroll lets
+// the dropdown grow to fit every option instead.
 func (s *SelectResolvable[T, Val]) Scrollable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.ScrollableBool, true)
+	return s
+}
+
+// NoScroll lets the dropdown grow to fit every option instead of scrolling.
+func (s *SelectResolvable[T, Val]) NoScroll() *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.ScrollableBool, false)
 	return s
 }
 

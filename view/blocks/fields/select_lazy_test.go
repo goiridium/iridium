@@ -89,3 +89,25 @@ func TestSelectHiddenKeys(t *testing.T) {
 		t.Fatalf("got primary %q extras %v for no keys", primary, extras)
 	}
 }
+
+// The select popover always had data-scrollable, so Scrollable() and the
+// filter's NoScroll() did nothing. It follows the setting, which defaults to
+// scrolling.
+func TestSelectPopoverScrollsOnlyWhenSet(t *testing.T) {
+	for name, tc := range map[string]struct {
+		scrollable bool
+		want       bool
+	}{"default": {true, true}, "no scroll": {false, false}} {
+		concrete := components.NewSelectConcrete("status")
+		if !tc.scrollable {
+			concrete.ScrollableBool = false
+		}
+		var output bytes.Buffer
+		if err := NewSelect(concrete).Component().Render(context.Background(), &output); err != nil {
+			t.Fatalf("render select: %v", err)
+		}
+		if got := strings.Contains(output.String(), "data-scrollable"); got != tc.want {
+			t.Errorf("%s: data-scrollable %t, want %t", name, got, tc.want)
+		}
+	}
+}

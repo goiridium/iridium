@@ -91,7 +91,7 @@ templ (s *Select) Component() {
                              <div
                                  id={ id + "-popover" }
                                  data-popover
-                                 data-scrollable
+                                 data-scrollable?={ s.IsScrollable() }
                                  x-ref="popover"
                                  x-show="open"
                                  x-transition:enter="transition ease-out duration-150"

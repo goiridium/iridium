@@ -32,6 +32,7 @@ func NewSelectFilterResolvable[T core.Model](name string) *SelectFilterResolvabl
 	return &SelectFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
+		ScrollableBool:            tools.Resolvable[*ctxDriver.Column, bool]{StaticValue: true, IsStatic: true},
 	}
 }
 

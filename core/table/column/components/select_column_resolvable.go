@@ -99,8 +99,15 @@ func (s *SelectColumnResolvable[T]) SelectSearchable() *SelectColumnResolvable[T
 	return s
 }
 
+// Scrollable caps the dropdown's height (the default).
 func (s *SelectColumnResolvable[T]) Scrollable() *SelectColumnResolvable[T] {
 	s.SelectField.Scrollable()
+	return s
+}
+
+// NoScroll lets the dropdown grow to fit every option instead of scrolling.
+func (s *SelectColumnResolvable[T]) NoScroll() *SelectColumnResolvable[T] {
+	s.SelectField.NoScroll()
 	return s
 }
 
