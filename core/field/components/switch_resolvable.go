@@ -411,7 +411,9 @@ func (ir *SwitchResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

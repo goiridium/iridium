@@ -145,7 +145,9 @@ func (r *{{.Name}}Resolvable[T,Val]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*r
 `
 
 var NoImplicitRules = `
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *{{.Name}}Resolvable[T,Val]) NoImplicitRules() *{{.Name}}Resolvable[T,Val] {
 	ir.ImplicitRulesBool = false
 	return ir

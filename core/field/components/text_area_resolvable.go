@@ -431,7 +431,9 @@ func (ir *TextAreaResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *TextAreaResolvable[T, Val]) NoImplicitRules() *TextAreaResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

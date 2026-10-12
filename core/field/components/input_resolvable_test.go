@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/types"
 )
 
 type inputResolvableModel struct{}
@@ -65,13 +66,13 @@ func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
 	if _, ok := attributes["pattern"]; ok {
 		t.Fatal("expected pattern to be carried by the input property, not custom attributes")
 	}
-	if len(input.ValidationRulesArr) != 1 {
-		t.Fatalf("expected Pattern to add one server rule, got %d", len(input.ValidationRulesArr))
+	if input.patternRule == nil {
+		t.Fatal("expected Pattern to set a server rule")
 	}
-	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"alpha-beta"}); err != nil {
+	if err := validateServerRules(input, "alpha-beta"); err != nil {
 		t.Fatalf("expected matching value to pass server validation: %v", err)
 	}
-	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"alpha_beta"}); err == nil {
+	if err := validateServerRules(input, "alpha_beta"); err == nil {
 		t.Fatal("expected non-matching value to fail server validation")
 	}
 }
@@ -85,13 +86,13 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 	if got := input.PatternStr.Get(ctx); got != `^[a-z]+$` {
 		t.Fatalf("expected dynamic pattern value, got %v", got)
 	}
-	if len(input.ValidationRulesArr) != 1 {
-		t.Fatalf("expected PatternFn to add one server rule, got %d", len(input.ValidationRulesArr))
+	if input.patternRule == nil {
+		t.Fatal("expected PatternFn to set a server rule")
 	}
-	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"lowercase"}); err != nil {
+	if err := validateServerRules(input, "lowercase"); err != nil {
 		t.Fatalf("expected dynamic matching value to pass: %v", err)
 	}
-	if err := input.ValidationRulesArr[0].Validate(ctx, []string{"MixedCase"}); err == nil {
+	if err := validateServerRules(input, "MixedCase"); err == nil {
 		t.Fatal("expected dynamic non-matching value to fail")
 	}
 }
@@ -102,15 +103,7 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 // second Pattern or PatternFn call changed the browser's pattern and left
 // the first rule on the server.
 func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
-	validate := func(input *InputResolvable[inputResolvableModel, string], value string) error {
-		for _, rule := range input.ValidationRulesArr {
-			if err := rule.Validate(ctx, []string{value}); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
+	validate := validateServerRules[string]
 	digits := func(*ctxForm.Field[inputResolvableModel]) string { return `[0-9]+` }
 
 	for name, input := range map[string]*InputResolvable[inputResolvableModel, string]{
@@ -131,9 +124,6 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 		"Pattern twice":           NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern(`[a-z]+`),
 		"PatternFn, then Pattern": NewInputResolvable[inputResolvableModel, string]("Code").PatternFn(digits).Pattern(`[a-z]+`),
 	} {
-		if len(input.ValidationRulesArr) != 1 {
-			t.Errorf("%s: %d server rules, want the latest pattern's only", name, len(input.ValidationRulesArr))
-		}
 		if err := validate(input, "abc"); err != nil {
 			t.Errorf("%s: refused abc, which the browser's pattern [a-z]+ accepts: %v", name, err)
 		}
@@ -143,8 +133,8 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 	}
 
 	cleared := NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern("")
-	if len(cleared.ValidationRulesArr) != 0 || validate(cleared, "abc") != nil {
-		t.Errorf("an empty Pattern left %d server rules", len(cleared.ValidationRulesArr))
+	if cleared.patternRule != nil || validate(cleared, "abc") != nil {
+		t.Error("an empty Pattern left its server rule")
 	}
 }
 
@@ -314,4 +304,66 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+// validateServerRules runs the rules a resolved input checks on the server:
+// its explicit rules and the implicit ones its type, limits and pattern add.
+func validateServerRules[Val types.Value](input *InputResolvable[inputResolvableModel, Val], value string) error {
+	ctx := &ctxForm.Field[inputResolvableModel]{}
+	concrete := NewInputConcrete("Value")
+	concrete.ImplicitRulesBool = input.ImplicitRulesBool
+	concrete.TypeStr = input.TypeStr.Get(ctx)
+	concrete.NumericStepFlt = input.NumericStepFlt.Get(ctx)
+	concrete.MinValueFlt, concrete.MaxValueFlt = input.MinValueFlt.Get(ctx), input.MaxValueFlt.Get(ctx)
+	concrete.MinValueSetBool, concrete.MaxValueSetBool = input.MinValueSetBool, input.MaxValueSetBool
+	concrete.MinLengthInt, concrete.MaxLengthInt = input.MinLengthInt.Get(ctx), input.MaxLengthInt.Get(ctx)
+	concrete.IntegerBool = input.integerBool
+	if input.patternRule != nil {
+		concrete.PatternRule = input.patternRule
+	}
+	serverRules := concrete.GenerateImplicitRules()
+	for _, rule := range input.ValidationRulesArr {
+		serverRules = append(serverRules, rule)
+	}
+	for _, rule := range serverRules {
+		if err := rule.Validate(ctx, []string{value}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Email, Number, Integer, Float (and their nullable forms) and Pattern added
+// their rules to the field's own rules as they were called, so
+// NoImplicitRules removed them only when it came first:
+// .Email().NoImplicitRules() still refused "notanemail". They are implicit
+// rules now, so the order doesn't matter.
+func TestNoImplicitRulesWorksWhereverItIsCalled(t *testing.T) {
+	type M = inputResolvableModel
+	email := func() *InputResolvable[M, string] { return NewInputResolvable[M, string]("Email").Email() }
+	pattern := func() *InputResolvable[M, string] { return NewInputResolvable[M, string]("Code").Pattern("^[0-9]+$") }
+	integer := func() *InputResolvable[M, int] { return NewInputResolvable[M, string]("Count").Integer() }
+
+	refused := map[string]error{
+		"Email":   validateServerRules(email(), "notanemail"),
+		"Pattern": validateServerRules(pattern(), "abc"),
+		"Integer": validateServerRules(integer(), "1.5"),
+	}
+	for name, err := range refused {
+		if err == nil {
+			t.Errorf("%s with its implicit rules accepted an invalid value", name)
+		}
+	}
+
+	accepted := map[string]error{
+		"Email, then NoImplicitRules":   validateServerRules(email().NoImplicitRules(), "notanemail"),
+		"NoImplicitRules, then Email":   validateServerRules(NewInputResolvable[M, string]("Email").NoImplicitRules().Email(), "notanemail"),
+		"Pattern, then NoImplicitRules": validateServerRules(pattern().NoImplicitRules(), "abc"),
+		"Integer, then NoImplicitRules": validateServerRules(integer().NoImplicitRules(), "1.5"),
+	}
+	for name, err := range accepted {
+		if err != nil {
+			t.Errorf("%s still refused the value: %v", name, err)
+		}
+	}
 }
