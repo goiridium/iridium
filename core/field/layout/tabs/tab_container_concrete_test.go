@@ -114,3 +114,16 @@ func TestTabContainerFallsBackWhenDefaultTabDoesNotExist(t *testing.T) {
 		t.Fatalf("no usable tab should give no default, got %q", got)
 	}
 }
+
+// A tab's id is its name with spaces and dots turned into underscores, and
+// DefaultTab was compared with the id: DefaultTab("My Tab") logged "does not
+// match any tab" and opened the first tab. The declared name works now, and
+// so does the id.
+func TestTabContainerDefaultTabTakesTheTabsName(t *testing.T) {
+	for _, name := range []string{"My Tab", "My_Tab"} {
+		container := containerOf(name, testTab("Profile", false), testTab("My_Tab", false))
+		if got := container.GetDefaultTabKey(); got != "My_Tab" {
+			t.Fatalf("DefaultTab(%q) opened %q, want My_Tab", name, got)
+		}
+	}
+}
