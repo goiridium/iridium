@@ -1488,6 +1488,10 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 				if flm.failUnreadableValue(changedFieldPath, err) {
 					continue
 				}
+				var halt *HaltError
+				if errors.As(err, &halt) {
+					return flm.haltedLiveResult(err)
+				}
 				return nil, err
 			}
 			if err := flm.State.SetPresent(changedFieldPath, newState); err != nil {
@@ -1507,7 +1511,7 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 	}
 
 	if err := flm.checkHalt(); err != nil {
-		return nil, err
+		return flm.haltedLiveResult(err)
 	}
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
@@ -1525,6 +1529,19 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 	results.TouchedFields = flm.touchedFields
 
 	return results, nil
+}
+
+// haltedLiveResult re-renders the form after a live callback called
+// ctx.Halt, as a halted action does: the halt's toast is the feedback, and the
+// user's change stays in the form.
+func (flm *FormLifecycleManager[T]) haltedLiveResult(halt error) (*field.FormResolutionResult, error) {
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	results := flm.resolveForm()
+	results.TouchedFields = flm.touchedFields
+	return results, halt
 }
 
 func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
