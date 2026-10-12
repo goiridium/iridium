@@ -75,6 +75,13 @@ func Spa(next http.Handler) http.Handler {
 			// browsers from replaying a cached HTMX fragment on refresh.
 			w.Header().Set("Cache-Control", "no-store")
 
+			// A standalone page renders a document of its own, without the
+			// panel's chrome.
+			if standalone, _ := r.Context().Value(ctxkeys.StandalonePage).(bool); standalone {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			panelValue := r.Context().Value(ctxkeys.Panel)
 			if panelValue == nil {
 				next.ServeHTTP(w, r)

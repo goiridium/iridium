@@ -233,9 +233,10 @@ func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
 }
 
 // StandalonePages replaces the panel's chrome-less pages. Pages are served at
-// the panel's Path but *without* the panel chrome (no nav, no header). Use this
-// for login, landing, or any public-facing route that shares the panel's URL
-// prefix and middleware but should render as a standalone page.
+// the panel's Path but *without* the panel chrome (no nav, no header): the
+// panel's middleware still runs, but Spa leaves their response as they render
+// it. Use this for login, landing, or any public-facing route that shares the
+// panel's URL prefix and middleware but should render as a standalone page.
 //
 // For the pages that appear in the panel's sidebar/navigation, use PanelItems.
 func (a *Panel) StandalonePages(pageV ...page.IPage) *Panel {
@@ -468,9 +469,23 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 
 func (a *Panel) registerPages() {
 	stack := a.generateStack()
-	for _, p := range a.pages {
-		p.RegisterRoutes(stack.MuxFor(p))
+	// The same tiers, with every request marked as a standalone page first,
+	// so panel middleware (Spa) can tell it renders a document of its own.
+	standalone := &wrapper.PanelMuxStack{
+		Root:  stack.Root.WithMiddleware(markStandalonePage),
+		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{markStandalonePage}, a.panelMiddleware...)...),
+		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{markStandalonePage}, a.panelMiddleware...), a.authMiddleware...)...),
 	}
+	for _, p := range a.pages {
+		p.RegisterRoutes(standalone.MuxFor(p))
+	}
+}
+
+// markStandalonePage marks a request as one for a standalone page.
+func markStandalonePage(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.StandalonePage, true)))
+	})
 }
 
 func (a *Panel) registerPanelItems() {
