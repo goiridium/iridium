@@ -214,7 +214,9 @@ table.NewTable[Order](d).
 	PerPage([]uint{25, 50, 100})
 ```
 
-- Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom.
+- Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom. A
+  column on a relation takes a dotted key (`"Customer.Name"`), which loads the relation; a column that reads a
+  relation another way (a custom column's `StateFn`) names it with `Relationship("Customer")`.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
 - Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`
