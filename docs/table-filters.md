@@ -23,6 +23,20 @@ cities := gormdriver.Get[City]().
 type (contains for text, a parsed range for time) are planned for a later
 release.
 
+A time filter in range mode sends its two dates as two values; read them with
+`filter.Range()`, which also splits the "2026-01-01 to 2026-01-31" form older
+links carry:
+
+```go
+WithFilter("CreatedAt", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
+	from, to, ok := filter.Range()
+	if !ok {
+		return query
+	}
+	return query.Where("DATE(created_at) BETWEEN ? AND ?", from, to)
+})
+```
+
 ## Defaults and date bounds per request
 
 A filter's default is applied on the table's first load, before the driver,

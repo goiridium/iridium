@@ -376,13 +376,16 @@ export const date_picker = () => ({
     dispatchChange(selectedDates) {
         const inputEl = this.$refs.input;
         const value = selectedDates.length > 0 ? inputEl.value : '';
-        const broadcastValue = this.isMultiple
+        // Several dates, or a range's two, go out as a list: the input joins
+        // a range with the locale's word for "to", which the server can't
+        // split reliably.
+        const broadcastValue = this.isMultipleOrRange
             ? selectedDates.map(date => this.fp?.formatDate
                 ? this.fp.formatDate(date, this._config.dateFormat || 'Y-m-d')
                 : date.toISOString())
             : value;
         const detail = {
-            ...createFieldValuePayload(inputEl.dataset.name, broadcastValue, this.isMultiple),
+            ...createFieldValuePayload(inputEl.dataset.name, broadcastValue, this.isMultipleOrRange),
             dates: selectedDates,
         };
 
