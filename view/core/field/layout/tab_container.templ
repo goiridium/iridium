@@ -3,6 +3,7 @@ package layout
 import "github.com/iridiumgo/iridium/core/field/layout/tabs"
 import "encoding/json"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 type TabContainer struct {
@@ -31,7 +32,14 @@ templ (tc *TabContainer) Component() {
              {csp.WithHTMXNonce(ctx, tc.AttributesMap)...}>
 
             <div class="ir-tabs-nav-wrapper">
-                <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() } x-cloak>
+                if tc.GetLabel() != "" {
+                    <div class="ir-tabs-title" id={ fields.LabelID(tc.GetID()) }>{ tc.GetLabel() }</div>
+                }
+                <nav role="tablist" aria-orientation={ tc.GetAriaOrientation() }
+                    if tc.GetLabel() != "" {
+                        aria-labelledby={ fields.LabelID(tc.GetID()) }
+                    }
+                    x-cloak>
                     for _, tab := range visibleTabs {
                         {{
                             x, _ := json.Marshal(tab.GetID())
