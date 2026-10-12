@@ -4,6 +4,7 @@ import "github.com/iridiumgo/iridium-icons/icon"
 import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/core/blocks/config"
 
 type IViewMenuButton interface{
     GetName() string
@@ -11,6 +12,7 @@ type IViewMenuButton interface{
     GetTooltip() string
     GetAttributes() templ.Attributes
     GetIcon() *icon.Icon
+    GetStyle() config.ButtonStyle
     IsDisabled() bool
     GetShortcut() *shortcuts.Shortcut
     IsHTMLLink() bool
@@ -42,27 +44,54 @@ templ (ma *MenuAction) Component() {
 	}
 }
 
+// A menu item shows its action's style as data-style (a destructive item is
+// coloured as a danger), and a link action is a link.
 templ (ma *MenuAction) MenuButton() {
-	<button class="ir-menu-item"
-	    name={ ma.GetName() }
-	    disabled?={ma.IsDisabled()}
-	    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
-	    if ma.GetShortcut() != nil {
-            { blocks.ShortcutAttrs(ma.GetShortcut())... }
-        }
-	    >
-		<span>
-			if ma.GetIcon() != nil {
-				<span class="ir-menu-item-icon">
-					@ma.GetIcon().Component()
-				</span>
-			}
-			if ma.GetLabel() != "" {
-				{ ma.GetLabel() }
-			}
-		</span>
-		if ma.GetShortcut() != nil && !ma.IsShortcutHidden() {
-		    @blocks.ShortcutHint(ma.GetShortcut(), "ir-menu-item-kbd")
+	if ma.IsHTMLLink() {
+		<a class="ir-menu-item"
+		    if ma.GetStyle() != "" {
+		        data-style={ string(ma.GetStyle()) }
+		    }
+		    if ma.IsDisabled() {
+		        data-disabled
+		        aria-disabled="true"
+		    }
+		    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
+		    if ma.GetShortcut() != nil {
+		        { blocks.ShortcutAttrs(ma.GetShortcut())... }
+		    }
+		>
+			@ma.menuItemContent()
+		</a>
+	} else {
+		<button class="ir-menu-item"
+		    name={ ma.GetName() }
+		    if ma.GetStyle() != "" {
+		        data-style={ string(ma.GetStyle()) }
+		    }
+		    disabled?={ma.IsDisabled()}
+		    { csp.WithHTMXNonce(ctx, ma.GetAttributes())... }
+		    if ma.GetShortcut() != nil {
+		        { blocks.ShortcutAttrs(ma.GetShortcut())... }
+		    }
+		>
+			@ma.menuItemContent()
+		</button>
+	}
+}
+
+templ (ma *MenuAction) menuItemContent() {
+	<span>
+		if ma.GetIcon() != nil {
+			<span class="ir-menu-item-icon">
+				@ma.GetIcon().Component()
+			</span>
 		}
-	</button>
+		if ma.GetLabel() != "" {
+			{ ma.GetLabel() }
+		}
+	</span>
+	if ma.GetShortcut() != nil && !ma.IsShortcutHidden() {
+	    @blocks.ShortcutHint(ma.GetShortcut(), "ir-menu-item-kbd")
+	}
 }

@@ -152,7 +152,8 @@ func (mar *MenuActionResolvable[Context, T]) Secondary() *MenuActionResolvable[C
 	return mar
 }
 
-// Destructive sets the button style to Destructive.
+// Destructive sets the button style to Destructive: in a menu the item is
+// coloured as a danger. The other styles look the same in a menu.
 func (mar *MenuActionResolvable[Context, T]) Destructive() *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Destructive()
 	return mar
@@ -188,25 +189,29 @@ func (mar *MenuActionResolvable[Context, T]) StyleFn(style func(ctx Context) con
 	return mar
 }
 
-// Small sets the button size to Small.
+// Small sets the button size to Small. A menu item has one size, so it changes
+// nothing in a menu.
 func (mar *MenuActionResolvable[Context, T]) Small() *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Small()
 	return mar
 }
 
-// Medium sets the button size to Medium.
+// Medium sets the button size to Medium. A menu item has one size, so it changes
+// nothing in a menu.
 func (mar *MenuActionResolvable[Context, T]) Medium() *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Medium()
 	return mar
 }
 
-// Large sets the button size to Large.
+// Large sets the button size to Large. A menu item has one size, so it changes
+// nothing in a menu.
 func (mar *MenuActionResolvable[Context, T]) Large() *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Large()
 	return mar
 }
 
-// Size allows you to supply a config.ButtonSize to the button.
+// Size allows you to supply a config.ButtonSize to the button. A menu item has
+// one size, so it changes nothing in a menu.
 func (mar *MenuActionResolvable[Context, T]) Size(size config.ButtonSize) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Size(size)
 	return mar
