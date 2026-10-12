@@ -69,11 +69,10 @@ func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableD
 	for _, f := range definition.ResolveFilters(ctx).Values() {
 		if isDisabledFilter[T](f) {
 			values := disabledFilterValues[T](f)
-			multiple, _ := any(f).(interface{ IsMultiple() bool })
 			locked = append(locked, request.TableFilter{
 				Name:     f.GetKey(),
 				Values:   values,
-				Multiple: len(values) > 1 || multiple != nil && multiple.IsMultiple(),
+				Multiple: len(values) > 1 || isMultipleFilter[T](f),
 			})
 		}
 	}
@@ -110,21 +109,7 @@ func isDisabledFilter[T core.Model](f filter.ITableFilter[T]) bool {
 // default values when it has several, otherwise the single default the first
 // render applies (see filterDefaultValue).
 func disabledFilterValues[T core.Model](f filter.ITableFilter[T]) []string {
-	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
-		values := make([]string, 0, len(d.GetDefaultValue()))
-		for _, v := range d.GetDefaultValue() {
-			if v != "" {
-				values = append(values, v)
-			}
-		}
-		if len(values) > 1 {
-			return values
-		}
-	}
-	if v := filterDefaultValue[T](f); v != "" {
-		return []string{v}
-	}
-	return nil
+	return filterDefaultValues[T](f)
 }
 
 // sameTableState reports whether two states show the same table. Whether the
