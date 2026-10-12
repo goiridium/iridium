@@ -14,11 +14,16 @@ func (l *countingLogger) Error(string, ...any) {}
 func TestInternalLoggingCanBeDisabled(t *testing.T) {
 	originalLogger := Log
 	originalEnabled := Enabled()
+	originalLevel := getLevel()
 	t.Cleanup(func() {
 		SetLogger(originalLogger)
 		SetEnabled(originalEnabled)
+		SetLevel(originalLevel)
 	})
 
+	// An installed logger gets the levels SetLevel allows (the package starts
+	// at error only, until the app sets InternalLogLevel).
+	SetLevel(LevelInfo)
 	recorded := &countingLogger{}
 	SetLogger(recorded)
 	SetEnabled(false)

@@ -42,7 +42,11 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
-	logger.SetLevel(logger.LevelFromString(cfg.InternalLogLevel))
+	level, known := logger.ParseLevel(cfg.InternalLogLevel)
+	logger.SetLevel(level)
+	if !known && cfg.InternalLogLevel != "" {
+		logger.Warn("InternalLogLevel %q is not debug, info, warn or error: logging every level", cfg.InternalLogLevel)
+	}
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 

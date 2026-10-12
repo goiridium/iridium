@@ -467,6 +467,7 @@ Read in full. No panics found: nil nav elements and nil/hidden menu actions are 
 | L7 | P3 | view/core/navigation/navbar.templ | (Section 7, plan F7, templ SC-6.) Every sidebar group named the same heading id. Each group has its own; a group without a heading has no `aria-labelledby`. | FIXED 92aa29da |
 | L8 | P3 | view/core/navigation/nav_top_menu.templ | (Section 7, plan F9, templ SC-8.) The top menu's link always said it was the current page; dropped (the sidebar links mark the current page). | FIXED 824bc185 |
 | L9 | P3 | static/js/components/sidebar.js; core/panel (`HideSidebarSwitcher` on the concrete); view/root/app/app_content.templ | (Section 7, plan E4, JS SC-2.) One saved sidebar layout applied to every panel, even with the switcher hidden. It is saved per panel path, and the saved side is ignored when the panel hides the switcher. Each user's saved layout resets once (the old key isn't read). Breaking change. | FIXED 3c7be7e2 |
+| L10 | P3 | core/logger/logging.go; core/iridium/app.go | (Docs rewrite Q12.) Level filtering lived inside `StdLogger`, so a logger installed with `SetLogger` got every level whatever `InternalLogLevel` said; and `LevelFromString` read only exact lower-case names, taking `"warning"` or `"WARN"` as debug. The package functions filter by the configured level before calling the installed logger (documented on `SetLogger`), level names are read in any case with `warning` for warn (`ParseLevel`), and the app warns about an unknown `InternalLogLevel`. | FIXED (this commit) |
 
 ### Assets (`core/asset`)
 
