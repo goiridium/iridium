@@ -18,7 +18,8 @@ These stop an app from compiling or starting, or change a default every app hits
   `GetGridClasses`/`GetSpanClasses` (Forms); `fields.ValidationMessages(fieldID, errors)` and
   `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn`
   callbacks (Tables); `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions);
-  typed `ctxkeys` keys (Network); the example `IPRateLimiter` (Sessions).
+  typed `ctxkeys` keys (Network); the example `IPRateLimiter` and policies (`policy.Policy`, `CallPolicyMethod`)
+  (Sessions).
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
 
@@ -136,7 +137,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `gormdriver.Get[T]()` returns a new driver on every call instead of one shared driver per model (D16). **Migration:** Configure the driver once (`WithGlobalQuery`, `WithFilter`, ...) and pass that driver to every resource, table and form that should share the configuration; a second `Get[T]()` no longer sees it. (Section 8)
 - [ ] `driver.IFindByIDs` has a second method, `LookupDriver() IDriver[T]` (AC5, RV-26). **Migration:** A driver implementing `FindByIDs` itself returns itself from `LookupDriver`; a driver embedding a built-in driver and overriding `FindByID` is asked row by row unless it implements both. (Section 8)
 
-## Sessions, auth and login (11)
+## Sessions, auth and login (12)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -149,6 +150,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `HashPassword` makes bcrypt cost 12 hashes instead of 14 (AU8). Older hashes still verify, but checking one takes longer than an unknown account, which shows by timing that the account exists. **Migration:** Implement `user.PasswordHashUpdater` on the user model so accounts are rehashed at their next sign-in, and reset dormant accounts' passwords if their existence must not show (docs/authentication.md). (Section 8)
 - [ ] Outside development `LoginUser` answers `ErrTooManyAttempts` past its failure limits, and runs at most `GOMAXPROCS` password checks at once (AU8; development has neither, e55a9e6a). **Migration:** Set `config.LoginThrottle` to change the limits or `Disabled` to turn them off; behind a reverse proxy set `config.TrustedProxies`, or every client shares the proxy's address. Handle `ErrTooManyAttempts` on the login page. (Section 8)
 - [ ] `core/page/example`: `IPRateLimiter`, `IPRateLimiterConfig`, `DefaultConfig`, `NewIPRateLimiter`, `NewDefaultIPRateLimiter`, `Begin` and `BasicIPRateLimiter` removed; `UserLoginPage` no longer adds a middleware (AU8: one limiter). **Migration:** Configure `config.LoginThrottle` (limits) and `config.TrustedProxies` (was `IPRateLimiterConfig.TrustedProxies`); a login form built on the example calls `LoginUser` and shows `errors.too_many_attempts` for `ErrTooManyAttempts`. (Section 8)
+- [ ] Policies are called explicitly instead of by method name: `policy.Policy` is an interface (`Authorize(ctx, ability, args...) (auth.Response, bool)`), `CallPolicyMethod` is now `Check`, and `ValidatePolicyMethods` and `PolicyMethodNameGuard` are removed (AU13). **Migration:** Build each policy with `policy.For[Model]()` and name its abilities: `policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("view", p.View).Ability("delete", p.Delete))`. Each check takes `(context.CustomContext, *Order)` and returns `bool`; use `AbilityResponse` for an `auth.Response` or for arguments after the model. A `Before` or `After` method becomes `BeforeFn(p.Before)` or `AfterFn(p.After)`. (Docs rewrite)
 
 ## Network, middleware and SSE (10)
 
