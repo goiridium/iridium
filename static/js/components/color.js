@@ -17,4 +17,12 @@ export const color = () => ({
         if (!input || this.val === input.value) return;
         this.val = input.value;
     },
+
+    // A colour input ignores readonly, so a read-only colour opened its
+    // picker and took a colour the server then discarded. A click, which is
+    // also how Enter and Space open the picker, does nothing on a read-only
+    // one.
+    blockIfReadOnly(event) {
+        if (event?.target?.hasAttribute?.('readonly')) event.preventDefault();
+    },
 });

@@ -27,7 +27,15 @@ templ (c *Color) Component() {
 			x-data="global_color"
 			class="ir-color flex items-center gap-2"
 		>
-			{{ inputClass, inputAttrs := blocks.MergeClass("h-9 w-12 cursor-pointer rounded border border-input bg-transparent p-0.5", c.GetAttributes()) }}
+			{{
+				// A read-only or disabled swatch can't be changed, so it
+				// doesn't look clickable.
+				swatchClass := "h-9 w-12 rounded border border-input bg-transparent p-0.5"
+				if !c.IsReadOnly() && !c.IsDisabled() {
+					swatchClass += " cursor-pointer"
+				}
+				inputClass, inputAttrs := blocks.MergeClass(swatchClass, c.GetAttributes())
+			}}
 			<input
 				type="color"
 				id={ c.GetID() }
@@ -35,6 +43,9 @@ templ (c *Color) Component() {
 				disabled?={ c.IsDisabled() }
 				required?={ c.IsRequired() }
 				readonly?={ c.IsReadOnly() }
+				if c.IsReadOnly() {
+					@click="blockIfReadOnly"
+				}
 				x-ref="input"
 				x-model="val"
 				value={ value }

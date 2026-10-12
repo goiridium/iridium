@@ -36,4 +36,17 @@ test.describe('Colour', () => {
     await expect(page.locator('input[name="Notes"]')).toHaveValue('#0077be');
     await expect(label(page, 'Notes')).toHaveText('#0077be');
   });
+
+  // Browsers ignore readonly on a colour input, so a read-only colour opened
+  // its picker; the click that opens it is cancelled on a read-only colour.
+  test('a read-only colour does not open its picker', async ({ page }) => {
+    await gotoColour(page);
+    const cancelled = (name: string) => page.locator(`input[name="${name}"]`).evaluate(input => {
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+      input.dispatchEvent(click);
+      return click.defaultPrevented;
+    });
+    expect(await cancelled('Description')).toBe(true);
+    expect(await cancelled('Notes')).toBe(false);
+  });
 });
