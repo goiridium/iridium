@@ -51,8 +51,10 @@ export default () => ({
         this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
 
+        // The layout is saved when the user chooses one (switchTo and the
+        // size controls), never on a swap: saving here kept a navigation style
+        // the user never chose after the app changed it.
         this._beforeSwapHandler = event => {
-            this.savePersisted();
             if (this.isNavRefreshTarget(event)) this.holdNavRefresh(event);
         };
         // Events whose element has left the page arrive on document.
