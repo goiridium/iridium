@@ -13,6 +13,7 @@ import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium-icons/icon"
 
 type IconColumn[T core.Model] struct {
 	components.IconColumnInstance[T]
@@ -47,7 +48,7 @@ func (ic *IconColumn[T]) Component() templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		iconObj := ic.IconObj
 		if iconObj != nil && len(ic.ComponentAttributeMap) != 0 {
-			iconObj = iconObj.Attributes(csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap))
+			iconObj = withAttributes(iconObj, csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap))
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<td")
 		if templ_7745c5c3_Err != nil {
@@ -91,6 +92,26 @@ func (ic *IconColumn[T]) Component() templ.Component {
 		}
 		return nil
 	})
+}
+
+// withAttributes is a copy of the icon with attrs over its own attributes. A
+// class is added to the icon's own class, which it would otherwise lose.
+func withAttributes(i *icon.Icon, attrs templ.Attributes) *icon.Icon {
+	merged := i.Copy()
+	if merged.AttributesMap == nil {
+		merged.AttributesMap = templ.Attributes{}
+	}
+	class, hasClass := attrs["class"].(string)
+	for key, value := range attrs {
+		if key == "class" && hasClass {
+			continue
+		}
+		merged.AttributesMap[key] = value
+	}
+	if hasClass && class != "" {
+		merged = merged.Class(class)
+	}
+	return merged
 }
 
 var _ = templruntime.GeneratedTemplate
