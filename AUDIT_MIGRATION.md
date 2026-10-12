@@ -19,7 +19,7 @@ These stop an app from compiling or starting, or change a default every app hits
   `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn`
   callbacks (Tables); `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions);
   typed `ctxkeys` keys (Network); the example `IPRateLimiter` and policies (`policy.Policy`, `CallPolicyMethod`)
-  (Sessions).
+  (Sessions); a resource's `Driver`/`DriverFn` (Panels).
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
 
@@ -168,7 +168,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (8)
+## Panels, pages and navigation (9)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -178,6 +178,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Sidebar entries with route parameters link with the request's values filled in; one the request cannot fill is left out (a leaf) or not linked. **Migration:** Mark such pages `NavigationHidden` if they should not show at all. (Section 4)
 - [ ] The sidebar stops at 32 levels, and leaves out an element that repeats one of its ancestors (both logged). **Migration:** None. (Section 4)
 - [ ] The sidebar's saved layout moved from the `navLayout` storage key to one key per panel path (L9) **Migration:** None; each user's saved sidebar position and size reset once. (Section 7)
+- [ ] `resource.BaseResource` has no `Driver`, `DriverFn`, `GetDriver`, `GetTable` or `GetForm`, and `resource.IResource` asks for `GetSubPages` instead of `GetTable`, `GetForm` and `GetDriver`; none of them was read (PG18). **Migration:** Delete `.Driver(...)` and `.DriverFn(...)` from resources (the `make:resource` template wrote one). A resource `DriverFn` that scoped rows scoped nothing: give that `DriverFn` to each table and form of the model (AGENTS.md shows one function for both). (Docs rewrite)
 
 ## Boot, config, logging and CLI (7)
 
