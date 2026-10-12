@@ -19,11 +19,12 @@ templ (c *Color) Component() {
 		// The colour as the browser keeps it (#rrggbb, lower case), so the
 		// label shows what the swatch does and what the form will send.
 		value := bfield.BrowserColour(c.GetSingleValue(), c.GetSingleDefaultValue())
-		valueJSON, _ := csp.AlpineJSON(value)
 	}}
 	@FieldWrapper(c) {
+		// global_color reads the label from the input, before and after each
+		// morph: the same x-data on every render, without the value in it.
 		<div
-			x-data={ "{ val: " + valueJSON + " }" }
+			x-data="global_color"
 			class="ir-color flex items-center gap-2"
 		>
 			{{ inputClass, inputAttrs := blocks.MergeClass("h-9 w-12 cursor-pointer rounded border border-input bg-transparent p-0.5", c.GetAttributes()) }}
@@ -34,6 +35,7 @@ templ (c *Color) Component() {
 				disabled?={ c.IsDisabled() }
 				required?={ c.IsRequired() }
 				readonly?={ c.IsReadOnly() }
+				x-ref="input"
 				x-model="val"
 				value={ value }
 				class={ inputClass }

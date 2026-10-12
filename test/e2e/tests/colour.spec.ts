@@ -24,4 +24,16 @@ test.describe('Colour', () => {
     expect((await live).status()).toBe(200);
     await expect(label(page, 'Description')).toHaveText('#ff8800');
   });
+
+  // The hex label kept the colour from before a live update's morph: when
+  // the server set the colour (Name "ocean" picks #0077be), the swatch
+  // changed and the label didn't.
+  test('the label follows a colour a live update sets', async ({ page }) => {
+    await gotoColour(page);
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await page.locator('input[name="Name"]').fill('ocean');
+    expect((await live).status()).toBe(200);
+    await expect(page.locator('input[name="Notes"]')).toHaveValue('#0077be');
+    await expect(label(page, 'Notes')).toHaveText('#0077be');
+  });
 });

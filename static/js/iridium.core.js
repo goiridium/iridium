@@ -67,6 +67,7 @@ import { errorResponseDescription } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
+import { color } from './components/color.js';
 
 
 function registerPageNavigationFeedback() {
@@ -105,6 +106,7 @@ const serverStateReconcilers = {
     global_date_picker: (el, data) => data.applyServerState?.(el.dataset.pickerConfig, el.dataset.pickerDefault, el.dataset.pickerReadonly),
     global_file_upload: (el, data) => data.syncFromServer?.(),
     global_range: (el, data) => data.syncFromDOM?.(),
+    global_color: (el, data) => data.syncFromDOM?.(),
 };
 const serverStateSelector = Object.keys(serverStateReconcilers).map(name => `[x-data="${name}"]`).join(', ');
 
@@ -204,6 +206,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_filter_popover', tableFilterPopover);
     Alpine.data('global_file_upload', filePond);
     Alpine.data('global_range', range);
+    Alpine.data('global_color', color);
     Alpine.data('global_nav_item', navItem)
     Alpine.data('global_nav_link', navLink)
     Alpine.data('global_nav_bar', navBar)
