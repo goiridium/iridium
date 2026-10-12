@@ -250,9 +250,10 @@ func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Column) stri
 	return rt
 }
 
-// Reorderable enables (default) or disables the ability for users to drag column
-// headers left/right to reorder them. Reordering is resolved server-side via the
-// col_order parameter; when disabled, no drag handles are rendered.
+// Reorderable lets users drag column headers left/right to reorder them;
+// Reorderable(false) turns it off again. A table is not reorderable until it
+// is set. Reordering is resolved server-side via the col_order parameter; when
+// disabled, no drag handles are rendered.
 func (rt *TableDefinition[T]) Reorderable(enabled ...bool) *TableDefinition[T] {
 	on := true
 	if len(enabled) > 0 {
