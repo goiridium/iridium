@@ -17,3 +17,20 @@ test('the colour label follows the input after a morph', () => {
     component.syncFromDOM();
     assert.equal(component.val, '#0077be');
 });
+
+// A colour input ignores readonly: a read-only colour's picker opened and
+// took a colour that the server discarded. Its click does nothing.
+test('a read-only colour cancels the click that opens its picker', () => {
+    const component = color();
+    const click = readonly => ({
+        target: { hasAttribute: name => readonly && name === 'readonly' },
+        prevented: false,
+        preventDefault() { this.prevented = true; },
+    });
+    const locked = click(true);
+    component.blockIfReadOnly(locked);
+    assert.equal(locked.prevented, true);
+    const editable = click(false);
+    component.blockIfReadOnly(editable);
+    assert.equal(editable.prevented, false);
+});
