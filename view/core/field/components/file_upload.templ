@@ -100,6 +100,7 @@ templ fileUploadInner(fp *FileUpload) {
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-locked={ fmt.Sprintf("%t", fp.IsDisabled() || fp.IsReadOnly()) }
+        data-deletable={ fmt.Sprintf("%t", fp.DeletableBool) }
         data-endpoint={fp.UploadEndpointStr}
         if fp.GetLabel() != "" {
             data-label-id={ fields.LabelID(fp.GetID()) }

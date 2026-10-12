@@ -22,6 +22,7 @@ type FileUploadConcrete struct {
 	UploadEndpointStr string
 	CaptureBool       bool
 	DraggableBool     bool
+	DeletableBool     bool
 	InitialFiles      map[string]*files.FileReadData
 	Driver            files.FilePondDriver
 	// FileRulesArr are the developer's own rules (FileRules), checked with

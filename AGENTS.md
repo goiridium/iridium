@@ -284,6 +284,8 @@ components.NewFileUploadResolvable[Order]("Invoice").
 - A new upload is temporary until the form saves; removing a stored file deletes it only after a save that no longer
   references it.
 - A single-file field takes a replacement directly. Always set size, type and extension limits.
+- Stored files can be removed unless `DeletableFn` returns false; then the uploader offers no remove or replace and
+  the server refuses a save that drops one.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
 
