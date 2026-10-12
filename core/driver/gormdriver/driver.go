@@ -824,8 +824,10 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		}
 	}
 	if !idSorted {
+		// Qualified: a global query that joins another table (Joins("Customer"))
+		// made a bare id ambiguous.
 		query.Order(clause.OrderByColumn{
-			Column: clause.Column{Name: idColumn},
+			Column: clause.Column{Table: clause.CurrentTable, Name: idColumn},
 			Desc:   idDescending,
 		})
 	}
