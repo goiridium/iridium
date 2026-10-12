@@ -29,7 +29,9 @@ type PolicyWithBefore interface {
 	Before(ctx context.CustomContext, ability string) *bool
 }
 
-// PolicyWithAfter allows a policy to run logic if no ability method is found
+// PolicyWithAfter lets a policy decide an ability it has no check for. After
+// runs only then, with result false (the ability is otherwise denied); return
+// true to allow it. It doesn't run after a check the policy has.
 type PolicyWithAfter interface {
 	After(ctx context.CustomContext, ability string, result bool) bool
 }
@@ -172,8 +174,10 @@ func (p *ModelPolicy[T]) BeforeFn(fn func(ctx context.CustomContext, ability str
 	return p
 }
 
-// AfterFn runs when the policy has no check for an ability. Return true to
-// allow the ability anyway.
+// AfterFn runs when the policy has no check for an ability, with result
+// false (the ability is otherwise denied). Return true to allow it anyway. It
+// doesn't run after the policy's own checks; use BeforeFn to decide ahead of
+// them.
 func (p *ModelPolicy[T]) AfterFn(fn func(ctx context.CustomContext, ability string, result bool) bool) *ModelPolicy[T] {
 	p.after = fn
 	return p
