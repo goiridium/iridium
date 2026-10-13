@@ -33,7 +33,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `notification.NotificationPosition` is an alias of `enum.NotificationPosition` (NT16). **Migration:** None; only `%T` prints the new name. (Section 9)
 - [ ] A toast with `TimeoutMs(0)` (or less) stays until it is dismissed instead of closing after 5 seconds, and a toast that must be dismissed is always dismissable (NT19). **Migration:** Give a toast that should close a positive `TimeoutMs`. (Docs rewrite)
 
-## Widgets (16)
+## Widgets (17)
 
 - [ ] A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. **Migration:** None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. (Section 1)
 - [ ] Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. **Migration:** Use `Label(name)` / `LabelFn(fn)` on the widget. (Section 4)
@@ -51,6 +51,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `Panel.Widgets` is removed (WG12). **Migration:** List the widget in a page's `HeaderWidgets` or `FooterWidgets`; for a widget a page's content renders itself, call `widget.Register` from the page's `CustomRoutes`. (Section 8)
 - [ ] Stats, table and form widgets show a non-empty `Label` as a heading (WG11). **Migration:** Clear `Label` where a table or form already shows its own title. (Section 8)
 - [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
+- [ ] `ChartWidgetConcrete.Options`, `SetOptions` and `GetChartJSOptions` are removed; nothing read them (BR33). **Migration:** delete the calls.
 
 ## Actions (12)
 
@@ -96,7 +97,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 
-## Forms and fields (39)
+## Forms and fields (40)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -137,6 +138,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `bfield.ITextAreaBlock` asks for `IsSpellCheckSet()`, and a textarea set not to check spelling renders `spellcheck="false"` (FM137). **Migration:** A custom text area block implements `IsSpellCheckSet` (embed `bfield.TextAreaBlock`). (Docs rewrite)
 - [ ] Tab containers render plain, container-scoped ids (`<tree path>-tab-<tab>`, `<tree path>-panel-<tab>`) instead of `tabpanel-"<tab>"`, and show their `Label` above the tab strip (FM141, FM142). **Migration:** Select tab panels by `[role=tabpanel]` or the new ids; `data-tab-id` is unchanged. (Docs rewrite)
 - [ ] `ColorResolvable` no longer has `Alpha`, `AlphaNumeric`, `AlphaDash`, `Ascii`, `IPAddress`, `IPAddressWithPort`, `JSON`, `Lowercase`, `Uppercase`, `ExactLength` or `LengthBetween`, or their `Fn` forms (FM152). **Migration:** delete those calls on colour fields, as each refused every colour or accepted every one; restrict colours with `Regex` or `In`.
+- [ ] The layouts' `ColumnsFixed`/`ColumnsFixedFn` are removed (BR33). **Migration:** use `ColumnSpanFixed`/`ColumnSpanFixedFn`.
 
 ## Drivers (11)
 
@@ -210,10 +212,11 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A logger installed with `logger.SetLogger` gets only the levels `SetLevel` allows (the app's `InternalLogLevel`; error only before the app sets it), and level names are read in any case with `warning` for warn (L10). **Migration:** A logger that did its own filtering can keep it; one that relied on getting every level sets `logger.SetLevel(logger.LevelDebug)`. Tests capturing warnings set the level they need (`logger.GetLevel` restores it). (Docs rewrite)
 - [ ] The application translator's `Locale` is the default locale (`i18n.DefaultLocale`), and `FallbackLocal` is only for missing keys, kept by `SetDefaultLocale`; with the built-in translator a missing key falls back to English (I4). **Migration:** Nothing for most apps. An app that read `DefaultLocale()` as the fallback reads `GlobalTranslator.FallbackLocal`. (Docs rewrite)
 
-## Browser and views (5)
+## Browser and views (6)
 
 - [ ] The Button block renders `type="button"` unless the app sets a type (AC14) **Migration:** A submit button an app builds from the Button block (for example a form's `SubmitButtonComponent`) no longer submits until it sets its type: `SetAttributes(map[string]any{"type": "submit"})`. (Section 7)
 - [ ] The shell renders its own `htmx-config` meta first in the head, and htmx reads only the first one (BR11) **Migration:** An app's own `htmx-config` meta (through `RootTags` or a head hook) is ignored: set `htmx.config` options from a registered script instead (`asset.JS`). (Section 7)
 - [ ] An element that gains or loses `x-data` between renders is replaced by htmx's morph instead of morphed (BR14). **Migration:** None for Iridium's views. A custom view that adds or removes `x-data` around an input loses that input's focus and typed text on a live update: keep `x-data` on both renders (docs/assets.md, BR15). (Section 9)
 - [ ] The `ContentTop` and `ContentBottom` hooks render in the panel page view, around each page, instead of in the shell's `#content` (BR19). **Migration:** A custom `PanelPage` view renders the hooks itself (see `view/root/page/panel_page.templ`); a custom shell no longer needs to. (Docs rewrite)
 - [ ] A `class` in `Attributes(...)` now joins the element's own classes instead of being ignored (fields, buttons, menu items, layouts, columns, tab filters, panel pages), and an `x-data` in the `Attributes` of a table, card, repeater, tab container or tab, tab buttons or wizard is dropped and asserts (BR26). **Migration:** check elements whose `Attributes` set a `class`, as it now applies; move such an `x-data` onto an element inside or around the component.
+- [ ] The view names nothing renders and the resolver names that repeated others are removed from `bootstrap/views` and `bootstrap/resolvers` (BR33). **Migration:** delete overrides of the removed view names; use `FormPanelPageResolver`, `FormResolverLive` and `FormResolverAction` for the removed resolver names.

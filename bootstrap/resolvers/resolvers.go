@@ -55,18 +55,10 @@ const (
 
 	// Page (panel pages and specialized pages)
 	BasePanelPageResolver       = "page::resolver:panel:base"
-	FormPageResolver            = "page::resolver:panel:form"
-	TablePageResolver           = "page::resolver:panel:table"
+	FormPanelPageResolver       = "page::resolver:panel:form"
 	RecordFormPanelPageResolver = "page::resolver:panel:record:form"
-	// FormPanelPageResolver is the same name as FormPageResolver.
-	//
-	// Deprecated: use FormPageResolver.
-	FormPanelPageResolver   = "page::resolver:panel:form"
-	CustomPanelPageResolver = "page::resolver:panel:custom"
-
-	// Page New
-	TablePanelPageResolver = "page::resolver:panel:table:new"
-	FormPageResolverNew    = "page::resolver:new:form"
+	CustomPanelPageResolver     = "page::resolver:panel:custom"
+	TablePanelPageResolver      = "page::resolver:panel:table:new"
 
 	// Navigation
 	PanelNavElementResolver = "page::resolver:nav:element"
@@ -84,14 +76,6 @@ const (
 
 	// FormLifeCycleManager
 	FormLifecycleResolverNormal = "form::resolver:normal"
-	// FormLifecycleResolverLive is the same name as FormResolverLive.
-	//
-	// Deprecated: use FormResolverLive.
-	FormLifecycleResolverLive = "form::resolver:live"
-	// FormLifecycleResolverAction is the same name as FormResolverAction.
-	//
-	// Deprecated: use FormResolverAction.
-	FormLifecycleResolverAction = "form::resolver:action"
 
 	// Widgets
 	WidgetResolver      = "widget::resolver"
