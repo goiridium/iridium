@@ -8,8 +8,14 @@ async function gotoColour(page: Page) {
   await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
 }
 
+// The field's colour input (an empty field's input has no name, so it is
+// found by its id) and its hex label.
+function swatch(page: Page, name: string) {
+  return page.locator(`.ir-color input#${name}`);
+}
+
 function label(page: Page, name: string) {
-  return page.locator(`input[name="${name}"]`).locator('xpath=following-sibling::span[1]');
+  return page.locator('.ir-color', { has: swatch(page, name) }).locator('.ir-color-value');
 }
 
 test.describe('Colour', () => {
@@ -41,12 +47,42 @@ test.describe('Colour', () => {
   // its picker; the click that opens it is cancelled on a read-only colour.
   test('a read-only colour does not open its picker', async ({ page }) => {
     await gotoColour(page);
-    const cancelled = (name: string) => page.locator(`input[name="${name}"]`).evaluate(input => {
+    const cancelled = (name: string) => swatch(page, name).evaluate(input => {
       const click = new MouseEvent('click', { bubbles: true, cancelable: true });
       input.dispatchEvent(click);
       return click.defaultPrevented;
     });
     expect(await cancelled('Description')).toBe(true);
     expect(await cancelled('Notes')).toBe(false);
+  });
+
+  // A colour input always holds a colour, so an empty field showed and saved
+  // black. An empty field posts nothing and shows no colour; a picked colour
+  // can be cleared again, which a live field sends at once.
+  test('an empty colour stays empty, and a picked one can be cleared', async ({ page }) => {
+    await gotoColour(page);
+    const notes = swatch(page, 'Notes');
+    const field = page.locator('.ir-color', { has: notes });
+    await expect(notes).not.toHaveAttribute('name');
+    await expect(field).toHaveAttribute('data-empty', '');
+    await expect(label(page, 'Notes')).toHaveText('');
+
+    const picked = page.waitForResponse(response => response.url().includes('/form/live'));
+    await notes.evaluate((input: HTMLInputElement) => {
+      input.value = '#123456';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect((await picked).status()).toBe(200);
+    await expect(page.locator('input[name="Notes"]')).toHaveValue('#123456');
+    await expect(label(page, 'Notes')).toHaveText('#123456');
+    await expect(field).not.toHaveAttribute('data-empty');
+
+    const cleared = page.waitForResponse(response => response.url().includes('/form/live'));
+    await field.locator('.ir-color-clear').click();
+    expect((await cleared).status()).toBe(200);
+    await expect(notes).not.toHaveAttribute('name');
+    await expect(field).toHaveAttribute('data-empty', '');
+    await expect(label(page, 'Notes')).toHaveText('');
   });
 });

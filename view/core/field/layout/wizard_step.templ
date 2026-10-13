@@ -1,11 +1,12 @@
 package layout
 
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
 import "github.com/iridiumgo/iridium/core/field/layout/wizard"
 
-// WizardStep renders a single step's inner fields.  The active-step
-// gating is done by the parent Wizard component via x-show, so this
-// view doesn't need to know whether it's currently visible — it just
-// renders its children.
+// WizardStep renders a single step's inner fields in a grid, as a tab does:
+// SchemaColumns sets its columns and each field's ColumnSpan its width. The
+// active-step gating is done by the parent Wizard component via x-show, so
+// this view doesn't need to know whether it's currently visible.
 type WizardStep struct {
     *wizard.WizardStepConcrete
 }
@@ -17,9 +18,19 @@ func NewWizardStep(u *wizard.WizardStepConcrete) *WizardStep {
 }
 
 templ (s *WizardStep) Component() {
-    for _, f := range s.Fields {
-        if !f.IsHidden() {
-            @f.Component()
+    <div
+        data-grid
+        class={ fieldUtil.BuildGridColsClass(s.GridColumnMap) }
+    >
+        for _, f := range s.Fields {
+            if !f.IsHidden() {
+                <div
+                    class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }
+                    data-grid-item
+                >
+                    @f.Component()
+                </div>
+            }
         }
-    }
+    </div>
 }

@@ -16,7 +16,7 @@ import (
 
 func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
-		return attributes.LiveFieldAttributes(route, field.GetFormIdentifier(), field.DebounceMsInt)
+		return attributes.LiveFieldAttributes(route, field.GetFormIdentifier(), field.DebounceMsInt, field.LiveOnBlurBool)
 	})
 }
 

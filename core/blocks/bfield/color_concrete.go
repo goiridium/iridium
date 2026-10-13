@@ -21,20 +21,16 @@ func (cb *ColorBlock) BlockComponent(block IColorBlock) templ.Component {
 	return bootstrap.MustResolveTypedView(views.ColorBlock, block)
 }
 
-// BrowserColour is the value an <input type="color"> holds for value: the
-// browser keeps a colour only as #rrggbb in lower case and turns anything
-// else into black. A #rrggbb or #rgb value (any case) is that colour in the
-// browser's form; anything else (empty, a named colour) is fallback's, else
-// black. The colour field renders it, and the form compares what the browser
-// sends with it, so a stored #FF8800 isn't taken for a change to #ff8800.
-func BrowserColour(value, fallback string) string {
-	if colour, ok := browserHex(value); ok {
-		return colour
-	}
-	if colour, ok := browserHex(fallback); ok {
-		return colour
-	}
-	return "#000000"
+// BrowserColour is the value an <input type="color"> holds for value, or ""
+// for no colour: the browser keeps a colour only as #rrggbb in lower case. A
+// #rrggbb or #rgb value (any case) is that colour in the browser's form;
+// anything else (empty, a named colour) is "", which the colour field shows
+// as empty and doesn't submit. The field renders it, and the form compares
+// what the browser sends with it, so a stored #FF8800 isn't taken for a
+// change to #ff8800.
+func BrowserColour(value string) string {
+	colour, _ := browserHex(value)
+	return colour
 }
 
 func browserHex(value string) (string, bool) {

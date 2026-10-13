@@ -33,7 +33,7 @@ type panelFormPageContext = *ctxPanel.PanelPage
 //
 // Each variant pre-configures the form's lifecycle for its purpose
 // (Create vs. Edit-on-existing-record vs. read-only View) but they all
-// share the chrome, header actions, sub-page tabs, breadcrumbs, and
+// share the chrome, header actions, sub-page tabs and
 // auth gates wired up here.
 type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
@@ -171,22 +171,6 @@ func (cpp *PanelFormPage[T]) Description(value string) *PanelFormPage[T] {
 // DescriptionFn is a callback alias for Description.
 func (cpp *PanelFormPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
-	return cpp
-}
-
-// Breadcrumbs is meant to show breadcrumbs above the page, but no view renders them yet.
-//
-// Deprecated: it has no effect; it is kept so code calling it still compiles.
-func (cpp *PanelFormPage[T]) Breadcrumbs() *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
-	return cpp
-}
-
-// BreadcrumbsFn is a callback alias for Breadcrumbs.
-//
-// Deprecated: it has no effect, as Breadcrumbs.
-func (cpp *PanelFormPage[T]) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 

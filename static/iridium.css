@@ -1111,12 +1111,6 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-wizard-step-content {
     @apply flex flex-col gap-6;
-
-    /* When an inner schema is grid-shaped, let the grid take over —
-       same trick as the repeater card. */
-    &[class*="grid-cols-"] {
-      @apply grid;
-    }
   }
 
   /* Next and Submit sit on the right, and Back, when it shows, on the
@@ -1565,6 +1559,33 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-radio-row input[type="radio"]:checked:before {
     @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
+  }
+}
+
+/* Colour */
+@layer components {
+  .ir-color {
+    @apply flex items-center gap-2;
+  }
+
+  .ir-color-swatch {
+    @apply relative inline-flex;
+  }
+
+  /* A colour input always shows a colour, so an empty field's swatch is
+     covered by a struck-through square; clicks still reach the input. */
+  .ir-color[data-empty] .ir-color-swatch::after {
+    @apply pointer-events-none absolute inset-1 rounded-sm content-[''];
+    background: linear-gradient(to top right, var(--background) calc(50% - 1px), var(--muted-foreground) 50%, var(--background) calc(50% + 1px));
+  }
+
+  .ir-color-value {
+    @apply text-sm font-mono text-muted-foreground;
+  }
+
+  .ir-color-clear {
+    @apply inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-primary
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
   }
 }
 

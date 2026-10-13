@@ -27,7 +27,7 @@ type customPanelPageContext = *ctxPanel.PanelPage
 // CustomPanelPage is the escape hatch for "I want a panel page that
 // doesn't fit table / form / record".  You hand it any templ.Component
 // via .Content(...) and the framework wraps it in the panel chrome
-// (sidebar, header, breadcrumbs, header actions, sub-page tabs) the same
+// (sidebar, header, header actions, sub-page tabs) the same
 // way it would for any other panel page.
 //
 // Use this for dashboards, custom report views, settings screens with
@@ -67,7 +67,7 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 }
 
 // Content sets the templ.Component rendered as the body of this page.
-// The framework wraps it in the panel chrome (sidebar, header, breadcrumbs)
+// The framework wraps it in the panel chrome (sidebar, header)
 // — your component just renders the content area.
 func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 	cpp.ContentObj = c
@@ -145,22 +145,6 @@ func (cpp *CustomPanelPage) Description(value string) *CustomPanelPage {
 // DescriptionFn is a callback alias for Description.
 func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) string) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
-	return cpp
-}
-
-// Breadcrumbs is meant to show breadcrumbs above the page, but no view renders them yet.
-//
-// Deprecated: it has no effect; it is kept so code calling it still compiles.
-func (cpp *CustomPanelPage) Breadcrumbs() *CustomPanelPage {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
-	return cpp
-}
-
-// BreadcrumbsFn is a callback alias for Breadcrumbs.
-//
-// Deprecated: it has no effect, as Breadcrumbs.
-func (cpp *CustomPanelPage) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 

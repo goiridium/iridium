@@ -10,8 +10,10 @@ import (
 )
 
 // Lang resolves the locale for the current request and stores it in request
-// context. Place it after authentication middleware when account preferences
-// should be used; otherwise the locale cookie and application default apply.
+// context: the signed-in user's locale when authentication has run before it,
+// otherwise the locale cookie and the application default. In a panel, list it
+// first in PanelMiddleware, before Spa, which renders the page shell (its lang
+// attribute and the navigation) with the locale known when Spa runs.
 func Lang(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		locale := i18n.DefaultLocale()

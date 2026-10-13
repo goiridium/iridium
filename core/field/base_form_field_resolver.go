@@ -23,8 +23,9 @@ func registerBaseFormField[T core.Model]() {
 				BaseFieldConcrete: bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 				),
-				LiveBool:      bf.LiveBool.Get(ctx),
-				DebounceMsInt: debounceMs(bf.DebounceMsInt, ctx),
+				LiveBool:       bf.LiveBool.Get(ctx),
+				LiveOnBlurBool: bf.LiveOnBlurBool.Get(ctx),
+				DebounceMsInt:  debounceMs(bf.DebounceMsInt, ctx),
 				SlugResolver:  bf.SlugResolver,
 			}
 			return bcff, nil

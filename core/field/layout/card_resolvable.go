@@ -221,20 +221,6 @@ func (rg *CardResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T])
 	return rg
 }
 
-// ColumnsFixed is the former name of ColumnSpanFixed.
-//
-// Deprecated: use ColumnSpanFixed, as fields do.
-func (rg *CardResolvable[T]) ColumnsFixed(columns int) *CardResolvable[T] {
-	return rg.ColumnSpanFixed(columns)
-}
-
-// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
-//
-// Deprecated: use ColumnSpanFixedFn, as fields do.
-func (rg *CardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *CardResolvable[T] {
-	return rg.ColumnSpanFixedFn(spans)
-}
-
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // This is for the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})
@@ -253,6 +239,13 @@ func (rg *CardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 func (rg *CardResolvable[T]) ColumnSpanFull() *CardResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
+	return rg
+}
+
+// ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
+// one column otherwise.
+func (rg *CardResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *CardResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
 	return rg
 }
 

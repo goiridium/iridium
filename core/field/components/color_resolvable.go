@@ -66,6 +66,22 @@ func (r *ColorResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool)
 	return r
 }
 
+// LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
+// instead of while they type. A toggle, select or picker sends each change as it is made either way.
+func (r *ColorResolvable[T, Val]) LiveOnBlur() *ColorResolvable[T, Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+	return r
+}
+
+// LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
+// otherwise.
+func (r *ColorResolvable[T, Val]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
+	return r
+}
+
 // Broadcast emits client-side field-change events for this field.
 func (r *ColorResolvable[T, Val]) Broadcast() *ColorResolvable[T, Val] {
 	tools.SetFieldValue(&r.BroadcastBool, true)
@@ -223,6 +239,13 @@ func (r *ColorResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T])
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *ColorResolvable[T, Val]) ColumnSpanFull() *ColorResolvable[T, Val] {
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	return r
+}
+
+// ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
+// one column otherwise.
+func (r *ColorResolvable[T, Val]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *ColorResolvable[T, Val] {
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
 	return r
 }
 
@@ -493,6 +516,18 @@ func (ir *ColorResolvable[T, Val]) EndsWith(suffixes ...string) *ColorResolvable
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
 func (ir *ColorResolvable[T, Val]) EndsWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *ColorResolvable[T, Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+	return ir
+}
+
+// NotRegex fails if any non-empty value matches the supplied regular expression: the reverse of Regex.
+func (ir *ColorResolvable[T, Val]) NotRegex(pattern string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegex(pattern))
+	return ir
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func (ir *ColorResolvable[T, Val]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 

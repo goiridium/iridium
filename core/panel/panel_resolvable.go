@@ -31,12 +31,11 @@ type NavigationStyle string
 type TopBarVisibility string
 
 const (
-	NavTop                  NavigationStyle  = "top"
-	NavLeft                 NavigationStyle  = "left"
-	NavSideFullyCollapsible NavigationStyle  = "side-full-collapsible"
-	TopBarVisible           TopBarVisibility = "visible"
-	TopBarHidden            TopBarVisibility = "hidden"
-	TopBarRevealable        TopBarVisibility = "revealable"
+	NavTop           NavigationStyle  = "top"
+	NavLeft          NavigationStyle  = "left"
+	TopBarVisible    TopBarVisibility = "visible"
+	TopBarHidden     TopBarVisibility = "hidden"
+	TopBarRevealable TopBarVisibility = "revealable"
 )
 
 type Panel struct {
@@ -302,7 +301,9 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // after Middleware and before AuthMiddleware, so the request is not
 // authenticated yet: use it for handling that must also wrap what the auth
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
-// need the user belong in AuthMiddleware or a page's CanAccess.
+// need the user belong in AuthMiddleware or a page's CanAccess. Order matters:
+// list Lang before Spa, which renders the page shell with the request it
+// receives.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.panelMiddleware = ownMiddleware(middleware)
 	return a
