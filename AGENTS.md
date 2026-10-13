@@ -265,14 +265,15 @@ form.NewForm[Order](d).
   file upload, colour, range, custom.
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard and
   `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`, `Duplicable`, `FixedCount`).
-  `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
+  `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request).
 - **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
-- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change. In `HiddenFn`,
+- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a
+  text field's change once, when the user leaves it. In `HiddenFn`,
   `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
   `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
   target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an

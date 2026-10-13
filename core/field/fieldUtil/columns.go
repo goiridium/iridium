@@ -17,6 +17,18 @@ const DefaultSpan = 1
 
 var breakpoints = []string{"xs", "sm", "md", "lg", "xl", "2xl"}
 
+// ColumnSpanFullWhen is the column span of ColumnSpanFullFn: the whole grid
+// (an empty map, which the grid resolves to its own column count) when full
+// returns true, and the default single column (nil) otherwise.
+func ColumnSpanFullWhen[C any](full func(ctx C) bool) func(ctx C) map[string]int {
+	return func(ctx C) map[string]int {
+		if full(ctx) {
+			return map[string]int{}
+		}
+		return nil
+	}
+}
+
 func ColumnSpanFixed(columns int) map[string]int {
 	return map[string]int{
 		"xs":  columns,
