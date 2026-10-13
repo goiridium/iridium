@@ -20,7 +20,7 @@ func NewPaginator(u *table.PaginationConcrete) *Paginator {
 
 templ (p *Paginator) Component() {
 	if p.TotalPages > 1 && p.PaginationStyle != config.PaginationStyleNone {
-		<nav role="navigation" aria-label={ i18n.T(ctx, "ui.pagination.label") } class="ir-paginator-nav">
+		<nav role="navigation" aria-label={ i18n.T(ctx, "ui.pagination.label") } class="ir-paginator-nav" data-current-page={ strconv.FormatInt(p.CurrentPage, 10) } data-last-page={ strconv.FormatInt(p.TotalPages, 10) }>
 			<ul class="ir-paginator-list">
 				<li>
 					if p.HasPrevious {
