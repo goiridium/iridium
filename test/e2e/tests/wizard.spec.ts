@@ -24,6 +24,23 @@ test.describe('Wizard', () => {
     await expect(submits.first()).toHaveClass(/ir-wizard-btn-submit/);
   });
 
+  // The form's spinner sits in its own footer, which a wizard hides, so a
+  // wizard's save showed no spinner at all.
+  test('the wizard\'s Submit shows a spinner while it saves', async ({ page }) => {
+    await page.route('**/form/action**', async route => {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await gotoWizard(page);
+    const next = page.locator('.ir-wizard-btn-next');
+    await next.click();
+    await next.click();
+    const submit = page.locator('.ir-wizard-btn-submit');
+    await submit.click();
+    await expect(submit.locator('.ir-form-submit-indicator')).toBeVisible();
+    await expect(submit.locator('.ir-form-submit-indicator')).toHaveCSS('opacity', '1');
+  });
+
   // The wizard's Submit said "Submit" whatever the form's SubmitLabel.
   test('the wizard\'s Submit carries the form\'s label', async ({ page }) => {
     await gotoWizard(page);

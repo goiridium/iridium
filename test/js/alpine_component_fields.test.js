@@ -33,7 +33,7 @@ test('components declare every property they assign', () => {
         const source = readFileSync(path, 'utf8');
         const declared = new Set([
             ...[...source.matchAll(/^\s{4,8}(_?[A-Za-z]\w*)\s*:/gm)].map(match => match[1]),
-            ...[...source.matchAll(/^\s{4}(?:get|set)\s+(\w+)\s*\(/gm)].map(match => match[1]),
+            ...[...source.matchAll(/^\s{4,8}(?:get|set)\s+(\w+)\s*\(/gm)].map(match => match[1]),
         ]);
         const allowed = writesParentState.get(file) || [];
         const assigned = new Set([...source.matchAll(/this\.(_?[A-Za-z]\w*)\s*=(?!=)/g)].map(match => match[1]));

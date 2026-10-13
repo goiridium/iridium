@@ -872,3 +872,68 @@ test('a response does not write over a password the server never renders', () =>
     assert.equal(name.value, 'Edmonton');
     coordinator.destroy();
 });
+
+// A save clicked while a live request ran showed no spinner until that
+// request finished and the save was sent.
+test('a save queued behind another request marks the form until it is sent', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = input('Name', 'original');
+    const form = formWith(state, name);
+    form.getAttribute = attribute => attribute === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const live = coordinator.prepareRequest(new FormData(), null, 'live');
+    let finishSave;
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => new Promise(resolve => { finishSave = resolve; }) };
+
+    try {
+        coordinator.queueIntent({ kind: 'submit', eventType: 'submit', source: form });
+        assert.equal(form.dataset.iridiumStateSubmitQueued, 'true');
+
+        coordinator.finishFailure(live, 'request failed');
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(typeof finishSave, 'function', 'the queued save was sent');
+        assert.equal(form.dataset.iridiumStateSubmitQueued, 'true');
+
+        finishSave();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(form.dataset.iridiumStateSubmitQueued, undefined);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});
+
+test('a save waiting for an upload marks the form while it waits', async () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, input('Name', 'value'));
+    form.getAttribute = name => name === 'hx-post' ? '/save' : null;
+    const coordinator = createFormStateCoordinator(form);
+    const release = beginFormStateUpload(form);
+    const event = {
+        detail: {
+            ctx: {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { body: new FormData(), method: 'POST' },
+                target: form,
+            },
+        },
+        preventDefault() {},
+    };
+    const previousHtmx = globalThis.htmx;
+    globalThis.htmx = { ajax: () => Promise.resolve() };
+
+    try {
+        coordinator.onConfigRequest(event);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(form.dataset.iridiumStateSubmitQueued, 'true');
+
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(form.dataset.iridiumStateSubmitQueued, undefined);
+    } finally {
+        globalThis.htmx = previousHtmx;
+        coordinator.destroy();
+    }
+});

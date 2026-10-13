@@ -529,7 +529,10 @@ export function createFormStateCoordinator(form) {
         draftID: form.dataset?.iridiumStateDraft || '',
         acceptedServerDirty: form.dataset?.iridiumStateDirty === 'true',
         touchedStable: form.__iridiumFormStateTouchedStable || new Set(),
-        pendingIntent: null,
+        _pendingIntent: null,
+        // A save waits while another request runs and while uploads finish;
+        // submitAwaitingUploads covers the second wait.
+        submitAwaitingUploads: false,
         pendingFlushScheduled: false,
         pendingDispatch: false,
         active: null,
@@ -568,6 +571,28 @@ export function createFormStateCoordinator(form) {
             if (ctx) this.requests.set(ctx, request);
             this.active = request;
             return request;
+        },
+
+        get pendingIntent() { return this._pendingIntent; },
+        set pendingIntent(intent) {
+            this._pendingIntent = intent;
+            this.markQueuedSubmit();
+        },
+
+        // The form shows its submit spinner while a save waits to be sent,
+        // not only once its request starts.
+        markQueuedSubmit() {
+            if (!form.dataset) return;
+            if (this._pendingIntent?.kind === 'submit' || this.submitAwaitingUploads) {
+                form.dataset.iridiumStateSubmitQueued = 'true';
+            } else {
+                delete form.dataset.iridiumStateSubmitQueued;
+            }
+        },
+
+        clearQueuedSubmit() {
+            this.submitAwaitingUploads = false;
+            this.markQueuedSubmit();
         },
 
         queueIntent(intent) {
@@ -609,6 +634,7 @@ export function createFormStateCoordinator(form) {
             });
             request.lockedControls.forEach(control => { control.disabled = true; });
             if (form.dataset) form.dataset.iridiumStateSubmitting = 'true';
+            this.clearQueuedSubmit();
         },
 
         unlockRequest(request) {
@@ -906,6 +932,7 @@ export function createFormStateCoordinator(form) {
         dispatchPending() {
             if (this.active || this.pendingDispatch || !this.pendingIntent) return;
             const intent = this.pendingIntent;
+            this.submitAwaitingUploads = intent.kind === 'submit';
             this.pendingIntent = null;
             const run = () => {
                 this.pendingDispatch = false;
@@ -920,7 +947,11 @@ export function createFormStateCoordinator(form) {
         },
 
         dispatchIntent(intent) {
+            // A save that is sent shows its spinner through its request; one
+            // that is dropped here or by htmx shows none.
+            const settle = () => { if (intent.kind === 'submit') this.clearQueuedSubmit(); };
             if (!connected(form)) {
+                settle();
                 this.emitRecovery('form instance was removed', null);
                 return;
             }
@@ -935,6 +966,7 @@ export function createFormStateCoordinator(form) {
                     };
                     if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
                 }
+                settle();
                 this.emitRecovery('pending form request is unavailable', null);
                 return;
             }
@@ -953,9 +985,10 @@ export function createFormStateCoordinator(form) {
                     target: form,
                     swap: source.getAttribute?.('hx-swap') || form.getAttribute?.('hx-swap') || 'outerMorph',
                     event: dispatchEventFor(intent.eventType, intent.submitter),
-                })).catch(() => {});
+                })).catch(() => {}).finally(settle);
                 return;
             }
+            settle();
             source.dispatchEvent?.(dispatchEventFor(intent.eventType, intent.submitter));
         },
 

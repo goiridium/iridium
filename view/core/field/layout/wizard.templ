@@ -5,6 +5,7 @@ import "fmt"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the
 // DOM at once; only the active step is x-show'd.  Back / Next / Submit
@@ -135,6 +136,11 @@ templ (w *Wizard) Component() {
                     x-cloak
                 >
                     { submitLabel }
+                    @icons.LoaderCircle.
+                        Attributes(map[string]any{
+                            "class": "ir-form-submit-indicator",
+                        }).
+                        Component()
                 </button>
             }
         </footer>
