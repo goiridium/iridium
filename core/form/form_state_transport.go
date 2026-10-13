@@ -1315,6 +1315,15 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
 		case *components.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
+		case *components.CustomConcrete:
+			// A custom component may send nothing under the field's name:
+			// display-only markup, radios with nothing picked, an unchecked
+			// checkbox. The stored value is kept unless the field asks for
+			// such a submission to clear it.
+			parameters["missing"] = "retain"
+			if typed.ClearsWhenOmittedBool {
+				parameters["missing"] = "empty"
+			}
 		}
 		retainsState := true
 		if retention, ok := concrete.(field.IFieldStateRetention); ok {

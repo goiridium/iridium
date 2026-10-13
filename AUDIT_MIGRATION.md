@@ -98,7 +98,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (40)
+## Forms and fields (41)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -140,6 +140,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Tab containers render plain, container-scoped ids (`<tree path>-tab-<tab>`, `<tree path>-panel-<tab>`) instead of `tabpanel-"<tab>"`, and show their `Label` above the tab strip (FM141, FM142). **Migration:** Select tab panels by `[role=tabpanel]` or the new ids; `data-tab-id` is unchanged. (Docs rewrite)
 - [ ] `ColorResolvable` no longer has `Alpha`, `AlphaNumeric`, `AlphaDash`, `Ascii`, `IPAddress`, `IPAddressWithPort`, `JSON`, `Lowercase`, `Uppercase`, `ExactLength` or `LengthBetween`, or their `Fn` forms (FM152). **Migration:** delete those calls on colour fields, as each refused every colour or accepted every one; restrict colours with `Regex` or `In`.
 - [ ] The layouts' `ColumnsFixed`/`ColumnsFixedFn` are removed (BR33). **Migration:** use `ColumnSpanFixed`/`ColumnSpanFixedFn`.
+- [ ] A custom field whose component sends nothing under its name keeps its stored value instead of failing the submit (FM153). **Migration:** use `ClearWhenOmitted()` on a custom checkbox or radio group that must be able to clear, or render a hidden input with the field's name and the value `false` before the checkbox.
 
 ## Drivers (11)
 

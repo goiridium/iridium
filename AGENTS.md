@@ -266,6 +266,10 @@ form.NewForm[Order](d).
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard and
   `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`, `Duplicable`, `FixedCount`).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
+- **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
+  wiring are yours to render. A submission with no value under the field's name keeps the stored value;
+  `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
+  hidden input with the field's name and the value `false` before a checkbox.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
 - **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change. In `HiddenFn`,
