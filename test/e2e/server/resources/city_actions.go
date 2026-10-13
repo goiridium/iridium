@@ -52,6 +52,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 		RowActions(
 			tableAction.NewRowActionResolvable[City]("inspect", nil).
 				Label("Inspect").
+				Tooltip("Inspect this city").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Inspected", strconv.Itoa(int(ctx.Model.ID)))
 					return nil
