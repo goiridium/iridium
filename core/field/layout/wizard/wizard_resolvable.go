@@ -197,20 +197,6 @@ func (rg *WizardResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T
 	return rg
 }
 
-// ColumnsFixed is the former name of ColumnSpanFixed.
-//
-// Deprecated: use ColumnSpanFixed, as fields do.
-func (rg *WizardResolvable[T]) ColumnsFixed(columns int) *WizardResolvable[T] {
-	return rg.ColumnSpanFixed(columns)
-}
-
-// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
-//
-// Deprecated: use ColumnSpanFixedFn, as fields do.
-func (rg *WizardResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *WizardResolvable[T] {
-	return rg.ColumnSpanFixedFn(spans)
-}
-
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
 // This is for the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
 // Example: ColumnSpan(map[string]int{"xs": 2, "sm": 4, "md": 6 "lg": 8, "xl": 10})

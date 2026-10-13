@@ -9,6 +9,5 @@ import (
 func staticViews() {
 	bootstrap.RegisterStaticView(views.ThemeSwitcher, static.ThemeSwitcher())
 	bootstrap.RegisterStaticView(views.SidebarSwitcher, static.SidebarSwitcher())
-	bootstrap.RegisterStaticView(views.DatabaseNotificationTrigger, static.DatabaseNotificationTrigger())
 	bootstrap.RegisterStaticView(views.SidebarCollapser, static.SidebarCollapser())
 }

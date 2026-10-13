@@ -1,10 +1,6 @@
 package menu
 
 import (
-	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
@@ -137,12 +133,6 @@ func (rm *MenuResolvable[Context, T]) Description(desc string) *MenuResolvable[C
 func (rm *MenuResolvable[Context, T]) DescriptionFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.DescriptionStr, fn)
 	return rm
-}
-
-func (rm *MenuResolvable[Context, T]) ResolveToComponent(ctx Context) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithContext[*MenuResolvable[Context, T], *MenuConcrete, Context](
-		ctx, resolvers.MenuResolver, views.LayoutMenu, rm,
-	)
 }
 
 func (rm *MenuResolvable[Context, T]) ResolveToConcrete(ctx Context) *MenuConcrete {
