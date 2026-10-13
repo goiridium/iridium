@@ -1315,6 +1315,10 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
 		case *components.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
+		case *components.ColorConcrete:
+			// An empty colour's input has no name (a colour input always
+			// holds a colour), so it sends nothing: an empty submission.
+			parameters["missing"] = "empty"
 		case *components.CustomConcrete:
 			// A custom component may send nothing under the field's name:
 			// display-only markup, radios with nothing picked, an unchecked
@@ -1412,7 +1416,10 @@ func (flm *FormLifecycleManager[T]) browserValuesForContract(path string, node *
 		}
 		return []string{strconv.FormatFloat(typed.GetMin(), 'f', -1, 64)}, nil
 	case *components.ColorConcrete:
-		return []string{bfield.BrowserColour(firstNonEmptyBrowserValue(values), typed.GetSingleDefaultValue())}, nil
+		if colour := bfield.BrowserColour(firstNonEmptyBrowserValue(values)); colour != "" {
+			return []string{colour}, nil
+		}
+		return []string{}, nil
 	case *components.TimeConcrete:
 		if timePickerIsRepeated(typed) {
 			return nonEmptyBrowserValues(values), nil

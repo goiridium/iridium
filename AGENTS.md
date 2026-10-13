@@ -271,6 +271,8 @@ form.NewForm[Order](d).
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
+- **Colour fields** hold `#rrggbb` (lower case) or nothing: an empty one shows no colour and posts nothing, and its
+  clear button empties it unless the field is `Required`, `Disabled` or `ReadOnly`.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
 - **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a

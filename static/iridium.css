@@ -1562,6 +1562,33 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* Colour */
+@layer components {
+  .ir-color {
+    @apply flex items-center gap-2;
+  }
+
+  .ir-color-swatch {
+    @apply relative inline-flex;
+  }
+
+  /* A colour input always shows a colour, so an empty field's swatch is
+     covered by a struck-through square; clicks still reach the input. */
+  .ir-color[data-empty] .ir-color-swatch::after {
+    @apply pointer-events-none absolute inset-1 rounded-sm content-[''];
+    background: linear-gradient(to top right, var(--background) calc(50% - 1px), var(--muted-foreground) 50%, var(--background) calc(50% + 1px));
+  }
+
+  .ir-color-value {
+    @apply text-sm font-mono text-muted-foreground;
+  }
+
+  .ir-color-clear {
+    @apply inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-primary
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
+  }
+}
+
 /* Range */
 @layer components {
   .ir-range {
