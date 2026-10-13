@@ -10,7 +10,8 @@ templ ConfirmDialog() {
 				</header>
 				<footer class="flex justify-end space-x-2">
 					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel" x-show="!singleOption"></button>
-					<button type="button" class="ir-btn-primary" @click.stop="proceed" x-text="proceedLabel"></button>
+					// The dialog opens on the proceed button, so Enter confirms.
+					<button type="button" class="ir-btn-primary" @click.stop="proceed" x-text="proceedLabel" autofocus></button>
 				</footer>
 			</article>
 		</dialog>

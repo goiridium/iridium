@@ -534,6 +534,28 @@ test.describe('Notifications - toast actions', () => {
     expect(probes).toEqual([]);
   });
 
+  // The dialog opened on Cancel, so Enter cancelled.
+  test('a confirmation opens on its proceed button, so Enter confirms', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-enter-confirms',
+          timeoutMs: 30000,
+          html: '<button hx-post="/e2e/notify?toast-probe=enter" hx-swap="none" hx-confirm="Archive these records?">Archive</button>',
+        },
+      }));
+    });
+    await page.locator('.ir-toast-item').getByRole('button', { name: 'Archive' }).click();
+
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeFocused();
+    const confirmed = page.waitForRequest(request => request.url().includes('toast-probe=enter'));
+    await page.keyboard.press('Enter');
+    await confirmed;
+    await expect(dialog).toHaveCount(0);
+  });
+
   // Without Iridium's confirm dialog (pages rendered with root.Root) htmx
   // handles the confirmation itself and runs a js: one as script, and a toast
   // button carries the page nonce.
