@@ -31,12 +31,11 @@ type NavigationStyle string
 type TopBarVisibility string
 
 const (
-	NavTop                  NavigationStyle  = "top"
-	NavLeft                 NavigationStyle  = "left"
-	NavSideFullyCollapsible NavigationStyle  = "side-full-collapsible"
-	TopBarVisible           TopBarVisibility = "visible"
-	TopBarHidden            TopBarVisibility = "hidden"
-	TopBarRevealable        TopBarVisibility = "revealable"
+	NavTop           NavigationStyle  = "top"
+	NavLeft          NavigationStyle  = "left"
+	TopBarVisible    TopBarVisibility = "visible"
+	TopBarHidden     TopBarVisibility = "hidden"
+	TopBarRevealable TopBarVisibility = "revealable"
 )
 
 type Panel struct {
