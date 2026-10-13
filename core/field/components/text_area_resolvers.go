@@ -23,12 +23,13 @@ func registerTextAreaResolver[T core.Model, Val types.Value]() {
 			textAreaConcrete := &TextAreaConcrete{
 				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
 				TextAreaBlock: &bfield.TextAreaBlock{
-					PlaceholderStr: i.PlaceholderStr.Get(ctx),
-					ResizableBool:  i.ResizableBool.Get(ctx),
-					MaxLengthInt:   i.MaxLengthInt.Get(ctx),
-					MinLengthInt:   i.MinLengthInt.Get(ctx),
-					SpellCheckBool: i.SpellCheckBool.Get(ctx),
-					RowsInt:        i.RowsInt.Get(ctx),
+					PlaceholderStr:    i.PlaceholderStr.Get(ctx),
+					ResizableBool:     i.ResizableBool.Get(ctx),
+					MaxLengthInt:      i.MaxLengthInt.Get(ctx),
+					MinLengthInt:      i.MinLengthInt.Get(ctx),
+					SpellCheckBool:    i.SpellCheckBool.Get(ctx),
+					SpellCheckSetBool: i.SpellCheckBool.IsSet(),
+					RowsInt:           i.RowsInt.Get(ctx),
 				},
 			}
 			textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRules(), textAreaConcrete.GenerateImplicitRules())

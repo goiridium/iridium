@@ -245,7 +245,6 @@ import (
 // has run, and add the resource to a panel with PanelItems.
 func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
 	return resource.NewResource[{{.Model}}]("{{.TitleName}}").
-		Driver(d).
 		Pages(List(d), View(d), Create(d), Edit(d))
 }
 

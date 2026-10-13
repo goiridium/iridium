@@ -166,13 +166,13 @@ func check(ctx context.CustomContext, ability string, args ...any) auth.Response
 				}
 			}
 
-			// Try to call the ability method - pass all args
-			response, found := policy.CallPolicyMethod(p, ability, ctx, args...)
-			if found {
+			// Run the policy's check for the ability with all args
+			response, defined := policy.Check(p, ability, ctx, args...)
+			if defined {
 				return response
 			}
 
-			// Check After hook if method not found
+			// Check After hook if the policy has no check for the ability
 			if policyWithAfter, ok := p.(policy.PolicyWithAfter); ok {
 				if policyWithAfter.After(ctx, ability, false) {
 					return auth.Allow("Allowed by policy After hook")
@@ -190,14 +190,25 @@ func check(ctx context.CustomContext, ability string, args ...any) auth.Response
 	gatesMu.RUnlock()
 
 	if hasGate {
-		if gateFn(ctx, args...) {
-			return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
-		}
-		return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
+		return runGate(gateFn, ctx, ability, args...)
 	}
 
 	// 3. No gate or policy found
 	return auth.Deny(fmt.Sprintf("No authorization defined for ability '%s'", ability))
+}
+
+// runGate runs a gate's callback. A callback that panics denies the ability,
+// as a policy check that panics does, instead of failing the request.
+func runGate(gateFn GateFunc, ctx context.CustomContext, ability string, args ...any) (response auth.Response) {
+	defer func() {
+		if r := recover(); r != nil {
+			response = auth.Deny(fmt.Sprintf("Gate '%s' panicked: %v", ability, r))
+		}
+	}()
+	if gateFn(ctx, args...) {
+		return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
+	}
+	return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
 }
 
 // GetDefinedGates returns all defined gate names (for debugging)

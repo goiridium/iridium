@@ -4,15 +4,24 @@ import (
 	"fmt"
 	"reflect"
 	"sync"
-	"unicode"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
 )
 
-// Policy is the base interface for all policies (can be empty for type checking)
-type Policy any
+// Policy decides the abilities on one model type. The gate calls Authorize
+// with the ability's name and the arguments the check was given, the model
+// first. defined is false when the policy has no check for the ability; the
+// gate then asks the policy's After hook, if it has one, and otherwise denies.
+//
+// Build a policy with For, or implement Authorize with a switch on the
+// ability. Policies are called directly, never looked up by name through
+// reflection, so an app that checks them keeps Go's dead-code elimination of
+// unused methods.
+type Policy interface {
+	Authorize(ctx context.CustomContext, ability string, args ...any) (response auth.Response, defined bool)
+}
 
 // PolicyWithBefore allows a policy to run logic before any ability check
 // Return true to allow, false to deny, nil to continue to ability methods
@@ -20,7 +29,9 @@ type PolicyWithBefore interface {
 	Before(ctx context.CustomContext, ability string) *bool
 }
 
-// PolicyWithAfter allows a policy to run logic if no ability method is found
+// PolicyWithAfter lets a policy decide an ability it has no check for. After
+// runs only then, with result false (the ability is otherwise denied); return
+// true to allow it. It doesn't run after a check the policy has.
 type PolicyWithAfter interface {
 	After(ctx context.CustomContext, ability string, result bool) bool
 }
@@ -40,7 +51,6 @@ func RegisterPolicy(model any, policy Policy) {
 		t = t.Elem()
 	}
 	policyRegistry[t] = policy
-	// If environment is development mode, we should validate this for users.
 }
 
 // RegisterPolicies registers multiple policies at once
@@ -90,78 +100,15 @@ func HasPolicy(model any) bool {
 	return ok
 }
 
-// CallPolicyMethod attempts to call a policy method using reflection
-func CallPolicyMethod(policy Policy, ability string, ctx context.CustomContext, args ...any) (auth.Response, bool) {
-	methodName := capitalize(ability)
-	policyValue := reflect.ValueOf(policy)
-	method := policyValue.MethodByName(methodName)
-
-	if !method.IsValid() {
-		return auth.Response{}, false
-	}
-
-	// Validate method signature
-	methodType := method.Type()
-	expectedParams := len(args) + 1
-
-	if methodType.NumIn() != expectedParams {
-		return auth.Deny(fmt.Sprintf("Policy method %s expected %d parameters but got %d", methodName, methodType.NumIn(), expectedParams)), true
-	}
-	if methodType.NumOut() != 1 {
-		return auth.Deny(fmt.Sprintf("Policy method %s must return exactly one value", methodName)), true
-	}
-
-	// Build arguments - context first, then all provided args
-	methodArgs := []reflect.Value{reflect.ValueOf(ctx)}
-	for i, arg := range args {
-		if arg == nil {
-			return auth.Deny(fmt.Sprintf("Policy method %s received nil argument at position %d", methodName, i+1)), true
+// Check runs the policy's check for an ability, as the gate does, without the
+// registry or the Before and After hooks. A check that panics denies.
+func Check(policy Policy, ability string, ctx context.CustomContext, args ...any) (response auth.Response, defined bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			response, defined = auth.Deny(fmt.Sprintf("Policy check for '%s' panicked: %v", ability, r)), true
 		}
-		methodArgs = append(methodArgs, reflect.ValueOf(arg))
-	}
-
-	// Call method with panic recovery
-	var results []reflect.Value
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				results = []reflect.Value{reflect.ValueOf(auth.Deny(fmt.Sprintf("Policy method %s panicked: %v", methodName, r)))}
-			}
-		}()
-		results = method.Call(methodArgs)
 	}()
-
-	if len(results) == 0 {
-		return auth.Deny(fmt.Sprintf("Policy method %s returned no value", methodName)), true
-	}
-
-	result := results[0]
-
-	// Handle Response return type
-	if result.Type() == reflect.TypeFor[auth.Response]() {
-		return result.Interface().(auth.Response), true
-	}
-
-	// Handle bool return type
-	if result.Kind() == reflect.Bool {
-		if result.Bool() {
-			return auth.Allow(), true
-		}
-		return auth.Deny(fmt.Sprintf("Policy method %s denied access", methodName)), true
-	}
-
-	// Handle *bool return type
-	if result.Kind() == reflect.Pointer && result.Type().Elem().Kind() == reflect.Bool {
-		if result.IsNil() {
-			return auth.Response{}, false // Continue to next check
-		}
-		if result.Elem().Bool() {
-			return auth.Allow(), true
-		}
-		return auth.Deny(fmt.Sprintf("Policy method %s denied access", methodName)), true
-	}
-
-	return auth.Deny(fmt.Sprintf("Policy method %s returned unexpected type %v", methodName, result.Type())), true
+	return policy.Authorize(ctx, ability, args...)
 }
 
 // GetRegisteredPolicies returns all registered model types (for debugging)
@@ -176,12 +123,100 @@ func GetRegisteredPolicies() []reflect.Type {
 	return types
 }
 
-// capitalize converts first character to uppercase
-func capitalize(s string) string {
-	if s == "" {
-		return s
+// Model policies //
+
+// ModelPolicy is a Policy for model type T, built from one check per ability.
+// A check receives the model as *T whether the gate was given a T or a *T, and
+// a nil *T as nil (a create check may be asked with no record).
+//
+//	policy.RegisterTypedPolicy[Order](policy.For[Order]().
+//		Ability("view", orders.View).
+//		Ability("delete", orders.Delete))
+type ModelPolicy[T any] struct {
+	checks map[string]func(ctx context.CustomContext, model *T, args []any) auth.Response
+	before func(ctx context.CustomContext, ability string) *bool
+	after  func(ctx context.CustomContext, ability string, result bool) bool
+}
+
+// For starts a policy for model type T. Add its abilities with Ability and
+// AbilityResponse, then register it with RegisterTypedPolicy.
+func For[T any]() *ModelPolicy[T] {
+	return &ModelPolicy[T]{checks: map[string]func(context.CustomContext, *T, []any) auth.Response{}}
+}
+
+// Ability defines the check for an ability: true allows it, false denies it.
+// The name is matched exactly, so "view-any" and "viewAny" are different
+// abilities.
+func (p *ModelPolicy[T]) Ability(ability string, check func(ctx context.CustomContext, model *T) bool) *ModelPolicy[T] {
+	p.checks[ability] = func(ctx context.CustomContext, model *T, _ []any) auth.Response {
+		if check(ctx, model) {
+			return auth.Allow()
+		}
+		return auth.Deny(fmt.Sprintf("Policy denied '%s'", ability))
 	}
-	runes := []rune(s)
-	runes[0] = unicode.ToUpper(runes[0])
-	return string(runes)
+	return p
+}
+
+// AbilityResponse defines the check for an ability that says why it refuses
+// (auth.Deny(message, code)), or that takes the arguments given to the gate
+// after the model.
+func (p *ModelPolicy[T]) AbilityResponse(ability string, check func(ctx context.CustomContext, model *T, args ...any) auth.Response) *ModelPolicy[T] {
+	p.checks[ability] = func(ctx context.CustomContext, model *T, args []any) auth.Response {
+		return check(ctx, model, args...)
+	}
+	return p
+}
+
+// BeforeFn runs ahead of every ability on the policy. Return a pointer to true
+// or false to decide right away, or nil to carry on to the ability's check.
+func (p *ModelPolicy[T]) BeforeFn(fn func(ctx context.CustomContext, ability string) *bool) *ModelPolicy[T] {
+	p.before = fn
+	return p
+}
+
+// AfterFn runs when the policy has no check for an ability, with result
+// false (the ability is otherwise denied). Return true to allow it anyway. It
+// doesn't run after the policy's own checks; use BeforeFn to decide ahead of
+// them.
+func (p *ModelPolicy[T]) AfterFn(fn func(ctx context.CustomContext, ability string, result bool) bool) *ModelPolicy[T] {
+	p.after = fn
+	return p
+}
+
+// Before implements PolicyWithBefore with the BeforeFn callback.
+func (p *ModelPolicy[T]) Before(ctx context.CustomContext, ability string) *bool {
+	if p.before == nil {
+		return nil
+	}
+	return p.before(ctx, ability)
+}
+
+// After implements PolicyWithAfter with the AfterFn callback.
+func (p *ModelPolicy[T]) After(ctx context.CustomContext, ability string, result bool) bool {
+	if p.after == nil {
+		return false
+	}
+	return p.after(ctx, ability, result)
+}
+
+// Authorize implements Policy.
+func (p *ModelPolicy[T]) Authorize(ctx context.CustomContext, ability string, args ...any) (auth.Response, bool) {
+	check, ok := p.checks[ability]
+	if !ok {
+		return auth.Response{}, false
+	}
+	if len(args) == 0 {
+		return auth.Deny(fmt.Sprintf("Policy check for '%s' was given no model", ability)), true
+	}
+	var model *T
+	switch target := args[0].(type) {
+	case *T:
+		model = target
+	case T:
+		model = &target
+	default:
+		var zero T
+		return auth.Deny(fmt.Sprintf("Policy check for '%s' expects a %T, got %T", ability, zero, args[0])), true
+	}
+	return check(ctx, model, args[1:]), true
 }

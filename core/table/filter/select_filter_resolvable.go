@@ -32,6 +32,7 @@ func NewSelectFilterResolvable[T core.Model](name string) *SelectFilterResolvabl
 	return &SelectFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
+		ScrollableBool:            tools.Resolvable[*ctxDriver.Column, bool]{StaticValue: true, IsStatic: true},
 	}
 }
 
@@ -256,7 +257,8 @@ func (swc *SelectFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bo
 	return swc
 }
 
-// Attributes allows you to supply custom HTML attributes to this filter
+// Attributes allows you to supply custom HTML attributes to this filter. A
+// class joins the filter element's own classes.
 func (swc *SelectFilterResolvable[T]) Attributes(attrs map[string]any) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc

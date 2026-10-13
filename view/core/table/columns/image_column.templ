@@ -17,14 +17,15 @@ func NewImageColumn[T core.Model](u components.ImageColumnInstance[T]) *ImageCol
 }
 
 templ (ic *ImageColumn[T]) Component() {
+	{{ imageClass, imageAttrs := blocks.MergeClass("ir-image-column", csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap)) }}
 	<td { csp.WithHTMXNonce(ctx, ic.GetCellAttributes(ctx))... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
 			<img
-				class="ir-image-column"
+				class={ imageClass }
 				data-image-circle?={ ic.RoundedBool }
 				src={ ic.GetImagePath() }
 				alt={ ic.AltPathStr }
-				{ csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap)... }
+				{ imageAttrs... }
 			/>
 		}
 	</td>

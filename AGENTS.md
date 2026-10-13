@@ -131,11 +131,18 @@ func main() {
   - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
   `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
-- Resources group pages: `resource.NewResource[T]("Order").Driver(d).NavigationGroup("Sales").NavigationIcon(...)
-  .Pages(list, create, edit, view)`.
+- Resources group pages: `resource.NewResource[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
+  .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
+- The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
+  `NavigationOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
+  outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
+  (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
+  rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.HXRedirect` loads the
+  page it names in full; a page outside every panel has no notification stream.
 
 ### Authentication
 
@@ -153,6 +160,14 @@ func main() {
 4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
 5. `ctx.User()` / `ctx.UserPtr()` give the signed-in user in every callback context.
+6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
+   asks `update` by default). Name every ability; a check gets the model as a pointer:
+
+   ```go
+   policy.RegisterTypedPolicy[Order](policy.For[Order]().
+   	Ability("view", func(ctx context.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
+   	Ability("refund", canRefund))
+   ```
 
 ### Drivers and data access
 
@@ -162,20 +177,28 @@ func main() {
 - **Scope rows per user or tenant in the driver**, never in filters:
 
   ```go
-  orders := resource.NewResource[Order]("Order").
-  	DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
-  		u, ok := ctx.User()
-  		if !ok {
-  			return nil, errors.New("not signed in")
-  		}
-  		teamID := u.(*models.User).TeamID
-  		return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
-  			return q.Where("team_id = ?", teamID)
-  		}), nil
-  	})
+  // teamOrders is the driver for the signed-in user's team.
+  func teamOrders(ctx context.CustomContext) (driver.IDriver[Order], error) {
+  	u, ok := ctx.User()
+  	if !ok {
+  		return nil, errors.New("not signed in")
+  	}
+  	teamID := u.(*models.User).TeamID
+  	return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+  		return q.Where("team_id = ?", teamID)
+  	}), nil
+  }
+
+  list := table.NewTable[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
+  	return teamOrders(ctx)
+  })
+  edit := form.NewForm[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
+  	return teamOrders(ctx)
+  })
   ```
 
-  Tables and forms take `DriverFn` too. A scoped `Update`, `Delete` or `Upsert` refuses records outside the scope.
+  Give every table and form of the model the scoped driver (actions take `DriverFn` too). A scoped `Update`,
+  `Delete` or `Upsert` refuses records outside the scope.
 - **Filters match exactly** by default (in the field's type). For partial or case-insensitive matching, a date
   range or a relation, register a query: `driver.WithFilter("Name", func(q *gorm.DB, f driver.Filter) *gorm.DB
   {...})`. See `docs/table-filters.md`.
@@ -198,14 +221,21 @@ table.NewTable[Order](d).
 	PerPage([]uint{25, 50, 100})
 ```
 
-- Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom.
+- Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom. A
+  column on a relation takes a dotted key (`"Customer.Name"`), which loads the relation; a column that reads a
+  relation another way (a custom column's `StateFn`) names it with `Relationship("Customer")`.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
 - Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
+- `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
+  `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
+  `ctx.GetPanelPath()`. `Link()` only styles a button that still runs its callback.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - Bulk actions get the selected models in `ctx.Models`; a selection over `BulkActionMaxSelection` is refused.
+- Header actions get the table's current search, filters, sort and page in `ctx.TableRequest` (an export can
+  honour them); it is the user's request, so scope the rows in the driver as everywhere else.
 
 ### Forms
 
@@ -237,7 +267,9 @@ form.NewForm[Order](d).
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
 - **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change. In `HiddenFn`,
   `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
-  `AfterStateUpdated` with `ctx.Set("Field", value)`.
+  `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
+  target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an
+  `Integer()` input), and runs the target's `AfterStateUpdated` but not its rules.
 - **Lifecycle hooks**, in order:
   - `FillModel`: the record (or starting model) for the first render.
   - `FillState`: set draft state directly.
@@ -255,8 +287,8 @@ form.NewForm[Order](d).
 - **Selects keep a stored value that is no longer an option**, but refuse it on save, so the user must pick a valid
   one.
 - **Time fields** hold a date (stored at midnight UTC), a date and time (`ShowTime`, an instant in the field's
-  zone) or a time of day (`ShowTime().HideCalendar()`, stored on 0000-01-01). A stored value nobody touched is saved
-  unchanged. See `docs/forms.md`.
+  zone) or a time of day (`ShowTime().HideCalendar()`, stored on 0000-01-01 in UTC). A stored value nobody
+  touched is saved unchanged. See `docs/forms.md`.
 - Options: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification` / `DisableSuccessNotification`.
 - After a save: `ctx.HXRedirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
@@ -276,6 +308,8 @@ components.NewFileUploadResolvable[Order]("Invoice").
 - A new upload is temporary until the form saves; removing a stored file deletes it only after a save that no longer
   references it.
 - A single-file field takes a replacement directly. Always set size, type and extension limits.
+- Stored files can be removed unless `DeletableFn` returns false; then the uploader offers no remove or replace and
+  the server refuses a save that drops one.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
 
@@ -306,7 +340,18 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   `Object` in Alpine expressions; put the logic in a registered component's methods.
 - Keep the same `x-data` on an element in every render. htmx morphs live updates, and an element that gains or
   loses `x-data` is replaced rather than morphed.
-- `bootstrap.RegisterStaticView(hooks.RootTop, component)` adds your own header, footer or content markup.
+- A `class` passed in `Attributes(...)` (fields, layouts, columns, actions, filters, pages) joins the element's own
+  classes. An element that is an Alpine component of Iridium's (a table, a card, a repeater, tabs, a wizard) drops
+  an `x-data` passed that way, and asserts: put your component on an element inside or around it.
+- A control whose value the server never keeps or renders carries `data-iridium-unretained`, as Iridium's password
+  inputs do; form state then leaves the value the user typed alone across live updates. Give a custom view's
+  control of that kind the same attribute.
+- `bootstrap.OverrideStaticView(hooks.RootTop, component)` adds your own header, footer or content markup.
+- Replace one of Iridium's views or resolvers with `bootstrap.OverrideView`, `OverrideStaticView` or
+  `OverrideResolver` (names in `bootstrap/views` and `bootstrap/resolvers`). An override wins whenever it runs;
+  a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
+  type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
+  the one it replaces, to wrap it.
 
 ### Testing your app
 

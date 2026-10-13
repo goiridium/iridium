@@ -179,8 +179,9 @@ func (fd *FormDefinitionResolvable[T]) resolveFieldsAndMap(ctx *ctxForm.FormSubm
 }
 
 // SchemaColumns sets a per-breakpoint grid column count for the form.  Keys are
-// breakpoint names ("default", "sm", "md", "lg", "xl") and values are the
-// number of columns the form's grid should expose at that breakpoint.
+// breakpoint names ("xs", "sm", "md", "lg", "xl", "2xl"; any other key is
+// ignored) and values are the number of columns the form's grid should expose
+// from that breakpoint up, until a larger breakpoint sets another.
 // Individual fields opt into multi-column spans via .ColumnSpan(n) /
 // .ColumnSpanFull() — without that, every field renders one-per-row.
 //
@@ -197,8 +198,8 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxForm.Form
 }
 
 // SchemaColumnsFixed is a shorthand for "the same column count at every
-// breakpoint".  Equivalent to SchemaColumns(map[string]int{"default": column,
-// "sm": column, ...}) — handy when responsive layout isn't a concern.
+// breakpoint".  Equivalent to SchemaColumns(map[string]int{"xs": column}) —
+// handy when responsive layout isn't a concern.
 func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixed(column int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(column)

@@ -1,5 +1,4 @@
 // utils.js
-import { readStorage } from './storage.js';
 
 window.resolveCssColor = function (varName) {
     const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -19,10 +18,3 @@ window.isMobileView = function() {
     return window.matchMedia('(max-width: 767px)').matches;
 };
 
-
-// Theme init (toggle is handled by Alpine store 'darkMode' in dark_mode.js)
-document.addEventListener('DOMContentLoaded', function() {
-    const storedTheme = readStorage('theme') || 'light';
-    document.documentElement.classList.toggle('dark', storedTheme === 'dark');
-    document.documentElement.classList.toggle('light', storedTheme !== 'dark');
-});

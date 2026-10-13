@@ -160,14 +160,18 @@ func RegisterTableHeaderAction[T core.Model]() {
 func registerTableHeaderAction[T core.Model]() {
 	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
-			tableRequest := request.NewTableRequest(r)
+			// The button posts the table's current state in its URL (see
+			// TableRowActionAttributes), with the table's front-end id.
 			return &ctxTable.Table[T]{
 				Context:      context.NewContext(r, w),
-				TableRequest: tableRequest,
+				TableRequest: request.NewTableRequest(r),
+				TableFEID:    r.URL.Query().Get("feid"),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](nil)
+	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) map[string]any {
+		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+	})
 }
 
 func RegisterTableRowAction[T core.Model]() {
@@ -196,12 +200,13 @@ func registerTableRowAction[T core.Model]() {
 			return &ctxTable.TableRowAction[T]{
 				Context:      context.NewContext(r, w),
 				Model:        model,
+				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
@@ -231,12 +236,13 @@ func registerTableMenuAction[T core.Model]() {
 			return &ctxTable.TableRowAction[T]{
 				Context:      context.NewContext(r, w),
 				Model:        model,
+				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
 	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
-		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
+		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
@@ -428,7 +434,11 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			}
 
 			var att map[string]any
-			if ar.Registerable != nil {
+			if url := ar.URLStr.Get(ctx); url != "" {
+				// A link action goes to its URL: no callback, no modal form.
+				ac.ButtonObj.IsHTMLLinkBool = true
+				att = linkAttributes(url, ac.ButtonObj.DisabledBool, ar.NewTabBool.Get(ctx))
+			} else if ar.Registerable != nil {
 				att = map[string]any{
 					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
 					"hx-target": "#modal-content",
@@ -454,4 +464,21 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 			return ac, nil
 		},
 	)
+}
+
+// linkAttributes are a link action's: its address, sanitized (templ.URL
+// refuses a javascript: URL), or none when it is disabled, and a new tab
+// opened without access to this page.
+func linkAttributes(url string, disabled, newTab bool) map[string]any {
+	att := map[string]any{}
+	if disabled {
+		att["aria-disabled"] = "true"
+	} else {
+		att["href"] = string(templ.URL(url))
+	}
+	if newTab {
+		att["target"] = "_blank"
+		att["rel"] = "noopener noreferrer"
+	}
+	return att
 }

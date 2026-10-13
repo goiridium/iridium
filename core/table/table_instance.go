@@ -246,16 +246,22 @@ func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 
 // DefaultFilters returns, per filter key, the value that filter applies on the
 // initial render when the request specifies none (tab default, single default
-// value, or required default). The client seeds these into its filter state on
+// value, or required default): a string, or a list of strings for a multiple
+// filter's default values. The client seeds these into its filter state on
 // init — before attaching watchers — so the control shows as selected and no
 // redundant "apply default" refresh fires. The server has already rendered the
 // table with these same defaults applied (see applyFilterDefaults), so the
 // seeded state matches the painted DOM.
-func (tc *TableInstance[T]) DefaultFilters() map[string]string {
-	out := make(map[string]string)
+func (tc *TableInstance[T]) DefaultFilters() map[string]any {
+	out := make(map[string]any)
 	for _, f := range tc.Filters {
-		if v := filterDefaultValue[T](f); v != "" {
-			out[f.GetKey()] = v
+		values := filterDefaultValues[T](f)
+		switch {
+		case len(values) == 0:
+		case len(values) > 1 || isMultipleFilter[T](f):
+			out[f.GetKey()] = values
+		default:
+			out[f.GetKey()] = values[0]
 		}
 	}
 	return out

@@ -51,3 +51,32 @@ func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
 		t.Errorf("the create page built after ViewPage renders its fields disabled: %s", input)
 	}
 }
+
+// The example login's email field was live: every pause while typing it
+// re-rendered the form, which wiped the password, and submitting within the
+// debounce raced the live request into "This form can no longer be
+// continued". The email field gains nothing from being live.
+func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+
+	login := UserLoginPage()
+	login.Slug("/login")
+	mux := http.NewServeMux()
+	login.RegisterRoutes(wrapper.NewGeneralMux(mux))
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, login.GetRoutePattern(), nil))
+	input := emailInput.FindString(response.Body.String())
+	if response.Code != http.StatusOK || input == "" {
+		t.Fatalf("login page: status %d, Email input %q", response.Code, input)
+	}
+	if regexp.MustCompile(`data-iridium-live-field|hx-trigger`).MatchString(input) {
+		t.Errorf("the login page's email field is live: %s", input)
+	}
+}

@@ -52,6 +52,7 @@ func (i *TextAreaConcrete) MinLength(minLength int) *TextAreaConcrete {
 // SpellCheck enables spell checking on the textarea.
 func (i *TextAreaConcrete) SpellCheck() *TextAreaConcrete {
 	i.SpellCheckBool = true
+	i.SpellCheckSetBool = true
 	return i
 }
 

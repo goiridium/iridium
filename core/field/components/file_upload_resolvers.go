@@ -35,8 +35,13 @@ func registerFileUploadResolver[T core.Model]() {
 				FileUploadConfigConcrete: v.FileUploadConfigResolvable.Resolve(ctx),
 				DraggableBool:            v.DraggableBool.Get(ctx),
 				CaptureBool:              v.CaptureBool.Get(ctx),
+				CaptureModeStr:           v.CaptureModeStr.Get(ctx),
+				DeletableBool:            v.DeletableBool.Get(ctx),
 				Driver:                   v.GetFilePondDriver(),
 				FileRulesArr:             v.RulesArr,
+			}
+			if visibility := v.VisibilityFn; visibility != nil {
+				fup.visibleFn = func(fileUID string) bool { return visibility(ctx, fileUID) }
 			}
 			// The field's own rules (Required, Rules, ValidateFn) check the
 			// referenced files like any other field's value; the upload route

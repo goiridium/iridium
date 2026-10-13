@@ -503,7 +503,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 		}
 	})
 
-	t.Run("time-only typed Get keeps its wall clock and resolved location", func(t *testing.T) {
+	// A time-only value is a clock in UTC, whatever the field's location: in
+	// a zone, year 0 is in local mean time, an offset in odd seconds.
+	t.Run("time-only typed Get keeps its wall clock, in UTC", func(t *testing.T) {
 		losAngeles, err := time.LoadLocation("America/Los_Angeles")
 		if err != nil {
 			t.Fatal(err)
@@ -536,8 +538,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if observed.Location() != losAngeles {
-			t.Fatalf("expected supplied location pointer, got %v", observed.Location())
+		if observed.Location() != time.UTC {
+			t.Fatalf("expected the clock in UTC, got %v", observed.Location())
 		}
 		if observed.Year() != 0 || observed.Month() != time.January || observed.Day() != 1 {
 			t.Fatalf("expected the time-only value on 0000-01-01, got %v", observed)

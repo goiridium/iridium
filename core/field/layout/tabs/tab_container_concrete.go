@@ -6,6 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -59,8 +60,9 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	if tcc.DefaultTabStr == "" {
 		return firstEnabled()
 	}
+	key := defaultTabKey(tcc.DefaultTabStr)
 	for _, tab := range visible {
-		if tab.GetID() == tcc.DefaultTabStr {
+		if tab.GetID() == key {
 			if tab.IsDisabled() {
 				return firstEnabled()
 			}
@@ -70,10 +72,17 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	// A default hidden for this request is expected (HiddenFn); a key that
 	// matches no tab at all is a configuration or DefaultTabFn mistake. Either
 	// way the form still renders with the first usable tab open.
-	if !tcc.hasTab(tcc.DefaultTabStr) {
+	if !tcc.hasTab(key) {
 		logger.Warn("tab container %q: default tab %q does not match any tab", tcc.GetName(), tcc.DefaultTabStr)
 	}
 	return firstEnabled()
+}
+
+// defaultTabKey is the id of the tab DefaultTab names: a tab's id is its name
+// with spaces and dots turned into underscores, so "My Tab" and its id
+// "My_Tab" both name it.
+func defaultTabKey(name string) string {
+	return fieldUtil.SanitizeNameToID(name)
 }
 
 func (tcc *TabContainerConcrete) hasTab(key string) bool {

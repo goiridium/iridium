@@ -3,6 +3,7 @@ package components
 import (
 	"testing"
 
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
@@ -96,3 +97,28 @@ func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
 		t.Fatal("a multi-file field holding its limit accepted another file")
 	}
 }
+
+// The default uploader copied the storage paths from config.Config when the
+// field was built, which in a normal main.go is before NewIridiumApp sets the
+// app's config: the field kept ./storage/tmp and ./storage/files whatever the
+// app configured. The paths are read when the field is used.
+func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
+	previous := config.Config
+	t.Cleanup(func() { config.Config = previous })
+
+	upload := NewFileUploadResolvable[uploadPathsModel]("Document")
+	cfg := config.NewIridiumConfig()
+	cfg.RootFileTempStoragePath = "/srv/app/uploads/tmp"
+	cfg.RootFileStoragePath = "/srv/app/uploads/files"
+	config.Config = cfg
+
+	local, ok := upload.GetFilePondDriver().(*files.LocalFileUploader)
+	if !ok {
+		t.Fatalf("the default driver is %T, want the local uploader", upload.GetFilePondDriver())
+	}
+	if local.TempStoragePathStr != cfg.RootFileTempStoragePath || local.StoragePathStr != cfg.RootFileStoragePath {
+		t.Fatalf("the uploader stores in %q and %q, want the configured paths", local.TempStoragePathStr, local.StoragePathStr)
+	}
+}
+
+type uploadPathsModel struct{ Document string }

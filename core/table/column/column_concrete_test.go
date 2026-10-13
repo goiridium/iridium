@@ -1,8 +1,11 @@
 package column_test
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/column/components"
@@ -95,5 +98,26 @@ func TestClickToCopyAttributes(t *testing.T) {
 	}
 	if attributes["@click.capture.stop.prevent"] != "copyColumnValue" {
 		t.Fatal("expected click-to-copy to take control of the cell click")
+	}
+}
+
+// NewColumn made a sortable column with a "w-4" width, while a resolved
+// column is sortable only after Sortable(), and no view read the width. It
+// takes a resolved column's defaults, and the width is gone.
+func TestNewColumnHasAResolvedColumnsDefaults(t *testing.T) {
+	column.RegisterColumnResolvers[searchModel]()
+	resolved, err := bootstrap.ResolveConcreteWithContext[*column.ColumnResolvable[searchModel], *column.ColumnConcrete[searchModel]](
+		&ctxDriver.Column{}, resolvers.BaseColumnResolver, column.NewColumnResolvable[searchModel]("name"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	built := column.NewColumn[searchModel]("name")
+	if built.IsSortable() != resolved.IsSortable() || built.IsSearchable() != resolved.IsSearchable() {
+		t.Errorf("NewColumn sortable %t, searchable %t; a resolved column %t, %t",
+			built.IsSortable(), built.IsSearchable(), resolved.IsSortable(), resolved.IsSearchable())
+	}
+	if _, ok := reflect.TypeOf(built).MethodByName("GetWidth"); ok {
+		t.Error("columns still have a GetWidth no view reads")
 	}
 }

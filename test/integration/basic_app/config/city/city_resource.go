@@ -14,7 +14,6 @@ import (
 
 func NewCityResource() CityResource {
 	return Resource("City").
-		Driver(gormdriver.Get[City]()).
 		NavigationIcon(icons.Calendar).
 		NavigationGroup("Resources").
 		Pages(

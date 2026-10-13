@@ -79,7 +79,7 @@ func (c *Table[T]) Component() templ.Component {
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
-			DefaultFilters       map[string]string            `json:"defaultFilters"`
+			DefaultFilters       map[string]any               `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			MultiSort            bool                         `json:"multiSort"`
@@ -191,7 +191,7 @@ func (c *Table[T]) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, c.Attributes))
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(c.Attributes, "x-data", "A table")))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -1,5 +1,6 @@
 package fields
 
+import "strconv"
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
@@ -29,7 +30,9 @@ templ (ta *TextArea) Component() {
             required?={ta.IsRequired()}
             class="ir-textarea"
             placeholder={ta.GetPlaceholder()}
-            spellcheck?={ta.IsSpellChecked()}
+            if ta.IsSpellCheckSet() {
+                spellcheck={ strconv.FormatBool(ta.IsSpellChecked()) }
+            }
             if ta.GetMaxLength() > 0 {
                 maxlength={ta.GetMaxLength()}
             }

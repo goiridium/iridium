@@ -55,6 +55,51 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	return rr
 }
 
+// Relationship names the model relationship the repeater's rows come from,
+// which a driver that loads relationships (GORM preloads them) loads with the
+// record. Without it, the repeater's own name is used.
+func (rg *RepeaterResolvable[T]) Relationship(relation field.Relationship) *RepeaterResolvable[T] {
+	rg.RelationshipObj = relation
+	return rg
+}
+
+// GetFieldRelationship returns the relationships an edit form loads for the
+// repeater: the one its rows come from (its name, or the one set with
+// Relationship) and, beneath it, the ones its fields read ("Lines.Product").
+func (rg *RepeaterResolvable[T]) GetFieldRelationship() map[string]any {
+	out := make(map[string]any)
+	own := rg.RelationshipObj.Name
+	if own == "" {
+		own = relationshipPath(rg.GetName())
+	}
+	if own == "" {
+		return out
+	}
+	out[own] = nil
+	for _, f := range rg.originalFieldsArr {
+		for name := range f.GetFieldRelationship() {
+			if name == own || strings.HasPrefix(name, own+".") {
+				out[name] = nil
+				continue
+			}
+			out[own+"."+name] = nil
+		}
+	}
+	return out
+}
+
+// relationshipPath drops the row indexes from a data path: "Lines[0]" is
+// "Lines".
+func relationshipPath(name string) string {
+	segments := strings.Split(name, ".")
+	for i, segment := range segments {
+		if index := strings.Index(segment, "["); index != -1 {
+			segments[i] = segment[:index]
+		}
+	}
+	return strings.Join(segments, ".")
+}
+
 // Label sets the repeater header text. An empty label removes the header.
 func (rg *RepeaterResolvable[T]) Label(value string) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
@@ -483,19 +528,34 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T
 	return rg
 }
 
-// ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
-// For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T] {
+// ColumnSpanFixed allows you to set a fixed column span for your layout, as a field's ColumnSpanFixed does. This is for
+// the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
+// SchemaColumns methods.
+func (rg *RepeaterResolvable[T]) ColumnSpanFixed(columns int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
-// ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
+// ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
+func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
+}
+
+// ColumnsFixed is the former name of ColumnSpanFixed.
+//
+// Deprecated: use ColumnSpanFixed, as fields do.
+func (rg *RepeaterResolvable[T]) ColumnsFixed(columns int) *RepeaterResolvable[T] {
+	return rg.ColumnSpanFixed(columns)
+}
+
+// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
+//
+// Deprecated: use ColumnSpanFixedFn, as fields do.
+func (rg *RepeaterResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
+	return rg.ColumnSpanFixedFn(spans)
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
@@ -519,7 +579,10 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section). A class joins the element's own classes. A
+// layout with an Alpine component of its own (a card, a repeater, tabs, a
+// wizard) drops an x-data given here, and asserts.
 func (rg *RepeaterResolvable[T]) Attributes(attributes templ.Attributes) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

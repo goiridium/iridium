@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://iridiumgo.dev">
-    <img src="https://img.shields.io/badge/Learn%20More-iridiumgo.dev-6B46FF?style=for-the-badge&logo=go" />
+  <a href="https://goiridium.dev">
+    <img src="https://img.shields.io/badge/Learn%20More-goiridium.dev-6B46FF?style=for-the-badge&logo=go" />
   </a>
 </p>
 
@@ -30,5 +30,5 @@ Visit **[goiridium.dev](https://goiridium.dev)** to:
 
 Want to get in touch?
 
-- 📧 [mail@goiridium.dev](mailto:mail@gpiridium.dev)  
-- 💬 [Discord](https://discord.gg/838688888)
+- 📧 [mail@goiridium.dev](mailto:mail@goiridium.dev)  
+- 💬 [Discord](https://discord.gg/WpCQ3EVRwg)

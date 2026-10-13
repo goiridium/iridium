@@ -86,3 +86,33 @@ test('stat count stays at zero when an animation frame arrives early', () => {
         stub.restore();
     }
 });
+
+// ctx.Reload morphs the page: the stat keeps its element, and only its
+// data-count-to changes, so the count stayed at the old value.
+test('a stat counts again when a reload changes its value', () => {
+    const stub = frameStub();
+    let notify;
+    class FakeObserver {
+        constructor(callback) { notify = callback; }
+        observe(el, options) { this.options = options; }
+        disconnect() { notify = null; }
+    }
+
+    try {
+        const component = statCount(FakeObserver);
+        component.$el = { dataset: { countTo: '5' }, textContent: '5' };
+        component.init();
+        stub.frames.shift()(performance.now() + 10_000);
+        assert.equal(component.displayValue, '5');
+
+        component.$el.dataset.countTo = '7';
+        notify();
+        stub.frames.shift()(performance.now() + 10_000);
+        assert.equal(component.displayValue, '7');
+
+        component.destroy();
+        assert.equal(notify, null);
+    } finally {
+        stub.restore();
+    }
+});

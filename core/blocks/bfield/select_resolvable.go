@@ -2,7 +2,6 @@ package bfield
 
 import (
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context"
@@ -41,10 +40,10 @@ type SelectBlockResolvable[Ctx context.CustomContext] struct {
 func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 
-		RemoteSearchDebounceMsInt: tools.Resolvable[Ctx, uint]{StaticValue: config.Config.GetInputDebounceMs(), IsStatic: true},
-		OptionsArr:                tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
-		DisabledOptionKeysArr:     tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
-		GroupedOptionsArr:         tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
+		ScrollableBool:        tools.Resolvable[Ctx, bool]{StaticValue: true, IsStatic: true},
+		OptionsArr:            tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string](), IsStatic: true},
+		DisabledOptionKeysArr: tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
+		GroupedOptionsArr:     tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr: tools.Resolvable[Ctx, string]{
 			Resolver: func(ctx Ctx) string { return i18n.T(ctx, "fields.select.placeholder") },
 		},

@@ -224,3 +224,67 @@ test('theme toggle runs inside a view transition with a wipe reveal when support
         globalThis.localStorage = previousLocalStorage;
     }
 });
+
+// Dark mode started from the stored choice alone, defaulting to light, so a
+// system set to dark mode was never followed. Without a choice the page
+// follows the system, as it changes; once the user picks a theme with the
+// switcher, that choice stays.
+test('dark mode follows the operating system until the user picks a theme', () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const classes = new Set();
+    const stored = new Map();
+    let systemChanged = null;
+    const darkScheme = {
+        matches: true,
+        addEventListener(type, listener) {
+            if (type === 'change') systemChanged = listener;
+        },
+    };
+    globalThis.window = {
+        localStorage: {
+            getItem: key => stored.get(key) ?? null,
+            setItem: (key, value) => stored.set(key, value),
+        },
+        matchMedia: media => (media === '(prefers-color-scheme: dark)' ? darkScheme : { matches: true }),
+    };
+    globalThis.document = {
+        documentElement: {
+            classList: {
+                toggle(name, enabled) {
+                    if (enabled) classes.add(name);
+                    else classes.delete(name);
+                },
+            },
+        },
+    };
+    let darkMode;
+    const Alpine = {
+        store(name, value) {
+            if (name === 'darkMode') darkMode = value;
+        },
+        data() {},
+    };
+
+    try {
+        registerDarkMode(Alpine);
+        darkMode.init();
+        assert.equal(darkMode.on, true);
+        assert.equal(classes.has('dark'), true);
+
+        darkScheme.matches = false;
+        systemChanged();
+        assert.equal(darkMode.on, false);
+        assert.equal(classes.has('light'), true);
+
+        darkMode.toggle();
+        assert.equal(stored.get('theme'), 'dark');
+        darkScheme.matches = false;
+        systemChanged();
+        assert.equal(darkMode.on, true);
+        assert.equal(classes.has('dark'), true);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
+    }
+});

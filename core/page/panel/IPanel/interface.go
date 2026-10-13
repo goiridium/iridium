@@ -1,7 +1,6 @@
 package IPanel
 
 import (
-	"hash/fnv"
 	"net/http"
 	"sync"
 
@@ -123,7 +122,7 @@ func NewPanelNavElement(name string, slug string) *PanelNavElement {
 	return &PanelNavElement{
 		NavigationLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 		NavigationSlugStr:     slug,
-		NavigationOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: hashNameToOrder(name), IsStatic: true},
+		NavigationOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
 		NavigationChildren:    make([]IPanelNavElement, 0),
 		NavigationVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
 		NavigationAccessBool:  tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
@@ -234,7 +233,7 @@ type PanelPageTab struct {
 func NewPanelPageTab(name string) *PanelPageTab {
 	return &PanelPageTab{
 		PageTabVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
-		PageTabOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: hashNameToOrder(name), IsStatic: true},
+		PageTabOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
 		PageTabLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 	}
 }
@@ -316,18 +315,12 @@ func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 	t.PageTabs = tabs
 }
 
-// hashNameToOrder produces a deterministic integer value based on the name within the range of 1000 - 2000
-// the point of this is to sort all pages in a default manner so they don't keep changing values if a user
-// hasn't specified their order. Users should specify page orders from 0 - 999
-func hashNameToOrder(name string) int {
-	h := fnv.New32a()
-	_, err := h.Write([]byte(name))
-	if err != nil {
-		return 1500 // Default fallback
-	}
-	// Produces a stable number between 1000 and 1999
-	return 1000 + int(h.Sum32()%1000)
-}
+// DefaultOrder is the navigation and page tab order of an element that sets
+// none. Elements of the same order keep the order they were registered in
+// (PanelItems, Pages, SubPages), so by default the sidebar and the page tabs
+// follow registration; an order below DefaultOrder sorts before them, one
+// above it after.
+const DefaultOrder = 1000
 
 // RegisterNavResolvers registers the resolvers that turn PanelNavElement and
 // PanelPageTab into their per-request concrete forms (PanelNavElementConcrete

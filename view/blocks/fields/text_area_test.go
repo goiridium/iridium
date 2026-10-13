@@ -35,3 +35,33 @@ func TestTextAreaShowsItsValueExactly(t *testing.T) {
 		}
 	}
 }
+
+// A textarea set not to check spelling rendered no spellcheck attribute, and
+// browsers check a textarea's spelling by default. A set value renders as
+// spellcheck="true" or "false"; unset, the attribute is left out.
+func TestTextAreaSaysWhetherToCheckSpelling(t *testing.T) {
+	for name, tc := range map[string]struct {
+		set, on bool
+		want    string
+		present bool
+	}{
+		"unset": {present: false},
+		"on":    {set: true, on: true, want: "true", present: true},
+		"off":   {set: true, on: false, want: "false", present: true},
+	} {
+		concrete := components.NewTextAreaConcrete("Notes")
+		concrete.SpellCheckSetBool, concrete.SpellCheckBool = tc.set, tc.on
+		var output bytes.Buffer
+		if err := NewTextArea(concrete).Component().Render(context.Background(), &output); err != nil {
+			t.Fatalf("render textarea: %v", err)
+		}
+		doc, err := goquery.NewDocumentFromReader(strings.NewReader(output.String()))
+		if err != nil {
+			t.Fatalf("parse textarea: %v", err)
+		}
+		got, present := doc.Find("textarea").Attr("spellcheck")
+		if present != tc.present || got != tc.want {
+			t.Errorf("%s: spellcheck=%q (present %t), want %q (present %t)", name, got, present, tc.want, tc.present)
+		}
+	}
+}

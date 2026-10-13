@@ -4,6 +4,9 @@ import (
 	stdcontext "context"
 	"errors"
 	"net/http/httptest"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gorilla/sessions"
@@ -64,5 +67,65 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 	}
 	if !Can(&signedIn, "gate-test-admin") {
 		t.Fatal("simple typed gate should allow the matching user without a target")
+	}
+}
+
+// An app that reaches a gate check must keep Go's dead-code elimination of
+// unused exported methods. Policies used to be called by name through
+// reflect.Value.MethodByName; a reachable MethodByName whose name is only known
+// at run time makes the linker keep every exported method of every type, which
+// grew real apps by tens of megabytes.
+func TestGateChecksKeepMethodDeadCodeElimination(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds two programs")
+	}
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("the go tool is not on PATH")
+	}
+	for _, program := range []string{"gatecheck", "policy"} {
+		t.Run(program, func(t *testing.T) {
+			binary := filepath.Join(t.TempDir(), program)
+			if out, err := exec.Command(goTool, "build", "-o", binary, "./testdata/deadcode/"+program).CombinedOutput(); err != nil {
+				t.Fatalf("go build: %v\n%s", err, out)
+			}
+			symbols, err := exec.Command(goTool, "tool", "nm", binary).CombinedOutput()
+			if err != nil {
+				t.Fatalf("go tool nm: %v\n%s", err, symbols)
+			}
+			for _, kept := range []string{"UnusedProbeMethod", "UnusedUnregisteredMethod", "reflect.Value.MethodByName"} {
+				if strings.Contains(string(symbols), kept) {
+					t.Errorf("the binary keeps %s, so method dead-code elimination is off", kept)
+				}
+			}
+		})
+	}
+}
+
+// A policy check that panics denies the ability, but a gate callback that
+// panicked failed the whole request. A panicking gate denies too.
+func TestAGateThatPanicsDenies(t *testing.T) {
+	DefineGate("export-panics", func(context.CustomContext, ...any) bool { panic("nil map") })
+	t.Cleanup(func() {
+		gatesMu.Lock()
+		delete(gates, "export-panics")
+		gatesMu.Unlock()
+	})
+	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+
+	var allowed bool
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("checking the gate panicked: %v", r)
+			}
+		}()
+		allowed = Can(&ctx, "export-panics")
+	}()
+	if allowed {
+		t.Fatal("a panicking gate allowed the ability")
+	}
+	if response := Inspect(&ctx, "export-panics"); !strings.Contains(response.Message, "panicked") {
+		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
 	}
 }

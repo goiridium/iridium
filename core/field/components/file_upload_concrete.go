@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	fieldConfig "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -21,12 +22,23 @@ type FileUploadConcrete struct {
 	PathStr           string
 	UploadEndpointStr string
 	CaptureBool       bool
+	CaptureModeStr    fieldConfig.FileUploadCapture
 	DraggableBool     bool
+	DeletableBool     bool
 	InitialFiles      map[string]*files.FileReadData
 	Driver            files.FilePondDriver
 	// FileRulesArr are the developer's own rules (FileRules), checked with
 	// the built-in limits on every upload.
 	FileRulesArr []*rules.FileRule
+	// visibleFn is the field's Visibility check, bound to the request.
+	visibleFn func(fileUID string) bool
+}
+
+// FileVisible reports whether the user may open or download the stored file
+// fileUID: the field's Visibility check decides, and without one every file
+// is visible.
+func (i *FileUploadConcrete) FileVisible(fileUID string) bool {
+	return i.visibleFn == nil || i.visibleFn(fileUID)
 }
 
 func (i *FileUploadConcrete) GetName() string {

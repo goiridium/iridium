@@ -136,11 +136,27 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 		for _, fileID := range value.Values() {
 			kept[fileID] = struct{}{}
 		}
+		var droppedHere []actionFilePromotion
 		for _, fileID := range recordValues[uploader.GetFormName()] {
 			if _, ok := kept[fileID]; fileID != "" && !ok {
-				dropped = append(dropped, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
+				droppedHere = append(droppedHere, actionFilePromotion{uploader: uploader, fileID: fileID, path: uploader.PathStr})
 			}
 		}
+		// A field that isn't deletable keeps its stored files; the uploader
+		// offers no remove, so a submission without one is refused. A
+		// reference to a file that has left storage can still be cleared.
+		if !uploader.DeletableBool && len(droppedHere) > 0 {
+			stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
+			if err != nil {
+				return nil, err
+			}
+			for _, item := range droppedHere {
+				if _, exists := stored[item.fileID]; exists {
+					return nil, formstate.NewFailure(formstate.FailureInvalid)
+				}
+			}
+		}
+		dropped = append(dropped, droppedHere...)
 		if !value.IsPresent() || len(value.Values()) == 0 {
 			continue
 		}
@@ -585,16 +601,21 @@ func registerFormResolver[T core.Model]() {
 
 			recordMetadata := resolveRecordChangeMetadata(ctx)
 
+			// A live request names the field that changed; one without that
+			// header, or with an oversized one, is malformed: a 400, as for a
+			// field the form doesn't have.
 			changedFieldName := ctx.Request.Header.Get("X-Iridium-Field")
 			if changedFieldName == "" {
-				diagnostic.rejection("live trigger", "missing_trigger_header", formstate.NewFailure(formstate.FailureInvalid))
-				return &FormConcrete{}, errors.New("missing X-Iridium-Field header")
+				failure := formstate.NewFailure(formstate.FailureInvalid)
+				diagnostic.rejection("live trigger", "missing_trigger_header", failure)
+				return nil, failure
 			}
 			// Cap client-supplied header length to bound allocations and error-message size.
 			const maxTriggerNameLen = 256
 			if len(changedFieldName) > maxTriggerNameLen {
-				diagnostic.rejection("live trigger", "trigger_header_too_large", formstate.NewFailure(formstate.FailureInvalid))
-				return &FormConcrete{}, errors.New("invalid live request")
+				failure := formstate.NewFailure(formstate.FailureInvalid)
+				diagnostic.rejection("live trigger", "trigger_header_too_large", failure)
+				return nil, failure
 			}
 			changedFieldPath, ok := statePathForControl(candidateState, changedFieldName)
 			if !ok {

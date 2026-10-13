@@ -3,6 +3,7 @@ package logger
 import (
 	"fmt"
 	"log"
+	"strings"
 	"sync/atomic"
 
 	"github.com/iridiumgo/iridium/config"
@@ -17,26 +18,38 @@ const (
 	LevelError
 )
 
-func LevelFromString(s string) Level {
-	switch s {
+// ParseLevel reads a level name in any case: "debug", "info", "warn" (or
+// "warning") or "error". ok is false for any other name.
+func ParseLevel(s string) (level Level, ok bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "debug":
-		return LevelDebug
+		return LevelDebug, true
 	case "info":
-		return LevelInfo
-	case "warn":
-		return LevelWarn
+		return LevelInfo, true
+	case "warn", "warning":
+		return LevelWarn, true
 	case "error":
-		return LevelError
-	default:
-		return LevelDebug
+		return LevelError, true
 	}
+	return LevelDebug, false
+}
+
+// LevelFromString is ParseLevel, with debug (every level) for a name it
+// doesn't know.
+func LevelFromString(s string) Level {
+	level, _ := ParseLevel(s)
+	return level
 }
 
 var globalLevel atomic.Int32 = atomic.Int32{}
 var enabled atomic.Bool
 
-func SetLevel(l Level)      { globalLevel.Store(int32(l)) }
-func getLevel() Level       { return Level(globalLevel.Load()) }
+func SetLevel(l Level) { globalLevel.Store(int32(l)) }
+func getLevel() Level  { return Level(globalLevel.Load()) }
+
+// GetLevel returns the level set with SetLevel: messages below it are not
+// logged.
+func GetLevel() Level       { return getLevel() }
 func SetEnabled(value bool) { enabled.Store(value) }
 func Enabled() bool         { return enabled.Load() }
 
@@ -84,32 +97,40 @@ func (l *StdLogger) Error(msg string, args ...any) {
 // global instance
 var Log ILogger = &StdLogger{}
 
+// SetLogger installs the logger Iridium logs to. It gets only messages at or
+// above the level set with SetLevel (the app's InternalLogLevel): the
+// package functions filter before calling it.
 func SetLogger(l ILogger) { Log = l }
+
+// logs reports whether a message at level is logged.
+func logs(level Level) bool {
+	return Enabled() && getLevel() <= level
+}
 
 // The package functions take a printf format and its arguments. A message
 // without arguments is logged as it is, so text built into it (an error, a
 // path) can hold a % without being read as a verb.
 
 func Debug(msg string, args ...any) {
-	if Enabled() {
+	if logs(LevelDebug) {
 		msg, args = literal(msg, args)
 		Log.Debug(msg, args...)
 	}
 }
 func Info(msg string, args ...any) {
-	if Enabled() {
+	if logs(LevelInfo) {
 		msg, args = literal(msg, args)
 		Log.Info(msg, args...)
 	}
 }
 func Warn(msg string, args ...any) {
-	if Enabled() {
+	if logs(LevelWarn) {
 		msg, args = literal(msg, args)
 		Log.Warn(msg, args...)
 	}
 }
 func Error(msg string, args ...any) {
-	if Enabled() {
+	if logs(LevelError) {
 		msg, args = literal(msg, args)
 		Log.Error(msg, args...)
 	}

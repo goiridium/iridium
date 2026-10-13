@@ -44,6 +44,13 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalSize        config.ModalSize
 	// registeredRoute is the route the action was last registered at.
 	registeredRoute string
+	// callbackRegistered marks an action whose callback route is registered:
+	// a later Callback only replaces the function the route calls.
+	callbackRegistered bool
+	// URLStr makes the action a link (URL, URLFn); NewTabBool opens it in a
+	// new tab (OpenInNewTab).
+	URLStr     tools.Resolvable[ButtonContext, string]
+	NewTabBool tools.Resolvable[ButtonContext, bool]
 }
 
 func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -90,8 +97,13 @@ func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, Bu
 
 // Callback runs when the action is triggered. Returning an error stops successful response handling and produces an internal server error.
 // RoutingContext is generated from the request with the context-specific values for the action.
+// Calling it again replaces the callback.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(ctx RoutingContext) error) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.CallbackFn = fn
+	if mar.callbackRegistered {
+		return mar
+	}
+	mar.callbackRegistered = true
 	mar.Actionable.Register(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
@@ -165,8 +177,17 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn dr
 // Resolve returns the action's button for ctx, or nil when it can't be
 // resolved (its route didn't resolve, say; the failure is logged).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
+	// A page's HeaderActions take any action of the model, so an action built
+	// for another place (a table's header or row action) can end up rendered
+	// with a context it can't use.
+	buttonCtx, ok := ctx.(ButtonContext)
+	if !ok {
+		logger.Assert("action %q is rendered with a %T, but it was built for a %T: use an action made for this place",
+			mar.ButtonObj.NameStr, ctx, *new(ButtonContext))
+		return nil
+	}
 	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
-		ctx.(ButtonContext), mar.Resolver, mar,
+		buttonCtx, mar.Resolver, mar,
 	))
 }
 
@@ -342,9 +363,34 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Ghost() *ActionRe
 	return mar
 }
 
-// Link sets the button style to Link.
+// Link sets the button style to Link: it looks like a link but still runs
+// the action. URL makes an action that goes to an address.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.StyleStr, config.ButtonStyleLink)
+	return mar
+}
+
+// URL makes the action a link to url: it renders as an <a href> (in a menu
+// too) and goes there when clicked, instead of running a callback or opening
+// a modal form. The URL is used as given, so build a link into the panel with
+// page.URL or ctx.GetPanelPath() in URLFn; a javascript: URL is refused.
+// Hidden, HiddenFn and Can still hide the link, and a disabled link has no
+// address. A bulk action's link doesn't carry the selection.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URL(url string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.URLStr, url)
+	return mar
+}
+
+// URLFn is URL with the address worked out per request: per row, for a row
+// action.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URLFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.URLStr, fn)
+	return mar
+}
+
+// OpenInNewTab opens a link action's URL (URL, URLFn) in a new tab.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab() *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.NewTabBool, true)
 	return mar
 }
 
@@ -391,6 +437,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SizeFn(size func(
 }
 
 // Attributes allows you to directly set html attributes on the button itself.
+// The attributes Iridium sets to run the action (hx-post and the like) win
+// over yours, so the button always calls its own route; a class joins the
+// button's own classes.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
@@ -564,18 +613,21 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 // silently strip those attributes and the modal would never open.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
-		Actionable:       mar.Actionable.DeepCopy(),
-		ActionRouting:    *mar.ActionRouting.DeepCopy(),
-		ButtonObj:        *mar.ButtonObj.Copy(),
-		routeprefix:      mar.routeprefix,
-		SlugResolver:     mar.SlugResolver,
-		ModelDriver:      mar.ModelDriver,
-		RecordParamStr:   mar.RecordParamStr,
-		Resolver:         mar.Resolver,
-		Registerable:     mar.Registerable,
-		modalTitle:       mar.modalTitle,
-		modalDescription: mar.modalDescription,
-		modalSubmitLabel: mar.modalSubmitLabel,
-		modalSize:        mar.modalSize,
+		Actionable:         mar.Actionable.DeepCopy(),
+		ActionRouting:      *mar.ActionRouting.DeepCopy(),
+		ButtonObj:          *mar.ButtonObj.Copy(),
+		routeprefix:        mar.routeprefix,
+		SlugResolver:       mar.SlugResolver,
+		ModelDriver:        mar.ModelDriver,
+		RecordParamStr:     mar.RecordParamStr,
+		Resolver:           mar.Resolver,
+		Registerable:       mar.Registerable,
+		modalTitle:         mar.modalTitle,
+		modalDescription:   mar.modalDescription,
+		modalSubmitLabel:   mar.modalSubmitLabel,
+		modalSize:          mar.modalSize,
+		callbackRegistered: mar.callbackRegistered,
+		URLStr:             mar.URLStr,
+		NewTabBool:         mar.NewTabBool,
 	}
 }

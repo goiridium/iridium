@@ -4,10 +4,9 @@
 //
 // CSP-safe: no inline expressions are required outside of these
 // declared helpers.  The `skipable` flag controls whether direct
-// jumping (via `go(n)`) is allowed — when false the marker click
-// handler is gated on `furthest` so users can still revisit steps
-// they've previously reached but can't leap ahead of the current
-// position.
+// jumping (via `go(n)`) is allowed — when false a marker opens only a
+// step the user has already reached, so they can revisit steps but
+// can't leap ahead.  A disabled step can't be visited at all.
 export default (opts = {}) => ({
     stepCount: opts.stepCount || 0,
     skipable: !!opts.skipable,
@@ -26,6 +25,15 @@ export default (opts = {}) => ({
     _stepObserver: null,
 
     init() {
+        // A disabled first step can't be visited: start on the first one
+        // that can.
+        if (this.stepDisabled(this.active)) {
+            const first = this.openAfter(this.active);
+            if (first >= 0) {
+                this.active = first;
+                this.furthest = first;
+            }
+        }
         this.activeKey = this.stepKey(this.active);
         this.$watch?.('active', () => { this.activeKey = this.stepKey(this.active); });
         // A live update can show or hide a step. The morph keeps this
@@ -59,38 +67,108 @@ export default (opts = {}) => ({
         const keys = this.stepSections().map(section => section.dataset.stepKey);
         const kept = this.activeKey === null ? -1 : keys.indexOf(this.activeKey);
         this.active = kept >= 0 ? kept : Math.min(this.active, count - 1);
+        if (this.stepDisabled(this.active)) {
+            const open = this.openBefore(this.active);
+            this.active = open >= 0 ? open : Math.max(this.openAfter(this.active), this.active);
+        }
         this.furthest = Math.min(Math.max(this.furthest, this.active), count - 1);
         this.activeKey = this.stepKey(this.active);
     },
 
+    // stepDisabled reports whether the step at index is disabled
+    // (data-step-disabled): its fields can't be changed, so it can't be
+    // visited.
+    stepDisabled(index) {
+        return this.stepSections()[index]?.dataset?.stepDisabled !== undefined;
+    },
+
+    // openAfter and openBefore return the nearest step after or before index
+    // that can be visited, or -1.
+    openAfter(index) {
+        for (let i = index + 1; i < this.stepCount; i++) {
+            if (!this.stepDisabled(i)) return i;
+        }
+        return -1;
+    },
+
+    openBefore(index) {
+        for (let i = index - 1; i >= 0; i--) {
+            if (!this.stepDisabled(i)) return i;
+        }
+        return -1;
+    },
+
+    // hasNext, hasBack and onLastStep decide which footer buttons show:
+    // Submit shows on the last step that can be visited.
+    hasNext() {
+        return this.openAfter(this.active) >= 0;
+    },
+
+    hasBack() {
+        return this.openBefore(this.active) >= 0;
+    },
+
+    onLastStep() {
+        return !this.hasNext();
+    },
+
     next() {
-        if (this.active < this.stepCount - 1) {
-            this.active += 1;
-            if (this.active > this.furthest) {
-                this.furthest = this.active;
-            }
-        }
-    },
-
-    back() {
-        if (this.active > 0) {
-            this.active -= 1;
-        }
-    },
-
-    go(target) {
-        if (target < 0 || target >= this.stepCount) {
-            return;
-        }
-        if (!this.skipable && target > this.furthest) {
-            // Block forward jumps in guided mode — user has to walk
-            // there with Next first.
+        const target = this.openAfter(this.active);
+        if (target < 0) {
             return;
         }
         this.active = target;
         if (this.active > this.furthest) {
             this.furthest = this.active;
         }
+    },
+
+    back() {
+        const target = this.openBefore(this.active);
+        if (target >= 0) {
+            this.active = target;
+        }
+    },
+
+    // Enter in a field submits the form through its default button, which is
+    // the wizard's Submit even while it is hidden on an earlier step. Before
+    // the last step, Enter in a field moves on to the next step instead. A
+    // text area keeps its new line, a button its click, and a component that
+    // handled the key itself (a picker opening) keeps it.
+    handleEnter(event) {
+        if (!event || event.defaultPrevented || this.onLastStep()) {
+            return;
+        }
+        const target = event.target;
+        if (String(target?.tagName || '').toLowerCase() !== 'input') {
+            return;
+        }
+        const type = String(target.type || '').toLowerCase();
+        if (['button', 'submit', 'reset', 'image', 'file'].includes(type)) {
+            return;
+        }
+        event.preventDefault();
+        this.next();
+    },
+
+    go(target) {
+        if (this.markerLocked(target)) {
+            return;
+        }
+        this.active = target;
+        if (this.active > this.furthest) {
+            this.furthest = this.active;
+        }
+    },
+
+    // markerLocked reports whether a step's marker can't open its step: a
+    // disabled step, or in guided mode a step the user hasn't reached yet
+    // (they walk there with Next first). It is "true" for aria-disabled.
+    markerLocked(target) {
+        if (!Number.isInteger(target) || target < 0 || target >= this.stepCount || this.stepDisabled(target)) {
+            return 'true';
+        }
+        return !this.skipable && target > this.furthest ? 'true' : null;
     },
 
     // revealStep opens the step holding a field whose validation error just

@@ -74,6 +74,7 @@ func NewSelectBlock(contexts ...stdcontext.Context) *SelectBlock {
 		NoResultsTextStr:  i18n.T(ctx, "fields.select.no_options"),
 		MaxCountInt:       constants.SelectMaxCount,
 		MinCountInt:       constants.SelectMinCount,
+		ScrollableBool:    true,
 	}
 }
 

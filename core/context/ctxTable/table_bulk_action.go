@@ -19,3 +19,9 @@ func (a *TableBulkAction[T]) HasModels() bool {
 func (a *TableBulkAction[T]) GetModels() []T {
 	return a.Models
 }
+
+// RefreshTable asks the client to refresh its tables, keeping the other
+// triggers already on the response, as Table.RefreshTable does.
+func (a *TableBulkAction[T]) RefreshTable() {
+	a.AppendHXTrigger("refresh-table", nil)
+}

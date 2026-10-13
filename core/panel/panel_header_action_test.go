@@ -46,3 +46,28 @@ func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 		t.Fatalf("status %d; want the navigation with the header action that resolves (body %.200q)", response.Code, response.Body.String())
 	}
 }
+
+// panel.NewHeaderAction carried "TODO - double check that resolver!". Its
+// resolver (resolvers.ActionResolver, as a page's header actions use) renders
+// the button and serves the action's route: a click runs the callback.
+func TestPanelHeaderActionsRunTheirCallback(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	ran := false
+	refresh := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxAction.Action) error {
+		ran = true
+		return nil
+	})
+	mux := http.NewServeMux()
+	panel.NewPanel(mux).Path("admin").
+		HeaderActions(refresh).
+		PanelItems(pagepanel.NewCustomPanelPage("Reports", "reports")).
+		RegisterRoutes()
+
+	request := httptest.NewRequest(http.MethodPost, "/admin"+networkRoutes.DefaultHeaderActionsPrefix+"refresh-cache", nil)
+	request.Header.Set("HX-Request", "true")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	if !ran {
+		t.Fatalf("the header action's callback didn't run: status %d, body %.200q", response.Code, response.Body.String())
+	}
+}

@@ -166,6 +166,10 @@ The choice is stored in `localStorage` under `iridium-theme`. It remains
 separate from Iridium's light/dark preference, so every theme can continue to
 provide its own `:root` and `.dark` variables.
 
+The light/dark preference follows the operating system's colour scheme until
+the user picks one with the theme switcher, which stores it under `theme`. A
+script at the top of the page's head applies it before the page paints.
+
 An HTMX response can change the theme using the same allowlisted client path:
 
 ```go

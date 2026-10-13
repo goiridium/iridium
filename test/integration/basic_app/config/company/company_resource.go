@@ -22,7 +22,6 @@ func NewCompanyResource() CompanyResource {
 	}, nil)
 
 	return Resource("Company").
-		Driver(companyDriver).
 		NavigationIcon(icons.Calendar).
 		NavigationGroup("Resources").
 		Pages(

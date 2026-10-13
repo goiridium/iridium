@@ -67,3 +67,37 @@ func TestTabFilterRendersMultipleSelectionFlag(t *testing.T) {
 		t.Fatalf("expected multiple selection flag, got %s", rendered.String())
 	}
 }
+
+func renderTabFilter(t *testing.T, filter *corefilter.TabFilterConcrete[struct{}]) string {
+	t.Helper()
+	var rendered bytes.Buffer
+	if err := NewTabFilter(filter).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render tab filter: %v", err)
+	}
+	return rendered.String()
+}
+
+// A tab filter rendered only its tabs: Label, Description, Tooltip and
+// Inline did nothing (the label showed only in the chip), and it had no
+// Disabled or Attributes. It renders in the shared field wrapper, with a
+// label only when one was set (the default, its name, labels the chip).
+func TestTabFilterShowsItsLabelDescriptionAndState(t *testing.T) {
+	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "active", Value: "Active"}})
+
+	plain := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	if markup := renderTabFilter(t, plain); strings.Contains(markup, "ir-field-label") || strings.Contains(markup, ">status<") {
+		t.Errorf("a tab filter without a label shows one: %s", markup)
+	}
+
+	labelled := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	labelled.LabelStr, labelled.LabelShownBool = "Order status", true
+	labelled.DescriptionStr, labelled.TooltipStr = "Only open orders", "Filter by status"
+	labelled.DisabledBool = true
+	labelled.AttributesMap = map[string]any{"data-probe": "1"}
+	markup := renderTabFilter(t, labelled)
+	for _, want := range []string{"Order status", "Only open orders", "Filter by status", `data-probe="1"`, "disabled", `aria-labelledby="`} {
+		if !strings.Contains(markup, want) {
+			t.Errorf("the tab filter lacks %q: %s", want, markup)
+		}
+	}
+}

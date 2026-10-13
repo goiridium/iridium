@@ -99,6 +99,8 @@ func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Cus
 	return fp
 }
 
+// Slug sets the page's slug. It returns nothing, as page.IPage asks; chain
+// Route(...) instead.
 func (fp *CustomPanelPage) Slug(value string) {
 	fp.BasePage.SetSlug(value)
 	fp.NavigationSlugStr = fp.BasePage.SlugStr
@@ -146,19 +148,24 @@ func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) strin
 	return cpp
 }
 
-// Breadcrumbs enables breadcrumbs for the page.
+// Breadcrumbs is meant to show breadcrumbs above the page, but no view renders them yet.
+//
+// Deprecated: it has no effect; it is kept so code calling it still compiles.
 func (cpp *CustomPanelPage) Breadcrumbs() *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
 // BreadcrumbsFn is a callback alias for Breadcrumbs.
+//
+// Deprecated: it has no effect, as Breadcrumbs.
 func (cpp *CustomPanelPage) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 
-// Attributes adds attributes to the native panel-page root.
+// Attributes adds attributes to the native panel-page root. A class joins the
+// root's own classes.
 func (cpp *CustomPanelPage) Attributes(attributes templ.Attributes) *CustomPanelPage {
 	cpp.PanelPageResolvable.AttributesObj = attributes
 	return cpp
@@ -275,7 +282,8 @@ func (cpp *CustomPanelPage) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *i
 	return cpp
 }
 
-// NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
+// NavigationOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
+// lower first. Entries without one (IPanel.DefaultOrder, 1000) keep the order they were registered in.
 func (cpp *CustomPanelPage) NavigationOrder(value int) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
 	return cpp
@@ -341,7 +349,8 @@ func (cpp *CustomPanelPage) PageTabIconFn(fn func(ctx *ctxPanel.PanelPage) *icon
 	return cpp
 }
 
-// PageTabOrder sets the page's order among sibling page tabs.
+// PageTabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// 1000) keep the order they were registered in.
 func (cpp *CustomPanelPage) PageTabOrder(value int) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
 	return cpp

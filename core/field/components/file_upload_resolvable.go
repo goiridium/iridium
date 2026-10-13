@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
+	fieldConfig "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
@@ -28,6 +29,7 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	// The location of temporary files is not affected by this field.
 	PathStr             tools.Resolvable[*ctxForm.Field[T], string]
 	CaptureBool         tools.Resolvable[*ctxForm.Field[T], bool]
+	CaptureModeStr      tools.Resolvable[*ctxForm.Field[T], fieldConfig.FileUploadCapture]
 	DraggableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	DeletableBool       tools.Resolvable[*ctxForm.Field[T], bool]
 	FilePondDriver      files.FilePondDriver
@@ -37,10 +39,13 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	setTempMaxDirSize   bool
 }
 
+// NewFileUploadResolvable builds an upload field. Without a driver it stores
+// files with the local uploader on the configured storage paths, read when the
+// field is used, so a field built before the app's config is set (a package
+// variable, say) still uses its paths.
 func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T, string] {
 	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
-	driver = files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 	if len(drivers) > 0 {
 		driver = drivers[0]
 	}
@@ -48,6 +53,7 @@ func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePon
 	u := &FileUploadResolvable[T, string]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
+		DeletableBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: true, IsStatic: true},
 		FilePondDriver:             driver,
 		RulesArr:                   []*rules.FileRule{},
 		setTempMaxFileCount:        false,
@@ -103,8 +109,9 @@ func (i *FileUploadResolvable[T, Val]) AcceptFn(accept func(ctx *ctxForm.Field[T
 	return i
 }
 
-// Capture enables the `capture` api for this file upload. That attribute is
-// generally used for mobile to allow users to open their camera directly.
+// Capture lets users take the file with their device's camera directly, on
+// devices that support it (mostly phones); the browser picks the camera. Use
+// CaptureMode to pick it.
 func (i *FileUploadResolvable[T, Val]) Capture() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, true)
 	return i
@@ -113,6 +120,22 @@ func (i *FileUploadResolvable[T, Val]) Capture() *FileUploadResolvable[T, Val] {
 // CaptureFn is the per-request variant of Capture.
 func (i *FileUploadResolvable[T, Val]) CaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.CaptureBool, capture)
+	return i
+}
+
+// CaptureMode is Capture with the camera picked: the one facing the user
+// (config.UserCapture) or the one facing away (config.EnvironmentCapture).
+func (i *FileUploadResolvable[T, Val]) CaptureMode(mode fieldConfig.FileUploadCapture) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, true)
+	tools.SetFieldValue(&i.CaptureModeStr, mode)
+	return i
+}
+
+// CaptureModeFn is the per-request variant of CaptureMode; an empty mode
+// leaves the camera to the browser.
+func (i *FileUploadResolvable[T, Val]) CaptureModeFn(fn func(ctx *ctxForm.Field[T]) fieldConfig.FileUploadCapture) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.CaptureBool, true)
+	tools.SetFieldValue(&i.CaptureModeStr, fn)
 	return i
 }
 
@@ -128,11 +151,16 @@ func (i *FileUploadResolvable[T, Val]) NoCaptureFn(capture func(ctx *ctxForm.Fie
 	return i
 }
 
+// Deletable lets the user remove the field's stored files, which is the
+// default. Without it (DeletableFn returning false) the uploader shows no
+// remove or replace for them, and a save that drops one is refused; files
+// uploaded since the form opened can still be taken back.
 func (i *FileUploadResolvable[T, Val]) Deletable() *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.DeletableBool, true)
 	return i
 }
 
+// DeletableFn is the per-request variant of Deletable.
 func (i *FileUploadResolvable[T, Val]) DeletableFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.DeletableBool, fn)
 	return i
@@ -288,11 +316,18 @@ func (i *FileUploadResolvable[T, Val]) FileRules(rules ...*rules.FileRule) *File
 	return i
 }
 
+// GetFilePondDriver returns the field's upload driver: the one it was given,
+// or the local uploader on the storage paths configured now.
 func (i *FileUploadResolvable[T, Val]) GetFilePondDriver() files.FilePondDriver {
-	return i.FilePondDriver
+	if i.FilePondDriver != nil {
+		return i.FilePondDriver
+	}
+	return files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
 }
 
-// Visibility allows you to define a callback to determine if a user can view/download a file.
+// Visibility decides whether the user may open or download each stored file:
+// the upload route refuses the ones fn turns down (403). Such a file is still
+// listed by name, and a save keeps it.
 func (r *FileUploadResolvable[T, Val]) Visibility(fn func(ctx *ctxForm.Field[T], fileUID string) bool) *FileUploadResolvable[T, Val] {
 	r.VisibilityFn = fn
 	return r
@@ -314,6 +349,7 @@ func (i *FileUploadResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 		PathStr:                    i.PathStr,
 		DeletableBool:              i.DeletableBool,
 		CaptureBool:                i.CaptureBool,
+		CaptureModeStr:             i.CaptureModeStr,
 		DraggableBool:              i.DraggableBool,
 		FilePondDriver:             i.FilePondDriver,
 		VisibilityFn:               i.VisibilityFn,
@@ -504,7 +540,9 @@ func (r *FileUploadResolvable[T, Val]) ColumnSpanFull() *FileUploadResolvable[T,
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *FileUploadResolvable[T, Val]) Attributes(attributes templ.Attributes) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -543,10 +581,18 @@ func (r *FileUploadResolvable[T, Val]) MutateStateBeforeValidate(fn func(state V
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *FileUploadResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *FileUploadResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *FileUploadResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -610,7 +656,9 @@ func (ir *FileUploadResolvable[T, Val]) InFn(fn func(ctx *ctxForm.Field[T]) (all
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *FileUploadResolvable[T, Val]) NoImplicitRules() *FileUploadResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

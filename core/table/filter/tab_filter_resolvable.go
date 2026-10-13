@@ -24,6 +24,9 @@ type TabFilterResolvable[T core.Model] struct {
 	DefaultTabKey    string
 	RequiredBool     bool
 	MultipleBool     tools.Resolvable[*ctxDriver.Column, bool]
+	// labelShown marks a label set with Label or LabelFn: shown above the
+	// tabs. The default label, the filter's name, only labels its chip.
+	labelShown bool
 }
 
 func NewTabFilterResolvable[T core.Model](name string) *TabFilterResolvable[T] {
@@ -147,18 +150,50 @@ func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T
 	concrete.MultipleBool = tfc.MultipleBool.Get(ctx)
 	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
 	concrete.TabsShortcutMap = tfc.TabsShortcutMap.Get(ctx)
+	concrete.LabelShownBool = tfc.labelShown
 	return concrete
 }
 
 // ---- shared filter methods (hand-written; Tab is excluded from the generator) ----
 
+// Label labels the filter's chip and is shown above its tabs (the default
+// label, the filter's name, labels only the chip).
 func (tfc *TabFilterResolvable[T]) Label(label string) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.LabelStr, label)
+	tfc.labelShown = true
 	return tfc
 }
 
+// LabelFn is a callback alias for Label.
 func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.LabelStr, fn)
+	tfc.labelShown = true
+	return tfc
+}
+
+// Disabled shows the tabs disabled and applies the filter's default whatever
+// the request asks, as for other filters.
+func (tfc *TabFilterResolvable[T]) Disabled() *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.DisabledBool, true)
+	return tfc
+}
+
+// DisabledFn is a callback alias for Disabled.
+func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.DisabledBool, fn)
+	return tfc
+}
+
+// Attributes sets attributes on the filter's tab strip (TabsAttributes sets
+// them on each tab).
+func (tfc *TabFilterResolvable[T]) Attributes(attrs map[string]any) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, attrs)
+	return tfc
+}
+
+// AttributesFn is a callback alias for Attributes.
+func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxDriver.Column) map[string]any) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, fn)
 	return tfc
 }
 

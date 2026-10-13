@@ -1,11 +1,24 @@
 import { onHtmxEvent } from '../utils/htmx_events.js';
 
+// Chart types that plot one value per category as slices of a whole: they
+// take labels and a flat series instead of axes.
+const circularChartTypes = new Set(['pie', 'donut', 'polarArea', 'radialBar']);
+
+// gradientStops gives each series its own colour's stops (ApexCharts takes one
+// list per series).
+const gradientStops = (palette, count, stops) =>
+    Array.from({ length: Math.max(count, 1) }, (_, index) => {
+        const color = palette[index % palette.length];
+        return stops.map(([offset, opacity]) => ({ offset, color, opacity }));
+    });
+
 export const createApexChartOptions = ({
     categories,
     series,
     height,
     chartType,
     chartColour,
+    chartColours = [],
     mutedForeground,
     popoverColour,
     isDark,
@@ -13,8 +26,13 @@ export const createApexChartOptions = ({
     nonce = '',
 }) => {
     const isBarChart = chartType === 'bar';
+    const isCircular = circularChartTypes.has(chartType);
+    // The theme's chart colours, one per series (or slice); the first chart
+    // colour alone when the theme defines no others.
+    const palette = chartColours.filter(Boolean).length > 0 ? chartColours.filter(Boolean) : [chartColour];
+    const seriesCount = Array.isArray(series) ? series.length : 0;
 
-    return {
+    const options = {
         chart: {
             type: chartType,
             height,
@@ -33,16 +51,16 @@ export const createApexChartOptions = ({
             // <style> needs the page's nonce.
             ...(nonce ? { nonce } : {}),
         },
-        // ApexCharts uses this palette for transient markers and tooltip markers.
-        colors: [chartColour],
+        // ApexCharts gives each series (or slice) the next colour.
+        colors: palette,
         stroke: {
             show: true,
             curve: 'smooth',
             width: isBarChart ? 2 : 3,
-            colors: [chartColour]
+            colors: palette
         },
         markers: {
-            colors: [chartColour],
+            colors: palette,
             strokeColors: [popoverColour],
         },
         fill: isBarChart ? {
@@ -50,11 +68,7 @@ export const createApexChartOptions = ({
             gradient: {
                 type: 'vertical',
                 shadeIntensity: 0,
-                colorStops: [
-                    { offset: 0, color: chartColour, opacity: 0.65 },
-                    { offset: 55, color: chartColour, opacity: 0.38 },
-                    { offset: 100, color: chartColour, opacity: 0.16 }
-                ]
+                colorStops: gradientStops(palette, seriesCount, [[0, 0.65], [55, 0.38], [100, 0.16]])
             }
         } : {
             type: 'gradient',
@@ -63,10 +77,7 @@ export const createApexChartOptions = ({
                 opacityFrom: 0.45,
                 opacityTo: 0.08,
                 stops: [0, 80, 100],
-                colorStops: [
-                    { offset: 0, color: chartColour, opacity: 0.45 },
-                    { offset: 100, color: chartColour, opacity: 0.08 }
-                ]
+                colorStops: gradientStops(palette, seriesCount, [[0, 0.45], [100, 0.08]])
             }
         },
         grid: {
@@ -90,6 +101,30 @@ export const createApexChartOptions = ({
         },
         series
     };
+
+    // A line is drawn with its stroke alone; the area's fading fill made it faint.
+    // A heatmap shades each cell from its series' colour.
+    if (chartType === 'line' || chartType === 'heatmap') {
+        options.fill = { type: 'solid', opacity: 1 };
+    }
+
+    if (isCircular) {
+        // One value per category: a series given as [{ name, data }] gives its
+        // data, and the categories label the slices.
+        const first = Array.isArray(series) ? series[0] : null;
+        options.series = first && typeof first === 'object' && Array.isArray(first.data) ? first.data : series;
+        options.labels = categories;
+        options.fill = { type: 'solid', opacity: 1 };
+        // The slices' borders separate them in the card's colour.
+        options.stroke = { show: true, width: 2, colors: [popoverColour] };
+        options.dataLabels = { enabled: true };
+        options.legend = { show: true, position: 'bottom' };
+        options.grid = { padding: { top: 0, right: 0, bottom: 0, left: 0 } };
+        delete options.xaxis;
+        delete options.markers;
+    }
+
+    return options;
 };
 
 // watchColourScheme calls onChange when the page switches between light and

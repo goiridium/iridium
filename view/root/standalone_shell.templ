@@ -1,0 +1,30 @@
+package root
+
+import (
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/security/csp"
+)
+
+// StandaloneShell gives a standalone page what the panel shell gives a panel
+// page: the notification stream, when a panel serves the page, and the
+// #content element that ctx.Reload and a form's reload after submit replace.
+// Answering such a reload, it renders its content alone. A custom standalone
+// View wraps its content in it, inside Root.
+templ StandaloneShell() {
+	if contentNavigation(ctx) {
+		{ children... }
+	} else {
+		{{ panelPath, inPanel := ctx.Value(ctxkeys.PanelPath).(string) }}
+		<div
+			data-standalone
+			if inPanel {
+				x-data="global_sse"
+				data-sse-route={ standaloneSSERoute(panelPath) }
+			}
+		>
+			<div id="content" data-content hx-history-elt { csp.HTMXNonceAttrs(ctx)... }>
+				{ children... }
+			</div>
+		</div>
+	}
+}

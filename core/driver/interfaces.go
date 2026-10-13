@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core"
 )
@@ -105,6 +106,41 @@ func (f Filter) Get() string {
 
 func (f Filter) GetAll() []string {
 	return append([]string(nil), f.Values...)
+}
+
+// IFilterChecker is implemented by a driver that can tell, before any query,
+// whether it can apply a filter by name: one with its own query (WithFilter),
+// or one on a field it compares by default. A table checks its filters with
+// it when its routes are registered.
+type IFilterChecker interface {
+	CheckFilter(name string) error
+}
+
+// legacyRangeSeparator joined a range time filter's dates before they were
+// posted as two values ("2026-01-01 to 2026-01-31"); older links still carry
+// it.
+const legacyRangeSeparator = " to "
+
+// Range returns a range time filter's two dates, which the filter posts as
+// two values. One date is a range of that day; a value from an older link
+// that joins the two with " to " is split.
+func (f Filter) Range() (from, to string, ok bool) {
+	values := make([]string, 0, len(f.Values))
+	for _, v := range f.Values {
+		if v = strings.TrimSpace(v); v != "" {
+			values = append(values, v)
+		}
+	}
+	switch len(values) {
+	case 1:
+		if from, to, cut := strings.Cut(values[0], legacyRangeSeparator); cut {
+			return strings.TrimSpace(from), strings.TrimSpace(to), true
+		}
+		return values[0], values[0], true
+	case 2:
+		return values[0], values[1], true
+	}
+	return "", "", false
 }
 
 type Search struct {

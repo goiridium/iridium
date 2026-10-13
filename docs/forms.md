@@ -47,6 +47,25 @@ in the form's state, so the model, `ctx.FormModel()` and `ctx.FormValues()`
 see LF. A form action reading the raw request (`ctx.Request.FormValue(...)`)
 still sees CRLF: read values through the form instead.
 
+## Fields on slice positions
+
+Fields named after the positions of a slice or array (`EnabledServices[0]`,
+`EnabledServices[1]`, `EnabledServices[2]`) save one element for each field the
+form shows, in position order, whether the user changed it or not: a switch
+left off saves `false` and an empty input an empty value, so three switches
+with only the first on save `[true false false]`. Positions no field shows
+(hidden or disabled fields, or past the last field) keep the record's values.
+
+## Relationships an edit form loads
+
+An edit form asks its driver for the relationships its fields read, and the
+GORM driver preloads them with the record: the first segment of a dotted field
+(`Make.Name` loads `Make`) and each repeater's rows (`Lines`, with
+`Lines.Product` for a `Product.Name` field inside it). A name that isn't a
+relationship, such as a serialized slice, is skipped. A repeater whose rows come
+from a relationship with another name sets `Relationship(field.Relationship{Name:
+"Route.Stops"})`.
+
 ## Locked fields in repeater rows
 
 A repeater row is saved from the form's draft, whole. A disabled or read-only
@@ -74,11 +93,17 @@ value, depending on what it shows:
   a wall clock in the field's location (`Timezone`, `Location` or
   `LocationFn`, or the app's `TimeZone`), and the model gets that instant.
 - **A time of day** (`ShowTime().HideCalendar()`). The value is a clock with
-  no date. The field stores it on 0000-01-01 in the field's location, so
-  midnight is not the zero time and an empty value stays distinct from 00:00.
-  Use only the clock (`t.Clock()`), not the date. A stored value with another
+  no date. The field stores it on 0000-01-01 in UTC, so midnight is not the
+  zero time, an empty value stays distinct from 00:00, and converting it to
+  UTC keeps the clock. Use only the clock (`t.Clock()`), not the date or the
+  zone. A stored value with another
   date (a timestamp column, or a value saved by an earlier version) shows its
   clock, and a save that leaves the clock as it was stores it unchanged.
 
-`MinDate` and `MaxDate` follow the same kind: dates are compared as dates, a
-time of day as a clock, and an instant as an instant in the field's location.
+`MinDate`, `MaxDate` and the date rules (`DateAfter`, `DateAfterOrEqual`,
+`DateBefore`, `DateBeforeOrEqual`, `DateEquals`) follow the same kind: dates
+are compared as dates, a time of day as a clock, and an instant as an instant
+in the field's location. On a date field, `DateAfterOrEqual(time.Now())`
+accepts today. The picker of a field with a time gets `MinDate` and `MaxDate`
+with their time, to the minute (or second) it can pick, so it offers no time
+on the bound's day that the server refuses.

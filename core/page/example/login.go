@@ -39,7 +39,6 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 		Schema(
 			FormInput("Email").
 				HideRequired().
-				Live().
 				Email(),
 			FormInput("Password").
 				HideRequired().

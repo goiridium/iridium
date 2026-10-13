@@ -85,8 +85,7 @@ func (i *SelectConcrete) Searchable() *SelectConcrete {
 }
 
 // Scrollable caps the dropdown's height and adds a scrollbar instead
-// of letting it grow to fit every option.  Sensible default for any
-// list that might exceed viewport height.
+// of letting it grow to fit every option. It is the default.
 func (i *SelectConcrete) Scrollable() *SelectConcrete {
 	i.ScrollableBool = true
 	return i

@@ -6,7 +6,6 @@ import (
 	"mime/multipart"
 	"net/url"
 	"reflect"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -28,6 +27,12 @@ import (
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
 // This is a safety mechanism.
 const MAX_SET_CHAIN_DEPTH = 20
+
+// MAX_GET_CHAIN_DEPTH is the maximum number of fields a chain of callbacks can
+// be resolving at once while reading each other's values. A field already being
+// resolved answers with its current value, so only a long chain of different
+// fields reaches it.
+const MAX_GET_CHAIN_DEPTH = 64
 
 // FormLifecycleHooks defines all form-level lifecycle hooks. These hooks run sequentially and failures short-circuit the lifecycle.
 // For example, your form's Action hook will never run if validation failed or any prior hooks returned errors.
@@ -89,6 +94,11 @@ type FormLifecycleManager[T core.Model] struct {
 	// Validating ctx.Get calls can point back to the same field, and should not
 	// recursively validate that field forever.
 	activeValidations collections.Set[string]
+	// activeResolutions tracks fields currently being resolved for a callback's
+	// ctx.Get or ctx.GetRaw. A field read from one of its own callbacks (or
+	// from a field it reads) answers with its current value instead of being
+	// resolved again, which would run the same callback forever.
+	activeResolutions collections.Set[string]
 	// touchedFields tracks fields the user changed during the live request. Programmatic Set calls do not
 	// mark their targets as touched because they should retain the user's existing validation state.
 	touchedFields collections.Set[string]
@@ -272,6 +282,7 @@ func NewFormLifecycleManager[T core.Model](
 		SuccessNotificationDisabled: definition.SuccessNotificationDisabled,
 		activeSets:                  collections.SetOf[string](),
 		activeValidations:           collections.SetOf[string](),
+		activeResolutions:           collections.SetOf[string](),
 		touchedFields:               collections.SetOf[string](),
 		fieldFailures:               map[string][]string{},
 		State:                       state,
@@ -1306,10 +1317,13 @@ type arrayEntry struct {
 // Each indexed value replaces its own position in the key's existing values
 // (the stored record's or the sealed form state's), and nothing shifts: a
 // position without a submitted value keeps the existing one, or is empty when
-// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. The
-// existing values must come from the server (the record or the form state),
-// never from the request: a submitted "larry" would fill the positions no
-// control covers, hidden ones included.
+// there is none, so larry[0] and larry[2] alone give ["a", "", "c"]. Every
+// declared control owns its position, value or not: with larry[0] to
+// larry[2] declared, larry[0] alone gives ["a", "", ""], so a switch left off
+// (not in the draft, as it shows the zero value) decodes as false instead of
+// shortening the slice. The existing values must come from the server (the
+// record or the form state), never from the request: a submitted "larry"
+// would fill the positions no control covers, hidden ones included.
 //
 // Only keys that match the pure array pattern — i.e. the key ends immediately
 // after the closing bracket — are touched.  Repeater-style keys such as
@@ -1323,6 +1337,8 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 	// First pass: group entries by base field name, parsing and validating the
 	// numeric index so we can emit values in declared order.
 	groups := map[string][]arrayEntry{}
+	// lengths holds one past each array's highest declared index.
+	lengths := map[string]int{}
 
 	for _, c := range allowedFields.ToSlice() {
 		start := strings.Index(c, "[")
@@ -1346,6 +1362,8 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 		if err != nil || idx < 0 {
 			continue
 		}
+		fieldName := c[:start]
+		lengths[fieldName] = max(lengths[fieldName], idx+1)
 
 		// Guard against blank submissions: if the browser didn't send this
 		// field at all (or sent it with no values), treat it as absent rather
@@ -1356,22 +1374,17 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 			continue
 		}
 
-		fieldName := c[:start]
 		groups[fieldName] = append(groups[fieldName], arrayEntry{index: idx, value: vals[0]})
 		delete(data, c)
 	}
 
 	// Second pass: replace declared positions without shifting hidden entries.
-	for fieldName, entries := range groups {
-		sort.Slice(entries, func(i, j int) bool {
-			return entries[i].index < entries[j].index
-		})
+	for fieldName, length := range lengths {
 		values := append([]string(nil), data[fieldName]...)
-		length := entries[len(entries)-1].index + 1
 		if len(values) < length {
 			values = append(values, make([]string, length-len(values))...)
 		}
-		for _, entry := range entries {
+		for _, entry := range groups[fieldName] {
 			values[entry.index] = entry.value
 		}
 		data[fieldName] = values
@@ -1476,6 +1489,10 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 				if flm.failUnreadableValue(changedFieldPath, err) {
 					continue
 				}
+				var halt *HaltError
+				if errors.As(err, &halt) {
+					return flm.haltedLiveResult(err)
+				}
 				return nil, err
 			}
 			if err := flm.State.SetPresent(changedFieldPath, newState); err != nil {
@@ -1495,7 +1512,7 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 	}
 
 	if err := flm.checkHalt(); err != nil {
-		return nil, err
+		return flm.haltedLiveResult(err)
 	}
 
 	// Resolve the final form post modification from AfterStateUpdated hooks
@@ -1513,6 +1530,19 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 	results.TouchedFields = flm.touchedFields
 
 	return results, nil
+}
+
+// haltedLiveResult re-renders the form after a live callback called
+// ctx.Halt, as a halted action does: the halt's toast is the feedback, and the
+// user's change stays in the form.
+func (flm *FormLifecycleManager[T]) haltedLiveResult(halt error) (*field.FormResolutionResult, error) {
+	flm.refreshDefinition()
+	if err := flm.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	results := flm.resolveForm()
+	results.TouchedFields = flm.touchedFields
+	return results, halt
 }
 
 func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
@@ -1593,6 +1623,8 @@ func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, er
 
 	flm.activeValidations.Add(targetedFieldNode.FullPath)
 	defer flm.activeValidations.Delete(targetedFieldNode.FullPath)
+	flm.activeResolutions.Add(targetedFieldNode.FullPath)
+	defer flm.activeResolutions.Delete(targetedFieldNode.FullPath)
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
@@ -1628,6 +1660,8 @@ func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (fiel
 	defer func() {
 		flm.ValidationOptions = validationOptions
 	}()
+	flm.activeResolutions.Add(targetedFieldNode.FullPath)
+	defer flm.activeResolutions.Delete(targetedFieldNode.FullPath)
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, _ := targetedFieldNode.Resolve(fctx)
@@ -1651,9 +1685,13 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			return []string{}, err
 		}
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
-		// one of its callbacks).
-		if validate && flm.activeValidations.Contains(targetNode.FullPath) {
+		// one of its callbacks, or a field reading its own value), validating or not.
+		if flm.activeResolutions.Contains(targetNode.FullPath) ||
+			(validate && flm.activeValidations.Contains(targetNode.FullPath)) {
 			return flm.displayStateValues(targetNode), nil
+		}
+		if len(flm.activeResolutions) >= MAX_GET_CHAIN_DEPTH {
+			return []string{}, fmt.Errorf("Get: %d fields are already being resolved while reading %s; check the callbacks that read other fields' values", MAX_GET_CHAIN_DEPTH, targetNode.FullPath)
 		}
 
 		var f field.IField
@@ -1691,6 +1729,10 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		// Check for max depth
 		if len(flm.activeSets) >= MAX_SET_CHAIN_DEPTH {
 			return fmt.Errorf("max set chain depth of %d reached at field %s. You've chained too many methods together!", MAX_SET_CHAIN_DEPTH, targetNode.FullPath)
+		}
+
+		if err := flm.checkSetValue(targetNode, value); err != nil {
+			return err
 		}
 
 		flm.activeSets.Add(targetNode.FullPath)
@@ -1753,6 +1795,11 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 			if err != nil {
 				return "", false
 			}
+			// A field asking for its own label while it is being resolved
+			// would resolve itself again, forever.
+			if flm.activeResolutions.Contains(targetNode.FullPath) || len(flm.activeResolutions) >= MAX_GET_CHAIN_DEPTH {
+				return "", false
+			}
 			target, err := flm.ResolveTargetNoValidation(targetNode.FullPath)
 			if err != nil || target == nil || target.GetLabel() == "" {
 				return "", false
@@ -1793,6 +1840,20 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		}
 	}
 
+	fieldCtx.SerializeTargetFn = func(path string, value any) ([]string, bool, error) {
+		targetNode, err := node.GetNode(path)
+		if err != nil {
+			// SetArr reports the path.
+			return nil, false, nil
+		}
+		codec, ok := targetNode.ResolvableField.(field.IFieldStateCodec[T])
+		if !ok || !codec.SupportsStateType(reflect.TypeOf(value)) {
+			return nil, false, nil
+		}
+		state, err := codec.SerializeState(value, flm.createFieldLevelContext(targetNode))
+		return state, true, err
+	}
+
 	fieldCtx.ParseTargetFn = func(path string, state []string, target reflect.Type) (any, bool, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
@@ -1807,6 +1868,42 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 	}
 
 	return fieldCtx
+}
+
+// checkSetValue returns an error when value, set on the field at node as the
+// browser would send it, is one the field can't hold: a time field can't read
+// it, it isn't the field's value type ("abc" for an Integer() input), or the
+// model field the field saves to would refuse it on save.
+func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []string) error {
+	if node.ResolvableField == nil {
+		return nil
+	}
+	refuse := func(err error) error {
+		return fmt.Errorf("Set: %s cannot hold %q: %w", node.FullPath, value, err)
+	}
+	ctx := flm.createFieldLevelContext(node)
+	state := value
+	codec, hasCodec := node.ResolvableField.(field.IFieldStateCodec[T])
+	if hasCodec {
+		canonical, err := codec.StateFromBrowser(value, ctx)
+		if err != nil {
+			return refuse(err)
+		}
+		state = canonical
+	}
+	if typed, ok := node.ResolvableField.(field.IFieldValueState[T]); ok {
+		if err := typed.CheckValueState(state, ctx); err != nil {
+			return refuse(err)
+		}
+	}
+	// A codec's state is not what the model decoder reads; the codec has
+	// read it above.
+	if !hasCodec {
+		if _, err := FormValuesToType[T](url.Values{node.FullPath: state}); err != nil {
+			return refuse(err)
+		}
+	}
+	return nil
 }
 
 // resolveForm resolves a form. It will return all resolved fields and a status result struct

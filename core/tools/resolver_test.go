@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -66,6 +67,10 @@ func TestSetFieldValue_Resolver(t *testing.T) {
 }
 
 func TestSetFieldValue_InvalidType_Panics(t *testing.T) {
+	// The bad value asserts, which panics while internal asserts are on (in development).
+	previous := config.Config.EnableInternalAsserts
+	config.Config.EnableInternalAsserts = true
+	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	defer func() {
 		if r := recover(); r == nil {
 			t.Fatalf("expected panic for invalid type, got none")

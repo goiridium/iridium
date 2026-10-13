@@ -62,13 +62,12 @@ func TestSelectRendersEveryRepeatedHiddenInput(t *testing.T) {
 	}
 
 	markup := output.String()
-	// The name comes from the resolved data path, which a bare concrete lacks,
-	// so match on the id and value only.
+	// A bare concrete posts under its name.
 	for i, key := range []string{"1", "2"} {
 		if strings.Count(markup, `value="`+key+`" data-iridium-multiple data-select-extra-input>`) != 1 {
 			t.Fatalf("expected exactly one repeated input for %q, got %s", key, markup)
 		}
-		if !strings.Contains(markup, `<input hidden id="HeadEnds-`+strconv.Itoa(i+1)+`" name="" value="`+key+`"`) {
+		if !strings.Contains(markup, `<input hidden id="HeadEnds-`+strconv.Itoa(i+1)+`" name="HeadEnds" value="`+key+`"`) {
 			t.Fatalf("expected repeated input HeadEnds-%d to hold %q, got %s", i+1, key, markup)
 		}
 	}
@@ -88,5 +87,27 @@ func TestSelectHiddenKeys(t *testing.T) {
 	primary, extras = selectHiddenKeys(nil)
 	if primary != "" || len(extras) != 0 {
 		t.Fatalf("got primary %q extras %v for no keys", primary, extras)
+	}
+}
+
+// The select popover always had data-scrollable, so Scrollable() and the
+// filter's NoScroll() did nothing. It follows the setting, which defaults to
+// scrolling.
+func TestSelectPopoverScrollsOnlyWhenSet(t *testing.T) {
+	for name, tc := range map[string]struct {
+		scrollable bool
+		want       bool
+	}{"default": {true, true}, "no scroll": {false, false}} {
+		concrete := components.NewSelectConcrete("status")
+		if !tc.scrollable {
+			concrete.ScrollableBool = false
+		}
+		var output bytes.Buffer
+		if err := NewSelect(concrete).Component().Render(context.Background(), &output); err != nil {
+			t.Fatalf("render select: %v", err)
+		}
+		if got := strings.Contains(output.String(), "data-scrollable"); got != tc.want {
+			t.Errorf("%s: data-scrollable %t, want %t", name, got, tc.want)
+		}
 	}
 }

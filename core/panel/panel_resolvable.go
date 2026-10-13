@@ -122,7 +122,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
-	navTopMenu := a.NavTopMenu
+	navTopMenu := a.NavTopMenu.WithAppDefaults()
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
 			Context: ircontext.NewContext(r, w),
@@ -233,9 +233,10 @@ func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
 }
 
 // StandalonePages replaces the panel's chrome-less pages. Pages are served at
-// the panel's Path but *without* the panel chrome (no nav, no header). Use this
-// for login, landing, or any public-facing route that shares the panel's URL
-// prefix and middleware but should render as a standalone page.
+// the panel's Path but *without* the panel chrome (no nav, no header): the
+// panel's middleware still runs, but Spa leaves their response as they render
+// it. Use this for login, landing, or any public-facing route that shares the
+// panel's URL prefix and middleware but should render as a standalone page.
 //
 // For the pages that appear in the panel's sidebar/navigation, use PanelItems.
 func (a *Panel) StandalonePages(pageV ...page.IPage) *Panel {
@@ -468,8 +469,15 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 
 func (a *Panel) registerPages() {
 	stack := a.generateStack()
+	// The same tiers, with every request marked as a standalone page first,
+	// so panel middleware (Spa) can tell it renders a document of its own.
+	standalone := &wrapper.PanelMuxStack{
+		Root:  stack.Root.WithMiddleware(page.MarkStandalone),
+		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...)...),
+		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...), a.authMiddleware...)...),
+	}
 	for _, p := range a.pages {
-		p.RegisterRoutes(stack.MuxFor(p))
+		p.RegisterRoutes(standalone.MuxFor(p))
 	}
 }
 
@@ -559,8 +567,10 @@ func (d *discardResponseWriter) Header() http.Header         { return d.header }
 func (d *discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
 func (d *discardResponseWriter) WriteHeader(int)             {}
 
-// SSE enables server-sent events for this panel.
-// SSE includes allowing tables to ~instantly~ refresh and enables sending notifications in real-time to clients.
+// SSE sets the middleware of the panel's server-sent events stream (at
+// <path> + routes.SSERoute), which carries live table refreshes and
+// notifications. The stream is registered for every panel whether or not
+// SSE is called; it only adds middleware.
 func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.sseMiddleware = ownMiddleware(middleware)
 	return a
@@ -568,21 +578,30 @@ func (a *Panel) SSE(middleware ...func(next http.Handler) http.Handler) *Panel {
 
 // Top Menu
 
+// NavTopTitle sets the title in the panel's top menu. Without one (or with
+// ""), the app's AppName is shown, read when the panel renders.
 func (a *Panel) NavTopTitle(title string) *Panel {
 	a.NavTopMenu.TitleStr = title
 	return a
 }
 
+// NavTopDescription sets the description under the title. Without one (or
+// with ""), the app's AppDescription is shown.
 func (a *Panel) NavTopDescription(description string) *Panel {
 	a.NavTopMenu.DescriptionStr = description
 	return a
 }
 
+// NavTopIcon sets the icon in the panel's top menu. Without one, the app's
+// AppIcon is shown.
 func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 	a.NavTopMenu.IconObj = icon
 	return a
 }
 
+// NavTopLink sets where the top menu links. The URL is used as written, not
+// relative to the panel's path as PanelNavLink and HXRedirect are: give the
+// full path ("/admin") or another site's URL.
 func (a *Panel) NavTopLink(link string) *Panel {
 	a.NavTopMenu.LinkStr = link
 	return a

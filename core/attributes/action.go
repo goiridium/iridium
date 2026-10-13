@@ -2,8 +2,10 @@ package attributes
 
 import (
 	stdcontext "context"
+	"fmt"
 
 	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/network/request"
 )
 
 func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {
@@ -26,12 +28,20 @@ func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg st
 	return attributes
 }
 
+// TableRowActionAttributes are ActionAttributes for an action inside a table
+// (a row or header action): its URL carries the table's current state
+// (search, filters, sort, page and front-end id), which the action's context
+// reads.
 func TableRowActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {
-	// The same as above, but this action need to grab its closes table's request state.
-	// Note: end users could probably get this by just grabbing their referrer url from the headers and grepping for their
-	// feid if relevant, but i figure we can do it for them. Makes their lives easier (and mine)
 	attr := ActionAttributes(slug, requiresConfirmation, confirmationMsg, confirmationMsgTitle, panelPath, contexts...)
 	attr[":hx-post"] = "wrapServerQueryString(\"" + panelPath + slug + "\")"
+	return attr
+}
+
+// WithRowIndex makes a row action's button post its row's index (see
+// request.RowIndex).
+func WithRowIndex(attr map[string]any, index int) map[string]any {
+	attr["hx-vals"] = fmt.Sprintf(`{"%s": %d}`, request.RowIndexParam, index)
 	return attr
 }
 

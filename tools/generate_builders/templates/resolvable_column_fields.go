@@ -20,6 +20,14 @@ func (tcr *{{.Name}}Resolvable[T]) StateFn(fn func(value string, ctx *ctxDriver.
 	return tcr
 }
 
+// Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
+// it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
+// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+func (tcr *{{.Name}}Resolvable[T]) Relationship(name string) *{{.Name}}Resolvable[T] {
+	tcr.RelationshipNameStr = name
+	return tcr
+}
+
 // ComponentAttributes allows you to specify the attributes directly on this column's component. This contrasts CellAttributes which allows you to set attributes directly
 // on the cell's <td> tag. For example, for a BadgeColumn, you can use ComponentAttributes to directly set a style attribute to change its colour.
 func (tcr *{{.Name}}Resolvable[T]) ComponentAttributes(attrs templ.Attributes) *{{.Name}}Resolvable[T] {
@@ -58,7 +66,7 @@ func (tcr *{{.Name}}Resolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableCel
 	return tcr
 }
 
-{{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
+{{/* A custom column renders a component, not a text value, so it has no ClickToCopy (which copies the value). */}}{{if ne .Name "CustomColumn"}}// ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
 func (tcr *{{.Name}}Resolvable[T]) ClickToCopy(enabled ...bool) *{{.Name}}Resolvable[T] {
 	on := true
 	if len(enabled) > 0 {
@@ -113,7 +121,7 @@ func (tcr *{{.Name}}Resolvable[T]) Resizable() *{{.Name}}Resolvable[T] {
 	return tcr
 }
 
-{{if ne .Name "CustomColumn"}}// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
+{{/* Nor MaxTextWidth, which truncates text. */}}{{if ne .Name "CustomColumn"}}// MaxTextWidth limits the column's displayed width in pixels and truncates overflowing content.
 func (tcr *{{.Name}}Resolvable[T]) MaxTextWidth(width int) *{{.Name}}Resolvable[T] {
 	if width < 0 {
 		width = 0

@@ -21,20 +21,16 @@ type ColumnConcrete[T core.Model] struct {
 	ResizableBool       bool
 	MaxTextWidthPxInt   int
 	NumericBool         bool
-	WidthStr            string
 	ColumnAttributesMap templ.Attributes
 }
 
+// NewColumn builds a column concrete with a resolved column's defaults: not
+// sortable or searchable until set.
 func NewColumn[T core.Model](key string) *ColumnConcrete[T] {
-	col := &ColumnConcrete[T]{
-		Key:            key,
-		LabelStr:       key,
-		SortableBool:   true,
-		SearchableBool: false,
-		WidthStr:       "w-4",
+	return &ColumnConcrete[T]{
+		Key:      key,
+		LabelStr: key,
 	}
-
-	return col
 }
 
 func (bc *ColumnConcrete[T]) GetKey() string {
@@ -51,10 +47,6 @@ func (bc *ColumnConcrete[T]) GetLabel() string {
 
 func (bc *ColumnConcrete[T]) GetTooltip() string {
 	return bc.TooltipStr
-}
-
-func (bc *ColumnConcrete[T]) GetWidth() string {
-	return bc.WidthStr
 }
 
 func (bc *ColumnConcrete[T]) GetAttributes() templ.Attributes {

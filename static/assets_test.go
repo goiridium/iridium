@@ -1,6 +1,7 @@
 package static
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -111,5 +112,103 @@ func TestHeaderWidgetsAreSpacedFromPageContent(t *testing.T) {
 	rule := regexp.MustCompile(`(?:^|\})\.ir-panel-page-widgets\[data-has-widgets\]\+\.ir-panel-page-content\{([^}]*)\}`).FindSubmatch(css)
 	if len(rule) != 2 || !strings.Contains(string(rule[1]), "margin-top:calc(var(--spacing) * 4)") {
 		t.Fatal("page content must keep the widget gap below header widgets")
+	}
+}
+
+// Grid layouts and column spans take a 2xl breakpoint (fieldUtil writes
+// 2xl:grid-cols-N and 2xl:col-span-N), but the stylesheet had no 2xl rules,
+// so SchemaColumns({"xs": 1, "2xl": 4}) rendered a class that did nothing.
+// Every breakpoint the builders write has its rules.
+func TestEveryGridBreakpointHasRules(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	for _, breakpoint := range []string{"sm", "md", "lg", "xl", "2xl"} {
+		for n := 1; n <= 12; n++ {
+			for _, utility := range []string{"grid-cols", "col-span"} {
+				class := fmt.Sprintf("%s:%s-%d", breakpoint, utility, n)
+				if !strings.Contains(string(css), classSelector(class)+"{") {
+					t.Errorf("no rule for %s", class)
+				}
+			}
+		}
+	}
+}
+
+// classSelector is the selector Tailwind writes for a class: ':' escaped, and
+// a leading digit as its code point ("2xl:" becomes `\32 xl\:`).
+func classSelector(class string) string {
+	var b strings.Builder
+	b.WriteByte('.')
+	for i, r := range class {
+		switch {
+		case i == 0 && r >= '0' && r <= '9':
+			fmt.Fprintf(&b, `\%x `, r)
+		case r == ':':
+			b.WriteString(`\:`)
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// An image column kept its 2rem size whatever class it was given (the rule
+// was outside the components layer, so it beat utilities), and preflight's
+// max-width: 100% could squash it in a narrow column. The rule crops the
+// image, keeps its size and is in the components layer.
+func TestImageColumnSizeCanBeOverridden(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	rule := regexp.MustCompile(`\.ir-image-column\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 {
+		t.Fatal("no .ir-image-column rule in the embedded stylesheet")
+	}
+	for _, want := range []string{"object-fit:" + "cover", "max-width:" + "none", "flex-" + "shrink:0"} {
+		if !strings.Contains(string(rule[1]), want) {
+			t.Errorf(".ir-image-column has no %s: %s", want, rule[1])
+		}
+	}
+	if blocks := enclosingBlocks(string(css), strings.Index(string(css), ".ir-image-column{")); len(blocks) == 0 || blocks[0] != "@layer components" {
+		t.Errorf(".ir-image-column is in %q, not the components layer", blocks)
+	}
+}
+
+// enclosingBlocks returns the selectors or at-rules of the blocks open at
+// position at in css, outermost first.
+func enclosingBlocks(css string, at int) []string {
+	var open []string
+	start := 0
+	for i := 0; i < at; i++ {
+		switch css[i] {
+		case '{':
+			open = append(open, strings.TrimSpace(css[start:i]))
+			start = i + 1
+		case '}':
+			if len(open) > 0 {
+				open = open[:len(open)-1]
+			}
+			start = i + 1
+		case ';':
+			start = i + 1
+		}
+	}
+	return open
+}
+
+// A disabled select said aria-disabled="true", but its trigger is a div and
+// the stylesheet styled only :disabled, so it looked enabled (on a view page,
+// say). The trigger is dimmed and inert when aria-disabled.
+func TestADisabledSelectLooksDisabled(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	rule := regexp.MustCompile(`\.ir-select-trigger\[aria-disabled=true\]\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "opacity:.5") || !strings.Contains(string(rule[1]), "pointer-events:none") {
+		t.Fatalf("no disabled style for the select trigger: %q", rule)
 	}
 }
