@@ -52,7 +52,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Stats, table and form widgets show a non-empty `Label` as a heading (WG11). **Migration:** Clear `Label` where a table or form already shows its own title. (Section 8)
 - [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
 
-## Actions (11)
+## Actions (12)
 
 - [ ] An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). **Migration:** None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. (Section 2)
 - [ ] A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. **Migration:** None; the table only offers bulk actions for a selection. (Section 2)
@@ -65,6 +65,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Bulk actions receive `ids` as one JSON array value (AC4) **Migration:** Handlers read the models Iridium resolves, so nothing changes; a hand-built request with comma-separated ids still works. (Section 7)
 - [ ] `shortcuts.Shortcut.ToJavaScript` is removed (AC7). **Migration:** Bind a shortcut with the `x-shortcut` directive (`blocks.ShortcutAttrs`), as buttons do. (Section 8)
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
+- [ ] An action's `Attributes` now win over the attributes Iridium sets to run it (`hx-post`, `hx-swap`, `hx-vals`, a link's `href` and `target`, also when bound through Alpine as `:hx-post`) instead of losing to them (AC18). **Migration:** drop from an action's `Attributes` any of these that were there without effect; on a row action an `hx-vals` of yours replaces the row index it posts.
 
 ## Tables, filters and columns (6)
 
