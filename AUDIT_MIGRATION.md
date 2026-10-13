@@ -180,7 +180,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (13)
+## Panels, pages and navigation (14)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -195,6 +195,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A standalone `TablePage` renders its table in the base page document (as a standalone `FormPage` does) instead of returning the bare table (PG21). **Migration:** Code that embedded `TablePage.GetComponent` as a fragment renders the table with `TableResolvable.ResolveRaw`, or sets `View` to return the table alone. (Docs rewrite)
 - [ ] A standalone page's default view wraps its content in `root.StandaloneShell` (the panel's notification stream and `#content`, with the content area's padding), and `ctx.HXRedirect` from a standalone page loads the URL as a full page (PG29). **Migration:** nothing for most apps. A custom standalone `View` with its own `global_sse` wrapper can render `root.StandaloneShell` instead; one that relied on `HXRedirect` swapping its own `#content` now gets a full page load.
 - [ ] `panel.NavSideFullyCollapsible` is removed; it never had an effect (PG30). **Migration:** use `panel.NavLeft`.
+- [ ] The panel pages' `Breadcrumbs` and `BreadcrumbsFn` are removed; they never rendered anything (PG31). **Migration:** delete the calls.
 
 ## Boot, config, logging and CLI (10)
 

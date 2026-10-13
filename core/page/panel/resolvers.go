@@ -270,7 +270,6 @@ func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Conte
 	return &PanelPageConcrete{
 		TitleStr:            v.TitleStr.Get(ctx),
 		DescriptionStr:      v.DescriptionStr.Get(ctx),
-		HasBreadcrumbsBool:  v.HasBreadcrumbsBool.Get(ctx),
 		HeaderActionsArr:    headerActions,
 		HeaderWidgetsArr:    headerWidgets,
 		FooterWidgetsArr:    footerWidgets,
