@@ -496,6 +496,18 @@ func (ir *ColorResolvable[T, Val]) EndsWithFn(fn func(ctx *ctxForm.Field[T]) (su
 	return ir
 }
 
+// NotRegex fails if any non-empty value matches the supplied regular expression: the reverse of Regex.
+func (ir *ColorResolvable[T, Val]) NotRegex(pattern string) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegex(pattern))
+	return ir
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func (ir *ColorResolvable[T, Val]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *ColorResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
 // Regex fails if any non-empty value does not match the supplied regular expression.
 // Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
 func (ir *ColorResolvable[T, Val]) Regex(pattern string) *ColorResolvable[T, Val] {

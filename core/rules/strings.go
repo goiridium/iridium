@@ -89,20 +89,42 @@ func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional
 // Use anchors when the entire value must match, such as ^[A-Za-z-]+$. An
 // invalid pattern is logged and fails every non-empty value.
 func Regex(pattern string) *Rule {
-	re, compileErr := regexp.Compile(pattern)
-	if compileErr != nil {
-		logger.Error("rules.Regex: invalid pattern %q, every non-empty value will fail: %v", pattern, compileErr)
-	}
-	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
-			return regexValidation(ctx, value, re, compileErr)
-		},
-	}
+	return regexRule("rules.Regex", pattern, true)
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
 // Unlikely to cause issues, we only cache one for users. They can implement their own custom rule callback for more control.
 func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+	return dynamicRegexRule("rules.RegexFn", fn, true)
+}
+
+// NotRegex fails if any non-empty value matches the supplied regular
+// expression: the reverse of Regex, for a format a value must not have. An
+// invalid pattern is logged and fails every non-empty value.
+func NotRegex(pattern string) *Rule {
+	return regexRule("rules.NotRegex", pattern, false)
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func NotRegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+	return dynamicRegexRule("rules.NotRegexFn", fn, false)
+}
+
+// regexRule passes a value whose match against pattern is want.
+func regexRule(name, pattern string, want bool) *Rule {
+	re, compileErr := regexp.Compile(pattern)
+	if compileErr != nil {
+		logger.Error("%s: invalid pattern %q, every non-empty value will fail: %v", name, pattern, compileErr)
+	}
+	return &Rule{
+		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+			return regexValidation(ctx, value, re, compileErr, want)
+		},
+	}
+}
+
+// dynamicRegexRule is regexRule with the pattern resolved per request.
+func dynamicRegexRule(name string, fn func(ctx ctxRules.ICtxRule) (pattern string, run bool), want bool) *Rule {
 	var cache struct {
 		sync.Mutex
 		pattern string
@@ -124,24 +146,27 @@ func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
 				cache.re, cache.err = regexp.Compile(pattern)
 				cache.valid = true
 				if cache.err != nil {
-					logger.Error("rules.RegexFn: invalid pattern %q, every non-empty value will fail: %v", pattern, cache.err)
+					logger.Error("%s: invalid pattern %q, every non-empty value will fail: %v", name, pattern, cache.err)
 				}
 			}
 			re, compileErr := cache.re, cache.err
 			cache.Unlock()
 
-			return regexValidation(ctx, value, re, compileErr)
+			return regexValidation(ctx, value, re, compileErr, want)
 		},
 	}
 }
 
-func regexValidation(ctx ctxRules.ICtxRule, value []string, re *regexp.Regexp, compileErr error) error {
+func regexValidation(ctx ctxRules.ICtxRule, value []string, re *regexp.Regexp, compileErr error, want bool) error {
 	for _, s := range value {
 		if s == "" {
 			continue
 		}
-		if compileErr != nil || !re.MatchString(s) {
-			return NewValidationError(i18n.T(ctx, "validation.regex"))
+		if compileErr != nil || re.MatchString(s) != want {
+			if want {
+				return NewValidationError(i18n.T(ctx, "validation.regex"))
+			}
+			return NewValidationError(i18n.T(ctx, "validation.not_regex"))
 		}
 	}
 	return nil

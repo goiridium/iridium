@@ -77,7 +77,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
 
-## Rules and validation (17)
+## Rules and validation (18)
 
 - [ ] A remote-search select (`SearchResultsUsing`) only accepts keys among its empty-search results, keys `OptionLabelFromValue` finds, or keys `ValidateKey` accepts; the default label lookup that accepted every key is gone (`OptionLabelFromValueCallback` is nil unless set). **Migration:** Add `OptionLabelFromValue` that looks the key up (returning an error for keys the user may not pick), or `ValidateKey`. (Section 1)
 - [ ] Upload size, type, extension and name limits judge only the new upload; `rules.FileRule` has `PerFile`, which the built-in per-file rules set. **Migration:** A custom per-file `FileRule` should set `PerFile: true`; without it, it sees the field's stored files plus the new one, as before. (Section 1)
@@ -96,6 +96,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `AllowedMIMETypes`: a file that matches a declared type only through a generic sniffed name (binary data, zip, plain text, XML) needs one of the type's usual extensions (RU15) **Migration:** Uploads named with their format's extension are unaffected. To take any name, declare the generic type itself (`application/octet-stream`, `application/zip`, `text/plain`). (Section 7)
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
+- [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
 ## Forms and fields (40)
 

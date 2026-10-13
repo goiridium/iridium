@@ -963,6 +963,18 @@ func (ir *InputResolvable[T, Val]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bo
 	return ir
 }
 
+// NotRegex fails if any non-empty value matches the supplied regular expression: the reverse of Regex.
+func (ir *InputResolvable[T, Val]) NotRegex(pattern string) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegex(pattern))
+	return ir
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func (ir *InputResolvable[T, Val]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *InputResolvable[T, Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
 // Regex fails if any non-empty value does not match the supplied regular expression.
 // Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
 func (ir *InputResolvable[T, Val]) Regex(pattern string) *InputResolvable[T, Val] {
