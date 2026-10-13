@@ -121,3 +121,28 @@ func TestTemplatesFlagSelectsTheTemplates(t *testing.T) {
 		t.Errorf("unknown group error should list the groups there are (resource), got:\n%s", out)
 	}
 }
+
+// The form aliases had FormTabs and FormTab but not the wizard: FormWizard
+// and WizardStep were commented out as coming after V1, so apps and the docs
+// wrote their own helpers. They are generated with the other layouts.
+func TestTheFormAliasesIncludeTheWizard(t *testing.T) {
+	dir := t.TempDir()
+	model := filepath.Join(dir, "model.go")
+	writeTestFile(t, model, "package things\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
+	if err := processFile(model, "Thing", "", "form", ""); err != nil {
+		t.Fatalf("generating the form aliases: %v", err)
+	}
+	generated, err := os.ReadFile(filepath.Join(dir, "model_iridium.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"\nfunc FormWizard(name string) *wizard.WizardResolvable[Thing] {",
+		"\nfunc WizardStep(name string) *wizard.WizardStepResolvable[Thing] {",
+		`"github.com/iridiumgo/iridium/core/field/layout/wizard"`,
+	} {
+		if !strings.Contains(string(generated), want) {
+			t.Errorf("the form aliases lack %q", want)
+		}
+	}
+}
