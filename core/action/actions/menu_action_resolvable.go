@@ -130,11 +130,15 @@ func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ct
 	return mar
 }
 
+// Attributes sets html attributes on the menu item. As on an action, they win
+// over the attributes Iridium sets to run it, and a class joins the item's own
+// classes.
 func (mar *MenuActionResolvable[Context, T]) Attributes(attributes map[string]any) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar
 }
 
+// AttributesFn is a callback alias for Attributes
 func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar

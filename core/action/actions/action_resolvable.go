@@ -437,9 +437,10 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SizeFn(size func(
 }
 
 // Attributes allows you to directly set html attributes on the button itself.
-// The attributes Iridium sets to run the action (hx-post and the like) win
-// over yours, so the button always calls its own route; a class joins the
-// button's own classes.
+// They win over the attributes Iridium sets to run the action (hx-post,
+// hx-swap, a link's target and the like), so you can change where it posts or
+// where its response goes; yours replaces Iridium's also when either is bound
+// through Alpine (:hx-post). A class joins the button's own classes.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
 	return mar

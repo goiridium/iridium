@@ -343,6 +343,9 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
 - A `class` passed in `Attributes(...)` (fields, layouts, columns, actions, filters, pages) joins the element's own
   classes. An element that is an Alpine component of Iridium's (a table, a card, a repeater, tabs, a wizard) drops
   an `x-data` passed that way, and asserts: put your component on an element inside or around it.
+- Other attributes in a field's or an action's `Attributes(...)` win over the ones Iridium adds to run it: a Live
+  field's `hx-trigger`, an action's `hx-post` or `hx-swap`, a link action's `target`. On an action yours also
+  replaces an Alpine binding of the same attribute (a table action binds its route as `:hx-post`).
 - A control whose value the server never keeps or renders carries `data-iridium-unretained`, as Iridium's password
   inputs do; form state then leaves the value the user typed alone across live updates. Give a custom view's
   control of that kind the same attribute.

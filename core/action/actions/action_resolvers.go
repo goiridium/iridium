@@ -455,15 +455,40 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 				}
 			}
 
-			// Merge with user's attributes into a fresh map so we don't mutate
-			// the resolvable's shared AttributesMap across concurrent requests.
-			merged := make(templ.Attributes, len(ac.ButtonObj.AttributesMap)+len(att))
-			maps.Copy(merged, ac.ButtonObj.AttributesMap)
-			maps.Copy(merged, att)
-			ac.ButtonObj.AttributesMap = merged
+			ac.ButtonObj.AttributesMap = withAppAttributes(att, ac.ButtonObj.AttributesMap)
 			return ac, nil
 		},
 	)
+}
+
+// withAppAttributes merges the attributes that run an action with the app's
+// Attributes, which win, as a field's win over its live attributes. An
+// attribute the app sets replaces Iridium's also when either is bound through
+// Alpine, so a binding such as a table action's :hx-post can't put Iridium's
+// value back. The result is a fresh map: the resolvable's AttributesMap is
+// shared across concurrent requests.
+func withAppAttributes(own map[string]any, app templ.Attributes) templ.Attributes {
+	appSets := make(map[string]bool, len(app))
+	for key := range app {
+		appSets[attributeName(key)] = true
+	}
+	merged := make(templ.Attributes, len(own)+len(app))
+	for key, value := range own {
+		if !appSets[attributeName(key)] {
+			merged[key] = value
+		}
+	}
+	maps.Copy(merged, app)
+	return merged
+}
+
+// attributeName is the attribute a key sets: an Alpine binding, :name or
+// x-bind:name, sets name.
+func attributeName(key string) string {
+	if name, ok := strings.CutPrefix(key, "x-bind:"); ok {
+		return name
+	}
+	return strings.TrimPrefix(key, ":")
 }
 
 // linkAttributes are a link action's: its address, sanitized (templ.URL
