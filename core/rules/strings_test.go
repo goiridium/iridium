@@ -7,6 +7,7 @@ import (
 
 	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/i18n"
 )
 
 func TestAlphaFamily(t *testing.T) {
@@ -47,6 +48,34 @@ func TestRegexInvalidPatternFailsWithoutPanicking(t *testing.T) {
 
 	if err := rule.ValidationCallback(ctx, []string{"value"}); err == nil {
 		t.Fatal("expected invalid pattern to fail validation")
+	}
+}
+
+// There was no rule for a format a value must not have. NotRegex is the
+// reverse of Regex, with its own message.
+func TestNotRegex(t *testing.T) {
+	ctx := NewFieldContext()
+	rule := NotRegex(`(?i)admin`)
+	if err := rule.ValidationCallback(ctx, []string{"editor"}); err != nil {
+		t.Fatalf("a value without the pattern failed: %v", err)
+	}
+	err := rule.ValidationCallback(ctx, []string{"editor", "Site Admin"})
+	if err == nil || err.Error() != i18n.T(ctx, "validation.not_regex") {
+		t.Fatalf("a value with the pattern gave %v, want the not_regex message", err)
+	}
+	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+		t.Fatal("expected empty value to be skipped")
+	}
+	if err := NotRegex(`[`).ValidationCallback(ctx, []string{"value"}); err == nil {
+		t.Fatal("an invalid pattern accepted a value")
+	}
+	dynamic := NotRegexFn(func(ctxRules.ICtxRule) (string, bool) { return `^[0-9]+$`, true })
+	if err := dynamic.ValidationCallback(ctx, []string{"123"}); err == nil {
+		t.Fatal("the dynamic rule accepted a value matching its pattern")
+	}
+	off := NotRegexFn(func(ctxRules.ICtxRule) (string, bool) { return `^[0-9]+$`, false })
+	if err := off.ValidationCallback(ctx, []string{"123"}); err != nil {
+		t.Fatal("a dynamic rule that doesn't run failed a value")
 	}
 }
 

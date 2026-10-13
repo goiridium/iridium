@@ -970,6 +970,18 @@ func (ir *SelectColumnResolvable[T]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
+// NotRegex fails if any non-empty value matches the supplied regular expression: the reverse of Regex.
+func (ir *SelectColumnResolvable[T]) NotRegex(pattern string) *SelectColumnResolvable[T] {
+	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.NotRegex(pattern))
+	return ir
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func (ir *SelectColumnResolvable[T]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *SelectColumnResolvable[T] {
+	ir.SelectField.ValidationRulesArr = append(ir.SelectField.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+
 // Regex fails if any non-empty value does not match the supplied regular expression.
 // Use anchors when the entire value must match, such as ^[A-Za-z-]+$.
 func (ir *SelectColumnResolvable[T]) Regex(pattern string) *SelectColumnResolvable[T] {

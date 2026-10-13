@@ -13,6 +13,7 @@ var StringRules = map[string]string{
 	"IPAddressWithPort": IPAddressWithPort,
 	"JSON":              JSON,
 	"Lowercase":         Lowercase,
+	"NotRegex":          NotRegex,
 	"Regex":             Regex,
 	"StartsWith":        StartsWith,
 	"Uppercase":         Uppercase,
@@ -85,6 +86,20 @@ func (ir *{{.Name}}Resolvable[T,Val]) Regex(pattern string) *{{.Name}}Resolvable
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
 func (ir *{{.Name}}Resolvable[T,Val]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T,Val] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+	return ir
+}
+`
+
+var NotRegex = `
+// NotRegex fails if any non-empty value matches the supplied regular expression: the reverse of Regex.
+func (ir *{{.Name}}Resolvable[T,Val]) NotRegex(pattern string) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegex(pattern))
+	return ir
+}
+
+// NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
+func (ir *{{.Name}}Resolvable[T,Val]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T,Val] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
 `
