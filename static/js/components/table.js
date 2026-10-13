@@ -125,6 +125,7 @@ export default () => ({
     infiniteRetryMaxDelayMs: 30000,
     infiniteCanScrollToTop: false,
     scrollInfiniteToTopAfterRefresh: false,
+    scrollInfiniteToBottomAfterRefresh: false,
     pendingViewportRestore: null,
     pendingInfinitePreviousViewport: null,
     backgroundRefreshInFlight: false,
@@ -298,6 +299,7 @@ export default () => ({
                 this.$nextTick(() => {
                     if (this.restoreInfiniteViewport()) this.finishBackgroundRefresh();
                     this.finishInfiniteScrollToTop();
+                    this.finishInfiniteScrollToBottom();
                     this.resumeQueuedBackgroundRefresh();
                 });
                 return;
@@ -647,6 +649,7 @@ export default () => ({
         this._managedTableSettleTarget = null;
         this.infiniteCanScrollToTop = false;
         this.scrollInfiniteToTopAfterRefresh = false;
+        this.scrollInfiniteToBottomAfterRefresh = false;
         this.infiniteTableHeight = null;
         this.infiniteTableUserHeight = false;
         this.infiniteTableHeightMeasurementPending = false;
@@ -839,6 +842,7 @@ export default () => ({
                 this.$nextTick(() => {
                     this.reconcileTable();
                     if (!liveRefresh) this.finishInfiniteScrollToTop();
+                    if (!liveRefresh) this.finishInfiniteScrollToBottom();
                     if (!liveRefresh) {
                         this.tableReloadInFlight = false;
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
@@ -856,6 +860,7 @@ export default () => ({
                 this.pendingViewportRestore = null;
                 if (liveRefresh) this.pendingLiveSelectionRowIds = null;
                 this.scrollInfiniteToTopAfterRefresh = false;
+                this.scrollInfiniteToBottomAfterRefresh = false;
                 this.finishBackgroundRefresh();
                 if (!liveRefresh) {
                     this.tableReloadInFlight = false;
@@ -1133,6 +1138,7 @@ export default () => ({
         if (!wrapper) return;
 
         if (this.loadedFromPage > 1) {
+            this.scrollInfiniteToBottomAfterRefresh = false;
             this.scrollInfiniteToTopAfterRefresh = true;
             if (this.page === 1) {
                 this.triggerTableUpdate();
@@ -1149,6 +1155,51 @@ export default () => ({
         }
 
         wrapper.scrollTo({ top: 0, left: wrapper.scrollLeft, behavior: 'smooth' });
+    },
+
+    // The last page, from the record count the server rendered.
+    infiniteLastPage() {
+        const content = document.getElementById?.('table-content-' + this.feId);
+        const total = Number.parseInt(content?.dataset?.totalRecords, 10);
+        if (!Number.isFinite(total) || total <= 0 || this.perPage < 1) return 1;
+        return Math.max(1, Math.ceil(total / this.perPage));
+    },
+
+    // Scrolls to the last row. When the loaded window stops short of the last
+    // page, the table reloads at the last page and scrolls once it lands.
+    scrollInfiniteTableToBottom() {
+        const wrapper = this.$refs.tableScrollWrapper;
+        if (!wrapper) return;
+
+        const lastPage = this.infiniteLastPage();
+        if (this.loadedThroughPage < lastPage) {
+            this.scrollInfiniteToTopAfterRefresh = false;
+            this.scrollInfiniteToBottomAfterRefresh = true;
+            if (this.page === lastPage) {
+                this.triggerTableUpdate();
+                return;
+            }
+
+            this._suppressTableRefresh = true;
+            this.page = lastPage;
+            this.$nextTick(() => {
+                this._suppressTableRefresh = false;
+                this.triggerTableUpdate();
+            });
+            return;
+        }
+
+        wrapper.scrollTo({ top: wrapper.scrollHeight, left: wrapper.scrollLeft, behavior: 'smooth' });
+    },
+
+    finishInfiniteScrollToBottom() {
+        if (!this.scrollInfiniteToBottomAfterRefresh) return;
+        this.scrollInfiniteToBottomAfterRefresh = false;
+        const wrapper = this.$refs.tableScrollWrapper;
+        if (!wrapper) return;
+        wrapper.scrollTo({ top: wrapper.scrollHeight, left: wrapper.scrollLeft });
+        this.infiniteLastScrollTop = wrapper.scrollTop;
+        this.updateInfiniteScrollTopVisibility(wrapper);
     },
 
     finishInfiniteScrollToTop() {
@@ -1257,30 +1308,86 @@ export default () => ({
     setPage(v) { this.page = Math.max(1, v); },
     setPerPage(v) { this.perPage = this.normalisePerPage(v, this.perPage); this.page = 1; },
 
-	handlePaginationKeydown(event) {
-		if (this.isInfinite || event.defaultPrevented || event.repeat) return;
-		if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    // Page keys: the arrows, PageUp/PageDown and Home/End move a paginated
+    // table between pages, and scroll an infinite one.
+    handlePaginationKeydown(event) {
+        if (event.defaultPrevented) return;
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+        if (!['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return;
+        if (this.isInfinite && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
+        // Holding PageUp/PageDown keeps an infinite table scrolling; every other
+        // key acts once per press.
+        if (event.repeat && !(this.isInfinite && (event.key === 'PageUp' || event.key === 'PageDown'))) return;
 
-		const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-		if (direction === 0) return;
+        const target = event.target;
+        if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        if (this.hasBlockingKeyboardOverlay()) return;
 
-		const target = event.target;
-		if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        const targetTable = target?.closest?.('[data-table-root]');
+        if (targetTable && targetTable !== this.tableRoot) return;
+        if (!targetTable && document.querySelectorAll('[data-table-root]').length !== 1) return;
+        if (this.shortcutTakesKey(event)) return;
 
-		const targetTable = target?.closest?.('[data-table-root]');
-		if (targetTable && targetTable !== this.tableRoot) return;
-		if (!targetTable && document.querySelectorAll('[data-table-root]').length !== 1) return;
+        if (this.isInfinite) {
+            if (this.handleInfiniteScrollKeydown(event)) event.preventDefault();
+            return;
+        }
 
-		const selector = direction < 0 ? '.paginator-btn-prev' : '.paginator-btn-next';
-		const button = this.tableRoot?.querySelector?.(selector);
-		if (!button || button.disabled) return;
+        const targetPage = this.paginationKeyTargetPage(event.key);
+        if (targetPage === null) return;
 
-		event.preventDefault();
-		// The rendered button carries the absolute target page; the client page
-		// can be stale after the server moved an out-of-range page back.
-		const targetPage = Number.parseInt(button.dataset?.page, 10);
-		this.setPage(Number.isFinite(targetPage) ? targetPage : this.page + direction);
-	},
+        event.preventDefault();
+        this.setPage(targetPage);
+    },
+
+    // The page a pagination key moves to, or null when the key does nothing
+    // here. The rendered paginator carries absolute page numbers; the client
+    // page can be stale after the server moved an out-of-range page back.
+    paginationKeyTargetPage(key) {
+        if (key === 'Home' || key === 'End') {
+            const nav = this.tableRoot?.querySelector?.('[data-last-page]');
+            const current = Number.parseInt(nav?.dataset?.currentPage, 10);
+            const target = key === 'Home' ? 1 : Number.parseInt(nav?.dataset?.lastPage, 10);
+            if (!Number.isFinite(current) || !Number.isFinite(target) || target === current) return null;
+            return target;
+        }
+
+        const direction = key === 'ArrowLeft' || key === 'PageUp' ? -1 : 1;
+        const selector = direction < 0 ? '.paginator-btn-prev' : '.paginator-btn-next';
+        const button = this.tableRoot?.querySelector?.(selector);
+        if (!button || button.disabled) return null;
+        const targetPage = Number.parseInt(button.dataset?.page, 10);
+        return Number.isFinite(targetPage) ? targetPage : this.page + direction;
+    },
+
+    // Scrolls an infinite table for a page key. Returns whether it used the key.
+    handleInfiniteScrollKeydown(event) {
+        const wrapper = this.$refs.tableScrollWrapper;
+        if (!wrapper) return false;
+
+        if (event.key === 'Home') {
+            if (wrapper.scrollTop <= 0 && this.loadedFromPage <= 1) return false;
+            this.scrollInfiniteTableToTop();
+            return true;
+        }
+        if (event.key === 'End') {
+            this.scrollInfiniteTableToBottom();
+            return true;
+        }
+
+        // A page is the visible rows less one, so the last row stays in view.
+        const header = wrapper.querySelector?.('thead');
+        const headerHeight = header?.getBoundingClientRect?.().height || 0;
+        const rowHeight = this.renderedRowElements()[0]?.getBoundingClientRect?.().height || 0;
+        const distance = Math.max(rowHeight, wrapper.clientHeight - headerHeight - rowHeight);
+        if (distance <= 0) return false;
+        wrapper.scrollBy({
+            top: event.key === 'PageUp' ? -distance : distance,
+            left: 0,
+            behavior: event.repeat ? 'auto' : 'smooth',
+        });
+        return true;
+    },
 
     // Whether a keyboard shortcut on the page (a header action's, or a row
     // action's on the focused row) takes this key.

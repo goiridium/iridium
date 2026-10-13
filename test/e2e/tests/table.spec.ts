@@ -72,8 +72,16 @@ test.describe('Table - accessible names', () => {
     expect(ids.length).toBeGreaterThan(1);
     expect(new Set(ids).size).toBe(ids.length);
     await expect(page.getByRole('checkbox', { name: 'Select row' })).toHaveCount(ids.length);
-    await expect(page.getByRole('checkbox', { name: 'Select all rows' })).toHaveCount(1);
+    await expect(page.getByRole('checkbox', { name: 'Select visible rows' })).toHaveCount(1);
     await expect(page.getByRole('textbox', { name: 'Search' })).toHaveCount(1);
+  });
+});
+
+test.describe('Table - selection header', () => {
+  test('the header checkbox explains that it selects the visible rows', async ({ page }) => {
+    await gotoTable(page);
+    await page.locator('[data-table-select-all]').hover();
+    await expect(page.locator('[role="tooltip"]', { hasText: 'Select visible rows' })).toBeVisible();
   });
 });
 
