@@ -38,8 +38,11 @@ templ (b *Button) Component() {
         {{ return }}
     }
 
+    // The tooltip opens in <body>, as a table cell's does: inside the button
+    // it was layered under a table's sticky header (a first row's action) and
+    // clipped by any container that hides its overflow.
     if b.GetTooltip() != "" {
-        @TooltipTarget(b.GetTooltip(), "ir-action-tooltip-wrapper") {
+        @TeleportedTooltipTarget(b.GetTooltip(), "ir-action-tooltip-wrapper") {
             @b.Element()
         }
     } else {

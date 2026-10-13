@@ -113,3 +113,22 @@ for (const { name, url, infinite } of pages) {
     });
   });
 }
+
+// A row action's tooltip rendered inside its row, and the table's sticky
+// header covered it: on the first row, where the tooltip opens over the
+// header, only its bottom edge showed. It opens in <body>, above the header.
+test('a first-row action\'s tooltip shows above the table header', async ({ page }) => {
+  await gotoTable(page, '/test/city/paged-actions');
+  await rows(page).first().getByRole('button', { name: 'Inspect' }).hover();
+  const tooltip = page.locator('.ir-tooltip:visible', { hasText: 'Inspect this city' });
+  await expect(tooltip).toBeVisible();
+  const header = (await page.locator('thead th').first().boundingBox())!;
+  const box = (await tooltip.boundingBox())!;
+  expect(box.y).toBeLessThan(header.y + header.height);
+  const onTop = await tooltip.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 4);
+    return !!hit && el.contains(hit);
+  });
+  expect(onTop).toBe(true);
+});
