@@ -46,6 +46,11 @@ func (rw *responseWriter) discardUnsent() bool {
 // inner response and wraps it in the panel's AppRoot shell so the client
 // always receives a complete HTML document.
 //
+// The shell (its lang attribute and the navigation) renders with the request
+// Spa receives, so middleware listed after Spa in PanelMiddleware changes the
+// page content but not the shell. List Lang first:
+// PanelMiddleware(middleware.Lang, middleware.Spa, ...).
+//
 // Caching: because the same URL legitimately serves two different bodies
 // depending on the HX-Request header, we advertise that via Vary. Vary alone
 // is unreliable across browsers for heuristic caching (Safari in particular

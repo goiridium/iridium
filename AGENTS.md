@@ -138,6 +138,9 @@ func main() {
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
+  renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
+  it reaches the page content only.
 - `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
   (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
