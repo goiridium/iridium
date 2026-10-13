@@ -10,7 +10,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/types",
 	"github.com/iridiumgo/iridium/core/files",
 	"github.com/iridiumgo/iridium/core/field/layout/repeater",
-	//"github.com/iridiumgo/iridium/core/field/layout/wizard",
+	"github.com/iridiumgo/iridium/core/field/layout/wizard",
 	"time",
 }
 
@@ -125,15 +125,17 @@ func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
 	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
 }
 
-// FormWizard is a multi-step "stepper" form layout. Coming after V1.
-// func FormWizard(name string) *wizard.WizardResolvable[{{.QualifiedTypeName}}] {
-// 	return wizard.NewWizardResolvable[{{.QualifiedTypeName}}](name)
-// }
+// FormWizard is a multi-step "stepper" form layout. Pass a list of
+// WizardStep to its .Schema() method; the form's Submit shows on the last step.
+func FormWizard(name string) *wizard.WizardResolvable[{{.QualifiedTypeName}}] {
+	return wizard.NewWizardResolvable[{{.QualifiedTypeName}}](name)
+}
 
-// WizardStep is one step inside a FormWizard.
-// func WizardStep(name string) *wizard.WizardStepResolvable[{{.QualifiedTypeName}}] {
-// 	return wizard.NewWizardStepResolvable[{{.QualifiedTypeName}}](name)
-// }
+// WizardStep is one step inside a FormWizard. Its fields sit in a grid, as a
+// FormTab's do.
+func WizardStep(name string) *wizard.WizardStepResolvable[{{.QualifiedTypeName}}] {
+	return wizard.NewWizardStepResolvable[{{.QualifiedTypeName}}](name)
+}
 
 // Set accepts the current Fn's context, a path, and a typed value.
 // Use Set to set the value of another form field by providing its path.
