@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	coreblocks "github.com/iridiumgo/iridium/core/blocks"
 )
 
 func TestTooltipTimingAndPlacement(t *testing.T) {
@@ -51,5 +52,24 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A button's tooltip rendered inside the button, so in a table it sat in the
+// row and the table's sticky header covered it on the first row; a container
+// that hides its overflow cut it off too. It opens in <body>, as a table
+// cell's tooltip does.
+func TestAButtonsTooltipOpensInTheBody(t *testing.T) {
+	button := coreblocks.NewButton("Inspect")
+	button.TooltipStr = "Inspect this city"
+	var rendered strings.Builder
+	if err := NewButton(button).Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	markup := rendered.String()
+	teleport := strings.Index(markup, `x-teleport="body"`)
+	tooltip := strings.Index(markup, "Inspect this city")
+	if teleport < 0 || tooltip < teleport {
+		t.Fatalf("the button's tooltip isn't teleported to <body>: %s", markup)
 	}
 }

@@ -109,7 +109,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 					OptionsMap:             options,
 					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
 					GroupedOptionsMap:      collections.OrEmpty(i.GroupedOptionsArr.Get(ctx)),
-					RemoteSearchDebounceMs: i.RemoteSearchDebounceMsInt.Get(ctx),
+					RemoteSearchDebounceMs: remoteSearchDebounceMs(ctx, i),
 					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
 					SearchesRemoteBool:     i.SearchesRemoteBool,
 					MaxCountInt:            i.MaxCountInt.Get(ctx),
@@ -328,6 +328,15 @@ func sameSelectValues(left, right []string) bool {
 		}
 	}
 	return true
+}
+
+// remoteSearchDebounceMs is the select's own remote search debounce, or else
+// the app's InputDebounceMs as configured when the select resolves.
+func remoteSearchDebounceMs[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) uint {
+	if field.RemoteSearchDebounceMsInt.IsSet() {
+		return field.RemoteSearchDebounceMsInt.Get(ctx)
+	}
+	return config.Config.GetInputDebounceMs()
 }
 
 func selectRemoteSearchURL[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) string {

@@ -256,6 +256,26 @@ func (d *GormDriver[T]) WithAfterSave(callback func(model *T)) *GormDriver[T] {
 	return d
 }
 
+// CheckFilter reports whether the driver can apply a filter by this name: one
+// registered with WithFilter, or a column that isn't a time nor through a
+// relation (see driver.IFilterChecker). A name that is no field of the model
+// is taken as a column only the database can vouch for.
+func (d *GormDriver[T]) CheckFilter(name string) error {
+	d.queryMu.RLock()
+	custom := d.filterQueries[name]
+	d.queryMu.RUnlock()
+	if custom != nil || d.db == nil {
+		return nil
+	}
+	var zero T
+	_, field, err := schemaColumn(d.db.Model(&zero), name, "filter")
+	if err != nil {
+		return err
+	}
+	_, err = filterValues(field, name, nil)
+	return err
+}
+
 func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()
@@ -391,10 +411,32 @@ func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []s
 
 		// Only auto-preload if it's not already there
 		if !isPreloaded && !isJoined && rel != "" {
+			// Forms ask for the first segment of every dotted field and for
+			// every repeater; a serialized or embedded field is not a
+			// relationship, and GORM refuses to preload one.
+			if !isRelationshipPath(querySchema(query), rel) {
+				continue
+			}
 			query = query.Preload(rel)
 		}
 	}
 	return query
+}
+
+// isRelationshipPath reports whether path ("Lines", "Lines.Product") names a
+// relationship at every step from s.
+func isRelationshipPath(s *schema.Schema, path string) bool {
+	for _, name := range strings.Split(path, ".") {
+		if s == nil {
+			return false
+		}
+		relationship, ok := s.Relationships.Relations[name]
+		if !ok {
+			return false
+		}
+		s = relationship.FieldSchema
+	}
+	return true
 }
 
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
@@ -782,8 +824,10 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		}
 	}
 	if !idSorted {
+		// Qualified: a global query that joins another table (Joins("Customer"))
+		// made a bare id ambiguous.
 		query.Order(clause.OrderByColumn{
-			Column: clause.Column{Name: idColumn},
+			Column: clause.Column{Table: clause.CurrentTable, Name: idColumn},
 			Desc:   idDescending,
 		})
 	}

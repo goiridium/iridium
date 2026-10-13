@@ -43,11 +43,14 @@ func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) 
 	return tcr
 }
 
+// DefaultTab names the tab that opens first, by the name it was declared with
+// (its id works too). A hidden or disabled default opens the first usable tab.
 func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, tab)
 	return tcr
 }
 
+// DefaultTabFn is the per-request variant of DefaultTab.
 func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxForm.Field[T]) string) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
@@ -129,19 +132,34 @@ func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Fie
 	return rg
 }
 
-// ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
-// For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *TabContainerResolvable[T]) ColumnsFixed(columns int) *TabContainerResolvable[T] {
+// ColumnSpanFixed allows you to set a fixed column span for your layout, as a field's ColumnSpanFixed does. This is for
+// the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
+// SchemaColumns methods.
+func (rg *TabContainerResolvable[T]) ColumnSpanFixed(columns int) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
-// ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *TabContainerResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TabContainerResolvable[T] {
+// ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
+func (rg *TabContainerResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
+}
+
+// ColumnsFixed is the former name of ColumnSpanFixed.
+//
+// Deprecated: use ColumnSpanFixed, as fields do.
+func (rg *TabContainerResolvable[T]) ColumnsFixed(columns int) *TabContainerResolvable[T] {
+	return rg.ColumnSpanFixed(columns)
+}
+
+// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
+//
+// Deprecated: use ColumnSpanFixedFn, as fields do.
+func (rg *TabContainerResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TabContainerResolvable[T] {
+	return rg.ColumnSpanFixedFn(spans)
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
@@ -165,7 +183,10 @@ func (rg *TabContainerResolvable[T]) ColumnSpanFull() *TabContainerResolvable[T]
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section). A class joins the element's own classes. A
+// layout with an Alpine component of its own (a card, a repeater, tabs, a
+// wizard) drops an x-data given here, and asserts.
 func (rg *TabContainerResolvable[T]) Attributes(attributes templ.Attributes) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

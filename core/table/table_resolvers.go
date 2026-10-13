@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	actions2 "github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/collections"
@@ -63,7 +64,7 @@ func registerTableResolvers[T core.Model]() {
 				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(ctx),
 				LiveBool:                       rt.TableDefinition.LiveBool.Get(ctx),
 				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(ctx),
-				SearchDebounceMsInt:            rt.TableDefinition.SearchDebounceMsInt.Get(ctx),
+				SearchDebounceMsInt:            searchDebounceMs(rt.TableDefinition, ctx),
 			}, nil
 		},
 	)
@@ -658,11 +659,39 @@ func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
 	return ""
 }
 
-// applyFilterDefaults injects each filter's configured default into the request
-// when the request doesn't already specify a value for that filter. A filter is
-// considered "already specified" if its key appears in TableRequest.Filters at
-// all (even with an empty value), so an explicit clear on the base URL is still
-// honoured.
+// filterDefaultValues returns every value a filter applies by default: a
+// multiple filter's DefaultValueArr whole, otherwise its single default
+// (required, tab or first default value), or none.
+func filterDefaultValues[T core.Model](f filter.ITableFilter[T]) []string {
+	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
+		values := make([]string, 0, len(d.GetDefaultValue()))
+		for _, v := range d.GetDefaultValue() {
+			if v != "" {
+				values = append(values, v)
+			}
+		}
+		if len(values) > 1 {
+			return values
+		}
+	}
+	if v := filterDefaultValue[T](f); v != "" {
+		return []string{v}
+	}
+	return nil
+}
+
+// isMultipleFilter reports whether a filter takes several values, which the
+// client holds as a list.
+func isMultipleFilter[T core.Model](f filter.ITableFilter[T]) bool {
+	multiple, ok := any(f).(interface{ IsMultiple() bool })
+	return ok && multiple.IsMultiple()
+}
+
+// applyFilterDefaults injects each filter's configured default into the
+// request when the request has no value for that filter. An empty value is no
+// value: the request parser drops filter[X]= (and an empty list), and the
+// client leaves empty filters out of the URL, so a filter the user cleared
+// gets its default back on a reload or from a shared link.
 func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
@@ -674,13 +703,14 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.I
 		if present[key] {
 			continue
 		}
-		def := filterDefaultValue[T](f)
-		if def == "" {
+		values := filterDefaultValues[T](f)
+		if len(values) == 0 {
 			continue
 		}
 		ctx.TableRequest.Filters = append(ctx.TableRequest.Filters, request.TableFilter{
-			Name:   key,
-			Values: []string{def},
+			Name:     key,
+			Values:   values,
+			Multiple: len(values) > 1 || isMultipleFilter[T](f),
 		})
 		present[key] = true
 	}
@@ -819,4 +849,14 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 		}
 	}
 	return out
+}
+
+// searchDebounceMs is the table's own search debounce, or else the app's
+// InputDebounceMs as configured when the table resolves: a table is often
+// built before the app sets its configuration.
+func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) int {
+	if definition.SearchDebounceMsInt.IsSet() {
+		return definition.SearchDebounceMsInt.Get(ctx)
+	}
+	return int(irconfig.Config.GetInputDebounceMs())
 }

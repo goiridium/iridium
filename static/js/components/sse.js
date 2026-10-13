@@ -279,13 +279,14 @@ export default () => ({
     },
 
     // Helper to send standard notifications
-    notifyUser({id, type, message, description, mustBeDismissed = false, timeoutMs = 5000 }) {
+    notifyUser({id, type, message, description, dismissable = true, mustBeDismissed = false, timeoutMs = 5000 }) {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 id: id,
                 type: type,
                 message: message,
                 description: description,
+                dismissable: dismissable,
                 mustBeDismissed: mustBeDismissed,
                 timeout: timeoutMs
             }

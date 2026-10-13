@@ -31,6 +31,14 @@ type IFieldStateCodec[T core.Model] interface {
 	StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
 }
 
+// IFieldValueState is a field whose value has a Go type, the Val of its
+// builder (the int of an Integer() input). CheckValueState returns an error
+// when state, as the field holds it, can't be read as that type; ctx.Set
+// refuses such a value.
+type IFieldValueState[T core.Model] interface {
+	CheckValueState(state []string, ctx *ctxForm.Field[T]) error
+}
+
 // IFieldStateDescriptor gives the checkpoint contract a stable codec identity.
 // Fields without a specialised codec use the built-in string descriptor.
 type IFieldStateDescriptor interface {

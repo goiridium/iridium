@@ -78,6 +78,16 @@ templ fileUploadInner(fp *FileUpload) {
        maxFileSizeMB = fmt.Sprintf("%.2fMB", float64(fp.MaxFileSizeBytesInt)/(1024*1024))
    }
    name := strings.Replace(fp.DataPathStr, "+", "_", -1)
+
+   // FilePond copies capture onto its own file input but reads a bare
+   // attribute as off: a value equal to the attribute's name means on.
+   capture := ""
+   if fp.CaptureBool {
+       capture = "capture"
+       if fp.CaptureModeStr != "" {
+           capture = fp.CaptureModeStr.String()
+       }
+   }
 }}
     <div
         id={ util.HashString( fp.DataPathStr + "-upload-container") }
@@ -100,6 +110,7 @@ templ fileUploadInner(fp *FileUpload) {
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
         data-locked={ fmt.Sprintf("%t", fp.IsDisabled() || fp.IsReadOnly()) }
+        data-deletable={ fmt.Sprintf("%t", fp.DeletableBool) }
         data-endpoint={fp.UploadEndpointStr}
         if fp.GetLabel() != "" {
             data-label-id={ fields.LabelID(fp.GetID()) }
@@ -118,8 +129,8 @@ templ fileUploadInner(fp *FileUpload) {
                 if len(acceptTypes) > 0 {
                     accept={ acceptAttr }
                 }
-                if fp.CaptureBool {
-                    capture
+                if capture != "" {
+                    capture={ capture }
                 }
                 name={ name }
             />

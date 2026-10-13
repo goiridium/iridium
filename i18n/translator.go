@@ -31,17 +31,21 @@ var GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
 
 var translatorMu sync.RWMutex
 
+// Translator translates keys in Locale, and in FallbackLocal for a key
+// Locale's catalogue lacks. The application's translator's Locale is the
+// default locale of a request without one.
 type Translator struct {
 	Locale        string
 	FallbackLocal string
 	Catalog       Catalog
 }
 
-// NewTranslator creates an immutable translator with a fixed Locale.
-func NewTranslator(locale, defaultLocale string, catalog Catalog) *Translator {
+// NewTranslator creates an immutable translator with a fixed Locale and the
+// locale to fall back to for a key the locale lacks.
+func NewTranslator(locale, fallbackLocale string, catalog Catalog) *Translator {
 	return &Translator{
 		Locale:        locale,
-		FallbackLocal: defaultLocale,
+		FallbackLocal: fallbackLocale,
 		Catalog:       catalog,
 	}
 }
@@ -61,10 +65,14 @@ func SetTranslator(t *Translator) {
 // SetDefaultLocale configures the locale used when a request has no resolved
 // account preference. It keeps the current translator's catalogue (the one
 // SetTranslator installed, or the built-in one), which remains shared and
-// immutable per request.
+// immutable per request, and its fallback locale.
 func SetDefaultLocale(locale string) {
 	locale = ResolveLocale(locale, "en")
-	SetTranslator(NewTranslator(locale, locale, activeCatalog()))
+	fallback := locale
+	if current := currentTranslator(); current != nil && current.FallbackLocal != "" {
+		fallback = current.FallbackLocal
+	}
+	SetTranslator(NewTranslator(locale, fallback, activeCatalog()))
 }
 
 // activeCatalog returns the current translator's catalogue, or the built-in
@@ -163,13 +171,14 @@ func Locale(ctx stdcontext.Context) string {
 	return DefaultLocale()
 }
 
-// DefaultLocale returns the immutable application fallback locale.
+// DefaultLocale returns the application's default locale: its translator's
+// Locale.
 func DefaultLocale() string {
 	translator := currentTranslator()
 	if translator == nil {
 		return "en"
 	}
-	return ResolveLocale(translator.FallbackLocal, "en")
+	return ResolveLocale(translator.Locale, "en")
 }
 
 // ResolveLocale returns the first supported locale, falling back to the

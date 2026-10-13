@@ -50,6 +50,13 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.RegisterCarrier(scopedMux)
 }
 
+// View overrides how the page's content renders around its table: fn gets
+// the resolved table to embed, and its component is shown in the panel page.
+func (pfp *PanelTablePage[T]) View(fn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)) *PanelTablePage[T] {
+	pfp.TablePage.View(fn)
+	return pfp
+}
+
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
 	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
@@ -131,19 +138,24 @@ func (cpp *PanelTablePage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPage) str
 	return cpp
 }
 
-// Breadcrumbs enables breadcrumbs for the page.
+// Breadcrumbs is meant to show breadcrumbs above the page, but no view renders them yet.
+//
+// Deprecated: it has no effect; it is kept so code calling it still compiles.
 func (cpp *PanelTablePage[T]) Breadcrumbs() *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, true)
 	return cpp
 }
 
 // BreadcrumbsFn is a callback alias for Breadcrumbs.
+//
+// Deprecated: it has no effect, as Breadcrumbs.
 func (cpp *PanelTablePage[T]) BreadcrumbsFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.HasBreadcrumbsBool, fn)
 	return cpp
 }
 
-// Attributes adds attributes to the native panel-page root.
+// Attributes adds attributes to the native panel-page root. A class joins the
+// root's own classes.
 func (cpp *PanelTablePage[T]) Attributes(attributes templ.Attributes) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.AttributesObj = attributes
 	return cpp
@@ -260,7 +272,8 @@ func (cpp *PanelTablePage[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) 
 	return cpp
 }
 
-// NavigationOrder sets the order of the page in the navigation bar. This is relative to other pages in the same group.
+// NavigationOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
+// lower first. Entries without one (IPanel.DefaultOrder, 1000) keep the order they were registered in.
 func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
 	return cpp
@@ -326,7 +339,8 @@ func (cpp *PanelTablePage[T]) PageTabIconFn(fn func(ctx *ctxPanel.PanelPage) *ic
 	return cpp
 }
 
-// PageTabOrder sets the page's order among sibling page tabs.
+// PageTabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// 1000) keep the order they were registered in.
 func (cpp *PanelTablePage[T]) PageTabOrder(value int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
 	return cpp

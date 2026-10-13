@@ -227,8 +227,8 @@ html[data-iridium-animation-mode="none"] {
 }
 
 /* Always Include */
-@source inline('{sm:,md:,lg:,xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}');
-@source inline('{sm:,md:,lg:,xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{sm:,md:,lg:,xl:,2xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}');
+@source inline('{sm:,md:,lg:,xl:,2xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12}');
 
 @layer base {
   * {
@@ -691,7 +691,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-btn-lg-icon-ghost,
   .ir-btn-lg-icon-link,
   .ir-btn-lg-icon-destructive {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
   }
   .ir-btn,
   .ir-btn-primary,
@@ -1023,9 +1023,9 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col items-center gap-2 flex-1 min-w-0 relative cursor-default select-none;
     z-index: 1;
 
-    /* Skipable wizards make markers clickable — give them the same
-       hover affordance as a button. */
-    &[role="button"] {
+    /* A marker that can open its step has a button's hover
+       affordance; a locked one (aria-disabled) doesn't. */
+    &[role="button"]:not([aria-disabled="true"]) {
       @apply cursor-pointer;
 
       &:hover .ir-wizard-step-circle {
@@ -1043,6 +1043,11 @@ html[data-iridium-animation-mode="none"] {
 
     &[aria-disabled="true"] {
       @apply cursor-default;
+    }
+
+    /* A disabled step can't be visited. */
+    &[data-step-disabled] {
+      @apply opacity-50 cursor-not-allowed;
     }
   }
 
@@ -1114,13 +1119,13 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Next and Submit sit on the right, and Back, when it shows, on the
+     left: its auto margin pushes it away from them. On the first step,
+     with Back hidden, Next stays on the right. */
   .ir-wizard-footer {
-    @apply flex items-center justify-between gap-2 border-t pt-4 mt-2;
+    @apply flex items-center justify-end gap-2 border-t pt-4 mt-2;
   }
 
-  /* Back is left-aligned; Next + Submit are right-aligned.  Push
-     Back away from the others by giving it auto-margin on the right
-     when no other left-side content exists. */
   .ir-wizard-btn-back {
     @apply mr-auto;
   }
@@ -1142,7 +1147,7 @@ html[data-iridium-animation-mode="none"] {
   /* Hide the form's own footer when a wizard is in the form — the
      wizard renders its own submit button on the final step.  Without
      this users see two submit buttons stacked. */
-  .ir-form:has([data-form-hide-footer-when-wizard]) > footer {
+  .ir-form:has([data-form-hide-footer-when-wizard]) > [data-form-footer] {
     @apply hidden;
   }
 }
@@ -1695,6 +1700,9 @@ html[data-iridium-animation-mode="none"] {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
     @apply overflow-hidden;
+    /* The trigger is a div, which has no :disabled state: a disabled select
+       says so with aria-disabled. */
+    @apply aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50;
 
     &.single {
       @apply h-9; /* Fixed height for single */
@@ -2724,11 +2732,15 @@ html[data-iridium-animation-mode="none"] {
 }
 
 /* Columns */
-/* Image Column */
-.ir-image-column {
-  @apply w-8 h-8;
-  &[data-image-circle] {
-    @apply rounded-full;
+/* Image Column. In the components layer, so a size class given with
+   ComponentAttributes overrides the default. It keeps its size in a narrow
+   column (no max-width squash) and crops rather than stretches. */
+@layer components {
+  .ir-image-column {
+    @apply w-8 h-8 max-w-none shrink-0 object-cover;
+    &[data-image-circle] {
+      @apply rounded-full;
+    }
   }
 }
 
@@ -3305,6 +3317,10 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-menu-item {
     @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+  }
+
+  .ir-menu-item[data-style="destructive"] {
+    @apply text-destructive hover:text-destructive;
   }
 
   .ir-menu-item > *:first-child {

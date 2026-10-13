@@ -5,7 +5,7 @@ type ActiveFilterPosition string
 const (
 	// ActiveFilterHeader places the active filters in the header section of the table.
 	ActiveFilterHeader ActiveFilterPosition = "header"
-	// ActiveFilterFooter places the active filters above the table.
+	// ActiveFilterFooter places the active filters below the table.
 	ActiveFilterFooter ActiveFilterPosition = "footer"
 	// ActiveFilterHidden hides the active filters on the table
 	ActiveFilterHidden ActiveFilterPosition = "hidden"
@@ -20,7 +20,7 @@ type BulkActionsPosition string
 const (
 	// BulkActionsHeader places the bulk actions in the header section of the table.
 	BulkActionsHeader BulkActionsPosition = "header"
-	// BulkActionsFooter places the bulk actions above the table.
+	// BulkActionsFooter places the bulk actions below the table.
 	BulkActionsFooter BulkActionsPosition = "footer"
 	// BulkActionsHidden hides the bulk actions apart of the table.
 	BulkActionsHidden BulkActionsPosition = "hidden"

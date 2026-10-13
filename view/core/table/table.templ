@@ -52,7 +52,7 @@ templ (c *Table[T]) Component() {
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
-			DefaultFilters       map[string]string            `json:"defaultFilters"`
+			DefaultFilters       map[string]any               `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			MultiSort            bool                         `json:"multiSort"`
@@ -141,7 +141,7 @@ templ (c *Table[T]) Component() {
 		data-table-root
 		data-table-config={ string(config) }
 		data-syncable
-		{ csp.WithHTMXNonce(ctx, c.Attributes)... }
+		{ csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(c.Attributes, "x-data", "A table"))... }
 	>
 		for _, component := range c.ViewHooks[table.HookBeforeTable] {
 			@component

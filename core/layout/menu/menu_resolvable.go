@@ -106,8 +106,10 @@ func (rm *MenuResolvable[Context, T]) AvatarFn(fn func(ctx Context) string) *Men
 	return rm
 }
 
-// NoAvatar renders the user menu without any avatar image, not even the
-// default placeholder. Useful when you don't want a per-user icon at all.
+// NoAvatar renders the user menu without an avatar image, even when one is
+// set: the menu shows the first letter of its label in a circle instead. That
+// circle stays because in the mini sidebar and the top bar, where the label
+// is hidden, it is the only part of the button to click.
 func (rm *MenuResolvable[Context, T]) NoAvatar() *MenuResolvable[Context, T] {
 	rm.NoAvatarBool = true
 	return rm

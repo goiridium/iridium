@@ -2,6 +2,7 @@ package layout
 
 import "github.com/iridiumgo/iridium/core/field/layout"
 import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+import "github.com/iridiumgo/iridium/core/security/csp"
 
 type Fieldset struct {
     *layout.FieldSetConcrete
@@ -14,7 +15,7 @@ func NewFieldset(u *layout.FieldSetConcrete) *Fieldset {
 }
 
 templ (f *Fieldset) Component() {
-    <fieldset data-fieldset data-borderless?={ f.IsBorderless() }>
+    <fieldset data-fieldset data-borderless?={ f.IsBorderless() } { csp.WithHTMXNonce(ctx, f.AttributesMap)... }>
         if f.GetLabel() != "" {
             <legend class="ir-fieldset-legend">{ f.GetLabel() }</legend>
         }

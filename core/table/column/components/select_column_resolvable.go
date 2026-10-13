@@ -99,8 +99,15 @@ func (s *SelectColumnResolvable[T]) SelectSearchable() *SelectColumnResolvable[T
 	return s
 }
 
+// Scrollable caps the dropdown's height (the default).
 func (s *SelectColumnResolvable[T]) Scrollable() *SelectColumnResolvable[T] {
 	s.SelectField.Scrollable()
+	return s
+}
+
+// NoScroll lets the dropdown grow to fit every option instead of scrolling.
+func (s *SelectColumnResolvable[T]) NoScroll() *SelectColumnResolvable[T] {
+	s.SelectField.NoScroll()
 	return s
 }
 
@@ -396,6 +403,14 @@ func (tcr *SelectColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDriv
 	return tcr
 }
 
+// Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
+// it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
+// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+func (tcr *SelectColumnResolvable[T]) Relationship(name string) *SelectColumnResolvable[T] {
+	tcr.RelationshipNameStr = name
+	return tcr
+}
+
 // ComponentAttributes allows you to specify the attributes directly on this column's component. This contrasts CellAttributes which allows you to set attributes directly
 // on the cell's <td> tag. For example, for a BadgeColumn, you can use ComponentAttributes to directly set a style attribute to change its colour.
 func (tcr *SelectColumnResolvable[T]) ComponentAttributes(attrs templ.Attributes) *SelectColumnResolvable[T] {
@@ -621,7 +636,9 @@ func (ir *SelectColumnResolvable[T]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) 
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *SelectColumnResolvable[T]) NoImplicitRules() *SelectColumnResolvable[T] {
 	ir.SelectField.ImplicitRulesBool = false
 	return ir

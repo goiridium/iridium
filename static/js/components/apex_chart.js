@@ -45,12 +45,10 @@ export const apex_chart = () => ({
         this.$el.innerHTML = '';
 
         // Get CSS variables for theming
-        const chart1 = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-chart-1').trim();
-        const mutedForeground = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-muted-foreground').trim();
-        const popoverColour = getComputedStyle(document.documentElement)
-            .getPropertyValue('--color-popover').trim();
+        const styles = getComputedStyle(document.documentElement);
+        const chartColours = [1, 2, 3, 4, 5].map(n => styles.getPropertyValue(`--color-chart-${n}`).trim());
+        const mutedForeground = styles.getPropertyValue('--color-muted-foreground').trim();
+        const popoverColour = styles.getPropertyValue('--color-popover').trim();
 
         // Keep oklch theme values intact rather than composing invalid alpha-suffixed colours.
         const isDark = document.documentElement.classList.contains('dark');
@@ -59,7 +57,8 @@ export const apex_chart = () => ({
             series,
             height,
             chartType,
-            chartColour: chart1,
+            chartColour: chartColours[0],
+            chartColours,
             mutedForeground,
             popoverColour,
             isDark,

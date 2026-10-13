@@ -1,0 +1,186 @@
+package layout_test
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout/wizard"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+type wizardRenderModel struct {
+	ID          uint
+	Name        string
+	Region      string
+	Description string
+}
+
+func init() {
+	batch.RegisterUserType[wizardRenderModel]()
+}
+
+// wizardSteps is a three-step wizard with the steps at disabled disabled.
+func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
+	steps := []*wizard.WizardStepResolvable[wizardRenderModel]{
+		wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").
+			Schema(components.NewInputResolvable[wizardRenderModel, string]("Name")),
+		wizard.NewWizardStepResolvable[wizardRenderModel]("Location").
+			Schema(components.NewInputResolvable[wizardRenderModel, string]("Region")),
+		wizard.NewWizardStepResolvable[wizardRenderModel]("Details").
+			Schema(components.NewInputResolvable[wizardRenderModel, string]("Description")),
+	}
+	for _, index := range disabled {
+		steps[index].Disabled()
+	}
+	return wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
+}
+
+// renderWizardForm renders definition's create form as a request would and
+// returns the page.
+func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wizardRenderModel]) *goquery.Document {
+	t.Helper()
+	previous, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
+	cfg := config.NewIridiumConfig()
+	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+	config.Config = cfg
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	viewdefaults.RegisterDefaultViews()
+
+	definition.Operation(enum.FormOperationCreate.String()).
+		Action(func(*ctxForm.FormSubmit[wizardRenderModel]) error { return nil })
+	mux := http.NewServeMux()
+	form.RegisterRoutes(form.NewFormResolvable("wizard", definition), wrapper.NewGeneralMux(mux))
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/wizard/form", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("render: status %d, body %q", response.Code, response.Body.String())
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(response.Body.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+// stylesheetSelector returns the selector of the first rule in
+// static/iridium.css after the comment that contains marker.
+func stylesheetSelector(t *testing.T, marker string) string {
+	t.Helper()
+	file, err := os.Open("../../../static/iridium.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	found := false
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if strings.Contains(line, marker) {
+			found = true
+			continue
+		}
+		if found && strings.HasSuffix(line, "{") && !strings.HasPrefix(line, "/*") && !strings.HasPrefix(line, "@") {
+			return strings.TrimSpace(strings.TrimSuffix(line, "{"))
+		}
+	}
+	t.Fatalf("no rule after %q in static/iridium.css", marker)
+	return ""
+}
+
+// The stylesheet hid the form's own footer under a wizard with
+// ".ir-form:has([data-form-hide-footer-when-wizard]) > footer", but the form
+// renders its footer as a div, so a wizard's form showed the form's Submit
+// as well as the wizard's. The rule's selector matches the footer the form
+// renders.
+func TestTheStylesheetHidesTheFormsFooterUnderAWizard(t *testing.T) {
+	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps()))
+	if doc.Find("[data-form-footer]").Length() != 1 {
+		t.Fatal("the form rendered no footer of its own")
+	}
+	selector := stylesheetSelector(t, "Hide the form's own footer when a wizard is in the form")
+	if doc.Find(selector).Length() != 1 {
+		t.Fatalf("the stylesheet hides %q, which matches nothing in the rendered form", selector)
+	}
+}
+
+// A guided wizard's markers had no click handler, so a step already visited
+// couldn't be reopened from its marker, and no marker answered Enter or
+// Space; a disabled step's marker looked like the others. Every marker is a
+// button for the mouse and the keyboard, and a step disabled inside an
+// enabled wizard is marked so it can't be visited. In a disabled form (a
+// record's view page), every step can still be read.
+func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
+	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps(1)))
+	markers := doc.Find(".ir-wizard-step-marker")
+	if markers.Length() != 3 {
+		t.Fatalf("%d markers, want 3", markers.Length())
+	}
+	markers.Each(func(i int, marker *goquery.Selection) {
+		goTo := "go(" + string(rune('0'+i)) + ")"
+		for _, attr := range []string{"@click", "@keydown.enter.prevent", "@keydown.space.prevent"} {
+			if got, _ := marker.Attr(attr); got != goTo {
+				t.Errorf("marker %d: %s=%q, want %q", i, attr, got, goTo)
+			}
+		}
+		if role, _ := marker.Attr("role"); role != "button" {
+			t.Errorf("marker %d has role %q, want button", i, role)
+		}
+		if tabindex, _ := marker.Attr("tabindex"); tabindex != "0" {
+			t.Errorf("marker %d can't be focused", i)
+		}
+		_, disabled := marker.Attr("data-step-disabled")
+		if disabled != (i == 1) {
+			t.Errorf("marker %d data-step-disabled %v, want %v", i, disabled, i == 1)
+		}
+	})
+	if _, disabled := doc.Find(`.ir-wizard-step-content[data-step-index="1"]`).Attr("data-step-disabled"); !disabled {
+		t.Error("the disabled step's content isn't marked disabled")
+	}
+
+	readOnly := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps()))
+	if n := readOnly.Find("[data-step-disabled]").Length(); n != 0 {
+		t.Errorf("a disabled form marks %d steps unvisitable; its steps must stay readable", n)
+	}
+}
+
+// The wizard's Submit fell back to "Submit", not to the form's SubmitLabel as
+// its doc comment says, and rendered in a disabled form (a record's view
+// page) and in a disabled wizard. It takes the form's label unless it has
+// its own, and shows only where the form would show a submit.
+func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
+	submit := func(definition *form.FormDefinitionResolvable[wizardRenderModel]) (string, bool) {
+		t.Helper()
+		button := renderWizardForm(t, definition).Find(".ir-wizard-btn-submit")
+		return strings.TrimSpace(button.Text()), button.Length() == 1
+	}
+	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {
+		t.Errorf("with the form's label: shown %v, text %q; want Create city", shown, text)
+	}
+	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps().SubmitLabel("Finish"))); !shown || text != "Finish" {
+		t.Errorf("with the wizard's own label: shown %v, text %q; want Finish", shown, text)
+	}
+	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps())); shown {
+		t.Error("a disabled form's wizard shows a Submit")
+	}
+	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Schema(wizardSteps().Disabled())); shown {
+		t.Error("a disabled wizard shows a Submit")
+	}
+}

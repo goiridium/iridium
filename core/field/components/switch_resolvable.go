@@ -245,7 +245,9 @@ func (r *SwitchResolvable[T, Val]) ColumnSpanFull() *SwitchResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *SwitchResolvable[T, Val]) Attributes(attributes templ.Attributes) *SwitchResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -284,10 +286,18 @@ func (r *SwitchResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, 
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *SwitchResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SwitchResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *SwitchResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -411,7 +421,9 @@ func (ir *SwitchResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *SwitchResolvable[T, Val]) NoImplicitRules() *SwitchResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

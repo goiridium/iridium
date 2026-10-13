@@ -138,8 +138,12 @@ func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
 // Set accepts the current Fn's context, a path, and a typed value.
 // Use Set to set the value of another form field by providing its path.
 // Example: Set[int](ctx, "other_integer_field", 24)
+// The value is written as the target writes its values (a time in the target's
+// zone). Set returns an error, and changes nothing, when the target can't hold
+// the value ("abc" for an Integer() input). It runs the target's
+// AfterStateUpdated but not its rules: they run when the form is validated.
 func Set[T types.Value](ctx *ctxForm.Field[{{.QualifiedTypeName}}], path string, values T) error {
-	return ctx.SetArr(path, types.ToStringArr[T](values))
+	return ctxForm.SetTyped(ctx, path, values)
 }
 
 // Get reads a typed value from the form's data tree at the given path.

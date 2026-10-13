@@ -53,6 +53,26 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 		})
 }
 
+// getLivePasswordForm puts a password beside a live field. The server never
+// renders a password back, so the one the user typed has to survive the live
+// update's re-render.
+func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.NewForm[City](driver).
+		Schema(
+			components.NewInputResolvable[City, string]("Name").Live().DebounceMs(50),
+			components.NewInputResolvable[City, string]("Notes").Password(),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func newLivePasswordPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
+		Title("Live Password").
+		NavigationHidden()
+}
+
 func newLivePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("live", "live", getLiveForm(driver)).
 		Title("Live Test").

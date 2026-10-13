@@ -46,4 +46,25 @@ test.describe('Live controls', () => {
     await clear.click();
     await expect(description).toHaveValue('');
   });
+
+  // The server never renders a password back, and form state restored the
+  // live response's empty value after the morph, wiping what the user typed.
+  test('a password the user typed survives a live update', async ({ page }) => {
+    await page.goto('/test/city/live-password');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    const form = page.locator('form[data-iridium-state-revision]');
+    const password = page.locator('input[name="Notes"]');
+    await password.fill('s3cret');
+    const revision = await form.getAttribute('data-iridium-state-revision');
+
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await page.locator('input[name="Name"]').fill('Edmonton');
+    await live;
+    await expect(form).not.toHaveAttribute('data-iridium-state-revision', revision!);
+    // Form state restores accepted values again after Alpine's settle pass.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    await expect(password).toHaveValue('s3cret');
+    expect(await password.getAttribute('value')).toBeNull();
+  });
 });

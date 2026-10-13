@@ -15,7 +15,9 @@ func NewBasePage(u *page.BasePageInstance) *BasePage {
 
 templ (p *BasePage) Component() {
 	@root.Root() {
-		@p.ContentObj
+		@root.StandaloneShell() {
+			@p.ContentObj
+		}
 	}
 }
 

@@ -39,6 +39,5 @@ type IColumn[T core.Model] interface {
 	IsResizable() bool
 	GetMaxTextWidth() int
 	IsNumeric() bool
-	GetWidth() string
 	GetAttributes() templ.Attributes
 }

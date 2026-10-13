@@ -39,9 +39,22 @@ export function shortcutMatches(event, config, applePlatform) {
         (altGraph || (!!event.ctrlKey === ctrl && !!event.altKey === config.alt)) &&
         !!event.metaKey === meta &&
         (!config.shift || event.shiftKey) &&
-        event.key.toLowerCase() === config.key.toLowerCase() &&
+        shortcutKeyMatches(event, config) &&
         !event.repeat
     );
+}
+
+// Alt (Option on a Mac) and Shift change the character a key types: Option+1
+// is ¡, Option+S is ß and Shift+1 is !. With either modifier a letter or digit
+// also matches by the key pressed (event.code); every other key matches the
+// character it types.
+export function shortcutKeyMatches(event, config) {
+    const key = config.key.toLowerCase();
+    if (String(event.key || '').toLowerCase() === key) return true;
+    if (!config.alt && !config.shift) return false;
+    if (/^[a-z]$/.test(key)) return event.code === `Key${key.toUpperCase()}`;
+    if (/^[0-9]$/.test(key)) return event.code === `Digit${key}`;
+    return false;
 }
 
 // Disabled and hidden controls stay inert when their shortcut is pressed.

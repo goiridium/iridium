@@ -3,7 +3,6 @@ package table
 import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
-	irconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	action2 "github.com/iridiumgo/iridium/core/action/traits"
@@ -14,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/net"
 	coreRoutes "github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/table/action"
@@ -153,10 +153,9 @@ func NewTable[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		GroupedActionPositionStr: tools.Resolvable[*ctxDriver.Column, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
 		DensityStr:               tools.Resolvable[*ctxDriver.Column, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
 		ModelDriver:              drFn,
-		SearchDebounceMsInt:      tools.Resolvable[*ctxDriver.Column, int]{IsStatic: true, StaticValue: int(irconfig.Config.GetInputDebounceMs())},
 		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Column, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr: tools.Resolvable[*ctxDriver.Column, string]{
-			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "fields.select.no_options") },
+			Resolver: func(ctx *ctxDriver.Column) string { return i18n.T(ctx, "ui.table.empty") },
 		},
 		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}
@@ -251,9 +250,10 @@ func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Column) stri
 	return rt
 }
 
-// Reorderable enables (default) or disables the ability for users to drag column
-// headers left/right to reorder them. Reordering is resolved server-side via the
-// col_order parameter; when disabled, no drag handles are rendered.
+// Reorderable lets users drag column headers left/right to reorder them;
+// Reorderable(false) turns it off again. A table is not reorderable until it
+// is set. Reordering is resolved server-side via the col_order parameter; when
+// disabled, no drag handles are rendered.
 func (rt *TableDefinition[T]) Reorderable(enabled ...bool) *TableDefinition[T] {
 	on := true
 	if len(enabled) > 0 {
@@ -424,7 +424,9 @@ func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxDriver.R
 	)
 }
 
-// Attributes adds custom attributes to the table's root element.
+// Attributes adds custom attributes to the table's root element. The root is
+// the table's Alpine component, so an x-data given here is dropped, and
+// asserts: put yours on an element around the table.
 func (rt *TableDefinition[T]) Attributes(attributes templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.AttributesMap, attributes)
 	return rt
@@ -462,10 +464,17 @@ func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable
 }
 
 // Columns adds or replaces columns by key (merges). The name of each column should exactly match the name of the field apart
-// of the underlying struct for the table.
+// of the underlying struct for the table. A table has one column per key: a later call replaces the column of the same
+// key, and two columns of the same key in one call are a mistake (the first would be lost), which asserts.
 func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDefinition[T] {
+	seen := make(map[string]bool, len(columns))
 	for _, c := range columns {
-		rt.ColumnsMap.Set(c.GetKey(), c)
+		key := c.GetKey()
+		if seen[key] {
+			logger.Assert("table %q: two columns are named %q; a table has one column per name, so the first is replaced. Give each column its own name.", rt.GetFEID(), key)
+		}
+		seen[key] = true
+		rt.ColumnsMap.Set(key, c)
 	}
 	return rt
 }
@@ -945,13 +954,17 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Column) bool) *Ta
 	return rt
 }
 
-// LoadTableStateUsing opts into server-backed persistence and loads table state.
+// LoadTableStateUsing loads a table's persisted state from your own store (a
+// user's saved view, say) when the table persists: it runs only with Persist
+// or a PersistFn that returns true, which it does not turn on itself.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Column, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
-// SaveTableStateUsing opts into server-backed persistence and saves table state.
+// SaveTableStateUsing saves a table's state to your own store when the user
+// changes it, if the table persists (Persist or PersistFn, which it does not
+// turn on itself).
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Column, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt

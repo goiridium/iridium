@@ -3,6 +3,7 @@ package i18n
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -131,5 +132,28 @@ func TestHourIncrementMessageIsAboutHours(t *testing.T) {
 	}
 	if got := defaultCatalog["en"]["validation.hour_increment"]; got != "Hours must be in increments of %d" {
 		t.Errorf("English hour_increment = %q", got)
+	}
+}
+
+// AlphaDash accepts digits, but its message said only letters, dashes and
+// underscores were allowed. Each catalogue names numbers with the word its
+// AlphaNumeric message uses.
+func TestAlphaDashMessageAllowsNumbers(t *testing.T) {
+	numbers := map[string]string{
+		"en": "numbers", "de": "Zahlen", "es": "números", "pt": "números", "fr": "chiffres",
+		"ar": "الأرقام", "ja": "数字", "ko": "숫자", "zh": "数字",
+	}
+	for locale, catalog := range defaultCatalog {
+		word, ok := numbers[locale]
+		if !ok {
+			t.Errorf("locale %q: this test has no word for numbers", locale)
+			continue
+		}
+		if !strings.Contains(catalog["validation.alpha_num"], word) {
+			t.Errorf("locale %q: validation.alpha_num %q doesn't use %q", locale, catalog["validation.alpha_num"], word)
+		}
+		if !strings.Contains(catalog["validation.alpha_dash"], word) {
+			t.Errorf("locale %q: validation.alpha_dash %q doesn't mention numbers (%q)", locale, catalog["validation.alpha_dash"], word)
+		}
 	}
 }

@@ -128,7 +128,6 @@ func NewCityResource() resource.IResource[City] {
 			return query.Where("region = ?", filter.Get())
 		})
 	return resource.NewResource[City]("City").
-		Driver(source).
 		NavigationIcon(icons.Building).
 		NavigationGroup("Resources").
 		Pages(
@@ -151,6 +150,9 @@ func NewCityResource() resource.IResource[City] {
 			newReadOnlyPickerPage(source),
 			newDatesPage(source),
 			newLivePage(source),
+			newLivePasswordPage(source),
+			newWizardPage(source),
+			newColourPage(source),
 			newWidgetsPage(source),
 			newFlyoutFixturePage(),
 		)
@@ -177,8 +179,11 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 	}
 	fixturePages = append(fixturePages, nested)
 
+	// First in the City flyout, whose list scrolls after about a dozen
+	// items, so the flyout tests reach it without scrolling.
 	return panel.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
 		NavigationIcon(icons.Building).
+		NavigationOrder(1).
 		SubPages(fixturePages...)
 }
 

@@ -14,7 +14,7 @@ ORDER BY starts_at DESC, id DESC
 
 The ID prevents equal `StartsAt` values from changing relative order between requests. GORM global ordering is also followed by the primary key. A `SliceDriver.GlobalQuery` callback returns an already ordered sequence, so that callback remains responsible for using the model ID when its own comparator can return equal values.
 
-Custom drivers must use `ctx.PaginationBounds()` rather than calculating an offset directly from `TableRequest.Page` and `TableRequest.PerPage`.
+A driver gets the page to load as the `Offset` and `Limit` of the `driver.Query` passed to `Query`, which the table computes from the request (`ctx.PaginationBounds()` gives the same values in a table callback). Use them rather than calculating an offset from `TableRequest.Page` and `TableRequest.PerPage`.
 
 ## Concurrent requests
 

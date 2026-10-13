@@ -125,9 +125,9 @@ func parseTimeState(value string, location *time.Location) (time.Time, error) {
 }
 
 // parseClockState reads the value of a time-only field. A clock has no date
-// to carry it across zones, so its wall clock is kept exactly as written and
-// only takes the field's location, on 0000-01-01 (see timeOnlyClock),
-// whatever date the value was written with.
+// to carry it across zones, so its wall clock is kept exactly as written, on
+// 0000-01-01 in UTC (see timeOnlyClock), whatever date the value was written
+// with.
 func parseClockState(value string, location *time.Location) (time.Time, error) {
 	if value == "" {
 		return time.Time{}, nil
@@ -139,14 +139,16 @@ func parseClockState(value string, location *time.Location) (time.Time, error) {
 			return time.Time{}, err
 		}
 	}
-	return timeOnlyClock(parsed, location), nil
+	return timeOnlyClock(parsed), nil
 }
 
-// timeOnlyClock puts the wall clock of t on 0000-01-01 in location: time-only
-// values are stored with year 0. On the year-1 date the picker writes, a UTC
-// midnight would be the zero time, which reads back as no value.
-func timeOnlyClock(t time.Time, location *time.Location) time.Time {
-	return time.Date(0, time.January, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), location)
+// timeOnlyClock puts the wall clock of t on 0000-01-01 in UTC: time-only
+// values are stored with year 0 (on the year-1 date the picker writes, a UTC
+// midnight would be the zero time, which reads back as no value), and in UTC
+// so that converting one to UTC keeps its clock. In a zone, year 0 is in the
+// zone's local mean time, an offset in odd seconds (-5:17:32 in Toronto).
+func timeOnlyClock(t time.Time) time.Time {
+	return time.Date(0, time.January, 1, t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 }
 
 // pickerClock writes a time-only value as the picker does, on 0001-01-01, so
@@ -238,10 +240,10 @@ func readDateState(value string, location *time.Location) (time.Time, error) {
 
 // readClockState reads a time-only field's state: a kept instant gives the
 // wall clock it holds in the application's zone, where it was read from the
-// model, on 0000-01-01 in location.
+// model, on 0000-01-01 in UTC.
 func readClockState(value string, location *time.Location) (time.Time, error) {
 	if parsed, ok := keptInstant(value); ok {
-		return timeOnlyClock(parsed, location), nil
+		return timeOnlyClock(parsed), nil
 	}
 	return parseClockState(value, location)
 }
@@ -363,7 +365,7 @@ func (i *TimeResolvable[T, Val]) SerializeState(value any, ctx *ctxForm.Field[T]
 			return ""
 		}
 		if timeOnly {
-			return timeOnlyClock(value, location).Format(globals.DateTimeLocalMilli)
+			return timeOnlyClock(value).Format(globals.DateTimeLocalMilli)
 		}
 		if dateOnly {
 			return calendarDate(value).Format(globals.DateTimeLocalMilli)
@@ -448,7 +450,7 @@ func (i *TimeResolvable[T, Val]) StateFromModel(state []string, ctx *ctxForm.Fie
 			return nil, err
 		}
 		if timeOnly && parsed.Year() == 0 {
-			result[index] = timeOnlyClock(parsed, modelLocation).Format(globals.DateTimeLocalMilli)
+			result[index] = timeOnlyClock(parsed).Format(globals.DateTimeLocalMilli)
 			continue
 		}
 		if dateOnly && isMidnightUTC(parsed) {
@@ -534,9 +536,10 @@ func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Fiel
 			continue
 		}
 		if timeOnly {
-			// The model decoder reads a bare wall clock in the application's
-			// zone, which is also how ParseTypeToValues writes it back, so the
-			// clock survives a save and reload unchanged.
+			// The model gets the clock on 0000-01-01 in UTC, written with
+			// its zone so the model decoder doesn't read it in the
+			// application's. ParseTypeToValues writes a year-0 time back as a
+			// bare wall clock, so the clock survives a save and reload.
 			if value == "" {
 				continue
 			}
@@ -544,7 +547,7 @@ func (i *TimeResolvable[T, Val]) StateForModel(state []string, ctx *ctxForm.Fiel
 			if err != nil {
 				return nil, err
 			}
-			result[index] = clock.Format(globals.DateTimeLocalMilli)
+			result[index] = clock.Format(time.RFC3339Nano)
 			continue
 		}
 		parsed, err := parseTimeState(value, location)
@@ -975,7 +978,9 @@ func (r *TimeResolvable[T, Val]) ColumnSpanFull() *TimeResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *TimeResolvable[T, Val]) Attributes(attributes templ.Attributes) *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -1014,10 +1019,18 @@ func (r *TimeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, ct
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *TimeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *TimeResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *TimeResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -1141,7 +1154,9 @@ func (ir *TimeResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (le
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *TimeResolvable[T, Val]) NoImplicitRules() *TimeResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

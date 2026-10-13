@@ -158,6 +158,10 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 				i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 				return
 			}
+			if !concreteFileUploader.FileVisible(fileUID) {
+				i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
+				return
+			}
 
 			if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
 				logger.Error("file load failed: " + err.Error())
@@ -193,8 +197,13 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			}
 			// The record's stored file only leaves the draft here. It is deleted
 			// once a save stores the record without it, so leaving the form (or
-			// a save that fails) keeps the file the record still references.
+			// a save that fails) keeps the file the record still references. A
+			// field that isn't deletable keeps it.
 			if fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+				if !concreteFileUploader.DeletableBool {
+					http.Error(w, i18n.T(ctx, "errors.forbidden"), http.StatusBadRequest)
+					return
+				}
 				w.WriteHeader(http.StatusOK)
 				return
 			}

@@ -884,6 +884,10 @@ func TestTimeFilter(t *testing.T) {
 		if got := resolve(ranged, "2026-07-01 to 2026-07-31").GetValue(); !reflect.DeepEqual(got, []string{"2026-07-01", "2026-07-31"}) {
 			t.Fatalf("range values: got %v", got)
 		}
+		// The picker posts a range as its two dates, whatever the locale.
+		if got := resolve(ranged, "2026-07-01", "2026-07-31").GetValue(); !reflect.DeepEqual(got, []string{"2026-07-01", "2026-07-31"}) {
+			t.Fatalf("range posted as two values: got %v", got)
+		}
 		if html := renderFilter(t, resolve(single, "2026-07-11")); !strings.Contains(html, `data-picker-default="&#34;2026-07-11&#34;"`) {
 			t.Fatalf("picker should render the current value: %s", html)
 		}

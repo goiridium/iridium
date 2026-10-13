@@ -1,0 +1,21 @@
+package table
+
+import (
+	"net/http/httptest"
+	"testing"
+
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/network/request"
+)
+
+// An empty table said "No results found", the select field's message for a
+// search with no options (fields.select.no_options). It has its own message,
+// ui.table.empty, in every locale.
+func TestAnEmptyTableHasItsOwnMessage(t *testing.T) {
+	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{})
+	if got, want := definition.EmptyMessageStr.Get(ctx), i18n.T(ctx, "ui.table.empty"); got != want || got == i18n.T(ctx, "fields.select.no_options") {
+		t.Errorf("empty table message %q, want ui.table.empty (%q)", got, want)
+	}
+}

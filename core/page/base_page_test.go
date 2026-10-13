@@ -126,6 +126,9 @@ func TestRegisterRoutes_LogsComponentResolutionErrors(t *testing.T) {
 	recorded := &recordingLogger{}
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	bp := page.NewBasePage("Schedule", "schedule")
 	mux := newMux()

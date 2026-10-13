@@ -259,7 +259,9 @@ func (r *RangeResolvable[T, Val]) ColumnSpanFull() *RangeResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *RangeResolvable[T, Val]) Attributes(attributes templ.Attributes) *RangeResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -298,10 +300,18 @@ func (r *RangeResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, c
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *RangeResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *RangeResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *RangeResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -425,7 +435,9 @@ func (ir *RangeResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (l
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *RangeResolvable[T, Val]) NoImplicitRules() *RangeResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

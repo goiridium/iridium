@@ -26,6 +26,10 @@ type NavLinkGroup struct {
 	Order     int
 	Link      *NavLink
 	SubGroups []*NavLinkGroup
+	// BranchPrefix is the URL every page of a resource lives under: the
+	// group is the current branch on any of them, its record pages (which
+	// aren't in the sidebar) included.
+	BranchPrefix string
 	// routeParams names the route values the subtree's visible links are
 	// filled from, including links left out because the request had none.
 	routeParams []string
@@ -142,12 +146,17 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 		}
 	}
 
+	branchPrefix := ""
+	if isResource {
+		branchPrefix = routes.Join(prefix, navEle.GetSlug())
+	}
 	return &NavLinkGroup{
-		Group:       concrete.Group,
-		Order:       concrete.Order,
-		Link:        link,
-		SubGroups:   subGroups,
-		routeParams: routeParams,
+		Group:        concrete.Group,
+		Order:        concrete.Order,
+		Link:         link,
+		SubGroups:    subGroups,
+		BranchPrefix: branchPrefix,
+		routeParams:  routeParams,
 	}
 }
 
@@ -191,17 +200,11 @@ func (ml *NavLinkGroup) Sort() {
 	}
 }
 
-// navLinkGroupLess orders nav entries by Order, then case-insensitive name,
-// then key, so entries with the same order and name keep a stable position
-// across requests instead of depending on sort internals.
+// navLinkGroupLess orders nav entries by Order. Every sort that uses it is
+// stable, so entries of the same order (by default, every entry without one:
+// IPanel.DefaultOrder) keep the order they were registered in.
 func navLinkGroupLess(a, b *NavLinkGroup) bool {
-	if a.Order != b.Order {
-		return a.Order < b.Order
-	}
-	if nameA, nameB := strings.ToLower(a.Link.Name), strings.ToLower(b.Link.Name); nameA != nameB {
-		return nameA < nameB
-	}
-	return a.Link.Key < b.Link.Key
+	return a.Order < b.Order
 }
 
 func (ml *NavLinkGroup) firstNavigableURL() string {

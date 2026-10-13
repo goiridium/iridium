@@ -30,6 +30,11 @@ func SetFieldValue[Context context.CustomContext, V any](field *Resolvable[Conte
 	}
 }
 
+// IsSet reports whether a value or a callback was set.
+func (r *Resolvable[Context, V]) IsSet() bool {
+	return r.IsStatic || r.Resolver != nil
+}
+
 func (r *Resolvable[Context, V]) GetStatic() V {
 	return r.StaticValue
 }

@@ -58,3 +58,31 @@ func TestRepeaterCardButtonsHaveNames(t *testing.T) {
 		}
 	}
 }
+
+// Collapsible promised a toggle on each card that folds its content, but no
+// view read it: the markup was the same with and without it.
+func TestCollapsibleRepeaterCardFoldsItsContent(t *testing.T) {
+	render := func(collapsible bool) string {
+		card := repeater.NewRepeaterCardConcrete("Contacts")
+		card.CollapsibleBool = collapsible
+		card.SetRepeaterItemID("item-a")
+		var rendered bytes.Buffer
+		if err := NewRepeaterCard(card).Component().Render(context.Background(), &rendered); err != nil {
+			t.Fatalf("render repeater card: %v", err)
+		}
+		return rendered.String()
+	}
+
+	collapsible := render(true)
+	for _, want := range []string{
+		`x-data="global_form_card"`, `data-expanded="true"`, `data-repeater-toggle`,
+		`:aria-expanded="expanded ? 'true' : 'false'"`, `x-show="expanded"`, `x-collapse`,
+	} {
+		if !strings.Contains(collapsible, want) {
+			t.Errorf("a collapsible card has no %s: %s", want, collapsible)
+		}
+	}
+	if plain := render(false); strings.Contains(plain, "data-repeater-toggle") || strings.Contains(plain, "x-collapse") {
+		t.Errorf("a card that isn't collapsible folds: %s", plain)
+	}
+}

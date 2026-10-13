@@ -19,9 +19,10 @@ func NewTextColumn[T core.Model](u components.TextColumnInstance[T]) *TextColumn
 templ (tc *TextColumn[T]) Component() {
 	<td { csp.WithHTMXNonce(ctx, tc.GetCellAttributes(ctx))... } >
 		@blocks.OptionalTeleportedTooltipTarget(tc.CellTooltipStr, "ir-table-cell-tooltip") {
+			{{ contentClass, contentAttrs := blocks.MergeClass("ir-table-cell-content", tc.ComponentAttributeMap) }}
 			<span
-				class="ir-table-cell-content"
-					{ csp.WithHTMXNonce(ctx, tc.ComponentAttributeMap)... }
+				class={ contentClass }
+				{ csp.WithHTMXNonce(ctx, contentAttrs)... }
 			>
 				{ tc.DisplayValue(ctx) }
 			</span>

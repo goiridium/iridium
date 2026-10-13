@@ -10,6 +10,9 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
+// CustomColumnResolvable renders your own templ component in each cell. It has
+// no ClickToCopy or MaxTextWidth, which act on a cell's text value: a custom
+// cell's content is your component.
 type CustomColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	CustomColumnCellResolvable[T]
@@ -56,6 +59,14 @@ func (tcr *CustomColumnResolvable[T]) State(value string) *CustomColumnResolvabl
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
 func (tcr *CustomColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *CustomColumnResolvable[T] {
 	tcr.StateCallbackFn = fn
+	return tcr
+}
+
+// Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
+// it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
+// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+func (tcr *CustomColumnResolvable[T]) Relationship(name string) *CustomColumnResolvable[T] {
+	tcr.RelationshipNameStr = name
 	return tcr
 }
 

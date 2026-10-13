@@ -103,10 +103,11 @@ func TestChartWidgetResolvable_HiddenAndVisible(t *testing.T) {
 // ChartWidgetResolvable - Slug
 // -----------------------------------------------------------------------
 
+// A widget's slug starts with "/", which a page puts after its own route.
 func TestChartWidgetResolvable_Slug(t *testing.T) {
 	w := NewChartWidgetResolvable[*ctxWidget.Widget]("my-chart")
-	if w.Slug != "my-chart" {
-		t.Errorf("expected slug %q, got %q", "my-chart", w.Slug)
+	if w.Slug != "/my-chart" {
+		t.Errorf("expected slug %q, got %q", "/my-chart", w.Slug)
 	}
 }
 

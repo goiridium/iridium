@@ -1,10 +1,12 @@
 package page
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/core/routes"
@@ -66,6 +68,16 @@ func (p *BasePage) RegisterRoutes(
 		mux.HandleFunc(pattern, finalHandler.ServeHTTP)
 	}
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if navigatesContent(r) {
+			if IsStandalone(r.Context()) && !fromSamePage(r) {
+				// A standalone page has no panel chrome to keep: arriving
+				// from another page, it loads as a document of its own.
+				w.Header().Set("HX-Redirect", requestedURI(r))
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			r = r.WithContext(context.WithValue(r.Context(), ctxkeys.ContentNavigation, true))
+		}
 		comp, err := getComponent(w, r)
 		if err != nil {
 			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)

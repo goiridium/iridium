@@ -90,10 +90,16 @@ func (s *SelectResolvable[T, Val]) SearchableFn(fn func(ctx *ctxForm.Field[T]) b
 }
 
 // Scrollable caps the dropdown's height and adds a scrollbar instead
-// of letting it grow to fit every option.  Sensible default for any
-// list that might exceed viewport height.
+// of letting it grow to fit every option. It is the default; NoScroll lets
+// the dropdown grow to fit every option instead.
 func (s *SelectResolvable[T, Val]) Scrollable() *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&s.ScrollableBool, true)
+	return s
+}
+
+// NoScroll lets the dropdown grow to fit every option instead of scrolling.
+func (s *SelectResolvable[T, Val]) NoScroll() *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.ScrollableBool, false)
 	return s
 }
 
@@ -112,9 +118,15 @@ func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
 	return cloneSelectResolvable[T, Val, []string](s)
 }
 
-func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
+// MultipleFn is the per-request variant of Multiple: the select takes several
+// values while fn returns true. Its value is a []string either way, so typed
+// callbacks (AfterStateUpdated, DefaultValue, ctx.Get[T]) see every selection;
+// set them after MultipleFn.
+func (s *SelectResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, []string] {
 	tools.SetFieldValue(&s.MultipleBool, fn)
-	return s
+
+	registerSelectResolvers[T, []string]()
+	return cloneSelectResolvable[T, Val, []string](s)
 }
 
 // NormalizeStateForModel removes the hidden input's empty no-selection marker.
@@ -562,7 +574,9 @@ func (r *SelectResolvable[T, Val]) ColumnSpanFull() *SelectResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *SelectResolvable[T, Val]) Attributes(attributes templ.Attributes) *SelectResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -601,10 +615,18 @@ func (r *SelectResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, 
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *SelectResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *SelectResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *SelectResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -728,7 +750,9 @@ func (ir *SelectResolvable[T, Val]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *SelectResolvable[T, Val]) NoImplicitRules() *SelectResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

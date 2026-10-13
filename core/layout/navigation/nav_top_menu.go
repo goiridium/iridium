@@ -18,16 +18,29 @@ type NavTopMenu struct {
 	HiddenBool     bool
 }
 
+// NewNavTopMenu returns an empty top menu: a panel shows the app's AppName,
+// AppDescription and AppIcon where it sets none, read when it renders (see
+// WithAppDefaults), so a panel built before the app's configuration still
+// shows it.
 func NewNavTopMenu() *NavTopMenu {
-	tm := &NavTopMenu{
-		TitleStr:       config.Config.AppName,
-		DescriptionStr: config.Config.AppDescription,
-		LinkStr:        "",
-		IconObj:        config.Config.AppIcon,
-		Attributes:     make(templ.Attributes),
-		HiddenBool:     false,
+	return &NavTopMenu{
+		Attributes: make(templ.Attributes),
 	}
-	return tm
+}
+
+// WithAppDefaults returns the menu with the app's AppName, AppDescription and
+// AppIcon in place of a title, description and icon it doesn't have.
+func (n NavTopMenu) WithAppDefaults() NavTopMenu {
+	if n.TitleStr == "" {
+		n.TitleStr = config.Config.AppName
+	}
+	if n.DescriptionStr == "" {
+		n.DescriptionStr = config.Config.AppDescription
+	}
+	if n.IconObj == nil {
+		n.IconObj = config.Config.AppIcon
+	}
+	return n
 }
 
 func (n *NavTopMenu) Component() templ.Component {

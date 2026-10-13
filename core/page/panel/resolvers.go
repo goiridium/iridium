@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
-	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -167,7 +166,10 @@ func registerPageResolvers[T core.Model]() {
 
 		bootstrap.RegisterContextResolver[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 			resolvers.TablePanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelTablePage[T]) (*PanelPageInstance, error) {
-				formPageContent := v.TablePage.TableResolvable.ResolveRaw(ctx.GetWriter(), ctx.GetRequest())
+				formPageContent, err := v.TablePage.content(ctx.GetWriter(), ctx.GetRequest())
+				if err != nil {
+					return nil, err
+				}
 				panelPageConcrete, err := resolvePanelPage(ctx, v.PanelPageResolvable)
 				if err != nil {
 					return nil, err
@@ -332,17 +334,15 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 
 // sortPageTabs orders resolved tabs. shareTabsWithSubPages always places the
 // content-bearing parent first; that anchor stays stable while the related
-// sub-pages sort by their per-request order beneath it.
+// sub-pages sort by their per-request order beneath it, tabs of the same order
+// in the order they were registered.
 func sortPageTabs(tabs []*IPanel.PageTabConcrete) []*IPanel.PageTabConcrete {
 	if len(tabs) < 2 {
 		return tabs
 	}
 	orderedChildren := append([]*IPanel.PageTabConcrete(nil), tabs[1:]...)
 	sort.SliceStable(orderedChildren, func(i, j int) bool {
-		if orderedChildren[i].Order != orderedChildren[j].Order {
-			return orderedChildren[i].Order < orderedChildren[j].Order
-		}
-		return strings.ToLower(orderedChildren[i].Name) < strings.ToLower(orderedChildren[j].Name)
+		return orderedChildren[i].Order < orderedChildren[j].Order
 	})
 	return append([]*IPanel.PageTabConcrete{tabs[0]}, orderedChildren...)
 }

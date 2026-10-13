@@ -16,6 +16,10 @@ import (
 type InputConcrete struct {
 	*field.BaseFormFieldConcrete
 	*bfield.TextInputBlock
+	// IntegerBool marks a number input whose value is an integer.
+	IntegerBool bool
+	// PatternRule is the server rule mirroring PatternStr.
+	PatternRule rules.IRule
 }
 
 func NewInputConcrete(name string) *InputConcrete {
@@ -223,10 +227,12 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	}
 	outRules := i.BaseFormFieldConcrete.GenerateImplicitRules()
 
-	// TODO - ensure Numeric type allows for decimal values
 	switch i.TypeStr {
 	case config.NumberInputType.String():
 		outRules = append(outRules, rules.Numeric())
+		if i.IntegerBool {
+			outRules = append(outRules, rules.Integer())
+		}
 		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
 		if i.NumericStepFlt > 0 {
 			// The browser counts steps from min when the input renders one.
@@ -254,6 +260,12 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 			// The browser's url type accepts javascript: and data: URLs.
 			outRules = append(outRules, rules.URL())
 		}
+		if i.TypeStr == config.EmailInputType.String() {
+			outRules = append(outRules, rules.Email())
+		}
+	}
+	if i.PatternRule != nil {
+		outRules = append(outRules, i.PatternRule)
 	}
 
 	return outRules

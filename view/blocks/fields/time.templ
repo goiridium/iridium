@@ -1,6 +1,7 @@
 package fields
 
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 import (
     "time"
@@ -81,6 +82,7 @@ templ (dt *Time) Component() {
                         @dt.GetPrefixIcon().Component()
                     </div>
                 }
+                {{ inputClass, inputAttrs := blocks.MergeClass("ir-input", dt.GetAttributes()) }}
                 <input
                     id={dt.GetID()}
                     type="text"
@@ -91,11 +93,11 @@ templ (dt *Time) Component() {
                     placeholder={ i18n.T(ctx, "ui.select.date_placeholder") }
                     data-icon-left?={dt.GetPrefixIcon() != nil}
                     data-icon-right?={dt.GetPostfixIcon() != nil}
-                    class="ir-input"
+                    class={ inputClass }
                     autocomplete="off"
                     @keydown="handleInputKeydown"
                     @click.prevent="openPicker"
-                    {csp.WithHTMXNonce(ctx, withValidationAttrs(dt, dt.GetAttributes()))...}
+                    {csp.WithHTMXNonce(ctx, withValidationAttrs(dt, inputAttrs))...}
                 />
                 if dt.GetPostfixIcon() != nil {
                     <div class="ir-input-icon"

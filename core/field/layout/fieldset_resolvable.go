@@ -95,19 +95,34 @@ func (rg *FieldSetResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T
 	return rg
 }
 
-// ColumnsFixed allows you to set a fixed column span for your layout. This is for the grid/form that contains your layout.
-// For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *FieldSetResolvable[T]) ColumnsFixed(columns int) *FieldSetResolvable[T] {
+// ColumnSpanFixed allows you to set a fixed column span for your layout, as a field's ColumnSpanFixed does. This is for
+// the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
+// SchemaColumns methods.
+func (rg *FieldSetResolvable[T]) ColumnSpanFixed(columns int) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
 	return rg
 }
 
-// ColumnsFixedFn is a callback wrapper for ColumnsFixed
-func (rg *FieldSetResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *FieldSetResolvable[T] {
+// ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
+func (rg *FieldSetResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
 		return fieldUtil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
+}
+
+// ColumnsFixed is the former name of ColumnSpanFixed.
+//
+// Deprecated: use ColumnSpanFixed, as fields do.
+func (rg *FieldSetResolvable[T]) ColumnsFixed(columns int) *FieldSetResolvable[T] {
+	return rg.ColumnSpanFixed(columns)
+}
+
+// ColumnsFixedFn is the former name of ColumnSpanFixedFn.
+//
+// Deprecated: use ColumnSpanFixedFn, as fields do.
+func (rg *FieldSetResolvable[T]) ColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *FieldSetResolvable[T] {
+	return rg.ColumnSpanFixedFn(spans)
 }
 
 // ColumnSpan allows you to provide a map of column spans for different screen sizes. This is based on tailwind breakpoints.
@@ -131,7 +146,10 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFull() *FieldSetResolvable[T] {
 	return rg
 }
 
-// Attributes allows you to provide custom attributes applied inline to your layout's <div/> element.'
+// Attributes adds custom HTML attributes to the layout's outer element (a tab's
+// button, a wizard step's section). A class joins the element's own classes. A
+// layout with an Alpine component of its own (a card, a repeater, tabs, a
+// wizard) drops an x-data given here, and asserts.
 func (rg *FieldSetResolvable[T]) Attributes(attributes templ.Attributes) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg

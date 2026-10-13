@@ -24,6 +24,9 @@ func TestWarnIfMultipleUploadAllowsOneFile(t *testing.T) {
 	recorded := &uploadWarningLogger{}
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 1)
 
@@ -40,6 +43,9 @@ func TestMultipleUploadWithLargerLimitDoesNotWarn(t *testing.T) {
 	recorded := &uploadWarningLogger{}
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 2)
 
@@ -53,6 +59,9 @@ func TestMultipleUploadWithoutLimitDoesNotWarn(t *testing.T) {
 	recorded := &uploadWarningLogger{}
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 0)
 

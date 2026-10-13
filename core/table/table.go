@@ -14,17 +14,49 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
 	"github.com/iridiumgo/iridium/i18n"
 )
 
 func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
+	checkFilters(t)
 	mux.Handle(t.TableSlug, HandleTable(t))
 	mux.Handle(t.DataSlug, HandleTableData(t))
 	mux.Handle(t.RowSlug, HandleTableRows(t))
 	mux.Handle(t.InlineUpdateSlug, HandleInlineTableUpdate(t))
+}
+
+// checkFilters asks a table's driver, when it is fixed and can say, whether it
+// can apply each of the table's filters. A filter naming no field of the model,
+// or a time filter without a query of its own, otherwise failed only once a
+// user applied it, replacing the table with an error.
+func checkFilters[T core.Model](t *TableResolvable[T]) {
+	if t.TableDefinition == nil || !t.TableDefinition.ModelDriver.IsStatic {
+		return
+	}
+	checker, ok := t.TableDefinition.ModelDriver.StaticValue.(driver.IFilterChecker)
+	if !ok {
+		return
+	}
+	for _, key := range t.TableDefinition.FiltersMap.Keys() {
+		if err := checker.CheckFilter(key); err != nil {
+			logger.Assert("table %q: %v", t.TableSlug, err)
+		}
+	}
+}
+
+// tableErrorMessage is the text a failed table request answers with. In
+// development it is the cause (a driver's "register a custom filter with
+// WithFilter", say), which otherwise only reached the log.
+func tableErrorMessage(r *http.Request, err error) string {
+	if config.Config != nil && config.Config.IsDevelopment() {
+		return err.Error()
+	}
+	return i18n.T(r.Context(), coreNet.ErrorTranslationKey(err))
 }
 
 // HandleInlineTableUpdate dispatches a cell update only to a registered inline
@@ -123,7 +155,7 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table data resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
@@ -156,7 +188,7 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {

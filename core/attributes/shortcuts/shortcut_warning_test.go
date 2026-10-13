@@ -46,6 +46,9 @@ func TestNewShortcutWarnsOnceAboutWhatItCannotUse(t *testing.T) {
 	previous := logger.Log
 	logger.SetLogger(recorder)
 	t.Cleanup(func() { logger.SetLogger(previous) })
+	previousLevel := logger.GetLevel()
+	logger.SetLevel(logger.LevelDebug)
+	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	var wg sync.WaitGroup
 	for range 8 {

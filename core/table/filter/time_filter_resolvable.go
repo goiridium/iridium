@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/iridiumgo/iridium/core/driver"
 	config2 "github.com/iridiumgo/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium/core/table/filter/config"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -180,17 +181,17 @@ func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[
 	return concrete
 }
 
-// pickerValues drops empty values and splits a range ("2026-01-01 to
-// 2026-01-31", as the picker submits it) into its two dates.
+// pickerValues drops empty values and gives a range its two dates (see
+// driver.Filter.Range).
 func pickerValues(values []string, isRange bool) []string {
+	if isRange {
+		if from, to, ok := (driver.Filter{Values: values}).Range(); ok {
+			return []string{from, to}
+		}
+		return nil
+	}
 	out := make([]string, 0, len(values))
 	for _, v := range values {
-		if isRange {
-			if from, to, ok := strings.Cut(v, " to "); ok {
-				out = append(out, strings.TrimSpace(from), strings.TrimSpace(to))
-				continue
-			}
-		}
 		if v = strings.TrimSpace(v); v != "" {
 			out = append(out, v)
 		}
@@ -273,7 +274,8 @@ func (swc *TimeFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool
 	return swc
 }
 
-// Attributes allows you to supply custom HTML attributes to this filter
+// Attributes allows you to supply custom HTML attributes to this filter. A
+// class joins the filter element's own classes.
 func (swc *TimeFilterResolvable[T]) Attributes(attrs map[string]any) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.AttributesMap, attrs)
 	return swc

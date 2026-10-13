@@ -28,3 +28,19 @@ func TestRefreshTableKeepsTheOtherTriggers(t *testing.T) {
 		}
 	}
 }
+
+// A bulk action's context had no RefreshTable, unlike a header or row
+// action's, so a bulk action that changed rows couldn't ask for a refresh
+// without building the trigger itself.
+func TestABulkActionCanRefreshTheTable(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	var ctx interface{ RefreshTable() } = &TableBulkAction[refreshRow]{Context: context.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
+	ctx.RefreshTable()
+	var triggers map[string]any
+	if err := json.Unmarshal([]byte(recorder.Header().Get("HX-Trigger")), &triggers); err != nil {
+		t.Fatalf("HX-Trigger is not JSON: %q", recorder.Header().Get("HX-Trigger"))
+	}
+	if _, ok := triggers["refresh-table"]; !ok {
+		t.Errorf("HX-Trigger has no refresh-table: %v", triggers)
+	}
+}

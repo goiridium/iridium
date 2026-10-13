@@ -1,8 +1,6 @@
 package components
 
 import (
-	"slices"
-
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
@@ -23,8 +21,12 @@ type InputResolvable[T core.Model, Val types.Value] struct {
 	*field.BaseFormFieldResolvable[T]
 	*bfield.InputBlockResolvable[*ctxForm.Field[T]]
 	// patternRule is the server rule mirroring the pattern attribute, kept so
-	// that a later Pattern or PatternFn call replaces it.
+	// that a later Pattern or PatternFn call replaces it. It applies while the
+	// field's implicit rules do.
 	patternRule *rules.Rule
+	// integerBool marks a field whose value is an integer: a number input
+	// refuses fractions while the field's implicit rules apply.
+	integerBool bool
 }
 
 func NewInputResolvable[T core.Model, Val types.Value](name string) *InputResolvable[T, Val] {
@@ -62,9 +64,6 @@ func (ir *InputResolvable[T, Val]) PrefixIconFn(icon func(ctx *ctxForm.Field[T])
 // Email sets the html input type to 'email'
 func (ir *InputResolvable[T, Val]) Email() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&ir.TypeStr, config.EmailInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Email())
-	}
 	return ir
 }
 
@@ -94,12 +93,13 @@ func (ir *InputResolvable[T, Val]) Text() *InputResolvable[T, Val] {
 	return ir
 }
 
-// Number sets the html input type to 'number'.
+// Number sets the html input type to 'number'. Its typed callbacks take an
+// int (Float gives them a float32), but the value is stored in the model
+// field's own type: a float field keeps decimals, and on an integer field the
+// input steps by 1, unless NumericStep sets another step, and refuses
+// fractions.
 func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
@@ -107,9 +107,7 @@ func (ir *InputResolvable[T, Val]) Number() *InputResolvable[T, int] {
 func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric(), rules.Integer())
-	}
+	ir.integerBool = true
 	registerInput[T, int]()
 	return cloneInputResolvable[T, Val, int](ir)
 }
@@ -118,18 +116,13 @@ func (ir *InputResolvable[T, Val]) Integer() *InputResolvable[T, int] {
 func (ir *InputResolvable[T, Val]) NullableInteger() *InputResolvable[T, *int] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
 	tools.SetFieldValue(&ir.NumericStepFlt, 1.0)
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric(), rules.Integer())
-	}
+	ir.integerBool = true
 	registerInput[T, *int]()
 	return cloneInputResolvable[T, Val, *int](ir)
 }
 
 func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, float32]()
 	return cloneInputResolvable[T, Val, float32](ir)
 }
@@ -137,9 +130,6 @@ func (ir *InputResolvable[T, Val]) Float() *InputResolvable[T, float32] {
 // NullableFloat casts callback state to *float32 so an empty value remains nil.
 func (ir *InputResolvable[T, Val]) NullableFloat() *InputResolvable[T, *float32] {
 	tools.SetFieldValue(&ir.TypeStr, config.NumberInputType.String())
-	if ir.ImplicitRulesBool {
-		ir.AddRule(rules.Numeric())
-	}
 	registerInput[T, *float32]()
 	return cloneInputResolvable[T, Val, *float32](ir)
 }
@@ -238,22 +228,9 @@ func wholeValuePattern(pattern string) string {
 }
 
 // setPatternRule puts the server rule mirroring the pattern attribute in
-// place of the one an earlier Pattern or PatternFn call added; nil removes it.
+// place of the one an earlier Pattern or PatternFn call set; nil removes it.
+// The field adds it to its implicit rules when it resolves.
 func (ir *InputResolvable[T, Val]) setPatternRule(rule *rules.Rule) {
-	previous := -1
-	if ir.patternRule != nil {
-		previous = slices.Index(ir.ValidationRulesArr, ir.patternRule)
-	}
-	switch {
-	case previous >= 0 && rule == nil:
-		ir.ValidationRulesArr = slices.Delete(ir.ValidationRulesArr, previous, previous+1)
-	case previous >= 0:
-		ir.ValidationRulesArr[previous] = rule
-	case rule != nil && ir.ImplicitRulesBool:
-		ir.AddRule(rule)
-	default:
-		rule = nil
-	}
 	ir.patternRule = rule
 }
 
@@ -411,6 +388,7 @@ func cloneInputResolvable[T core.Model, From types.Value, To types.Value](ir *In
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		InputBlockResolvable:    ir.InputBlockResolvable.Clone(),
 		patternRule:             ir.patternRule,
+		integerBool:             ir.integerBool,
 	}
 }
 
@@ -595,7 +573,9 @@ func (r *InputResolvable[T, Val]) ColumnSpanFull() *InputResolvable[T, Val] {
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element.
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes.
 func (r *InputResolvable[T, Val]) Attributes(attributes templ.Attributes) *InputResolvable[T, Val] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
@@ -634,10 +614,18 @@ func (r *InputResolvable[T, Val]) MutateStateBeforeValidate(fn func(state Val, c
 
 // AfterStateUpdated is a callback that runs after the field's state has been updated. This will run directly if a user
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
-// method will run the updated fields AfterStateUpdated callback.
+// method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
+// validated.
 func (r *InputResolvable[T, Val]) AfterStateUpdated(fn func(state Val, ctx *ctxForm.Field[T]) (Val, error)) *InputResolvable[T, Val] {
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
+}
+
+// CheckValueState returns an error when state can't be read as the field's value type (Val); ctx.Set refuses
+// such a value.
+func (r *InputResolvable[T, Val]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
+	_, err := ctxForm.ParseState[Val](ctx, state)
+	return err
 }
 
 // AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
@@ -737,7 +725,9 @@ func (ir *InputResolvable[T, Val]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]
 	return ir
 }
 
-// NoImplicitRules disables any automatically-applied validation rules for this field.
+// NoImplicitRules disables the validation rules this field adds on its own
+// (its type's, such as an email input's, and those of limits such as
+// MaxLength), wherever it is called in the chain.
 func (ir *InputResolvable[T, Val]) NoImplicitRules() *InputResolvable[T, Val] {
 	ir.ImplicitRulesBool = false
 	return ir

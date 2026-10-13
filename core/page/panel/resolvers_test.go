@@ -11,7 +11,9 @@ import (
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndLabel(t *testing.T) {
+// Tabs of the same order keep the order they were registered in (gamma
+// before beta), as the sidebar does; they were sorted by label.
+func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndRegistration(t *testing.T) {
 	IPanel.RegisterNavResolvers()
 	parent := NewCustomPanelPage("Parent", "/parent").PageTabOrder(999)
 	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
@@ -28,7 +30,7 @@ func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndLabel(t *testing.T) {
 		tabs = append(tabs, IPanel.ResolvePageTabConcrete(tab, ctx))
 	}
 	got := sortPageTabs(tabs)
-	want := []string{"Parent", "Beta", "Gamma", "Alpha"}
+	want := []string{"Parent", "Gamma", "Beta", "Alpha"}
 	for i, name := range want {
 		if got[i].Name != name {
 			t.Fatalf("tab %d = %q, want %q", i, got[i].Name, name)

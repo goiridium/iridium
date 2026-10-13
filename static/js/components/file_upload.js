@@ -233,16 +233,17 @@ export function syncServerFileInputs(root, name, pond, { cleared = [] } = {}) {
 }
 
 // A disabled or read-only upload field shows its files but takes no new ones
-// and removes none; the server refuses both anyway.
-export function fileUploadLockOptions(locked, draggable) {
+// and removes none; the server refuses both anyway. A field that isn't
+// deletable takes new files but neither removes nor replaces stored ones.
+export function fileUploadLockOptions(locked, draggable, deletable = true) {
     return {
         disabled: locked,
         allowBrowse: !locked,
         allowDrop: !locked && draggable,
         allowPaste: !locked,
-        allowRemove: !locked,
+        allowRemove: !locked && deletable,
         allowRevert: !locked,
-        allowReplace: !locked,
+        allowReplace: !locked && deletable,
     };
 }
 
@@ -255,6 +256,7 @@ export default () => ({
     _removeAfterSettle: null,
     _destroyed: false,
     _locked: false,
+    _deletable: true,
     _serverFileIds: null,
     _serverRemovedFileIds: null,
     // Files the user removed, emptying the field, while the server held
@@ -357,6 +359,7 @@ export default () => ({
         this._clearedIds = new Set();
         this._syncServerFileInputs = () => syncServerFileInputs(root, config.name, this.pond, { cleared: this._clearedIds });
         this._locked = root.dataset.locked === 'true';
+        this._deletable = root.dataset.deletable !== 'false';
         this._afterSettle = () => {
             window.requestAnimationFrame(this._syncServerFileInputs);
             this.syncLock();
@@ -391,7 +394,7 @@ export default () => ({
             labelFileProcessingError: function(serverError) {
                 return serverError.body || label('labelFileProcessingError');
             },
-            ...fileUploadLockOptions(this._locked, config.draggable),
+            ...fileUploadLockOptions(this._locked, config.draggable, this._deletable),
         };
 
         if (!config.draggable) {
@@ -737,13 +740,15 @@ export default () => ({
         this.notifyLiveChangeAfterPaint();
     },
 
-    // syncLock applies the field's lock when a later render of the form
-    // disabled or re-enabled it; the pond itself is preserved across renders.
+    // syncLock applies the field's lock and deletability when a later render
+    // of the form changed them; the pond itself is preserved across renders.
     syncLock() {
         const locked = this.$root?.dataset?.locked === 'true';
-        if (!this.pond || locked === this._locked) return;
+        const deletable = this.$root?.dataset?.deletable !== 'false';
+        if (!this.pond || (locked === this._locked && deletable === this._deletable)) return;
         this._locked = locked;
-        this.pond.setOptions(fileUploadLockOptions(locked, this.$root.dataset.draggable === 'true'));
+        this._deletable = deletable;
+        this.pond.setOptions(fileUploadLockOptions(locked, this.$root.dataset.draggable === 'true', deletable));
     },
 
     notifyLiveChangeAfterPaint() {

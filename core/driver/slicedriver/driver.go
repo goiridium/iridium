@@ -73,7 +73,10 @@ func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 // NewPtrSliceDriver is the pointer-slice variant of NewSliceDriver.
 // Use this when your data is naturally *T — typically because the
 // model has methods on the pointer receiver and you need stable
-// identity across reads.
+// identity across reads. Create, Update and Upsert store the pointers they
+// are given, so a model changed after the call changes the stored record,
+// outside the driver's lock: don't change a model once it is saved, or pass a
+// copy.
 func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
@@ -382,6 +385,19 @@ func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...strin
 	return result, nil
 }
 
+// syncNextID moves the next ID past every numeric ID in the store, so that a
+// record appended to the slice outside the driver doesn't have its ID handed
+// out again. Call it with the write lock held.
+func (d *SliceDriver[T]) syncNextID() {
+	for i := 0; i < d.store.Len(); i++ {
+		if stored := d.store.Get(i); stored != nil {
+			if n, err := strconv.ParseUint(core.GetID[T](stored), 10, 64); err == nil && uint(n) >= *d.nextID {
+				*d.nextID = uint(n) + 1
+			}
+		}
+	}
+}
+
 func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context is nil")
@@ -418,6 +434,7 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		existing[id] = struct{}{}
 	}
 
+	d.syncNextID()
 	for _, item := range v {
 		if item == nil {
 			continue
@@ -505,6 +522,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
 	visibleIDs := d.scopedIDs()
+	d.syncNextID()
 
 	for _, item := range v {
 		if item == nil {
@@ -718,6 +736,14 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 		}
 	}
 	return indices[:n]
+}
+
+// CheckFilter reports whether the driver can apply a filter by this name: one
+// registered with WithFilter, or a readable field of the model that isn't a
+// time (see driver.IFilterChecker).
+func (d *SliceDriver[T]) CheckFilter(name string) error {
+	probe := []driver.Filter{{Name: name, Values: []string{""}}}
+	return d.checkDefaultFilters(probe, getFieldIndices[T]([]string{name}))
 }
 
 // checkDefaultFilters refuses a default filter (one without a custom query)

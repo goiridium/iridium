@@ -190,3 +190,26 @@ test('the flyout watcher releases positioning after a store-driven close', () =>
         globalThis.Alpine = previousAlpine;
     }
 });
+
+// On a resource's record page (/admin/cities/1/view), which isn't in the
+// sidebar, the resource's group matched neither its link nor its sub-links
+// and rendered collapsed. A group with a branch prefix is the current branch
+// on every page under it.
+test('a resource group opens on its record pages', () => {
+    const previousAlpine = globalThis.Alpine;
+    const nav = { path: '/admin/cities/1/view', normalize: s => (s || '').replace(/\/+$/, '') };
+    globalThis.Alpine = { store: () => nav };
+
+    try {
+        const item = createNavItem();
+        item.$el = { dataset: { menuUrl: '/admin/cities', subUrls: '["/admin/cities","/admin/cities/create"]', branchPrefix: '/admin/cities' } };
+        item.$watch = () => () => {};
+        item.init();
+        assert.equal(item.expanded, true, 'the group is collapsed on its record page');
+
+        nav.path = '/admin/citizens';
+        assert.equal(item.isActiveBranch(), false, 'a path that merely starts with the same letters is not the branch');
+    } finally {
+        globalThis.Alpine = previousAlpine;
+    }
+});

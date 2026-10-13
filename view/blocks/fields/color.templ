@@ -2,6 +2,7 @@ package fields
 
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/iridiumgo/iridium/view/blocks"
 
 type Color struct {
 	bfield.IColorBlock
@@ -15,20 +16,26 @@ func NewColor(u bfield.IColorBlock) *Color {
 
 templ (c *Color) Component() {
 	{{
-		value := c.GetSingleValue()
-		if value == "" {
-			value = c.GetSingleDefaultValue()
-		}
-		if value == "" {
-			value = "#000000"
-		}
-		valueJSON, _ := csp.AlpineJSON(value)
+		// The colour as the browser keeps it (#rrggbb, lower case), so the
+		// label shows what the swatch does and what the form will send.
+		value := bfield.BrowserColour(c.GetSingleValue(), c.GetSingleDefaultValue())
 	}}
 	@FieldWrapper(c) {
+		// global_color reads the label from the input, before and after each
+		// morph: the same x-data on every render, without the value in it.
 		<div
-			x-data={ "{ val: " + valueJSON + " }" }
+			x-data="global_color"
 			class="ir-color flex items-center gap-2"
 		>
+			{{
+				// A read-only or disabled swatch can't be changed, so it
+				// doesn't look clickable.
+				swatchClass := "h-9 w-12 rounded border border-input bg-transparent p-0.5"
+				if !c.IsReadOnly() && !c.IsDisabled() {
+					swatchClass += " cursor-pointer"
+				}
+				inputClass, inputAttrs := blocks.MergeClass(swatchClass, c.GetAttributes())
+			}}
 			<input
 				type="color"
 				id={ c.GetID() }
@@ -36,10 +43,14 @@ templ (c *Color) Component() {
 				disabled?={ c.IsDisabled() }
 				required?={ c.IsRequired() }
 				readonly?={ c.IsReadOnly() }
+				if c.IsReadOnly() {
+					@click="blockIfReadOnly"
+				}
+				x-ref="input"
 				x-model="val"
 				value={ value }
-				class="h-9 w-12 cursor-pointer rounded border border-input bg-transparent p-0.5"
-				{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, c.GetAttributes()))... }
+				class={ inputClass }
+				{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
 			/>
 			<span class="text-sm font-mono text-muted-foreground" x-text="val"></span>
 		</div>
