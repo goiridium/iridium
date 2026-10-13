@@ -1,5 +1,6 @@
 package fields
 
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/core/blocks/bfield"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "github.com/iridiumgo/iridium/view/blocks"
@@ -17,15 +18,22 @@ func NewColor(u bfield.IColorBlock) *Color {
 templ (c *Color) Component() {
 	{{
 		// The colour as the browser keeps it (#rrggbb, lower case), so the
-		// label shows what the swatch does and what the form will send.
-		value := bfield.BrowserColour(c.GetSingleValue(), c.GetSingleDefaultValue())
+		// label shows what the swatch does and what the form will send; ""
+		// when the field holds no colour.
+		value := bfield.BrowserColour(c.GetSingleValue())
+		clearable := !c.IsRequired() && !c.IsDisabled() && !c.IsReadOnly()
 	}}
 	@FieldWrapper(c) {
 		// global_color reads the label from the input, before and after each
-		// morph: the same x-data on every render, without the value in it.
+		// morph: the same x-data on every render, without the value in it. A
+		// colour input always holds a colour, so an empty field's input has no
+		// name and posts nothing; picking a colour names it (data-name) and
+		// clearing unnames it.
 		<div
 			x-data="global_color"
-			class="ir-color flex items-center gap-2"
+			class="ir-color"
+			data-empty?={ value == "" }
+			x-bind:data-empty="emptyAttr()"
 		>
 			{{
 				// A read-only or disabled swatch can't be changed, so it
@@ -36,23 +44,40 @@ templ (c *Color) Component() {
 				}
 				inputClass, inputAttrs := blocks.MergeClass(swatchClass, c.GetAttributes())
 			}}
-			<input
-				type="color"
-				id={ c.GetID() }
-				name={ c.GetName() }
-				disabled?={ c.IsDisabled() }
-				required?={ c.IsRequired() }
-				readonly?={ c.IsReadOnly() }
-				if c.IsReadOnly() {
-					@click="blockIfReadOnly"
-				}
-				x-ref="input"
-				x-model="val"
-				value={ value }
-				class={ inputClass }
-				{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
-			/>
-			<span class="text-sm font-mono text-muted-foreground" x-text="val"></span>
+			<span class="ir-color-swatch">
+				<input
+					type="color"
+					id={ c.GetID() }
+					if value != "" {
+						name={ c.GetName() }
+					}
+					data-name={ c.GetName() }
+					disabled?={ c.IsDisabled() }
+					required?={ c.IsRequired() }
+					readonly?={ c.IsReadOnly() }
+					if c.IsReadOnly() {
+						@click="blockIfReadOnly"
+					}
+					x-ref="input"
+					@input="pick"
+					value={ value }
+					class={ inputClass }
+					{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
+				/>
+			</span>
+			<span class="ir-color-value" x-text="val">{ value }</span>
+			if clearable {
+				<button
+					type="button"
+					class="ir-color-clear"
+					x-show="val"
+					x-cloak
+					@click="clear"
+					:aria-label="$iridiumT('ui.input.clear')"
+				>
+					@icons.X.Component()
+				</button>
+			}
 		</div>
 	}
 }

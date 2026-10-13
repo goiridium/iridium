@@ -20,6 +20,7 @@ func registerCustomResolver[T core.Model]() {
 			cc := &CustomConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				TemplComponent:        v.TemplComponent.Get(ctx),
+				ClearsWhenOmittedBool: v.ClearsWhenOmittedBool,
 			}
 			cc.Validate(ctx, cc.ValueArr, v.UserDefinedRules.GetRules(), cc.GenerateImplicitRules())
 			return cc, nil

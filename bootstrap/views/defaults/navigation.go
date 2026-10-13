@@ -31,7 +31,4 @@ func navigationViews() {
 			return viewNav.NavTopMenu(u), nil
 		},
 	)
-	bootstrap.RegisterStaticView(views.NavSideBarFooter, viewNav.NavSideBarFooter())
-	bootstrap.RegisterStaticView(views.NavTopBarFooter, viewNav.NavTopBarFooter())
-
 }

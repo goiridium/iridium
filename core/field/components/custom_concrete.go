@@ -10,6 +10,9 @@ import (
 type CustomConcrete struct {
 	*field.BaseFormFieldConcrete
 	TemplComponent templ.Component
+	// ClearsWhenOmittedBool empties the value when a submission carries none
+	// under the field's name; otherwise the stored value is kept.
+	ClearsWhenOmittedBool bool
 }
 
 func (i *CustomConcrete) GetName() string {

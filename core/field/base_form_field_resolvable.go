@@ -19,7 +19,10 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	actions.ActionRouting[*ctxForm.Field[T]]
 	SlugResolver  routes.SlugResolver
 	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
-	DebounceMsInt tools.Resolvable[*ctxForm.Field[T], uint]
+	// LiveOnBlurBool sends a live field's change when the user leaves the
+	// field instead of while they type.
+	LiveOnBlurBool tools.Resolvable[*ctxForm.Field[T], bool]
+	DebounceMsInt  tools.Resolvable[*ctxForm.Field[T], uint]
 	ModelDriver   driver.Resolvable[*ctxDriver.Resolve, T]
 }
 
@@ -66,6 +69,7 @@ func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
 		SlugResolver:        bf.SlugResolver,
 		LiveBool:            bf.LiveBool,
+		LiveOnBlurBool:      bf.LiveOnBlurBool,
 		DebounceMsInt:       bf.DebounceMsInt,
 		ModelDriver:         bf.ModelDriver,
 		// Action state must be rebuilt because its callbacks refer to the

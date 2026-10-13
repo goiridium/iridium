@@ -30,7 +30,6 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	Carrier             *traits.Actionable
 	TitleStr            tools.Resolvable[PageContext, string]
 	DescriptionStr      tools.Resolvable[PageContext, string]
-	HasBreadcrumbsBool  tools.Resolvable[PageContext, bool]
 	HeaderActionsArr    []actions.IActionResolvable[T]
 	HeaderWidgetsArr    []widget.IWidgetResolvable
 	FooterWidgetsArr    []widget.IWidgetResolvable
@@ -250,7 +249,6 @@ func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelP
 type PanelPageConcrete struct {
 	TitleStr            string
 	DescriptionStr      string
-	HasBreadcrumbsBool  bool
 	HeaderActionsArr    []actions.IActionConcrete
 	HeaderWidgetsArr    []widget.IWidgetConcrete
 	FooterWidgetsArr    []widget.IWidgetConcrete

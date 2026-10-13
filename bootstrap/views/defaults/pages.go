@@ -25,12 +25,6 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[*page.CrudContentPage](
-		views.PagePanelForm, func(u *page.CrudContentPage) (templ.Component, error) {
-			return u.Component(), nil
-		},
-	)
-
 	// Error pages (static views)
 	bootstrap.RegisterNamedView[*page.ErrorPageData](
 		views.ErrorView, func(u *page.ErrorPageData) (templ.Component, error) {

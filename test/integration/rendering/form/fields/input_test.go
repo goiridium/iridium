@@ -204,6 +204,29 @@ func TestRenderTextInput(t *testing.T) {
 				},
 			},
 		},
+		// LiveOnBlur sends the change when the user leaves the field, not
+		// while they type, so its trigger is the input's change event.
+		{
+			Name: "LiveOnBlur",
+			Form: Form("name", d).Schema(
+				FormInput("Name").LiveOnBlur(),
+			),
+			Checks: []ElementCheck{
+				{
+					Selector: selector,
+					Attributes: map[string]string{
+						"id":                       "Name",
+						"type":                     "text",
+						"hx-post":                  "/create/form/live",
+						"hx-trigger":               "change",
+						"hx-swap":                  "outerMorph",
+						"data-iridium-live-field":  "Name",
+						"data-iridium-live-policy": "replace",
+						"hx-target":                "closest form",
+					},
+				},
+			},
+		},
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(

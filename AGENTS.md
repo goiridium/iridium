@@ -138,6 +138,9 @@ func main() {
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
+  renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
+  it reaches the page content only.
 - `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
   (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
@@ -260,12 +263,20 @@ form.NewForm[Order](d).
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
   `Searchable`, `Native`, remote search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time,
   file upload, colour, range, custom.
-- **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard and
-  `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`, `Duplicable`, `FixedCount`).
-  `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
+- **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
+  `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
+  `Duplicable`, `FixedCount`). `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides
+  per request); a wizard step's fields sit in a grid, as a tab's do.
+- **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
+  wiring are yours to render. A submission with no value under the field's name keeps the stored value;
+  `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
+  hidden input with the field's name and the value `false` before a checkbox.
+- **Colour fields** hold `#rrggbb` (lower case) or nothing: an empty one shows no colour and posts nothing, and its
+  clear button empties it unless the field is `Required`, `Disabled` or `ReadOnly`.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
-- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change. In `HiddenFn`,
+- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a
+  text field's change once, when the user leaves it. In `HiddenFn`,
   `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
   `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
   target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an
