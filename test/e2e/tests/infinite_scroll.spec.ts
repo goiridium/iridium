@@ -271,6 +271,60 @@ test.describe('Infinite scroll - sort + scroll', () => {
     await expect(content).toHaveAttribute('data-loaded-through-page', '10');
   });
 
+  test('page down and page up scroll the table by its visible rows', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    const wrapper = page.locator('.ir-table-scroll-wrapper');
+    await expect(page.locator('tbody tr[data-row-id]').first()).toBeVisible();
+
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => wrapper.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    const scrolled = await wrapper.evaluate(element => element.scrollTop);
+    const visible = await wrapper.evaluate(element => element.clientHeight);
+    expect(scrolled).toBeLessThan(visible);
+
+    await page.keyboard.press('PageUp');
+    await expect.poll(() => wrapper.evaluate(element => element.scrollTop)).toBe(0);
+  });
+
+  test('end scrolls to the last row and home returns to the first', async ({ page }) => {
+    await gotoInfiniteTable(page);
+    const rows = page.locator('tbody tr[data-row-id]');
+    await expect(rows).toHaveCount(15);
+
+    await page.keyboard.press('End');
+    await expect(rows.last()).toContainText('Zurich');
+    await expect(rows.last()).toBeInViewport();
+
+    await page.keyboard.press('Home');
+    await expect(rows.first()).toContainText('Auckland');
+    await expect(rows.first()).toBeInViewport();
+    await expect.poll(() => page.locator('.ir-table-scroll-wrapper').evaluate(element => element.scrollTop)).toBe(0);
+  });
+
+  test('end loads the last page when the window has not reached it', async ({ page }) => {
+    // Forward loads are refused, so only End can bring in the last page.
+    await page.route('**/table/row?**', route => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get('infinite_direction') === 'previous') return route.continue();
+      return route.abort();
+    });
+    await page.goto(`${INFINITE_URL}?per_page=1`);
+    await page.waitForLoadState('load');
+    const content = page.locator('[id^="table-content-"]');
+    const rows = page.locator('tbody tr[data-row-id]');
+    await expect(rows.first()).toContainText('Auckland');
+    await expect(content).not.toHaveAttribute('data-loaded-through-page', '15');
+
+    const lastPage = page.waitForResponse(response =>
+      response.url().includes('table/data') && new URL(response.url()).searchParams.get('page') === '15',
+    );
+    await page.keyboard.press('End');
+    await lastPage;
+    await expect(content).toHaveAttribute('data-loaded-through-page', '15');
+    await expect(rows.last()).toContainText('Zurich');
+    await expect(rows.last()).toBeInViewport();
+  });
+
   test('page 2 loads after scrolling to the bottom', async ({ page }) => {
     await gotoInfiniteTable(page);
 

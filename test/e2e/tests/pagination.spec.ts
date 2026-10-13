@@ -155,6 +155,36 @@ test.describe('Pagination - display', () => {
 });
 
 // -----------------------------------------------------------------------
+// Keyboard
+// -----------------------------------------------------------------------
+
+test.describe('Pagination - keyboard', () => {
+  async function pressForPage(page: Page, key: string, expectedPage: string) {
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200),
+      page.keyboard.press(key),
+    ]);
+    await expect(page.locator('[data-last-page]')).toHaveAttribute('data-current-page', expectedPage);
+  }
+
+  test('page down, page up, end and home move between pages', async ({ page }) => {
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    await expect(page.locator('[data-last-page]')).toHaveAttribute('data-last-page', '15');
+    const firstRow = page.locator('tbody tr[data-row-id]').first();
+
+    await pressForPage(page, 'PageDown', '2');
+    await expect(firstRow).toContainText('Berlin');
+    await pressForPage(page, 'End', '15');
+    await expect(firstRow).toContainText('Zurich');
+    await pressForPage(page, 'PageUp', '14');
+    await expect(firstRow).toContainText('Vancouver');
+    await pressForPage(page, 'Home', '1');
+    await expect(firstRow).toContainText('Auckland');
+  });
+});
+
+// -----------------------------------------------------------------------
 // URL state persistence
 // -----------------------------------------------------------------------
 

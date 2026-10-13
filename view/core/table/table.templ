@@ -408,6 +408,7 @@ templ (c *Table[T]) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
+		data-total-records={ c.TableFooter.LeftText }
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page="1"
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }

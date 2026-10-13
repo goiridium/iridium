@@ -378,6 +378,157 @@ test('pagination arrow keys ignore editable controls and disabled boundaries', (
     delete globalThis.document;
 });
 
+test('page up and page down move between paginated table pages', () => {
+    globalThis.document = { querySelectorAll: () => [{}] };
+    const table = createTable();
+    table.page = 3;
+    table.tableRoot = {
+        querySelector: selector => ({
+            disabled: false,
+            dataset: { page: selector === '.paginator-btn-prev' ? '2' : '4' },
+        }),
+    };
+    const event = key => ({ key, target: {}, preventDefault() { this.prevented = true; } });
+
+    try {
+        const down = event('PageDown');
+        table.handlePaginationKeydown(down);
+        assert.equal(table.page, 4);
+        assert.equal(down.prevented, true);
+
+        table.handlePaginationKeydown(event('PageUp'));
+        assert.equal(table.page, 2);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test('home and end move to the first and last paginated pages', () => {
+    globalThis.document = { querySelectorAll: () => [{}] };
+    const table = createTable();
+    const nav = { dataset: { currentPage: '3', lastPage: '9' } };
+    table.page = 3;
+    table.tableRoot = { querySelector: selector => selector === '[data-last-page]' ? nav : null };
+    const event = key => ({ key, target: {}, preventDefault() { this.prevented = true; } });
+
+    try {
+        table.handlePaginationKeydown(event('End'));
+        assert.equal(table.page, 9);
+
+        nav.dataset.currentPage = '9';
+        table.handlePaginationKeydown(event('Home'));
+        assert.equal(table.page, 1);
+
+        // Already on the first page: the key is left to the browser.
+        nav.dataset.currentPage = '1';
+        const home = event('Home');
+        table.handlePaginationKeydown(home);
+        assert.equal(home.prevented, undefined);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test('page keys leave a paginated table alone while a modal is open', () => {
+    globalThis.document = {
+        querySelectorAll: () => [{}],
+        querySelector: () => ({}),
+    };
+    const table = createTable();
+    table.page = 2;
+    table.tableRoot = { querySelector: () => ({ disabled: false, dataset: { page: '3' } }) };
+
+    try {
+        table.handlePaginationKeydown({
+            key: 'PageDown',
+            target: {},
+            preventDefault() { throw new Error('a modal keeps its page keys'); },
+        });
+        assert.equal(table.page, 2);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test('page up and page down scroll an infinite table by its visible rows', () => {
+    globalThis.document = { querySelectorAll: () => [{}] };
+    const table = createTable();
+    const scrolls = [];
+    table.isInfinite = true;
+    table.$refs = {
+        tableScrollWrapper: {
+            clientHeight: 400,
+            querySelector: () => ({ getBoundingClientRect: () => ({ height: 40 }) }),
+            scrollBy(options) { scrolls.push(options); },
+        },
+    };
+    table.tableRoot = {
+        querySelectorAll: () => [{ dataset: { rowId: '1' }, getBoundingClientRect: () => ({ height: 30 }) }],
+    };
+    const event = (key, repeat = false) => ({ key, repeat, target: {}, preventDefault() { this.prevented = true; } });
+
+    try {
+        const down = event('PageDown');
+        table.handlePaginationKeydown(down);
+        table.handlePaginationKeydown(event('PageUp', true));
+        table.handlePaginationKeydown(event('ArrowRight'));
+
+        assert.equal(down.prevented, true);
+        assert.deepEqual(scrolls, [
+            { top: 330, left: 0, behavior: 'smooth' },
+            { top: -330, left: 0, behavior: 'auto' },
+        ]);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test('end reloads an infinite table at its last page when that page is not loaded', () => {
+    const table = createTable();
+    let reloads = 0;
+    table.isInfinite = true;
+    table.feId = 'records';
+    table.perPage = 10;
+    table.page = 1;
+    table.loadedThroughPage = 2;
+    table.$refs = { tableScrollWrapper: { scrollTo() { throw new Error('the last page is not loaded yet'); } } };
+    table.$nextTick = fn => fn();
+    table.triggerTableUpdate = () => { reloads++; };
+    globalThis.document = {
+        getElementById: id => id === 'table-content-records' ? { dataset: { totalRecords: '95' } } : null,
+    };
+
+    try {
+        table.scrollInfiniteTableToBottom();
+        assert.equal(table.page, 10);
+        assert.equal(reloads, 1);
+        assert.equal(table.scrollInfiniteToBottomAfterRefresh, true);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
+test('end scrolls an infinite table that already holds its last page', () => {
+    const table = createTable();
+    const scrolls = [];
+    table.isInfinite = true;
+    table.feId = 'records';
+    table.perPage = 10;
+    table.loadedThroughPage = 3;
+    table.$refs = {
+        tableScrollWrapper: { scrollHeight: 900, scrollLeft: 0, scrollTo(options) { scrolls.push(options); } },
+    };
+    table.triggerTableUpdate = () => { throw new Error('the last page is already loaded'); };
+    globalThis.document = { getElementById: () => ({ dataset: { totalRecords: '25' } }) };
+
+    try {
+        table.scrollInfiniteTableToBottom();
+        assert.deepEqual(scrolls, [{ top: 900, left: 0, behavior: 'smooth' }]);
+    } finally {
+        delete globalThis.document;
+    }
+});
+
 test('up and down arrows navigate rendered table rows', () => {
     const previousDocument = globalThis.document;
     const table = createTable();
