@@ -116,7 +116,7 @@ func main() {
 | `SessionMaxAge`, `Cookie*` | Session lifetime and cookie attributes |
 | `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |
 | `NotificationPosition` | Where toasts appear by default (top right) |
-| `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
+| `BulkActionMaxSelection` | Most rows a bulk action takes, and "Select all" selects (1000) |
 
 `docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
 
@@ -206,6 +206,9 @@ table.NewTable[Order](d).
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - Bulk actions get the selected models in `ctx.Models`; a selection over `BulkActionMaxSelection` is refused.
+  While rows are selected, a bar over the table offers "Select all N": it adds the ID of every record matching the
+  current filters and search (`{table}/table/selection`), and those stay selected when the filters change. Over
+  `BulkActionMaxSelection` matches, the button is disabled.
 
 ### Forms
 

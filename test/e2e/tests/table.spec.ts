@@ -85,6 +85,63 @@ test.describe('Table - selection header', () => {
   });
 });
 
+test.describe('Table - selection bar', () => {
+  test('select all takes every filtered record and keeps them after the filter is cleared', async ({ page }) => {
+    await page.goto('/test/city?per_page=2');
+    await page.waitForLoadState('load');
+    const table = page.locator('[data-table-root]');
+    const bar = table.locator('[data-table-selection-bar]');
+    const selectAllMatching = bar.locator('[data-table-select-all-matching]');
+    const rowBox = (name: string) => table.locator('tr', { hasText: name }).locator('[data-table-select-row]');
+
+    await expect(bar).toBeHidden();
+    await rowBox('Auckland').check();
+    await expect(bar).toContainText('1 selected');
+    await expect(selectAllMatching).toHaveText('Select all 15');
+
+    const filter = page.locator('input[name="Region"]');
+    await filter.fill('Kamloops');
+    await expect(table.locator('tbody')).not.toContainText('Auckland');
+    await expect(selectAllMatching).toHaveText('Select all 5');
+    await Promise.all([
+      page.waitForResponse(r => r.url().includes('table/selection') && r.status() === 200),
+      selectAllMatching.click(),
+    ]);
+    await expect(bar).toContainText('6 selected');
+    await expect(selectAllMatching).toBeHidden();
+
+    // Without the filter, only the records it matched stay selected.
+    await filter.fill('');
+    await expect(table.locator('tbody')).toContainText('Auckland');
+    await expect(bar).toContainText('6 selected');
+    await expect(selectAllMatching).toHaveText('Select all 15');
+    await expect(rowBox('Auckland')).toBeChecked();
+    await expect(rowBox('Berlin')).not.toBeChecked();
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press('End');
+    await expect(rowBox('Zurich')).toBeChecked();
+
+    const verification = page.waitForResponse(r => r.url().includes('/bulk-actions/verify-selected') && r.status() === 200);
+    await table.getByRole('button', { name: 'Verify selected', exact: true }).click();
+    expect((await verification).headers()['x-iridium-e2e-selected-count']).toBe('6');
+  });
+
+  test('remove selections clears the selection on every page', async ({ page }) => {
+    await page.goto('/test/city?per_page=2');
+    await page.waitForLoadState('load');
+    const table = page.locator('[data-table-root]');
+    const bar = table.locator('[data-table-selection-bar]');
+
+    await table.locator('[data-table-select-all]').check();
+    await expect(bar).toContainText('2 selected');
+    await bar.getByRole('button', { name: 'Remove selections' }).click();
+    await expect(bar).toBeHidden();
+    await expect.poll(() => table.locator('[data-table-select-row]').evaluateAll(boxes =>
+      boxes.every(box => !(box as HTMLInputElement).checked),
+    )).toBe(true);
+  });
+});
+
 test.describe('Table - text filter', () => {
   test('filters, clears and restores without script errors', async ({ page }) => {
     const errors: string[] = [];

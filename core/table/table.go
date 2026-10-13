@@ -1,6 +1,7 @@
 package table
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/bootstrap/views"
+	appconfig "github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/logger"
 	coreNet "github.com/iridiumgo/iridium/core/net"
@@ -24,6 +26,7 @@ func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
 	mux.Handle(t.TableSlug, HandleTable(t))
 	mux.Handle(t.DataSlug, HandleTableData(t))
 	mux.Handle(t.RowSlug, HandleTableRows(t))
+	mux.Handle(t.SelectionSlug, HandleTableSelection(t))
 	mux.Handle(t.InlineUpdateSlug, HandleInlineTableUpdate(t))
 }
 
@@ -85,6 +88,64 @@ func tableRequestFromInlineUpdate(r *http.Request) request.TableRequest {
 	currentRequest := r.Clone(r.Context())
 	currentRequest.URL = parsed
 	return request.NewTableRequestForTable(currentRequest, feID)
+}
+
+// tableSelectionResponse is the select-all route's answer.
+type tableSelectionResponse struct {
+	IDs []string `json:"ids"`
+}
+
+// HandleTableSelection returns the handler behind the selection bar's "Select
+// all": the IDs of every record that matches the table's current filters and
+// search, as JSON. It refuses a table whose rows can't be selected, and a match
+// larger than BulkActionMaxSelection, which no bulk action would take.
+func HandleTableSelection[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			i18n.Error(r.Context(), w, "errors.method_not_allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		ctx := ctxDriver.NewColumnContext(r, w, request.NewTableRequest(r))
+		resolved, err := t.resolveTableQuery(ctx)
+		if err != nil {
+			logger.Error("table selection resolve failed: " + err.Error())
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			return
+		}
+		if !resolved.Table.HasABulkAction() && !resolved.Table.ClickToSelectBool {
+			http.NotFound(w, r)
+			return
+		}
+
+		// Only the IDs are wanted: no columns or relations are loaded, and one
+		// row past the limit is enough to know the match is too large.
+		limit := appconfig.Config.GetBulkActionMaxSelection()
+		query := buildDriverQuery(ctx, &resolved.Table, resolved.VisibleColumns)
+		query.Fields = nil
+		query.Offset = 0
+		query.Limit = limit + 1
+		page, err := resolved.Driver.Query(r.Context(), query)
+		if err != nil {
+			logger.Error("table selection query failed: " + err.Error())
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			return
+		}
+		if page.Total > int64(limit) || len(page.Models) > limit {
+			i18n.Error(r.Context(), w, "errors.bulk_selection_too_large", http.StatusBadRequest)
+			return
+		}
+
+		ids := make([]string, 0, len(page.Models))
+		for i := range page.Models {
+			ids = append(ids, core.GetID(&page.Models[i]))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		if err := json.NewEncoder(w).Encode(tableSelectionResponse{IDs: ids}); err != nil {
+			logger.Error("table selection encode failed: " + err.Error())
+		}
+	}
 }
 
 // HandleTableRows returns the HTTP handler for the rows-only endpoint, used by

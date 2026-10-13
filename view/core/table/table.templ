@@ -62,6 +62,7 @@ templ (c *Table[T]) Component() {
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
 			DefaultPerPage       int                          `json:"defaultPerPage"`
+			SelectionLimit       int                          `json:"selectionLimit"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		// The request can name filters and sorts the table doesn't have (an old
@@ -123,6 +124,7 @@ templ (c *Table[T]) Component() {
 			DragSelectRows:       c.DragSelectRows,
 			PersistLocal:         c.PersistClientState,
 			DefaultPerPage:       c.DefaultPerPage(),
+			SelectionLimit:       c.SelectionLimit,
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,
@@ -328,15 +330,37 @@ templ (c *Table[T]) BulkActionSection() {
 	if c.HasBulkActions() {
 		<div x-show="selectedRows.length > 0" x-collapse x-cloak>
 			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
-				<div class="ir-table-selection-summary">
-					<span x-text="selectedRowCountLabel()"></span>
-					<button type="button" @click="clearAllSelectionsFromTable">
-						{ i18n.T(ctx, "ui.actions.clear") }
-					</button>
-				</div>
 				for _, action := range c.BulkActions {
 					@action.Component()
 				}
+			</div>
+		</div>
+	}
+}
+
+// SelectionBar sits on top of the rows while any are selected: the count on
+// the left, and on the right a button to clear the selection and one to
+// select every record the filters match.
+templ (c *Table[T]) SelectionBar() {
+	if c.HasSelectionColumn() {
+		<div x-show="hasSelectedRows" x-collapse x-cloak>
+			<div class="ir-table-selection-bar" data-table-selection-bar>
+				<span class="ir-table-selection-bar-count" x-text="selectedRowCountLabel()"></span>
+				<div class="ir-table-selection-bar-actions">
+					<button type="button" class="ir-table-selection-bar-button ir-table-selection-bar-button-muted" @click="clearAllSelectionsFromTable">
+						{ i18n.T(ctx, "ui.table.clear_selection") }
+					</button>
+					<button
+						type="button"
+						class="ir-table-selection-bar-button"
+						data-table-select-all-matching
+						x-show="canSelectAllMatchingRows()"
+						:disabled="selectAllMatchingRowsDisabled()"
+						:title="selectAllMatchingRowsTitle()"
+						@click="selectAllMatchingRows"
+						x-text="selectAllMatchingRowsLabel()"
+					></button>
+				</div>
 			</div>
 		</div>
 	}
@@ -420,6 +444,7 @@ templ (c *Table[T]) TableContent() {
 		if c.BulkActionPositionStr.String() == "header" {
 			@c.BulkActionSection()
 		}
+		@c.SelectionBar()
 		<div class="ir-table-content-wrapper">
 			<div
 				class="ir-table-scroll-wrapper"

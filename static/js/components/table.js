@@ -28,6 +28,16 @@ import { tableStateKey } from '../utils/table_state.js';
 export default () => ({
     // State
     selectedRows: [],
+    // totalRecords: the record count the server last rendered for the
+    // current filters and search.
+    totalRecords: 0,
+    // selectionLimit: the most rows "Select all" may select (the server's
+    // bulk action limit).
+    selectionLimit: 1000,
+    selectingAllMatchingRows: false,
+    // allMatchingSelection: the filters and search "Select all" last ran with,
+    // and the IDs it selected.
+    allMatchingSelection: null,
     rowIds: [],
     activeRowId: '',
     rowKeyboardNavigationActive: false,
@@ -161,6 +171,7 @@ export default () => ({
                 this.isInfinite = config.infinite ?? false;
                 this.isLive = config.live ?? false;
                 this.dragSelectRows = config.dragSelectRows ?? false;
+                this.selectionLimit = config.selectionLimit ?? this.selectionLimit;
                 this.allToggleableColumnKeys = config.allToggleableColKeys ?? [];
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
@@ -1158,7 +1169,7 @@ export default () => ({
 
     // The last page, from the record count the server rendered.
     infiniteLastPage() {
-        const content = document.getElementById?.('table-content-' + this.feId);
+        const content = globalThis.document?.getElementById?.('table-content-' + this.feId);
         const total = Number.parseInt(content?.dataset?.totalRecords, 10);
         if (!Number.isFinite(total) || total <= 0 || this.perPage < 1) return 1;
         return Math.max(1, Math.ceil(total / this.perPage));
@@ -1738,6 +1749,86 @@ export default () => ({
         if (!bulkActions || bulkActions.closest?.('[data-table-root]') !== this.tableRoot) return;
         this.resetBulkActionSelections();
     },
+    // Select All Matching //
+
+    // The record count rendered on the table content. A refresh replaces the
+    // content, so it is read again after every reconciliation.
+    syncTotalRecords() {
+        const content = globalThis.document?.getElementById?.('table-content-' + this.feId);
+        const total = Number.parseInt(content?.dataset?.totalRecords, 10);
+        this.totalRecords = Number.isFinite(total) && total > 0 ? total : 0;
+    },
+    // The filters and search a "Select all" answers for; page, sort and
+    // columns don't change which records match.
+    selectionQueryKey() {
+        const params = this.getServerParams();
+        const entries = Object.entries(params)
+            .filter(([key]) => key === 'search' || key.startsWith('filter['))
+            .sort(([a], [b]) => a.localeCompare(b));
+        return new URLSearchParams(entries).toString();
+    },
+    allMatchingRowsSelected() {
+        const selection = this.allMatchingSelection;
+        if (!selection || selection.key !== this.selectionQueryKey()) return false;
+        const selected = new Set(this.selectedRows);
+        return selection.ids.every(id => selected.has(id));
+    },
+    canSelectAllMatchingRows() {
+        if (this.totalRecords <= 0 || this.allMatchingRowsSelected()) return false;
+        // Every matching record is on screen and selected already.
+        const rendered = this.rowIds;
+        if (this.totalRecords <= rendered.length && this.areAllRowsSelected(rendered)) return false;
+        return true;
+    },
+    selectAllMatchingRowsDisabled() {
+        return this.selectingAllMatchingRows || this.totalRecords > this.selectionLimit;
+    },
+    selectAllMatchingRowsTitle() {
+        if (this.totalRecords <= this.selectionLimit) return '';
+        return t('ui.table.select_all_limit', this.formatCount(this.selectionLimit));
+    },
+    selectAllMatchingRowsLabel() {
+        return t('ui.table.select_all_matching', this.formatCount(this.totalRecords));
+    },
+    formatCount(count) {
+        try {
+            return new Intl.NumberFormat(document.documentElement?.lang || undefined).format(count);
+        } catch {
+            return String(count);
+        }
+    },
+    // Adds every record matching the current filters and search to the
+    // selection. The IDs stay selected when the filters change afterwards, so
+    // a bulk action still acts on exactly the records that matched.
+    async selectAllMatchingRows() {
+        if (this.selectAllMatchingRowsDisabled()) return;
+        const key = this.selectionQueryKey();
+        const params = this.getServerParams();
+        delete params.page;
+        this.selectingAllMatchingRows = true;
+        try {
+            const response = await fetch(this.basePath + 'table/selection?' + new URLSearchParams(params).toString(), {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) throw new Error((await response.text()).trim());
+            const { ids } = await response.json();
+            const matching = this.normaliseRowIds(ids);
+            this.replaceSelectedRows([...this.selectedRows, ...matching]);
+            this.allMatchingSelection = { key, ids: matching };
+        } catch (error) {
+            window.dispatchEvent(new CustomEvent('notify', {
+                detail: {
+                    type: 'error',
+                    message: t('ui.table.select_all_failed'),
+                    description: error?.message || '',
+                },
+            }));
+        } finally {
+            this.selectingAllMatchingRows = false;
+        }
+    },
+
     get hasSelectedRows() { return this.selectedRows.length > 0; },
     get selectedRowCount() { return this.selectedRows.length; },
     // The CSP build can't reach globals such as Object from a view.
@@ -2583,6 +2674,7 @@ export default () => ({
 
 
     reconcileTable() {
+        this.syncTotalRecords();
         this.syncRows();
         this.applyColumnWidths();
         this.updateInfiniteTableHeight();

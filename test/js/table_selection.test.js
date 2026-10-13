@@ -930,3 +930,92 @@ test('failed bulk actions keep selected rows selected', () => {
 
     assert.deepEqual(table.selectedRows, ['1', '2']);
 });
+
+test('select all adds every record matching the filters and keeps them when the filters change', async () => {
+    const previousFetch = globalThis.fetch;
+    const requests = [];
+    globalThis.fetch = async url => {
+        requests.push(url);
+        return { ok: true, json: async () => ({ ids: ['3', '7', '9'] }) };
+    };
+    const table = createTable();
+    table.basePath = '/cities/';
+    table.filters = { Region: 'West' };
+    table.page = 2;
+    table.totalRecords = 3;
+    table.selectedRows = ['1'];
+
+    try {
+        assert.equal(table.canSelectAllMatchingRows(), true);
+        await table.selectAllMatchingRows();
+
+        assert.equal(requests.length, 1);
+        const url = new URL(requests[0], 'http://localhost');
+        assert.equal(url.pathname, '/cities/table/selection');
+        assert.equal(url.searchParams.get('filter[Region]'), 'West');
+        assert.equal(url.searchParams.has('page'), false);
+        assert.deepEqual(table.selectedRows, ['1', '3', '7', '9']);
+        assert.equal(table.canSelectAllMatchingRows(), false);
+
+        // Other filters match other records; the selection stays as it was.
+        table.filters = { Region: 'East' };
+        assert.deepEqual(table.selectedRows, ['1', '3', '7', '9']);
+        assert.equal(table.canSelectAllMatchingRows(), true);
+    } finally {
+        globalThis.fetch = previousFetch;
+    }
+});
+
+test('select all is offered again once part of its selection is cleared', async () => {
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ ids: ['3', '7'] }) });
+    const table = createTable();
+    table.totalRecords = 2;
+
+    try {
+        await table.selectAllMatchingRows();
+        assert.equal(table.canSelectAllMatchingRows(), false);
+        table.deselectRow('7');
+        assert.equal(table.canSelectAllMatchingRows(), true);
+    } finally {
+        globalThis.fetch = previousFetch;
+    }
+});
+
+test('select all is disabled past the selection limit and hidden when everything is on screen', () => {
+    const table = createTable();
+    table.selectionLimit = 1000;
+    table.totalRecords = 1001;
+    assert.equal(table.selectAllMatchingRowsDisabled(), true);
+    assert.notEqual(table.selectAllMatchingRowsTitle(), '');
+
+    table.totalRecords = 2;
+    table.rowIds = ['1', '2'];
+    table.selectedRows = ['1', '2'];
+    assert.equal(table.selectAllMatchingRowsDisabled(), false);
+    assert.equal(table.selectAllMatchingRowsTitle(), '');
+    assert.equal(table.canSelectAllMatchingRows(), false);
+});
+
+test('a refused select all keeps the selection and reports the error', async () => {
+    const previousFetch = globalThis.fetch;
+    const previousWindow = globalThis.window;
+    const notices = [];
+    globalThis.fetch = async () => ({ ok: false, text: async () => 'Too many rows are selected.' });
+    globalThis.window = { dispatchEvent: event => notices.push(event.detail) };
+    const table = createTable();
+    table.totalRecords = 5;
+    table.selectedRows = ['1'];
+
+    try {
+        await table.selectAllMatchingRows();
+        assert.deepEqual(table.selectedRows, ['1']);
+        assert.equal(table.selectingAllMatchingRows, false);
+        assert.equal(notices.length, 1);
+        assert.equal(notices[0].type, 'error');
+        assert.equal(notices[0].description, 'Too many rows are selected.');
+    } finally {
+        globalThis.fetch = previousFetch;
+        globalThis.window = previousWindow;
+    }
+});

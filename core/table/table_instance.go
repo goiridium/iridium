@@ -67,6 +67,9 @@ type TableInstance[T core.Model] struct {
 	// PersistClientState tells Alpine to save this table's state in localStorage.
 	PersistClientState bool
 	ViewHooks          map[TableViewHook][]templ.Component
+	// SelectionLimit is the most rows "Select all" may select: the most one
+	// bulk action takes (config.BulkActionMaxSelection).
+	SelectionLimit int
 }
 
 // DefaultPerPage is the page size the table uses when a request does not

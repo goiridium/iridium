@@ -47,6 +47,7 @@ type TableResolvable[M core.Model] struct {
 	TableSlug        string
 	DataSlug         string
 	RowSlug          string
+	SelectionSlug    string
 	InlineUpdateSlug string
 	SlugResolverFn   routes.SlugResolver
 }
@@ -60,6 +61,7 @@ func NewTableResolvable[M core.Model](prefixSlug string, tableDefinition *TableD
 		TableSlug:        prefixSlug + "/table",
 		DataSlug:         prefixSlug + "/table/data",
 		RowSlug:          prefixSlug + "/table/row",
+		SelectionSlug:    prefixSlug + "/table/selection",
 		InlineUpdateSlug: prefixSlug + "/table/inline/{column}/{id}",
 	}
 }
@@ -69,6 +71,7 @@ func (rt *TableResolvable[M]) SetSlug(slug string) {
 	rt.TableSlug = slug + "/table"
 	rt.DataSlug = slug + "/table/data"
 	rt.RowSlug = slug + "/table/row"
+	rt.SelectionSlug = slug + "/table/selection"
 	rt.InlineUpdateSlug = slug + "/table/inline/{column}/{id}"
 }
 
