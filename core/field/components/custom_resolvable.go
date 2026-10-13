@@ -14,7 +14,8 @@ import (
 
 type CustomResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	TemplComponent tools.Resolvable[*ctxForm.Field[T], templ.Component]
+	TemplComponent        tools.Resolvable[*ctxForm.Field[T], templ.Component]
+	ClearsWhenOmittedBool bool
 }
 
 func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
@@ -33,6 +34,17 @@ func (cr *CustomResolvable[T]) Component(templ templ.Component) *CustomResolvabl
 
 func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxForm.Field[T]) templ.Component) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.TemplComponent, fn)
+	return cr
+}
+
+// ClearWhenOmitted empties the field's value when a submission carries no
+// value under its name, as a browser sends for an unchecked checkbox or a
+// radio group with nothing picked. Without it the stored value is kept, so a
+// component that renders no control (display-only markup) leaves it alone. A
+// checkbox can also save false when unchecked without this: render a hidden
+// input with the field's name and the value false before it.
+func (cr *CustomResolvable[T]) ClearWhenOmitted() *CustomResolvable[T] {
+	cr.ClearsWhenOmittedBool = true
 	return cr
 }
 
@@ -316,6 +328,7 @@ func (ir *CustomResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: ir.BaseFormFieldResolvable.Copy(),
 		TemplComponent:          ir.TemplComponent,
+		ClearsWhenOmittedBool:   ir.ClearsWhenOmittedBool,
 	}
 }
 
