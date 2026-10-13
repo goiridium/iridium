@@ -184,3 +184,26 @@ func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 		t.Error("a disabled wizard shows a Submit")
 	}
 }
+
+// A wizard step rendered its fields one under another: SchemaColumns on the
+// step and ColumnSpan on its fields did nothing. A step lays its fields out in
+// a grid, as a tab does.
+func TestAWizardStepLaysItsFieldsOutInAGrid(t *testing.T) {
+	step := wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
+		components.NewInputResolvable[wizardRenderModel, string]("Name"),
+		components.NewInputResolvable[wizardRenderModel, string]("Region"),
+		components.NewInputResolvable[wizardRenderModel, string]("Description").ColumnSpanFull(),
+	)
+	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(
+		wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(step)))
+	grid := doc.Find("section.ir-wizard-step-content [data-grid]")
+	if grid.Length() != 1 || !grid.HasClass("grid-cols-2") {
+		t.Fatalf("the step has %d grids, class %q; want one with grid-cols-2", grid.Length(), grid.AttrOr("class", ""))
+	}
+	for name, want := range map[string]string{"Name": "col-span-1", "Description": "col-span-2"} {
+		item := grid.Find(`[data-grid-item]:has(input[name="` + name + `"])`)
+		if !item.HasClass(want) {
+			t.Errorf("%s spans %q, want %s", name, item.AttrOr("class", ""), want)
+		}
+	}
+}
