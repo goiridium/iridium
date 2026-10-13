@@ -225,7 +225,7 @@ var Ja = map[string]string{
 	"ui.table.bulk_rows_skipped":        "利用できなくなった行: %d件。残りの選択行に対して操作を実行しました。",
 	"ui.table.selected_count":           "{0}件選択中",
 	"ui.table.select_row":               "行を選択",
-	"ui.table.select_all_rows":          "すべての行を選択",
+	"ui.table.select_visible_rows":      "表示中の行を選択",
 	"ui.table.ascending":                "昇順",
 	"ui.table.descending":               "降順",
 	"ui.clipboard.copied":               "コピーしました",

@@ -3856,6 +3856,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-center w-full;
   }
 
+  .ir-table-header-checkbox-tooltip {
+    @apply inline-flex;
+  }
+
   .ir-table-footer {
     @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-2 py-2 border-t gap-2;
     container: table-footer / inline-size;

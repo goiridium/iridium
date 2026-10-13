@@ -2,6 +2,17 @@
 
 Iridium tables use page-and-offset pagination. Infinite scrolling keeps a bounded window of pages in the browser and live refreshes re-query only that retained window. The default maximum is ten client pages, while the server refuses to materialise more than `request.MaxPerPage` rows for one refresh.
 
+## Keyboard
+
+A table takes these keys when focus is inside it, or anywhere on a page that holds only one table. Text inputs, selects and open modals keep them.
+
+| Key | Paginated table | Infinite table |
+|---|---|---|
+| Left arrow, Page Up | Previous page | Page Up scrolls up by the visible rows |
+| Right arrow, Page Down | Next page | Page Down scrolls down by the visible rows |
+| Home | First page | Scrolls to the first row, reloading page 1 if the window has moved past it |
+| End | Last page | Scrolls to the last row, reloading at the last page if the window hasn't reached it |
+
 ## Deterministic ordering
 
 Every result used across page boundaries must have a total order. Iridium preserves compound-sort priority with the `sort_order` request value and automatically appends the model primary key to GORM and slice-driver table sorts. The ID uses the direction of the final active sort.

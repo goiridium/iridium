@@ -225,7 +225,7 @@ var Zh = map[string]string{
 	"ui.table.bulk_rows_skipped":        "已不可用：%d 行。已对其余所选行执行该操作。",
 	"ui.table.selected_count":           "已选择 {0} 项",
 	"ui.table.select_row":               "选择行",
-	"ui.table.select_all_rows":          "选择所有行",
+	"ui.table.select_visible_rows":      "选择可见行",
 	"ui.table.ascending":                "升序",
 	"ui.table.descending":               "降序",
 	"ui.clipboard.copied":               "已复制",
