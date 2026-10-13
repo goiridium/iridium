@@ -241,7 +241,7 @@ var En = map[string]string{
 	"ui.table.bulk_rows_skipped":        "No longer available: %d. The action ran on the rest of the selection.",
 	"ui.table.selected_count":           "{0} selected",
 	"ui.table.select_row":               "Select row",
-	"ui.table.select_all_rows":          "Select all rows",
+	"ui.table.select_visible_rows":      "Select visible rows",
 	"ui.table.ascending":                "ascending",
 	"ui.table.descending":               "descending",
 	"ui.clipboard.copied":               "Copied",
