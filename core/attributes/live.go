@@ -19,11 +19,14 @@ func LiveToggleFieldAttributes(route, field string) map[string]any {
 	}
 }
 
-func LiveFieldAttributes(route, field string, debounceMs uint) map[string]any {
+func LiveFieldAttributes(route, field string, debounceMs uint, onBlur bool) map[string]any {
 	// Text input is different from a toggle: it stays editable, and the form
 	// state coordinator sends the newest value once the current request ends.
+	// On blur it is sent once, when the user leaves a field they changed.
 	trigger := "input changed"
-	if debounceMs > 0 {
+	if onBlur {
+		trigger = "change"
+	} else if debounceMs > 0 {
 		trigger += " delay:" + strconv.FormatUint(uint64(debounceMs), 10) + "ms"
 	}
 	return map[string]any{

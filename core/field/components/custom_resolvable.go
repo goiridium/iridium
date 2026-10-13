@@ -232,6 +232,13 @@ func (cr *CustomResolvable[T]) ColumnSpanFull() *CustomResolvable[T] {
 	return cr
 }
 
+// ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans
+// the whole grid when it returns true, and one column otherwise.
+func (cr *CustomResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+	return cr
+}
+
 // Attributes provides custom attributes applied inline to the field wrapper.
 func (cr *CustomResolvable[T]) Attributes(attributes templ.Attributes) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.AttributesMap, attributes)

@@ -132,6 +132,13 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFull() *FieldSetResolvable[T] {
 	return rg
 }
 
+// ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
+// one column otherwise.
+func (rg *FieldSetResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+	return rg
+}
+
 // Attributes adds custom HTML attributes to the layout's outer element (a tab's
 // button, a wizard step's section). A class joins the element's own classes. A
 // layout with an Alpine component of its own (a card, a repeater, tabs, a

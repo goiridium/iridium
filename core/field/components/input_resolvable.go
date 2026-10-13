@@ -413,6 +413,22 @@ func (r *InputResolvable[T, Val]) LiveFn(value func(ctx *ctxForm.Field[T]) bool)
 	return r
 }
 
+// LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
+// instead of while they type. A toggle, select or picker sends each change as it is made either way.
+func (r *InputResolvable[T, Val]) LiveOnBlur() *InputResolvable[T, Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+	return r
+}
+
+// LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
+// otherwise.
+func (r *InputResolvable[T, Val]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
+	return r
+}
+
 // Broadcast emits client-side field-change events for this field.
 func (r *InputResolvable[T, Val]) Broadcast() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&r.BroadcastBool, true)
@@ -570,6 +586,13 @@ func (r *InputResolvable[T, Val]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T])
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
 func (r *InputResolvable[T, Val]) ColumnSpanFull() *InputResolvable[T, Val] {
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
+	return r
+}
+
+// ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
+// one column otherwise.
+func (r *InputResolvable[T, Val]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *InputResolvable[T, Val] {
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
 	return r
 }
 
