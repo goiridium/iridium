@@ -355,7 +355,13 @@ html[data-iridium-animation-mode="none"] {
     opacity: 0;
   }
 
-  .htmx-request.ir-form-submit-indicator {
+  /* A save shows the spinner from the moment it is clicked: while it waits
+     behind another request or for uploads (submit-queued), and while it is
+     sent (submitting). Every state shares one animation list, so moving
+     between them doesn't restart the reveal delay. */
+  .htmx-request.ir-form-submit-indicator,
+  [data-iridium-state-submit-queued] .ir-form-submit-indicator,
+  [data-iridium-state-submitting] .ir-form-submit-indicator {
     display: inline-block;
     animation:
       ir-form-indicator-reveal 0s linear 150ms forwards,
@@ -2050,7 +2056,9 @@ html[data-iridium-animation-mode="none"] {
     animation: none !important;
   }
 
-  html[data-iridium-animation-mode="reduced"] .htmx-request.ir-form-submit-indicator {
+  html[data-iridium-animation-mode="reduced"] .htmx-request.ir-form-submit-indicator,
+  html[data-iridium-animation-mode="reduced"] [data-iridium-state-submit-queued] .ir-form-submit-indicator,
+  html[data-iridium-animation-mode="reduced"] [data-iridium-state-submitting] .ir-form-submit-indicator {
     animation: ir-form-indicator-reveal 0s linear 150ms forwards !important;
   }
 
