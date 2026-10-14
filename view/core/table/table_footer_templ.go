@@ -75,16 +75,6 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = components.NewSelectConcrete("pagination").
-			Options(paginationOptions).
-			DefaultValue(firstOption).
-			Attributes(map[string]any{
-				"x-init": "bindPagination()",
-			}).
-			Component().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div><div class=\"ir-table-footer-center\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -94,6 +84,16 @@ func (f *Footer) Component() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+		}
+		templ_7745c5c3_Err = components.NewSelectConcrete("pagination").
+			Options(paginationOptions).
+			DefaultValue(firstOption).
+			Attributes(map[string]any{
+				"x-init": "bindPagination()",
+			}).
+			Component().Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div><div class=\"ir-table-footer-right\">")
 		if templ_7745c5c3_Err != nil {
