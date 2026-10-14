@@ -2,10 +2,9 @@
 // Nested inside global_table, accesses parent's isRowSelected/toggleRowSelection via scope chain.
 // Reads its row ID from data-row-id (CSP-safe).
 export default () => ({
-    rowId: '',
-
-    init() {
-        this.rowId = this.$el.dataset.rowId || '';
+    get rowId() {
+        // A morph can reuse this component for a different record.
+        return this.$el.closest('[data-row-id]')?.dataset.rowId || '';
     },
 
     get rowSelected() {

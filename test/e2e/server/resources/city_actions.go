@@ -2,6 +2,7 @@ package resources
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
@@ -46,6 +47,25 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
+					ids := make([]string, len(ctx.Models))
+					for i, city := range ctx.Models {
+						ids[i] = strconv.Itoa(int(city.ID))
+					}
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-IDs", strings.Join(ids, ","))
+					return nil
+				}),
+			tableAction.NewBulkActionResolvable[City]("delete-selected", nil).
+				Label("Delete selected").
+				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
+					rows := make([]*City, len(ctx.Models))
+					for i := range ctx.Models {
+						rows[i] = &ctx.Models[i]
+					}
+					if err := driver.Delete(ctx.Request.Context(), rows...); err != nil {
+						return err
+					}
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Deleted-Count", strconv.Itoa(len(rows)))
+					ctx.AppendHXTrigger("refresh-table", nil)
 					return nil
 				}),
 		).

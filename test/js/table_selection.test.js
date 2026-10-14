@@ -2,6 +2,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
+import createRowCheck from '../../static/js/components/table_row_check.js';
+
+test('row checkboxes follow the current records after a bulk delete refresh reuses their nodes', () => {
+    const table = createTable();
+    const rows = ['1', '2'].map(rowId => ({
+        dataset: { rowId },
+        closest() { return this; },
+    }));
+    const checkboxes = rows.map(row => Object.assign(createRowCheck(), {
+        $el: row,
+        isRowSelected: id => table.isRowSelected(id),
+        toggleRowSelection: id => table.toggleRowSelection(id),
+    }));
+    checkboxes.forEach(checkbox => checkbox.init?.());
+    table.tableRoot = { querySelectorAll: () => rows };
+
+    table.toggleSelectAllVisibleRows();
+    assert.ok(checkboxes.every(checkbox => checkbox.rowSelected));
+    table.clearAllSelections();
+
+    rows.forEach((row, index) => { row.dataset.rowId = String(index + 3); });
+    table.toggleSelectAllVisibleRows();
+
+    assert.deepEqual(table.selectedRows, ['3', '4']);
+    assert.ok(checkboxes.every(checkbox => checkbox.rowSelected));
+    checkboxes[0].toggleRow();
+    assert.deepEqual(table.selectedRows, ['4']);
+    assert.equal(checkboxes[0].rowSelected, false);
+    assert.equal(checkboxes[1].rowSelected, true);
+});
 
 test('select all visible rows does not duplicate existing selections', () => {
     const table = createTable();
