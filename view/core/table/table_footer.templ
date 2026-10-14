@@ -28,6 +28,12 @@ templ (f *Footer) Component() {
             if f.LeftText != "" {
                 <span>{ i18n.T(ctx, "ui.table.total_records", f.LeftText) }</span>
             }
+        </div>
+
+        <div class="ir-table-footer-center">
+            for _, component := range f.ViewHooks[table.HookFooterCentre] {
+                @component
+            }
             @components.NewSelectConcrete("pagination").
                 Options(paginationOptions).
                 DefaultValue(firstOption).
@@ -35,12 +41,6 @@ templ (f *Footer) Component() {
                     "x-init": "bindPagination()",
                 }).
                 Component()
-        </div>
-
-        <div class="ir-table-footer-center">
-            for _, component := range f.ViewHooks[table.HookFooterCentre] {
-                @component
-            }
         </div>
 
         <div class="ir-table-footer-right">
