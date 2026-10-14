@@ -171,6 +171,10 @@ func main() {
    	Ability("view", func(ctx context.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
    	Ability("refund", canRefund))
    ```
+7. Sessions last `SessionMaxAge` from sign-in. To keep active users signed in, add
+   `middleware.RefreshSession(middleware.RefreshOptions{})` after `RequireUserAccount`; it renews the session while
+   the user keeps making requests, up to `AbsoluteMax` (24h by default, `middleware.NoAbsoluteMax` for none). See
+   `docs/sessions.md`.
 
 ### Drivers and data access
 

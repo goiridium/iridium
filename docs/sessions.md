@@ -23,6 +23,41 @@ cfg.AppEnv = "development" // local work only; leave unset in production
 without `AppEnv`; Safari refuses it, so it can't sign in over plain HTTP unless
 `AppEnv` is a development value.
 
+## Rolling sessions
+
+By default a session has the fixed lifetime it was issued with: a user is signed
+out `SessionMaxAge` after signing in, however active they are. To keep an
+active user signed in, add `middleware.RefreshSession` after
+`RequireUserAccount`:
+
+```go
+cfg.SessionMaxAge = time.Hour // how long a session lasts without activity
+p.AuthMiddleware(
+	middleware.RequireUserAccount,
+	middleware.RefreshSession(middleware.RefreshOptions{}),
+)
+```
+
+A request that arrives with half or less of the window left renews the cookie
+for another window, so an idle user is signed out after an hour and a working
+one is not. Only a session `RequireUserAccount` accepted is renewed; an expired
+one is never revived.
+
+Rolling is a trade-off: a copied cookie that keeps being used keeps working. So
+`RefreshOptions.AbsoluteMax` limits the session in total, counted from signing
+in, and defaults to 24 hours. Renewal stops at that limit and the session then
+expires normally. Set `middleware.NoAbsoluteMax` to let a session refresh for as
+long as it is used at least once per window; only do that where a stolen cookie
+is an acceptable risk.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `Window` | `SessionMaxAge` | Idle lifetime of a refreshed session. |
+| `AbsoluteMax` | 24 hours | Longest total lifetime from sign-in; `NoAbsoluteMax` removes it. |
+
+Requests that don't pass through the middleware, such as an open SSE stream,
+don't refresh the session.
+
 ## What signing out does
 
 `ctx.LogoutUser` clears the session cookie in the browser that signs out. It
