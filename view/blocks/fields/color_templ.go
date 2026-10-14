@@ -77,7 +77,7 @@ func (c *Color) Component() templ.Component {
 			}
 			// A read-only or disabled swatch can't be changed, so it
 			// doesn't look clickable.
-			swatchClass := "h-9 w-12 rounded border border-input bg-transparent p-0.5"
+			swatchClass := "ir-color-input"
 			if !c.IsReadOnly() && !c.IsDisabled() {
 				swatchClass += " cursor-pointer"
 			}

@@ -1588,10 +1588,41 @@ html[data-iridium-animation-mode="none"] {
     @apply relative inline-flex;
   }
 
+  /* The native picker, with the browser's grey frame and inset swatch
+     replaced by a rounded swatch inside a frame styled like the inputs. */
+  .ir-color-input {
+    @apply h-9 w-14 shrink-0 appearance-none rounded-md border border-input bg-background p-1 shadow-xs
+        transition-[border-color,box-shadow] outline-none
+        focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
+        aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30
+        disabled:opacity-50;
+
+    &::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    /* Separate rules: a browser drops a selector list holding another
+       engine's pseudo-element. */
+    &::-webkit-color-swatch {
+      border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+      border-radius: var(--radius-sm);
+    }
+
+    &::-moz-color-swatch {
+      border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+      border-radius: var(--radius-sm);
+    }
+  }
+
+  .ir-color-input.cursor-pointer:hover {
+    @apply border-ring/60;
+  }
+
   /* A colour input always shows a colour, so an empty field's swatch is
      covered by a struck-through square; clicks still reach the input. */
   .ir-color[data-empty] .ir-color-swatch::after {
-    @apply pointer-events-none absolute inset-1 rounded-sm content-[''];
+    @apply pointer-events-none absolute inset-[5px] content-[''];
+    border-radius: var(--radius-sm);
     background: linear-gradient(to top right, var(--background) calc(50% - 1px), var(--muted-foreground) 50%, var(--background) calc(50% + 1px));
   }
 
