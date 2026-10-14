@@ -95,23 +95,28 @@ templ (r *RepeaterCard) Component() {
           </div>
        </div>
 
-       <div
-          data-repeater-content
-          class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }
-          if r.CollapsibleBool {
-             x-show="expanded"
-             x-collapse
-          }
-       >
-          for _, f := range r.GetFields() {
-             if !f.IsHidden() {
-                <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
-                   <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
-                       @f.Component()
-                   </div>
+       if r.CollapsibleBool {
+          // x-collapse animates a plain wrapper: on the padded grid itself the
+          // close stalls at the padding and then snaps shut.
+          <div data-repeater-collapse x-show="expanded" x-collapse>
+             @r.content()
+          </div>
+       } else {
+          @r.content()
+       }
+    </div>
+}
+
+templ (r *RepeaterCard) content() {
+    <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
+       for _, f := range r.GetFields() {
+          if !f.IsHidden() {
+             <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+                <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
+                    @f.Component()
                 </div>
-             }
+             </div>
           }
-       </div>
+       }
     </div>
 }

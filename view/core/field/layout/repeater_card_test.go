@@ -82,6 +82,14 @@ func TestCollapsibleRepeaterCardFoldsItsContent(t *testing.T) {
 			t.Errorf("a collapsible card has no %s: %s", want, collapsible)
 		}
 	}
+	// The collapse runs on a plain wrapper: on the padded content grid the
+	// close stalled at the padding and then snapped shut.
+	if !strings.Contains(collapsible, `<div data-repeater-collapse x-show="expanded" x-collapse>`) {
+		t.Errorf("a collapsible card doesn't fold through a plain wrapper: %s", collapsible)
+	}
+	if content := collapsible[strings.Index(collapsible, "<div data-repeater-content"):]; strings.Contains(content[:strings.Index(content, ">")], "x-collapse") {
+		t.Errorf("the padded content grid carries x-collapse: %s", collapsible)
+	}
 	if plain := render(false); strings.Contains(plain, "data-repeater-toggle") || strings.Contains(plain, "x-collapse") {
 		t.Errorf("a card that isn't collapsible folds: %s", plain)
 	}

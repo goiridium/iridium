@@ -975,11 +975,21 @@ html[data-iridium-animation-mode="none"] {
     }
 
     > [data-repeater-toolbar] {
-      @apply flex items-center justify-between border-b px-4 py-2 bg-muted/30 rounded-t-xl;
+      @apply flex items-center justify-between px-4 py-2 bg-muted/30 rounded-t-xl;
     }
 
-    > [data-repeater-content] {
-      @apply p-6;
+    /* A collapsed card is only its toolbar. x-show sets display: none once
+       the close animation ends, so the corners round as the content goes. */
+    &:has(> [data-repeater-collapse][style*="display: none"]) > [data-repeater-toolbar] {
+      @apply rounded-b-xl;
+    }
+
+    /* The divider sits on the content rather than under the toolbar, so a
+       collapsing card clips it away with the content instead of leaving it
+       below the toolbar. */
+    > [data-repeater-content],
+    > [data-repeater-collapse] > [data-repeater-content] {
+      @apply border-t p-6;
 
       &[class*="grid-cols-"] {
         @apply grid gap-6;
