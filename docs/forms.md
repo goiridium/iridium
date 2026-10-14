@@ -29,6 +29,14 @@ components.NewInputResolvable[User, string]("Email").
 Returning `err` itself would show the database's message to whoever submitted
 the form.
 
+## Password fields
+
+A password stays in the browser across live updates, and is available only
+during the request that submits it. It is never rendered back or kept in the
+server's draft. An untouched empty password does not show a validation error
+when another field updates live; a password the user touched, or a form they
+submit, still runs its validation rules.
+
 ## Number and range steps
 
 The browser only offers the values of a number input that are a whole number

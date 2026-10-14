@@ -167,7 +167,8 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 			continue
 		}
 		if !contractRetainsState(item) {
-			contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(nil)
+			// Keep the empty render projection, never the submitted secret.
+			contract.Fields[index].AcceptedBrowserFingerprint = item.BrowserFingerprint
 			continue
 		}
 		values, present := submitted[item.ControlName]
@@ -1338,7 +1339,8 @@ func (flm *FormLifecycleManager[T]) buildStateContract(result *field.FormResolut
 		if !retainsState {
 			parameters["retain"] = "false"
 			concrete.SetValue(nil)
-		} else if effectiveHidden {
+		}
+		if effectiveHidden {
 			// A hidden field has no current browser projection. Its canonical
 			// value may remain retained, but its comparison metadata must not
 			// encode the hidden value.

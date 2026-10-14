@@ -216,9 +216,9 @@ func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 	if len(contract.Fields) != 1 || contract.Fields[0].Parameters["retain"] != "false" {
 		t.Fatalf("password retention policy was not recorded: %#v", contract.Fields)
 	}
-	emptyFingerprint := formstate.BrowserFingerprint(nil)
+	emptyFingerprint := formstate.BrowserFingerprint([]string{""})
 	if contract.Fields[0].BrowserFingerprint != emptyFingerprint || contract.Fields[0].AcceptedBrowserFingerprint != emptyFingerprint {
-		t.Fatal("password comparison metadata retained a non-empty browser projection")
+		t.Fatal("password comparison metadata differs from the empty rendered input")
 	}
 }
 

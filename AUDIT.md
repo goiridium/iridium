@@ -454,6 +454,8 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM160 | P3 | view/core/field/layout/tab_container.templ | (Owner decision.) A tab panel faded in and rose into place when its tab was picked. It now shows at once, as a wizard step does (FM159). | FIXED (this commit) |
 | FM161 | P3 | view/blocks/fields/color.templ; static/iridium.css (colour) | (Owner report.) The colour field showed the browser's native picker unstyled: a grey frame around an inset square that matched no other input. It keeps the native picker, framed like the other inputs (border, focus ring, invalid state) around a rounded swatch, and the empty field's strike-through lines up with the swatch. | FIXED (this commit) |
 
+| FM162 | P2 | core/form/form_state_transport.go (non-retained fields) | An untouched empty password was fingerprinted as an absent value while the browser posts an empty string, so typing another live field showed its required error. The contract now derives the empty browser projection after clearing the secret, and a no-swap acknowledgement keeps that projection. The small password-validation integration regression fails on the old code and checks untouched/live, explicitly cleared and submitted passwords, correction, and non-retention. | FIXED (this commit) |
+
 ### Reviewed, no change needed (regression guards added)
 
 | ID | Area | Note |
