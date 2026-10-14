@@ -152,6 +152,62 @@ test.describe('Pagination - display', () => {
     expect(verificationResponse.headers()['x-iridium-e2e-selected-count']).toBe('10');
     await expect(table.getByText('10 selected', { exact: true })).toHaveCount(0);
   });
+
+  test('selects the refreshed records after deleting every visible row', async ({ page, request }) => {
+    await page.goto('/test/city/paged-actions');
+    const table = page.locator('[data-table-root]');
+    const selectAll = table.locator('[data-table-select-all]');
+    const rowSelections = table.locator('[data-table-select-row]');
+    const rowIDs = () => table.locator('tbody tr[data-row-id]').evaluateAll(rows =>
+      rows.map(row => (row as HTMLElement).dataset.rowId!),
+    );
+    const expectSelectedRows = async (count: number) => {
+      await expect(rowSelections).toHaveCount(count);
+      await expect.poll(() => rowSelections.evaluateAll(inputs =>
+        inputs.every(input => (input as HTMLInputElement).checked),
+      )).toBe(true);
+      await expect(table.getByText(`${count} selected`, { exact: true })).toBeVisible();
+    };
+    const deleteSelection = async (ids: string[]) => {
+      const deletion = page.waitForResponse(response =>
+        response.url().includes('/bulk-actions/delete-selected') && response.status() === 200,
+      );
+      await table.getByRole('button', { name: 'Delete selected', exact: true }).click();
+      expect((await deletion).headers()['x-iridium-e2e-deleted-count']).toBe(String(ids.length));
+      for (const id of ids) {
+        expect((await request.get(`/e2e/city?id=${id}`)).status()).toBe(404);
+      }
+    };
+
+    await expect(rowSelections).toHaveCount(10);
+    const deletedIDs = await rowIDs();
+    await selectAll.check();
+    await expectSelectedRows(10);
+    await deleteSelection(deletedIDs);
+
+    await expect(rowSelections).toHaveCount(5);
+    const refreshedIDs = await rowIDs();
+    expect(refreshedIDs.every(id => !deletedIDs.includes(id))).toBe(true);
+    await expect(selectAll).not.toBeChecked();
+    await selectAll.check();
+    await expectSelectedRows(5);
+
+    await rowSelections.first().uncheck();
+    await expect(table.getByText('4 selected', { exact: true })).toBeVisible();
+    const verification = page.waitForResponse(response =>
+      response.url().includes('/bulk-actions/verify-selected') && response.status() === 200,
+    );
+    await table.getByRole('button', { name: 'Verify selected', exact: true }).click();
+    const headers = (await verification).headers();
+    expect(headers['x-iridium-e2e-selected-count']).toBe('4');
+    expect(headers['x-iridium-e2e-selected-ids'].split(',').sort()).toEqual(refreshedIDs.slice(1).sort());
+
+    await expect(selectAll).not.toBeChecked();
+    await selectAll.check();
+    await expectSelectedRows(5);
+    await deleteSelection(refreshedIDs);
+    await expect(rowSelections).toHaveCount(0);
+  });
 });
 
 // -----------------------------------------------------------------------
