@@ -52,3 +52,6 @@ require (
 )
 
 tool github.com/a-h/templ/cmd/templ
+
+// v0.1.0-alpha.12 was tagged on a commit that deleted core/form/decoder.go.
+retract v0.1.0-alpha.12
