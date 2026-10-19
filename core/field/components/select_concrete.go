@@ -91,6 +91,13 @@ func (i *SelectConcrete) Scrollable() *SelectConcrete {
 	return i
 }
 
+// SingleLine keeps a multiple select one line tall: its selected badges stay
+// on one row that scrolls sideways instead of wrapping onto new lines.
+func (i *SelectConcrete) SingleLine() *SelectConcrete {
+	i.SingleLineBool = true
+	return i
+}
+
 // Multiple turns the select into a multi-select.
 func (i *SelectConcrete) Multiple() *SelectConcrete {
 	i.MultipleBool = true

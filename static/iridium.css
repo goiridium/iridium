@@ -1828,6 +1828,40 @@ html[data-iridium-animation-mode="none"] {
       }
     }
 
+    /* SingleLine: the badges stay on one row that scrolls sideways, as the
+       table's active filters do, instead of wrapping and growing the trigger.
+       A slim scrollbar fits within the trigger's usual height. */
+    &.multi[data-select-single-line] {
+      [data-select-content] {
+        @apply flex-nowrap overflow-x-auto overflow-y-hidden py-1;
+        /* The scrollbar pseudo-elements below only apply while these are auto. */
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+
+        &::-webkit-scrollbar {
+          height: 4px;
+        }
+
+        &::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          background-color: var(--scrollbar-thumb);
+          border-radius: var(--scrollbar-radius);
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+          scrollbar-width: thin;
+          scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+        }
+      }
+
+      [data-select-badge] {
+        @apply shrink-0;
+      }
+    }
+
     /* Prefix and Postfix Blocks */
     [data-select-prefix],
     [data-select-postfix] {

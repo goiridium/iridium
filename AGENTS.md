@@ -265,8 +265,9 @@ form.NewForm[Order](d).
 ```
 
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
-  `Searchable`, `Native`, remote search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time,
-  file upload, colour, range, custom.
+  `SingleLine` to keep a multiple select's badges on one row that scrolls sideways, `Searchable`, `Native`, remote
+  search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
+  custom.
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
   `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`). `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides

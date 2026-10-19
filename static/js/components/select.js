@@ -203,6 +203,7 @@ export const select = () => ({
             if (!this.keys.includes(key)) {
                 this.keys.push(key);
                 this.values.push(value);
+                this.$nextTick?.(() => this.revealNewestBadge());
             }
         } else {
             this.keys = [key];
@@ -212,6 +213,17 @@ export const select = () => ({
                 this.$nextTick(() => this.$refs.trigger?.focus());
             }
         }
+    },
+    // A single-line select keeps its badges on one row that scrolls sideways.
+    // The option just chosen joins the end of the row, so scroll it into view.
+    revealNewestBadge() {
+        const row = this.$refs.selectContent;
+        if (!row?.closest?.('[data-select-single-line]')) return;
+        const overflow = row.scrollWidth - row.clientWidth;
+        if (overflow <= 0) return;
+        // A right-to-left row scrolls towards negative offsets.
+        const left = getComputedStyle(row).direction === 'rtl' ? -overflow : overflow;
+        row.scrollTo({ left, behavior: motionIsDisabled() ? 'auto' : 'smooth' });
     },
     optionSelected(key) {
         return this.keys.includes(key);

@@ -101,3 +101,40 @@ test.describe('Select - dropdown animation', () => {
     expect(enterClass!.length).toBeGreaterThan(0);
   });
 });
+
+// -----------------------------------------------------------------------
+// SingleLine: a multiple select whose badges stay on one scrolling row
+// -----------------------------------------------------------------------
+
+test.describe('Select - single line', () => {
+  const URL = '/test/city/single-line-select';
+
+  test('keeps its badges on one scrolling row, as tall as an input', async ({ page }) => {
+    await page.goto(URL);
+    await page.waitForLoadState('load');
+    const trigger = page.locator('#Tags-trigger');
+    const badges = trigger.locator('[data-select-badge]');
+    await expect(badges).toHaveCount(7);
+
+    const input = (await page.locator('input[name="Name"]').boundingBox())!;
+    const box = (await trigger.boundingBox())!;
+    expect(Math.abs(box.height - input.height)).toBeLessThanOrEqual(1);
+
+    const rows = await badges.evaluateAll(all => new Set(all.map(b => Math.round(b.getBoundingClientRect().top))).size);
+    expect(rows).toBe(1);
+    expect(await trigger.locator('[data-select-content]').evaluate(row => row.scrollWidth > row.clientWidth)).toBe(true);
+  });
+
+  test('scrolls the option just chosen into view', async ({ page }) => {
+    await page.goto(URL);
+    await page.waitForLoadState('load');
+    const trigger = page.locator('#Tags-trigger');
+    const row = trigger.locator('[data-select-content]');
+
+    // The middle of the trigger is a badge's remove button: open from the chevron.
+    await trigger.locator('[data-select-actions] > svg').click();
+    await page.locator('#Tags-popover [role="option"]', { hasText: 'Border town' }).click();
+    await expect(trigger.locator('[data-select-badge]').last()).toContainText('Border town');
+    await expect.poll(() => row.evaluate(el => Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeLessThanOrEqual(1);
+  });
+});
