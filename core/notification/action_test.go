@@ -157,7 +157,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	t.Run("temporary action", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
 		ctx := ircontext.NewContext(request, httptest.NewRecorder())
 		validFor := 15 * time.Minute
 		issuedAt := time.Now()
@@ -183,7 +183,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		}
 
 		postRequest := httptest.NewRequest(http.MethodPost, postPath, nil)
-		postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, postRequest)
 		if response.Code != http.StatusOK {
@@ -243,7 +243,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	t.Run("authorization", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
 		ctx := ircontext.NewContext(request, httptest.NewRecorder())
 		cmd := GenerateNotifyCmdWithContext(
 			&ctx,
@@ -251,7 +251,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		)
 
 		postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, cmd.HTML), nil)
-		postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+		postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, postRequest)
 		if response.Code != http.StatusForbidden {
@@ -294,7 +294,7 @@ func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
 		return nil
 	}).Attributes(map[string]any{"data-notification-action": "retry"}))
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
-	request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "late-registration-session"})
+	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "late-registration-session"})
 	ctx := ircontext.NewContext(request, httptest.NewRecorder())
 	command := GenerateNotifyCmdWithContext(
 		&ctx,
@@ -302,7 +302,7 @@ func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
 	)
 
 	postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, command.HTML), nil)
-	postRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "late-registration-session"})
+	postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "late-registration-session"})
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, postRequest)
 
@@ -511,7 +511,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 		t.Fatalf("encode session action: %v", err)
 	}
 	otherSessionRequest := httptest.NewRequest(http.MethodPost, "/?token="+url.QueryEscape(sessionToken), nil)
-	otherSessionRequest.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "other-session"})
+	otherSessionRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "other-session"})
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherSessionRequest, invocation.Key); !errors.Is(err, ErrNotificationActionNotFound) {
 		t.Fatalf("expected another session's action to be unavailable, got %v", err)
 	}
@@ -647,7 +647,7 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 		"/ir/notifications/actions/route-rejection/invoke?token="+url.QueryEscape(token+"x"),
 		nil,
 	)
-	request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "temporary-session"})
+	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 
@@ -693,7 +693,7 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 	request := func(panelPath, actionKey string) *http.Request {
 		target := notificationActionRoute(actionKey) + "?token=" + url.QueryEscape(token)
 		r := httptest.NewRequest(http.MethodPost, target, nil)
-		r.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "panel-session"})
+		r.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "panel-session"})
 		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
 	}
 

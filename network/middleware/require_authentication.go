@@ -46,7 +46,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		// Load session
-		session, err := auth.Store.Get(r, ctxkeys.AuthSessionID)
+		session, err := auth.Store.Get(r, config.Config.SessionCookieName())
 		if err != nil {
 			// A decode error here almost always means the cookie was signed by a
 			// different Iridium instance (different secret key) or is otherwise

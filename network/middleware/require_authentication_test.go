@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	corecontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 // accountLookup is a user type whose GetByID answers like an app's lookup
@@ -61,7 +60,7 @@ func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 
 			seal := httptest.NewRequest(http.MethodGet, "/admin", nil)
 			sealed := httptest.NewRecorder()
-			session, err := auth.Store.New(seal, ctxkeys.AuthSessionID)
+			session, err := auth.Store.New(seal, config.Config.SessionCookieName())
 			if err != nil {
 				t.Fatal(err)
 			}

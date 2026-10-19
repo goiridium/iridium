@@ -9,7 +9,6 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 func TestRefreshSession(t *testing.T) {
@@ -40,7 +39,7 @@ func TestRefreshSession(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			session := sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
+			session := sessions.NewSession(auth.Store, config.Config.SessionCookieName())
 			if !tc.noCreated {
 				session.Values["created_at"] = now.Add(-tc.age).Unix()
 			}

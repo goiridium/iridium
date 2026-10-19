@@ -99,3 +99,32 @@ func TestCookieSecureForRequest(t *testing.T) {
 		})
 	}
 }
+
+func TestCookieNamesDefaultToTheIridiumPrefix(t *testing.T) {
+	for _, cfg := range []*IridiumConfig{nil, NewIridiumConfig()} {
+		if got := []string{cfg.SessionCookieName(), cfg.CSRFCookieName(), cfg.AnonCookieName()}; got[0] != "ir-session" || got[1] != "ir-csrf" || got[2] != "ir-anon-id" {
+			t.Fatalf("cookie names = %v, want ir-session, ir-csrf and ir-anon-id", got)
+		}
+	}
+}
+
+func TestCookieNamesUseTheConfiguredPrefix(t *testing.T) {
+	cfg := NewIridiumConfig()
+	cfg.CookiePrefix = "nn-"
+	if got := []string{cfg.SessionCookieName(), cfg.CSRFCookieName(), cfg.AnonCookieName()}; got[0] != "nn-session" || got[1] != "nn-csrf" || got[2] != "nn-anon-id" {
+		t.Fatalf("cookie names = %v, want nn-session, nn-csrf and nn-anon-id", got)
+	}
+}
+
+func TestCookiePrefixRefusesCharactersCookieNamesCannotHold(t *testing.T) {
+	for _, prefix := range []string{"", "cps-", "App_1.v2-"} {
+		if err := validateCookiePrefix(prefix); err != nil {
+			t.Errorf("validateCookiePrefix(%q) = %v, want nil", prefix, err)
+		}
+	}
+	for _, prefix := range []string{"my app", "a=b", "x;", "é-"} {
+		if err := validateCookiePrefix(prefix); err == nil {
+			t.Errorf("validateCookiePrefix(%q) = nil, want an error", prefix)
+		}
+	}
+}

@@ -157,6 +157,15 @@ type IridiumConfig struct {
 	CookieSecure   *bool
 	CookieSameSite *http.SameSite
 	CookieDomain   string
+	// CookiePrefix starts the names of Iridium's cookies: <prefix>session
+	// (the auth session), <prefix>csrf (the CSRF token) and <prefix>anon-id
+	// (the anonymous session ID). Browsers keep cookies per host name, not
+	// per port, so two Iridium apps opened on one host (127.0.0.1:3000 and
+	// 127.0.0.1:4000) overwrite each other's cookies, and signing in to one
+	// signs you out of the other, unless each has a prefix of its own.
+	// Defaults to "ir-"; use letters, digits, '-', '_' and '.'. Changing it
+	// signs everyone out.
+	CookiePrefix string
 	// AnonCookieMaxAge sets the lifetime of the anonymous session cookie.
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
@@ -309,6 +318,9 @@ func SetIridiumConfig(config *IridiumConfig) {
 	if err := Config.validateKeys(); err != nil {
 		panic(err.Error() + ". " + keyHelp)
 	}
+	if err := validateCookiePrefix(Config.CookiePrefix); err != nil {
+		panic(err.Error())
+	}
 	if _, err := Config.NewFormStateCodec(); err != nil {
 		panic("form-state configuration is invalid: " + err.Error())
 	}
@@ -404,6 +416,48 @@ func (c *IridiumConfig) GetCookiePath() string {
 		return c.CookiePath
 	}
 	return "/"
+}
+
+// DefaultCookiePrefix is the CookiePrefix used when none is set.
+const DefaultCookiePrefix = "ir-"
+
+// GetCookiePrefix returns CookiePrefix, or DefaultCookiePrefix when it is not
+// set.
+func (c *IridiumConfig) GetCookiePrefix() string {
+	if c != nil && c.CookiePrefix != "" {
+		return c.CookiePrefix
+	}
+	return DefaultCookiePrefix
+}
+
+// SessionCookieName names the signed-in user's session and its cookie.
+func (c *IridiumConfig) SessionCookieName() string {
+	return c.GetCookiePrefix() + "session"
+}
+
+// CSRFCookieName names the session (and its cookie) that keeps the CSRF
+// token.
+func (c *IridiumConfig) CSRFCookieName() string {
+	return c.GetCookiePrefix() + "csrf"
+}
+
+// AnonCookieName names the cookie of a visitor who isn't signed in.
+func (c *IridiumConfig) AnonCookieName() string {
+	return c.GetCookiePrefix() + "anon-id"
+}
+
+// validateCookiePrefix refuses a prefix that can't start a cookie name:
+// net/http drops a cookie with an invalid name without an error, which would
+// leave nobody able to sign in.
+func validateCookiePrefix(prefix string) error {
+	for _, r := range prefix {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
+		default:
+			return fmt.Errorf("cookie_prefix %q may only use letters, digits, '-', '_' and '.'", prefix)
+		}
+	}
+	return nil
 }
 
 // CookieOptions returns the options for every cookie Iridium writes (the auth

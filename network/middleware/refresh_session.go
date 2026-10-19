@@ -7,7 +7,6 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 )
 
@@ -51,7 +50,7 @@ func RefreshSession(opts RefreshOptions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if auth.Store != nil && config.Config != nil {
-				if session, err := auth.Store.Get(r, ctxkeys.AuthSessionID); err == nil {
+				if session, err := auth.Store.Get(r, config.Config.SessionCookieName()); err == nil {
 					refreshSession(w, r, session, opts, time.Now())
 				}
 			}

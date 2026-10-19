@@ -168,11 +168,11 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	}
 
 	cookies := initial.Result().Cookies()
-	csrfCookie := findCookie(cookies, ctxkeys.CSRFSession)
+	csrfCookie := findCookie(cookies, config.Config.CSRFCookieName())
 	if csrfCookie == nil {
 		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
 	}
-	formSession := findCookie(cookies, ctxkeys.AuthSessionID)
+	formSession := findCookie(cookies, config.Config.SessionCookieName())
 	if formSession == nil {
 		t.Fatalf("initial form render did not establish the form session: %v", cookies)
 	}
@@ -682,7 +682,7 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	// Produce a cookie as instance A would have written it.
 	recA := httptest.NewRecorder()
 	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	sessA, _ := instanceA.Get(reqA, ctxkeys.AuthSessionID)
+	sessA, _ := instanceA.Get(reqA, config.Config.SessionCookieName())
 	sessA.Values["user_id"] = uint(1)
 	if err := sessA.Save(reqA, recA); err != nil {
 		t.Fatalf("saving instance A session: %v", err)
@@ -707,7 +707,7 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	// The stale cookie must be expired (Set-Cookie with MaxAge<=0).
 	var cleared bool
 	for _, c := range rec.Result().Cookies() {
-		if c.Name == ctxkeys.AuthSessionID && c.MaxAge < 0 {
+		if c.Name == config.Config.SessionCookieName() && c.MaxAge < 0 {
 			cleared = true
 		}
 	}
@@ -722,7 +722,7 @@ func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T)
 
 	cookieRecorder := httptest.NewRecorder()
 	cookieRequest := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	session, err := auth.Store.Get(cookieRequest, ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(cookieRequest, config.Config.SessionCookieName())
 	if err != nil {
 		t.Fatalf("getting session: %v", err)
 	}
