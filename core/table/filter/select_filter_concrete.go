@@ -58,6 +58,13 @@ func (swc *SelectFilterConcrete[T]) NoScroll() *SelectFilterConcrete[T] {
 	return swc
 }
 
+// SingleLine keeps a multiple select filter one line tall: its selected badges
+// stay on one row that scrolls sideways.
+func (swc *SelectFilterConcrete[T]) SingleLine() *SelectFilterConcrete[T] {
+	swc.SingleLineBool = true
+	return swc
+}
+
 func (swc *SelectFilterConcrete[T]) Multiple() *SelectFilterConcrete[T] {
 	swc.MultipleBool = true
 	return swc

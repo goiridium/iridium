@@ -109,6 +109,20 @@ func (s *SelectResolvable[T, Val]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) b
 	return s
 }
 
+// SingleLine keeps a multiple select one line tall: its selected badges stay
+// on one row that scrolls sideways, as the table's active filters do, instead
+// of wrapping onto new lines. A single select is always one line.
+func (s *SelectResolvable[T, Val]) SingleLine() *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.SingleLineBool, true)
+	return s
+}
+
+// SingleLineFn is the per-request variant of SingleLine.
+func (s *SelectResolvable[T, Val]) SingleLineFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T, Val] {
+	tools.SetFieldValue(&s.SingleLineBool, fn)
+	return s
+}
+
 // Multiple turns the select into a multi-select.
 func (s *SelectResolvable[T, Val]) Multiple() *SelectResolvable[T, []string] {
 	// Removed the [] from the end of this name...
