@@ -13,7 +13,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 type streamTestUser struct{ id uint }
@@ -30,7 +29,7 @@ func openStream(t *testing.T, serverURL string, expiresAt time.Time) <-chan stri
 	t.Helper()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, ctxkeys.AuthSessionID)
+	session, err := auth.Store.New(seal, config.Config.SessionCookieName())
 	if err != nil {
 		t.Fatal(err)
 	}

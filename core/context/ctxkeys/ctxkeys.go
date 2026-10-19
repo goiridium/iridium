@@ -1,5 +1,6 @@
 // Package ctxkeys names the values Iridium keeps in a request's context, and
-// the session and cookie names it uses.
+// the session values it stores. The cookie names come from the app's config
+// (config.IridiumConfig.CookiePrefix).
 package ctxkeys
 
 // Key is the type of the request-context keys below. A key of its own type
@@ -14,7 +15,7 @@ const (
 	User      Key = "ir-user"
 	Locale    Key = "ir-locale"
 	// CSRF holds the request's CSRF token (the session that keeps it is
-	// named CSRFSession).
+	// named by config.IridiumConfig.CSRFCookieName).
 	CSRF     Key = "ir-csrf"
 	NonceKey Key = "ir-nonce"
 
@@ -49,18 +50,7 @@ const (
 	ContentNavigation Key = "ir-content-navigation"
 )
 
-// Session, cookie and session-value names. They are names stored in the
-// browser and in sessions, not context keys, so they stay plain strings:
-// changing their text signs everyone out.
-const (
-	// AuthSessionID names the signed-in user's session and its cookie.
-	AuthSessionID = "ir-session"
-	// AnonSessionID names the cookie of a visitor who isn't signed in.
-	AnonSessionID = "ir-anon-id"
-	// FormBindingID names the session value that binds form drafts to the
-	// browser.
-	FormBindingID = "ir-form-binding-id"
-	// CSRFSession names the session (and its cookie) that keeps the CSRF
-	// token.
-	CSRFSession = "ir-csrf"
-)
+// FormBindingID names the session value that binds form drafts to the
+// browser. It is stored in sessions, not a context key, so it stays a plain
+// string: changing its text discards everyone's drafts.
+const FormBindingID = "ir-form-binding-id"

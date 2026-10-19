@@ -9,8 +9,8 @@ import (
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/form/options"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -32,7 +32,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 
 	newContext := func() *ctxForm.FormSubmit[TestForm] {
 		ctx := basicEmptyCtx()
-		ctx.Request.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: "form-action-session"})
+		ctx.Request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "form-action-session"})
 		return ctx
 	}
 

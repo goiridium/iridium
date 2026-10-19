@@ -29,7 +29,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 				request.Header.Set("HX-Request", "true")
 			}
 			seed := httptest.NewRecorder()
-			session, _ := auth.Store.New(request, ctxkeys.AuthSessionID)
+			session, _ := auth.Store.New(request, config.Config.SessionCookieName())
 			session.Values["user_id"] = uint(42)
 			if err := session.Save(request, seed); err != nil {
 				t.Fatal(err)
@@ -53,7 +53,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 					deleted[cookie.Name] = true
 				}
 			}
-			if !deleted[ctxkeys.AuthSessionID] || !deleted[ctxkeys.CSRFSession] {
+			if !deleted[config.Config.SessionCookieName()] || !deleted[config.Config.CSRFCookieName()] {
 				t.Errorf("session and CSRF cookies were not both deleted: %v", deleted)
 			}
 			var triggers map[string]any

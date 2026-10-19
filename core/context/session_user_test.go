@@ -30,7 +30,7 @@ func sealedSessionRequest(t *testing.T, values map[any]any) *http.Request {
 	t.Helper()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, ctxkeys.AuthSessionID)
+	session, err := auth.Store.New(seal, config.Config.SessionCookieName())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,6 @@ import (
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 type sessionTestUser struct{ id uint }
@@ -33,7 +32,7 @@ func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			seal := httptest.NewRequest(http.MethodGet, "/", nil)
 			recorder := httptest.NewRecorder()
-			s, err := auth.Store.New(seal, ctxkeys.AuthSessionID)
+			s, err := auth.Store.New(seal, config.Config.SessionCookieName())
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -23,6 +23,22 @@ cfg.AppEnv = "development" // local work only; leave unset in production
 without `AppEnv`; Safari refuses it, so it can't sign in over plain HTTP unless
 `AppEnv` is a development value.
 
+## Several apps on one host
+
+Iridium's cookies are named `ir-session` (the session), `ir-csrf` (the CSRF
+token) and `ir-anon-id` (a visitor who isn't signed in). Browsers keep cookies
+per host name, not per port, so two Iridium apps opened on one host
+(`127.0.0.1:3000` and `127.0.0.1:4000`) overwrite each other's cookies:
+signing in to one signs you out of the other. Give each app a `CookiePrefix`
+of its own:
+
+```go
+cfg.CookiePrefix = "billing-" // billing-session, billing-csrf, billing-anon-id
+```
+
+The prefix takes letters, digits, `-`, `_` and `.`. Changing it signs everyone
+out, since the browser's existing cookies no longer carry the app's names.
+
 ## Rolling sessions
 
 By default a session has the fixed lifetime it was issued with: a user is signed

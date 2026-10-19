@@ -11,7 +11,7 @@ import (
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/network/routes"
 	"github.com/iridiumgo/iridium/network/sse"
 )
@@ -41,7 +41,7 @@ func openSSE(t *testing.T, srv *httptest.Server, authorized bool, sessionID stri
 	if authorized {
 		req.Header.Set("X-Test-Auth", "ok")
 	}
-	req.AddCookie(&http.Cookie{Name: ctxkeys.AnonSessionID, Value: sessionID})
+	req.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: sessionID})
 
 	resp, err := srv.Client().Do(req)
 	if err != nil {

@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 type loginTestUser struct {
@@ -77,7 +76,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	oldRequest := httptest.NewRequest("GET", "/admin", nil)
 	oldResponse := httptest.NewRecorder()
-	oldSession, err := auth.Store.New(oldRequest, ctxkeys.AuthSessionID)
+	oldSession, err := auth.Store.New(oldRequest, config.Config.SessionCookieName())
 	if err != nil {
 		t.Fatalf("create old session: %v", err)
 	}
@@ -91,7 +90,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
 	request.AddCookie(&http.Cookie{
-		Name:  ctxkeys.CSRFSession,
+		Name:  config.Config.CSRFCookieName(),
 		Value: "not-a-valid-secure-cookie",
 	})
 	response := httptest.NewRecorder()
@@ -108,7 +107,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	var authCookies int
 	var authCookie *http.Cookie
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == ctxkeys.AuthSessionID {
+		if cookie.Name == config.Config.SessionCookieName() {
 			authCookies++
 			authCookie = cookie
 		}
@@ -125,7 +124,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	var csrfCookies int
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name != ctxkeys.CSRFSession {
+		if cookie.Name != config.Config.CSRFCookieName() {
 			continue
 		}
 		csrfCookies++
@@ -139,7 +138,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	authenticatedRequest := httptest.NewRequest("GET", "/admin", nil)
 	authenticatedRequest.AddCookie(authCookie)
-	session, err := auth.Store.Get(authenticatedRequest, ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(authenticatedRequest, config.Config.SessionCookieName())
 	if err != nil {
 		t.Fatalf("decode auth cookie: %v", err)
 	}
@@ -189,7 +188,7 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 		}
 		var authCookie *http.Cookie
 		for _, cookie := range response.Result().Cookies() {
-			if cookie.Name == ctxkeys.AuthSessionID {
+			if cookie.Name == config.Config.SessionCookieName() {
 				authCookie = cookie
 			}
 		}
@@ -218,7 +217,7 @@ func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "http://localhost/admin", nil)
 	request.AddCookie(&http.Cookie{
-		Name:  ctxkeys.AuthSessionID,
+		Name:  config.Config.SessionCookieName(),
 		Value: "signed-by-a-previous-app-instance",
 	})
 	response := httptest.NewRecorder()
@@ -231,7 +230,7 @@ func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
 
 	var replacement *http.Cookie
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == ctxkeys.AuthSessionID {
+		if cookie.Name == config.Config.SessionCookieName() {
 			replacement = cookie
 			break
 		}

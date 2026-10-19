@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/internal/routeparam"
@@ -72,7 +73,7 @@ func (a *Context) User() (user.IUser, bool) {
 		}
 	}
 
-	session, err := auth.Store.Get(a.GetRequest(), ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(a.GetRequest(), config.Config.SessionCookieName())
 	if err != nil {
 		return nil, false
 	}

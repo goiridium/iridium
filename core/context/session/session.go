@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
@@ -25,7 +26,7 @@ func FromCtx(ctx context.CustomContext) *SessionVars {
 // User returns the signed-in user of the request's session, with the same
 // checks (expiry included) as the auth middleware.
 func (a *SessionVars) User() (user.IUser, bool) {
-	session, err := auth.Store.Get(a.ctx.GetRequest(), ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(a.ctx.GetRequest(), config.Config.SessionCookieName())
 	if err != nil {
 		return nil, false
 	}

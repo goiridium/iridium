@@ -92,7 +92,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	c.DestroyAnonSession()
 	c.DestroyCSRFToken()
 
-	session := sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
+	session := sessions.NewSession(auth.Store, config.Config.SessionCookieName())
 	session.Values["user_id"] = user.GetID()
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix()
@@ -189,7 +189,7 @@ func rehashPassword(u user.IUser, password string) {
 // shorter SessionMaxAge limits that; rotating AppKey signs every user out.
 // See docs/sessions.md.
 func (a *Context) LogoutUser() error {
-	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(a.Request, config.Config.SessionCookieName())
 	if err != nil {
 		return err
 	}
@@ -215,12 +215,12 @@ func (a *Context) LogoutUser() error {
 // that connects to an Iridium panel which is not authenticated so we can identify it
 // to send SSE notifications to. An auth panel identifies clients by their user_id and has no need for this.
 func (a *Context) GetAnonSession() string {
-	if cookie, err := a.Request.Cookie(ctxkeys.AnonSessionID); err == nil && cookie.Value != "" {
+	if cookie, err := a.Request.Cookie(config.Config.AnonCookieName()); err == nil && cookie.Value != "" {
 		return cookie.Value
 	}
 
 	newID := uuid.New().String()
-	http.SetCookie(a.Writer, sessions.NewCookie(ctxkeys.AnonSessionID, newID,
+	http.SetCookie(a.Writer, sessions.NewCookie(config.Config.AnonCookieName(), newID,
 		config.Config.CookieOptions(a.Request, config.Config.GetAnonCookieMaxAge())))
 	return newID
 }
@@ -233,12 +233,12 @@ func (a *Context) GetFormBindingID() string {
 	if a == nil || a.Request == nil || a.Writer == nil || auth.Store == nil {
 		return ""
 	}
-	session, err := auth.Store.Get(a.Request, ctxkeys.AuthSessionID)
+	session, err := auth.Store.Get(a.Request, config.Config.SessionCookieName())
 	if err != nil || session == nil {
 		// A browser may retain a session cookie signed by an older application
 		// instance or key. Replace it with a fresh anonymous session so public
 		// forms can render and establish a new form-state binding.
-		session = sessions.NewSession(auth.Store, ctxkeys.AuthSessionID)
+		session = sessions.NewSession(auth.Store, config.Config.SessionCookieName())
 	}
 	if existing, ok := session.Values[ctxkeys.FormBindingID].(string); ok && existing != "" {
 		return existing
@@ -259,12 +259,12 @@ func (a *Context) GetFormBindingID() string {
 }
 
 func (c *Context) DestroyAnonSession() {
-	http.SetCookie(c.Writer, sessions.NewCookie(ctxkeys.AnonSessionID, "", config.Config.CookieOptions(c.Request, -1)))
+	http.SetCookie(c.Writer, sessions.NewCookie(config.Config.AnonCookieName(), "", config.Config.CookieOptions(c.Request, -1)))
 }
 
 func (c *Context) DestroyCSRFToken() {
 	// Deleting client-controlled state must not require decoding it first. The
 	// cookie may be corrupt or signed with a key from an older deployment.
 	// It is deleted with the path and domain the CSRF middleware set it with.
-	http.SetCookie(c.Writer, sessions.NewCookie(ctxkeys.CSRFSession, "", config.Config.CookieOptions(c.Request, -1)))
+	http.SetCookie(c.Writer, sessions.NewCookie(config.Config.CSRFCookieName(), "", config.Config.CookieOptions(c.Request, -1)))
 }
