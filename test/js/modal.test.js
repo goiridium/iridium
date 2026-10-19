@@ -290,3 +290,17 @@ test('a modal form remains guarded after a live select response', () => {
         globalThis.window = previousWindow;
     }
 });
+
+// A field's tooltip opens in the document body, so a click on it landed
+// outside the dialog and closed the modal.
+test('a click on a tooltip leaves the modal open', () => {
+    const modal = createModal();
+    let closed = 0;
+    modal.close = () => { closed++; };
+
+    modal.handleClickOutside({ target: { closest: selector => (selector.includes('.ir-tooltip') ? {} : null) } });
+    assert.equal(closed, 0);
+
+    modal.handleClickOutside({ target: { closest: () => null } });
+    assert.equal(closed, 1);
+});

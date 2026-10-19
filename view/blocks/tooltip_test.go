@@ -73,3 +73,24 @@ func TestAButtonsTooltipOpensInTheBody(t *testing.T) {
 		t.Fatalf("the button's tooltip isn't teleported to <body>: %s", markup)
 	}
 }
+
+// A field's tooltip rendered inside its label. In a modal, which scrolls, long
+// help text was cut off at the dialog's edge and gave it scrollbars. It opens
+// in <body>, and stays open while the pointer is over it.
+func TestAFieldsTooltipOpensInTheBody(t *testing.T) {
+	var rendered strings.Builder
+	if err := FieldTooltip("Field help").Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	markup := rendered.String()
+	teleport := strings.Index(markup, `x-teleport="body"`)
+	tooltip := strings.Index(markup, `role="tooltip"`)
+	if teleport < 0 || tooltip < teleport {
+		t.Fatalf("the field's tooltip isn't teleported to <body>: %s", markup)
+	}
+	for _, want := range []string{`data-tooltip-info="true"`, `@mouseenter="keepOpen"`, `@mouseleave="leave"`} {
+		if !strings.Contains(markup, want) {
+			t.Errorf("expected %q in %s", want, markup)
+		}
+	}
+}

@@ -17,13 +17,21 @@ templ tooltip(text string, delay string) {
 		class="ir-tooltip-wrapper"
 		x-data="global_tooltip"
 		data-tooltip-delay={ delay }
+		data-tooltip-info="true"
 		x-ref="tooltipTrigger"
 	>
 		// Focusable so keyboard users can show it; the text is its name.
 		<span class="ir-tooltip-icon" tabindex="0" role="img" aria-label={ text }>
 			@icons.Info.Size("xs").Component()
 		</span>
-		@tooltipContent(text)
+		// Opened in <body>: inside a modal or another container that scrolls,
+		// long help text would be cut off at its edge and give it scrollbars.
+		// It stays open while the pointer is over it, so it can be read.
+		<template x-if="rendered">
+			<template x-teleport="body">
+				@tooltipBox(text, true)
+			</template>
+		</template>
 	</span>
 }
 
@@ -105,8 +113,18 @@ templ navigationTooltipContent(text string) {
 }
 
 templ tooltipContent(text string) {
+	@tooltipBox(text, false)
+}
+
+// tooltipBox is the tooltip itself. A hoverable one, opened outside its
+// trigger, keeps itself open while the pointer is over it.
+templ tooltipBox(text string, hoverable bool) {
 	<div
 		x-anchor.top.shift.offset.8="$refs.tooltipTrigger"
+		if hoverable {
+			@mouseenter="keepOpen"
+			@mouseleave="leave"
+		}
 		x-show="open"
 		x-cloak
 		x-transition:enter="transition ease-out duration-200"
