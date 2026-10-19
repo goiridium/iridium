@@ -542,11 +542,34 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-tooltip-icon {
-    @apply inline-flex items-center text-muted-foreground cursor-default hover:text-foreground transition-colors;
+    @apply relative inline-flex items-center text-muted-foreground cursor-default hover:text-foreground transition-colors;
   }
 
+  /* A finger needs more than the 12px icon: the target grows to 24px without
+     moving anything around it. */
+  @media (any-pointer: coarse) {
+    .ir-tooltip-icon::after {
+      content: "";
+      position: absolute;
+      inset: -0.375rem;
+    }
+  }
+
+  /* Never wider than a phone's screen, less a margin. It waits at the top left
+     until it is placed beside its trigger. */
   .ir-tooltip {
-    @apply z-50 w-max max-w-xs rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    @apply absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    max-width: min(20rem, calc(100vw - 1rem));
+  }
+
+  /* A tooltip opened in <body> stays laid out while it fades in and out, and
+     scrolls when it is taller than the room beside its trigger. */
+  .ir-tooltip[data-state] {
+    @apply overflow-y-auto overscroll-contain transition-[opacity,scale] duration-200 ease-out;
+  }
+
+  .ir-tooltip[data-state="closed"] {
+    @apply pointer-events-none scale-95 opacity-0 duration-150 ease-in;
   }
 
   .ir-action-tooltip-wrapper {

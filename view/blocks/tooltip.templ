@@ -20,18 +20,15 @@ templ tooltip(text string, delay string) {
 		data-tooltip-info="true"
 		x-ref="tooltipTrigger"
 	>
-		// Focusable so keyboard users can show it; the text is its name.
+		// Focusable so keyboard users can show it; the text is its name. A tap
+		// shows it too, without focusing the field the label belongs to.
 		<span class="ir-tooltip-icon" tabindex="0" role="img" aria-label={ text }>
 			@icons.Info.Size("xs").Component()
 		</span>
 		// Opened in <body>: inside a modal or another container that scrolls,
 		// long help text would be cut off at its edge and give it scrollbars.
 		// It stays open while the pointer is over it, so it can be read.
-		<template x-if="rendered">
-			<template x-teleport="body">
-				@tooltipBox(text, true)
-			</template>
-		</template>
+		@teleportedTooltip(text, true)
 	</span>
 }
 
@@ -70,9 +67,31 @@ templ OptionalTeleportedTooltipTarget(text string, wrapperClass string) {
 }
 
 templ TeleportedTooltipContent(text string) {
+	@teleportedTooltip(text, false)
+}
+
+// teleportedTooltip opens a tooltip in <body> while it is rendered. It is laid
+// out, unseen, from the moment it renders, so it is placed using its real
+// size: placed while hidden, at no size, it would first show in the wrong
+// spot, and on a phone overflow the screen, which zooms the page out. A
+// hoverable one keeps itself open while the pointer is over it.
+templ teleportedTooltip(text string, hoverable bool) {
 	<template x-if="rendered">
 		<template x-teleport="body">
-			@tooltipContent(text)
+			<div
+				x-anchor.top.shift.offset.8="$refs.tooltipTrigger"
+				if hoverable {
+					@mouseenter="keepOpen"
+					@mouseleave="leave"
+				}
+				data-state="closed"
+				:data-state="open ? 'open' : 'closed'"
+				:style="tooltipStyle()"
+				class="ir-tooltip"
+				role="tooltip"
+			>
+				{ text }
+			</div>
 		</template>
 	</template>
 }
@@ -113,18 +132,8 @@ templ navigationTooltipContent(text string) {
 }
 
 templ tooltipContent(text string) {
-	@tooltipBox(text, false)
-}
-
-// tooltipBox is the tooltip itself. A hoverable one, opened outside its
-// trigger, keeps itself open while the pointer is over it.
-templ tooltipBox(text string, hoverable bool) {
 	<div
 		x-anchor.top.shift.offset.8="$refs.tooltipTrigger"
-		if hoverable {
-			@mouseenter="keepOpen"
-			@mouseleave="leave"
-		}
 		x-show="open"
 		x-cloak
 		x-transition:enter="transition ease-out duration-200"
