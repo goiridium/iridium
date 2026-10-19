@@ -49,6 +49,9 @@ export function createPopoverPointerDistanceCloser({
             const anchor = getAnchor();
             const popover = getPopover();
             if (containsTarget(anchor, event.target) || containsTarget(popover, event.target)) return;
+            // A field's tooltip opens in the document body, and the pointer
+            // may be over it, far from the popover it was shown from.
+            if (event.target?.closest?.('.ir-tooltip')) return;
             if (isPointerNear(event, anchor) || isPointerNear(event, popover)) return;
 
             close();

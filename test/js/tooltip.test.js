@@ -101,3 +101,31 @@ test('Escape hides a shown tooltip and marks the key used', () => {
         globalThis.window = previousWindow;
     }
 });
+
+test('an info tooltip stays open while the pointer crosses onto it', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    const timers = [];
+    globalThis.setTimeout = callback => timers.push(callback);
+    globalThis.clearTimeout = id => { timers[id - 1] = null; };
+    const runTimers = () => timers.splice(0).forEach(callback => callback?.());
+    try {
+        const tooltip = createTooltip();
+        tooltip.$el = { dataset: { tooltipDelay: '0', tooltipInfo: 'true' }, addEventListener() {}, removeEventListener() {} };
+        tooltip.init();
+        tooltip.show();
+
+        tooltip.leave();
+        assert.equal(tooltip.open, true, 'it waits before closing');
+        tooltip.keepOpen();
+        runTimers();
+        assert.equal(tooltip.open, true, 'the pointer reached it in time');
+
+        tooltip.leave();
+        runTimers();
+        assert.equal(tooltip.open, false);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});

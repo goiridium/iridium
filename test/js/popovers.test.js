@@ -75,3 +75,34 @@ test('popover pointer distance can pause while a nested popover is open', () => 
         globalThis.window = previousWindow;
     }
 });
+
+// A field's tooltip opens in the document body, and can reach far from the
+// popover it was shown from.
+test('popover pointer distance stays open while the pointer is over a tooltip', () => {
+    let pointerMove;
+    let closed = 0;
+    const previousWindow = globalThis.window;
+    globalThis.window = {
+        addEventListener(_name, handler) { pointerMove = handler; },
+        removeEventListener() {},
+    };
+
+    try {
+        const closer = createPopoverPointerDistanceCloser({
+            getAnchor: () => elementAt(0, 0, 10, 10),
+            getPopover: () => elementAt(0, 20, 100, 100),
+            isOpen: () => true,
+            close: () => { closed++; },
+        });
+
+        closer.start();
+        const tooltip = { closest: selector => (selector === '.ir-tooltip' ? {} : null) };
+        pointerMove({ clientX: 500, clientY: 500, target: tooltip });
+        assert.equal(closed, 0);
+
+        pointerMove({ clientX: 500, clientY: 500, target: {} });
+        assert.equal(closed, 1);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

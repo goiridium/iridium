@@ -1,14 +1,21 @@
 import { motionIsDisabled } from '../utils/motion.js';
 
 const TOOLTIP_LEAVE_DURATION = 150;
+// How long an info tooltip stays up after the pointer leaves it or its
+// trigger, so the pointer can cross the gap between them.
+const TOOLTIP_HOVER_GRACE = 100;
 
 export default () => ({
     open: false,
     rendered: false,
     openRequestId: 0,
     delay: 0,
+    // An info icon's tooltip, opened outside its trigger, stays open while the
+    // pointer is over it.
+    info: false,
     timer: null,
     hideTimer: null,
+    graceTimer: null,
     // Declared so each tooltip keeps its own: Alpine stores a property a
     // component never declared on the outermost component, shared by all.
     _enterHandler: null,
@@ -20,9 +27,10 @@ export default () => ({
     init() {
         const configuredDelay = Number.parseInt(this.$el.dataset.tooltipDelay ?? '0', 10);
         this.delay = Number.isFinite(configuredDelay) && configuredDelay > 0 ? configuredDelay : 0;
+        this.info = this.$el.dataset.tooltipInfo === 'true';
 
         this._enterHandler = () => this.show();
-        this._leaveHandler = () => this.hide();
+        this._leaveHandler = () => this.leave();
         this._focusInHandler = () => this.show();
         this._focusOutHandler = () => this.hide();
 
@@ -44,6 +52,7 @@ export default () => ({
     show() {
         this.clearTimer();
         this.clearHideTimer();
+        this.clearGraceTimer();
         if (this.$el.dataset.tooltipMiniOnly === 'true') {
             const sidebar = this.$el.closest('[data-sidebar]');
             if (!sidebar || sidebar.dataset.sidebarState !== 'mini') return;
@@ -59,8 +68,32 @@ export default () => ({
         }, this.delay);
     },
 
+    // The pointer left the trigger or the tooltip. A shown info tooltip
+    // waits a moment, in case the pointer is on its way onto it.
+    leave() {
+        if (!this.info || !this.open) {
+            this.hide();
+            return;
+        }
+        this.clearGraceTimer();
+        this.graceTimer = setTimeout(() => {
+            this.graceTimer = null;
+            this.hide();
+        }, TOOLTIP_HOVER_GRACE);
+    },
+
+    // The pointer is over an info tooltip, which sits outside its trigger.
+    keepOpen() {
+        this.clearGraceTimer();
+        if (!this.rendered) return;
+        this.clearTimer();
+        this.clearHideTimer();
+        if (!this.open) this.openTooltip();
+    },
+
     hide() {
         this.clearTimer();
+        this.clearGraceTimer();
         this.openRequestId++;
         this.open = false;
         if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
@@ -98,9 +131,16 @@ export default () => ({
         this.hideTimer = null;
     },
 
+    clearGraceTimer() {
+        if (this.graceTimer === null) return;
+        clearTimeout(this.graceTimer);
+        this.graceTimer = null;
+    },
+
     destroy() {
         this.clearTimer();
         this.clearHideTimer();
+        this.clearGraceTimer();
         if (this._escapeHandler) globalThis.window?.removeEventListener?.('keydown', this._escapeHandler, true);
         if (this._enterHandler) {
             this.$el.removeEventListener('mouseenter', this._enterHandler);
