@@ -181,8 +181,8 @@ export default () => ({
     },
 
     handleClickOutside(event) {
-        // Some field popovers are teleported to the document body.
-        if (event.target.closest?.('.flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog]')) return;
+        // Some field popovers and tooltips are teleported to the document body.
+        if (event.target.closest?.('.flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip')) return;
         this.close();
     },
 });

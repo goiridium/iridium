@@ -16,6 +16,7 @@ type ISelectBlock interface {
 	IFieldBlock
 	IsSearchable() bool
 	IsScrollable() bool
+	IsSingleLine() bool
 	IsMultiple() bool
 	GetPlaceholder() string
 	GetNoResultsText() string
@@ -42,6 +43,7 @@ type ISelectBlock interface {
 type SelectBlock struct {
 	SearchableBool         bool
 	ScrollableBool         bool
+	SingleLineBool         bool
 	MultipleBool           bool
 	PlaceholderStr         string
 	NoResultsTextStr       string
@@ -91,6 +93,12 @@ func (sb *SelectBlock) IsSearchable() bool {
 
 func (sb *SelectBlock) IsScrollable() bool {
 	return sb.ScrollableBool
+}
+
+// IsSingleLine reports whether a multiple select keeps its badges on one row
+// that scrolls sideways.
+func (sb *SelectBlock) IsSingleLine() bool {
+	return sb.SingleLineBool
 }
 
 func (sb *SelectBlock) IsMultiple() bool {

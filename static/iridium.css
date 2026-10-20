@@ -542,11 +542,34 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-tooltip-icon {
-    @apply inline-flex items-center text-muted-foreground cursor-default hover:text-foreground transition-colors;
+    @apply relative inline-flex items-center text-muted-foreground cursor-default hover:text-foreground transition-colors;
   }
 
+  /* A finger needs more than the 12px icon: the target grows to 24px without
+     moving anything around it. */
+  @media (any-pointer: coarse) {
+    .ir-tooltip-icon::after {
+      content: "";
+      position: absolute;
+      inset: -0.375rem;
+    }
+  }
+
+  /* Never wider than a phone's screen, less a margin. It waits at the top left
+     until it is placed beside its trigger. */
   .ir-tooltip {
-    @apply z-50 w-max max-w-xs rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    @apply absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    max-width: min(20rem, calc(100vw - 1rem));
+  }
+
+  /* A tooltip opened in <body> stays laid out while it fades in and out, and
+     scrolls when it is taller than the room beside its trigger. */
+  .ir-tooltip[data-state] {
+    @apply overflow-y-auto overscroll-contain transition-[opacity,scale] duration-200 ease-out;
+  }
+
+  .ir-tooltip[data-state="closed"] {
+    @apply pointer-events-none scale-95 opacity-0 duration-150 ease-in;
   }
 
   .ir-action-tooltip-wrapper {
@@ -1802,6 +1825,40 @@ html[data-iridium-animation-mode="none"] {
       [data-select-prefix],
       [data-select-postfix] {
         @apply self-stretch items-center;
+      }
+    }
+
+    /* SingleLine: the badges stay on one row that scrolls sideways, as the
+       table's active filters do, instead of wrapping and growing the trigger.
+       A slim scrollbar fits within the trigger's usual height. */
+    &.multi[data-select-single-line] {
+      [data-select-content] {
+        @apply flex-nowrap overflow-x-auto overflow-y-hidden py-1;
+        /* The scrollbar pseudo-elements below only apply while these are auto. */
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+
+        &::-webkit-scrollbar {
+          height: 4px;
+        }
+
+        &::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          background-color: var(--scrollbar-thumb);
+          border-radius: var(--scrollbar-radius);
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+          scrollbar-width: thin;
+          scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+        }
+      }
+
+      [data-select-badge] {
+        @apply shrink-0;
       }
     }
 

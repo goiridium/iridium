@@ -58,7 +58,8 @@ export default () => ({
     },
 
     handleClickAway(event) {
-        if (!this.isModalFilterOpen && !event.target.closest('.flatpickr-calendar')) {
+        // A filter's calendar and its label's tooltip open in the document body.
+        if (!this.isModalFilterOpen && !event.target.closest('.flatpickr-calendar, .ir-tooltip')) {
             this.closePopover();
         }
     },
