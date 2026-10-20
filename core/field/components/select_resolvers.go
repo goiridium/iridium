@@ -101,6 +101,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 				SelectBlock: &bfield.SelectBlock{
 					SearchableBool:     i.SearchableBool.Get(ctx),
 					ScrollableBool:     i.ScrollableBool.Get(ctx),
+					SingleLineBool:     i.SingleLineBool.Get(ctx),
 					MultipleBool:       i.MultipleBool.Get(ctx),
 					PlaceholderStr:     i.PlaceholderStr.Get(ctx),
 					NoResultsTextStr:   i.NoResultsStr.Get(ctx),

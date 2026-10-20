@@ -101,3 +101,127 @@ test('Escape hides a shown tooltip and marks the key used', () => {
         globalThis.window = previousWindow;
     }
 });
+
+function initializedTooltip(dataset = {}) {
+    const listeners = new Map();
+    const tooltip = createTooltip();
+    tooltip.$el = {
+        dataset: { tooltipDelay: '0', ...dataset },
+        addEventListener: (type, handler) => listeners.set(type, handler),
+        removeEventListener: type => listeners.delete(type),
+        contains: target => target === tooltip.$el,
+    };
+    tooltip.init();
+    return { tooltip, listeners };
+}
+
+// Touch has no hover: a tap only sends compatibility mouse events afterwards,
+// which left a button's tooltip up until the next tap somewhere else.
+test('a touch does not open a tooltip as hover; a mouse does', () => {
+    const { tooltip, listeners } = initializedTooltip();
+
+    listeners.get('pointerenter')({ pointerType: 'touch' });
+    assert.equal(tooltip.open, false);
+
+    listeners.get('pointerenter')({ pointerType: 'mouse' });
+    assert.equal(tooltip.open, true);
+});
+
+test('only focus from the keyboard opens a tooltip', () => {
+    const { tooltip, listeners } = initializedTooltip();
+
+    listeners.get('focusin')({ target: { matches: () => false } });
+    assert.equal(tooltip.open, false);
+
+    listeners.get('focusin')({ target: { matches: selector => selector === ':focus-visible' } });
+    assert.equal(tooltip.open, true);
+});
+
+// A tap on a field's info icon went through to the label, which focused the
+// field instead of showing its help.
+test('a tap opens and closes an info tooltip and never reaches the field label', () => {
+    const previousDocument = globalThis.document;
+    const documentListeners = new Map();
+    globalThis.document = {
+        addEventListener: (type, handler) => documentListeners.set(type, handler),
+        removeEventListener: (type, handler) => {
+            if (documentListeners.get(type) === handler) documentListeners.delete(type);
+        },
+    };
+    try {
+        const { tooltip, listeners } = initializedTooltip({ tooltipInfo: 'true' });
+        const tap = () => {
+            let prevented = false;
+            listeners.get('pointerdown')({ pointerType: 'touch' });
+            listeners.get('click')({ preventDefault: () => { prevented = true; } });
+            return prevented;
+        };
+
+        assert.equal(tap(), true);
+        assert.equal(tooltip.open, true);
+        assert.equal(tap(), true);
+        assert.equal(tooltip.open, false);
+
+        tap();
+        const onTooltip = { closest: selector => (selector === '.ir-tooltip' ? {} : null) };
+        documentListeners.get('pointerdown')({ target: onTooltip });
+        assert.equal(tooltip.open, true, 'a tap on the tooltip keeps it open');
+
+        documentListeners.get('pointerdown')({ target: { closest: () => null } });
+        assert.equal(tooltip.open, false, 'a tap elsewhere closes it');
+        assert.equal(documentListeners.has('pointerdown'), false);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('a click on an info icon keeps the tooltip its hover opened', () => {
+    const { tooltip, listeners } = initializedTooltip({ tooltipInfo: 'true' });
+    listeners.get('pointerenter')({ pointerType: 'mouse' });
+
+    let prevented = false;
+    listeners.get('pointerdown')({ pointerType: 'mouse' });
+    listeners.get('click')({ preventDefault: () => { prevented = true; } });
+
+    assert.equal(prevented, true);
+    assert.equal(tooltip.open, true);
+});
+
+test('an info tooltip stays open while the pointer crosses onto it', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    const timers = [];
+    globalThis.setTimeout = callback => timers.push(callback);
+    globalThis.clearTimeout = id => { timers[id - 1] = null; };
+    const runTimers = () => timers.splice(0).forEach(callback => callback?.());
+    try {
+        const { tooltip, listeners } = initializedTooltip({ tooltipInfo: 'true' });
+        listeners.get('pointerenter')({ pointerType: 'mouse' });
+
+        listeners.get('pointerleave')({ pointerType: 'mouse' });
+        assert.equal(tooltip.open, true, 'it waits before closing');
+        tooltip.keepOpen();
+        runTimers();
+        assert.equal(tooltip.open, true, 'the pointer reached it in time');
+
+        tooltip.leave();
+        runTimers();
+        assert.equal(tooltip.open, false);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+test('a tooltip is no taller than the room above or below its trigger', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { innerHeight: 600 };
+    try {
+        const tooltip = createTooltip();
+        tooltip.$refs = { tooltipTrigger: { getBoundingClientRect: () => ({ top: 400, bottom: 412 }) } };
+
+        assert.deepEqual(tooltip.tooltipStyle(), { maxHeight: '384px' });
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

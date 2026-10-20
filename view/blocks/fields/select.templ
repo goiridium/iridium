@@ -141,6 +141,7 @@ templ (s *Select) SelectButton() {
         <div
             class="ir-select-trigger multi"
             id={ id + "-trigger" }
+            data-select-single-line?={ s.IsSingleLine() }
             role="combobox"
             if s.GetLabel() != "" {
                 aria-labelledby={ LabelID(id) }
@@ -162,7 +163,7 @@ templ (s *Select) SelectButton() {
             </div>
             }
 
-            <div data-select-content>
+            <div data-select-content x-ref="selectContent">
                 if !s.IsDisabled() {
                     <template x-if="values.length === 0">
                         <span data-select-placeholder>{s.GetPlaceholder()}</span>

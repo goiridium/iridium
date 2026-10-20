@@ -13,6 +13,7 @@ import (
 type SelectBlockResolvable[Ctx context.CustomContext] struct {
 	SearchableBool               tools.Resolvable[Ctx, bool]
 	ScrollableBool               tools.Resolvable[Ctx, bool]
+	SingleLineBool               tools.Resolvable[Ctx, bool]
 	MultipleBool                 tools.Resolvable[Ctx, bool]
 	OptionsArr                   tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]
 	DisabledOptionKeysArr        tools.Resolvable[Ctx, []string]
@@ -59,6 +60,7 @@ func (i *SelectBlockResolvable[Ctx]) Clone() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 		SearchableBool:               i.SearchableBool,
 		ScrollableBool:               i.ScrollableBool,
+		SingleLineBool:               i.SingleLineBool,
 		MultipleBool:                 i.MultipleBool,
 		NullableSingleBool:           i.NullableSingleBool,
 		PlaceholderStr:               i.PlaceholderStr,

@@ -73,3 +73,48 @@ func TestAButtonsTooltipOpensInTheBody(t *testing.T) {
 		t.Fatalf("the button's tooltip isn't teleported to <body>: %s", markup)
 	}
 }
+
+// A field's tooltip rendered inside its label. In a modal, which scrolls, long
+// help text was cut off at the dialog's edge and gave it scrollbars. It opens
+// in <body>, and stays open while the pointer is over it.
+func TestAFieldsTooltipOpensInTheBody(t *testing.T) {
+	var rendered strings.Builder
+	if err := FieldTooltip("Field help").Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	markup := rendered.String()
+	teleport := strings.Index(markup, `x-teleport="body"`)
+	tooltip := strings.Index(markup, `role="tooltip"`)
+	if teleport < 0 || tooltip < teleport {
+		t.Fatalf("the field's tooltip isn't teleported to <body>: %s", markup)
+	}
+	for _, want := range []string{`data-tooltip-info="true"`, `@mouseenter="keepOpen"`, `@mouseleave="leave"`} {
+		if !strings.Contains(markup, want) {
+			t.Errorf("expected %q in %s", want, markup)
+		}
+	}
+}
+
+// A tooltip opened in <body> was hidden with display: none, so it was first
+// placed at no size and showed in the wrong spot; on a phone, overflowing the
+// screen there zoomed the page out. It stays laid out and fades with its state.
+func TestATeleportedTooltipIsPlacedWhileLaidOut(t *testing.T) {
+	for name, component := range map[string]templ.Component{
+		"field":  FieldTooltip("Field help"),
+		"button": TeleportedTooltipContent("Button help"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var rendered strings.Builder
+			if err := component.Render(context.Background(), &rendered); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			markup := rendered.String()
+			if strings.Contains(markup, `x-show="open"`) {
+				t.Errorf("the tooltip is still hidden with display: none: %s", markup)
+			}
+			if !strings.Contains(markup, `data-state="closed" :data-state="open ? 'open' : 'closed'"`) {
+				t.Errorf("the tooltip doesn't fade with its state: %s", markup)
+			}
+		})
+	}
+}

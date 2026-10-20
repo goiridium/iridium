@@ -20,6 +20,7 @@ type SelectFilterResolvable[T core.Model] struct {
 	PlaceholderStr   tools.Resolvable[*ctxDriver.Column, string]
 	NoResultsTextStr tools.Resolvable[*ctxDriver.Column, string]
 	ScrollableBool   tools.Resolvable[*ctxDriver.Column, bool]
+	SingleLineBool   tools.Resolvable[*ctxDriver.Column, bool]
 	MultipleBool     tools.Resolvable[*ctxDriver.Column, bool]
 	SearchableBool   tools.Resolvable[*ctxDriver.Column, bool]
 	NullableBool     tools.Resolvable[*ctxDriver.Column, bool]
@@ -139,6 +140,19 @@ func (swc *SelectFilterResolvable[T]) NoScroll() *SelectFilterResolvable[T] {
 	return swc
 }
 
+// SingleLine keeps a multiple select filter one line tall: its selected badges
+// stay on one row that scrolls sideways. Mirrors the form select's SingleLine().
+func (swc *SelectFilterResolvable[T]) SingleLine() *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.SingleLineBool, true)
+	return swc
+}
+
+// SingleLineFn is the per-request variant of SingleLine.
+func (swc *SelectFilterResolvable[T]) SingleLineFn(fn func(ctx *ctxDriver.Column) bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.SingleLineBool, fn)
+	return swc
+}
+
 func (swc *SelectFilterResolvable[T]) Multiple() *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.MultipleBool, true)
 	return swc
@@ -173,6 +187,7 @@ func (swc *SelectFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilte
 	concrete.PlaceholderStr = swc.PlaceholderStr.Get(ctx)
 	concrete.NoResultsTextStr = swc.NoResultsTextStr.Get(ctx)
 	concrete.ScrollableBool = swc.ScrollableBool.Get(ctx)
+	concrete.SingleLineBool = swc.SingleLineBool.Get(ctx)
 	concrete.MultipleBool = swc.MultipleBool.Get(ctx)
 	concrete.SearchableBool = swc.SearchableBool.Get(ctx)
 	concrete.NullableSingleBool = swc.NullableBool.Get(ctx)
