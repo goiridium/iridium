@@ -99,7 +99,8 @@ These were each a real bug at some point.
 - **Every route checks access itself:**
   - an action's `Can`, `Hidden` and `Disabled` refuse its callback, its modal form and that form's field routes;
   - a hidden widget refuses its routes;
-  - a page's `CanAccess` checks compose.
+  - a page's `CanAccess` checks compose, and a navigation group's or resource's stack with those of every page
+    beneath it.
 - **Locked fields** (disabled, read-only, hidden) refuse a changed value and keep their stored one.
 - **A form saves into the record it loaded,** starting from a copy of it, so fields the form doesn't show keep their
   values. Repeater rows keep their origin.

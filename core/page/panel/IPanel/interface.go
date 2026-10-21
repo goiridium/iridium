@@ -9,12 +9,14 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -326,6 +328,33 @@ func (t *PanelPageTab) GetPageTabs() []IPanelPageTab {
 
 func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 	t.PageTabs = tabs
+}
+
+// AddAccessCheck adds a CanAccess predicate to the element's lock: every
+// check added must pass, as on the routes they guard.
+func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxPanel.PanelPage) bool) {
+	previous := n.NavigationAccessBool
+	tools.SetFieldValue(&n.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+		return previous.Get(ctx) && fn(ctx)
+	})
+}
+
+// AccessMiddleware answers each request one of checks refuses with the
+// access-denied error (403), as a page's CanAccess does. Navigation groups
+// and resources put it in front of every page beneath them.
+func AccessMiddleware(checks ...func(ctx *ctxPanel.PanelPage) bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := &ctxPanel.PanelPage{Context: context.NewContext(r, w)}
+			for _, check := range checks {
+				if !check(ctx) {
+					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // PanelShowsDeniedNavigation reports whether the panel serving ctx's request
