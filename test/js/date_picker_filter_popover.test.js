@@ -219,6 +219,63 @@ test('single date selection finalizes even though flatpickr closes before onChan
     }
 });
 
+// A range closed after its first day kept that day in its hidden input but
+// sent no live request, and flatpickr then cleared the visible input when an
+// outside click closed it.
+test('a range closed after one day commits a range of that day', async () => {
+    let hooks;
+    let fpDates;
+    const previous = globalThis.window;
+    globalThis.window = {
+        flatpickr: (_el, config) => {
+            hooks = config;
+            return {
+                isOpen: false,
+                open() {},
+                destroy() {},
+                setDate(dates, triggerChange) {
+                    assert.equal(triggerChange, false);
+                    fpDates = dates;
+                },
+            };
+        },
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() {},
+    };
+
+    try {
+        const picker = date_picker();
+        const input = { dataset: { name: 'Period' }, value: '2026-09-22', dispatchEvent() {} };
+        picker._config = { mode: 'range', locale: 'en', dateFormat: 'Y-m-d' };
+        picker.$refs = { input };
+        picker.$el = { closest: () => null, querySelectorAll: () => [], appendChild() {} };
+        picker.$nextTick = fn => fn();
+
+        let finalized = 0;
+        let committed;
+        let broadcast;
+        picker.dispatchChange = dates => { broadcast = dates; };
+        picker.triggerHtmx = () => { finalized++; };
+        picker.triggerTouched = () => {};
+        picker.updateHiddenInputs = dates => { committed = dates; };
+
+        await picker.setup();
+        hooks.onReady([]);
+
+        const day = new Date(2026, 8, 22);
+        hooks.onChange([day]);
+        hooks.onClose([day]);
+
+        assert.equal(finalized, 1);
+        assert.deepEqual(fpDates, [day, day]);
+        assert.deepEqual(committed, [day, day]);
+        assert.deepEqual(broadcast, [day, day]);
+    } finally {
+        globalThis.window = previous;
+    }
+});
+
 test('a table filter clear resets only that table\'s own filter picker', () => {
     const previousWindow = globalThis.window;
     const clearHandlers = [];

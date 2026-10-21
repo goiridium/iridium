@@ -1,6 +1,9 @@
 package resources
 
 import (
+	"strings"
+	"time"
+
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
@@ -65,6 +68,36 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
 		})
+}
+
+// getLiveRangeForm puts a live date range beside a field its
+// AfterStateUpdated fills with the days it received, so a test can see what a
+// live request committed.
+func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.NewForm[City](driver).
+		Schema(
+			components.NewTimeResolvable[City, time.Time]("Period").
+				Range().
+				Live().
+				AfterStateUpdated(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
+					days := make([]string, len(state))
+					for i, day := range state {
+						days[i] = day.Format(time.DateOnly)
+					}
+					_ = ctx.Set("Description", strings.Join(days, ","))
+					return state, nil
+				}),
+			components.NewInputResolvable[City, string]("Description"),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func newLiveRangePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	return panel.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
+		Title("Live Range").
+		NavigationHidden()
 }
 
 func newLivePasswordPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {

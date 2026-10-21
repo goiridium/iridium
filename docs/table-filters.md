@@ -29,7 +29,8 @@ the model (with the slice driver) or a time field without a query of its own
 stops the app in development and is logged in production. In development a
 failed table request also answers with the driver's message.
 
-A time filter in range mode sends its two dates as two values; read them with
+A time filter in range mode sends its two dates as two values, and a single
+day picked on its own as that day twice; read them with
 `filter.Range()`, which also splits the "2026-01-01 to 2026-01-31" form older
 links carry:
 
