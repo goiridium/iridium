@@ -41,26 +41,35 @@ templ (p *PanelPage) Component() {
 			<div class="ir-tabs ir-panel-page-tabs">
 				<nav role="tablist" aria-orientation="horizontal">
 					for _, tab := range p.PageTabsArr {
-						<a
-							{ blocks.ShortcutAttrs(tab.Shortcut)... }
-							role="tab"
-							hx-get={ tab.URL }
-							hx-boost="true"
-							hx-push-url="true"
-							hx-target="#content"
-							hx-swap="innerHTML"
-							{ csp.HTMXNonceAttrs(ctx)... }
-							href={ templ.URL(tab.URL) }
-							aria-selected={ ariaSelected(tab.IsActive) }
-						>
-							if tab.IconObj != nil {
-								@tab.IconObj.Component()
-							}
-							<span>{ tab.Name }</span>
-							if !tab.HideShortcut {
-								@blocks.TabShortcutHint(tab.Shortcut)
-							}
-						</a>
+						if tab.Locked {
+							<button type="button" role="tab" disabled aria-disabled="true" aria-selected="false">
+								if tab.IconObj != nil {
+									@tab.IconObj.Component()
+								}
+								<span>{ tab.Name }</span>
+							</button>
+						} else {
+							<a
+								{ blocks.ShortcutAttrs(tab.Shortcut)... }
+								role="tab"
+								hx-get={ tab.URL }
+								hx-boost="true"
+								hx-push-url="true"
+								hx-target="#content"
+								hx-swap="innerHTML"
+								{ csp.HTMXNonceAttrs(ctx)... }
+								href={ templ.URL(tab.URL) }
+								aria-selected={ ariaSelected(tab.IsActive) }
+							>
+								if tab.IconObj != nil {
+									@tab.IconObj.Component()
+								}
+								<span>{ tab.Name }</span>
+								if !tab.HideShortcut {
+									@blocks.TabShortcutHint(tab.Shortcut)
+								}
+							</a>
+						}
 					}
 				</nav>
 			</div>

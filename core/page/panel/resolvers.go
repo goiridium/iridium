@@ -298,7 +298,15 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 	resolved := make([]*IPanel.PageTabConcrete, 0, len(tabs))
 	for _, tab := range tabs {
 		concrete := IPanel.ResolvePageTabConcrete(tab, navCtx)
-		if concrete.Visible {
+		if nav, ok := tab.(IPanel.IResolvableNavElement); ok && concrete.Visible {
+			// A tab follows its page's CanAccess as the sidebar does: left
+			// out, or greyed out when denied entries are shown.
+			if access := nav.ResolveNavElement(navCtx); access.Locked {
+				concrete.Locked = true
+				concrete.Visible = access.ShowDenied
+			}
+		}
+		if concrete.Visible && !concrete.Locked {
 			// URL and active state derive from the tab's slug, which lives on the
 			// nav element (available through the interface) rather than the tab
 			// metadata resolver. Hidden tabs stay in the resolved slice so the

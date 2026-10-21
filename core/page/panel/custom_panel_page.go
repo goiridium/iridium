@@ -79,10 +79,10 @@ func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 // access-denied error. Use this for per-page authorization that's not
 // covered by your panel-wide auth middleware.
 //
-// Each call adds a check: a request must pass every one. The predicate is
-// also stored so the sidebar can render this page locked (greyed out, not
-// clickable) when access is denied; use NavigationHidden to remove it from the
-// sidebar entirely.
+// Each call adds a check: a request must pass every one.
+// The predicate is also stored for the sidebar and the page tabs, which
+// leave this page out when access is denied, or show it greyed out and not
+// clickable with ShowDeniedNavigation (here or on the panel).
 func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	addNavigationAccessCheck(fp.PanelPageResolvable.PanelNavElement, fn)
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
@@ -289,8 +289,8 @@ func (cpp *CustomPanelPage) NavigationHidden() *CustomPanelPage {
 
 // NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
-// itself per user (e.g. when CanAccess denies access you may prefer hiding over
-// the default locked, greyed-out entry).
+// itself per user. A page whose CanAccess refuses the request is already left
+// out (see ShowDeniedNavigation).
 func (cpp *CustomPanelPage) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
@@ -306,6 +306,14 @@ func (cpp *CustomPanelPage) NavigationVisible() *CustomPanelPage {
 // NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
 func (cpp *CustomPanelPage) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
+	return cpp
+}
+
+// ShowDeniedNavigation shows this page greyed out and not clickable in the
+// sidebar and the page tabs when its CanAccess refuses the request, where it
+// would be left out. The panel's ShowDeniedNavigation does this for every page.
+func (cpp *CustomPanelPage) ShowDeniedNavigation() *CustomPanelPage {
+	cpp.PanelPageResolvable.ShowDeniedNavigationBool = true
 	return cpp
 }
 
