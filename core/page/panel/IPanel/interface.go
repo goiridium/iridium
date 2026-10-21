@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/page"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
@@ -112,10 +113,14 @@ type PanelNavElement struct {
 	NavigationTooltipStr  tools.Resolvable[*ctxPanel.PanelPage, string]
 	NavigationChildren    []IPanelNavElement
 	// NavigationAccessBool resolves whether the current user may access this
-	// element. When it resolves false the element stays in the sidebar but is
-	// rendered locked (greyed out, not clickable). It is wired automatically by
-	// CanAccess on panel pages; the default is allowed.
+	// element. When it resolves false the element is locked: it leaves the
+	// sidebar and the page tabs, or shows greyed out and not clickable when
+	// ShowDeniedNavigationBool or the panel's ShowDeniedNavigation says so.
+	// It is wired automatically by CanAccess; the default is allowed.
 	NavigationAccessBool tools.Resolvable[*ctxPanel.PanelPage, bool]
+	// ShowDeniedNavigationBool shows this element greyed out when it is
+	// locked, where the panel would hide it.
+	ShowDeniedNavigationBool bool
 }
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
@@ -187,10 +192,15 @@ type PanelNavElementConcrete struct {
 	HasTooltip bool
 	Group      string
 	Order      int
-	Visible    bool
+	// Visible is false for an element hidden with NavigationHidden, and for
+	// a locked one unless ShowDenied.
+	Visible bool
 	// Locked marks an element whose access gate (CanAccess) resolved false.
-	// It stays visible but renders greyed out and cannot be navigated to.
+	// When shown, it renders greyed out and cannot be navigated to.
 	Locked bool
+	// ShowDenied says a locked element is shown greyed out rather than
+	// hidden: the element's ShowDeniedNavigation or the panel's.
+	ShowDenied bool
 }
 
 // ResolveNavElementConcrete resolves request-aware metadata when available and
@@ -301,6 +311,9 @@ type PageTabConcrete struct {
 	IsActive     bool
 	Order        int
 	Visible      bool
+	// Locked marks the tab of a page whose CanAccess refuses the request,
+	// shown greyed out because of ShowDeniedNavigation.
+	Locked bool
 }
 
 func (t *PanelPageTab) SetPageTabShortcut(shortcut string) {
@@ -313,6 +326,17 @@ func (t *PanelPageTab) GetPageTabs() []IPanelPageTab {
 
 func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 	t.PageTabs = tabs
+}
+
+// PanelShowsDeniedNavigation reports whether the panel serving ctx's request
+// shows locked entries greyed out (Panel.ShowDeniedNavigation) instead of
+// hiding them. Outside a panel's request it is false.
+func PanelShowsDeniedNavigation(ctx *ctxPanel.PanelPage) bool {
+	if ctx == nil || ctx.Request == nil {
+		return false
+	}
+	p, ok := ctx.Request.Context().Value(ctxkeys.Panel).(interface{ ShowsDeniedNavigation() bool })
+	return ok && p.ShowsDeniedNavigation()
 }
 
 // DefaultOrder is the navigation and page tab order of an element that sets
@@ -333,6 +357,8 @@ func RegisterNavResolvers() {
 		bootstrap.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
 			resolvers.PanelNavElementResolver,
 			func(ctx *ctxPanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
+				locked := !v.NavigationAccessBool.Get(ctx)
+				showDenied := v.ShowDeniedNavigationBool || PanelShowsDeniedNavigation(ctx)
 				return &PanelNavElementConcrete{
 					Label:      v.NavigationLabelStr.Get(ctx),
 					Icon:       v.NavigationIconObj.Get(ctx),
@@ -340,8 +366,9 @@ func RegisterNavResolvers() {
 					HasTooltip: v.NavigationTooltipStr.IsStatic || v.NavigationTooltipStr.Resolver != nil,
 					Group:      v.NavigationGroupStr.Get(ctx),
 					Order:      v.NavigationOrderInt.Get(ctx),
-					Visible:    v.NavigationVisibleBool.Get(ctx),
-					Locked:     !v.NavigationAccessBool.Get(ctx),
+					Visible:    v.NavigationVisibleBool.Get(ctx) && (!locked || showDenied),
+					Locked:     locked,
+					ShowDenied: showDenied,
 				}, nil
 			},
 		)

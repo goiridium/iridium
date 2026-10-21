@@ -1,12 +1,15 @@
 package panel
 
 import (
+	"context"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -129,6 +132,55 @@ func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 	}
 	if tabs[1].Name != "Renamed" {
 		t.Errorf("second tab = %q, want resolved label %q", tabs[1].Name, "Renamed")
+	}
+}
+
+// showingPanel stands in for a panel with ShowDeniedNavigation in the
+// request context, as the panel puts itself there.
+type showingPanel struct{}
+
+func (showingPanel) ShowsDeniedNavigation() bool { return true }
+
+// A sub-page's tab follows its CanAccess as the sidebar does: left out by
+// default, greyed out and unlinked when shown (on the page or the panel). It
+// used to stay a link to the access-denied error.
+func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
+	IPanel.RegisterNavResolvers()
+	deny := func(*ctxPanel.PanelPage) bool { return false }
+	parent := NewCustomPanelPage("Parent", "/parent")
+	allowed := NewCustomPanelPage("Allowed", "/parent/allowed")
+	denied := NewCustomPanelPage("Denied", "/parent/denied").CanAccess(deny)
+	shown := NewCustomPanelPage("Shown", "/parent/shown").CanAccess(deny).ShowDeniedNavigation()
+	parent.SetPageTabs([]IPanel.IPanelPageTab{parent, allowed, denied, shown})
+
+	build := func(r *http.Request) map[string]PageTabConcrete {
+		t.Helper()
+		tabs, err := buildPageTabs(ctxPanel.NewPanelPageContext(r, httptest.NewRecorder()), parent.GetPageTabs())
+		if err != nil {
+			t.Fatalf("build page tabs: %v", err)
+		}
+		byName := map[string]PageTabConcrete{}
+		for _, tab := range tabs {
+			byName[tab.Name] = tab
+		}
+		return byName
+	}
+
+	tabs := build(httptest.NewRequest("GET", "/parent", nil))
+	if _, ok := tabs["Denied"]; ok || len(tabs) != 3 {
+		t.Fatalf("tabs = %v, want Parent, Allowed and Shown", tabs)
+	}
+	if tab := tabs["Shown"]; !tab.Locked || tab.URL != "" {
+		t.Errorf("shown tab: locked %t, URL %q; want locked with no link", tab.Locked, tab.URL)
+	}
+	if tab := tabs["Allowed"]; tab.Locked || tab.URL == "" {
+		t.Errorf("allowed tab: locked %t, URL %q; want a link", tab.Locked, tab.URL)
+	}
+
+	request := httptest.NewRequest("GET", "/parent", nil)
+	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.Panel, showingPanel{}))
+	if tab, ok := build(request)["Denied"]; !ok || !tab.Locked {
+		t.Errorf("with the panel showing denied entries, Denied = %+v (present %t), want it locked", tab, ok)
 	}
 }
 

@@ -138,6 +138,8 @@ func main() {
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- A page whose `CanAccess` refuses the user leaves their sidebar and page tabs, along with what is beneath it.
+  `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
 - List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
   renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
   it reaches the page content only.

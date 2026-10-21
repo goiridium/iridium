@@ -355,8 +355,8 @@ func (cpp *PanelFormRecordPage[T]) NavigationHidden() *PanelFormRecordPage[T] {
 
 // NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
-// itself per user (e.g. when CanAccess denies access you may prefer hiding over
-// the default locked, greyed-out entry).
+// itself per user. A page whose CanAccess refuses the request is already left
+// out (see ShowDeniedNavigation).
 func (cpp *PanelFormRecordPage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
@@ -372,6 +372,14 @@ func (cpp *PanelFormRecordPage[T]) NavigationVisible() *PanelFormRecordPage[T] {
 // NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
 func (cpp *PanelFormRecordPage[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
+	return cpp
+}
+
+// ShowDeniedNavigation shows this page greyed out and not clickable in the
+// sidebar and the page tabs when its CanAccess refuses the request, where it
+// would be left out. The panel's ShowDeniedNavigation does this for every page.
+func (cpp *PanelFormRecordPage[T]) ShowDeniedNavigation() *PanelFormRecordPage[T] {
+	cpp.PanelPageResolvable.ShowDeniedNavigationBool = true
 	return cpp
 }
 

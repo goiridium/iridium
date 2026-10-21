@@ -70,6 +70,7 @@ type Panel struct {
 	NavTopMenu             navigation.NavTopMenu
 	navTopAction           *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	navGroupOrder          map[string]int
+	showDeniedNavigation   bool
 }
 
 func NewPanel(mux *http.ServeMux) *Panel {
@@ -87,6 +88,11 @@ func NewPanel(mux *http.ServeMux) *Panel {
 }
 
 func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
+	if r.Context().Value(ctxkeys.Panel) == nil {
+		// The navigation reads the panel's settings from the request, which
+		// carries the panel on every route the panel serves.
+		r = r.WithContext(context.WithValue(r.Context(), ctxkeys.Panel, a))
+	}
 	topBarVisibility := a.resolveTopBarVisibility(w, r)
 
 	var concreteActions []actions.IActionConcrete
@@ -184,6 +190,20 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 		return TopBarRevealable
 	}
 	return TopBarVisible
+}
+
+// ShowDeniedNavigation shows the sidebar entries and page tabs of pages the
+// user's CanAccess refuses greyed out and not clickable, instead of leaving
+// them out. A page, navigation group or resource can show its own with its
+// ShowDeniedNavigation while the panel hides the rest.
+func (a *Panel) ShowDeniedNavigation() *Panel {
+	a.showDeniedNavigation = true
+	return a
+}
+
+// ShowsDeniedNavigation reports whether ShowDeniedNavigation was set.
+func (a *Panel) ShowsDeniedNavigation() bool {
+	return a.showDeniedNavigation
 }
 
 // NavGroupOrder pins the display order of sidebar navigation groups by name.
