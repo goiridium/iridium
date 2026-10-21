@@ -150,14 +150,17 @@ func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T
 	concrete.MultipleBool = tfc.MultipleBool.Get(ctx)
 	concrete.TabsAttributeMap = tfc.TabsAttributeMap.Get(ctx)
 	concrete.TabsShortcutMap = tfc.TabsShortcutMap.Get(ctx)
-	concrete.LabelShownBool = tfc.labelShown
+	// An empty label resolves to the filter's name for the chip; above the
+	// tabs it shows nothing.
+	concrete.LabelShownBool = tfc.labelShown && tfc.FilterFieldResolvable.LabelStr.Get(ctx) != ""
 	return concrete
 }
 
 // ---- shared filter methods (hand-written; Tab is excluded from the generator) ----
 
 // Label labels the filter's chip and is shown above its tabs (the default
-// label, the filter's name, labels only the chip).
+// label, the filter's name, labels only the chip). Label("") shows no label
+// above the tabs and leaves the chip with the filter's name.
 func (tfc *TabFilterResolvable[T]) Label(label string) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.LabelStr, label)
 	tfc.labelShown = true
