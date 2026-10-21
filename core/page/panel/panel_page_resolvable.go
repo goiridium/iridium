@@ -65,10 +65,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) IsPanelGroupChild() {}
 // addNavigationAccessCheck adds a CanAccess predicate to the sidebar lock.
 // Every check must pass, as on the page's routes.
 func addNavigationAccessCheck(nav *IPanel.PanelNavElement, fn func(ctx *ctxPanel.PanelPage) bool) {
-	previous := nav.NavigationAccessBool
-	tools.SetFieldValue(&nav.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
-		return previous.Get(ctx) && fn(ctx)
-	})
+	nav.AddAccessCheck(fn)
 }
 
 // denyPageAccess answers a request that a page's CanAccess check refused,
