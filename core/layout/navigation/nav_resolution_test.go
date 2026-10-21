@@ -129,35 +129,42 @@ func TestNavigationHiddenFnPrunesFromNavBar(t *testing.T) {
 	}
 }
 
-func TestLockedElementStaysVisibleButLocked(t *testing.T) {
+// A locked element leaves the sidebar unless it is shown greyed out. It used
+// to stay in every user's sidebar.
+func TestLockedElementIsLeftOutUnlessShown(t *testing.T) {
 	ctx := testNavCtx()
+	deny := func(ctx *ctxPanel.PanelPage) bool { return false }
 
 	denied := IPanel.NewPanelNavElement("denied", "admin-only")
-	tools.SetFieldValue(&denied.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
-		return false
-	})
+	tools.SetFieldValue(&denied.NavigationAccessBool, deny)
+	shown := IPanel.NewPanelNavElement("shown", "reports")
+	tools.SetFieldValue(&shown.NavigationAccessBool, deny)
+	shown.ShowDeniedNavigationBool = true
 
-	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{denied}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
-	if len(navBar.Links) != 1 {
-		t.Fatalf("locked element must stay in the nav bar, got %d links", len(navBar.Links))
+	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{denied, shown}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 || navBar.Links[0].Link.Name != "shown" {
+		t.Fatalf("links = %d, want only the element shown when denied", len(navBar.Links))
 	}
-	if !navBar.Links[0].Link.Locked {
-		t.Error("expected link to be locked")
-	}
-	if !navBar.Links[0].Link.Visible {
-		t.Error("expected locked link to remain visible")
+	if link := navBar.Links[0].Link; !link.Locked || !link.Visible {
+		t.Errorf("shown element: locked %t, visible %t; want both", link.Locked, link.Visible)
 	}
 }
 
-func TestLockedParentKeepsUsableChildren(t *testing.T) {
+// What is beneath a locked element is behind its access check, so it is
+// locked with it: left out, or greyed out when shown. It used to stay a
+// usable link that led to the parent's access-denied error.
+func TestLockedParentLocksItsChildren(t *testing.T) {
 	ctx := testNavCtx()
 
 	parent := IPanel.NewPanelNavElement("parent", "parent")
 	tools.SetFieldValue(&parent.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
 		return false
 	})
+	parent.ShowDeniedNavigationBool = true
 	child := IPanel.NewPanelNavElement("child", "child")
-	parent.NavigationChildren = []IPanel.IPanelNavElement{child}
+	shownChild := IPanel.NewPanelNavElement("shown child", "shown-child")
+	shownChild.ShowDeniedNavigationBool = true
+	parent.NavigationChildren = []IPanel.IPanelNavElement{child, shownChild}
 
 	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{parent}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	if len(navBar.Links) != 1 {
@@ -167,8 +174,8 @@ func TestLockedParentKeepsUsableChildren(t *testing.T) {
 	if !group.Link.Locked {
 		t.Error("expected parent to be locked")
 	}
-	if len(group.SubGroups) != 1 || group.SubGroups[0].Link.Locked || group.SubGroups[0].Link.Name != "child" {
-		t.Errorf("expected usable child under locked parent, got %#v", group.SubGroups)
+	if len(group.SubGroups) != 1 || group.SubGroups[0].Link.Name != "shown child" || !group.SubGroups[0].Link.Locked {
+		t.Errorf("expected only the shown child, locked, got %#v", group.SubGroups)
 	}
 }
 

@@ -20,6 +20,8 @@ type BaseResource[T core.Model] struct {
 	slug     string
 	icon     *icon.Icon
 	subPages []IPanel.IPanelPage
+	// accessChecks guard every page of the resource (CanAccess).
+	accessChecks []func(ctx *ctxPanel.PanelPage) bool
 }
 
 func NewResource[T core.Model](name string) *BaseResource[T] {
@@ -64,8 +66,30 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 	return r
 }
 
+// CanAccess restricts the resource, and every page of it, to the requests fn
+// allows; the rest get the 403 access-denied error. Checks stack like
+// middleware: each call adds one, and a request must also pass the page's
+// own CanAccess. The resource leaves the sidebar when denied, or shows
+// greyed out with ShowDeniedNavigation.
+func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
+	r.AddAccessCheck(fn)
+	r.accessChecks = append(r.accessChecks, fn)
+	return r
+}
+
+// ShowDeniedNavigation shows the resource greyed out and not clickable in
+// the sidebar when its CanAccess refuses the request, where it would be left
+// out.
+func (r *BaseResource[T]) ShowDeniedNavigation() *BaseResource[T] {
+	r.ShowDeniedNavigationBool = true
+	return r
+}
+
 // RegisterRoutes registers every page of the resource on mux.
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
+	if len(r.accessChecks) > 0 {
+		mux = mux.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
 		p.RegisterRoutes(mux)
@@ -75,6 +99,9 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 // RegisterTieredRoutes registers each page of the resource on the tier of
 // the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
 func (r *BaseResource[T]) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
+	if len(r.accessChecks) > 0 {
+		stack = stack.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
 		p.RegisterRoutes(stack.MuxFor(p))

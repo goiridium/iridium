@@ -11,44 +11,57 @@ import (
 	"github.com/iridiumgo/iridium/core/panel"
 )
 
-// TestPanelResolveBuildsNavWithAccessLocks exercises the full wiring:
-// CanAccess predicates are evaluated during Panel.Resolve, denied pages come
-// out locked (visible but greyed out), hidden pages are pruned, and the
-// result is served through GetNavBar exactly like the nav fragment endpoint.
-func TestPanelResolveBuildsNavWithAccessLocks(t *testing.T) {
+// navLocks resolves the panel's sidebar for one request and maps each top
+// level entry's name to whether it is locked.
+func navLocks(t *testing.T, p *panel.Panel) map[string]bool {
+	t.Helper()
+	concrete := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil))
+	navBar := concrete.GetNavBar()
+	if navBar == nil {
+		t.Fatal("Resolve did not build the navigation bar")
+	}
+	byName := make(map[string]bool)
+	for _, group := range navBar.Links {
+		byName[group.Link.Name] = group.Link.Locked
+	}
+	return byName
+}
+
+// TestPanelResolveLeavesDeniedPagesOut exercises the full wiring: CanAccess
+// predicates are evaluated during Panel.Resolve and a denied page leaves the
+// sidebar, unless it asks to be shown greyed out (ShowDeniedNavigation).
+// Denied pages used to stay in every user's sidebar, greyed out.
+func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	defaults.RegisterDefaultViews()
+	deny := func(*ctxPanel.PanelPage) bool { return false }
 
 	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
+	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
+	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).ShowDeniedNavigation()
+	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavigationHidden()
+
+	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
+	if len(byName) != 2 || byName["Allowed"] || !byName["Shown"] {
+		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Shown locked only", byName)
+	}
+}
+
+// With the panel's ShowDeniedNavigation every denied page stays in the
+// sidebar, greyed out; NavigationHidden still removes a page.
+func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
+	defaults.RegisterDefaultViews()
+
+	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed")
 	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
 	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
 		NavigationHidden()
 
-	p := panel.NewPanel(http.NewServeMux()).PanelItems(allowed, denied, hidden)
-
-	concrete := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil))
-	navBar := concrete.GetNavBar()
-	if navBar == nil {
-		t.Fatal("Resolve did not build the navigation bar")
-	}
-
-	byName := make(map[string]bool)
-	for _, group := range navBar.Links {
-		byName[group.Link.Name] = group.Link.Locked
-	}
-	if len(byName) != 2 {
-		t.Fatalf("nav links = %v, want allowed + denied only (hidden pruned)", byName)
-	}
-	if byName["Allowed"] {
-		t.Error("allowed page must not be locked")
-	}
-	if !byName["Denied"] {
-		t.Error("denied page must be locked (visible but greyed out)")
-	}
-	if _, ok := byName["Hidden"]; ok {
-		t.Error("hidden page must be pruned from the navigation bar")
+	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
+	if len(byName) != 2 || byName["Allowed"] || !byName["Denied"] {
+		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Denied locked only", byName)
 	}
 }
 

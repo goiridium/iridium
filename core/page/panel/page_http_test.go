@@ -3,6 +3,7 @@ package panel_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -116,5 +117,33 @@ func TestPageTabWithUnavailableRouteValueFailsCleanly(t *testing.T) {
 	response, panicked = servePage(t, list, http.MethodGet, "/list/7")
 	if panicked != nil || response.Code != http.StatusOK {
 		t.Fatalf("record page: status %d, panic %v; want 200", response.Code, panicked)
+	}
+}
+
+// A denied sub-page shown with ShowDeniedNavigation renders as a disabled tab
+// without a link; one not shown is not in the tab strip at all.
+func TestDeniedSubPageTabsRender(t *testing.T) {
+	deny := func(*ctxPanel.PanelPage) bool { return false }
+	reports := panel.NewCustomPanelPage("Reports", "/reports")
+	reports.SubPages(
+		panel.NewCustomPanelPage("Totals", "/totals"),
+		panel.NewCustomPanelPage("Payroll", "/payroll").CanAccess(deny),
+		panel.NewCustomPanelPage("Audit trail", "/audit-trail").CanAccess(deny).ShowDeniedNavigation(),
+	)
+
+	response, panicked := servePage(t, reports, http.MethodGet, "/reports")
+	if panicked != nil || response.Code != http.StatusOK {
+		t.Fatalf("status %d, panic %v; want 200", response.Code, panicked)
+	}
+	body := response.Body.String()
+	if !strings.Contains(body, `href="/reports/totals"`) {
+		t.Error("the allowed sub-page's tab is missing")
+	}
+	if strings.Contains(body, "Payroll") {
+		t.Error("the denied sub-page's tab is shown")
+	}
+	locked := regexp.MustCompile(`<button[^>]*role="tab"[^>]*disabled[^>]*>(?s:.*?)Audit trail`)
+	if !locked.MatchString(body) || strings.Contains(body, `href="/reports/audit-trail"`) {
+		t.Error("the denied sub-page shown greyed out is not a disabled tab without a link")
 	}
 }

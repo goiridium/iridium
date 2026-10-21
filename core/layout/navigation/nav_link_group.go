@@ -101,6 +101,14 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 			continue
 		}
 		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
+		if concrete.Locked && !subConcrete.Locked {
+			// What is beneath a locked element is behind its access check
+			// too, so it is locked with it.
+			locked := *subConcrete
+			locked.Locked = true
+			locked.Visible = locked.Visible && locked.ShowDenied
+			subConcrete = &locked
+		}
 		subLink := newNavLinkWithConcrete(prefix, sub, depth+1, ctx, subConcrete)
 		if subConcrete.Visible {
 			routeParams = append(routeParams, subLink.routeParams...)

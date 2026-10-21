@@ -16,6 +16,7 @@ type PanelNavGroup struct {
 	RoutePatternStr          string
 	ChildrenArr              []IPanel.IPanelGroupChild
 	NavigateToFirstChildBool bool
+	accessChecks             []func(ctx *ctxPanel.PanelPage) bool
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -79,8 +80,29 @@ func nestGroupChildUnder(parentSlug string, child IPanel.IPanelGroupChild) {
 	}
 }
 
+// CanAccess restricts the group, and every page beneath it, to the requests
+// fn allows; the rest get the 403 access-denied error. Checks stack like
+// middleware: each call adds one, and a request must also pass those of a
+// parent group and the page's own CanAccess. The group leaves the sidebar
+// when denied, or shows greyed out with ShowDeniedNavigation.
+func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
+	g.AddAccessCheck(fn)
+	g.accessChecks = append(g.accessChecks, fn)
+	return g
+}
+
+// ShowDeniedNavigation shows the group greyed out and not clickable in the
+// sidebar when its CanAccess refuses the request, where it would be left out.
+func (g *PanelNavGroup) ShowDeniedNavigation() *PanelNavGroup {
+	g.ShowDeniedNavigationBool = true
+	return g
+}
+
 // RegisterRoutes registers every child of the group on mux.
 func (g *PanelNavGroup) RegisterRoutes(mux wrapper.IMux) {
+	if len(g.accessChecks) > 0 {
+		mux = mux.WithMiddleware(IPanel.AccessMiddleware(g.accessChecks...))
+	}
 	for _, child := range g.ChildrenArr {
 		child.RegisterRoutes(mux)
 	}
@@ -89,6 +111,9 @@ func (g *PanelNavGroup) RegisterRoutes(mux wrapper.IMux) {
 // RegisterTieredRoutes registers each page beneath the group on the tier of
 // the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
 func (g *PanelNavGroup) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
+	if len(g.accessChecks) > 0 {
+		stack = stack.WithMiddleware(IPanel.AccessMiddleware(g.accessChecks...))
+	}
 	for _, child := range g.ChildrenArr {
 		switch item := child.(type) {
 		case IPanel.IPanelPage:
