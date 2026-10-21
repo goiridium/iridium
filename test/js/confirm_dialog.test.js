@@ -750,3 +750,37 @@ test('record advisories follow only same-site page URLs', () => {
         globalThis.CustomEvent = previousCustomEvent;
     }
 });
+
+// A click on the backdrop targets the dialog, and so does a click whose press
+// began on the dialog's text and was released over the backdrop.
+test('only a press that began on the backdrop cancels the confirmation', () => {
+    const dialogListeners = new Map();
+    const dialog = {
+        addEventListener(name, callback) { dialogListeners.set(name, callback); },
+        closeCalls: 0,
+        close() { this.closeCalls++; },
+    };
+    globalThis.document = { addEventListener() {} };
+
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+
+        const click = target => dialogListeners.get('click')({
+            target,
+            preventDefault() {},
+            stopPropagation() {},
+        });
+
+        dialogListeners.get('pointerdown')({ target: { id: 'confirm-message' } });
+        click(dialog);
+        assert.equal(dialog.closeCalls, 0);
+
+        dialogListeners.get('pointerdown')({ target: dialog });
+        click(dialog);
+        assert.equal(dialog.closeCalls, 1);
+    } finally {
+        delete globalThis.document;
+    }
+});

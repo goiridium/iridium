@@ -1,5 +1,18 @@
+import { createPressOrigin } from '../utils/press_origin.js';
+
 export default () => ({
     slideOverOpen: false,
+    _pressOrigin: null,
+
+    init() {
+        this._pressOrigin = createPressOrigin();
+        this._pressOrigin.start();
+    },
+
+    destroy() {
+        this._pressOrigin?.stop();
+        this._pressOrigin = null;
+    },
 
     openPanel() {
         if (this.slideOverOpen) return;
@@ -11,6 +24,14 @@ export default () => ({
 
     closePanel() {
         this.slideOverOpen = false;
+    },
+
+    // Only a press that began outside the panel closes it: one that began
+    // inside and was released past its edge was a drag, such as a text
+    // selection.
+    handleClickOutside() {
+        if (this._pressOrigin?.target()?.closest?.('#ir-persisted-notifications-panel')) return;
+        this.closePanel();
     },
 
     handleEscape(event) {

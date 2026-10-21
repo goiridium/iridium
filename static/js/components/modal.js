@@ -1,12 +1,17 @@
 import { closeAllPopovers } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
+import { createPressOrigin } from '../utils/press_origin.js';
 import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     getDirtyForms,
 } from './form.js';
 
 const MODAL_LEAVE_DURATION = 150;
+
+// The dialog, and the field popovers and tooltips teleported from it to the
+// document body.
+const MODAL_OWNED = '.ir-modal-dialog, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
 
 // Global modal Alpine component.
 // Opens for requests targeting #modal-content while retaining the
@@ -19,8 +24,12 @@ export default () => ({
     _modalCloseHandler: null,
     _afterSwapHandler: null,
     _removeAfterSwap: null,
+    _pressOrigin: null,
 
     init() {
+        this._pressOrigin = createPressOrigin();
+        this._pressOrigin.start();
+
         this._keydownHandler = (e) => {
             if (e.key === 'Tab' && this.open) {
                 const dialog = this.$el.querySelector('.ir-modal-dialog');
@@ -90,6 +99,8 @@ export default () => ({
             this._removeAfterSwap = null;
             this._afterSwapHandler = null;
         }
+        this._pressOrigin?.stop();
+        this._pressOrigin = null;
         this._triggerElement = null;
     },
 
@@ -181,8 +192,14 @@ export default () => ({
     },
 
     handleClickOutside(event) {
-        // Some field popovers and tooltips are teleported to the document body.
-        if (event.target.closest?.('.flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip')) return;
+        // Only a press that began outside closes the modal: one that began
+        // inside and was released past its edge was a drag, such as a text
+        // selection.
+        if (this.ownsTarget(event.target) || this.ownsTarget(this._pressOrigin?.target())) return;
         this.close();
+    },
+
+    ownsTarget(target) {
+        return Boolean(target?.closest?.(MODAL_OWNED));
     },
 });
