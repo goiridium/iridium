@@ -304,3 +304,43 @@ test('a click on a tooltip leaves the modal open', () => {
     modal.handleClickOutside({ target: { closest: () => null } });
     assert.equal(closed, 1);
 });
+
+// A click's target is the nearest element holding both ends of the press, so
+// a text selection dragged out of the dialog ended in a click on the overlay
+// and closed the modal.
+test('a press that began inside the modal and ended outside it leaves the modal open', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const windowListeners = new Map();
+    globalThis.window = {
+        addEventListener(name, callback) { windowListeners.set(name, callback); },
+        removeEventListener(name) { windowListeners.delete(name); },
+    };
+    globalThis.document = {
+        body: { addEventListener() {}, removeEventListener() {} },
+    };
+
+    try {
+        const modal = createModal();
+        let closed = 0;
+        modal.close = () => { closed++; };
+        modal.init();
+
+        const label = { closest: selector => (selector.includes('.ir-modal-dialog') ? {} : null) };
+        const overlay = { closest: () => null };
+
+        windowListeners.get('pointerdown')({ target: label });
+        modal.handleClickOutside({ target: overlay });
+        assert.equal(closed, 0);
+
+        windowListeners.get('pointerdown')({ target: overlay });
+        modal.handleClickOutside({ target: overlay });
+        assert.equal(closed, 1);
+
+        modal.destroy();
+        assert.equal(windowListeners.has('pointerdown'), false);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});

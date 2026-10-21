@@ -238,3 +238,32 @@ test('swipe stays disabled for mouse pointers and desktop viewports', () => {
         globalThis.window = previousWindow;
     }
 });
+
+test('a press that began inside the notification centre and ended outside it leaves it open', () => {
+    const previousWindow = globalThis.window;
+    const windowListeners = new Map();
+    globalThis.window = {
+        addEventListener(name, callback) { windowListeners.set(name, callback); },
+        removeEventListener(name) { windowListeners.delete(name); },
+    };
+
+    try {
+        const centre = persistedNotifications();
+        centre.init();
+        centre.slideOverOpen = true;
+
+        const panelText = { closest: selector => (selector === '#ir-persisted-notifications-panel' ? {} : null) };
+        windowListeners.get('pointerdown')({ target: panelText });
+        centre.handleClickOutside();
+        assert.equal(centre.slideOverOpen, true);
+
+        windowListeners.get('pointerdown')({ target: { closest: () => null } });
+        centre.handleClickOutside();
+        assert.equal(centre.slideOverOpen, false);
+
+        centre.destroy();
+        assert.equal(windowListeners.has('pointerdown'), false);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});

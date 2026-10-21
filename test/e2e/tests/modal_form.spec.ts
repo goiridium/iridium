@@ -70,4 +70,34 @@ test.describe('Modal forms', () => {
     const stored = await (await page.request.get('/e2e/city?id=1')).json();
     expect(stored).toMatchObject({ name: 'Disabled date kept', founded: '2026-09-22T13:05:56Z' });
   });
+
+  test('a text selection dragged out of the modal does not close it', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+
+    const modal = page.locator('#global-modal');
+    const dialog = modal.locator('.ir-modal-dialog');
+    await expect(modal.locator('input[name="Name"]')).toBeVisible();
+
+    // A click's target is the nearest element holding both ends of the press,
+    // so releasing past the dialog's edge used to click the overlay.
+    const label = dialog.locator('label').first();
+    const box = (await label.boundingBox())!;
+    const dialogBox = (await dialog.boundingBox())!;
+    const outside = { x: dialogBox.x / 2, y: box.y + box.height / 2 };
+    expect(outside.x).toBeGreaterThan(4);
+    await page.mouse.move(box.x + box.width - 2, outside.y);
+    await page.mouse.down();
+    await page.mouse.move(outside.x, outside.y, { steps: 10 });
+    await page.mouse.up();
+
+    await page.waitForTimeout(300);
+    await expect(modal).toHaveClass(/pointer-events-auto/);
+    await expect(dialog).toBeVisible();
+
+    // A deliberate click outside still closes it.
+    await page.mouse.click(outside.x, outside.y);
+    await expect(modal).toHaveClass(/pointer-events-none/);
+    await expect(dialog).toBeHidden();
+  });
 });

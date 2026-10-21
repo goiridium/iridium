@@ -8,6 +8,7 @@ import {
     isFormDirty,
 } from './form.js';
 import { t } from '../utils/i18n.js';
+import { createPressOrigin } from '../utils/press_origin.js';
 
 // A record advisory's URL arrives in the server's SSE payload. Follow it only
 // to a page of this site: never a javascript: URL or another origin.
@@ -39,6 +40,7 @@ export default () => ({
     _dialogCancelHandler: null,
     _dialogClickHandler: null,
     _dialogKeydownHandler: null,
+    _pressOrigin: null,
     _htmxConfirmHandler: null,
     _navigationGuardHandler: null,
     _unsavedChangesHandler: null,
@@ -57,8 +59,14 @@ export default () => ({
         };
         this.dialog.addEventListener('cancel', this._dialogCancelHandler)
 
+        // A click on the backdrop targets the dialog itself. Only one whose
+        // press began there too cancels: a drag from inside the dialog, such
+        // as a text selection, released over the backdrop does not. While
+        // the dialog is open every press lands on it or inside it.
+        this._pressOrigin = createPressOrigin(this.dialog)
+        this._pressOrigin.start()
         this._dialogClickHandler = (e) => {
-            if (e.target !== this.dialog) return
+            if (e.target !== this.dialog || this._pressOrigin?.target() !== this.dialog) return
             e.preventDefault()
             e.stopPropagation()
             this.cancel()
@@ -178,6 +186,8 @@ export default () => ({
             this.dialog?.removeEventListener('keydown', this._dialogKeydownHandler);
             this._dialogKeydownHandler = null;
         }
+        this._pressOrigin?.stop();
+        this._pressOrigin = null;
         if (this._htmxConfirmHandler) {
             document.removeEventListener('htmx:confirm', this._htmxConfirmHandler);
             this._htmxConfirmHandler = null;
