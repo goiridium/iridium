@@ -555,6 +555,8 @@ Read in full.
 | PG29 | P2 | view/root/root.templ, standalone_shell.templ; view/root/page/base_page.templ; core/page/base_page.go, standalone.go; core/context/context.go `HXRedirectRaw`; core/iridium/iridium.go | (Docs rewrite P19.) A standalone page's default view put its content straight into `<body>`: no notification stream, so a toast sent from its form never showed, and no `#content`, so `ctx.Reload`, `ctx.HXRedirect` and a form's reload after a save failed with "htmx Target not found". The default view wraps the page in `root.StandaloneShell` (the panel's notification stream when a panel serves the page, and `#content`), which a custom view can use too. A standalone page answers a reload of its `#content` with its content alone, and a `#content` navigation from another page with a full load; `HXRedirect` from a standalone page loads its URL in full. Pages outside every panel are marked standalone too. Breaking change. | FIXED 3629d6bc9 |
 | PG30 | P3 | core/panel/panel_resolvable.go `NavSideFullyCollapsible` | (Docs rewrite P5, owner decision: remove; no deprecations before a public release.) `NavStyle(panel.NavSideFullyCollapsible)` did nothing: the sidebar treats every style but `top` as `left`, and its mini and hidden states already cover collapsing. The constant is removed. | FIXED dc5df59e9 |
 | PG31 | P3 | tools/generate_builders/templates/pages.go; core/page/panel/panel_page_resolvable.go, resolvers.go | (Docs rewrite P22, owner decision: remove until breadcrumbs are implemented.) `Breadcrumbs` and `BreadcrumbsFn` on the panel pages rendered nothing; PG25 had deprecated them. They are removed, with `HasBreadcrumbsBool` on the page resolvable and concrete, so breadcrumbs can be designed from the navigation later. | FIXED 27da94004 |
+| PG32 | P3 | core/page/panel/IPanel/interface.go; core/layout/navigation/nav_link_group.go; core/page/panel/resolvers.go; view/root/page/panel_page.templ; core/panel/panel_resolvable.go; tools/generate_builders/templates/pages.go | (Owner request, 2026-10-21.) A page whose `CanAccess` refused the user stayed in their sidebar, greyed out, so every role saw every page it could not open; a denied sub-page's tab stayed a link to the access-denied error; and a page beneath a denied one stayed a usable link. Owner decision: hide by default. A denied page leaves the sidebar and the page tabs; `ShowDeniedNavigation()` on the panel, or on one page, group or resource, shows denied entries greyed out (a shown tab is a disabled button), and what is beneath a denied entry is denied with it. Breaking change. | FIXED c9477a9a4 |
+| PG33 | P3 | core/page/panel/panel_nav_group.go; core/resource/resource.go; core/page/panel/IPanel/interface.go; network/wrapper/mux.go | (Owner request, 2026-10-21.) A navigation group or resource had no `CanAccess`, so restricting a section meant a check on each page beneath it, some built in other packages. Groups and resources have one: it guards every page beneath them on every tier, and the checks stack like middleware with a parent group's and each page's own. | FIXED 802d43f4c |
 
 ### Widgets (`core/widget`)
 
@@ -2038,6 +2040,12 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | A wizard step renders its fields in a grid (`[data-grid]`, one `[data-grid-item]` per field), as a tab does, so a step's `SchemaColumns` and its fields' `ColumnSpan` take effect (FM156). | Check wizard steps that set columns or spans; CSS that targeted a step section's direct children targets `[data-grid-item]`. |
 | An empty colour field shows no colour and posts nothing instead of showing black or its default; its input has a name only while it holds a colour, and `bfield.BrowserColour` takes the value alone and returns "" for no colour (FM157). | Pass `BrowserColour` the value alone; a script that found the colour input by its name finds an empty field's input by its id or `data-name`. |
 
+
+**Owner requests (`feat/denied-navigation`, 2026-10-21):**
+
+| Change | Migration |
+|---|---|
+| A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). | Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. |
 ---
 
 ## Decisions

@@ -31,8 +31,9 @@ refuse.
    add columns to `Table` and fields to `Form`.
 4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
    call, so configure one and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
-5. **Access control lives in three places**: `CanAccess` on pages, `Can`/`Hidden`/`Disabled` on actions, and the
-   **driver** for which rows a user may see (`DriverFn` or `WithGlobalQuery`). Filters are not access control.
+5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
+   `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see (`DriverFn` or
+   `WithGlobalQuery`). Filters are not access control.
 6. **Never return a raw error from a validation rule.** A rule's error text is shown to the user as it is; log the
    cause and return `rules.NewValidationError("message for the user")`.
 7. **Saving**: a form's `Action` usually just calls `ctx.Save()`. Read submitted values with `ctx.FormModel()` or
@@ -138,6 +139,10 @@ func main() {
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- A page whose `CanAccess` refuses the user leaves their sidebar and page tabs, along with what is beneath it.
+  `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
+- `CanAccess` on a `PanelNavGroup` or a resource guards every page beneath it. The checks stack like middleware: a
+  request must pass the group's, any parent group's and the page's own.
 - List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
   renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
   it reaches the page content only.
