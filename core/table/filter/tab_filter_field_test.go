@@ -26,4 +26,7 @@ func TestTabFilterTakesLabelDisabledAndAttributes(t *testing.T) {
 	if set.GetShownLabel() != "Order status" || !set.IsDisabled() || set.GetAttributes()["data-probe"] != "1" {
 		t.Errorf("label %q, disabled %t, attributes %v", set.GetShownLabel(), set.IsDisabled(), set.GetAttributes())
 	}
+	if empty := resolve(filter.NewTabFilterResolvable[FilterModel]("status").Tabs(tabs).Label("")); empty.GetShownLabel() != "" || empty.GetLabel() != "status" {
+		t.Errorf("empty label: shown %q, chip %q", empty.GetShownLabel(), empty.GetLabel())
+	}
 }
