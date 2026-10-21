@@ -77,3 +77,41 @@ test.describe('Date picker', () => {
     expect(await submittedValues()).toEqual(OCCURRENCES);
   });
 });
+
+test.describe('Date range picker', () => {
+  const closings = {
+    'a click on another field': (page: Page) => page.locator('input[name="Description"]').click(),
+    'Escape': (page: Page) => page.keyboard.press('Escape'),
+  };
+
+  for (const [closing, close] of Object.entries(closings)) {
+    test(`one day picked, then closed by ${closing}, is committed as a one-day range`, async ({ page }) => {
+      await page.goto('/test/city/live-range');
+      await page.waitForLoadState('load');
+
+      const form = page.locator('form', { has: page.locator('input[data-name="Period"]') });
+      const display = form.locator('input[data-name="Period"]');
+      const submitted = form.locator('input[type="hidden"][name="Period"]');
+      const description = form.locator('input[name="Description"]');
+
+      await display.click();
+      const calendar = page.locator('.flatpickr-calendar.open');
+      await expect(calendar).toBeVisible();
+      await calendar.locator('.flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').nth(9).click();
+
+      // The picker used to keep one day in its hidden input without sending a
+      // live request, and an outside click then emptied the visible input too.
+      const live = page.waitForResponse(response => response.url().includes('/form/live'));
+      await close(page);
+      await expect(calendar).toBeHidden();
+      expect((await live).status()).toBe(200);
+
+      const values = await submitted.evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+      expect(values).toHaveLength(2);
+      expect(values[1]).toBe(values[0]);
+      const day = values[0].slice(0, 10);
+      await expect(description).toHaveValue(`${day},${day}`);
+      await expect(display).not.toHaveValue('');
+    });
+  }
+});

@@ -319,6 +319,14 @@ export const date_picker = () => ({
     },
 
     finalizeSelectedDates(selectedDates) {
+        if (this.isRange && selectedDates?.length === 1) {
+            // A range closed after its first day is a range of that day.
+            // Both ends are committed, which also stops flatpickr clearing
+            // a half-picked range when an outside click closes it.
+            const range = [selectedDates[0], selectedDates[0]];
+            this.fp?.setDate(range, false);
+            return range;
+        }
         if (!this.isTimeOnlyPicker()) return selectedDates || [];
 
         const date = this.dateFromTimeControls(selectedDates?.[0]);
