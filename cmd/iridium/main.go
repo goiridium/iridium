@@ -17,6 +17,7 @@ for how to build panels with them.`,
 func main() {
 	rootCmd.AddCommand(cmd.InitCmd)
 	rootCmd.AddCommand(cmd.CreateResourceCmd)
+	rootCmd.AddCommand(cmd.PruneAliasesCmd)
 	err := rootCmd.Execute()
 	if err != nil {
 		os.Exit(1)
