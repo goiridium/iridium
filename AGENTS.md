@@ -414,3 +414,7 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 - Forms that read `ctx.Request.FormValue` (CRLF line breaks, unvalidated values).
 - Removing middleware from the scaffold's list without knowing what it guards (recovery, security headers, CSRF).
 - Editing files marked `GENERATED` or `*_iridium.go`; regenerate them instead (`go generate ./...`).
+- Running `iridium prune:aliases` unless the developer asks. It removes the generated helpers nothing uses, which
+  speeds up compiles, but a pruned file starts with `// Pruned by iridium prune:aliases`. Then an `undefined:` error
+  for a helper such as `FormSelect` means the helper was pruned: run `go generate` for that file to restore every
+  helper, rather than writing the helper yourself.
