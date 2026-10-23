@@ -191,7 +191,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (16)
+## Panels, pages and navigation (17)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -209,6 +209,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The panel pages' `Breadcrumbs` and `BreadcrumbsFn` are removed; they never rendered anything (PG31). **Migration:** delete the calls.
 - [ ] A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). **Migration:** Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. (Owner requests, 2026-10-21)
 - [ ] `panel.RegisterPageResolvers` is removed; each page constructor registers the resolvers of its own kind (PG34). **Migration:** Delete calls to it; build pages with their constructors. (Compile-time work, 2026-10-22)
+- [ ] `panel.PanelPageResolvable` and `panel.NewPanelPage` lost their model type parameter; `HeaderActionsArr` holds `actions.IHeaderAction` (PG36). **Migration:** Drop the second type argument; set header actions with the page's `HeaderActions` builder. (Compile-time work, 2026-10-22)
 
 ## Boot, config, logging and CLI (10)
 

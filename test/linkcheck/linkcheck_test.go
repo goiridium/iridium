@@ -500,3 +500,24 @@ func TestTableViewsLinkOnce(t *testing.T) {
 		}
 	}
 }
+
+// What every panel page has in common (navigation, page tabs, widgets, header
+// actions) is keyed by the page's context type, not its model, so it is
+// linked once. It was keyed by the model, and every model with a page linked
+// its own copy: its navigation and page tab methods, about forty functions.
+func TestPanelPageBaseLinksOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a program")
+	}
+	functions := buildProgram(t, formProgram)
+	var found []string
+	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/page/panel"}) {
+		if strings.Contains(f.name, "PanelPageResolvable[") {
+			found = append(found, f.name)
+		}
+	}
+	if len(found) > 0 {
+		t.Errorf("a model with a form page links %d functions of the shared page base for itself, such as\n  %s",
+			len(found), strings.Join(found[:min(len(found), 5)], "\n  "))
+	}
+}

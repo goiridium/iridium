@@ -28,14 +28,14 @@ import (
 
 // registerPanelPageResolvers registers the resolver of the chrome every panel
 // page shares (title, header actions, widgets, tabs) for its context type.
-func registerPanelPageResolvers[PageContext context.CustomContext, T core.Model]() {
+func registerPanelPageResolvers[PageContext context.CustomContext]() {
 	// Navigation metadata (PanelNavElement / PanelPageTab) resolves through
 	// registered resolvers; register them once alongside the page resolvers.
 	IPanel.RegisterNavResolvers()
-	registerPageResolverOnce[*PanelPageResolvable[PageContext, T]](func() {
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[PageContext, T], *PanelPageConcrete, PageContext](
-			resolvers.BasePanelPageResolver, func(ctx PageContext, v *PanelPageResolvable[PageContext, T]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[PageContext, T](ctx, v)
+	registerPageResolverOnce[*PanelPageResolvable[PageContext]](func() {
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
+			resolvers.BasePanelPageResolver, func(ctx PageContext, v *PanelPageResolvable[PageContext]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[PageContext](ctx, v)
 			},
 		)
 	})
@@ -202,8 +202,8 @@ func registerTablePageResolvers[T core.Model]() {
 // resolvePanelPage resolves a page's chrome (title, header actions, widgets,
 // tabs) through the registered resolver, returning its error so the page
 // fails with an error response instead of rendering a nil page.
-func resolvePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
-	return bootstrap.ResolveConcreteWithContext[*PanelPageResolvable[Context, T], *PanelPageConcrete, Context](
+func resolvePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
+	return bootstrap.ResolveConcreteWithContext[*PanelPageResolvable[Context], *PanelPageConcrete, Context](
 		ctx, resolvers.BasePanelPageResolver, v,
 	)
 }
@@ -229,7 +229,7 @@ func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []wi
 	return resolved
 }
 
-func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
+func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
 		if resolved := a.Resolve(ctx); resolved != nil {

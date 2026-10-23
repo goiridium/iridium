@@ -29,19 +29,19 @@ func TestPanelPageBuildersStoreNativePageExtensions(t *testing.T) {
 		HeaderComponents(header)
 
 	table := (&PanelTablePage[any]{
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPage, any]("Table", "/table", traits.NewActionable()),
+		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPage]("Table", "/table", traits.NewActionable()),
 	}).Attributes(templ.Attributes{"data-page": "table"}).
 		HeaderAttributes(templ.Attributes{"data-header": "table"}).
 		HeaderComponents(header)
 
 	form := (&PanelFormPage[any]{
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPage, any]("Form", "/form", traits.NewActionable()),
+		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPage]("Form", "/form", traits.NewActionable()),
 	}).Attributes(templ.Attributes{"data-page": "form"}).
 		HeaderAttributes(templ.Attributes{"data-header": "form"}).
 		HeaderComponents(header)
 
 	record := (&PanelFormRecordPage[any]{
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[any], any]("Record", "/record", traits.NewActionable()),
+		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[any]]("Record", "/record", traits.NewActionable()),
 	}).Attributes(templ.Attributes{"data-page": "record"}).
 		HeaderAttributes(templ.Attributes{"data-header": "record"}).
 		HeaderComponents(header)
@@ -55,7 +55,7 @@ func TestPanelPageBuildersStoreNativePageExtensions(t *testing.T) {
 	if len(custom.HeaderComponentsArr) != 1 || custom.HeaderComponentsArr[0] == nil {
 		t.Fatalf("custom header components = %#v", custom.HeaderComponentsArr)
 	}
-	for name, page := range map[string]*PanelPageResolvable[*ctxPanel.PanelPage, any]{
+	for name, page := range map[string]*PanelPageResolvable[*ctxPanel.PanelPage]{
 		"table": table.PanelPageResolvable,
 		"form":  form.PanelPageResolvable,
 	} {
