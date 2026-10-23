@@ -42,6 +42,7 @@ type PanelFormPage[T core.Model] struct {
 }
 
 func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormPage[T] {
+	registerFormPageResolvers[T]()
 	slug = routes.Slugify(slug)
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),

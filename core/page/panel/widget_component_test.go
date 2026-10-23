@@ -34,7 +34,7 @@ import (
 func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	batch.RegisterUserType[hiddenWidgetRecord]()
+	batch.RegisterTableViews[hiddenWidgetRecord]()
 	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}

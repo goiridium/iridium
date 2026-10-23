@@ -31,7 +31,7 @@ func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 }
 
 func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
+	batch.RegisterTableViews[inlineSelectModel]()
 	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltip(`<script>alert("unsafe")</script>`)
 	concrete := column.Resolve(&ctxDriver.Column{})
@@ -52,7 +52,7 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 }
 
 func TestEmptyCellTooltipDoesNotRenderTooltipMarkup(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
+	batch.RegisterTableViews[inlineSelectModel]()
 	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltipFn(func(_ *ctxDriver.TableCell[inlineSelectModel]) string { return "" })
 	instance := column.Resolve(&ctxDriver.Column{}).Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Ready"})

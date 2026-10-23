@@ -198,8 +198,10 @@ type TableGroupedActions = action.RowGroupedActionsResolvable[User]
 type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
 
 // Table returns a new table definition instance. Pass a driver here, or call
-// .DriverFn(...) before rendering if the driver is request-scoped.
+// .DriverFn(...) before rendering if the driver is request-scoped. It also
+// registers the views the model's tables render through.
 func Table(d ...driver.IDriver[User]) *table.TableDefinition[User] {
+	batch.RegisterTableViews[User]()
 	if len(d) == 0 {
 		return table.NewTable[User](nil)
 	} else if len(d) == 1 {
@@ -438,6 +440,7 @@ func init() {
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
 func TableWidget(slug string, t *table.TableDefinition[User]) *widgetTable.TableWidgetResolvable[User] {
+	batch.RegisterTableViews[User]()
 	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
 

@@ -51,7 +51,7 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
-			batch.RegisterUserType[renderedTableModel]()
+			batch.RegisterTableViews[renderedTableModel]()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 			recorder := httptest.NewRecorder()

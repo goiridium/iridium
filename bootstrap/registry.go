@@ -424,9 +424,10 @@ func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error
 		viewAny, ok = namedReg.views.Load()[key]
 	}
 	if !ok {
-		// A generic payload's views come from registering its model type.
+		// A generic payload's views come from registering its model's table
+		// views.
 		if strings.Contains(mType.String(), "[") {
-			return nil, fmt.Errorf("no named view registered for type %s with name %q. A table, column, filter or widget of a model without a table page needs batch.RegisterUserType[Model]() at startup", mType, viewName)
+			return nil, fmt.Errorf("no named view registered for type %s with name %q. A table or table widget built from table.NewTable, without a table page or the generated Table helper, needs batch.RegisterTableViews[Model]() at startup", mType, viewName)
 		}
 		return nil, fmt.Errorf("no named view registered for type %s with name %q", mType, viewName)
 	}

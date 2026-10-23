@@ -66,7 +66,7 @@ var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 // action Can check), before any of the widget's data is touched.
 func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[hiddenWidgetRecord]()
+	batch.RegisterTableViews[hiddenWidgetRecord]()
 	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}

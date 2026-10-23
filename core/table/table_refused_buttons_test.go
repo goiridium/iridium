@@ -24,7 +24,7 @@ func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableMod
 	t.Helper()
 	definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[renderedTableModel]()
+	batch.RegisterTableViews[renderedTableModel]()
 	mux := http.NewServeMux()
 	definition.Actionable.Execute(wrapper.NewGeneralMux(mux))
 	table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))

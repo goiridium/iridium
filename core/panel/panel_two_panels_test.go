@@ -37,7 +37,7 @@ var (
 // row actions and its table widget answered 404.
 func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[panelWidgetRecord]()
+	batch.RegisterTableViews[panelWidgetRecord]()
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	ran := map[string]int{}
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {

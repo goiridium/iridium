@@ -75,7 +75,7 @@ func denyPageAccess(w http.ResponseWriter, r *http.Request) {
 }
 
 func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
-	RegisterPageResolvers[T]()
+	registerPanelPageResolvers[PageContext, T]()
 	slug = routes.Slugify(slug)
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)

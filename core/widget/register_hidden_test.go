@@ -29,7 +29,7 @@ type registeredWidgetRecord struct {
 // serves its actions.
 func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[registeredWidgetRecord]()
+	batch.RegisterTableViews[registeredWidgetRecord]()
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).

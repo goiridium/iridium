@@ -31,7 +31,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 	for _, excluded := range []bool{false, true} {
 		t.Run(map[bool]string{false: "included", true: "excluded"}[excluded], func(t *testing.T) {
 			defaults.RegisterDefaultViews()
-			batch.RegisterUserType[renderedTableModel]()
+			batch.RegisterTableViews[renderedTableModel]()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			updates := 0
 			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
@@ -87,7 +87,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			defaults.RegisterDefaultViews()
-			batch.RegisterUserType[renderedTableModel]()
+			batch.RegisterTableViews[renderedTableModel]()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			var saved []string
 			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).

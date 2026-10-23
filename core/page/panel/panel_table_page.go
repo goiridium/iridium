@@ -31,6 +31,7 @@ type PanelTablePage[T core.Model] struct {
 }
 
 func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDefinition[T]) *PanelTablePage[T] {
+	registerTablePageResolvers[T]()
 	slug = routes.Slugify(slug)
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),

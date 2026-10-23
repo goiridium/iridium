@@ -62,7 +62,7 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 
 	t.Run("page render", func(t *testing.T) {
 		defaults.RegisterDefaultViews()
-		batch.RegisterUserType[renderedTableModel]()
+		batch.RegisterTableViews[renderedTableModel]()
 		request := httptest.NewRequest(http.MethodGet, "/events", nil)
 		component := table.NewTableResolvable("/events", perPageTable(40)).ResolveRaw(httptest.NewRecorder(), request)
 		var out bytes.Buffer
