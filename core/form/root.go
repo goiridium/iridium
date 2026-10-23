@@ -21,7 +21,7 @@ func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxF
 
 // newFormTree builds the field tree of fields; formCtx is the request's typed
 // *ctxForm.FormSubmit[M].
-func newFormTree(fields []field.IAnyFormField, formCtx any) *FormRoot {
+func newFormTree(fields []*field.AnyFormField, formCtx any) *FormRoot {
 	fr := &FormRoot{
 		Root: NewRootNode(),
 	}
@@ -29,27 +29,27 @@ func newFormTree(fields []field.IAnyFormField, formCtx any) *FormRoot {
 	return fr
 }
 
-func (ft *FormRoot) Populate(fields []field.IAnyFormField, formCtx any) {
+func (ft *FormRoot) Populate(fields []*field.AnyFormField, formCtx any) {
 	ft.populateNode(ft.Root, fields, formCtx)
 }
 
-func (ft *FormRoot) populateNode(node *FormNode, fields []field.IAnyFormField, formCtx any) {
+func (ft *FormRoot) populateNode(node *FormNode, fields []*field.AnyFormField, formCtx any) {
 	for _, f := range fields {
 		// FullPath is keyed by the field's form identifier — the gorilla-
 		// shaped data path for leaf fields and data-shaping layouts, and
 		// the tree path for presentational layouts (which are data-
 		// transparent and would otherwise collide with their data-shaping
 		// ancestor when nested inside a repeater card).
-		fullPath := f.FormIdentifier()
+		fullPath := f.Node().FormIdentifier()
 		childNode := &FormNode{
-			ID:              f.GetID(),
-			Name:            f.GetName(),
+			ID:              f.Node().IDStr,
+			Name:            f.Node().Name,
 			FullPath:        fullPath,
 			ParentNode:      node,
 			SubFields:       *collections.NewOrderedMap[string, *FormNode](),
 			ResolvableField: f,
 		}
-		node.SubFields.Set(f.GetName(), childNode)
+		node.SubFields.Set(f.Node().Name, childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
 		if children, isLayout := f.LayoutFields(formCtx); isLayout {
@@ -67,8 +67,8 @@ func (ft *FormRoot) FlattenNodes() map[string]*FormNode {
 			if existing, exists := flat[n.FullPath]; exists {
 				duplicates = append(duplicates, fmt.Sprintf(
 					"%q and %q share data path %q",
-					existing.ResolvableField.GetTreePath(),
-					n.ResolvableField.GetTreePath(),
+					existing.ResolvableField.Node().TreePath(),
+					n.ResolvableField.Node().TreePath(),
 					n.FullPath,
 				))
 			} else {

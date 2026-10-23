@@ -203,7 +203,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	mutated, err := s.SelectField.GetMutateStateBeforeValidate()(state, fieldCtx)
+	mutated, err := s.SelectField.MutateStateBeforeValidateFn(state, fieldCtx)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
@@ -218,7 +218,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	updated, err := s.SelectField.GetAfterStateUpdated()(mutated, fieldCtx)
+	updated, err := s.SelectField.AfterStateUpdatedFn(mutated, fieldCtx)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return

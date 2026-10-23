@@ -241,7 +241,7 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 				return state, nil
 			})
 
-		state, err := input.GetAfterStateUpdated()([]string{""}, ctx)
+		state, err := input.AfterStateUpdatedFn([]string{""}, ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -262,7 +262,7 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 				return state, nil
 			})
 
-		state, err := input.GetAfterStateUpdated()([]string{""}, ctx)
+		state, err := input.AfterStateUpdatedFn([]string{""}, ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -285,7 +285,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 				return state, nil
 			})
 
-		if _, err := input.GetAfterStateUpdated()([]string{"2.5"}, ctx); err != nil {
+		if _, err := input.AfterStateUpdatedFn([]string{"2.5"}, ctx); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -300,7 +300,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 				return state, nil
 			})
 
-		if _, err := input.GetAfterStateUpdated()([]string{""}, ctx); err != nil {
+		if _, err := input.AfterStateUpdatedFn([]string{""}, ctx); err != nil {
 			t.Fatal(err)
 		}
 	})

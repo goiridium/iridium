@@ -50,8 +50,8 @@ type FormDefinitionConcrete[T any] struct {
 // for the form lifecycle.
 type anyFormDefinition struct {
 	*FormDefinitionSettings
-	FieldsArr    []field.IAnyFormField
-	FieldsMap    map[string]field.IAnyFormField
+	FieldsArr    []*field.AnyFormField
+	FieldsMap    map[string]*field.AnyFormField
 	FormHooksArr *formHooks
 }
 
@@ -105,7 +105,7 @@ func eraseDefinition[T core.Model](d *FormDefinitionConcrete[T]) *anyFormDefinit
 	if d == nil {
 		return nil
 	}
-	fieldsMap := make(map[string]field.IAnyFormField, len(d.FieldsMap))
+	fieldsMap := make(map[string]*field.AnyFormField, len(d.FieldsMap))
 	for key, f := range d.FieldsMap {
 		fieldsMap[key] = field.EraseFormField(f)
 	}

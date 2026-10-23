@@ -15,7 +15,6 @@ import (
 	"github.com/iridiumgo/iridium/core/form/formConfig"
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -23,10 +22,11 @@ import (
 // Go slice or fixed array on the model. Fixed arrays should use FixedCount so
 // the UI cannot add or remove elements the model cannot represent.
 //
-// RepeaterResolvable implements field.IDataShapingLayout: its cards inject a
-// "<Name>[<i>]" segment into descendants' data paths, so it cannot be nested
-// inside another repeater's Schema (the card-stamping closure captures the
-// original instance and would produce stale parent chains when deep-copied).
+// A repeater is a data-shaping layout (FieldNode.IsDataShaping): its cards
+// inject a "<Name>[<i>]" segment into descendants' data paths, so it cannot be
+// nested inside another repeater's Schema (the card-stamping closure captures
+// the original instance and would produce stale parent chains when
+// deep-copied).
 // Presentational layouts (FormFieldSet, FormCard, FormTabs, FormGrid,
 // FormWizard, …) are data-transparent and ARE allowed inside a repeater.
 type RepeaterResolvable[T core.Model] struct {
@@ -52,6 +52,9 @@ func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
 	// that drive add / delete / reorder through the live cycle.
 	tools.SetFieldValue(&rr.LiveBool, true)
 
+	node := rr.FieldNode()
+	node.SetDataShaping()
+	node.SetRelationships(rowRelationships)
 	return rr
 }
 
@@ -63,21 +66,22 @@ func (rg *RepeaterResolvable[T]) Relationship(relation field.Relationship) *Repe
 	return rg
 }
 
-// GetFieldRelationship returns the relationships an edit form loads for the
+// rowRelationships returns the relationships an edit form loads for a
 // repeater: the one its rows come from (its name, or the one set with
 // Relationship) and, beneath it, the ones its fields read ("Lines.Product").
-func (rg *RepeaterResolvable[T]) GetFieldRelationship() map[string]any {
+// The repeater's node's children are the fields of its rows.
+func rowRelationships(n *field.FieldNode) map[string]any {
 	out := make(map[string]any)
-	own := rg.RelationshipObj.Name
+	own := n.RelationshipObj.Name
 	if own == "" {
-		own = relationshipPath(rg.GetName())
+		own = relationshipPath(n.Name)
 	}
 	if own == "" {
 		return out
 	}
 	out[own] = nil
-	for _, f := range rg.originalFieldsArr {
-		for name := range f.GetFieldRelationship() {
+	for _, f := range n.Children() {
+		for name := range f.Relationships() {
 			if name == own || strings.HasPrefix(name, own+".") {
 				out[name] = nil
 				continue
@@ -211,26 +215,6 @@ func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxForm.Fie
 	return rg
 }
 
-// SetFormRoute overrides BaseFormFieldLayoutResolvable.SetFormRoute to also
-// propagate the slug resolver to the repeater's template fields
-// (originalFieldsArr).  The repeater bypasses SetSchemaArr (it builds its
-// schema dynamically in buildCardForIndex), so schemaChildren is always empty
-// and the base propagation would not reach the templates.  Setting the resolver
-// directly on the templates means every copy produced by buildCardForIndex
-// inherits the correct SlugResolver via Copy(), without requiring a mutation
-// in SchemaArrResolutionMutations.
-func (rr *RepeaterResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
-	rr.BaseFormFieldLayoutResolvable.SetFormRoute(fn)
-	for _, f := range rr.originalFieldsArr {
-		f.SetFormRoute(fn)
-	}
-}
-
-// IsDataShapingLayout marks the repeater as a data-shaping layout so the
-// nested-layout guard in Schema can distinguish it from presentational
-// layouts. See field.IDataShapingLayout.
-func (rr *RepeaterResolvable[T]) IsDataShapingLayout() {}
-
 func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	copied := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: rr.BaseFormFieldLayoutResolvable.Copy(),
@@ -288,9 +272,15 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	// Eagerly wire actionable carriers so live actions on inner fields are
 	// reachable even before any card is generated. Without this the form's
 	// action tree never sees the repeater's children.
-	for _, f := range fields {
-		rg.Actionable.SubActionable(f.GetActionable())
+	nodes := make([]*field.FieldNode, len(fields))
+	for i, f := range fields {
+		nodes[i] = f.FieldNode()
+		rg.Actionable.SubActionable(nodes[i].Actionable())
 	}
+	// The repeater builds its cards' schemas itself, not through SetSchemaArr,
+	// so the fields of its rows take its form route from here: every copy
+	// buildCardForIndex makes inherits the route with Copy.
+	rg.FieldNode().SetChildren(nodes)
 
 	tools.SetFieldValue(&rg.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		// The protected collection controls card identity and order. On the
@@ -298,8 +288,8 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 		// model-shaped entries from the draft without rewriting its values.
 		min := rg.MinCardCount.Get(ctx)
 		max := rg.MaxCardCount.Get(ctx)
-		count := repeaterStateCount(ctx, rg.GetName(), min, max)
-		itemIDs := repeaterItemIDs(ctx, rg.GetName(), count)
+		count := repeaterStateCount(ctx, rg.Name, min, max)
+		itemIDs := repeaterItemIDs(ctx, rg.Name, count)
 
 		// Step 2: stamp out N cards.
 		finalFields := make([]field.IFormFieldResolvable[T], 0, count)
@@ -379,7 +369,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 	// SetCardPosition stamps both Index/RepeaterNameStr AND the data
 	// segment "<RepeaterName>[<Index>]" - the latter is what the path
 	// walk reads when descendants ask for their data path.
-	rcr.SetCardPosition(rg.GetName(), i)
+	rcr.SetCardPosition(rg.Name, i)
 	rcr.SetCardItemID(itemID)
 	rcr.ReorderableBool = rg.ReorderableBool
 	rcr.DeletableBool = rg.DeletableBool
@@ -391,7 +381,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 	// card that already knows its position in the tree, so any lazy
 	// path computation that the schema's mutations trigger reads the
 	// correct ancestry from the start.
-	rcr.SetParentLayout(rg.BaseFormFieldLayoutResolvable)
+	rcr.FieldNode().SetParent(rg.FieldNode())
 	rcr.Schema(newFields...)
 	return rcr
 }
@@ -459,8 +449,8 @@ func extractRepeaterIndex(key, name string) (int, bool) {
 
 // findNestedDataShapingLayout recursively walks the given fields (and any
 // presentational layouts they contain) looking for a data-shaping layout
-// (i.e. a layout that implements field.IDataShapingLayout, such as another
-// repeater). It returns the offending field's name, or "" if none is found.
+// (such as another repeater). It returns the offending field's name, or "" if
+// none is found.
 //
 // Walking is safe even with a nil context because presentational layouts'
 // SchemaArr closure (set by SetSchemaArr) never dereferences the context —
@@ -469,8 +459,8 @@ func extractRepeaterIndex(key, name string) (int, bool) {
 // their context-dependent closure is never invoked here.
 func findNestedDataShapingLayout[T core.Model](fields []field.IFormFieldResolvable[T]) string {
 	for _, f := range fields {
-		if _, ok := f.(field.IDataShapingLayout); ok {
-			return f.GetName()
+		if node := f.FieldNode(); node.IsDataShaping() {
+			return node.Name
 		}
 		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
 			if name := findNestedDataShapingLayout[T](layout.GetFields(nil)); name != "" {

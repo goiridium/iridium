@@ -6,9 +6,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
@@ -16,28 +14,32 @@ import (
 type BaseFormFieldResolvable[T core.Model] struct {
 	*BaseFieldResolvable[T]
 	*traits.Actionable
-	actions.ActionRouting[*ctxForm.Field[T]]
-	SlugResolver  routes.SlugResolver
+	// ActionRouting is the field's own route, for the fields that answer one
+	// (a select's search, a file upload).
+	ActionRouting actions.ActionRouting[*ctxForm.Field[T]]
 	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
 	// LiveOnBlurBool sends a live field's change when the user leaves the
 	// field instead of while they type.
 	LiveOnBlurBool tools.Resolvable[*ctxForm.Field[T], bool]
 	DebounceMsInt  tools.Resolvable[*ctxForm.Field[T], uint]
-	ModelDriver   driver.Resolvable[*ctxDriver.Resolve, T]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
 	RegisterBaseFormField[T]()
-	return &BaseFormFieldResolvable[T]{
+	bf := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
-		SlugResolver:        routes.DefaultSlugResolver(name),
 		Actionable:          traits.NewActionable(),
 		ActionRouting:       *actions.NewActionRouting[*ctxForm.Field[T]](name),
 	}
+	bf.SlugResolver = routes.DefaultSlugResolver(name)
+	bf.adopt()
+	return bf
 }
 
-func (bf *BaseFormFieldResolvable[T]) GetActionable() *traits.Actionable {
-	return bf.Actionable
+// adopt points the field's node at bf.
+func (bf *BaseFormFieldResolvable[T]) adopt() {
+	bf.base = bf
+	bf.actionable = bf.Actionable
 }
 
 func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldConcrete {
@@ -46,35 +48,41 @@ func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFi
 	)
 }
 
-func (bf *BaseFormFieldResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
-	bf.SlugResolver = fn
-}
-
-// CanRunLiveCallback checks to see if the field is able to run a live callback
+// canRunLiveCallback checks to see if the field is able to run a live callback
 // This is a check against unwanted request attempting to run live callbacks on fields they shouldn't be able to.
 // This could be because the field is disabled, or the live callback is disabled for a particular user, etc.
-func (bf *BaseFormFieldResolvable[T]) CanRunLiveCallback(ctx *ctxForm.Field[T]) bool {
+func (bf *BaseFormFieldResolvable[T]) canRunLiveCallback(ctx *ctxForm.Field[T]) bool {
 	isDisabled := bf.DisabledBool.Get(ctx)
 	isReadOnly := bf.ReadOnlyBool.Get(ctx)
 	isLive := bf.LiveBool.Get(ctx)
 	return isLive && !(isDisabled || isReadOnly)
 }
 
-func (bf *BaseFormFieldResolvable[T]) SetModelDriver(dFn driver.Resolvable[*ctxDriver.Resolve, T]) {
-	bf.ModelDriver = dFn
-}
-
 func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
-	return &BaseFormFieldResolvable[T]{
+	copied := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
-		SlugResolver:        bf.SlugResolver,
 		LiveBool:            bf.LiveBool,
 		LiveOnBlurBool:      bf.LiveOnBlurBool,
 		DebounceMsInt:       bf.DebounceMsInt,
-		ModelDriver:         bf.ModelDriver,
 		// Action state must be rebuilt because its callbacks refer to the
 		// resolvable instance being copied.
 		Actionable:    traits.NewActionable(),
 		ActionRouting: *bf.ActionRouting.DeepCopy(),
+	}
+	copied.adopt()
+	return copied
+}
+
+// FormBase returns the base every form field embeds, or nil for a field
+// that embeds none.
+func FormBase[T core.Model](f IFormFieldResolvable[T]) *BaseFormFieldResolvable[T] {
+	base, _ := f.FieldNode().base.(*BaseFormFieldResolvable[T])
+	return base
+}
+
+// Disable disables a field, as its Disabled builder does.
+func Disable[T core.Model](f IFormFieldResolvable[T]) {
+	if base := FormBase(f); base != nil {
+		tools.SetFieldValue(&base.DisabledBool, true)
 	}
 }

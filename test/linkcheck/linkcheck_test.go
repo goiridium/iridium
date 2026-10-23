@@ -10,6 +10,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -309,4 +310,99 @@ func TestFormLifecycleLinksOnce(t *testing.T) {
 			size, len(contact), formLifecycleBudget, strings.Join(largest, "\n"))
 	}
 	t.Logf("a model with a form page carries %d bytes of code in %d functions of the form packages", size, len(contact))
+}
+
+// fieldMethodBudget is how many methods a field type may link for each model
+// that uses it: FieldNode, Resolve and Copy, the optional interfaces it
+// implements (a value check, a layout's fields) and the builders the program
+// calls. A field type linked every method an interface anywhere declared,
+// about twenty per model.
+const fieldMethodBudget = 8
+
+const fieldProgram = `package main
+
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout"
+	"github.com/iridiumgo/iridium/core/form"
+	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/panel"
+)
+
+type contactRecord struct {
+	ID             uint
+	ContactOnlyKey string
+	Kind           string
+	Active         bool
+}
+
+func main() {
+	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
+			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
+				components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
+				components.NewSelectResolvable[contactRecord, string]("Kind"),
+				components.NewSwitchResolvable[contactRecord, bool]("Active"),
+			),
+		)),
+	).RegisterRoutes()
+}
+`
+
+// A field type links few methods for each model that uses it. Interface
+// methods are matched by name: once any interface declares GetID() string, a
+// type stored in an interface keeps its GetID for every model. Field types
+// had twenty such methods, most of them about a field's name and place.
+func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a program")
+	}
+	functions := buildProgram(t, fieldProgram)
+	methods := map[string]map[string]bool{}
+	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/field"}) {
+		receiver, method, ok := methodOf(f.name)
+		if !ok {
+			continue
+		}
+		if methods[receiver] == nil {
+			methods[receiver] = map[string]bool{}
+		}
+		methods[receiver][method] = true
+	}
+	for _, fieldType := range []string{"components.InputResolvable", "components.SelectResolvable", "components.SwitchResolvable", "layout.FieldSetResolvable"} {
+		if len(methods[fieldType]) == 0 {
+			t.Fatalf("the model links no methods of %s, so the check below would pass whatever is linked", fieldType)
+		}
+	}
+	for fieldType, names := range methods {
+		if len(names) > fieldMethodBudget {
+			t.Errorf("%s links %d methods for one model, more than %d: %s",
+				fieldType, len(names), fieldMethodBudget, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
+		}
+	}
+}
+
+// methodOf splits a method's symbol into its receiver type, as package.Type,
+// and its name: "core/field/components.(*InputResolvable[...]).Resolve"
+// gives "components.InputResolvable" and "Resolve". A closure counts as its
+// method.
+func methodOf(name string) (receiver, method string, ok bool) {
+	open := strings.Index(name, ".(")
+	if open < 0 {
+		return "", "", false
+	}
+	pkg := name[strings.LastIndexByte(name[:open], '/')+1 : open]
+	rest := strings.TrimPrefix(name[open+2:], "*")
+	end := strings.IndexAny(rest, "[)")
+	if end < 0 {
+		return "", "", false
+	}
+	close := strings.LastIndex(rest, ").")
+	if close < 0 {
+		return "", "", false
+	}
+	method, _, _ = strings.Cut(strings.TrimSuffix(rest[close+2:], "-fm"), ".")
+	return pkg + "." + rest[:end], method, true
 }
