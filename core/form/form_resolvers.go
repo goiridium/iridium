@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -434,18 +433,6 @@ func registerFormResolver[T core.Model]() {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
 			}
-			requiresConfirmation := v.RequiresConfirmationBool.GetStatic()
-			confirmationTitle := v.ConfirmationTitleStr.GetStatic()
-			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
-			if requiresConfirmation {
-				if confirmationTitle == "" {
-					confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)
-				}
-				if confirmationMessage == "" {
-					confirmationMessage = i18n.T(ctx, defaultConfirmationMessageKey)
-				}
-			}
-
 			modelDriver := ctx.Driver
 			var err error
 			if modelDriver == nil {
@@ -464,42 +451,12 @@ func registerFormResolver[T core.Model]() {
 			if operation == "" {
 				operation = enum.FormOperationCreate.String()
 			}
-			var submitButtonComponent templ.Component
-			if v.SubmitButtonResolverFn != nil {
-				submitButtonComponent = v.SubmitButtonResolverFn(ctx)
-			}
-			stateSchemaVersion := v.StateSchemaVersionInt
-			if stateSchemaVersion == 0 {
-				stateSchemaVersion = 1
-			}
 			r := &FormDefinitionConcrete[T]{
-				FormDefinitionSettings: FormDefinitionSettings{
-					Actionable:                  v.Actionable,
-					OperationStr:                operation,
-					GridColumnsMap:              v.GridColumnsMap.Get(ctx),
-					DisabledBool:                v.DisabledBool.Get(ctx),
-					CardBool:                    v.CardBool.Get(ctx),
-					HideFooterBool:              v.HideFooterBool.Get(ctx),
-					ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
-					WarnOnRecordChangeBool:      v.WarnOnRecordChangeBool,
-					SuccessNotificationObj:      v.SuccessNotificationObj,
-					SuccessNotificationDisabled: v.SuccessNotificationDisabled,
-					RequiresConfirmationBool:    requiresConfirmation,
-					ConfirmationTitleStr:        confirmationTitle,
-					ConfirmationMessageStr:      confirmationMessage,
-					SubmitLabelStr:              v.SubmitLabelStr.Get(ctx),
-					SubmitTooltipStr:            v.SubmitTooltipStr.Get(ctx),
-					SubmitButtonComponent:       submitButtonComponent,
-					WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
-					StateSchemaVersion:          stateSchemaVersion,
-					DormantStatePaths:           append([]string(nil), v.DormantStatePathsArr...),
-					ReloadModalParentBool:       v.ReloadModalParentBool.Get(ctx),
-					RerenderAfterSubmitBool:     v.RerenderAfterSubmitBool.Get(ctx),
-				},
-				FieldsArr:    fields,
-				FieldsMap:    fieldsMap,
-				FormHooksArr: v.FormHooksArr,
-				ModelDriver:  modelDriver,
+				FormDefinitionSettings: resolveDefinitionSettings(ctx, &v.definitionOptions, v.Actionable, operation),
+				FieldsArr:              fields,
+				FieldsMap:              fieldsMap,
+				FormHooksArr:           v.FormHooksArr,
+				ModelDriver:            modelDriver,
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {

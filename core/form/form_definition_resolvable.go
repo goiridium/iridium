@@ -6,7 +6,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/context"
@@ -24,36 +23,15 @@ import (
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIDable
-	OperationStr                       tools.Resolvable[*context.Context, string]
-	FieldsArr                          tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
-	FieldsMap                          tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
-	schemaFields                       []field.IFormFieldResolvable[T]
-	FieldRelationships                 map[string]any
-	FieldArrResolutionMutations        []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
-	GridColumnsMap                     tools.Resolvable[*ctxForm.FormSubmit[T], map[string]int]
-	FormHooksArr                       *FormLifecycleHooks[T]
-	ModelDriver                        driver.Resolvable[*ctxDriver.Resolve, T]
-	DisabledBool                       tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	CardBool                           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	HideFooterBool                     tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	ReloadAfterSubmitBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	ReloadModalParentBool              tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	RerenderAfterSubmitBool            tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	WarnOnRecordChangeBool             bool
-	HasExplicitFEIDBool                bool
-	SuccessNotificationObj             *notification.Notification
-	SuccessNotificationDisabled        bool
-	RequiresConfirmationBool           tools.Resolvable[*ctxForm.FormSubmit[T], bool]
-	ConfirmationTitleStr               tools.Resolvable[*ctxForm.FormSubmit[T], string]
-	ConfirmationMessageStr             tools.Resolvable[*ctxForm.FormSubmit[T], string]
-	SubmitLabelStr                     tools.Resolvable[*ctxForm.FormSubmit[T], string]
-	SubmitTooltipStr                   tools.Resolvable[*ctxForm.FormSubmit[T], string]
-	SubmitButtonResolverFn             func(ctx *ctxForm.FormSubmit[T]) templ.Component
-	WarnOnUnsavedChangesBool           bool
-	WarnOnUnsavedChangesConfiguredBool bool
-	actionsDisabled                    bool
-	StateSchemaVersionInt              uint16
-	DormantStatePathsArr               []string
+	OperationStr                tools.Resolvable[*context.Context, string]
+	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
+	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
+	schemaFields                []field.IFormFieldResolvable[T]
+	FieldRelationships          map[string]any
+	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
+	FormHooksArr                *FormLifecycleHooks[T]
+	ModelDriver                 driver.Resolvable[*ctxDriver.Resolve, T]
+	definitionOptions[*ctxForm.FormSubmit[T]]
 }
 
 const (
@@ -76,10 +54,7 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 		Actionable:                  traits2.NewActionable(),
 		FormHooksArr:                NewFormLifecycleHooks[T](),
 		ModelDriver:                 resolvableDriver,
-		HideFooterBool:              tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
-		ReloadAfterSubmitBool:       tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: true},
-		ReloadModalParentBool:       tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
-		RerenderAfterSubmitBool:     tools.Resolvable[*ctxForm.FormSubmit[T], bool]{IsStatic: true, StaticValue: false},
+		definitionOptions:           newDefinitionOptions[*ctxForm.FormSubmit[T]](),
 	}
 }
 
@@ -243,10 +218,7 @@ func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(enabled ...bool) *Fo
 }
 
 func (fd *FormDefinitionResolvable[T]) warnOnUnsavedChangesEnabled() bool {
-	if fd.WarnOnUnsavedChangesConfiguredBool {
-		return fd.WarnOnUnsavedChangesBool
-	}
-	return config.Config != nil && config.Config.WarnOnUnsavedChanges
+	return warnOnUnsavedChangesEnabled(&fd.definitionOptions)
 }
 
 // FEIDPrefix sets the form's front-end id to the given prefix plus a short
@@ -543,38 +515,17 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 		actionable = fd.Actionable.DeepCopy()
 	}
 	copied := &FormDefinitionResolvable[T]{
-		OperationStr:                       fd.OperationStr,
-		FEIDable:                           feIDable,
-		Actionable:                         actionable,
-		DisabledBool:                       fd.DisabledBool,
-		CardBool:                           fd.CardBool,
-		FieldsArr:                          fd.FieldsArr,
-		FieldsMap:                          fd.FieldsMap,
-		schemaFields:                       schemaFields,
-		FieldRelationships:                 fieldRelationships,
-		FieldArrResolutionMutations:        append([]func(field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T](nil), fd.FieldArrResolutionMutations...),
-		FormHooksArr:                       formHooks,
-		GridColumnsMap:                     fd.GridColumnsMap,
-		ModelDriver:                        fd.ModelDriver,
-		HideFooterBool:                     fd.HideFooterBool,
-		ReloadAfterSubmitBool:              fd.ReloadAfterSubmitBool,
-		ReloadModalParentBool:              fd.ReloadModalParentBool,
-		RerenderAfterSubmitBool:            fd.RerenderAfterSubmitBool,
-		WarnOnRecordChangeBool:             fd.WarnOnRecordChangeBool,
-		HasExplicitFEIDBool:                fd.HasExplicitFEIDBool,
-		SuccessNotificationObj:             fd.SuccessNotificationObj.Copy(),
-		SuccessNotificationDisabled:        fd.SuccessNotificationDisabled,
-		RequiresConfirmationBool:           fd.RequiresConfirmationBool,
-		ConfirmationMessageStr:             fd.ConfirmationMessageStr,
-		ConfirmationTitleStr:               fd.ConfirmationTitleStr,
-		SubmitLabelStr:                     fd.SubmitLabelStr,
-		SubmitTooltipStr:                   fd.SubmitTooltipStr,
-		SubmitButtonResolverFn:             fd.SubmitButtonResolverFn,
-		WarnOnUnsavedChangesBool:           fd.WarnOnUnsavedChangesBool,
-		WarnOnUnsavedChangesConfiguredBool: fd.WarnOnUnsavedChangesConfiguredBool,
-		actionsDisabled:                    fd.actionsDisabled,
-		StateSchemaVersionInt:              fd.StateSchemaVersionInt,
-		DormantStatePathsArr:               append([]string(nil), fd.DormantStatePathsArr...),
+		OperationStr:                fd.OperationStr,
+		FEIDable:                    feIDable,
+		Actionable:                  actionable,
+		FieldsArr:                   fd.FieldsArr,
+		FieldsMap:                   fd.FieldsMap,
+		schemaFields:                schemaFields,
+		FieldRelationships:          fieldRelationships,
+		FieldArrResolutionMutations: append([]func(field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T](nil), fd.FieldArrResolutionMutations...),
+		FormHooksArr:                formHooks,
+		ModelDriver:                 fd.ModelDriver,
+		definitionOptions:           copyDefinitionOptions(&fd.definitionOptions),
 	}
 	if copied.schemaFields != nil {
 		copied.setSchemaResolvers()
