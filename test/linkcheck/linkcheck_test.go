@@ -521,3 +521,25 @@ func TestPanelPageBaseLinksOnce(t *testing.T) {
 			len(found), strings.Join(found[:min(len(found), 5)], "\n  "))
 	}
 }
+
+// A slice driver's filtering, searching and sorting are the same for every
+// model, so they are linked once. They were methods of the generic driver,
+// and every model a slice driver served linked its own copy.
+func TestSliceDriverQueriesLinkOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a program")
+	}
+	functions := buildProgram(t, tableViewsProgram)
+	var found []string
+	for _, f := range modelCodeIn(functions, "orderRecord", "OrderTableKey", []string{"github.com/iridiumgo/iridium/core/driver/slicedriver"}) {
+		for _, shared := range []string{"applyFilters", "applySearch", "applySorting", "checkDefaultFilters", "getFieldIndices"} {
+			if strings.Contains(f.name, shared) {
+				found = append(found, f.name)
+			}
+		}
+	}
+	if len(found) > 0 {
+		t.Errorf("a model links %d functions of the slice driver's query code for itself, such as\n  %s",
+			len(found), strings.Join(found[:min(len(found), 5)], "\n  "))
+	}
+}

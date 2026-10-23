@@ -38,9 +38,16 @@ type SliceDriver[T core.Model] struct {
 	configMu      sync.RWMutex
 	nextID        *uint
 	globalQueryFn SliceGlobalQuery[T]
-	filterQueries map[string]SliceFilterQuery[T]
-	searchQueries map[string]SliceSearchQuery[T]
-	sortQueries   map[string]SliceSortQuery[T]
+	queries       customQueries
+}
+
+// customQueries are a driver's WithFilter, WithSearch and WithSort queries,
+// taking their models as any holding a *T, so the code that runs a query is
+// the same for every model.
+type customQueries struct {
+	filters  map[string]func(item any, filter driver.Filter) bool
+	searches map[string]func(item any, search driver.Search) bool
+	sorts    map[string]func(a, b any, sort driver.Sort) bool
 }
 
 // SliceGlobalQuery is the signature for a global pre-filter that runs
@@ -105,12 +112,14 @@ func newSliceDriverFromStore[T core.Model](store sliceStore[T], mu *sync.RWMutex
 
 	nextID := maxID + 1
 	return &SliceDriver[T]{
-		store:         store,
-		nextID:        &nextID,
-		mu:            mu,
-		filterQueries: make(map[string]SliceFilterQuery[T]),
-		searchQueries: make(map[string]SliceSearchQuery[T]),
-		sortQueries:   make(map[string]SliceSortQuery[T]),
+		store:  store,
+		nextID: &nextID,
+		mu:     mu,
+		queries: customQueries{
+			filters:  make(map[string]func(item any, filter driver.Filter) bool),
+			searches: make(map[string]func(item any, search driver.Search) bool),
+			sorts:    make(map[string]func(a, b any, sort driver.Sort) bool),
+		},
 	}
 }
 
@@ -128,7 +137,7 @@ func (d *SliceDriver[T]) WithGlobalQuery(fn SliceGlobalQuery[T]) *SliceDriver[T]
 // for a partial match or a date range.
 func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *SliceDriver[T] {
 	d.configMu.Lock()
-	d.filterQueries[name] = query
+	d.queries.filters[name] = func(item any, filter driver.Filter) bool { return query(item.(*T), filter) }
 	d.configMu.Unlock()
 	return d
 }
@@ -136,7 +145,7 @@ func (d *SliceDriver[T]) WithFilter(name string, query SliceFilterQuery[T]) *Sli
 // WithSearch configures a named search on this driver and returns it for fluent chaining.
 func (d *SliceDriver[T]) WithSearch(name string, query SliceSearchQuery[T]) *SliceDriver[T] {
 	d.configMu.Lock()
-	d.searchQueries[name] = query
+	d.queries.searches[name] = func(item any, search driver.Search) bool { return query(item.(*T), search) }
 	d.configMu.Unlock()
 	return d
 }
@@ -144,7 +153,7 @@ func (d *SliceDriver[T]) WithSearch(name string, query SliceSearchQuery[T]) *Sli
 // WithSort configures a named sort on this driver and returns it for fluent chaining.
 func (d *SliceDriver[T]) WithSort(name string, query SliceSortQuery[T]) *SliceDriver[T] {
 	d.configMu.Lock()
-	d.sortQueries[name] = query
+	d.queries.sorts[name] = func(a, b any, sort driver.Sort) bool { return query(a.(*T), b.(*T), sort) }
 	d.configMu.Unlock()
 	return d
 }
@@ -198,10 +207,10 @@ type fieldCache struct {
 	valid bool
 }
 
-// getFieldIndices pre-calculates reflection data for columns
-func getFieldIndices[T any](columns []string) map[string]fieldCache {
+// getFieldIndices pre-calculates reflection data for columns of the model
+// type baseType.
+func getFieldIndices(baseType reflect.Type, columns []string) map[string]fieldCache {
 	cache := make(map[string]fieldCache, len(columns))
-	baseType := reflect.TypeFor[T]()
 	if baseType.Kind() == reflect.Pointer {
 		baseType = baseType.Elem()
 	}
@@ -277,15 +286,17 @@ func (d *SliceDriver[T]) Query(ctx context.Context, request driver.Query) (*driv
 	for _, sort := range request.Sorts {
 		fieldNames = append(fieldNames, sort.Field)
 	}
-	fieldMap := getFieldIndices[T](fieldNames)
-	if err := d.checkDefaultFilters(request.Filters, fieldMap); err != nil {
+	modelType := reflect.TypeFor[T]()
+	fieldMap := getFieldIndices(modelType, fieldNames)
+	if err := checkDefaultFilters(request.Filters, fieldMap, d.queries, modelType); err != nil {
 		return nil, err
 	}
 
 	// Pipeline: Filter -> Search -> Sort -> Pagination
-	resultIndices = d.applyFilters(resultIndices, request, fieldMap)
-	resultIndices = d.applySearch(resultIndices, request, fieldMap)
-	d.applySorting(resultIndices, request, fieldMap)
+	row := d.row
+	resultIndices = applyFilters(resultIndices, row, request, fieldMap, d.queries)
+	resultIndices = applySearch(resultIndices, row, request, fieldMap, d.queries)
+	applySorting(resultIndices, row, request, fieldMap, d.queries)
 
 	totalCount := int64(len(resultIndices))
 	resultIndices = applyPagination(resultIndices, request.Offset, request.Limit)
@@ -691,14 +702,23 @@ func storedValue(v reflect.Value) (reflect.Value, bool) {
 	return reflect.ValueOf(stored), true
 }
 
-func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
+// rowValue returns the model a row holds, as a reflect.Value of its type.
+func rowValue(item any) reflect.Value {
+	value := reflect.ValueOf(item).Elem()
+	if value.Kind() == reflect.Pointer {
+		value = value.Elem()
+	}
+	return value
+}
+
+func applyFilters(indices []int, row func(i int) any, request driver.Query, fieldMap map[string]fieldCache, queries customQueries) []int {
 	if len(request.Filters) == 0 {
 		return indices
 	}
 
 	n := 0
 	for _, idx := range indices {
-		item := d.store.Get(idx)
+		item := row(idx)
 		if item == nil {
 			continue
 		}
@@ -709,7 +729,7 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 			if len(filter.Values) == 0 {
 				continue
 			}
-			if custom := d.filterQueries[filter.Name]; custom != nil {
+			if custom := queries.filters[filter.Name]; custom != nil {
 				if !custom(item, filter) {
 					matchesAll = false
 					break
@@ -717,13 +737,8 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 				continue
 			}
 
-			itemValue := reflect.ValueOf(*item)
-			if itemValue.Kind() == reflect.Pointer {
-				itemValue = itemValue.Elem()
-			}
-
 			// checkDefaultFilters has made sure the field exists.
-			field, valid := safeFieldByIndex(itemValue, fieldMap[filter.Name].index)
+			field, valid := safeFieldByIndex(rowValue(item), fieldMap[filter.Name].index)
 			if !valid || !equalsAnyValue(field, filter.Values) {
 				matchesAll = false
 				break
@@ -743,20 +758,30 @@ func (d *SliceDriver[T]) applyFilters(indices []int, request driver.Query, field
 // time (see driver.IFilterChecker).
 func (d *SliceDriver[T]) CheckFilter(name string) error {
 	probe := []driver.Filter{{Name: name, Values: []string{""}}}
-	return d.checkDefaultFilters(probe, getFieldIndices[T]([]string{name}))
+	modelType := reflect.TypeFor[T]()
+	return checkDefaultFilters(probe, getFieldIndices(modelType, []string{name}), d.queries, modelType)
+}
+
+// row returns the model at index i as any holding its *T, or nil for a nil
+// entry of a pointer slice.
+func (d *SliceDriver[T]) row(i int) any {
+	if item := d.store.Get(i); item != nil {
+		return item
+	}
+	return nil
 }
 
 // checkDefaultFilters refuses a default filter (one without a custom query)
 // on a field it can't compare: a name that is no readable field of the model,
 // or a time, whose filter sends the date picker's text.
-func (d *SliceDriver[T]) checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache) error {
+func checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache, queries customQueries, modelType reflect.Type) error {
 	for _, filter := range filters {
-		if len(filter.Values) == 0 || d.filterQueries[filter.Name] != nil {
+		if len(filter.Values) == 0 || queries.filters[filter.Name] != nil {
 			continue
 		}
 		info := fieldMap[filter.Name]
 		if !info.valid {
-			return fmt.Errorf("slicedriver: filter %q names no exported field of %s; register a custom filter with WithFilter", filter.Name, reflect.TypeFor[T]())
+			return fmt.Errorf("slicedriver: filter %q names no exported field of %s; register a custom filter with WithFilter", filter.Name, modelType)
 		}
 		if isTimeType(info.typ) {
 			return fmt.Errorf("slicedriver: filter %q is on a time field, which the default filter can't compare; register a custom filter with WithFilter", filter.Name)
@@ -815,7 +840,7 @@ func equalsAnyValue(field reflect.Value, values []string) bool {
 	return false
 }
 
-func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, fieldMap map[string]fieldCache) {
+func applySorting(indices []int, row func(i int) any, request driver.Query, fieldMap map[string]fieldCache, queries customQueries) {
 	if len(request.Sorts) == 0 {
 		return
 	}
@@ -824,7 +849,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 		data     driver.Sort
 		field    fieldCache
 		hasField bool
-		custom   SliceSortQuery[T]
+		custom   func(a, b any, sort driver.Sort) bool
 	}
 
 	specs := make([]sortSpec, 0, len(request.Sorts))
@@ -834,7 +859,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 		}
 		spec := sortSpec{data: sortData}
 		spec.field, spec.hasField = fieldMap[sortData.Field]
-		spec.custom = d.sortQueries[sortData.Field]
+		spec.custom = queries.sorts[sortData.Field]
 		specs = append(specs, spec)
 	}
 	if len(specs) == 0 {
@@ -842,8 +867,8 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 	}
 
 	sort.SliceStable(indices, func(i, j int) bool {
-		itemA := d.store.Get(indices[i])
-		itemB := d.store.Get(indices[j])
+		itemA := row(indices[i])
+		itemB := row(indices[j])
 
 		// Decide where nils go; here we push nils to the end.
 		if itemA == nil && itemB == nil {
@@ -869,8 +894,8 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 				continue
 			}
 
-			valA, validA := safeFieldByIndex(reflect.ValueOf(*itemA), spec.field.index)
-			valB, validB := safeFieldByIndex(reflect.ValueOf(*itemB), spec.field.index)
+			valA, validA := safeFieldByIndex(rowValue(itemA), spec.field.index)
+			valB, validB := safeFieldByIndex(rowValue(itemB), spec.field.index)
 			if !validA {
 				valA = reflect.ValueOf("")
 			}
@@ -889,7 +914,7 @@ func (d *SliceDriver[T]) applySorting(indices []int, request driver.Query, field
 
 		// Every requested ordering ends in the model ID so equal values remain
 		// stable across refreshes and page boundaries.
-		cmp := compareIDStrings(core.GetID(itemA), core.GetID(itemB))
+		cmp := compareIDStrings(core.GetIDOf(itemA), core.GetIDOf(itemB))
 		if specs[len(specs)-1].data.Direction == driver.Descending {
 			return cmp > 0
 		}
@@ -989,7 +1014,7 @@ func compareReflectValues(a, b reflect.Value) int {
 	return 0
 }
 
-func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldMap map[string]fieldCache) []int {
+func applySearch(indices []int, row func(i int) any, request driver.Query, fieldMap map[string]fieldCache, queries customQueries) []int {
 	if request.Search.Value == "" || len(request.Search.Fields) == 0 {
 		return indices
 	}
@@ -999,7 +1024,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldM
 
 	n := 0
 	for _, idx := range indices {
-		item := d.store.Get(idx)
+		item := row(idx)
 		if item == nil {
 			continue
 		}
@@ -1010,7 +1035,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldM
 		matches := false
 
 		for _, field := range request.Search.Fields {
-			if custom := d.searchQueries[field]; custom != nil {
+			if custom := queries.searches[field]; custom != nil {
 				if custom(item, driver.Search{Value: searchTerm, Fields: []string{field}}) {
 					matches = true
 					break
@@ -1019,10 +1044,7 @@ func (d *SliceDriver[T]) applySearch(indices []int, request driver.Query, fieldM
 			}
 
 			if !itemValueInitialized {
-				itemValue = reflect.ValueOf(*item)
-				if itemValue.Kind() == reflect.Pointer {
-					itemValue = itemValue.Elem()
-				}
+				itemValue = rowValue(item)
 				itemValueInitialized = true
 			}
 
