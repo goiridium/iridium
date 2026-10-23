@@ -64,7 +64,7 @@ func (cpp *{{.Name}}) FooterWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 {{if .Option3}}// An action without a driver of its own loads its record with the page form's.
 func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
-	headerActions := make([]actions.IActionResolvable[{{.Option2}}], 0, len(recordActions))
+	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
 			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, {{.Option2}}](func(ctx *ctxDriver.Resolve) (driver.IDriver[{{.Option2}}], error) {
@@ -78,12 +78,12 @@ func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	cpp.PanelPageResolvable.HeaderActionsArr = headerActions
 	return cpp
 }
-{{else}}func (cpp *{{.Name}}) HeaderActions(actions ...actions.IActionResolvable[{{.Option2}}]) *{{.Name}} {
-	for _, a := range actions {
+{{else}}func (cpp *{{.Name}}) HeaderActions(headerActions ...actions.IActionResolvable[{{.Option2}}]) *{{.Name}} {
+	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	for _, a := range headerActions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
-
-	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
 {{end}}

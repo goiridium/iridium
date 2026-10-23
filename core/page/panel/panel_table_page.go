@@ -26,7 +26,7 @@ import (
 type panelTablePageContext = *ctxPanel.PanelPage
 
 type PanelTablePage[T core.Model] struct {
-	*PanelPageResolvable[panelTablePageContext, T]
+	*PanelPageResolvable[panelTablePageContext]
 	*TablePage[T]
 }
 
@@ -35,7 +35,7 @@ func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDe
 	slug = routes.Slugify(slug)
 	ptp := &PanelTablePage[T]{
 		TablePage:           NewTablePage[T](name, slug, t),
-		PanelPageResolvable: NewPanelPage[panelTablePageContext, T](name, slug, t.Actionable),
+		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug, t.Actionable),
 	}
 	// ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)
 	return ptp
@@ -172,12 +172,12 @@ func (cpp *PanelTablePage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable)
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *PanelTablePage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
-	for _, a := range actions {
+func (cpp *PanelTablePage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
+	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	for _, a := range headerActions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
-
-	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
 

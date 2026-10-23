@@ -22,6 +22,14 @@ type IActionResolvable[T core.Model] interface {
 	Copy() IActionResolvable[T]
 }
 
+// IHeaderAction is an action as a page's header holds it: the part of
+// IActionResolvable that is the same for every model, so a page keeps its
+// header actions without its model type.
+type IHeaderAction interface {
+	GetActionable() *traits.Actionable
+	Resolve(ctx context.CustomContext) IActionConcrete
+}
+
 type IActionConcrete interface {
 	GetName() string
 	GetButtonBlock() *blocks.ButtonConcrete
