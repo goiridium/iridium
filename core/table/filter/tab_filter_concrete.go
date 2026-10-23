@@ -200,7 +200,29 @@ func (tfc *TabFilterConcrete[T]) Component() templ.Component {
 	if tfc.IsHidden() {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
+	return bootstrap.MustResolveTypedView[ITabFilterView](views.TableTabsFilter, tfc)
+}
+
+// ITabFilterView is a tab filter as its view renders it. The view takes it,
+// not a model's TabFilterConcrete, so it is registered once for every model.
+type ITabFilterView interface {
+	GetID() string
+	GetName() string
+	GetLabel() string
+	GetShownLabel() string
+	GetTooltip() string
+	GetDescription() string
+	GetValidationMessages() []string
+	GetAttributes() templ.Attributes
+	IsRequired() bool
+	ShouldHideRequired() bool
+	IsInline() bool
+	IsDisabled() bool
+	IsMultiple() bool
+	GetTabs() collections.IOrderedMap[string, string]
+	GetDefaultTabKey() string
+	GetTabsAttributesMap() map[string]templ.Attributes
+	GetTabsShortcutMap() map[string]*shortcuts.Shortcut
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

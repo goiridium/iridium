@@ -9,21 +9,20 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/widget/table"
 )
 
-type TableWidget[T core.Model] struct {
-	*table.TableWidgetInstance[T]
+type TableWidget struct {
+	*table.TableWidgetInstance
 }
 
-func NewTableWidget[T core.Model](u *table.TableWidgetInstance[T]) *TableWidget[T] {
-	return &TableWidget[T]{
+func NewTableWidget(u *table.TableWidgetInstance) *TableWidget {
+	return &TableWidget{
 		TableWidgetInstance: u,
 	}
 }
 
-func (tw *TableWidget[T]) Component() templ.Component {
+func (tw *TableWidget) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -56,7 +55,7 @@ func (tw *TableWidget[T]) Component() templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/widgets/table_widget.templ`, Line: 22, Col: 40}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/widgets/table_widget.templ`, Line: 21, Col: 40}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {

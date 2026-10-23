@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
@@ -66,7 +65,6 @@ var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 // action Can check), before any of the widget's data is touched.
 func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterTableViews[hiddenWidgetRecord]()
 	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}

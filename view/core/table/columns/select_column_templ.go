@@ -8,22 +8,21 @@ package columns
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
-type SelectColumn[T core.Model] struct {
-	components.SelectColumnInstance[T]
+type SelectColumn struct {
+	*components.SelectCell
 }
 
-func NewSelectColumn[T core.Model](column components.SelectColumnInstance[T]) *SelectColumn[T] {
-	return &SelectColumn[T]{
-		SelectColumnInstance: column,
+func NewSelectColumn(column *components.SelectCell) *SelectColumn {
+	return &SelectColumn{
+		SelectCell: column,
 	}
 }
 
-func (sc *SelectColumn[T]) Component() templ.Component {
+func (sc *SelectColumn) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

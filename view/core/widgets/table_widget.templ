@@ -1,22 +1,21 @@
 package widgets
 
 import (
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/widget/table"
 )
 
-type TableWidget[T core.Model] struct {
-	*table.TableWidgetInstance[T]
+type TableWidget struct {
+	*table.TableWidgetInstance
 }
 
-func NewTableWidget[T core.Model](u *table.TableWidgetInstance[T]) *TableWidget[T] {
-	return &TableWidget[T]{
+func NewTableWidget(u *table.TableWidgetInstance) *TableWidget {
+	return &TableWidget{
 		TableWidgetInstance: u,
 	}
 }
 
 
-templ (tw *TableWidget[T]) Component() {
+templ (tw *TableWidget) Component() {
 	<div>
 		if label := tw.GetLabel(); label != "" {
 			<h2 class="ir-widget-heading">{ label }</h2>

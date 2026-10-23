@@ -2,31 +2,30 @@ package table
 
 import "github.com/iridiumgo/iridium/core/field/components"
 import "github.com/iridiumgo/iridium/core/table"
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/security/csp"
 import "fmt"
 import "github.com/iridiumgo/iridium/i18n"
 
-type TableRow[T core.Model] struct {
-    *table.TableRowInstance[T]
+type TableRow struct {
+    *table.TableRowInstance
 }
 
-func NewTableRow[T core.Model](u *table.TableRowInstance[T]) *TableRow[T] {
-    return &TableRow[T]{
+func NewTableRow(u *table.TableRowInstance) *TableRow {
+    return &TableRow{
         TableRowInstance: u,
     }
 }
 
 // selectBoxID is the id of the row's selection box: the table's id and the
 // row's, so two tables showing the same record don't share it.
-func (row *TableRow[T]) selectBoxID() string {
+func (row *TableRow) selectBoxID() string {
     if row.TableFEID == "" {
         return "select-" + row.ID
     }
     return "select-" + row.TableFEID + "-" + row.ID
 }
 
-templ (row *TableRow[T]) Component() {
+templ (row *TableRow) Component() {
     {{
         rowId := row.ID
         infiniteUrl := templ.URL(row.InfiniteTriggerURL)
@@ -101,7 +100,7 @@ templ (row *TableRow[T]) Component() {
     </tr>
 }
 
-templ (row *TableRow[T]) RowEventTargets() {
+templ (row *TableRow) RowEventTargets() {
     if row.HasDoubleClickAction() {
         <td hidden aria-hidden="true" class="ir-table-row-event-target-cell">
             if !row.ClickToSelect && row.HasRowClickAction() {
@@ -124,7 +123,7 @@ templ (row *TableRow[T]) RowEventTargets() {
     }
 }
 
-templ (row *TableRow[T]) TableRowContent() {
+templ (row *TableRow) TableRowContent() {
     {{
         rowId := row.ID
     }}

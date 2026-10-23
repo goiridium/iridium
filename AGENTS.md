@@ -351,9 +351,6 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
-- A table renders through views registered for its model. Table pages and the generated `Table` and `TableWidget`
-  helpers register them; a table widget whose table comes from `table.NewTable` needs
-  `batch.RegisterTableViews[Model]()` at startup. The error says so.
 
 ### Views, assets and CSP
 

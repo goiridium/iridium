@@ -1,12 +1,12 @@
 package panel_test
 
 import (
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"net/http"
 	"path"
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/field/components"
@@ -25,7 +25,7 @@ import (
 // route a page registers for its widgets must be a clean path beneath the
 // page (where the page's middleware and access checks apply).
 func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
-	batch.RegisterTableViews[hiddenWidgetRecord]()
+	defaults.RegisterDefaultViews()
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(
 		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales"),
 		stats.NewStatsWidgetResolvable("visits"),
@@ -55,7 +55,6 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 // set of routes: registering the page must not register them twice, which a
 // ServeMux refuses with a panic.
 func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
-	batch.RegisterTableViews[hiddenWidgetRecord]()
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](slicedriver.NewSliceDriver(&rows, nil)))
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)

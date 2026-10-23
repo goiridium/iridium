@@ -3,10 +3,10 @@ package components_test
 import (
 	"bytes"
 	"context"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 )
@@ -31,7 +31,7 @@ func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 }
 
 func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
-	batch.RegisterTableViews[inlineSelectModel]()
+	defaults.RegisterDefaultViews()
 	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltip(`<script>alert("unsafe")</script>`)
 	concrete := column.Resolve(&ctxDriver.Column{})
@@ -52,7 +52,6 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 }
 
 func TestEmptyCellTooltipDoesNotRenderTooltipMarkup(t *testing.T) {
-	batch.RegisterTableViews[inlineSelectModel]()
 	column := tableComponents.NewTextColumnResolvable[inlineSelectModel]("Status").
 		CellTooltipFn(func(_ *ctxDriver.TableCell[inlineSelectModel]) string { return "" })
 	instance := column.Resolve(&ctxDriver.Column{}).Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Ready"})

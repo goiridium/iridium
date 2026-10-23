@@ -15,5 +15,11 @@ type SelectColumnInstance[T core.Model] struct {
 }
 
 func (s *SelectColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.SelectColumn, s)
+	return bootstrap.MustResolveTypedView(views.SelectColumn, &SelectCell{Cell: s.Cell(), Select: s.Select})
+}
+
+// SelectCell is a select column's resolved cell, as its view renders it.
+type SelectCell struct {
+	column.Cell
+	Select field.IField
 }

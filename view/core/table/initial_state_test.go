@@ -39,10 +39,10 @@ func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	name := components.NewTextColumnResolvable[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
 	notes := components.NewTextColumnResolvable[struct{}]("Notes").Resolve(&ctxDriver.Column{})
-	instance := &coretable.TableInstance[struct{}]{
+	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
-		Columns:  []column.IColumnConcrete[struct{}]{name, notes},
-		Filters:  []filter.ITableFilter[struct{}]{regionFilter{}},
+		Columns:  []column.IColumnHeader{name, notes},
+		Filters:  []filter.ITableFilterView{regionFilter{}},
 		TableRequest: request.TableRequest{
 			Filters: []request.TableFilter{{Name: "Region", Values: []string{"North"}}, {Name: "Renamed", Values: []string{"x"}}},
 			Sort:    []request.TableSort{{Column: "Name", Direction: "asc"}, {Column: "Notes", Direction: "desc"}, {Column: "Gone", Direction: "asc"}},
@@ -89,9 +89,9 @@ func (labelledRegionFilter) GetLabel() string { return "City region" }
 // each filter by its label for them.
 func TestTheTableConfigNamesItsFiltersForTheChips(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	instance := &coretable.TableInstance[struct{}]{
+	instance := &coretable.TableInstance{
 		FEIDable:     id.StaticFEIDable("cities"),
-		Filters:      []filter.ITableFilter[struct{}]{labelledRegionFilter{}},
+		Filters:      []filter.ITableFilterView{labelledRegionFilter{}},
 		TableRequest: request.TableRequest{Page: 1, PerPage: 10},
 	}
 	var out bytes.Buffer
