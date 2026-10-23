@@ -28,7 +28,7 @@ import (
 func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	batch.RegisterUserType[hiddenWidgetRecord]()
+	batch.RegisterTableViews[hiddenWidgetRecord]()
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 
 	for name, build := range map[string]func(label string) widget.IWidgetResolvable{

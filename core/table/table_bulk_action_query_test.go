@@ -48,7 +48,7 @@ func TestBulkActionLoadsTheSelectionInOneQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	batch.RegisterUserType[bulkQueryRecord]()
+	batch.RegisterTableViews[bulkQueryRecord]()
 	d := gormdriver.NewGormDriver[bulkQueryRecord](db)
 	var got []uint
 	definition := table.NewTable[bulkQueryRecord](d).FEID("records").BulkActions(

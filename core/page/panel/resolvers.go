@@ -22,18 +22,27 @@ import (
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
-func RegisterPageResolvers[T core.Model]() {
+// Each page kind registers its own resolvers when a page of it is built, so
+// a model with only form pages doesn't compile or link the table page, and
+// the table it renders, for its type.
+
+// registerPanelPageResolvers registers the resolver of the chrome every panel
+// page shares (title, header actions, widgets, tabs) for its context type.
+func registerPanelPageResolvers[PageContext context.CustomContext, T core.Model]() {
 	// Navigation metadata (PanelNavElement / PanelPageTab) resolves through
 	// registered resolvers; register them once alongside the page resolvers.
 	IPanel.RegisterNavResolvers()
-	registerPageResolverOnce[*PanelPageResolvable[*ctxPanel.PanelPage, T]](func() {
-		registerPageResolvers[T]()
+	registerPageResolverOnce[*PanelPageResolvable[PageContext, T]](func() {
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[PageContext, T], *PanelPageConcrete, PageContext](
+			resolvers.BasePanelPageResolver, func(ctx PageContext, v *PanelPageResolvable[PageContext, T]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[PageContext, T](ctx, v)
+			},
+		)
 	})
 }
 
-func registerPageResolvers[T core.Model]() {
-	// Panel Form Record page
-	{
+func registerFormRecordPageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelFormRecordPage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *ctxPanel.PanelPageRecord[T]](
 			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*ctxPanel.PanelPageRecord[T], error) {
 				dCtx := ctxDriver.NewResolveContext(w, r)
@@ -82,10 +91,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Panel Form Page
-	{
+func registerFormPageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelFormPage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelFormPage[T], *ctxPanel.PanelPage](
 			resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormPage[T]) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -124,10 +134,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Custom Panel Page
-	{
+func registerCustomPageResolvers() {
+	registerPageResolverOnce[*CustomPanelPage](func() {
 		bootstrap.RegisterContextFactory[*CustomPanelPage, *ctxPanel.PanelPage](
 			resolvers.CustomPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *CustomPanelPage) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -152,10 +163,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Table Panel Page
-	{
+func registerTablePageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelTablePage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelTablePage[T], *ctxPanel.PanelPage](
 			resolvers.TablePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelTablePage[T]) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -184,23 +196,7 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
-
-	// Panel Page Resolvers
-	{
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*ctxPanel.PanelPage, T], *PanelPageConcrete, *ctxPanel.PanelPage](
-			resolvers.BasePanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelPageResolvable[*ctxPanel.PanelPage, T]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*ctxPanel.PanelPage, T](ctx, v)
-			},
-		)
-
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*ctxPanel.PanelPageRecord[T], T], *PanelPageConcrete, *ctxPanel.PanelPageRecord[T]](
-			resolvers.BasePanelPageResolver, func(ctx *ctxPanel.PanelPageRecord[T], v *PanelPageResolvable[*ctxPanel.PanelPageRecord[T], T]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*ctxPanel.PanelPageRecord[T], T](ctx, v)
-			},
-		)
-	}
-
+	})
 }
 
 // resolvePanelPage resolves a page's chrome (title, header actions, widgets,

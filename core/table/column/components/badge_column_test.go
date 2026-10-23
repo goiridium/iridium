@@ -54,7 +54,7 @@ func resolveBadgeCell(t *testing.T, column *tableComponents.BadgeColumnResolvabl
 }
 
 func TestBadgeColumnCellSettingsReachTheRenderedBadge(t *testing.T) {
-	batch.RegisterUserType[badgeStatusModel]()
+	batch.RegisterTableViews[badgeStatusModel]()
 	prefix := icons.BadgeCheck.Attributes(templ.Attributes{"data-badge-prefix": "true"})
 	instance := resolveBadgeCell(t, statusBadgeColumn(prefix), badgeStatusModel{ID: 1, Status: "cancelled"})
 

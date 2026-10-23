@@ -73,7 +73,7 @@ func (l *warningLog) mentioning(parts ...string) []string {
 // and is not warned about.
 func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[panelWidgetRecord]()
+	batch.RegisterTableViews[panelWidgetRecord]()
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	newTable := func() *table.TableDefinition[panelWidgetRecord] {
 		return table.NewTable[panelWidgetRecord](nil).

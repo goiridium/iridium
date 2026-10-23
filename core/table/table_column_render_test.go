@@ -28,7 +28,7 @@ type renderedTableModel struct {
 func serveTable(t *testing.T, definition *table.TableDefinition[renderedTableModel], url string) *httptest.ResponseRecorder {
 	t.Helper()
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[renderedTableModel]()
+	batch.RegisterTableViews[renderedTableModel]()
 	mux := http.NewServeMux()
 	table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 	recorder := httptest.NewRecorder()

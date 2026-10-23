@@ -13,7 +13,8 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] **`AppEnv`:** unset or anything but `development`, `dev`, `local` or `test` now runs with production settings
   (secure cookies, HSTS, login throttling). Set it explicitly in development (Sessions).
 - [ ] **`Serve` returns an error**, and outside development a busy port fails instead of moving on (Boot).
-- [ ] **Regenerate** `*_iridium.go` with `go generate ./...` (Forms).
+- [ ] **Regenerate** `*_iridium.go` with `go generate ./...` (Forms; Tables, whose generated `Table` and `TableWidget`
+  helpers now register the model's table views).
 - [ ] **Compile errors to expect:** the Widget API renames and `Panel.Widgets` (Widgets); `FormConcrete.FooterActions`,
   `GetGridClasses`/`GetSpanClasses` (Forms); `fields.ValidationMessages(fieldID, errors)` and
   `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn`
@@ -68,7 +69,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
 - [ ] An action's `Attributes` now win over the attributes Iridium sets to run it (`hx-post`, `hx-swap`, `hx-vals`, a link's `href` and `target`, also when bound through Alpine as `:hx-post`) instead of losing to them (AC18). **Migration:** drop from an action's `Attributes` any of these that were there without effect; on a row action an `hx-vals` of yours replaces the row index it posts.
 
-## Tables, filters and columns (6)
+## Tables, filters and columns (7)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -76,6 +77,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A range time filter posts its two dates as two values, so a custom `WithFilter` query gets them in `filter.Values` (F10). **Migration:** Read the dates with `filter.Range()`, which also splits a value from an older link that joins them with " to "; don't split `filter.Get()` yourself. (Docs rewrite)
 - [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
+- [ ] `batch.RegisterUserType` no longer registers a model's table views; `batch.RegisterTableViews` does, called by `NewTablePage` and the generated `Table` and `TableWidget` helpers (PG35). **Migration:** Regenerate `*_iridium.go`. A table widget whose table comes from `table.NewTable`, for a model without a table page, needs `batch.RegisterTableViews[Model]()` at startup. (Compile-time work, 2026-10-22)
 
 ## Rules and validation (18)
 
@@ -187,7 +189,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (15)
+## Panels, pages and navigation (16)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -204,6 +206,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `panel.NavSideFullyCollapsible` is removed; it never had an effect (PG30). **Migration:** use `panel.NavLeft`.
 - [ ] The panel pages' `Breadcrumbs` and `BreadcrumbsFn` are removed; they never rendered anything (PG31). **Migration:** delete the calls.
 - [ ] A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). **Migration:** Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. (Owner requests, 2026-10-21)
+- [ ] `panel.RegisterPageResolvers` is removed; each page constructor registers the resolvers of its own kind (PG34). **Migration:** Delete calls to it; build pages with their constructors. (Compile-time work, 2026-10-22)
 
 ## Boot, config, logging and CLI (10)
 

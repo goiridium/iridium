@@ -20,8 +20,10 @@ type TableGroupedActions = action.RowGroupedActionsResolvable[{{.QualifiedTypeNa
 type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}]
 
 // Table returns a new table definition instance. Pass a driver here, or call
-// .DriverFn(...) before rendering if the driver is request-scoped.
+// .DriverFn(...) before rendering if the driver is request-scoped. It also
+// registers the views the model's tables render through.
 func Table(d ...driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
+	batch.RegisterTableViews[{{.QualifiedTypeName}}]()
 	if len(d) == 0 {
 		return table.NewTable[{{.QualifiedTypeName}}](nil)
 	} else if len(d) == 1 {

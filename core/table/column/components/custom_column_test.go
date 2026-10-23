@@ -13,7 +13,7 @@ import (
 )
 
 func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
+	batch.RegisterTableViews[inlineSelectModel]()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
 			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "ScheduleStatus"},
@@ -37,7 +37,7 @@ func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
 }
 
 func TestCustomColumnKeepsEmptyCellWhenComponentIsNil(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
+	batch.RegisterTableViews[inlineSelectModel]()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
 			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "Optional"},

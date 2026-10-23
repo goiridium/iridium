@@ -40,6 +40,7 @@ type PanelFormRecordPage[T core.Model] struct {
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
+	registerFormRecordPageResolvers[T]()
 	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
 	// if dd.Resolver == nil || dd.StaticValue == nil {
