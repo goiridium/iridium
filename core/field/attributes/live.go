@@ -5,38 +5,37 @@ import (
 	"maps"
 	"net/url"
 
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/attributes"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/network/routes"
 )
 
-func GenerateLiveFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
+func GenerateLiveFieldAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveFieldAttributes(route, field.GetFormIdentifier(), field.DebounceMsInt, field.LiveOnBlurBool)
 	})
 }
 
-func GenerateLiveToggleFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
+func GenerateLiveToggleFieldAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveToggleFieldAttributes(route, field.GetFormIdentifier())
 	})
 }
 
-func GenerateLiveButtonFieldAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T]) (map[string]any, error) {
+func GenerateLiveButtonFieldAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveButtonAttributes(route, field.GetFormIdentifier())
 	})
 }
 
-func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcrete, ctx *ctxForm.Field[T], attrFn func(route string) map[string]any) (map[string]any, error) {
+func generateLiveRouteAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext, attrFn func(route string) map[string]any) (map[string]any, error) {
 	att := field.AttributesMap
 	if field.LiveBool == true {
 		panelStr := ctx.GetPanelPath()
-		if ctx.Request == nil {
+		if ctx.GetRequest() == nil {
 			return nil, errors.New("request is nil when attempting to generate live field attributes")
 		}
 
@@ -82,19 +81,20 @@ func generateLiveRouteAttributes[T core.Model](field *field.BaseFormFieldConcret
 //
 // Returns "" when none is present, in which case the live URL is left as-is and
 // the form falls back to its static FEID.
-func liveFEID[T core.Model](ctx *ctxForm.Field[T]) string {
-	if ctx.Request == nil {
+func liveFEID(ctx iridiumContext.CustomContext) string {
+	request := ctx.GetRequest()
+	if request == nil {
 		return ""
 	}
-	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIDResolved).(string); ok {
+	if v, ok := request.Context().Value(ctxkeys.FEIDResolved).(string); ok {
 		if s := id.SanitizeFEID(v); s != "" {
 			return s
 		}
 	}
-	if q := id.SanitizeFEID(ctx.Request.URL.Query().Get("feid")); q != "" {
+	if q := id.SanitizeFEID(request.URL.Query().Get("feid")); q != "" {
 		return q
 	}
-	if v, ok := ctx.Request.Context().Value(ctxkeys.FEIDOverride).(string); ok {
+	if v, ok := request.Context().Value(ctxkeys.FEIDOverride).(string); ok {
 		if s := id.SanitizeFEID(v); s != "" {
 			return s
 		}

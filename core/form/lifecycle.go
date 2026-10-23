@@ -1910,7 +1910,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 }
 
 // stateCodecOf returns f's state codec, and false when it has none.
-func stateCodecOf(f *field.AnyFormField) (field.IAnyStateCodec, bool) {
+func stateCodecOf(f *field.AnyFormField) (*field.AnyStateCodec, bool) {
 	if f == nil {
 		return nil, false
 	}

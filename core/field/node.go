@@ -47,8 +47,12 @@ type fieldNode struct {
 	// relationships, when set, gives the relationships an edit form loads for
 	// the field in place of the field's own.
 	relationships func(n *FieldNode) map[string]any
-	// base is the field's *BaseFormFieldResolvable[T].
-	base any
+	// base is the field's *BaseFormFieldResolvable[T]; opts and formOpts its
+	// *fieldOptions[C] and *formFieldOptions[C], which the form lifecycle's
+	// operations read without the model type.
+	base     any
+	opts     any
+	formOpts any
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it

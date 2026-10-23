@@ -17,11 +17,7 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	// ActionRouting is the field's own route, for the fields that answer one
 	// (a select's search, a file upload).
 	ActionRouting actions.ActionRouting[*ctxForm.Field[T]]
-	LiveBool      tools.Resolvable[*ctxForm.Field[T], bool]
-	// LiveOnBlurBool sends a live field's change when the user leaves the
-	// field instead of while they type.
-	LiveOnBlurBool tools.Resolvable[*ctxForm.Field[T], bool]
-	DebounceMsInt  tools.Resolvable[*ctxForm.Field[T], uint]
+	formFieldOptions[*ctxForm.Field[T]]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
@@ -40,6 +36,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 func (bf *BaseFormFieldResolvable[T]) adopt() {
 	bf.base = bf
 	bf.actionable = bf.Actionable
+	bf.formOpts = &bf.formFieldOptions
 }
 
 func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldConcrete {
@@ -48,22 +45,10 @@ func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFi
 	)
 }
 
-// canRunLiveCallback checks to see if the field is able to run a live callback
-// This is a check against unwanted request attempting to run live callbacks on fields they shouldn't be able to.
-// This could be because the field is disabled, or the live callback is disabled for a particular user, etc.
-func (bf *BaseFormFieldResolvable[T]) canRunLiveCallback(ctx *ctxForm.Field[T]) bool {
-	isDisabled := bf.DisabledBool.Get(ctx)
-	isReadOnly := bf.ReadOnlyBool.Get(ctx)
-	isLive := bf.LiveBool.Get(ctx)
-	return isLive && !(isDisabled || isReadOnly)
-}
-
 func (bf *BaseFormFieldResolvable[T]) Copy() *BaseFormFieldResolvable[T] {
 	copied := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: bf.BaseFieldResolvable.Copy(),
-		LiveBool:            bf.LiveBool,
-		LiveOnBlurBool:      bf.LiveOnBlurBool,
-		DebounceMsInt:       bf.DebounceMsInt,
+		formFieldOptions:    bf.formFieldOptions,
 		// Action state must be rebuilt because its callbacks refer to the
 		// resolvable instance being copied.
 		Actionable:    traits.NewActionable(),
