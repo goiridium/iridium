@@ -26,6 +26,18 @@ import (
 // a model with only form pages doesn't compile or link the table page, and
 // the table it renders, for its type.
 
+// RegisterPageResolvers registers the resolvers of every page kind for T.
+// Each page constructor registers its own kind's when a page is built, so an
+// app doesn't need to call it.
+func RegisterPageResolvers[T core.Model]() {
+	registerPanelPageResolvers[*ctxPanel.PanelPage]()
+	registerPanelPageResolvers[*ctxPanel.PanelPageRecord[T]]()
+	registerFormRecordPageResolvers[T]()
+	registerFormPageResolvers[T]()
+	registerCustomPageResolvers()
+	registerTablePageResolvers[T]()
+}
+
 // registerPanelPageResolvers registers the resolver of the chrome every panel
 // page shares (title, header actions, widgets, tabs) for its context type.
 func registerPanelPageResolvers[PageContext context.CustomContext]() {

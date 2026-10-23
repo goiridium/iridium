@@ -2,7 +2,6 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -14,7 +13,12 @@ type CustomColumnInstance[T core.Model] struct {
 }
 
 func (ccc *CustomColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.CustomColumn, &CustomCell{Cell: ccc.Cell(), CustomColumnCellConcrete: ccc.CustomColumnCellConcrete})
+	return instanceView(views.CustomColumn, ccc, (*CustomColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a custom column's view renders it.
+func (ccc *CustomColumnInstance[T]) cell() *CustomCell {
+	return &CustomCell{Cell: ccc.Cell(), CustomColumnCellConcrete: ccc.CustomColumnCellConcrete}
 }
 
 // CustomCell is a custom column's resolved cell, as its view renders it.

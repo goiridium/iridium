@@ -5,7 +5,6 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -76,5 +75,10 @@ func badgeCustomStyle(value string) string {
 }
 
 func (b *BadgeColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.BadgeColumn, &BadgeCell{Cell: b.Cell(), BadgeColumnCellConcrete: b.BadgeColumnCellConcrete})
+	return instanceView(views.BadgeColumn, b, (*BadgeColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a badge column's view renders it.
+func (b *BadgeColumnInstance[T]) cell() *BadgeCell {
+	return &BadgeCell{Cell: b.Cell(), BadgeColumnCellConcrete: b.BadgeColumnCellConcrete}
 }

@@ -31,7 +31,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
 | `i18n/translations` | Message catalogues; every user-facing string has a key |
-| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`), the alias generator, the builder generator |
+| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`, `prune:aliases`), the alias generator, the builder generator |
 | `test/integration`, `test/e2e`, `test/js`, `tests/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
 
 ## Generated files
@@ -133,7 +133,8 @@ These were each a real bug at some point.
     one of them, so give interfaces few, distinct methods: `IFormFieldResolvable` has three, and a field's name
     and place are in its non-generic `FieldNode`, whose methods are not promoted into the field types;
   - views take non-generic payloads (`table.TableInstance`, a column's `Cell`), so they register once with the
-    default views, never per model;
+    default views, never per model. A column instance and a tab filter also render through a small view of their
+    own type that renders the shared one, so an app's override for one model's column or tab filter still applies;
   - code reached for every model (an `init`, a registration every page makes) is compiled and linked once per
     model, so register per-model code only where the model uses it;
   - `test/linkcheck` budgets the code a model links.

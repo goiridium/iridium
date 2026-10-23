@@ -374,6 +374,10 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
   type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
   the one it replaces, to wrap it.
+- A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
+  `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
+  (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
+  likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
 
 ### Testing your app
 
