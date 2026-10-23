@@ -3,21 +3,20 @@ package columns
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon"
 
-type IconColumn[T core.Model] struct {
-	components.IconColumnInstance[T]
+type IconColumn struct {
+	*components.IconCell
 }
 
-func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn[T] {
-	return &IconColumn[T]{
-		IconColumnInstance: u,
+func NewIconColumn(u *components.IconCell) *IconColumn {
+	return &IconColumn{
+		IconCell: u,
 	}
 }
 
-templ (ic *IconColumn[T]) Component() {
+templ (ic *IconColumn) Component() {
 	{{
 		iconObj := ic.IconObj
 		if iconObj != nil && len(ic.ComponentAttributeMap) != 0 {

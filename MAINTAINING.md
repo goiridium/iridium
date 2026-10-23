@@ -132,6 +132,10 @@ These were each a real bug at some point.
   - an interface method name that a model's types share (`GetID() string`) keeps that method linked for every
     one of them, so give interfaces few, distinct methods: `IFormFieldResolvable` has three, and a field's name
     and place are in its non-generic `FieldNode`, whose methods are not promoted into the field types;
+  - views take non-generic payloads (`table.TableInstance`, a column's `Cell`), so they register once with the
+    default views, never per model;
+  - code reached for every model (an `init`, a registration every page makes) is compiled and linked once per
+    model, so register per-model code only where the model uses it;
   - `test/linkcheck` budgets the code a model links.
 
 ## Style
@@ -144,12 +148,7 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** F4, FM101, BR16 and FM118 (FLAG) and AU11 and PG35 (INPUT), each with a fix sketch.
-- **Model views:** a table's views are registered per model type by `batch.RegisterTableViews`, which `NewTablePage`
-  and the generated `Table` and `TableWidget` helpers call. `core/table` and `core/widget` can't call it without an
-  import cycle, so a table widget built from `table.NewTable` for a model with no table page still needs the app to
-  register it. Register per-model code only where the model uses it: code reached for every model (an `init`, a
-  registration every page makes) is compiled and linked once per model; `test/linkcheck` checks the linked binary.
+- **Still to fix in AUDIT.md:** F4, FM101, BR16 and FM118 (FLAG) and AU11 (INPUT), each with a fix sketch.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -28,7 +27,6 @@ type renderedTableModel struct {
 func serveTable(t *testing.T, definition *table.TableDefinition[renderedTableModel], url string) *httptest.ResponseRecorder {
 	t.Helper()
 	defaults.RegisterDefaultViews()
-	batch.RegisterTableViews[renderedTableModel]()
 	mux := http.NewServeMux()
 	table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 	recorder := httptest.NewRecorder()

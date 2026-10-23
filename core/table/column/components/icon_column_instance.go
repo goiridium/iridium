@@ -15,5 +15,11 @@ type IconColumnInstance[T core.Model] struct {
 }
 
 func (ici *IconColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.IconColumn, ici)
+	return bootstrap.MustResolveTypedView(views.IconColumn, &IconCell{Cell: ici.Cell(), IconColumnCellConcrete: ici.IconColumnCellConcrete})
+}
+
+// IconCell is an icon column's resolved cell, as its view renders it.
+type IconCell struct {
+	column.Cell
+	IconColumnCellConcrete
 }

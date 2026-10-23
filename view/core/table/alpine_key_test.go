@@ -16,9 +16,9 @@ import (
 // ended the string early and the column's toggle broke.
 func TestColumnKeysStayWholeInExpressions(t *testing.T) {
 	col := components.NewTextColumnResolvable[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
-	instance := &coretable.TableInstance[struct{}]{
+	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
-		Columns:  []column.IColumnConcrete[struct{}]{col},
+		Columns:  []column.IColumnHeader{col},
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(renderTableComponent(t, NewTable(instance).ColumnVisibilityPopover())))
 	if err != nil {

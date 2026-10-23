@@ -67,12 +67,12 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
 	var locked []request.TableFilter
 	for _, f := range definition.ResolveFilters(ctx).Values() {
-		if isDisabledFilter[T](f) {
-			values := disabledFilterValues[T](f)
+		if isDisabledFilter(f) {
+			values := disabledFilterValues(f)
 			locked = append(locked, request.TableFilter{
 				Name:     f.GetKey(),
 				Values:   values,
-				Multiple: len(values) > 1 || isMultipleFilter[T](f),
+				Multiple: len(values) > 1 || isMultipleFilter(f),
 			})
 		}
 	}
@@ -100,7 +100,7 @@ func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableD
 
 // isDisabledFilter reports whether a resolved filter is disabled for this
 // request.
-func isDisabledFilter[T core.Model](f filter.ITableFilter[T]) bool {
+func isDisabledFilter(f filter.ITableFilterView) bool {
 	d, ok := any(f).(interface{ IsDisabled() bool })
 	return ok && d.IsDisabled()
 }
@@ -108,8 +108,8 @@ func isDisabledFilter[T core.Model](f filter.ITableFilter[T]) bool {
 // disabledFilterValues returns the values a disabled filter is locked to: its
 // default values when it has several, otherwise the single default the first
 // render applies (see filterDefaultValue).
-func disabledFilterValues[T core.Model](f filter.ITableFilter[T]) []string {
-	return filterDefaultValues[T](f)
+func disabledFilterValues(f filter.ITableFilterView) []string {
+	return filterDefaultValues(f)
 }
 
 // sameTableState reports whether two states show the same table. Whether the

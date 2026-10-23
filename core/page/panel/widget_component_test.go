@@ -12,7 +12,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
@@ -34,7 +33,6 @@ import (
 func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	batch.RegisterTableViews[hiddenWidgetRecord]()
 	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}

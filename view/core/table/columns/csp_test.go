@@ -20,14 +20,14 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 	t.Cleanup(func() { config.Config = previousConfig })
 
 	componentAttributes := templ.Attributes{"hx-get": "/cell/details"}
-	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: componentAttributes}
+	cell := column.Cell{ComponentAttributeMap: componentAttributes}
 	ctx := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 	tests := map[string]templ.Component{
-		"text": NewTextColumn(components.TextColumnInstance[struct{}]{
-			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell, ValueStr: "value"},
+		"text": NewTextColumn(&components.TextCell{
+			Cell: column.Cell{ComponentAttributeMap: cell.ComponentAttributeMap, ValueStr: "value"},
 		}).Component(),
-		"icon": NewIconColumn(components.IconColumnInstance[struct{}]{
-			ColumnInstance:         column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
+		"icon": NewIconColumn(&components.IconCell{
+			Cell:                   column.Cell{ComponentAttributeMap: cell.ComponentAttributeMap},
 			IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle},
 		}).Component(),
 	}
@@ -50,9 +50,8 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 // so a class set on the icon (its size, colour) was lost. They are merged
 // over the icon's, and a class is added to the icon's own.
 func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
-	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "tone-probe", "data-probe": "1"}}
-	instance := components.IconColumnInstance[struct{}]{
-		ColumnInstance:         column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
+	instance := &components.IconCell{
+		Cell:                   column.Cell{ComponentAttributeMap: templ.Attributes{"class": "tone-probe", "data-probe": "1"}},
 		IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle.Class("icon-probe")},
 	}
 	var rendered bytes.Buffer
@@ -75,17 +74,13 @@ func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
 // an image couldn't be resized with a class in ComponentAttributes. The
 // classes are merged into one attribute.
 func TestColumnComponentClassesAreMerged(t *testing.T) {
-	cell := column.ColumnCellConcrete[struct{}]{ComponentAttributeMap: templ.Attributes{"class": "thumb-large", "data-probe": "1"}}
+	cell := column.Cell{ComponentAttributeMap: templ.Attributes{"class": "thumb-large", "data-probe": "1"}}
 	for name, tc := range map[string]struct {
 		component templ.Component
 		want      string
 	}{
-		"image": {NewImageColumn(components.ImageColumnInstance[struct{}]{
-			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
-		}).Component(), `class="ir-image-column thumb-large"`},
-		"custom": {NewCustomColumn(components.CustomColumnInstance[struct{}]{
-			ColumnInstance: column.ColumnInstance[struct{}]{ColumnCellConcrete: cell},
-		}).Component(), `class="ir-table-cell-content thumb-large"`},
+		"image":  {NewImageColumn(&components.ImageCell{Cell: cell}).Component(), `class="ir-image-column thumb-large"`},
+		"custom": {NewCustomColumn(&components.CustomCell{Cell: cell}).Component(), `class="ir-table-cell-content thumb-large"`},
 	} {
 		var rendered bytes.Buffer
 		if err := tc.component.Render(context.Background(), &rendered); err != nil {

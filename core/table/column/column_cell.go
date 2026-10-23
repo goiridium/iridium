@@ -44,7 +44,13 @@ type ColumnCellConcrete[T core.Model] struct {
 }
 
 func (c *ColumnCellConcrete[T]) CopyAttributes(value string, contexts ...stdcontext.Context) templ.Attributes {
-	if !c.ClickToCopyBool {
+	return copyAttributes(c.ClickToCopyBool, value, contexts...)
+}
+
+// copyAttributes are the attributes of a cell that copies value when clicked,
+// or none.
+func copyAttributes(clickToCopy bool, value string, contexts ...stdcontext.Context) templ.Attributes {
+	if !clickToCopy {
 		return nil
 	}
 	return templ.Attributes{

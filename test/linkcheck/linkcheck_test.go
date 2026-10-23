@@ -27,7 +27,13 @@ var tablePackages = []string{
 	"github.com/iridiumgo/iridium/core/widget/table",
 	"github.com/iridiumgo/iridium/view/core/table",
 	"github.com/iridiumgo/iridium/view/core/widgets",
-	"github.com/iridiumgo/iridium/bootstrap/views/typed",
+}
+
+// tableViewPackages hold the views that render a table, its rows, cells and
+// filters, and a table widget.
+var tableViewPackages = []string{
+	"github.com/iridiumgo/iridium/view/core/table",
+	"github.com/iridiumgo/iridium/view/core/widgets",
 }
 
 // function is a function linked into a program, and its size in bytes.
@@ -405,4 +411,70 @@ func methodOf(name string) (receiver, method string, ok bool) {
 	}
 	method, _, _ = strings.Cut(strings.TrimSuffix(rest[close+2:], "-fm"), ".")
 	return pkg + "." + rest[:end], method, true
+}
+
+const tableViewsProgram = `package main
+
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/iridiumgo/iridium/core/table"
+	"github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
+	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+)
+
+type orderRecord struct {
+	ID            uint
+	OrderTableKey string
+}
+
+type shipmentRecord struct {
+	ID               uint
+	ShipmentTableKey string
+}
+
+func main() {
+	var orders []orderRecord
+	var shipments []shipmentRecord
+	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](slicedriver.NewSliceDriver(&orders, nil)).
+			Columns(
+				components.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
+				components.NewBadgeColumnResolvable[orderRecord]("ID"),
+			).
+			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
+		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.NewTable[shipmentRecord](slicedriver.NewSliceDriver(&shipments, nil)).
+			Columns(components.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
+	).RegisterRoutes()
+}
+`
+
+// The views of a table, its rows, cells and tab filter, and a table widget,
+// are the same for every model, so they are linked once. They were generic,
+// and every model with a table linked its own copy: about 250 KB of code.
+func TestTableViewsLinkOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a program")
+	}
+	functions := buildProgram(t, tableViewsProgram)
+	if found := tableCodeFor(functions, "orderRecord", "OrderTableKey"); len(found) == 0 {
+		t.Fatal("the table's model carries no table code, so the check below would pass whatever is linked")
+	}
+	for _, model := range []struct{ typeName, fieldName string }{
+		{"orderRecord", "OrderTableKey"},
+		{"shipmentRecord", "ShipmentTableKey"},
+	} {
+		if found := modelCodeIn(functions, model.typeName, model.fieldName, tableViewPackages); len(found) > 0 {
+			names := make([]string, 0, min(len(found), 5))
+			for _, f := range found[:min(len(found), 5)] {
+				names = append(names, f.name)
+			}
+			t.Errorf("%s links %d functions of the table views for itself, such as\n  %s",
+				model.typeName, len(found), strings.Join(names, "\n  "))
+		}
+	}
 }

@@ -127,7 +127,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewRow, t,
 		)
 		if err != nil {
@@ -150,7 +150,7 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
 		if err != nil {
@@ -183,7 +183,7 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
+		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		if err != nil {

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -28,7 +27,6 @@ import (
 func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	batch.RegisterTableViews[hiddenWidgetRecord]()
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 
 	for name, build := range map[string]func(label string) widget.IWidgetResolvable{

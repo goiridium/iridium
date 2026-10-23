@@ -13,14 +13,14 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] **`AppEnv`:** unset or anything but `development`, `dev`, `local` or `test` now runs with production settings
   (secure cookies, HSTS, login throttling). Set it explicitly in development (Sessions).
 - [ ] **`Serve` returns an error**, and outside development a busy port fails instead of moving on (Boot).
-- [ ] **Regenerate** `*_iridium.go` with `go generate ./...` (Forms; Tables, whose generated `Table` and `TableWidget`
-  helpers now register the model's table views).
-- [ ] **Compile errors to expect:** the Widget API renames and `Panel.Widgets` (Widgets); `FormConcrete.FooterActions`,
-  `GetGridClasses`/`GetSpanClasses` (Forms); `fields.ValidationMessages(fieldID, errors)` and
-  `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and `CellAttributesFn`
-  callbacks (Tables); `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions);
-  typed `ctxkeys` keys (Network); the example `IPRateLimiter` and policies (`policy.Policy`, `CallPolicyMethod`)
-  (Sessions); a resource's `Driver`/`DriverFn` (Panels).
+- [ ] **Regenerate** `*_iridium.go` with `go generate ./...` (Forms).
+- [ ] **Compile errors to expect:** the Widget API renames and `Panel.Widgets` (Widgets);
+  `FormConcrete.FooterActions`, `GetGridClasses`/`GetSpanClasses` (Forms); `fields.ValidationMessages(fieldID,
+  errors)` and `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and
+  `CellAttributesFn` callbacks and `TableInstance[T]`, which lost its type parameter (Tables);
+  `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions); typed `ctxkeys` keys
+  (Network); the example `IPRateLimiter` and policies (`policy.Policy`, `CallPolicyMethod`) (Sessions); a resource's
+  `Driver`/`DriverFn` (Panels).
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
 
@@ -77,7 +77,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A range time filter posts its two dates as two values, so a custom `WithFilter` query gets them in `filter.Values` (F10). **Migration:** Read the dates with `filter.Range()`, which also splits a value from an older link that joins them with " to "; don't split `filter.Get()` yourself. (Docs rewrite)
 - [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
-- [ ] `batch.RegisterUserType` no longer registers a model's table views; `batch.RegisterTableViews` does, called by `NewTablePage` and the generated `Table` and `TableWidget` helpers (PG35). **Migration:** Regenerate `*_iridium.go`. A table widget whose table comes from `table.NewTable`, for a model without a table page, needs `batch.RegisterTableViews[Model]()` at startup. (Compile-time work, 2026-10-22)
+- [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. (Compile-time work, 2026-10-22)
 
 ## Rules and validation (18)
 

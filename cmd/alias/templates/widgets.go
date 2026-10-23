@@ -11,7 +11,6 @@ var WidgetAliasTemplate = `
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
 func TableWidget(slug string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *widgetTable.TableWidgetResolvable[{{.QualifiedTypeName}}] {
-	batch.RegisterTableViews[{{.QualifiedTypeName}}]()
 	return widgetTable.NewTableWidgetResolvable(slug, t)
 }
 

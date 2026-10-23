@@ -15,12 +15,27 @@ type ImageColumnInstance[T core.Model] struct {
 }
 
 func (i *ImageColumnInstance[T]) GetImagePath() string {
-	if i.PathStr == "" {
-		return i.ValueStr
-	}
-	return i.PathStr
+	return imagePath(i.PathStr, i.ValueStr)
 }
 
 func (i *ImageColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.ImageColumn, i)
+	return bootstrap.MustResolveTypedView(views.ImageColumn, &ImageCell{Cell: i.Cell(), ImageColumnCellConcrete: i.ImageColumnCellConcrete})
+}
+
+// ImageCell is an image column's resolved cell, as its view renders it.
+type ImageCell struct {
+	column.Cell
+	ImageColumnCellConcrete
+}
+
+func (i *ImageCell) GetImagePath() string {
+	return imagePath(i.PathStr, i.ValueStr)
+}
+
+// imagePath is the image's path: the column's, or else the cell's value.
+func imagePath(path, value string) string {
+	if path == "" {
+		return value
+	}
+	return path
 }

@@ -3,20 +3,19 @@ package columns
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
 
-type BadgeColumn[T core.Model] struct {
-	components.BadgeColumnInstance[T]
+type BadgeColumn struct {
+	*components.BadgeCell
 }
 
-func NewBadgeColumn[T core.Model](u components.BadgeColumnInstance[T]) *BadgeColumn[T] {
-	return &BadgeColumn[T]{
-		BadgeColumnInstance: u,
+func NewBadgeColumn(u *components.BadgeCell) *BadgeColumn {
+	return &BadgeColumn{
+		BadgeCell: u,
 	}
 }
 
-templ (bc *BadgeColumn[T]) Component() {
+templ (bc *BadgeColumn) Component() {
 	<td { csp.WithHTMXNonce(ctx, bc.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
 			if bc.ValueStr != "" {

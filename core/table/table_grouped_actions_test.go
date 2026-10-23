@@ -81,9 +81,9 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
 	grouped := &tableAction.RowGroupedActionsConcrete{}
 
-	right := &TableInstance[groupedActionTestModel]{
+	right := &TableInstance{
 		GroupedActionPositionStr: config.GroupedActionsRight,
-		TableRowInstances: []TableRowInstance[groupedActionTestModel]{
+		TableRowInstances: []TableRowInstance{
 			{GroupedActions: grouped},
 		},
 	}
@@ -94,9 +94,9 @@ func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
 		t.Fatal("right-positioned grouped actions should create a right action column")
 	}
 
-	left := &TableInstance[groupedActionTestModel]{
+	left := &TableInstance{
 		GroupedActionPositionStr: config.GroupedActionsLeft,
-		TableRowInstances: []TableRowInstance[groupedActionTestModel]{
+		TableRowInstances: []TableRowInstance{
 			{GroupedActions: grouped},
 		},
 	}
@@ -111,7 +111,7 @@ func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
 func TestRightClickContextMenuRequiresGroupedActions(t *testing.T) {
 	grouped := &tableAction.RowGroupedActionsConcrete{}
 
-	enabled := &TableRowInstance[groupedActionTestModel]{
+	enabled := &TableRowInstance{
 		GroupedActions:            grouped,
 		RightClickContextMenuBool: true,
 	}
@@ -119,14 +119,14 @@ func TestRightClickContextMenuRequiresGroupedActions(t *testing.T) {
 		t.Fatal("right-click context menu should be available when enabled with grouped actions")
 	}
 
-	withoutGroupedActions := &TableRowInstance[groupedActionTestModel]{
+	withoutGroupedActions := &TableRowInstance{
 		RightClickContextMenuBool: true,
 	}
 	if withoutGroupedActions.HasRightClickContextMenu() {
 		t.Fatal("right-click context menu should not render without grouped actions")
 	}
 
-	disabled := &TableRowInstance[groupedActionTestModel]{
+	disabled := &TableRowInstance{
 		GroupedActions: grouped,
 	}
 	if disabled.HasRightClickContextMenu() {

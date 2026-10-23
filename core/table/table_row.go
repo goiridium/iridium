@@ -6,17 +6,18 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/action"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/config"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
-type TableRowInstance[T core.Model] struct {
-	ID                        string
-	Model                     T
-	Columns                   []column.IColumnInstance[T]
+// TableRowInstance is a resolved table row, as its view renders it.
+type TableRowInstance struct {
+	ID string
+	// Model is the row's model, a value of the table's model type.
+	Model                     any
+	Columns                   []column.IColumnCell
 	Actions                   []actions.IActionConcrete
 	GroupedActions            *action.RowGroupedActionsConcrete
 	GroupedActionPositionStr  config.GroupedActionsPosition
@@ -53,35 +54,35 @@ type TableRowInstance[T core.Model] struct {
 	TableFEID string
 }
 
-func (tr *TableRowInstance[T]) HasLeftGroupedActions() bool {
+func (tr *TableRowInstance) HasLeftGroupedActions() bool {
 	return tr.GroupedActionPositionStr == config.GroupedActionsLeft && tr.GroupedActions != nil
 }
 
-func (tr *TableRowInstance[T]) HasRightRowActions() bool {
+func (tr *TableRowInstance) HasRightRowActions() bool {
 	return len(tr.Actions) > 0 || (tr.GroupedActionPositionStr != config.GroupedActionsLeft && tr.GroupedActions != nil)
 }
 
-func (tr *TableRowInstance[T]) ShouldRenderLeftActionColumn() bool {
+func (tr *TableRowInstance) ShouldRenderLeftActionColumn() bool {
 	return tr.RenderLeftActionColumn || tr.HasLeftGroupedActions()
 }
 
-func (tr *TableRowInstance[T]) ShouldRenderRightActionColumn() bool {
+func (tr *TableRowInstance) ShouldRenderRightActionColumn() bool {
 	return tr.RenderRightActionColumn || tr.HasRightRowActions()
 }
 
-func (tr *TableRowInstance[T]) HasRightClickContextMenu() bool {
+func (tr *TableRowInstance) HasRightClickContextMenu() bool {
 	return tr.RightClickContextMenuBool && tr.GroupedActions != nil
 }
 
-func (tr *TableRowInstance[T]) HasRowClickAction() bool {
+func (tr *TableRowInstance) HasRowClickAction() bool {
 	return len(tr.RowClickAttributes) > 0
 }
 
-func (tr *TableRowInstance[T]) HasDoubleClickAction() bool {
+func (tr *TableRowInstance) HasDoubleClickAction() bool {
 	return len(tr.DoubleClickAttributes) > 0
 }
 
-func (tr *TableRowInstance[T]) Component() templ.Component {
+func (tr *TableRowInstance) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableRow, tr)
 }
 
@@ -91,7 +92,7 @@ func (tr *TableRowInstance[T]) Component() templ.Component {
 // base styling kept. Inspect the current class first to get it right. Rendering
 // the class here (rather than spreading a second class attribute, which the
 // browser ignores as a duplicate) is what makes the override take effect.
-func (tr *TableRowInstance[T]) RowClass() string {
+func (tr *TableRowInstance) RowClass() string {
 	if tr.RowAttributes != nil {
 		if c, ok := tr.RowAttributes["class"]; ok {
 			if cs, ok := c.(string); ok && cs != "" {
@@ -105,14 +106,14 @@ func (tr *TableRowInstance[T]) RowClass() string {
 // RowAttributesMerged returns the table's row behaviour and row-click attributes
 // overlaid with the consumer's RowAttributes, so the consumer wins on any clash.
 // "class" is excluded because RowClass handles it separately.
-func (tr *TableRowInstance[T]) RowAttributesMerged() templ.Attributes {
+func (tr *TableRowInstance) RowAttributesMerged() templ.Attributes {
 	return tr.RowAttributesMergedWithClick(true)
 }
 
 // RowAttributesMergedWithClick builds the row attributes and optionally includes
 // the single-click action attributes. Dual row actions render those attributes
 // on separate hidden HTMX targets so each event can issue its own request.
-func (tr *TableRowInstance[T]) RowAttributesMergedWithClick(includeClick bool) templ.Attributes {
+func (tr *TableRowInstance) RowAttributesMergedWithClick(includeClick bool) templ.Attributes {
 	bgExtra := 0
 	if tr.RowBackgroundColor != "" {
 		bgExtra = 1

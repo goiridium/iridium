@@ -19,6 +19,20 @@ type BadgeColumnInstance[T core.Model] struct {
 }
 
 func (b *BadgeColumnInstance[T]) GetBadgeClasses() string {
+	return b.BadgeColumnCellConcrete.GetBadgeClasses()
+}
+
+func (b *BadgeColumnInstance[T]) GetCustomStyle() string {
+	return b.BadgeColumnCellConcrete.GetCustomStyle()
+}
+
+// BadgeCell is a badge column's resolved cell, as its view renders it.
+type BadgeCell struct {
+	column.Cell
+	BadgeColumnCellConcrete
+}
+
+func (b *BadgeColumnCellConcrete) GetBadgeClasses() string {
 	if b.VariantStr == "" {
 		return string(config.BadgePrimary)
 	}
@@ -29,7 +43,7 @@ func (b *BadgeColumnInstance[T]) GetBadgeClasses() string {
 // colour ("#ff0000"), which paints the badge, or a CSS declaration list. Either
 // way, a hex background without an explicit text colour gets black or white
 // text, whichever reads better on it.
-func (b *BadgeColumnInstance[T]) GetCustomStyle() string {
+func (b *BadgeColumnCellConcrete) GetCustomStyle() string {
 	return badgeCustomStyle(b.CustomColorStr)
 }
 
@@ -62,5 +76,5 @@ func badgeCustomStyle(value string) string {
 }
 
 func (b *BadgeColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.BadgeColumn, b)
+	return bootstrap.MustResolveTypedView(views.BadgeColumn, &BadgeCell{Cell: b.Cell(), BadgeColumnCellConcrete: b.BadgeColumnCellConcrete})
 }

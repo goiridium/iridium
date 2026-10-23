@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
@@ -24,7 +23,6 @@ func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableMod
 	t.Helper()
 	definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 	defaults.RegisterDefaultViews()
-	batch.RegisterTableViews[renderedTableModel]()
 	mux := http.NewServeMux()
 	definition.Actionable.Execute(wrapper.NewGeneralMux(mux))
 	table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
