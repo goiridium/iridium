@@ -138,6 +138,11 @@ These were each a real bug at some point.
   - code reached for every model (an `init`, a registration every page makes) is compiled and linked once per
     model, so register per-model code only where the model uses it;
   - `test/linkcheck` budgets the code a model links.
+- **An override for one model's types still runs:** an app overrides a view or resolver for one model with
+  `OverrideView` or `OverrideResolver`, which match the exact types Iridium looks up. When per-model code becomes
+  shared, keep looking up the model's own types (a column instance, a field, a page), or remove the old type so an
+  override of it fails to compile. `test/integration/overrides` overrides every per-model view and resolver its
+  pages render; add new ones there.
 
 ## Style
 

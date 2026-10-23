@@ -378,6 +378,10 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
   (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
   likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
+- Change what a field does with its builders, or with `OverrideResolver` for its type
+  (`*components.InputResolvable[Order, string]`). On a field type of your own, Iridium calls `FieldNode()`,
+  `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook
+  getter you define is never called.
 
 ### Testing your app
 

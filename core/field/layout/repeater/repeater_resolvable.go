@@ -256,7 +256,7 @@ func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 // inside a Schema. The repeater's card-stamping closure captures the
 // original instance, so a deep-copied nested repeater would stamp cards
 // parented to the original — producing stale parent chains and wrong data
-// paths. This restriction is enforced by the IDataShapingLayout marker.
+// paths. A layout marked with FieldNode.SetDataShaping is refused here.
 func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
 	if name := findNestedDataShapingLayout[T](fields); name != "" {
 		panic(fmt.Sprintf(
