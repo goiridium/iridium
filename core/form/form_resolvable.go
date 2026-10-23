@@ -167,7 +167,7 @@ func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefi
 
 	// Apply the default slug resolver to all fields
 	x.FormDefinition.FieldArrResolutionMutations = append(x.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(defaultFieldSlugResolver)
+		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 	return x
@@ -212,7 +212,7 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 	cf.LiveSlugResolverFn = defaultFormLiveSlugResolver
 	cf.FormDataSlugResolverFn = defaultFormDataSlugResolver
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(defaultFieldSlugResolver)
+		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 }
@@ -232,7 +232,7 @@ func (cf *FormResolvableBase) SetRecordParam(name string) {
 func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormResolvable[T] {
 	slugResolver := fn(cf.Slug)
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(slugResolver)
+		resolvable.FieldNode().SetFormRoute(slugResolver)
 		return resolvable
 	})
 	cf.ActionSlugResolverFn = fn(cf.ActionRoute)

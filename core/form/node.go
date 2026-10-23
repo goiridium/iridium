@@ -18,7 +18,7 @@ type FormNode struct {
 	FullPath        string
 	ParentNode      *FormNode
 	SubFields       collections.OrderedMap[string, *FormNode]
-	ResolvableField field.IAnyFormField
+	ResolvableField *field.AnyFormField
 }
 
 func NewRootNode() *FormNode {

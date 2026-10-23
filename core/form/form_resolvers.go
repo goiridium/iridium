@@ -17,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
@@ -503,7 +504,7 @@ func registerFormResolver[T core.Model]() {
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
 				for _, f := range r.FieldsMap {
-					f.Disable()
+					field.Disable(f)
 				}
 			}
 

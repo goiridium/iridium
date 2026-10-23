@@ -32,7 +32,7 @@ func registerBaseFieldResolver[T core.Model]() {
 			// shaped address (e.g. "DeleteAllHDEvents" or "Items[0].Name"),
 			// which is also the HTML <input name=…> attribute and the key
 			// that ParseTypeToValues emits when encoding the model.
-			dataPath := bf.GetDataPath()
+			dataPath := bf.FieldNode().DataPath()
 			disabled := ctx.Operation == enum.FormOperationView.String()
 			if !disabled {
 				disabled = bf.DisabledBool.Get(ctx)
@@ -76,7 +76,7 @@ func registerBaseFieldResolver[T core.Model]() {
 				IDStr:                id,
 				NameStr:              bf.Name,
 				DataPathStr:          dataPath,
-				TreePathStr:          bf.GetTreePath(),
+				TreePathStr:          bf.FieldNode().TreePath(),
 				ImplicitRulesBool:    bf.ImplicitRulesBool,
 				HiddenBool:           bf.HiddenBool.Get(ctx),
 				RequiredBool:         bf.RequiredBool.Get(ctx),

@@ -127,10 +127,11 @@ These were each a real bug at some point.
   - tests pin the app zone (`pinAppZone`), and the suite runs under two `TZ` values.
 - **Per-model code stays small:** Go compiles and links a copy of a generic function for every model type it is
   reached for, so work that is the same for every model is not generic:
-  - the form lifecycle works on `ctxForm.Erased` and `field.IAnyFormField`; typed code only adapts a model's
+  - the form lifecycle works on `ctxForm.Erased` and `field.AnyFormField`; typed code only adapts a model's
     context, fields and callbacks to them;
   - an interface method name that a model's types share (`GetID() string`) keeps that method linked for every
-    one of them, so give interfaces the lifecycle calls few, distinct methods;
+    one of them, so give interfaces few, distinct methods: `IFormFieldResolvable` has three, and a field's name
+    and place are in its non-generic `FieldNode`, whose methods are not promoted into the field types;
   - `test/linkcheck` budgets the code a model links.
 
 ## Style

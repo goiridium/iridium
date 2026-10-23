@@ -93,7 +93,7 @@ func (rg *TabContainerResolvable[T]) Schema(fields ...field.IFormFieldResolvable
 			panic(fmt.Sprintf(
 				"TabContainer %q: schema only accepts Tab elements (Tab(...)); got %T. "+
 					"Wrap your fields in a Tab before adding them to the tab container.",
-				rg.GetName(), f,
+				rg.Name, f,
 			))
 		}
 	}

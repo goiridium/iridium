@@ -100,11 +100,11 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	// Add in all sub actions - may need to be moved if field duplication via repeater introduces new fields! TODO
 	if !fd.actionsDisabled {
 		for _, f := range fields {
-			fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.GetActionable())
+			fd.Actionable.PrefixedSubActionable(routes2.FormActions, f.FieldNode().Actionable())
 		}
 	}
 	for _, f := range fields {
-		maps.Copy(fd.FieldRelationships, f.GetFieldRelationship())
+		maps.Copy(fd.FieldRelationships, f.FieldNode().Relationships())
 	}
 	return fd
 }
@@ -147,10 +147,6 @@ func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxForm.FormSubmit[T])
 		for _, mutation := range fd.FieldArrResolutionMutations {
 			resolved = mutation(resolved)
 		}
-		// This is definition state, not a schema mutation. Applying it at the
-		// end keeps it from being appended once per Schema call and ensures every
-		// request-scoped field receives the current driver configuration.
-		resolved.SetModelDriver(fd.ModelDriver)
 		fields[i] = resolved
 	}
 	return fields

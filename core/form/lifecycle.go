@@ -80,7 +80,7 @@ func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 
 // formLifecycle orchestrates the entire form lifecycle. It handles every
 // model type the same way, so Go compiles and links it once: fields reach it
-// as field.IAnyFormField, and the request's FormSubmit as a ctxForm.Erased.
+// as *field.AnyFormField, and the request's FormSubmit as a ctxForm.Erased.
 type formLifecycle struct {
 	Form                        *FormRoot
 	FlatForm                    map[string]*FormNode
@@ -384,7 +384,7 @@ func (flm *formLifecycle) displayStateValues(node *FormNode) []string {
 		return nil
 	}
 	values := flm.FormCtx.FormValues()
-	path := node.ResolvableField.GetDataPath()
+	path := node.ResolvableField.Node().DataPath()
 	if path == "" {
 		path = node.FullPath
 	}
@@ -557,7 +557,7 @@ func (flm *formLifecycle) RetainDeclaredState() error {
 	for path, node := range flm.FlatForm {
 		addDeclaredStatePath(declared, path)
 		if node != nil && node.ResolvableField != nil {
-			if dataPath := node.ResolvableField.GetDataPath(); dataPath != "" {
+			if dataPath := node.ResolvableField.Node().DataPath(); dataPath != "" {
 				addDeclaredStatePath(declared, dataPath)
 			}
 		}
@@ -1910,7 +1910,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 }
 
 // stateCodecOf returns f's state codec, and false when it has none.
-func stateCodecOf(f field.IAnyFormField) (field.IAnyStateCodec, bool) {
+func stateCodecOf(f *field.AnyFormField) (field.IAnyStateCodec, bool) {
 	if f == nil {
 		return nil, false
 	}
