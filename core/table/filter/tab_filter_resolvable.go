@@ -30,6 +30,7 @@ type TabFilterResolvable[T core.Model] struct {
 }
 
 func NewTabFilterResolvable[T core.Model](name string) *TabFilterResolvable[T] {
+	RegisterTabFilterView[T]()
 	return &TabFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

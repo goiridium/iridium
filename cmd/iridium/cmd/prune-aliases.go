@@ -34,12 +34,14 @@ compiles every one of them for every package, used or not, so a package with a
 pruned file compiles several times faster.
 
 A path is a *_iridium.go file, the file it was generated from, a directory, or
-a directory followed by /... to include its subdirectories.
+a directory followed by /... to include its subdirectories. Only the module's
+own code is read: another module that uses the helpers, such as one nested in
+this one or beside it in a go.work workspace, can lose a helper it needs.
 
 After pruning, a helper the package didn't use yet is gone: using it fails to
-compile, and your editor stops suggesting it. Run go generate (the
-//go:generate line at the top of the source file) to restore every helper,
-then prune again once the code is written.`,
+compile, and your editor stops suggesting it. Run go generate on the source
+file (its go:generate line) to restore every helper, then prune again once the
+code is written.`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dryRun, err := cmd.Flags().GetBool("dry-run")
@@ -553,12 +555,15 @@ func pruneFile(file string, usage *moduleUsage) (pruneResult, error) {
 	if err != nil {
 		return pruneResult{}, err
 	}
+	if out, err = format.Source(out); err != nil {
+		return pruneResult{}, fmt.Errorf("the pruned file doesn't format: %w", err)
+	}
+	// The note goes in once the file is formatted, which also ends its lines
+	// with \n, so a file checked out with \r\n line endings gets it too.
 	if !bytes.Contains(out, []byte(prunedNote)) {
 		out = bytes.Replace(out, []byte(generatedHeader+"\n"), []byte(generatedHeader+"\n"+prunedNote+"\n"), 1)
 	}
-	if result.source, err = format.Source(out); err != nil {
-		return pruneResult{}, fmt.Errorf("the pruned file doesn't format: %w", err)
-	}
+	result.source = out
 	return result, nil
 }
 

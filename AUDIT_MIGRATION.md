@@ -77,7 +77,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A range time filter posts its two dates as two values, so a custom `WithFilter` query gets them in `filter.Values` (F10). **Migration:** Read the dates with `filter.Range()`, which also splits a value from an older link that joins them with " to "; don't split `filter.Get()` yourself. (Docs rewrite)
 - [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
-- [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. (Compile-time work, 2026-10-22)
+- [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. A view override for one of those types now applies to every model's table; one for a model's column instance or tab filter (`*components.TextColumnInstance[Model]`, `*filter.TabFilterConcrete[Model]`) still applies to that model's alone. (Compile-time work, 2026-10-22)
 
 ## Rules and validation (18)
 
@@ -147,7 +147,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A wizard step renders its fields in a grid, as a tab does, so a step's `SchemaColumns` and its fields' `ColumnSpan` take effect (FM156). **Migration:** check wizard steps that set columns or spans.
 - [ ] An empty colour field shows no colour and posts nothing instead of showing black or its default, and a clear button empties a colour (FM157). **Migration:** pass `bfield.BrowserColour` the value alone; find an empty colour input by its id or `data-name`, not its name.
 - [ ] The form lifecycle is not generic: `form.FormNode` and `form.FormRoot` have no type parameter, `FormLifecycleManager[T]`, `FormDefinitionConcrete[T]`, `FormResolvable[T]` and `ctxForm.FormSubmit` embed non-generic structs (FM163). **Migration:** None for apps using the builders; code walking the form tree drops the type argument and reads a node's field with `ResolvableField.Typed()`. (Compile-time work, 2026-10-22)
-- [ ] `IFormFieldResolvable[T]` is `FieldNode()`, `Resolve` and `Copy`; field builders lost their internal getters and setters (`GetName`, `GetID`, `GetDataPath`, `GetTreePath`, `SetFormRoute`, `Disable`, `GetFieldRelationship`, `GetActionable`, `GetSlug`, the hook getters, ...) (FM164). **Migration:** Read a field's name and place from `f.FieldNode()` (`.Name`, `.IDStr`, `.DataPath()`, `.TreePath()`, `.Relationships()`, `.Actionable()`), disable it with `field.Disable(f)`, and read a hook from its field (`AfterStateUpdatedFn`). (Compile-time work, 2026-10-22)
+- [ ] `IFormFieldResolvable[T]` is `FieldNode()`, `Resolve` and `Copy`; field builders lost their internal getters and setters (`GetName`, `GetID`, `GetDataPath`, `GetTreePath`, `SetFormRoute`, `Disable`, `GetFieldRelationship`, `GetActionable`, `GetSlug`, the hook getters, ...) (FM164). **Migration:** Read a field's name and place from `f.FieldNode()` (`.Name`, `.IDStr`, `.DataPath()`, `.TreePath()`, `.Relationships()`, `.Actionable()`), disable it with `field.Disable(f)`, and read a hook from its field (`AfterStateUpdatedFn`). A field type of your own that overrode one of the removed methods (a hook getter, `CanRunLiveCallback`, `Disable`) compiles but is no longer asked: set what it did with the field's builders. (Compile-time work, 2026-10-22)
 
 ## Drivers (11)
 
@@ -191,7 +191,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 
-## Panels, pages and navigation (17)
+## Panels, pages and navigation (16)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -208,7 +208,6 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `panel.NavSideFullyCollapsible` is removed; it never had an effect (PG30). **Migration:** use `panel.NavLeft`.
 - [ ] The panel pages' `Breadcrumbs` and `BreadcrumbsFn` are removed; they never rendered anything (PG31). **Migration:** delete the calls.
 - [ ] A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). **Migration:** Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. (Owner requests, 2026-10-21)
-- [ ] `panel.RegisterPageResolvers` is removed; each page constructor registers the resolvers of its own kind (PG34). **Migration:** Delete calls to it; build pages with their constructors. (Compile-time work, 2026-10-22)
 - [ ] `panel.PanelPageResolvable` and `panel.NewPanelPage` lost their model type parameter; `HeaderActionsArr` holds `actions.IHeaderAction` (PG36). **Migration:** Drop the second type argument; set header actions with the page's `HeaderActions` builder. (Compile-time work, 2026-10-22)
 
 ## Boot, config, logging and CLI (10)

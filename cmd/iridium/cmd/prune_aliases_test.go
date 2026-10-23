@@ -158,6 +158,35 @@ func TestPruneAliasesKeepsOnlyWhatTheModuleUses(t *testing.T) {
 	}
 }
 
+// A generated file checked out with \r\n line endings (git's autocrlf on
+// Windows) still gets the note that tells a reader why a helper is missing.
+// The note was put after the header's \n before the file was formatted, so
+// such a file had none.
+func TestPruneAliasesNotesThePruneInAFileWithCRLFLineEndings(t *testing.T) {
+	root := writeModule(t, map[string]string{
+		"users/page.go": "package users\n\nvar title = Loud(\"users\")\n",
+	})
+	file := filepath.Join(root, "users/users_iridium.go")
+	if err := os.WriteFile(file, []byte(strings.ReplaceAll(generatedUsers, "\n", "\r\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(root)
+
+	if out, err := executePruneAliases(t, "users"); err != nil {
+		t.Fatalf("prune:aliases failed: %v\n%s", err, out)
+	}
+	content, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(content, []byte(generatedHeader+"\n"+prunedNote+"\n")) {
+		t.Errorf("pruned file doesn't start with the generated header and the prune note:\n%q", content)
+	}
+	if got, want := declaredNames(t, file), []string{"Loud", "Shout"}; !slices.Equal(got, want) {
+		t.Errorf("kept %v, want %v", got, want)
+	}
+}
+
 // A model package's name needn't match its directory, so an import of
 // example.com/app/models used as model.User must stay.
 func TestPruneAliasesKeepsImportsWhosePackageNameDiffersFromThePath(t *testing.T) {

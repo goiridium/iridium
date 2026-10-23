@@ -10,7 +10,6 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -23,7 +22,12 @@ type TextColumnInstance[T core.Model] struct {
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextColumn, &TextCell{Cell: t.Cell(), TextColumnCellConcrete: t.TextColumnCellConcrete})
+	return instanceView(views.TextColumn, t, (*TextColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a text column's view renders it.
+func (t *TextColumnInstance[T]) cell() *TextCell {
+	return &TextCell{Cell: t.Cell(), TextColumnCellConcrete: t.TextColumnCellConcrete}
 }
 
 func (t *TextColumnInstance[T]) DisplayValue(ctx stdcontext.Context) string {

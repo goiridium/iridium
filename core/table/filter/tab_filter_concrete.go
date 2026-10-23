@@ -1,6 +1,8 @@
 package filter
 
 import (
+	"reflect"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
@@ -200,7 +202,22 @@ func (tfc *TabFilterConcrete[T]) Component() templ.Component {
 	if tfc.IsHidden() {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView[ITabFilterView](views.TableTabsFilter, tfc)
+	RegisterTabFilterView[T]()
+	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
+}
+
+var tabFilterViewTypes bootstrap.Registrations
+
+// RegisterTabFilterView registers the tab filter view for a model's own
+// *TabFilterConcrete, rendering the view of ITabFilterView, which is compiled
+// once for every model. One model's tab filter view stays replaceable with an
+// override for its *TabFilterConcrete, which can wrap it with ViewFor.
+func RegisterTabFilterView[T core.Model]() {
+	tabFilterViewTypes.Do(reflect.TypeFor[*TabFilterConcrete[T]](), func() {
+		bootstrap.RegisterNamedView(views.TableTabsFilter, func(f *TabFilterConcrete[T]) (templ.Component, error) {
+			return bootstrap.ResolveTypedView[ITabFilterView](views.TableTabsFilter, f)
+		})
+	})
 }
 
 // ITabFilterView is a tab filter as its view renders it. The view takes it,

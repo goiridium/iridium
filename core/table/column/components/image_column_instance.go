@@ -3,7 +3,6 @@ package components
 import (
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -19,7 +18,12 @@ func (i *ImageColumnInstance[T]) GetImagePath() string {
 }
 
 func (i *ImageColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.ImageColumn, &ImageCell{Cell: i.Cell(), ImageColumnCellConcrete: i.ImageColumnCellConcrete})
+	return instanceView(views.ImageColumn, i, (*ImageColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as an image column's view renders it.
+func (i *ImageColumnInstance[T]) cell() *ImageCell {
+	return &ImageCell{Cell: i.Cell(), ImageColumnCellConcrete: i.ImageColumnCellConcrete}
 }
 
 // ImageCell is an image column's resolved cell, as its view renders it.
