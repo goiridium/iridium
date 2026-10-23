@@ -10,52 +10,59 @@ import (
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-type FormRoot[T core.Model] struct {
-	Root *FormNode[T]
+type FormRoot struct {
+	Root *FormNode
 }
 
-func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) *FormRoot[T] {
-	fr := &FormRoot[T]{
-		Root: NewRootNode[T](),
+// NewFormTree builds the field tree of fields for the request ctx.
+func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) *FormRoot {
+	return newFormTree(field.EraseFormFields(fields), ctx)
+}
+
+// newFormTree builds the field tree of fields; formCtx is the request's typed
+// *ctxForm.FormSubmit[M].
+func newFormTree(fields []field.IAnyFormField, formCtx any) *FormRoot {
+	fr := &FormRoot{
+		Root: NewRootNode(),
 	}
-	fr.Populate(fields, ctx)
+	fr.Populate(fields, formCtx)
 	return fr
 }
 
-func (ft *FormRoot[T]) Populate(fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) {
-	ft.populateNode(ft.Root, fields, ctx)
+func (ft *FormRoot) Populate(fields []field.IAnyFormField, formCtx any) {
+	ft.populateNode(ft.Root, fields, formCtx)
 }
 
-func (ft *FormRoot[T]) populateNode(node *FormNode[T], fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) {
+func (ft *FormRoot) populateNode(node *FormNode, fields []field.IAnyFormField, formCtx any) {
 	for _, f := range fields {
 		// FullPath is keyed by the field's form identifier — the gorilla-
 		// shaped data path for leaf fields and data-shaping layouts, and
 		// the tree path for presentational layouts (which are data-
 		// transparent and would otherwise collide with their data-shaping
 		// ancestor when nested inside a repeater card).
-		fullPath := field.FormIdentifierFor(f)
-		childNode := &FormNode[T]{
+		fullPath := f.FormIdentifier()
+		childNode := &FormNode{
 			ID:              f.GetID(),
 			Name:            f.GetName(),
 			FullPath:        fullPath,
 			ParentNode:      node,
-			SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
+			SubFields:       *collections.NewOrderedMap[string, *FormNode](),
 			ResolvableField: f,
 		}
 		node.SubFields.Set(f.GetName(), childNode)
 
 		// Handle nested fields (like Grid with sub-fields)
-		if layout, ok := f.(field.IFormFieldLayoutResolvable[T]); ok {
-			ft.populateNode(childNode, layout.GetFields(ctx), ctx)
+		if children, isLayout := f.LayoutFields(formCtx); isLayout {
+			ft.populateNode(childNode, children, formCtx)
 		}
 	}
 }
 
-func (ft *FormRoot[T]) FlattenNodes() map[string]*FormNode[T] {
-	flat := make(map[string]*FormNode[T])
+func (ft *FormRoot) FlattenNodes() map[string]*FormNode {
+	flat := make(map[string]*FormNode)
 	var duplicates []string
-	var walk func(*FormNode[T])
-	walk = func(n *FormNode[T]) {
+	var walk func(*FormNode)
+	walk = func(n *FormNode) {
 		if n.FullPath != "root" && n.ResolvableField != nil {
 			if existing, exists := flat[n.FullPath]; exists {
 				duplicates = append(duplicates, fmt.Sprintf(

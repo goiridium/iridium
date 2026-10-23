@@ -3,7 +3,6 @@ package form
 import (
 	"time"
 
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 )
@@ -14,8 +13,8 @@ type recordChangeMetadata struct {
 	instanceID string
 }
 
-func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T]) recordChangeMetadata {
-	if ctx == nil || ctx.TargetID == "" {
+func resolveRecordChangeMetadata(ctx *ctxForm.Erased) recordChangeMetadata {
+	if ctx == nil || *ctx.TargetID == "" {
 		return recordChangeMetadata{}
 	}
 
@@ -29,10 +28,10 @@ func resolveRecordChangeMetadata[T core.Model](ctx *ctxForm.FormSubmit[T]) recor
 	if instanceID == "" {
 		instanceID = id.GetRandCmpID()
 	}
-	ctx.RecordInstanceIDStr = instanceID
+	*ctx.RecordInstanceIDStr = instanceID
 
 	return recordChangeMetadata{
-		recordID:   ctx.TargetID,
+		recordID:   *ctx.TargetID,
 		observedAt: observedAt,
 		instanceID: instanceID,
 	}

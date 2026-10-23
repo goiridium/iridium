@@ -125,6 +125,13 @@ These were each a real bug at some point.
   - date-only values are stored at midnight UTC, and times of day on 0000-01-01;
   - a stored value nobody touched is saved unchanged;
   - tests pin the app zone (`pinAppZone`), and the suite runs under two `TZ` values.
+- **Per-model code stays small:** Go compiles and links a copy of a generic function for every model type it is
+  reached for, so work that is the same for every model is not generic:
+  - the form lifecycle works on `ctxForm.Erased` and `field.IAnyFormField`; typed code only adapts a model's
+    context, fields and callbacks to them;
+  - an interface method name that a model's types share (`GetID() string`) keeps that method linked for every
+    one of them, so give interfaces the lifecycle calls few, distinct methods;
+  - `test/linkcheck` budgets the code a model links.
 
 ## Style
 

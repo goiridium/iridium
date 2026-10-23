@@ -164,12 +164,26 @@ func FormValuesToType[T core.Model](values url.Values) (*T, error) {
 // repeater row as Items[0].Tags[0], Items[0].Tags[1], so those are folded
 // into Items[0].Tags.
 func ParseTypeToValues[T core.Model](typ *T) (url.Values, error) {
-	values, err := Encoder.Encode(typ)
+	return parseModelToValues(typ)
+}
+
+// parseModelToValues encodes model, a pointer to a model, as
+// ParseTypeToValues does.
+func parseModelToValues(model any) (url.Values, error) {
+	values, err := Encoder.Encode(model)
 	if err != nil {
 		return nil, err
 	}
-	foldScalarLists(reflect.TypeFor[T](), values)
+	foldScalarLists(reflect.TypeOf(model).Elem(), values)
 	return values, nil
+}
+
+// formValuesToModel decodes values into a new model of type t, as
+// FormValuesToType does, and returns a pointer to it.
+func formValuesToModel(t reflect.Type, values url.Values) (any, error) {
+	model := reflect.New(t).Interface()
+	err := Decoder.Decode(model, values)
+	return model, err
 }
 
 var listItemKey = regexp.MustCompile(`^(.+)\[(\d+)\]$`)

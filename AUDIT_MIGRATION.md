@@ -100,7 +100,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (44)
+## Forms and fields (45)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -146,6 +146,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `attributes.LiveFieldAttributes` takes a fourth argument, `onBlur` (FM154). **Migration:** pass `false`.
 - [ ] A wizard step renders its fields in a grid, as a tab does, so a step's `SchemaColumns` and its fields' `ColumnSpan` take effect (FM156). **Migration:** check wizard steps that set columns or spans.
 - [ ] An empty colour field shows no colour and posts nothing instead of showing black or its default, and a clear button empties a colour (FM157). **Migration:** pass `bfield.BrowserColour` the value alone; find an empty colour input by its id or `data-name`, not its name.
+- [ ] The form lifecycle is not generic: `form.FormNode` and `form.FormRoot` have no type parameter, `FormLifecycleManager[T]`, `FormDefinitionConcrete[T]`, `FormResolvable[T]` and `ctxForm.FormSubmit` embed non-generic structs (FM163). **Migration:** None for apps using the builders; code walking the form tree drops the type argument and reads a node's field with `ResolvableField.Typed()`. (Compile-time work, 2026-10-22)
 
 ## Drivers (11)
 

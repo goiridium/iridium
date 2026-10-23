@@ -23,20 +23,31 @@ func GetID[T any](v *T) string {
 	if v == nil {
 		return ""
 	}
+	return GetIDOf(v)
+}
 
-	if m, ok := any(v).(interface{ GetID() string }); ok {
+// GetIDOf returns the ID of model, a pointer to a model, as GetID does. It
+// serves code that handles every model type the same way.
+func GetIDOf(model any) string {
+	if model == nil {
+		return ""
+	}
+	ptr := reflect.ValueOf(model)
+	if ptr.Kind() != reflect.Pointer || ptr.IsNil() {
+		return ""
+	}
+	if m, ok := model.(interface{ GetID() string }); ok {
 		return m.GetID()
 	}
-	if m, ok := any(*v).(interface{ GetID() string }); ok {
+	val := ptr.Elem()
+	if m, ok := val.Interface().(interface{ GetID() string }); ok {
 		return m.GetID()
 	}
 
-	info := getModelInfo[T]()
+	info := modelInfoOf(val.Type())
 	if !info.valid {
 		return ""
 	}
-
-	val := reflect.ValueOf(v).Elem()
 	if val.Kind() != reflect.Struct {
 		return ""
 	}
@@ -54,21 +65,32 @@ func SetID[T any](v *T, id string) error {
 	if v == nil {
 		return fmt.Errorf("model is nil")
 	}
+	return SetIDOf(v, id)
+}
 
-	if m, ok := any(v).(interface{ SetID(string) }); ok {
+// SetIDOf sets the ID of model, a pointer to a model, as SetID does.
+func SetIDOf(model any, id string) error {
+	if model == nil {
+		return fmt.Errorf("model is nil")
+	}
+	ptr := reflect.ValueOf(model)
+	if ptr.Kind() != reflect.Pointer || ptr.IsNil() {
+		return fmt.Errorf("model is nil")
+	}
+	if m, ok := model.(interface{ SetID(string) }); ok {
 		m.SetID(id)
 		return nil
 	}
 
-	info := getModelInfo[T]()
+	info := modelInfoOf(ptr.Type().Elem())
 	if !info.valid {
-		return fmt.Errorf("no suitable ID field found on struct %T", *v)
+		return fmt.Errorf("no suitable ID field found on struct %s", ptr.Type().Elem())
 	}
 
-	val := reflect.ValueOf(v).Elem()
+	val := ptr.Elem()
 	f, err := val.FieldByIndexErr(info.idFieldIndex)
 	if err != nil {
-		return fmt.Errorf("cannot set the ID of %T: %w", *v, err)
+		return fmt.Errorf("cannot set the ID of %s: %w", ptr.Type().Elem(), err)
 	}
 	if !f.CanSet() {
 		return fmt.Errorf("ID field is not settable")
@@ -84,19 +106,32 @@ func CopyID[T any](dst, src *T) bool {
 	if dst == nil || src == nil {
 		return false
 	}
-	if setter, ok := any(dst).(interface{ SetID(string) }); ok {
-		setter.SetID(GetID(src))
+	return CopyIDOf(dst, src)
+}
+
+// CopyIDOf gives dst the ID of src, both pointers to the same model type, as
+// CopyID does.
+func CopyIDOf(dst, src any) bool {
+	if dst == nil || src == nil {
+		return false
+	}
+	dstPtr, srcPtr := reflect.ValueOf(dst), reflect.ValueOf(src)
+	if dstPtr.Kind() != reflect.Pointer || srcPtr.Kind() != reflect.Pointer || dstPtr.IsNil() || srcPtr.IsNil() {
+		return false
+	}
+	if setter, ok := dst.(interface{ SetID(string) }); ok {
+		setter.SetID(GetIDOf(src))
 		return true
 	}
-	info := getModelInfo[T]()
+	info := modelInfoOf(dstPtr.Type().Elem())
 	if !info.valid {
 		return false
 	}
-	from, err := reflect.ValueOf(src).Elem().FieldByIndexErr(info.idFieldIndex)
+	from, err := srcPtr.Elem().FieldByIndexErr(info.idFieldIndex)
 	if err != nil {
 		return false
 	}
-	to, err := reflect.ValueOf(dst).Elem().FieldByIndexErr(info.idFieldIndex)
+	to, err := dstPtr.Elem().FieldByIndexErr(info.idFieldIndex)
 	if err != nil || !to.CanSet() {
 		return false
 	}
@@ -163,8 +198,11 @@ type modelInfo struct {
 
 // getModelInfo uses Generics to look up the type cache without creating value instances.
 func getModelInfo[T any]() *modelInfo {
-	t := reflect.TypeFor[T]()
+	return modelInfoOf(reflect.TypeFor[T]())
+}
 
+// modelInfoOf returns the cached analysis of model type t.
+func modelInfoOf(t reflect.Type) *modelInfo {
 	if v, ok := modelCache.Load(t); ok {
 		return v.(*modelInfo)
 	}
@@ -220,7 +258,13 @@ func HasNumericID[T any]() bool {
 }
 
 func GetIDFieldName[T any]() string {
-	info := getModelInfo[T]()
+	return IDFieldNameOf(reflect.TypeFor[T]())
+}
+
+// IDFieldNameOf returns the name of model type t's ID field, as
+// GetIDFieldName does.
+func IDFieldNameOf(t reflect.Type) string {
+	info := modelInfoOf(t)
 	if !info.valid {
 		return ""
 	}

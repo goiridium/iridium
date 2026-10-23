@@ -1,16 +1,20 @@
 // Package linkcheck builds small programs against Iridium and checks which
-// of their model types the linked binary carries table code for. Go compiles
+// code the linked binary carries for each of their model types. Go compiles
 // and links a copy of every generic function per model type it is reached
-// for, so code reached for every model makes each one cost the whole table
-// stack, in build time and binary size.
+// for, so code reached for every model costs each one build time and binary
+// size: the table stack for a model without a table, or a form lifecycle per
+// model where one would do.
 package linkcheck
 
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -25,9 +29,15 @@ var tablePackages = []string{
 	"github.com/iridiumgo/iridium/bootstrap/views/typed",
 }
 
+// function is a function linked into a program, and its size in bytes.
+type function struct {
+	name string
+	size int
+}
+
 // buildProgram builds main.go, in a module that uses this checkout of
-// Iridium, and returns the names of the functions linked into it.
-func buildProgram(t *testing.T, main string) []string {
+// Iridium, and returns the functions linked into it.
+func buildProgram(t *testing.T, main string) []function {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
@@ -56,21 +66,27 @@ func buildProgram(t *testing.T, main string) []string {
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("building the program: %v\n%s", err, out)
 	}
-	nm := exec.Command("go", "tool", "nm", binary)
+	nm := exec.Command("go", "tool", "nm", "-size", binary)
 	nm.Dir, nm.Env = dir, env
 	out, err := nm.Output()
 	if err != nil {
 		t.Fatalf("listing the program's symbols: %v", err)
 	}
-	var functions []string
+	var functions []function
 	scanner := bufio.NewScanner(bytes.NewReader(out))
 	scanner.Buffer(make([]byte, 0, 1<<20), 1<<24)
 	for scanner.Scan() {
-		// "address type name"; a shape's name has spaces in it.
-		fields := strings.SplitN(strings.TrimSpace(scanner.Text()), " ", 3)
-		if len(fields) == 3 && (fields[1] == "T" || fields[1] == "t") {
-			functions = append(functions, fields[2])
+		// "address size type name"; a shape's name has spaces in it.
+		fields := strings.Fields(scanner.Text())
+		if len(fields) < 4 || (fields[2] != "T" && fields[2] != "t") {
+			continue
 		}
+		size, err := strconv.Atoi(fields[1])
+		if err != nil {
+			t.Fatalf("reading the size of %q: %v", scanner.Text(), err)
+		}
+		_, name, _ := strings.Cut(scanner.Text(), " "+fields[2]+" ")
+		functions = append(functions, function{name: name, size: size})
 	}
 	return functions
 }
@@ -89,19 +105,30 @@ func symbolPackage(name string) string {
 	return name
 }
 
-// tableCodeFor returns the linked table functions instantiated for a model:
-// those that name its type, or its field (a struct type argument is named by
-// its fields, as in go.shape.struct { ID uint; Name string }).
-func tableCodeFor(functions []string, typeName, fieldName string) []string {
-	var found []string
-	for _, name := range functions {
-		if !strings.Contains(name, "main."+typeName) && !strings.Contains(name, fieldName) {
+// tableCodeFor returns the names of the linked table functions instantiated
+// for a model.
+func tableCodeFor(functions []function, typeName, fieldName string) []string {
+	var names []string
+	for _, f := range modelCodeIn(functions, typeName, fieldName, tablePackages) {
+		names = append(names, f.name)
+	}
+	return names
+}
+
+// modelCodeIn returns the linked functions of packages, or of packages
+// beneath them, instantiated for a model: those that name its type, or its
+// field (a struct type argument is named by its fields, as in
+// go.shape.struct { ID uint; Name string }).
+func modelCodeIn(functions []function, typeName, fieldName string, packages []string) []function {
+	var found []function
+	for _, f := range functions {
+		if !strings.Contains(f.name, "main."+typeName) && !strings.Contains(f.name, fieldName) {
 			continue
 		}
-		pkg := symbolPackage(name)
-		for _, table := range tablePackages {
-			if pkg == table || strings.HasPrefix(pkg, table+"/") {
-				found = append(found, name)
+		pkg := symbolPackage(f.name)
+		for _, p := range packages {
+			if pkg == p || strings.HasPrefix(pkg, p+"/") {
+				found = append(found, f)
 				break
 			}
 		}
@@ -209,4 +236,77 @@ func TestRegisteredModelLinksNoTableViews(t *testing.T) {
 		t.Errorf("a registered model without a table carries %d table functions, such as\n  %s",
 			len(found), strings.Join(found[:min(len(found), 5)], "\n  "))
 	}
+}
+
+// formPackages hold the form lifecycle and the request context it works on.
+var formPackages = []string{
+	"github.com/iridiumgo/iridium/core/form",
+	"github.com/iridiumgo/iridium/core/context/ctxForm",
+}
+
+// formLifecycleBudget is how many bytes of code of formPackages a model with
+// a form page may link for itself: its typed entry points, the closures that
+// call its typed callbacks, and the methods of its typed context and form
+// builder that interfaces reach.
+const formLifecycleBudget = 64 << 10
+
+const formProgram = `package main
+
+import (
+	"net/http"
+
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/form"
+	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/iridiumgo/iridium/core/panel"
+)
+
+type contactRecord struct {
+	ID             uint
+	ContactOnlyKey string
+}
+
+type noteRecord struct {
+	ID          uint
+	NoteOnlyKey string
+}
+
+func main() {
+	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
+			components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
+		)),
+		pagepanel.NewPanelFormPage("Note", "note", form.NewForm[noteRecord](nil).Schema(
+			components.NewInputResolvable[noteRecord, string]("NoteOnlyKey"),
+		)),
+	).RegisterRoutes()
+}
+`
+
+// The form lifecycle (the request's draft, the field tree, validation, the
+// state contract) is the same for every model, so it is compiled and linked
+// once. It was generic, so every model with a form linked a copy of it.
+func TestFormLifecycleLinksOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a program")
+	}
+	functions := buildProgram(t, formProgram)
+	contact := modelCodeIn(functions, "contactRecord", "ContactOnlyKey", formPackages)
+	if len(contact) == 0 {
+		t.Fatal("the form's model carries no form code, so the check below would pass whatever is linked")
+	}
+	size := 0
+	for _, f := range contact {
+		size += f.size
+	}
+	if size > formLifecycleBudget {
+		slices.SortFunc(contact, func(a, b function) int { return b.size - a.size })
+		var largest []string
+		for _, f := range contact[:min(len(contact), 10)] {
+			largest = append(largest, fmt.Sprintf("%6d %s", f.size, f.name))
+		}
+		t.Errorf("a model with a form page carries %d bytes of code in %d functions of the form packages, more than %d; the largest:\n%s",
+			size, len(contact), formLifecycleBudget, strings.Join(largest, "\n"))
+	}
+	t.Logf("a model with a form page carries %d bytes of code in %d functions of the form packages", size, len(contact))
 }
