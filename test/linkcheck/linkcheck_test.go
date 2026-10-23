@@ -255,7 +255,7 @@ var formPackages = []string{
 // a form page may link for itself: its typed entry points, the closures that
 // call its typed callbacks, and the methods of its typed context and form
 // builder that interfaces reach.
-const formLifecycleBudget = 64 << 10
+const formLifecycleBudget = 48 << 10
 
 const formProgram = `package main
 

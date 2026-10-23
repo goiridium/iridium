@@ -6,7 +6,6 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	traits2 "github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/notification"
@@ -68,11 +67,29 @@ type formHooks struct {
 	AfterAction                 func(ctx any) error
 }
 
-func eraseHook[T core.Model](hook func(ctx *ctxForm.FormSubmit[T]) error) func(ctx any) error {
+// eraseHook returns a form hook that takes its context as any. It is keyed
+// by the context's pointer type, so Go compiles it once for every model.
+func eraseHook[FS any](hook func(ctx FS) error) func(ctx any) error {
 	if hook == nil {
 		return nil
 	}
-	return func(ctx any) error { return hook(ctx.(*ctxForm.FormSubmit[T])) }
+	return func(ctx any) error { return hook(ctx.(FS)) }
+}
+
+// eraseFillModel returns a FillModel hook that takes its context as any and
+// returns its model as any, nil when there is none.
+func eraseFillModel[FS any, P comparable](fill func(ctx FS) (P, error)) func(ctx any) (any, error) {
+	if fill == nil {
+		return nil
+	}
+	return func(ctx any) (any, error) {
+		model, err := fill(ctx.(FS))
+		var none P
+		if model == none {
+			return nil, err
+		}
+		return model, err
+	}
 }
 
 func eraseHooks[T core.Model](hooks *FormLifecycleHooks[T]) *formHooks {
@@ -88,15 +105,7 @@ func eraseHooks[T core.Model](hooks *FormLifecycleHooks[T]) *formHooks {
 		Action:                      eraseHook(hooks.Action),
 		AfterAction:                 eraseHook(hooks.AfterAction),
 	}
-	if fill := hooks.FillModel; fill != nil {
-		erased.FillModel = func(ctx any) (any, error) {
-			model, err := fill(ctx.(*ctxForm.FormSubmit[T]))
-			if model == nil {
-				return nil, err
-			}
-			return model, err
-		}
-	}
+	erased.FillModel = eraseFillModel(hooks.FillModel)
 	return erased
 }
 
