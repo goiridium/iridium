@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -77,14 +78,16 @@ func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 	return xs
 }
 
-// FormLifecycleManager orchestrates the entire form lifecycle
-type FormLifecycleManager[T core.Model] struct {
-	Form                        *FormRoot[T]
-	FlatForm                    map[string]*FormNode[T]
-	FormHooks                   *FormLifecycleHooks[T]
+// formLifecycle orchestrates the entire form lifecycle. It handles every
+// model type the same way, so Go compiles and links it once: fields reach it
+// as field.IAnyFormField, and the request's FormSubmit as a ctxForm.Erased.
+type formLifecycle struct {
+	Form                        *FormRoot
+	FlatForm                    map[string]*FormNode
+	FormHooks                   *formHooks
 	State                       *formstate.State
 	ValidationOptions           *options.FieldValidation
-	FormCtx                     *ctxForm.FormSubmit[T]
+	FormCtx                     *ctxForm.Erased
 	SuccessNotification         *notification.Notification
 	SuccessNotificationDisabled bool
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
@@ -127,8 +130,8 @@ type FormLifecycleManager[T core.Model] struct {
 	stateSchemaVersion uint16
 	dormantStatePaths  map[string]struct{}
 	codecParameters    map[string]map[string]string
-	definition         *FormDefinitionConcrete[T]
-	definitionResolver func() *FormDefinitionConcrete[T]
+	definition         *anyFormDefinition
+	definitionResolver func() *anyFormDefinition
 	// actionPreparation validates and stages resources after BeforeAction has
 	// finished, but before the user action can persist the model.
 	actionPreparation     func() (func(), error)
@@ -142,19 +145,19 @@ type FormLifecycleManager[T core.Model] struct {
 // accepted browser proposal or model snapshot into the canonical draft form.
 // Direct lifecycle callers start with an unmarked state so the lifecycle can
 // still apply the appropriate model/browser boundary before running hooks.
-func (flm *FormLifecycleManager[T]) markStateCanonical() {
+func (flm *formLifecycle) markStateCanonical() {
 	flm.stateCanonical = true
 }
 
-func (flm *FormLifecycleManager[T]) setActionPreparation(fn func() (func(), error)) {
+func (flm *formLifecycle) setActionPreparation(fn func() (func(), error)) {
 	flm.actionPreparation = fn
 }
 
-func (flm *FormLifecycleManager[T]) setDefinitionResolver(fn func() *FormDefinitionConcrete[T]) {
+func (flm *formLifecycle) setDefinitionResolver(fn func() *anyFormDefinition) {
 	flm.definitionResolver = fn
 }
 
-func (flm *FormLifecycleManager[T]) setCodecParameters(parameters map[string]map[string]string) {
+func (flm *formLifecycle) setCodecParameters(parameters map[string]map[string]string) {
 	flm.codecParameters = make(map[string]map[string]string, len(parameters))
 	for path, values := range parameters {
 		copyValues := make(map[string]string, len(values))
@@ -165,7 +168,7 @@ func (flm *FormLifecycleManager[T]) setCodecParameters(parameters map[string]map
 	}
 }
 
-func (flm *FormLifecycleManager[T]) refreshDefinition() {
+func (flm *formLifecycle) refreshDefinition() {
 	if flm == nil || flm.definitionResolver == nil {
 		return
 	}
@@ -173,9 +176,9 @@ func (flm *FormLifecycleManager[T]) refreshDefinition() {
 	if definition == nil {
 		return
 	}
-	var root *FormRoot[T]
+	var root *FormRoot
 	flm.FormCtx.WithStateReadOnly(func() {
-		root = NewFormTree[T](definition.FieldsArr, flm.FormCtx)
+		root = newFormTree(definition.FieldsArr, flm.FormCtx.Typed)
 	})
 	flm.Form = root
 	flm.FlatForm = root.FlattenNodes()
@@ -197,7 +200,7 @@ func (flm *FormLifecycleManager[T]) refreshDefinition() {
 
 // commitActionPreparation keeps the staged changes of a completed action and
 // finishes them.
-func (flm *FormLifecycleManager[T]) commitActionPreparation() {
+func (flm *formLifecycle) commitActionPreparation() {
 	commit := flm.actionPreparationCommit
 	flm.actionPreparationCommit = nil
 	flm.actionPreparationUndo = nil
@@ -206,7 +209,7 @@ func (flm *FormLifecycleManager[T]) commitActionPreparation() {
 	}
 }
 
-func (flm *FormLifecycleManager[T]) undoActionPreparation() {
+func (flm *formLifecycle) undoActionPreparation() {
 	flm.actionPreparationCommit = nil
 	if flm.actionPreparationUndo == nil {
 		return
@@ -219,7 +222,7 @@ func (flm *FormLifecycleManager[T]) undoActionPreparation() {
 	undo()
 }
 
-func (flm *FormLifecycleManager[T]) prepareModelState() error {
+func (flm *formLifecycle) prepareModelState() error {
 	if flm.stateCanonical {
 		return nil
 	}
@@ -230,7 +233,7 @@ func (flm *FormLifecycleManager[T]) prepareModelState() error {
 	return nil
 }
 
-func (flm *FormLifecycleManager[T]) prepareBrowserState() error {
+func (flm *formLifecycle) prepareBrowserState() error {
 	if flm.stateCanonical {
 		return nil
 	}
@@ -245,13 +248,30 @@ func (flm *FormLifecycleManager[T]) prepareBrowserState() error {
 	return nil
 }
 
+// FormLifecycleManager runs a form's lifecycle for one request.
+type FormLifecycleManager[T core.Model] struct {
+	*formLifecycle
+	// FormCtx is the request's context, the one the form's callbacks receive.
+	FormCtx *ctxForm.FormSubmit[T]
+}
+
 func NewFormLifecycleManager[T core.Model](
 	definition *FormDefinitionConcrete[T],
 	formSubmitContext *ctxForm.FormSubmit[T],
 	validationOptions *options.FieldValidation,
 	restoredState ...*formstate.State,
 ) *FormLifecycleManager[T] {
-	state := formstate.NewWithIdentity(formstate.Identity{Operation: formSubmitContext.Operation, RecordID: formSubmitContext.TargetID})
+	lifecycle := newFormLifecycle(eraseDefinition(definition), ctxForm.Erase(formSubmitContext), validationOptions, restoredState...)
+	return &FormLifecycleManager[T]{formLifecycle: lifecycle, FormCtx: lifecycle.FormCtx.Typed.(*ctxForm.FormSubmit[T])}
+}
+
+func newFormLifecycle(
+	definition *anyFormDefinition,
+	formSubmitContext *ctxForm.Erased,
+	validationOptions *options.FieldValidation,
+	restoredState ...*formstate.State,
+) *formLifecycle {
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: *formSubmitContext.Operation, RecordID: *formSubmitContext.TargetID})
 	if len(restoredState) > 0 && restoredState[0] != nil {
 		state = restoredState[0]
 	}
@@ -264,15 +284,15 @@ func NewFormLifecycleManager[T core.Model](
 		formSubmitContext = formSubmitContext.CloneForState(state)
 	}
 	formSubmitContext.SetState(state)
-	var f *FormRoot[T]
+	var f *FormRoot
 	formSubmitContext.WithStateReadOnly(func() {
-		f = NewFormTree[T](definition.FieldsArr, formSubmitContext)
+		f = newFormTree(definition.FieldsArr, formSubmitContext.Typed)
 	})
 
 	// Perform component level value mutations. Used often with the file-uploader to convert a UUID to a path
 	// for convienent access by the user
 
-	flm := &FormLifecycleManager[T]{
+	flm := &formLifecycle{
 		Form:                        f,
 		FlatForm:                    f.FlattenNodes(),
 		FormHooks:                   definition.FormHooksArr,
@@ -317,10 +337,10 @@ func NewFormLifecycleManager[T core.Model](
 	// lifecycle. Field contexts copy this FormSubmit (including the closure) in
 	// createFieldLevelContext, so Halt works from field callbacks too — the
 	// closure always targets this same manager.
-	formSubmitContext.HaltFn = flm.halt
+	*formSubmitContext.HaltFn = flm.halt
 	if definition.FormHooksArr.FillModel != nil {
-		formSubmitContext.SetRecordResolver(func() (*T, error) {
-			return definition.FormHooksArr.FillModel(formSubmitContext)
+		formSubmitContext.SetRecordResolver(func() (any, error) {
+			return definition.FormHooksArr.FillModel(formSubmitContext.Typed)
 		})
 	}
 	formSubmitContext.SetFormModelResolver(flm.currentFormModel)
@@ -329,13 +349,13 @@ func NewFormLifecycleManager[T core.Model](
 	return flm
 }
 
-func newReadOnlyLifecycleManager[T core.Model](
-	definition *FormDefinitionConcrete[T],
-	formSubmitContext *ctxForm.FormSubmit[T],
+func newReadOnlyLifecycleManager(
+	definition *anyFormDefinition,
+	formSubmitContext *ctxForm.Erased,
 	validationOptions *options.FieldValidation,
 	state *formstate.State,
-) *FormLifecycleManager[T] {
-	return NewFormLifecycleManager(
+) *formLifecycle {
+	return newFormLifecycle(
 		definition,
 		formSubmitContext.CloneForState(state),
 		validationOptions,
@@ -343,7 +363,7 @@ func newReadOnlyLifecycleManager[T core.Model](
 	)
 }
 
-func (flm *FormLifecycleManager[T]) stateValues(path string) []string {
+func (flm *formLifecycle) stateValues(path string) []string {
 	if flm.State != nil {
 		if value, ok := flm.State.Get(path); ok {
 			switch value.Kind() {
@@ -359,7 +379,7 @@ func (flm *FormLifecycleManager[T]) stateValues(path string) []string {
 	return nil
 }
 
-func (flm *FormLifecycleManager[T]) displayStateValues(node *FormNode[T]) []string {
+func (flm *formLifecycle) displayStateValues(node *FormNode) []string {
 	if node == nil || node.ResolvableField == nil || flm.FormCtx == nil {
 		return nil
 	}
@@ -388,9 +408,9 @@ func lookupFormValue(values url.Values, path string) ([]string, bool) {
 // CanonicalizeModelState converts trusted model values before they become the
 // draft. The canonical representation is what the checkpoint and baseline
 // retain; display formatting is applied only to the render projection.
-func (flm *FormLifecycleManager[T]) CanonicalizeModelState() error {
+func (flm *formLifecycle) CanonicalizeModelState() error {
 	for path, node := range flm.FlatForm {
-		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		codec, ok := stateCodecOf(node.ResolvableField)
 		if !ok {
 			continue
 		}
@@ -412,7 +432,7 @@ func (flm *FormLifecycleManager[T]) CanonicalizeModelState() error {
 // CanonicalizeBrowserState converts only the paths proposed by the browser.
 // Invalid input remains visible as KindInvalid instead of being silently
 // treated as a valid raw string.
-func (flm *FormLifecycleManager[T]) CanonicalizeBrowserState(paths []string) error {
+func (flm *formLifecycle) CanonicalizeBrowserState(paths []string) error {
 	seen := make(map[string]struct{}, len(paths))
 	for _, path := range paths {
 		if path == "" {
@@ -426,7 +446,7 @@ func (flm *FormLifecycleManager[T]) CanonicalizeBrowserState(paths []string) err
 		if !exists || node == nil {
 			continue
 		}
-		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		codec, ok := stateCodecOf(node.ResolvableField)
 		if !ok {
 			continue
 		}
@@ -449,7 +469,7 @@ func (flm *FormLifecycleManager[T]) CanonicalizeBrowserState(paths []string) err
 	return nil
 }
 
-func (flm *FormLifecycleManager[T]) syncDisplayValues() error {
+func (flm *formLifecycle) syncDisplayValues() error {
 	values := make(url.Values)
 	for path, value := range flm.State.View().Values() {
 		switch value.Kind() {
@@ -466,7 +486,7 @@ func (flm *FormLifecycleManager[T]) syncDisplayValues() error {
 		if !exists || !value.IsPresent() {
 			continue
 		}
-		codec, ok := node.ResolvableField.(field.IFieldStateCodec[T])
+		codec, ok := stateCodecOf(node.ResolvableField)
 		if !ok {
 			continue
 		}
@@ -506,7 +526,7 @@ func slicesEqual(left, right []string) bool {
 	return true
 }
 
-func (flm *FormLifecycleManager[T]) setFieldState(path string, values []string) error {
+func (flm *formLifecycle) setFieldState(path string, values []string) error {
 	if _, exists := flm.State.Get(path); !exists && len(values) == 0 {
 		return nil
 	}
@@ -515,7 +535,7 @@ func (flm *FormLifecycleManager[T]) setFieldState(path string, values []string) 
 
 // setBrowserFieldState accepts the representation produced by a field hook or
 // the typed Set API, then immediately moves it back to canonical state.
-func (flm *FormLifecycleManager[T]) setBrowserFieldState(path string, values []string) error {
+func (flm *formLifecycle) setBrowserFieldState(path string, values []string) error {
 	if slicesEqual(flm.stateValues(path), values) {
 		return nil
 	}
@@ -529,7 +549,7 @@ func (flm *FormLifecycleManager[T]) setBrowserFieldState(path string, values []s
 // this form's field graph before any browser checkpoint is issued. Record data
 // is trusted server input, but it is still outside this form's retention
 // policy unless a declared field owns the path.
-func (flm *FormLifecycleManager[T]) RetainDeclaredState() error {
+func (flm *formLifecycle) RetainDeclaredState() error {
 	if flm == nil || flm.State == nil {
 		return errors.New("form state is unavailable")
 	}
@@ -569,7 +589,7 @@ func addDeclaredStatePath(declared map[string]struct{}, path string) {
 	}
 }
 
-func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
+func (flm *formLifecycle) currentFormModel() (any, error) {
 	if flm.currentResults == nil {
 		return nil, errors.New("form model is unavailable before the form has been resolved")
 	}
@@ -659,15 +679,14 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 			continue
 		}
 		fieldCtx := flm.createFieldLevelContext(node)
-		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+		if codec, ok := stateCodecOf(node.ResolvableField); ok {
 			converted, err := codec.StateForModel(state, fieldCtx)
 			if err != nil {
 				return nil, err
 			}
 			state = converted
 		}
-		if normalizer, ok := node.ResolvableField.(field.IFieldModelStateNormalizer[T]); ok {
-			converted, err := normalizer.NormalizeStateForModel(state, fieldCtx)
+		if converted, normalizes, err := node.ResolvableField.NormalizeStateForModel(state, fieldCtx); normalizes {
 			if err != nil {
 				return nil, err
 			}
@@ -698,7 +717,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		return nil, err
 	}
 	if record != nil {
-		recordData, err = ParseTypeToValues(record)
+		recordData, err = parseModelToValues(record)
 		if err != nil {
 			return nil, err
 		}
@@ -753,7 +772,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 		recordData[key] = append([]string(nil), values...)
 	}
 
-	model, err := FormValuesToType[T](recordData)
+	model, err := formValuesToModel(flm.FormCtx.ModelType, recordData)
 	if err != nil {
 		return model, err
 	}
@@ -779,10 +798,10 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 	// choose) must never point the save at another record, so the ID is the
 	// record's own, copied as it is (any key type, a UUID too). Without a
 	// stored ID, the route's is parsed.
-	if flm.FormCtx.TargetID != "" {
-		if record == nil || core.GetID(record) == "" || !core.CopyID(model, record) {
+	if *flm.FormCtx.TargetID != "" {
+		if record == nil || core.GetIDOf(record) == "" || !core.CopyIDOf(model, record) {
 			if modelHasID(model) {
-				if err := core.SetID(model, flm.FormCtx.TargetID); err != nil {
+				if err := core.SetIDOf(model, *flm.FormCtx.TargetID); err != nil {
 					return nil, err
 				}
 			}
@@ -794,7 +813,7 @@ func (flm *FormLifecycleManager[T]) currentFormModel() (*T, error) {
 // failUnreadableValue records a field whose value a typed callback could not
 // read as its Go type, as a validation message on that field, and reports
 // whether err was such a failure.
-func (flm *FormLifecycleManager[T]) failUnreadableValue(path string, err error) bool {
+func (flm *formLifecycle) failUnreadableValue(path string, err error) bool {
 	var parseErr *fieldUtil.StateParseError
 	if !errors.As(err, &parseErr) {
 		return false
@@ -806,7 +825,7 @@ func (flm *FormLifecycleManager[T]) failUnreadableValue(path string, err error) 
 // failUndecodableFields records each field whose value the model decoder
 // rejected, as a validation message on that field. It reports false when err
 // is not a decoding failure or names a value no field of this form owns.
-func (flm *FormLifecycleManager[T]) failUndecodableFields(err error) bool {
+func (flm *formLifecycle) failUndecodableFields(err error) bool {
 	var decodeErrs goform.DecodeErrors
 	if !errors.As(err, &decodeErrs) || len(decodeErrs) == 0 {
 		return false
@@ -827,7 +846,7 @@ func (flm *FormLifecycleManager[T]) failUndecodableFields(err error) bool {
 
 // fieldForNamespace finds the field that owns a decoder namespace: the field
 // at that path, or for a plain array field ("Tags[1]") the field at its base.
-func (flm *FormLifecycleManager[T]) fieldForNamespace(namespace string) (string, bool) {
+func (flm *formLifecycle) fieldForNamespace(namespace string) (string, bool) {
 	if _, ok := flm.FlatForm[namespace]; ok {
 		return namespace, true
 	}
@@ -843,8 +862,8 @@ func (flm *FormLifecycleManager[T]) fieldForNamespace(namespace string) (string,
 }
 
 // failFieldValue adds the "not a valid value" message to a field once.
-func (flm *FormLifecycleManager[T]) failFieldValue(path string) {
-	message := i18n.T(flm.FormCtx, "validation.invalid_value")
+func (flm *formLifecycle) failFieldValue(path string) {
+	message := i18n.T(flm.FormCtx.Typed, "validation.invalid_value")
 	for _, existing := range flm.fieldFailures[path] {
 		if existing == message {
 			return
@@ -856,7 +875,7 @@ func (flm *FormLifecycleManager[T]) failFieldValue(path string) {
 // collectionRowFields returns the model paths, relative to one row, that the
 // repeater at path declares for its rows (e.g. "Note" for "Items[0].Note").
 // Layouts own no value of their own.
-func (flm *FormLifecycleManager[T]) collectionRowFields(path string) *ownedPaths {
+func (flm *formLifecycle) collectionRowFields(path string) *ownedPaths {
 	owned := newOwnedPaths()
 	prefix := path + "["
 	for key := range flm.FlatForm {
@@ -877,27 +896,31 @@ func (flm *FormLifecycleManager[T]) collectionRowFields(path string) *ownedPaths
 
 // modelHasID reports whether core.SetID can write the model's ID, through a
 // SetID method or an ID field.
-func modelHasID[T core.Model](model *T) bool {
-	if _, ok := any(model).(interface{ SetID(string) }); ok {
+func modelHasID(model any) bool {
+	if _, ok := model.(interface{ SetID(string) }); ok {
 		return true
 	}
-	return core.GetIDFieldName[T]() != ""
+	t := reflect.TypeOf(model)
+	if t == nil || t.Kind() != reflect.Pointer {
+		return false
+	}
+	return core.IDFieldNameOf(t.Elem()) != ""
 }
 
 // reconcileSavedModel replaces the persisted portion of the draft with the
 // model returned by the driver. Drivers may normalise values, assign IDs, or
 // apply database defaults; the clean baseline must represent that result, not
 // the pre-save browser proposal.
-func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
+func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	if flm == nil || flm.State == nil || flm.currentResults == nil || model == nil {
 		return errors.New("saved form state cannot be reconciled")
 	}
-	savedValues, err := ParseTypeToValues(model)
+	savedValues, err := parseModelToValues(model)
 	if err != nil {
 		return err
 	}
 
-	allowed := make(map[string]*FormNode[T])
+	allowed := make(map[string]*FormNode)
 	for path, node := range flm.FlatForm {
 		concrete, exists := flm.currentResults.FieldsMap[path]
 		if !exists || concrete == nil || concrete.HasFailedValidation() ||
@@ -920,7 +943,7 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 			continue
 		}
 		canonical := values
-		if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
+		if codec, ok := stateCodecOf(node.ResolvableField); ok {
 			canonical, err = codec.StateFromModel(values, flm.createFieldLevelContext(node))
 			if err != nil {
 				return err
@@ -948,7 +971,7 @@ func (flm *FormLifecycleManager[T]) reconcileSavedModel(model *T) error {
 // rebaseRecordItemIDs points every repeater row of a saved model at the
 // stored row it now is. Rows keep their item IDs, so a change the browser
 // queued during the save still names them.
-func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
+func (flm *formLifecycle) rebaseRecordItemIDs(saved any) error {
 	for _, collection := range flm.State.Collections() {
 		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
 		if !ok || rows.Len() != collection.Len() {
@@ -969,14 +992,14 @@ func (flm *FormLifecycleManager[T]) rebaseRecordItemIDs(saved *T) error {
 // wins; later calls are ignored so the original cause survives. The message is
 // surfaced to the user as a danger notification immediately (rather than in the
 // resolver) so the feedback fires regardless of how the stage unwinds.
-func (flm *FormLifecycleManager[T]) halt(msg string) error {
+func (flm *formLifecycle) halt(msg string) error {
 	flm.halted = true
 	if flm.haltErr == nil {
 		flm.haltErr = &HaltError{Msg: msg}
 		notification.New("Action failed").
 			Danger().
 			Description(msg).
-			Send(flm.FormCtx)
+			Send(flm.FormCtx.Custom)
 	}
 	return flm.haltErr
 }
@@ -984,7 +1007,7 @@ func (flm *FormLifecycleManager[T]) halt(msg string) error {
 // checkHalt returns the recorded halt error (and logs it) when a callback has
 // called ctx.Halt this request, else nil. Lifecycle stages call this after
 // running user callbacks and return the error to short-circuit.
-func (flm *FormLifecycleManager[T]) checkHalt() error {
+func (flm *formLifecycle) checkHalt() error {
 	if flm.halted {
 		logger.Error("form lifecycle halted by callback: %v", flm.haltErr)
 		return flm.haltErr
@@ -992,7 +1015,7 @@ func (flm *FormLifecycleManager[T]) checkHalt() error {
 	return nil
 }
 
-func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error) {
 	if err := flm.prepareModelState(); err != nil {
 		return nil, err
 	}
@@ -1001,7 +1024,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	}
 	if flm.FormHooks.FillState != nil {
 		beforeFill := flm.State.View().Values()
-		if err := flm.FormHooks.FillState(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.FillState(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
 		for path, value := range flm.State.View().Values() {
@@ -1017,7 +1040,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	}
 
 	if flm.FormHooks.MutateStateBeforeFill != nil {
-		if err := flm.FormHooks.MutateStateBeforeFill(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.MutateStateBeforeFill(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
 	}
@@ -1044,7 +1067,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	for path, node := range flm.FlatForm {
 		if node != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
-			if fn := node.ResolvableField.GetMutateStateBeforeFill(); fn != nil {
+			if fn := node.ResolvableField.MutateStateBeforeFill(); fn != nil {
 				currentState := flm.stateValues(path)
 				if value, ok := loaded[path]; ok && value.Kind() == formstate.KindPresent && !noValues(value.Values()) {
 					currentState = value.Values()
@@ -1077,7 +1100,7 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	}
 
 	if flm.FormHooks.AfterFill != nil {
-		if err := flm.FormHooks.AfterFill(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.AfterFill(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
 	}
@@ -1096,22 +1119,22 @@ func (flm *FormLifecycleManager[T]) RunLoadLifecycle() (*field.FormResolutionRes
 	return results, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunActionValidationLifecycle() (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunActionValidationLifecycle() (*field.FormResolutionResult, error) {
 	return flm.runActionLifecycle(false)
 }
 
-func (flm *FormLifecycleManager[T]) RunPreparedActionLifecycle() (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunPreparedActionLifecycle() (*field.FormResolutionResult, error) {
 	if flm.preparedResults == nil {
 		return nil, errors.New("form action lifecycle has not been prepared")
 	}
 	return flm.runPreparedActionLifecycle()
 }
 
-func (flm *FormLifecycleManager[T]) RunActionLifecycle() (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunActionLifecycle() (*field.FormResolutionResult, error) {
 	return flm.runActionLifecycle(true)
 }
 
-func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
 	if err := flm.prepareBrowserState(); err != nil {
 		return nil, err
 	}
@@ -1119,7 +1142,7 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 		return nil, err
 	}
 	if flm.FormHooks.MutateStateBeforeValidation != nil {
-		if err := flm.FormHooks.MutateStateBeforeValidation(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.MutateStateBeforeValidation(flm.FormCtx.Typed); err != nil {
 			return nil, err
 		}
 	}
@@ -1137,7 +1160,7 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 			continue
 		}
 		touched.Add(path)
-		if fn := node.ResolvableField.GetMutateStateBeforeValidate(); fn != nil {
+		if fn := node.ResolvableField.MutateStateBeforeValidate(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {
@@ -1200,11 +1223,11 @@ func (flm *FormLifecycleManager[T]) runActionLifecycle(runAction bool) (*field.F
 	return flm.runPreparedActionLifecycle()
 }
 
-func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
 	results := flm.preparedResults
 
 	if flm.FormHooks.BeforeAction != nil {
-		if err := flm.FormHooks.BeforeAction(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.BeforeAction(flm.FormCtx.Typed); err != nil {
 			return actionFailure(results, err)
 		}
 	}
@@ -1238,7 +1261,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	}
 
 	if flm.FormHooks.Action != nil {
-		if err := flm.FormHooks.Action(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.Action(flm.FormCtx.Typed); err != nil {
 			flm.undoActionPreparation()
 			return actionFailure(results, err)
 		}
@@ -1261,7 +1284,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 
 	if flm.FormHooks.AfterAction != nil {
-		if err := flm.FormHooks.AfterAction(flm.FormCtx); err != nil {
+		if err := flm.FormHooks.AfterAction(flm.FormCtx.Typed); err != nil {
 			return actionFailure(results, err)
 		}
 	}
@@ -1294,7 +1317,7 @@ func (flm *FormLifecycleManager[T]) runPreparedActionLifecycle() (*field.FormRes
 			successNotification = getDefaultFormSuccessNotification()
 		}
 		if successNotification != nil {
-			successNotification.Send(flm.FormCtx)
+			successNotification.Send(flm.FormCtx.Custom)
 		}
 	}
 
@@ -1393,7 +1416,7 @@ func AutoBindArrays(allowedFields collections.Set[string], data map[string][]str
 	return data
 }
 
-func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunLiveLifecycle(changedFieldPath string) (*field.FormResolutionResult, error) {
 	return flm.RunLiveLifecycleBatch([]string{changedFieldPath})
 }
 
@@ -1401,7 +1424,7 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycle(changedFieldPath string) (*
 // changed paths were observed. The first path is the request's live trigger
 // and must remain eligible; other changed fields are retained in state but do
 // not fail the request merely because they have no live callback.
-func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) RunLiveLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
 	return flm.runLiveLifecycleBatch(changedFieldPaths, true)
 }
 
@@ -1410,11 +1433,11 @@ func (flm *FormLifecycleManager[T]) RunLiveLifecycleBatch(changedFieldPaths []st
 // the trigger may no longer be live (a LiveFn now returns false) or a changed
 // path may no longer exist (a removed repeater item). Those paths keep their
 // submitted state and the form is re-rendered instead of failing the request.
-func (flm *FormLifecycleManager[T]) runLiveRequestLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) runLiveRequestLifecycleBatch(changedFieldPaths []string) (*field.FormResolutionResult, error) {
 	return flm.runLiveLifecycleBatch(changedFieldPaths, false)
 }
 
-func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []string, strictTrigger bool) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, strictTrigger bool) (*field.FormResolutionResult, error) {
 	if err := flm.prepareBrowserState(); err != nil {
 		return nil, err
 	}
@@ -1450,7 +1473,7 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 		}
 
 		flm.touchedFields.Add(changedFieldPath)
-		if hook := node.ResolvableField.GetAfterStateUpdated(); hook != nil {
+		if hook := node.ResolvableField.AfterStateUpdated(); hook != nil {
 			flm.activeSets.Add(changedFieldPath)
 
 			f, err := flm.ResolveTarget(node.FullPath)
@@ -1535,7 +1558,7 @@ func (flm *FormLifecycleManager[T]) runLiveLifecycleBatch(changedFieldPaths []st
 // haltedLiveResult re-renders the form after a live callback called
 // ctx.Halt, as a halted action does: the halt's toast is the feedback, and the
 // user's change stays in the form.
-func (flm *FormLifecycleManager[T]) haltedLiveResult(halt error) (*field.FormResolutionResult, error) {
+func (flm *formLifecycle) haltedLiveResult(halt error) (*field.FormResolutionResult, error) {
 	flm.refreshDefinition()
 	if err := flm.syncDisplayValues(); err != nil {
 		return nil, err
@@ -1545,7 +1568,7 @@ func (flm *FormLifecycleManager[T]) haltedLiveResult(halt error) (*field.FormRes
 	return results, halt
 }
 
-func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
+func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
 	// get the files from the file header map that match the field name
 	fs, ok := fileHeaders[fileUploader.GetFormName()]
 	if !ok {
@@ -1577,7 +1600,7 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	}
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
-	passed, err := fileUploader.Validate(fctx, metaFiles, owner)
+	passed, err := fileUploader.Validate(fctx.(ctxRules.ICtxRule), metaFiles, owner)
 	if err != nil {
 		return "", err
 	}
@@ -1592,18 +1615,18 @@ func (flm *FormLifecycleManager[T]) RunFileUploadLifecycle(fileUploader *compone
 	return uuid, nil
 }
 
-func (flm *FormLifecycleManager[T]) RunFileLoadLifecycle(fileUploader *components.FileUploadConcrete, uuid string, targetedPath string) (err error) {
+func (flm *formLifecycle) RunFileLoadLifecycle(fileUploader *components.FileUploadConcrete, uuid string, targetedPath string) (err error) {
 	changedFieldPath := fileUploader.GetFormName()
 	if _, ok := flm.FlatForm[fileUploader.GetFormName()]; !ok {
 		return errors.New("No field found for file upload: " + changedFieldPath)
 	}
-	return fileUploader.Driver.Load(flm.FormCtx.Writer, flm.FormCtx.Request, uuid, targetedPath)
+	return fileUploader.Driver.Load(flm.FormCtx.Base.Writer, flm.FormCtx.Base.Request, uuid, targetedPath)
 }
 
 // ResolveTarget allows the form to resolve a single targeted field. This is useful for working with targeted parts of your form
 // where the form does not require a full resolution. For example, resolving your file_upload resolvable component
 // to handle file uploads.
-func (flm *FormLifecycleManager[T]) ResolveTarget(name string) (field.IField, error) {
+func (flm *formLifecycle) ResolveTarget(name string) (field.IField, error) {
 	targetedFieldNode, ok := flm.FlatForm[name]
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
@@ -1650,7 +1673,7 @@ func ResolveTypedTarget[FormType core.Model, Target field.IField](lifecycle *For
 	return c, nil
 }
 
-func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (field.IField, error) {
+func (flm *formLifecycle) ResolveTargetNoValidation(name string) (field.IField, error) {
 	targetedFieldNode, ok := flm.FlatForm[name]
 	if !ok {
 		return nil, errors.New(fmt.Sprintf("Unable to resolved targeted field %s apart of the current form", name))
@@ -1668,7 +1691,17 @@ func (flm *FormLifecycleManager[T]) ResolveTargetNoValidation(name string) (fiel
 	return resolved, nil
 }
 
-func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *ctxForm.Field[T] {
+// createFieldLevelContext builds the context a callback of the field at node
+// receives: the field's typed *ctxForm.Field[M].
+func (flm *formLifecycle) createFieldLevelContext(node *FormNode) any {
+	fieldCtx, _ := flm.newFieldContext(node, false)
+	return fieldCtx
+}
+
+// newFieldContext builds the context a callback of the field at node
+// receives, formatting state when formatState is set, and returns the hooks
+// it was given.
+func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any, ctxForm.FieldHooks) {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
 	getArrFn := func(path string, validate bool) ([]string, error) {
@@ -1745,7 +1778,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		}
 
 		if targetNode.ResolvableField != nil {
-			afterStateUpdatedFn := targetNode.ResolvableField.GetAfterStateUpdated()
+			afterStateUpdatedFn := targetNode.ResolvableField.AfterStateUpdated()
 			if afterStateUpdatedFn != nil {
 				// Create a recursive context (allows relative pathing as a user jumps between nodes)
 				targetCtx := flm.createFieldLevelContext(targetNode)
@@ -1767,14 +1800,18 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		return nil
 	}
 
-	formSubmit := *flm.FormCtx
+	var codecParameters map[string]string
 	if parameters, ok := flm.codecParameters[node.FullPath]; ok {
-		formSubmit.SetStateCodecParameters(parameters)
+		codecParameters = parameters
+		if codecParameters == nil {
+			codecParameters = map[string]string{}
+		}
 	}
 
-	// 3. Return the Context using the closures above
-	fieldCtx := &ctxForm.Field[T]{
-		FormSubmit: formSubmit,
+	// The typed context is built last, from these hooks; the hooks that hand
+	// it to the field's codec read it through fieldCtx.
+	var fieldCtx any
+	hooks := ctxForm.FieldHooks{
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},
@@ -1811,6 +1848,7 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		// value refused while a now disabled or read-only row field was
 		// editable, so such a field keeps its rules.
 		ValidateLockedFieldsBool: flm.validateLockedFields || flm.savedFromDraft(node.FullPath),
+		FormatStateBool:          formatState,
 		// Fail records a validation message against THIS node's path on the
 		// manager, so it survives the per-callback context rebuilds and is
 		// merged into the field's validation result by RunFieldValidation.
@@ -1822,15 +1860,15 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		},
 	}
 
-	if codec, ok := node.ResolvableField.(field.IFieldStateCodec[T]); ok {
-		fieldCtx.ParseStateFn = func(state []string, target reflect.Type) (any, bool, error) {
+	if codec, ok := stateCodecOf(node.ResolvableField); ok {
+		hooks.ParseStateFn = func(state []string, target reflect.Type) (any, bool, error) {
 			if !codec.SupportsStateType(target) {
 				return nil, false, nil
 			}
 			value, err := codec.ParseState(state, fieldCtx, target)
 			return value, true, err
 		}
-		fieldCtx.SerializeStateFn = func(value any) ([]string, bool, error) {
+		hooks.SerializeStateFn = func(value any) ([]string, bool, error) {
 			target := reflect.TypeOf(value)
 			if !codec.SupportsStateType(target) {
 				return nil, false, nil
@@ -1840,13 +1878,13 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		}
 	}
 
-	fieldCtx.SerializeTargetFn = func(path string, value any) ([]string, bool, error) {
+	hooks.SerializeTargetFn = func(path string, value any) ([]string, bool, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
 			// SetArr reports the path.
 			return nil, false, nil
 		}
-		codec, ok := targetNode.ResolvableField.(field.IFieldStateCodec[T])
+		codec, ok := stateCodecOf(targetNode.ResolvableField)
 		if !ok || !codec.SupportsStateType(reflect.TypeOf(value)) {
 			return nil, false, nil
 		}
@@ -1854,12 +1892,12 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		return state, true, err
 	}
 
-	fieldCtx.ParseTargetFn = func(path string, state []string, target reflect.Type) (any, bool, error) {
+	hooks.ParseTargetFn = func(path string, state []string, target reflect.Type) (any, bool, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
 			return nil, false, err
 		}
-		codec, ok := targetNode.ResolvableField.(field.IFieldStateCodec[T])
+		codec, ok := stateCodecOf(targetNode.ResolvableField)
 		if !ok || !codec.SupportsStateType(target) {
 			return nil, false, nil
 		}
@@ -1867,14 +1905,24 @@ func (flm *FormLifecycleManager[T]) createFieldLevelContext(node *FormNode[T]) *
 		return value, true, err
 	}
 
-	return fieldCtx
+	fieldCtx = flm.FormCtx.NewField(hooks, codecParameters)
+	return fieldCtx, hooks
+}
+
+// stateCodecOf returns f's state codec, and false when it has none.
+func stateCodecOf(f field.IAnyFormField) (field.IAnyStateCodec, bool) {
+	if f == nil {
+		return nil, false
+	}
+	codec := f.StateCodec()
+	return codec, codec != nil
 }
 
 // checkSetValue returns an error when value, set on the field at node as the
 // browser would send it, is one the field can't hold: a time field can't read
 // it, it isn't the field's value type ("abc" for an Integer() input), or the
 // model field the field saves to would refuse it on save.
-func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []string) error {
+func (flm *formLifecycle) checkSetValue(node *FormNode, value []string) error {
 	if node.ResolvableField == nil {
 		return nil
 	}
@@ -1883,7 +1931,7 @@ func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []str
 	}
 	ctx := flm.createFieldLevelContext(node)
 	state := value
-	codec, hasCodec := node.ResolvableField.(field.IFieldStateCodec[T])
+	codec, hasCodec := stateCodecOf(node.ResolvableField)
 	if hasCodec {
 		canonical, err := codec.StateFromBrowser(value, ctx)
 		if err != nil {
@@ -1891,15 +1939,13 @@ func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []str
 		}
 		state = canonical
 	}
-	if typed, ok := node.ResolvableField.(field.IFieldValueState[T]); ok {
-		if err := typed.CheckValueState(state, ctx); err != nil {
-			return refuse(err)
-		}
+	if checks, err := node.ResolvableField.CheckValueState(state, ctx); checks && err != nil {
+		return refuse(err)
 	}
 	// A codec's state is not what the model decoder reads; the codec has
 	// read it above.
 	if !hasCodec {
-		if _, err := FormValuesToType[T](url.Values{node.FullPath: state}); err != nil {
+		if _, err := formValuesToModel(flm.FormCtx.ModelType, url.Values{node.FullPath: state}); err != nil {
 			return refuse(err)
 		}
 	}
@@ -1908,7 +1954,7 @@ func (flm *FormLifecycleManager[T]) checkSetValue(node *FormNode[T], value []str
 
 // resolveForm resolves a form. It will return all resolved fields and a status result struct
 // resolveForm becomes the entry point
-func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
+func (flm *formLifecycle) resolveForm() *field.FormResolutionResult {
 	fieldsMap := make(map[string]field.IField)
 	allPassed := true
 
@@ -1926,7 +1972,7 @@ func (flm *FormLifecycleManager[T]) resolveForm() *field.FormResolutionResult {
 	return result
 }
 
-func (flm *FormLifecycleManager[T]) resolveFormReadOnly() *field.FormResolutionResult {
+func (flm *formLifecycle) resolveFormReadOnly() *field.FormResolutionResult {
 	previous := flm.resolutionReadOnly
 	flm.resolutionReadOnly = true
 	defer func() { flm.resolutionReadOnly = previous }()
@@ -1940,21 +1986,20 @@ func (flm *FormLifecycleManager[T]) resolveFormReadOnly() *field.FormResolutionR
 
 // resolveNodes handles the recursive step for any slice of fields. locked
 // marks nodes under a hidden or disabled layout.
-func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap *map[string]field.IField, allPassed *bool, locked bool) []field.IField {
+func (flm *formLifecycle) resolveNodes(nodes []*FormNode, fieldsMap *map[string]field.IField, allPassed *bool, locked bool) []field.IField {
 	var resolved []field.IField
 
 	for _, node := range nodes {
-		fctx := flm.createFieldLevelContext(node)
-		fctx.FormatStateBool = true
-		if fctx.WillValidate() {
+		fctx, hooks := flm.newFieldContext(node, true)
+		if hooks.WillValidateBool {
 			flm.activeValidations.Add(node.FullPath)
 		}
 		resolvedNode, failedValidation := node.Resolve(fctx)
-		if fctx.WillValidate() {
+		if hooks.WillValidateBool {
 			flm.activeValidations.Delete(node.FullPath)
 		}
-		if fctx.ShouldFormatState() {
-			formatFn := node.ResolvableField.GetFormatStateUsing()
+		if hooks.FormatStateBool {
+			formatFn := node.ResolvableField.FormatStateUsing()
 			if formatFn == nil {
 				logger.Warn("format state requested but no format function set for field %s", node.FullPath)
 			} else {
@@ -2014,7 +2059,7 @@ func (flm *FormLifecycleManager[T]) resolveNodes(nodes []*FormNode[T], fieldsMap
 // savedFromDraft reports whether a save takes the value at path from the
 // draft whatever its field's state: a repeater and its rows are rebuilt
 // whole from it (see currentFormModel).
-func (flm *FormLifecycleManager[T]) savedFromDraft(path string) bool {
+func (flm *formLifecycle) savedFromDraft(path string) bool {
 	if flm.State == nil {
 		return false
 	}
