@@ -325,6 +325,12 @@ func TestFormLifecycleLinksOnce(t *testing.T) {
 // about twenty per model.
 const fieldMethodBudget = 8
 
+// fieldCodeBudget is how many bytes of code of core/field a model with a few
+// fields may link for itself. A field's resolver and copy read settings keyed
+// by the field's context pointer, compiled once for every model, so what a
+// model links is the typed shell of each field type.
+const fieldCodeBudget = 28 << 10
+
 const fieldProgram = `package main
 
 import (
@@ -388,6 +394,22 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 				fieldType, len(names), fieldMethodBudget, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
 		}
 	}
+
+	size := 0
+	fieldCode := modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/field"})
+	for _, f := range fieldCode {
+		size += f.size
+	}
+	if size > fieldCodeBudget {
+		slices.SortFunc(fieldCode, func(a, b function) int { return b.size - a.size })
+		var largest []string
+		for _, f := range fieldCode[:min(len(fieldCode), 10)] {
+			largest = append(largest, fmt.Sprintf("%6d %s", f.size, f.name))
+		}
+		t.Errorf("the model links %d bytes of field code, more than %d; the largest:\n%s",
+			size, fieldCodeBudget, strings.Join(largest, "\n"))
+	}
+	t.Logf("the model links %d bytes of field code in %d functions", size, len(fieldCode))
 }
 
 // methodOf splits a method's symbol into its receiver type, as package.Type,

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 )
 
@@ -22,17 +23,18 @@ type AnyFormField struct {
 }
 
 // fieldOps are the operations on a model's fields that need its type. One
-// set serves every field of the model, whatever its field type, so a model
-// links them once.
+// set serves every field of the model, whatever its field type, and all but
+// layoutFields are compiled once for every model (see newFieldOps).
 type fieldOps struct {
-	resolve      func(f any, ctx any) IField
-	canRunLive   func(f any, ctx any) bool
-	stateHook    func(f any, hook stateHook) func(state []string, ctx any) ([]string, error)
-	stateCodec   func(f any) IAnyStateCodec
-	checkValue   func(f any, state []string, ctx any) (bool, error)
-	codecParams  func(f any, newCtx func() any) (map[string]string, bool)
-	normalize    func(f any, state []string, ctx any) ([]string, bool, error)
-	layoutFields func(f any, formCtx any) ([]*AnyFormField, bool)
+	resolve      func(a *AnyFormField, ctx any) IField
+	canRunLive   func(a *AnyFormField, ctx any) bool
+	stateHook    func(a *AnyFormField, hook stateHook) func(state []string, ctx any) ([]string, error)
+	stateCodec   func(a *AnyFormField) *AnyStateCodec
+	checkValue   func(a *AnyFormField, state []string, ctx any) (bool, error)
+	codecParams  func(a *AnyFormField, newCtx func() any) (map[string]string, bool)
+	normalize    func(a *AnyFormField, state []string, ctx any) ([]string, bool, error)
+	layoutFields func(a *AnyFormField, formCtx any) ([]*AnyFormField, bool)
+	codec        *codecOps
 }
 
 type stateHook int
@@ -52,76 +54,112 @@ func fieldOpsFor[T core.Model]() *fieldOps {
 	if ops, ok := fieldOpsByModel.Load(key); ok {
 		return ops.(*fieldOps)
 	}
-	ops, _ := fieldOpsByModel.LoadOrStore(key, newFieldOps[T]())
-	return ops.(*fieldOps)
+	ops := newFieldOps[*ctxForm.Field[T]]()
+	// A layout's fields are typed by the model, so this one is compiled per
+	// model.
+	ops.layoutFields = func(a *AnyFormField, formCtx any) ([]*AnyFormField, bool) {
+		layout, ok := a.field.(IFormFieldLayoutResolvable[T])
+		if !ok {
+			return nil, false
+		}
+		return eraseFormFields(ops, layout.GetFields(formCtx.(*ctxForm.FormSubmit[T]))), true
+	}
+	stored, _ := fieldOpsByModel.LoadOrStore(key, ops)
+	return stored.(*fieldOps)
 }
 
-func newFieldOps[T core.Model]() *fieldOps {
-	ops := &fieldOps{}
-	ops.resolve = func(f any, ctx any) IField {
-		return f.(IFormFieldResolvable[T]).Resolve(ctx.(*ctxForm.Field[T]))
+// The interfaces a field implements, keyed by its context type C, as the
+// operations below assert them; IFormFieldResolvable and the optional field
+// interfaces have the same methods for C = *ctxForm.Field[T].
+
+type resolvesWith[C any] interface {
+	Resolve(ctx C) IField
+}
+
+type valueStateWith[C any] interface {
+	CheckValueState(state []string, ctx C) error
+}
+
+type stateParametersWith[C any] interface {
+	StateCodecParameters(ctx C) map[string]string
+}
+
+type modelStateNormalizerWith[C any] interface {
+	NormalizeStateForModel(state []string, ctx C) ([]string, error)
+}
+
+type stateCodecWith[C any] interface {
+	SupportsStateType(target reflect.Type) bool
+	ParseState(state []string, ctx C, target reflect.Type) (any, error)
+	SerializeState(value any, ctx C) ([]string, error)
+	StateFromBrowser(state []string, ctx C) ([]string, error)
+	StateFromModel(state []string, ctx C) ([]string, error)
+	StateForDisplay(state []string, ctx C) ([]string, error)
+	StateForModel(state []string, ctx C) ([]string, error)
+}
+
+// newFieldOps returns the operations on fields whose context type is C, a
+// pointer, so Go compiles them once for every model.
+func newFieldOps[C context.CustomContext]() *fieldOps {
+	ops := &fieldOps{codec: newCodecOps[C]()}
+	ops.resolve = func(a *AnyFormField, ctx any) IField {
+		return a.field.(resolvesWith[C]).Resolve(ctx.(C))
 	}
-	ops.canRunLive = func(f any, ctx any) bool {
-		base := FormBase(f.(IFormFieldResolvable[T]))
-		return base != nil && base.canRunLiveCallback(ctx.(*ctxForm.Field[T]))
+	ops.canRunLive = func(a *AnyFormField, ctx any) bool {
+		o, ok := a.node.opts.(*fieldOptions[C])
+		fo, formOK := a.node.formOpts.(*formFieldOptions[C])
+		return ok && formOK && canRunLiveCallback(o, fo, ctx.(C))
 	}
-	ops.stateHook = func(f any, hook stateHook) func(state []string, ctx any) ([]string, error) {
-		base := FormBase(f.(IFormFieldResolvable[T]))
-		if base == nil {
+	ops.stateHook = func(a *AnyFormField, hook stateHook) func(state []string, ctx any) ([]string, error) {
+		o, ok := a.node.opts.(*fieldOptions[C])
+		if !ok {
 			return nil
 		}
-		var fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+		var fn func(state []string, ctx C) ([]string, error)
 		switch hook {
 		case formatStateHook:
-			fn = base.FormatStateUsingFn
+			fn = o.FormatStateUsingFn
 		case mutateBeforeValidateHook:
-			fn = base.MutateStateBeforeValidateFn
+			fn = o.MutateStateBeforeValidateFn
 		case mutateBeforeFillHook:
-			fn = base.MutateStateBeforeFillFn
+			fn = o.MutateStateBeforeFillFn
 		case afterStateUpdatedHook:
-			fn = base.AfterStateUpdatedFn
+			fn = o.AfterStateUpdatedFn
 		}
 		if fn == nil {
 			return nil
 		}
 		return func(state []string, ctx any) ([]string, error) {
-			return fn(state, ctx.(*ctxForm.Field[T]))
+			return fn(state, ctx.(C))
 		}
 	}
-	ops.stateCodec = func(f any) IAnyStateCodec {
-		if codec, ok := f.(IFieldStateCodec[T]); ok {
-			return &anyStateCodec[T]{codec: codec}
+	ops.stateCodec = func(a *AnyFormField) *AnyStateCodec {
+		if _, ok := a.field.(stateCodecWith[C]); ok {
+			return &AnyStateCodec{codec: a.field, ops: ops.codec}
 		}
 		return nil
 	}
-	ops.checkValue = func(f any, state []string, ctx any) (bool, error) {
-		value, ok := f.(IFieldValueState[T])
+	ops.checkValue = func(a *AnyFormField, state []string, ctx any) (bool, error) {
+		value, ok := a.field.(valueStateWith[C])
 		if !ok {
 			return false, nil
 		}
-		return true, value.CheckValueState(state, ctx.(*ctxForm.Field[T]))
+		return true, value.CheckValueState(state, ctx.(C))
 	}
-	ops.codecParams = func(f any, newCtx func() any) (map[string]string, bool) {
-		params, ok := f.(IFieldStateParameters[T])
+	ops.codecParams = func(a *AnyFormField, newCtx func() any) (map[string]string, bool) {
+		params, ok := a.field.(stateParametersWith[C])
 		if !ok {
 			return nil, false
 		}
-		return params.StateCodecParameters(newCtx().(*ctxForm.Field[T])), true
+		return params.StateCodecParameters(newCtx().(C)), true
 	}
-	ops.normalize = func(f any, state []string, ctx any) ([]string, bool, error) {
-		normalizer, ok := f.(IFieldModelStateNormalizer[T])
+	ops.normalize = func(a *AnyFormField, state []string, ctx any) ([]string, bool, error) {
+		normalizer, ok := a.field.(modelStateNormalizerWith[C])
 		if !ok {
 			return nil, false, nil
 		}
-		normalized, err := normalizer.NormalizeStateForModel(state, ctx.(*ctxForm.Field[T]))
+		normalized, err := normalizer.NormalizeStateForModel(state, ctx.(C))
 		return normalized, true, err
-	}
-	ops.layoutFields = func(f any, formCtx any) ([]*AnyFormField, bool) {
-		layout, ok := f.(IFormFieldLayoutResolvable[T])
-		if !ok {
-			return nil, false
-		}
-		return eraseFormFields(ops, layout.GetFields(formCtx.(*ctxForm.FormSubmit[T]))), true
 	}
 	return ops
 }
@@ -153,96 +191,124 @@ func (a *AnyFormField) Node() *FieldNode { return a.node }
 // Typed is the field itself, an IFormFieldResolvable[M].
 func (a *AnyFormField) Typed() any { return a.field }
 
-func (a *AnyFormField) Resolve(ctx any) IField { return a.ops.resolve(a.field, ctx) }
+func (a *AnyFormField) Resolve(ctx any) IField { return a.ops.resolve(a, ctx) }
 
 // CanRunLiveCallback checks to see if the field is able to run a live
 // callback: it is live, and neither disabled nor read-only for ctx.
-func (a *AnyFormField) CanRunLiveCallback(ctx any) bool { return a.ops.canRunLive(a.field, ctx) }
+func (a *AnyFormField) CanRunLiveCallback(ctx any) bool { return a.ops.canRunLive(a, ctx) }
 
 // The state hooks return nil when the field has none.
 
 func (a *AnyFormField) FormatStateUsing() func(state []string, ctx any) ([]string, error) {
-	return a.ops.stateHook(a.field, formatStateHook)
+	return a.ops.stateHook(a, formatStateHook)
 }
 
 func (a *AnyFormField) MutateStateBeforeValidate() func(state []string, ctx any) ([]string, error) {
-	return a.ops.stateHook(a.field, mutateBeforeValidateHook)
+	return a.ops.stateHook(a, mutateBeforeValidateHook)
 }
 
 func (a *AnyFormField) MutateStateBeforeFill() func(state []string, ctx any) ([]string, error) {
-	return a.ops.stateHook(a.field, mutateBeforeFillHook)
+	return a.ops.stateHook(a, mutateBeforeFillHook)
 }
 
 func (a *AnyFormField) AfterStateUpdated() func(state []string, ctx any) ([]string, error) {
-	return a.ops.stateHook(a.field, afterStateUpdatedHook)
+	return a.ops.stateHook(a, afterStateUpdatedHook)
 }
 
 // StateCodec returns nil when the field has no state codec.
-func (a *AnyFormField) StateCodec() IAnyStateCodec { return a.ops.stateCodec(a.field) }
+func (a *AnyFormField) StateCodec() *AnyStateCodec { return a.ops.stateCodec(a) }
 
 // CheckValueState reports false when the field has no value type to check
 // (IFieldValueState).
 func (a *AnyFormField) CheckValueState(state []string, ctx any) (bool, error) {
-	return a.ops.checkValue(a.field, state, ctx)
+	return a.ops.checkValue(a, state, ctx)
 }
 
 // StateCodecParameters reports false when the field has none
 // (IFieldStateParameters); newCtx builds the field context only for a field
 // that has them.
 func (a *AnyFormField) StateCodecParameters(newCtx func() any) (map[string]string, bool) {
-	return a.ops.codecParams(a.field, newCtx)
+	return a.ops.codecParams(a, newCtx)
 }
 
 // NormalizeStateForModel reports false when the field doesn't normalize its
 // state (IFieldModelStateNormalizer).
 func (a *AnyFormField) NormalizeStateForModel(state []string, ctx any) ([]string, bool, error) {
-	return a.ops.normalize(a.field, state, ctx)
+	return a.ops.normalize(a, state, ctx)
 }
 
 // LayoutFields reports false when the field is not a layout.
 func (a *AnyFormField) LayoutFields(formCtx any) ([]*AnyFormField, bool) {
-	return a.ops.layoutFields(a.field, formCtx)
+	return a.ops.layoutFields(a, formCtx)
 }
 
-// IAnyStateCodec is an IFieldStateCodec with its model type left out.
-type IAnyStateCodec interface {
-	SupportsStateType(target reflect.Type) bool
-	ParseState(state []string, ctx any, target reflect.Type) (any, error)
-	SerializeState(value any, ctx any) ([]string, error)
-	StateFromBrowser(state []string, ctx any) ([]string, error)
-	StateFromModel(state []string, ctx any) ([]string, error)
-	StateForDisplay(state []string, ctx any) ([]string, error)
-	StateForModel(state []string, ctx any) ([]string, error)
+// AnyStateCodec is a field's IFieldStateCodec with its model type left out.
+type AnyStateCodec struct {
+	codec any
+	ops   *codecOps
 }
 
-type anyStateCodec[T core.Model] struct {
-	codec IFieldStateCodec[T]
+// codecOps call a state codec's methods for fields whose context type is C.
+type codecOps struct {
+	supportsStateType func(codec any, target reflect.Type) bool
+	parseState        func(codec any, state []string, ctx any, target reflect.Type) (any, error)
+	serializeState    func(codec any, value any, ctx any) ([]string, error)
+	stateFromBrowser  func(codec any, state []string, ctx any) ([]string, error)
+	stateFromModel    func(codec any, state []string, ctx any) ([]string, error)
+	stateForDisplay   func(codec any, state []string, ctx any) ([]string, error)
+	stateForModel     func(codec any, state []string, ctx any) ([]string, error)
 }
 
-func (c *anyStateCodec[T]) SupportsStateType(target reflect.Type) bool {
-	return c.codec.SupportsStateType(target)
+func newCodecOps[C context.CustomContext]() *codecOps {
+	return &codecOps{
+		supportsStateType: func(codec any, target reflect.Type) bool {
+			return codec.(stateCodecWith[C]).SupportsStateType(target)
+		},
+		parseState: func(codec any, state []string, ctx any, target reflect.Type) (any, error) {
+			return codec.(stateCodecWith[C]).ParseState(state, ctx.(C), target)
+		},
+		serializeState: func(codec any, value any, ctx any) ([]string, error) {
+			return codec.(stateCodecWith[C]).SerializeState(value, ctx.(C))
+		},
+		stateFromBrowser: func(codec any, state []string, ctx any) ([]string, error) {
+			return codec.(stateCodecWith[C]).StateFromBrowser(state, ctx.(C))
+		},
+		stateFromModel: func(codec any, state []string, ctx any) ([]string, error) {
+			return codec.(stateCodecWith[C]).StateFromModel(state, ctx.(C))
+		},
+		stateForDisplay: func(codec any, state []string, ctx any) ([]string, error) {
+			return codec.(stateCodecWith[C]).StateForDisplay(state, ctx.(C))
+		},
+		stateForModel: func(codec any, state []string, ctx any) ([]string, error) {
+			return codec.(stateCodecWith[C]).StateForModel(state, ctx.(C))
+		},
+	}
 }
 
-func (c *anyStateCodec[T]) ParseState(state []string, ctx any, target reflect.Type) (any, error) {
-	return c.codec.ParseState(state, ctx.(*ctxForm.Field[T]), target)
+func (c *AnyStateCodec) SupportsStateType(target reflect.Type) bool {
+	return c.ops.supportsStateType(c.codec, target)
 }
 
-func (c *anyStateCodec[T]) SerializeState(value any, ctx any) ([]string, error) {
-	return c.codec.SerializeState(value, ctx.(*ctxForm.Field[T]))
+func (c *AnyStateCodec) ParseState(state []string, ctx any, target reflect.Type) (any, error) {
+	return c.ops.parseState(c.codec, state, ctx, target)
 }
 
-func (c *anyStateCodec[T]) StateFromBrowser(state []string, ctx any) ([]string, error) {
-	return c.codec.StateFromBrowser(state, ctx.(*ctxForm.Field[T]))
+func (c *AnyStateCodec) SerializeState(value any, ctx any) ([]string, error) {
+	return c.ops.serializeState(c.codec, value, ctx)
 }
 
-func (c *anyStateCodec[T]) StateFromModel(state []string, ctx any) ([]string, error) {
-	return c.codec.StateFromModel(state, ctx.(*ctxForm.Field[T]))
+func (c *AnyStateCodec) StateFromBrowser(state []string, ctx any) ([]string, error) {
+	return c.ops.stateFromBrowser(c.codec, state, ctx)
 }
 
-func (c *anyStateCodec[T]) StateForDisplay(state []string, ctx any) ([]string, error) {
-	return c.codec.StateForDisplay(state, ctx.(*ctxForm.Field[T]))
+func (c *AnyStateCodec) StateFromModel(state []string, ctx any) ([]string, error) {
+	return c.ops.stateFromModel(c.codec, state, ctx)
 }
 
-func (c *anyStateCodec[T]) StateForModel(state []string, ctx any) ([]string, error) {
-	return c.codec.StateForModel(state, ctx.(*ctxForm.Field[T]))
+func (c *AnyStateCodec) StateForDisplay(state []string, ctx any) ([]string, error) {
+	return c.ops.stateForDisplay(c.codec, state, ctx)
+}
+
+func (c *AnyStateCodec) StateForModel(state []string, ctx any) ([]string, error) {
+	return c.ops.stateForModel(c.codec, state, ctx)
 }
