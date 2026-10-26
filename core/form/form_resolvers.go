@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
@@ -17,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium/core/files"
@@ -38,25 +38,25 @@ import (
 // SAME id the form was rendered with — preserving any grouping prefix instead
 // of collapsing to a bare host override. Returns the concrete FEIDable to embed
 // in the rendered instance.
-func resolveAndStashFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) *id.FEIDable {
-	feid := v.FEIDable.ResolveFEID(&ctx.Context)
-	if ctx.Request != nil {
-		ctx.Request = ctx.Request.WithContext(stdctx.WithValue(ctx.Request.Context(), ctxkeys.FEIDResolved, feid))
+func resolveAndStashFEID(ctx *ctxForm.Erased, v *formHandle) *id.FEIDable {
+	feid := v.FEIDable.ResolveFEID(ctx.Base)
+	if ctx.Base.Request != nil {
+		ctx.Base.Request = ctx.Base.Request.WithContext(stdctx.WithValue(ctx.Base.Request.Context(), ctxkeys.FEIDResolved, feid))
 	}
 	return id.StaticFEIDable(feid)
 }
 
-func checkpointFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) string {
-	if ctx != nil && ctx.Request != nil {
-		if feid := id.SanitizeFEID(ctx.Request.URL.Query().Get("feid")); feid != "" {
+func checkpointFEID(ctx *ctxForm.Erased, v *formHandle) string {
+	if ctx != nil && ctx.Base.Request != nil {
+		if feid := id.SanitizeFEID(ctx.Base.Request.URL.Query().Get("feid")); feid != "" {
 			return feid
 		}
 	}
 	if v == nil || v.FEIDable == nil {
 		return ""
 	}
-	if v.FEIDable.FEID.Resolver == nil && ctx != nil && ctx.Request != nil {
-		if override, ok := ctx.Request.Context().Value(ctxkeys.FEIDOverride).(string); ok {
+	if v.FEIDable.FEID.Resolver == nil && ctx != nil && ctx.Base.Request != nil {
+		if override, ok := ctx.Base.Request.Context().Value(ctxkeys.FEIDOverride).(string); ok {
 			if override = id.SanitizeFEID(override); override != "" {
 				if v.FEIDable.Prefix != "" {
 					return v.FEIDable.Prefix + "-" + override
@@ -68,7 +68,7 @@ func checkpointFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[
 	return id.SanitizeFEID(v.FEIDable.GetFEID())
 }
 
-func resolveRestoredFEID[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T], state *formstate.State) (*id.FEIDable, error) {
+func resolveRestoredFEID(ctx *ctxForm.Erased, v *formHandle, state *formstate.State) (*id.FEIDable, error) {
 	if ctx == nil || v == nil || v.FEIDable == nil || state == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -91,7 +91,7 @@ type actionFilePromotion struct {
 // stored references must already belong to the current record at that field.
 // The returned undo function removes the promoted files again when the action
 // fails without having saved.
-func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifecycleManager *FormLifecycleManager[T]) (func(), error) {
+func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLifecycle) (func(), error) {
 	if ctx == nil || lifecycleManager == nil || lifecycleManager.State == nil || lifecycleManager.currentResults == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -105,7 +105,7 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 	// can be deleted once the saved record no longer references them.
 	var recordValues map[string][]string
 	if record, err := ctx.Record(); err == nil && record != nil {
-		recordValues, _ = ParseTypeToValues(record)
+		recordValues, _ = parseModelToValues(record)
 	}
 	dropped := make([]actionFilePromotion, 0)
 
@@ -278,10 +278,10 @@ func prepareActionFileReferences[T core.Model](ctx *ctxForm.FormSubmit[T], lifec
 	}, nil
 }
 
-func resolveFormDefinitionReadOnly[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) *FormDefinitionConcrete[T] {
-	var definition *FormDefinitionConcrete[T]
+func resolveFormDefinitionReadOnly(ctx *ctxForm.Erased, v *formHandle) *anyFormDefinition {
+	var definition *anyFormDefinition
 	ctx.WithStateReadOnly(func() {
-		definition = v.FormDefinition.Resolve(ctx)
+		definition = v.resolveDefinition(ctx)
 	})
 	return definition
 }
@@ -289,10 +289,10 @@ func resolveFormDefinitionReadOnly[T core.Model](ctx *ctxForm.FormSubmit[T], v *
 // createdRecordOutsideRoute reports whether this request was a create whose
 // save moved the draft to a new record that the form's route cannot address
 // (the route has no record parameter), so the draft cannot continue there.
-func createdRecordOutsideRoute[T core.Model](ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) bool {
-	return ctx.Operation == enum.FormOperationCreate.String() &&
-		ctx.TargetID != "" &&
-		ctx.Request.PathValue(v.RecordParamStr) == ""
+func createdRecordOutsideRoute(ctx *ctxForm.Erased, v *formHandle) bool {
+	return *ctx.Operation == enum.FormOperationCreate.String() &&
+		*ctx.TargetID != "" &&
+		ctx.Base.Request.PathValue(v.RecordParamStr) == ""
 }
 
 func hasNavigationResponse(header http.Header) bool {
@@ -301,13 +301,13 @@ func hasNavigationResponse(header http.Header) bool {
 		header.Get("Location") != ""
 }
 
-func markValidationResponse[T core.Model](ctx *ctxForm.FormSubmit[T]) {
-	if ctx.Writer == nil {
+func markValidationResponse(ctx *ctxForm.Erased) {
+	if ctx.Base.Writer == nil {
 		return
 	}
 
-	ctx.Writer.Header().Set("X-Iridium-Validation", "true")
-	ctx.Writer.WriteHeader(http.StatusUnprocessableEntity)
+	ctx.Base.Writer.Header().Set("X-Iridium-Validation", "true")
+	ctx.Base.Writer.WriteHeader(http.StatusUnprocessableEntity)
 }
 
 func newFormSubmitContext[T core.Model](
@@ -398,102 +398,7 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			record, err := ctx.Record()
-			if err != nil {
-				return nil, err
-			}
-			if record == nil && v.FormDefinition.FormHooksArr.FillModel != nil {
-				return nil, errors.New("model is nil after using FillModel callback")
-			}
-			initialValues := url.Values{}
-			if record != nil {
-				initialValues, err = ParseTypeToValues[T](record)
-				if err != nil {
-					return nil, err
-				}
-			}
-			state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
-			ctx.SetState(state)
-			// A new create form starts from the zero model, so its zeros carry
-			// no information and render empty. A model from FillModel shows as
-			// it is: a field it wants empty is a nil pointer or an empty value.
-			preserveZeroValues := ctx.Operation != enum.FormOperationCreate.String() || v.FormDefinition.FormHooksArr.FillModel != nil
-			if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
-				return nil, err
-			}
-
-			// Resolve form instance
-			formDefinition := resolveFormDefinitionReadOnly(ctx, v)
-
-			// Resolve the feid once and stash it before the lifecycle runs so the
-			// fields' live routes echo the same id (see resolveAndStashFEID).
-			feIDable := resolveAndStashFEID(ctx, v)
-			recordMetadata := resolveRecordChangeMetadata(ctx)
-
-			lifecycleManager := NewFormLifecycleManager(
-				formDefinition, ctx, options.NewIgnoreAllFieldValidation(), state,
-			)
-			lifecycleManager.setDefinitionResolver(func() *FormDefinitionConcrete[T] {
-				return resolveFormDefinitionReadOnly(ctx, v)
-			})
-			lifecycleManager.markStateCanonical()
-			if err := lifecycleManager.RetainDeclaredState(); err != nil {
-				return nil, err
-			}
-			if err := lifecycleManager.CanonicalizeModelState(); err != nil {
-				return nil, err
-			}
-
-			result, err := lifecycleManager.RunLoadLifecycle()
-
-			if err != nil {
-				// A Halt is a soft, operational abort: ctx.Halt already showed
-				// the user a danger toast. Re-render the (resolved) form rather
-				// than bubbling a 500 into the HTMX target. Any other error is a
-				// genuine internal failure and still bubbles.
-				var he *HaltError
-				if !errors.As(err, &he) || result == nil {
-					return nil, err
-				}
-			}
-			if lifecycleManager.definition != nil {
-				formDefinition = lifecycleManager.definition
-			}
-
-			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
-
-			actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-			if err != nil {
-				return nil, err
-			}
-
-			// Get Slugs
-
-			// Bound the field's columns to the grid's max columns
-			for _, field := range result.Fields {
-				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
-			}
-			concrete := withResolvedRecordChangeMetadata(&FormConcrete{
-				FEIDable:                 feIDable,
-				FieldsArr:                result.Fields,
-				ActionRouteStr:           actionRoute,
-				LiveRouteStr:             liveRoute,
-				DataRouteStr:             dataRoute,
-				SubmitVisibleBool:        submitVisible,
-				GridColumnsMap:           formDefinition.GridColumnsMap,
-				DisabledBool:             formDefinition.DisabledBool,
-				CardBool:                 formDefinition.CardBool,
-				HideFooterBool:           formDefinition.HideFooterBool,
-				ModalHeaderObj:           v.ModalHeaderObj,
-				SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-				SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-				SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-				WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-			}, recordMetadata)
-			return attachFormState(ctx, v, lifecycleManager, result, feIDable.GetFEID(), concrete, false, nil)
+			return resolveFormFill(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
@@ -503,70 +408,7 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
-			if err != nil {
-				return nil, err
-			}
-			candidateFEID := checkpointFEID(ctx, v)
-			candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
-			if err != nil {
-				return nil, err
-			}
-			feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
-			if err != nil {
-				return nil, err
-			}
-			// A form that became disabled while open (the record was locked
-			// meanwhile) re-renders disabled; its fields refuse further edits.
-			lifecycleManager := NewFormLifecycleManager(
-				formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
-			)
-			lifecycleManager.setDefinitionResolver(func() *FormDefinitionConcrete[T] {
-				return resolveFormDefinitionReadOnly(ctx, v)
-			})
-			lifecycleManager.markStateCanonical()
-			// Fields render their display values, as on every other route: a
-			// time field's canonical state is not what its picker shows or
-			// sends back.
-			if err := lifecycleManager.syncDisplayValues(); err != nil {
-				return nil, err
-			}
-			results := lifecycleManager.resolveForm()
-			results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
-			if !results.AllValidationPassed {
-				markValidationResponse(ctx)
-			}
-
-			actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-			if err != nil {
-				return nil, err
-			}
-			for _, resolvedField := range results.Fields {
-				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
-			}
-			recordMetadata := resolveRecordChangeMetadata(ctx)
-			concrete := withResolvedRecordChangeMetadata(&FormConcrete{
-				FEIDable:                 feIDable,
-				FieldsArr:                results.Fields,
-				ActionRouteStr:           actionRoute,
-				LiveRouteStr:             liveRoute,
-				DataRouteStr:             dataRoute,
-				SubmitVisibleBool:        formDefinition.OperationStr != enum.FormOperationView.String(),
-				GridColumnsMap:           formDefinition.GridColumnsMap,
-				DisabledBool:             formDefinition.DisabledBool,
-				CardBool:                 formDefinition.CardBool,
-				TouchedFields:            data.Meta.Touched,
-				HideFooterBool:           formDefinition.HideFooterBool,
-				ModalHeaderObj:           v.ModalHeaderObj,
-				SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-				SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-				SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-				WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-			}, recordMetadata)
-			return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
+			return resolveFormRefresh(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
@@ -574,165 +416,7 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
-			if err != nil {
-				return nil, err
-			}
-
-			// Obtain only non-callback FEID binding hints before opening the
-			// checkpoint. Dynamic FEID resolution runs after authentication; the
-			// FEID is never a substitute for route, session, user, or record
-			// authorization.
-			candidateFEID := checkpointFEID(ctx, v)
-			candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
-			if err != nil {
-				return nil, err
-			}
-			diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
-			feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
-			if err != nil {
-				return nil, err
-			}
-
-			if formDefinition.DisabledBool {
-				// Disabled since it was rendered: refuse it like any stale form.
-				return nil, formstate.NewFailure(formstate.FailureInvalid)
-			}
-
-			recordMetadata := resolveRecordChangeMetadata(ctx)
-
-			// A live request names the field that changed; one without that
-			// header, or with an oversized one, is malformed: a 400, as for a
-			// field the form doesn't have.
-			changedFieldName := ctx.Request.Header.Get("X-Iridium-Field")
-			if changedFieldName == "" {
-				failure := formstate.NewFailure(formstate.FailureInvalid)
-				diagnostic.rejection("live trigger", "missing_trigger_header", failure)
-				return nil, failure
-			}
-			// Cap client-supplied header length to bound allocations and error-message size.
-			const maxTriggerNameLen = 256
-			if len(changedFieldName) > maxTriggerNameLen {
-				failure := formstate.NewFailure(formstate.FailureInvalid)
-				diagnostic.rejection("live trigger", "trigger_header_too_large", failure)
-				return nil, failure
-			}
-			changedFieldPath, ok := statePathForControl(candidateState, changedFieldName)
-			if !ok {
-				diagnostic.rejection("live trigger", "trigger_not_in_contract", formstate.NewFailure(formstate.FailureInvalid))
-				return nil, formstate.NewFailure(formstate.FailureInvalid)
-			}
-			changedSet := make(map[string]struct{}, len(changedPaths))
-			for _, path := range changedPaths {
-				changedSet[path] = struct{}{}
-			}
-			if len(changedPaths) > 0 || len(data.Meta.Commands) > 0 {
-				// A repeater trigger changes its descendants, not the repeater
-				// path itself: dragging a card permutes the positional control
-				// names (Items[0].Name, Items[1].Name, …) in the submitted body.
-				// Those paths belong to the triggered repeater and must satisfy
-				// the live-field check. A structural command is itself the
-				// authoritative change when the positional values stay unchanged.
-				if !changedPathMatchesTrigger(changedFieldPath, changedSet) &&
-					!structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
-					diagnostic.rejection("live trigger", "trigger_does_not_match_changed_paths", formstate.NewFailure(formstate.FailureInvalid))
-					return nil, formstate.NewFailure(formstate.FailureInvalid)
-				}
-			}
-
-			lifecycleManager := NewFormLifecycleManager(
-				formDefinition, ctx, options.NewCustomFieldValidation(append(changedPaths, data.Meta.Touched...)...), candidateState,
-			)
-			lifecycleManager.setDefinitionResolver(func() *FormDefinitionConcrete[T] {
-				return resolveFormDefinitionReadOnly(ctx, v)
-			})
-			lifecycleManager.markStateCanonical()
-			if err := validateCurrentSubmissionPolicy(lifecycleManager, candidateState, changedPaths); err != nil {
-				return nil, err
-			}
-
-			liveTriggerPath := changedFieldPath
-			for _, item := range candidateState.SubmissionContract().Fields {
-				if item.Path == changedFieldPath && item.Codec == "repeater/v1" && item.Parameters["trigger_path"] != "" {
-					liveTriggerPath = item.Parameters["trigger_path"]
-					break
-				}
-			}
-			livePaths := make([]string, 0, len(changedPaths)+1)
-			// Structural repeater commands make the repeater itself the live
-			// trigger even when the submitted positional controls also changed.
-			// Those descendant paths are ordinary inputs and usually are not live;
-			// the repeater owns the structural lifecycle for the request.
-			if _, changed := changedSet[changedFieldPath]; changed ||
-				structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
-				livePaths = append(livePaths, liveTriggerPath)
-			}
-			for _, path := range changedPaths {
-				if path != changedFieldPath {
-					livePaths = append(livePaths, path)
-				}
-			}
-			results, err := lifecycleManager.runLiveRequestLifecycleBatch(livePaths)
-
-			if err != nil {
-				// Halt: toast already shown by ctx.Halt; re-render the resolved
-				// form instead of a 500. Other errors still bubble.
-				var he *HaltError
-				if !errors.As(err, &he) || results == nil {
-					return nil, err
-				}
-			}
-			if lifecycleManager.definition != nil {
-				formDefinition = lifecycleManager.definition
-			}
-
-			submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
-
-			actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-			if err != nil {
-				return nil, err
-			}
-
-			// Bound the field's columns to the grid's max columns
-			for _, field := range results.Fields {
-				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
-			}
-
-			// Combine the user's touched fields and any touched fields from the resolution set
-			touched := results.TouchedFields.Union(collections.SetOf[string](data.Meta.Touched...))
-
-			if !results.AllValidationPassed {
-				markValidationResponse(ctx)
-			}
-
-			concrete := withResolvedRecordChangeMetadata(&FormConcrete{
-				FEIDable:                 feIDable,
-				FieldsArr:                results.Fields,
-				ActionRouteStr:           actionRoute,
-				LiveRouteStr:             liveRoute,
-				DataRouteStr:             dataRoute,
-				SubmitVisibleBool:        submitVisible,
-				GridColumnsMap:           formDefinition.GridColumnsMap,
-				DisabledBool:             formDefinition.DisabledBool,
-				CardBool:                 formDefinition.CardBool,
-				TouchedFields:            touched.ToSlice(),
-				HideFooterBool:           formDefinition.HideFooterBool,
-				ModalHeaderObj:           v.ModalHeaderObj,
-				SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-				SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-				SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-				RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-				ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-				ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-				WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-			}, recordMetadata)
-			resolved, err := attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
-			if err != nil {
-				diagnostic.rejection("live response", "checkpoint_finalize", err)
-				return nil, err
-			}
-			diagnostic.accepted("live response", lifecycleManager.State.Metadata().Revision, changedFieldPath)
-			return resolved, nil
+			return resolveFormLive(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
@@ -740,242 +424,7 @@ func registerFormResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			data, err := helpers.GetFormData(ctx.Request)
-			if err != nil {
-				return nil, err
-			}
-
-			// Open and apply the accepted draft before dynamic field definitions
-			// run. A definition callback may inspect state, but it must never be
-			// the first code to interpret untrusted request values.
-			candidateFEID := checkpointFEID(ctx, v)
-			candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
-			if err != nil {
-				return nil, err
-			}
-			feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
-			if err != nil {
-				return nil, err
-			}
-			confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
-
-			if formDefinition.DisabledBool {
-				// Disabled since it was rendered: refuse it like any stale form.
-				return nil, formstate.NewFailure(formstate.FailureInvalid)
-			}
-
-			recordMetadata := resolveRecordChangeMetadata(ctx)
-
-			lifecycleManager := NewFormLifecycleManager(
-				formDefinition, ctx, options.NewIncludeAllFieldValidation(), candidateState,
-			)
-			lifecycleManager.setDefinitionResolver(func() *FormDefinitionConcrete[T] {
-				return resolveFormDefinitionReadOnly(ctx, v)
-			})
-			lifecycleManager.markStateCanonical()
-
-			results, err := lifecycleManager.RunActionValidationLifecycle()
-
-			halted := false
-			if err != nil {
-				// Halt: ctx.Halt already showed the user a danger toast. Re-render
-				// the form (like a validation failure) so the action's input is
-				// kept on screen rather than replaced by a 500. Other errors bubble.
-				var he *HaltError
-				if !errors.As(err, &he) || results == nil {
-					return nil, err
-				}
-				halted = true
-			}
-			// Mutation hooks may have re-resolved the definition. Refresh it
-			// before building the failure response so dynamic-schema metadata
-			// matches the fields that were actually resolved.
-			if lifecycleManager.definition != nil {
-				formDefinition = lifecycleManager.definition
-			}
-			// Bound the field's columns to the grid's max columns
-			for _, field := range results.Fields {
-				fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
-			}
-
-			if halted || !results.AllValidationPassed {
-				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-				if err != nil {
-					return nil, err
-				}
-
-				markValidationResponse(ctx)
-
-				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
-				concrete := withResolvedRecordChangeMetadata(&FormConcrete{
-					FEIDable:                 feIDable,
-					FieldsArr:                results.Fields,
-					ActionRouteStr:           actionRoute,
-					LiveRouteStr:             liveRoute,
-					DataRouteStr:             dataRoute,
-					SubmitVisibleBool:        submitVisible,
-					GridColumnsMap:           formDefinition.GridColumnsMap,
-					DisabledBool:             formDefinition.DisabledBool,
-					CardBool:                 formDefinition.CardBool,
-					TouchedFields:            data.Meta.Touched,
-					HideFooterBool:           formDefinition.HideFooterBool,
-					ModalHeaderObj:           v.ModalHeaderObj,
-					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-					SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-					SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-					WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-				}, recordMetadata)
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
-			}
-
-			requiresConfirmation := v.FormDefinition.RequiresConfirmationBool.Get(ctx)
-			if requiresConfirmation && !confirmed {
-				title := v.FormDefinition.ConfirmationTitleStr.Get(ctx)
-				if title == "" {
-					title = i18n.T(ctx, defaultConfirmationTitleKey)
-				}
-				message := v.FormDefinition.ConfirmationMessageStr.Get(ctx)
-				if message == "" {
-					message = i18n.T(ctx, defaultConfirmationMessageKey)
-				}
-
-				ctx.AppendHXTrigger(confirmationEventName, map[string]string{
-					"title":   title,
-					"message": message,
-				})
-				ctx.Writer.Header().Set("HX-Reswap", "none")
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{FEIDable: feIDable}, true, data.Values)
-			}
-
-			lifecycleManager.setActionPreparation(func() (func(), error) {
-				return prepareActionFileReferences(ctx, lifecycleManager)
-			})
-			results, err = lifecycleManager.RunPreparedActionLifecycle()
-			if err != nil {
-				var he *HaltError
-				if !errors.As(err, &he) || results == nil {
-					return nil, err
-				}
-				halted = true
-			}
-			if lifecycleManager.definition != nil {
-				formDefinition = lifecycleManager.definition
-			}
-			if halted || !results.AllValidationPassed {
-				for _, resolvedField := range results.Fields {
-					fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
-				}
-				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-				if err != nil {
-					return nil, err
-				}
-				markValidationResponse(ctx)
-				concrete := withResolvedRecordChangeMetadata(&FormConcrete{
-					FEIDable:                 feIDable,
-					FieldsArr:                results.Fields,
-					ActionRouteStr:           actionRoute,
-					LiveRouteStr:             liveRoute,
-					DataRouteStr:             dataRoute,
-					SubmitVisibleBool:        formDefinition.OperationStr != enum.FormOperationView.String(),
-					GridColumnsMap:           formDefinition.GridColumnsMap,
-					DisabledBool:             formDefinition.DisabledBool,
-					CardBool:                 formDefinition.CardBool,
-					TouchedFields:            results.TouchedFields.ToSlice(),
-					HideFooterBool:           formDefinition.HideFooterBool,
-					ModalHeaderObj:           v.ModalHeaderObj,
-					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-					SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-					SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-					WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-				}, recordMetadata)
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
-			}
-			if formDefinition.WarnOnRecordChangeBool && ctx.TargetID != "" {
-				// Only the panel the form belongs to hears about its records;
-				// the broker is shared by every panel of the app.
-				broker := sse.GlobalBroker.ForPanel(ctx.GetPanelPath())
-				if prefix := v.FEIDable.Prefix; prefix != "" {
-					broker.RecordChangedFromFormByFEIDPrefix(prefix, ctx.TargetID, recordMetadata.instanceID)
-				} else {
-					broker.RecordChangedFromForm(feIDable.GetFEID(), ctx.TargetID, recordMetadata.instanceID)
-				}
-			}
-
-			navigationResponse := hasNavigationResponse(ctx.Writer.Header())
-			var rerendered *FormConcrete
-			stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
-			if stays && createdRecordOutsideRoute(ctx, v) {
-				// The save moved this create draft to the new record, but the
-				// form still posts to a create route that cannot address it.
-				// Answer with a fresh create draft instead: a "create another"
-				// form. An app that wants to keep editing the new record
-				// redirects to its edit page from the action.
-				return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
-					ctx.Writer, ctx.Request, resolvers.FormResolverFill, v,
-				)
-			}
-			if stays {
-				actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx)
-				if err != nil {
-					return nil, err
-				}
-				submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
-				rerendered = withResolvedRecordChangeMetadata(&FormConcrete{
-					FEIDable:                 feIDable,
-					FieldsArr:                results.Fields,
-					ActionRouteStr:           actionRoute,
-					LiveRouteStr:             liveRoute,
-					DataRouteStr:             dataRoute,
-					SubmitVisibleBool:        submitVisible,
-					GridColumnsMap:           formDefinition.GridColumnsMap,
-					DisabledBool:             formDefinition.DisabledBool,
-					CardBool:                 formDefinition.CardBool,
-					TouchedFields:            results.TouchedFields.ToSlice(),
-					HideFooterBool:           formDefinition.HideFooterBool,
-					ModalHeaderObj:           v.ModalHeaderObj,
-					SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
-					SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
-					SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
-					RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
-					ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
-					ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
-					WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
-				}, recordMetadata)
-			} else if v.ModalHeaderObj != nil && !navigationResponse {
-				// Modal forms normally refresh the table body and let the modal-close
-				// trigger hide the dialog. Record-page modals can opt into reloading
-				// their hosting page when the changed content is outside a table.
-				if formDefinition.ReloadModalParentBool {
-					ctx.Reload()
-				} else {
-					ctx.Writer.Header().Set("HX-Reswap", "none")
-					ctx.AppendHXTrigger("refresh-table", nil)
-				}
-			} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
-				ctx.Reload()
-			}
-
-			// A successful submit has saved the values that made the form dirty. Close
-			// modal forms unless the response is the rerendered form itself; that
-			// response intentionally stays visible for previews and summaries.
-			if v.ModalHeaderObj != nil && rerendered == nil {
-				ctx.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
-			}
-			if rerendered != nil {
-				// The rerendered form replaces the one in the page, so its
-				// contract declares the controls it renders: a row the save
-				// added is one the next submission sends.
-				return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, false, nil)
-			}
-			return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{
-				FEIDable: feIDable,
-			}, true, data.Values)
+			return resolveFormAction(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
@@ -984,18 +433,6 @@ func registerFormResolver[T core.Model]() {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
 			}
-			requiresConfirmation := v.RequiresConfirmationBool.GetStatic()
-			confirmationTitle := v.ConfirmationTitleStr.GetStatic()
-			confirmationMessage := v.ConfirmationMessageStr.GetStatic()
-			if requiresConfirmation {
-				if confirmationTitle == "" {
-					confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)
-				}
-				if confirmationMessage == "" {
-					confirmationMessage = i18n.T(ctx, defaultConfirmationMessageKey)
-				}
-			}
-
 			modelDriver := ctx.Driver
 			var err error
 			if modelDriver == nil {
@@ -1014,49 +451,586 @@ func registerFormResolver[T core.Model]() {
 			if operation == "" {
 				operation = enum.FormOperationCreate.String()
 			}
-			var submitButtonComponent templ.Component
-			if v.SubmitButtonResolverFn != nil {
-				submitButtonComponent = v.SubmitButtonResolverFn(ctx)
-			}
-			stateSchemaVersion := v.StateSchemaVersionInt
-			if stateSchemaVersion == 0 {
-				stateSchemaVersion = 1
-			}
 			r := &FormDefinitionConcrete[T]{
-				Actionable:                  v.Actionable,
-				OperationStr:                operation,
-				FieldsArr:                   fields,
-				FieldsMap:                   fieldsMap,
-				GridColumnsMap:              v.GridColumnsMap.Get(ctx),
-				FormHooksArr:                v.FormHooksArr,
-				ModelDriver:                 modelDriver,
-				DisabledBool:                v.DisabledBool.Get(ctx),
-				CardBool:                    v.CardBool.Get(ctx),
-				HideFooterBool:              v.HideFooterBool.Get(ctx),
-				ReloadAfterSubmitBool:       v.ReloadAfterSubmitBool.Get(ctx),
-				WarnOnRecordChangeBool:      v.WarnOnRecordChangeBool,
-				SuccessNotificationObj:      v.SuccessNotificationObj,
-				SuccessNotificationDisabled: v.SuccessNotificationDisabled,
-				RequiresConfirmationBool:    requiresConfirmation,
-				ConfirmationTitleStr:        confirmationTitle,
-				ConfirmationMessageStr:      confirmationMessage,
-				SubmitLabelStr:              v.SubmitLabelStr.Get(ctx),
-				SubmitTooltipStr:            v.SubmitTooltipStr.Get(ctx),
-				SubmitButtonComponent:       submitButtonComponent,
-				WarnOnUnsavedChangesBool:    v.warnOnUnsavedChangesEnabled(),
-				StateSchemaVersion:          stateSchemaVersion,
-				DormantStatePaths:           append([]string(nil), v.DormantStatePathsArr...),
-				ReloadModalParentBool:       v.ReloadModalParentBool.Get(ctx),
-				RerenderAfterSubmitBool:     v.RerenderAfterSubmitBool.Get(ctx),
+				FormDefinitionSettings: resolveDefinitionSettings(ctx, &v.definitionOptions, v.Actionable, operation),
+				FieldsArr:              fields,
+				FieldsMap:              fieldsMap,
+				FormHooksArr:           v.FormHooksArr,
+				ModelDriver:            modelDriver,
 			}
 			// Disable all fields if form is disabled
 			if r.DisabledBool {
 				for _, f := range r.FieldsMap {
-					f.Disable()
+					field.Disable(f)
 				}
 			}
 
 			return r, nil
 		},
 	)
+}
+
+func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+	record, err := ctx.Record()
+	if err != nil {
+		return nil, err
+	}
+	if record == nil && v.hasFillModel() {
+		return nil, errors.New("model is nil after using FillModel callback")
+	}
+	initialValues := url.Values{}
+	if record != nil {
+		initialValues, err = parseModelToValues(record)
+		if err != nil {
+			return nil, err
+		}
+	}
+	state := formstate.NewWithIdentity(formstate.Identity{Operation: *ctx.Operation, RecordID: *ctx.TargetID})
+	ctx.SetState(state)
+	// A new create form starts from the zero model, so its zeros carry
+	// no information and render empty. A model from FillModel shows as
+	// it is: a field it wants empty is a nil pointer or an empty value.
+	preserveZeroValues := *ctx.Operation != enum.FormOperationCreate.String() || v.hasFillModel()
+	if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
+		return nil, err
+	}
+
+	// Resolve form instance
+	formDefinition := resolveFormDefinitionReadOnly(ctx, v)
+
+	// Resolve the feid once and stash it before the lifecycle runs so the
+	// fields' live routes echo the same id (see resolveAndStashFEID).
+	feIDable := resolveAndStashFEID(ctx, v)
+	recordMetadata := resolveRecordChangeMetadata(ctx)
+
+	lifecycleManager := newFormLifecycle(
+		formDefinition, ctx, options.NewIgnoreAllFieldValidation(), state,
+	)
+	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
+		return resolveFormDefinitionReadOnly(ctx, v)
+	})
+	lifecycleManager.markStateCanonical()
+	if err := lifecycleManager.RetainDeclaredState(); err != nil {
+		return nil, err
+	}
+	if err := lifecycleManager.CanonicalizeModelState(); err != nil {
+		return nil, err
+	}
+
+	result, err := lifecycleManager.RunLoadLifecycle()
+
+	if err != nil {
+		// A Halt is a soft, operational abort: ctx.Halt already showed
+		// the user a danger toast. Re-render the (resolved) form rather
+		// than bubbling a 500 into the HTMX target. Any other error is a
+		// genuine internal failure and still bubbles.
+		var he *HaltError
+		if !errors.As(err, &he) || result == nil {
+			return nil, err
+		}
+	}
+	if lifecycleManager.definition != nil {
+		formDefinition = lifecycleManager.definition
+	}
+
+	submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
+
+	actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get Slugs
+
+	// Bound the field's columns to the grid's max columns
+	for _, field := range result.Fields {
+		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+	}
+	concrete := withResolvedRecordChangeMetadata(&FormConcrete{
+		FEIDable:                 feIDable,
+		FieldsArr:                result.Fields,
+		ActionRouteStr:           actionRoute,
+		LiveRouteStr:             liveRoute,
+		DataRouteStr:             dataRoute,
+		SubmitVisibleBool:        submitVisible,
+		GridColumnsMap:           formDefinition.GridColumnsMap,
+		DisabledBool:             formDefinition.DisabledBool,
+		CardBool:                 formDefinition.CardBool,
+		HideFooterBool:           formDefinition.HideFooterBool,
+		ModalHeaderObj:           v.ModalHeaderObj,
+		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+		ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+		ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+		WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+	}, recordMetadata)
+	return attachFormState(ctx, v, lifecycleManager, result, feIDable.GetFEID(), concrete, false, nil)
+}
+
+func resolveFormRefresh(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+	data, err := helpers.GetFormData(ctx.Base.Request)
+	if err != nil {
+		return nil, err
+	}
+	candidateFEID := checkpointFEID(ctx, v)
+	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	if err != nil {
+		return nil, err
+	}
+	feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
+	if err != nil {
+		return nil, err
+	}
+	// A form that became disabled while open (the record was locked
+	// meanwhile) re-renders disabled; its fields refuse further edits.
+	lifecycleManager := newFormLifecycle(
+		formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
+	)
+	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
+		return resolveFormDefinitionReadOnly(ctx, v)
+	})
+	lifecycleManager.markStateCanonical()
+	// Fields render their display values, as on every other route: a
+	// time field's canonical state is not what its picker shows or
+	// sends back.
+	if err := lifecycleManager.syncDisplayValues(); err != nil {
+		return nil, err
+	}
+	results := lifecycleManager.resolveForm()
+	results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
+	if !results.AllValidationPassed {
+		markValidationResponse(ctx)
+	}
+
+	actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+	if err != nil {
+		return nil, err
+	}
+	for _, resolvedField := range results.Fields {
+		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+	}
+	recordMetadata := resolveRecordChangeMetadata(ctx)
+	concrete := withResolvedRecordChangeMetadata(&FormConcrete{
+		FEIDable:                 feIDable,
+		FieldsArr:                results.Fields,
+		ActionRouteStr:           actionRoute,
+		LiveRouteStr:             liveRoute,
+		DataRouteStr:             dataRoute,
+		SubmitVisibleBool:        formDefinition.OperationStr != enum.FormOperationView.String(),
+		GridColumnsMap:           formDefinition.GridColumnsMap,
+		DisabledBool:             formDefinition.DisabledBool,
+		CardBool:                 formDefinition.CardBool,
+		TouchedFields:            data.Meta.Touched,
+		HideFooterBool:           formDefinition.HideFooterBool,
+		ModalHeaderObj:           v.ModalHeaderObj,
+		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+		ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+		ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+		WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+	}, recordMetadata)
+	return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
+}
+
+func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+	data, err := helpers.GetFormData(ctx.Base.Request)
+	if err != nil {
+		return nil, err
+	}
+
+	// Obtain only non-callback FEID binding hints before opening the
+	// checkpoint. Dynamic FEID resolution runs after authentication; the
+	// FEID is never a substitute for route, session, user, or record
+	// authorization.
+	candidateFEID := checkpointFEID(ctx, v)
+	candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	if err != nil {
+		return nil, err
+	}
+	diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
+	feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
+	if err != nil {
+		return nil, err
+	}
+
+	if formDefinition.DisabledBool {
+		// Disabled since it was rendered: refuse it like any stale form.
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+
+	recordMetadata := resolveRecordChangeMetadata(ctx)
+
+	// A live request names the field that changed; one without that
+	// header, or with an oversized one, is malformed: a 400, as for a
+	// field the form doesn't have.
+	changedFieldName := ctx.Base.Request.Header.Get("X-Iridium-Field")
+	if changedFieldName == "" {
+		failure := formstate.NewFailure(formstate.FailureInvalid)
+		diagnostic.rejection("live trigger", "missing_trigger_header", failure)
+		return nil, failure
+	}
+	// Cap client-supplied header length to bound allocations and error-message size.
+	const maxTriggerNameLen = 256
+	if len(changedFieldName) > maxTriggerNameLen {
+		failure := formstate.NewFailure(formstate.FailureInvalid)
+		diagnostic.rejection("live trigger", "trigger_header_too_large", failure)
+		return nil, failure
+	}
+	changedFieldPath, ok := statePathForControl(candidateState, changedFieldName)
+	if !ok {
+		diagnostic.rejection("live trigger", "trigger_not_in_contract", formstate.NewFailure(formstate.FailureInvalid))
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+	changedSet := make(map[string]struct{}, len(changedPaths))
+	for _, path := range changedPaths {
+		changedSet[path] = struct{}{}
+	}
+	if len(changedPaths) > 0 || len(data.Meta.Commands) > 0 {
+		// A repeater trigger changes its descendants, not the repeater
+		// path itself: dragging a card permutes the positional control
+		// names (Items[0].Name, Items[1].Name, …) in the submitted body.
+		// Those paths belong to the triggered repeater and must satisfy
+		// the live-field check. A structural command is itself the
+		// authoritative change when the positional values stay unchanged.
+		if !changedPathMatchesTrigger(changedFieldPath, changedSet) &&
+			!structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
+			diagnostic.rejection("live trigger", "trigger_does_not_match_changed_paths", formstate.NewFailure(formstate.FailureInvalid))
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
+	}
+
+	lifecycleManager := newFormLifecycle(
+		formDefinition, ctx, options.NewCustomFieldValidation(append(changedPaths, data.Meta.Touched...)...), candidateState,
+	)
+	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
+		return resolveFormDefinitionReadOnly(ctx, v)
+	})
+	lifecycleManager.markStateCanonical()
+	if err := validateCurrentSubmissionPolicy(lifecycleManager, candidateState, changedPaths); err != nil {
+		return nil, err
+	}
+
+	liveTriggerPath := changedFieldPath
+	for _, item := range candidateState.SubmissionContract().Fields {
+		if item.Path == changedFieldPath && item.Codec == "repeater/v1" && item.Parameters["trigger_path"] != "" {
+			liveTriggerPath = item.Parameters["trigger_path"]
+			break
+		}
+	}
+	livePaths := make([]string, 0, len(changedPaths)+1)
+	// Structural repeater commands make the repeater itself the live
+	// trigger even when the submitted positional controls also changed.
+	// Those descendant paths are ordinary inputs and usually are not live;
+	// the repeater owns the structural lifecycle for the request.
+	if _, changed := changedSet[changedFieldPath]; changed ||
+		structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
+		livePaths = append(livePaths, liveTriggerPath)
+	}
+	for _, path := range changedPaths {
+		if path != changedFieldPath {
+			livePaths = append(livePaths, path)
+		}
+	}
+	results, err := lifecycleManager.runLiveRequestLifecycleBatch(livePaths)
+
+	if err != nil {
+		// Halt: toast already shown by ctx.Halt; re-render the resolved
+		// form instead of a 500. Other errors still bubble.
+		var he *HaltError
+		if !errors.As(err, &he) || results == nil {
+			return nil, err
+		}
+	}
+	if lifecycleManager.definition != nil {
+		formDefinition = lifecycleManager.definition
+	}
+
+	submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
+
+	actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+	if err != nil {
+		return nil, err
+	}
+
+	// Bound the field's columns to the grid's max columns
+	for _, field := range results.Fields {
+		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+	}
+
+	// Combine the user's touched fields and any touched fields from the resolution set
+	touched := results.TouchedFields.Union(collections.SetOf[string](data.Meta.Touched...))
+
+	if !results.AllValidationPassed {
+		markValidationResponse(ctx)
+	}
+
+	concrete := withResolvedRecordChangeMetadata(&FormConcrete{
+		FEIDable:                 feIDable,
+		FieldsArr:                results.Fields,
+		ActionRouteStr:           actionRoute,
+		LiveRouteStr:             liveRoute,
+		DataRouteStr:             dataRoute,
+		SubmitVisibleBool:        submitVisible,
+		GridColumnsMap:           formDefinition.GridColumnsMap,
+		DisabledBool:             formDefinition.DisabledBool,
+		CardBool:                 formDefinition.CardBool,
+		TouchedFields:            touched.ToSlice(),
+		HideFooterBool:           formDefinition.HideFooterBool,
+		ModalHeaderObj:           v.ModalHeaderObj,
+		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+		ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+		ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+		WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+	}, recordMetadata)
+	resolved, err := attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
+	if err != nil {
+		diagnostic.rejection("live response", "checkpoint_finalize", err)
+		return nil, err
+	}
+	diagnostic.accepted("live response", lifecycleManager.State.Metadata().Revision, changedFieldPath)
+	return resolved, nil
+}
+
+func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+	data, err := helpers.GetFormData(ctx.Base.Request)
+	if err != nil {
+		return nil, err
+	}
+
+	// Open and apply the accepted draft before dynamic field definitions
+	// run. A definition callback may inspect state, but it must never be
+	// the first code to interpret untrusted request values.
+	candidateFEID := checkpointFEID(ctx, v)
+	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	if err != nil {
+		return nil, err
+	}
+	feIDable, err := resolveRestoredFEID(ctx, v, candidateState)
+	if err != nil {
+		return nil, err
+	}
+	confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
+
+	if formDefinition.DisabledBool {
+		// Disabled since it was rendered: refuse it like any stale form.
+		return nil, formstate.NewFailure(formstate.FailureInvalid)
+	}
+
+	recordMetadata := resolveRecordChangeMetadata(ctx)
+
+	lifecycleManager := newFormLifecycle(
+		formDefinition, ctx, options.NewIncludeAllFieldValidation(), candidateState,
+	)
+	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
+		return resolveFormDefinitionReadOnly(ctx, v)
+	})
+	lifecycleManager.markStateCanonical()
+
+	results, err := lifecycleManager.RunActionValidationLifecycle()
+
+	halted := false
+	if err != nil {
+		// Halt: ctx.Halt already showed the user a danger toast. Re-render
+		// the form (like a validation failure) so the action's input is
+		// kept on screen rather than replaced by a 500. Other errors bubble.
+		var he *HaltError
+		if !errors.As(err, &he) || results == nil {
+			return nil, err
+		}
+		halted = true
+	}
+	// Mutation hooks may have re-resolved the definition. Refresh it
+	// before building the failure response so dynamic-schema metadata
+	// matches the fields that were actually resolved.
+	if lifecycleManager.definition != nil {
+		formDefinition = lifecycleManager.definition
+	}
+	// Bound the field's columns to the grid's max columns
+	for _, field := range results.Fields {
+		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+	}
+
+	if halted || !results.AllValidationPassed {
+		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+		if err != nil {
+			return nil, err
+		}
+
+		markValidationResponse(ctx)
+
+		submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
+		concrete := withResolvedRecordChangeMetadata(&FormConcrete{
+			FEIDable:                 feIDable,
+			FieldsArr:                results.Fields,
+			ActionRouteStr:           actionRoute,
+			LiveRouteStr:             liveRoute,
+			DataRouteStr:             dataRoute,
+			SubmitVisibleBool:        submitVisible,
+			GridColumnsMap:           formDefinition.GridColumnsMap,
+			DisabledBool:             formDefinition.DisabledBool,
+			CardBool:                 formDefinition.CardBool,
+			TouchedFields:            data.Meta.Touched,
+			HideFooterBool:           formDefinition.HideFooterBool,
+			ModalHeaderObj:           v.ModalHeaderObj,
+			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+			ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+			ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+			WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+		}, recordMetadata)
+		return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
+	}
+
+	requiresConfirmation := v.requiresConfirmation(ctx)
+	if requiresConfirmation && !confirmed {
+		title := v.confirmationTitle(ctx)
+		if title == "" {
+			title = i18n.T(ctx.Typed, defaultConfirmationTitleKey)
+		}
+		message := v.confirmationMessage(ctx)
+		if message == "" {
+			message = i18n.T(ctx.Typed, defaultConfirmationMessageKey)
+		}
+
+		ctx.Base.AppendHXTrigger(confirmationEventName, map[string]string{
+			"title":   title,
+			"message": message,
+		})
+		ctx.Base.Writer.Header().Set("HX-Reswap", "none")
+		return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{FEIDable: feIDable}, true, data.Values)
+	}
+
+	lifecycleManager.setActionPreparation(func() (func(), error) {
+		return prepareActionFileReferences(ctx, lifecycleManager)
+	})
+	results, err = lifecycleManager.RunPreparedActionLifecycle()
+	if err != nil {
+		var he *HaltError
+		if !errors.As(err, &he) || results == nil {
+			return nil, err
+		}
+		halted = true
+	}
+	if lifecycleManager.definition != nil {
+		formDefinition = lifecycleManager.definition
+	}
+	if halted || !results.AllValidationPassed {
+		for _, resolvedField := range results.Fields {
+			fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+		}
+		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+		if err != nil {
+			return nil, err
+		}
+		markValidationResponse(ctx)
+		concrete := withResolvedRecordChangeMetadata(&FormConcrete{
+			FEIDable:                 feIDable,
+			FieldsArr:                results.Fields,
+			ActionRouteStr:           actionRoute,
+			LiveRouteStr:             liveRoute,
+			DataRouteStr:             dataRoute,
+			SubmitVisibleBool:        formDefinition.OperationStr != enum.FormOperationView.String(),
+			GridColumnsMap:           formDefinition.GridColumnsMap,
+			DisabledBool:             formDefinition.DisabledBool,
+			CardBool:                 formDefinition.CardBool,
+			TouchedFields:            results.TouchedFields.ToSlice(),
+			HideFooterBool:           formDefinition.HideFooterBool,
+			ModalHeaderObj:           v.ModalHeaderObj,
+			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+			ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+			ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+			WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+		}, recordMetadata)
+		return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
+	}
+	if formDefinition.WarnOnRecordChangeBool && *ctx.TargetID != "" {
+		// Only the panel the form belongs to hears about its records;
+		// the broker is shared by every panel of the app.
+		broker := sse.GlobalBroker.ForPanel(ctx.Custom.GetPanelPath())
+		if prefix := v.FEIDable.Prefix; prefix != "" {
+			broker.RecordChangedFromFormByFEIDPrefix(prefix, *ctx.TargetID, recordMetadata.instanceID)
+		} else {
+			broker.RecordChangedFromForm(feIDable.GetFEID(), *ctx.TargetID, recordMetadata.instanceID)
+		}
+	}
+
+	navigationResponse := hasNavigationResponse(ctx.Base.Writer.Header())
+	var rerendered *FormConcrete
+	stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
+	if stays && createdRecordOutsideRoute(ctx, v) {
+		// The save moved this create draft to the new record, but the
+		// form still posts to a create route that cannot address it.
+		// Answer with a fresh create draft instead: a "create another"
+		// form. An app that wants to keep editing the new record
+		// redirects to its edit page from the action.
+		return v.resolveFill(ctx.Base.Writer, ctx.Base.Request)
+	}
+	if stays {
+		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
+		if err != nil {
+			return nil, err
+		}
+		submitVisible := formDefinition.OperationStr != enum.FormOperationView.String()
+		rerendered = withResolvedRecordChangeMetadata(&FormConcrete{
+			FEIDable:                 feIDable,
+			FieldsArr:                results.Fields,
+			ActionRouteStr:           actionRoute,
+			LiveRouteStr:             liveRoute,
+			DataRouteStr:             dataRoute,
+			SubmitVisibleBool:        submitVisible,
+			GridColumnsMap:           formDefinition.GridColumnsMap,
+			DisabledBool:             formDefinition.DisabledBool,
+			CardBool:                 formDefinition.CardBool,
+			TouchedFields:            results.TouchedFields.ToSlice(),
+			HideFooterBool:           formDefinition.HideFooterBool,
+			ModalHeaderObj:           v.ModalHeaderObj,
+			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
+			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
+			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
+			ConfirmationTitleStr:     formDefinition.ConfirmationTitleStr,
+			ConfirmationMessageStr:   formDefinition.ConfirmationMessageStr,
+			WarnOnUnsavedChangesBool: formDefinition.WarnOnUnsavedChangesBool,
+		}, recordMetadata)
+	} else if v.ModalHeaderObj != nil && !navigationResponse {
+		// Modal forms normally refresh the table body and let the modal-close
+		// trigger hide the dialog. Record-page modals can opt into reloading
+		// their hosting page when the changed content is outside a table.
+		if formDefinition.ReloadModalParentBool {
+			ctx.Base.Reload()
+		} else {
+			ctx.Base.Writer.Header().Set("HX-Reswap", "none")
+			ctx.Base.AppendHXTrigger("refresh-table", nil)
+		}
+	} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
+		ctx.Base.Reload()
+	}
+
+	// A successful submit has saved the values that made the form dirty. Close
+	// modal forms unless the response is the rerendered form itself; that
+	// response intentionally stays visible for previews and summaries.
+	if v.ModalHeaderObj != nil && rerendered == nil {
+		ctx.Base.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+	}
+	if rerendered != nil {
+		// The rerendered form replaces the one in the page, so its
+		// contract declares the controls it renders: a row the save
+		// added is one the next submission sends.
+		return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), rerendered, false, nil)
+	}
+	return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), &FormConcrete{
+		FEIDable: feIDable,
+	}, true, data.Values)
 }

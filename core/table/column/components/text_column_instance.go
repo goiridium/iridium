@@ -10,7 +10,6 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
@@ -23,16 +22,35 @@ type TextColumnInstance[T core.Model] struct {
 }
 
 func (t *TextColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextColumn, t)
+	return instanceView(views.TextColumn, t, (*TextColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a text column's view renders it.
+func (t *TextColumnInstance[T]) cell() *TextCell {
+	return &TextCell{Cell: t.Cell(), TextColumnCellConcrete: t.TextColumnCellConcrete}
+}
+
+func (t *TextColumnInstance[T]) DisplayValue(ctx stdcontext.Context) string {
+	return displayValue(t.ValueStr, t.NumericBool, ctx)
+}
+
+// TextCell is a text column's resolved cell, as its view renders it.
+type TextCell struct {
+	column.Cell
+	TextColumnCellConcrete
 }
 
 // DisplayValue returns the cell text. Numeric columns group plain decimal
 // values with the request locale's separators; anything else is shown as is.
-func (t *TextColumnInstance[T]) DisplayValue(ctx stdcontext.Context) string {
-	if !t.NumericBool {
-		return t.ValueStr
+func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
+	return displayValue(t.ValueStr, t.NumericBool, ctx)
+}
+
+func displayValue(value string, numeric bool, ctx stdcontext.Context) string {
+	if !numeric {
+		return value
 	}
-	return formatNumber(t.ValueStr, i18n.Locale(ctx))
+	return formatNumber(value, i18n.Locale(ctx))
 }
 
 func formatNumber(value, locale string) string {

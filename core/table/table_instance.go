@@ -9,23 +9,24 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/table/column"
 	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/network/request"
 )
 
-type TableInstance[T core.Model] struct {
+// TableInstance is a resolved table, as its views render it. It is the same
+// for every model, so the table views are compiled and registered once.
+type TableInstance struct {
 	*id.FEIDable
 	Title                         string
 	TitleIcon                     *icon.Icon
 	TitleDescription              string
 	PaginationPerPage             []uint
 	BaseSlug                      string
-	Columns                       []column.IColumnConcrete[T]
+	Columns                       []column.IColumnHeader
 	HeaderActions                 []actions.IActionConcrete
 	BulkActions                   []actions.IActionConcrete
-	Filters                       []filter.ITableFilter[T]
+	Filters                       []filter.ITableFilterView
 	IsInfinitelyScrolling         bool
 	HasInfiniteScrollingBottomBar bool
 	HasLeftGroupedActionsColumn   bool
@@ -33,7 +34,7 @@ type TableInstance[T core.Model] struct {
 	LoadedThroughPage             int
 	IsRowsOnlyRefresh             bool
 	IsLiveRefresh                 bool
-	TableRowInstances             []TableRowInstance[T]
+	TableRowInstances             []TableRowInstance
 	TableFooter                   TableFooterConcrete
 	Searchable                    bool
 	SearchDebounceMs              int
@@ -71,16 +72,16 @@ type TableInstance[T core.Model] struct {
 
 // DefaultPerPage is the page size the table uses when a request does not
 // carry one: the first configured option.
-func (tc *TableInstance[T]) DefaultPerPage() int {
+func (tc *TableInstance) DefaultPerPage() int {
 	return defaultPerPage(tc.PaginationPerPage)
 }
 
-func (tc *TableInstance[T]) HasViewHook(position TableViewHook) bool {
+func (tc *TableInstance) HasViewHook(position TableViewHook) bool {
 	return len(tc.ViewHooks[position]) > 0
 }
 
 // HasTopBar reports whether the table has any controls or actions to render above its rows.
-func (tc *TableInstance[T]) HasTopBar() bool {
+func (tc *TableInstance) HasTopBar() bool {
 	return tc.HasTopBarFilter() ||
 		tc.Searchable ||
 		tc.IsLive ||
@@ -94,7 +95,7 @@ func (tc *TableInstance[T]) HasTopBar() bool {
 		tc.HasViewHook(HookHeaderActionsAfter)
 }
 
-func (tc *TableInstance[T]) HasTopBarFilter() bool {
+func (tc *TableInstance) HasTopBarFilter() bool {
 	if tc.HasOneModalFilter() {
 		return true
 	}
@@ -111,7 +112,7 @@ func (tc *TableInstance[T]) HasTopBarFilter() bool {
 // IsColumnVisible reports whether the given column key should be rendered. The
 // column-visibility popover still lists every toggleable column (from Columns),
 // but the table header and skeleton only render the visible ones.
-func (tc *TableInstance[T]) IsColumnVisible(key string) bool {
+func (tc *TableInstance) IsColumnVisible(key string) bool {
 	for _, hidden := range tc.HiddenColumnKeys {
 		if hidden == key {
 			return false
@@ -121,14 +122,14 @@ func (tc *TableInstance[T]) IsColumnVisible(key string) bool {
 }
 
 // HasRows reports whether the table has any data rows to render.
-func (tc *TableInstance[T]) HasRows() bool {
+func (tc *TableInstance) HasRows() bool {
 	return len(tc.TableRowInstances) > 0
 }
 
 // ColSpan returns the total number of <th>/<td> columns in a row, including the
 // selection checkbox column and the row-actions column when present. Used to
 // span the full table width for the empty-state row.
-func (tc *TableInstance[T]) ColSpan() int {
+func (tc *TableInstance) ColSpan() int {
 	span := len(tc.Columns) + 1
 	if tc.HasSelectionColumn() {
 		span++
@@ -146,12 +147,12 @@ func (tc *TableInstance[T]) ColSpan() int {
 }
 
 // HasSelectionColumn reports whether rows expose the selection checkbox.
-func (tc *TableInstance[T]) HasSelectionColumn() bool {
+func (tc *TableInstance) HasSelectionColumn() bool {
 	return tc.HasBulkActions() || tc.ClickToSelect
 }
 
 // HasResizableColumns reports whether the table exposes any manual column handles.
-func (tc *TableInstance[T]) HasResizableColumns() bool {
+func (tc *TableInstance) HasResizableColumns() bool {
 	for _, column := range tc.Columns {
 		if column.IsResizable() {
 			return true
@@ -160,11 +161,11 @@ func (tc *TableInstance[T]) HasResizableColumns() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) HasBulkActions() bool {
+func (tc *TableInstance) HasBulkActions() bool {
 	return len(tc.BulkActions) > 0
 }
 
-func (tc *TableInstance[T]) HasToggleableColumns() bool {
+func (tc *TableInstance) HasToggleableColumns() bool {
 	for _, col := range tc.Columns {
 		if col.IsToggleable() {
 			return true
@@ -173,7 +174,7 @@ func (tc *TableInstance[T]) HasToggleableColumns() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) GetDefaultHiddenColumnKeys() []string {
+func (tc *TableInstance) GetDefaultHiddenColumnKeys() []string {
 	var keys []string
 	for _, col := range tc.Columns {
 		if col.IsHiddenByDefault() {
@@ -183,7 +184,7 @@ func (tc *TableInstance[T]) GetDefaultHiddenColumnKeys() []string {
 	return keys
 }
 
-func (tc *TableInstance[T]) GetAllToggleableColumnKeys() []string {
+func (tc *TableInstance) GetAllToggleableColumnKeys() []string {
 	var keys []string
 	for _, col := range tc.Columns {
 		if col.IsToggleable() {
@@ -193,14 +194,14 @@ func (tc *TableInstance[T]) GetAllToggleableColumnKeys() []string {
 	return keys
 }
 
-func (tc *TableInstance[T]) HasFilters() bool {
+func (tc *TableInstance) HasFilters() bool {
 	return len(tc.Filters) > 0
 }
 
 // ColumnLabels maps each column key to its display label, so the client can
 // render a readable active-sort chip ("Sorted by Name") rather than the raw
 // column key. Used only when ActiveSortingLabels is enabled.
-func (tc *TableInstance[T]) ColumnLabels() map[string]string {
+func (tc *TableInstance) ColumnLabels() map[string]string {
 	out := make(map[string]string, len(tc.Columns))
 	for _, col := range tc.Columns {
 		out[col.GetKey()] = col.GetLabel()
@@ -212,7 +213,7 @@ func (tc *TableInstance[T]) ColumnLabels() map[string]string {
 // label for option-based filters (select, tab). The client uses it to render
 // the chosen label rather than the raw value in the
 // active-filters bar. Filters without labels are omitted.
-func (tc *TableInstance[T]) FilterValueLabels() map[string]map[string]string {
+func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 	out := make(map[string]map[string]string)
 	for _, f := range tc.Filters {
 		if labeller, ok := f.(filter.IFilterLabels); ok {
@@ -230,13 +231,13 @@ func (tc *TableInstance[T]) FilterValueLabels() map[string]map[string]string {
 // Filters that report IsFilterRequired() are included, and disabled filters
 // with a default: the server applies that default whatever the client sends
 // (see lockDisabledFilters), so their chip can't be dismissed either.
-func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
+func (tc *TableInstance) RequiredFilterDefaults() map[string]string {
 	out := make(map[string]string)
 	for _, f := range tc.Filters {
 		if req, ok := f.(filter.IRequiredFilter); ok && req.IsFilterRequired() {
 			out[f.GetKey()] = req.GetRequiredDefault()
-		} else if isDisabledFilter[T](f) {
-			if v := filterDefaultValue[T](f); v != "" {
+		} else if isDisabledFilter(f) {
+			if v := filterDefaultValue(f); v != "" {
 				out[f.GetKey()] = v
 			}
 		}
@@ -252,13 +253,13 @@ func (tc *TableInstance[T]) RequiredFilterDefaults() map[string]string {
 // redundant "apply default" refresh fires. The server has already rendered the
 // table with these same defaults applied (see applyFilterDefaults), so the
 // seeded state matches the painted DOM.
-func (tc *TableInstance[T]) DefaultFilters() map[string]any {
+func (tc *TableInstance) DefaultFilters() map[string]any {
 	out := make(map[string]any)
 	for _, f := range tc.Filters {
-		values := filterDefaultValues[T](f)
+		values := filterDefaultValues(f)
 		switch {
 		case len(values) == 0:
-		case len(values) > 1 || isMultipleFilter[T](f):
+		case len(values) > 1 || isMultipleFilter(f):
 			out[f.GetKey()] = values
 		default:
 			out[f.GetKey()] = values[0]
@@ -271,7 +272,7 @@ func (tc *TableInstance[T]) DefaultFilters() map[string]any {
 // the active-filters bar and should be skipped by "Clear All" (their value left
 // untouched). This includes fully hidden filters and filters with their own
 // visible control.
-func (tc *TableInstance[T]) HiddenActiveFilterKeys() []string {
+func (tc *TableInstance) HiddenActiveFilterKeys() []string {
 	keys := make([]string, 0)
 	for _, f := range tc.Filters {
 		if f.IsHidden() || f.IsHiddenFromActiveFilters() {
@@ -281,11 +282,11 @@ func (tc *TableInstance[T]) HiddenActiveFilterKeys() []string {
 	return keys
 }
 
-func (tc *TableInstance[T]) HasColumns() bool {
+func (tc *TableInstance) HasColumns() bool {
 	return len(tc.Columns) > 0
 }
 
-func (tc *TableInstance[T]) HasOneModalFilter() bool {
+func (tc *TableInstance) HasOneModalFilter() bool {
 	for _, f := range tc.Filters {
 		if !f.IsHidden() && f.IsInFilterModal() {
 			return true
@@ -295,7 +296,7 @@ func (tc *TableInstance[T]) HasOneModalFilter() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) HasGroupedActions() bool {
+func (tc *TableInstance) HasGroupedActions() bool {
 	for _, row := range tc.TableRowInstances {
 		if row.GroupedActions != nil {
 			return true
@@ -304,12 +305,12 @@ func (tc *TableInstance[T]) HasGroupedActions() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) HasLeftGroupedActions() bool {
+func (tc *TableInstance) HasLeftGroupedActions() bool {
 	return tc.HasLeftGroupedActionsColumn ||
 		(tc.GroupedActionPositionStr == config.GroupedActionsLeft && tc.HasGroupedActions())
 }
 
-func (tc *TableInstance[T]) HasRightRowActions() bool {
+func (tc *TableInstance) HasRightRowActions() bool {
 	if tc.HasRightRowActionsColumn {
 		return true
 	}
@@ -324,10 +325,10 @@ func (tc *TableInstance[T]) HasRightRowActions() bool {
 	return false
 }
 
-func (tc *TableInstance[T]) HasRowActions() bool {
+func (tc *TableInstance) HasRowActions() bool {
 	return tc.HasLeftGroupedActions() || tc.HasRightRowActions()
 }
 
-func (it *TableInstance[T]) Component() templ.Component {
+func (it *TableInstance) Component() templ.Component {
 	return bootstrap.MustResolveTypedView(views.TableViewBase, it)
 }

@@ -3,17 +3,17 @@ package components_test
 import (
 	"bytes"
 	"context"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/table/column"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
 func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
+	defaults.RegisterDefaultViews()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
 			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "ScheduleStatus"},
@@ -37,7 +37,6 @@ func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
 }
 
 func TestCustomColumnKeepsEmptyCellWhenComponentIsNil(t *testing.T) {
-	batch.RegisterUserType[inlineSelectModel]()
 	instance := &tableComponents.CustomColumnInstance[inlineSelectModel]{
 		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
 			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "Optional"},

@@ -7,6 +7,12 @@ import (
 )
 
 type ITableFilter[T core.Model] interface {
+	ITableFilterView
+}
+
+// ITableFilterView is what a table's views read of a filter: the same for
+// every model.
+type ITableFilterView interface {
 	GetKey() string
 	IsPinned() bool
 	IsAboveTable() bool

@@ -25,7 +25,7 @@ func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
 		definition *TableDefinition[tableDriverContextModel]
 		want       int
 	}{"built before the config": {plain, 100}, "with its own SearchDebounceMs": {own, 250}} {
-		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 			httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", tc.definition),
 		)
 		if err != nil {

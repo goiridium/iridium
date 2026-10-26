@@ -19,7 +19,7 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 		FEID("events").
 		BulkActions(hiddenAction)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -48,7 +48,7 @@ func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 		FEID("events").
 		BulkActions(hiddenAction, visibleAction)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,

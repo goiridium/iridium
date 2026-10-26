@@ -10,19 +10,18 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium/core/security/csp"
 
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/view/blocks"
 
-type CustomColumn[T core.Model] struct {
-	components.CustomColumnInstance[T]
+type CustomColumn struct {
+	*components.CustomCell
 }
 
-func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *CustomColumn[T] {
-	return &CustomColumn[T]{CustomColumnInstance: column}
+func NewCustomColumn(column *components.CustomCell) *CustomColumn {
+	return &CustomColumn{CustomCell: column}
 }
 
-func (column *CustomColumn[T]) Component() templ.Component {
+func (column *CustomColumn) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

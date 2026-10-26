@@ -15,8 +15,8 @@ func TestTableColumnSizingHelpers(t *testing.T) {
 		ColumnConcrete: *column.NewColumn[groupedActionTestModel]("status"),
 	}
 
-	table := &TableInstance[groupedActionTestModel]{
-		Columns: []column.IColumnConcrete[groupedActionTestModel]{resizable, fixed},
+	table := &TableInstance{
+		Columns: []column.IColumnHeader{resizable, fixed},
 	}
 	if !table.HasResizableColumns() {
 		t.Fatal("expected the table to report its resizeable column")

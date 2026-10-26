@@ -18,7 +18,7 @@ func TestRowSelectionBoxIDsIncludeTheTable(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	ids := map[string]bool{}
 	for _, table := range []string{"events", "events-widget"} {
-		row := &coretable.TableRowInstance[struct{}]{ID: "42", TableFEID: table, IsSelectable: true}
+		row := &coretable.TableRowInstance{ID: "42", TableFEID: table, IsSelectable: true}
 		var out bytes.Buffer
 		if err := tableview.NewTableRow(row).Component().Render(context.Background(), &out); err != nil {
 			t.Fatalf("render: %v", err)

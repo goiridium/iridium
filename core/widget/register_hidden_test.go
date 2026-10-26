@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/context/ctxWidget"
@@ -29,7 +28,6 @@ type registeredWidgetRecord struct {
 // serves its actions.
 func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[registeredWidgetRecord]()
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).

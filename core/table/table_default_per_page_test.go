@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -62,7 +61,6 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 
 	t.Run("page render", func(t *testing.T) {
 		defaults.RegisterDefaultViews()
-		batch.RegisterUserType[renderedTableModel]()
 		request := httptest.NewRequest(http.MethodGet, "/events", nil)
 		component := table.NewTableResolvable("/events", perPageTable(40)).ResolveRaw(httptest.NewRecorder(), request)
 		var out bytes.Buffer

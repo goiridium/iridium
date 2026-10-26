@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/typed"
 	"github.com/iridiumgo/iridium/core"
 )
 
@@ -25,18 +24,14 @@ func doOnceForType[T core.Model](fn func()) {
 	o.Do(fn)
 }
 
+// RegisterUserType runs the checks every model gets once at startup. The
+// generated alias file of each model calls it from init.
 func RegisterUserType[T core.Model]() {
 	doOnceForType[T](
 		func() {
 			// Classify the model's shape once so form serialization can skip the
 			// per-request reference-cycle check for acyclic models (the common case).
 			PrecomputeModelCycleSafety[T]()
-
-			// Views
-			typed.ColumnViews[T]()
-			typed.FilterViews[T]()
-			typed.TableViews[T]()
-			typed.WidgetViews[T]()
 		},
 	)
 }

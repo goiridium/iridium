@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
@@ -51,7 +50,6 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
-			batch.RegisterUserType[renderedTableModel]()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 			recorder := httptest.NewRecorder()

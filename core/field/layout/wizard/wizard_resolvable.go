@@ -74,7 +74,7 @@ func (w *WizardResolvable[T]) Schema(steps ...field.IFormFieldResolvable[T]) *Wi
 			panic(fmt.Sprintf(
 				"Wizard %q: schema only accepts WizardStep elements (WizardStep(...)); got %T. "+
 					"Wrap your fields in a WizardStep before adding them to the wizard.",
-				w.GetName(), step,
+				w.Name, step,
 			))
 		}
 	}

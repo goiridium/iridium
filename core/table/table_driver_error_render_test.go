@@ -54,7 +54,7 @@ func TestTableRenderWithFailingDriverShowsRenderingError(t *testing.T) {
 
 	// A nil instance (e.g. from a table widget whose table failed) must render
 	// the same fallback rather than panicking.
-	var nilInstance *table.TableInstance[driverErrorModel]
+	var nilInstance *table.TableInstance
 	out.Reset()
 	if err := nilInstance.Component().Render(context.Background(), &out); err != nil {
 		t.Fatalf("render nil instance: %v", err)

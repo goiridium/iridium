@@ -1,13 +1,10 @@
 package field
 
 import (
-	"maps"
-
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/core/tools"
 )
 
@@ -17,9 +14,8 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	SchemaMap                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]
 	SchemaArrResolutionMutations []func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T]
 	SchemaColumnsArr             tools.Resolvable[*ctxForm.Field[T], map[string]int]
-	FieldRelationships           map[string]any
-	// schemaChildren holds the direct child fields registered via SetSchemaArr.
-	// It is used by SetFormRoute to propagate the form's slug resolver eagerly
+	// schemaChildren holds the direct child fields registered via SetSchemaArr,
+	// for Copy to copy.
 	schemaChildren []IFormFieldResolvable[T]
 }
 
@@ -31,7 +27,6 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 		SchemaMap:                    tools.Resolvable[*ctxForm.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
 		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),
 		SchemaColumnsArr:             tools.Resolvable[*ctxForm.Field[T], map[string]int]{StaticValue: map[string]int{}, IsStatic: true},
-		FieldRelationships:           make(map[string]any),
 	}
 	// Layouts are TRANSPARENT to the data path by default. The base
 	// field resolvable populates DataSegmentStr with the field's name
@@ -40,6 +35,8 @@ func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldL
 	// FormGrid, FormWizard, etc.) don't accidentally inject their own
 	// name into descendants' HTML form names.
 	bffr.DataSegmentStr = ""
+	bffr.layout = true
+	bffr.relationships = childRelationships
 	return bffr
 }
 
@@ -51,20 +48,18 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaArr(arr []IFormFieldResol
 	children := make([]IFormFieldResolvable[T], len(arr))
 	copy(children, arr)
 
-	// Set parent references
-	for _, f := range children {
+	node := brfl.FieldNode()
+	nodes := make([]*FieldNode, len(children))
+	for i, f := range children {
+		child := f.FieldNode()
 		// Pass actions up.
-		brfl.Actionable.SubActionable(f.GetActionable())
-
-		// Maintain a parent layout reference.
-		f.SetParentLayout(brfl)
-
-		// Track field relationships
-		maps.Copy(brfl.FieldRelationships, f.GetFieldRelationship())
+		brfl.Actionable.SubActionable(child.Actionable())
+		child.SetParent(node)
+		nodes[i] = child
 	}
-
-	// Store a direct reference so SetFormRoute can propagate to children
-	// eagerly without appending closures to SchemaArrResolutionMutations.
+	// The children take the layout's form route, and it needs their
+	// relationships.
+	node.SetChildren(nodes)
 	brfl.schemaChildren = children
 
 	tools.SetFieldValue(&brfl.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T] {
@@ -89,7 +84,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) SetSchemaMap() {
 			// browser find their target. Presentational layouts
 			// (data-transparent) are keyed by tree path to avoid
 			// colliding with their data-shaping ancestor.
-			schemaMap[FormIdentifierFor(f)] = f
+			schemaMap[f.FieldNode().FormIdentifier()] = f
 			if layout, ok := f.(IFormFieldLayoutResolvable[T]); ok {
 				schemaMap = tools.MergeMaps(schemaMap, layout.GetFieldMap(ctx))
 			}
@@ -104,23 +99,10 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFields(ctx *ctxForm.FormSubmit[
 func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T] {
 	return brfl.SchemaMap.Get(ctx)
 }
-func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldRelationship() map[string]any {
-	return brfl.FieldRelationships
-}
-
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldLayoutConcrete {
 	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
-}
-
-// SetFormRoute sets the slug resolver on this layout and propagates it
-// directly to all known child fields (schemaChildren).
-func (bf *BaseFormFieldLayoutResolvable[T]) SetFormRoute(fn routes.SlugResolver) {
-	bf.SlugResolver = fn
-	for _, child := range bf.schemaChildren {
-		child.SetFormRoute(fn)
-	}
 }
 
 func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolvable[T] {
@@ -128,7 +110,6 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) Copy() *BaseFormFieldLayoutResolva
 		BaseFormFieldResolvable:      brfl.BaseFormFieldResolvable.Copy(),
 		SchemaColumnsArr:             brfl.SchemaColumnsArr,
 		SchemaArrResolutionMutations: brfl.SchemaArrResolutionMutations,
-		FieldRelationships:           make(map[string]any),
 	}
 
 	// Deep-copy schema children and rewire them under the new copy.

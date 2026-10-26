@@ -351,8 +351,6 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
-- A table widget for a model that has no table page or resource of its own needs
-  `batch.RegisterUserType[Model]()` at startup (table pages register their model themselves); the error says so.
 
 ### Views, assets and CSP
 
@@ -376,6 +374,14 @@ Keep action payloads small (an ID): over 8 KiB, the action is left off.
   a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
   type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
   the one it replaces, to wrap it.
+- A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
+  `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
+  (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
+  likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
+- Change what a field does with its builders, or with `OverrideResolver` for its type
+  (`*components.InputResolvable[Order, string]`). On a field type of your own, Iridium calls `FieldNode()`,
+  `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook
+  getter you define is never called.
 
 ### Testing your app
 
@@ -414,3 +420,7 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 - Forms that read `ctx.Request.FormValue` (CRLF line breaks, unvalidated values).
 - Removing middleware from the scaffold's list without knowing what it guards (recovery, security headers, CSRF).
 - Editing files marked `GENERATED` or `*_iridium.go`; regenerate them instead (`go generate ./...`).
+- Running `iridium prune:aliases` unless the developer asks. It removes the generated helpers nothing uses, which
+  speeds up compiles, but a pruned file starts with `// Pruned by iridium prune:aliases`. Then an `undefined:` error
+  for a helper such as `FormSelect` means the helper was pruned: run `go generate` for that file to restore every
+  helper, rather than writing the helper yourself.

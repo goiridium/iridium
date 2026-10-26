@@ -10,7 +10,6 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/action/actions"
 	"github.com/iridiumgo/iridium/core/action/traits"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
@@ -24,13 +23,15 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model] struct {
+// PanelPageResolvable is what every panel page has in common. It is keyed by
+// the page's context type, not its model, so every page shares its code.
+type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
 	*IPanel.PanelNavElement
 	*IPanel.PanelPageTab
 	Carrier             *traits.Actionable
 	TitleStr            tools.Resolvable[PageContext, string]
 	DescriptionStr      tools.Resolvable[PageContext, string]
-	HeaderActionsArr    []actions.IActionResolvable[T]
+	HeaderActionsArr    []actions.IHeaderAction
 	HeaderWidgetsArr    []widget.IWidgetResolvable
 	FooterWidgetsArr    []widget.IWidgetResolvable
 	HeaderColumnsMap    tools.Resolvable[PageContext, map[string]int]
@@ -50,17 +51,17 @@ type PanelPageResolvable[PageContext iridiumContext.CustomContext, T core.Model]
 	widgetSlugs   []string
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) GetSlug() string {
+func (ppr *PanelPageResolvable[PageContext]) GetSlug() string {
 	return ppr.PanelNavElement.GetSlug()
 }
 
 // URL resolves this page's compiled route for a request. Explicit values
 // override inherited path parameters, which is useful for previous/next links.
-func (ppr *PanelPageResolvable[PageContext, T]) URL(r *http.Request, values ...routes.Value) (string, error) {
+func (ppr *PanelPageResolvable[PageContext]) URL(r *http.Request, values ...routes.Value) (string, error) {
 	return routes.Resolve(ppr.GetSlug(), r, values...)
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) IsPanelGroupChild() {}
+func (ppr *PanelPageResolvable[PageContext]) IsPanelGroupChild() {}
 
 // addNavigationAccessCheck adds a CanAccess predicate to the sidebar lock.
 // Every check must pass, as on the page's routes.
@@ -74,12 +75,12 @@ func denyPageAccess(w http.ResponseWriter, r *http.Request) {
 	i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 }
 
-func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext, T] {
-	RegisterPageResolvers[T]()
+func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
+	registerPanelPageResolvers[PageContext]()
 	slug = routes.Slugify(slug)
 	a := traits.NewActionable()
 	a.PrefixedSubActionable(slug, actionable)
-	return &PanelPageResolvable[PageContext, T]{
+	return &PanelPageResolvable[PageContext]{
 		PanelNavElement:     IPanel.NewPanelNavElement(name, slug),
 		PanelPageTab:        IPanel.NewPanelPageTab(name),
 		Carrier:             a,
@@ -91,18 +92,18 @@ func NewPanelPage[PageContext iridiumContext.CustomContext, T core.Model](name s
 	}
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) GetHeaderWidgets() []widget.IWidgetResolvable {
+func (ppr *PanelPageResolvable[PageContext]) GetHeaderWidgets() []widget.IWidgetResolvable {
 	return ppr.HeaderWidgetsArr
 }
-func (ppr *PanelPageResolvable[PageContext, T]) GetFooterWidgets() []widget.IWidgetResolvable {
+func (ppr *PanelPageResolvable[PageContext]) GetFooterWidgets() []widget.IWidgetResolvable {
 	return ppr.FooterWidgetsArr
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) GetCarrier() *traits.Actionable {
+func (ppr *PanelPageResolvable[PageContext]) GetCarrier() *traits.Actionable {
 	return ppr.Carrier
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) setSubPages(pages []IPanel.IPanelPage) {
+func (ppr *PanelPageResolvable[PageContext]) setSubPages(pages []IPanel.IPanelPage) {
 	ppr.SubPages = pages
 	ppr.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
 	for _, child := range pages {
@@ -111,7 +112,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) setSubPages(pages []IPanel.IPane
 	ppr.shareTabsWithSubPages(pages)
 }
 
-func (ppr *PanelPageResolvable[PageContext, T]) addNestedPages(segment string, pages []IPanel.IPanelPage) {
+func (ppr *PanelPageResolvable[PageContext]) addNestedPages(segment string, pages []IPanel.IPanelPage) {
 	segment = strings.Trim(routes.Slugify(segment), "/")
 	if segment == "" || strings.ContainsAny(segment, "{}") {
 		panic("nested page segment must be a non-empty static path segment")
@@ -125,7 +126,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) addNestedPages(segment string, p
 // shareTabsWithSubPages publishes the tab list (parent + each sub-page) onto
 // the parent and every sub-page so they all render the same tab strip. Called
 // by the SubPages(...) setters on each panel page variant.
-func (ppr *PanelPageResolvable[PageContext, T]) shareTabsWithSubPages(pages []IPanel.IPanelPage) {
+func (ppr *PanelPageResolvable[PageContext]) shareTabsWithSubPages(pages []IPanel.IPanelPage) {
 	if len(pages) == 0 {
 		ppr.PanelPageTab.SetPageTabs(nil)
 		return
@@ -146,7 +147,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) shareTabsWithSubPages(pages []IP
 // include this page's slug, so it must be executed on the page's parent-scoped
 // mux — NOT a mux already prefixed with this page's own slug, or the slug would
 // appear twice in the route.
-func (ppr *PanelPageResolvable[PageContext, T]) RegisterCarrier(mux wrapper.IMux) {
+func (ppr *PanelPageResolvable[PageContext]) RegisterCarrier(mux wrapper.IMux) {
 	ppr.Carrier.Execute(mux)
 }
 
@@ -156,7 +157,7 @@ func (ppr *PanelPageResolvable[PageContext, T]) RegisterCarrier(mux wrapper.IMux
 // slug into the widget slug keeps server route and client URL in sync and
 // prevents slug collisions between sibling sub-pages (e.g. two sub-pages each
 // with a widget "events" become /a/events and /b/events).
-func (ppr *PanelPageResolvable[PageContext, T]) RegisterWidgets(mux wrapper.IMux, pageSlug string) {
+func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, pageSlug string) {
 	// A page mounted at the panel root has slug "/", which would otherwise
 	// compose "//widget" — an unclean pattern net/http refuses to register.
 	pageSlug = strings.TrimSuffix(pageSlug, "/")
@@ -191,7 +192,7 @@ func sameWidget(a, b widget.IWidgetResolvable) bool {
 
 // prefixCarrier nests the page's carried actions under parent, starting from
 // the routes the page was built with each time.
-func (ppr *PanelPageResolvable[PageContext, T]) prefixCarrier(parent string) {
+func (ppr *PanelPageResolvable[PageContext]) prefixCarrier(parent string) {
 	if ppr.Carrier == nil {
 		return
 	}
@@ -205,15 +206,15 @@ func (ppr *PanelPageResolvable[PageContext, T]) prefixCarrier(parent string) {
 	*ppr.Carrier = *compiled
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetSubPages() []IPanel.IPanelPage {
+func (cpp *PanelPageResolvable[PageContext]) GetSubPages() []IPanel.IPanelPage {
 	return cpp.SubPages
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) GetNestedPageGroups() []IPanel.NestedPageGroup {
+func (cpp *PanelPageResolvable[PageContext]) GetNestedPageGroups() []IPanel.NestedPageGroup {
 	return cpp.NestedPageGroups
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) compileChildren(parent string) {
+func (cpp *PanelPageResolvable[PageContext]) compileChildren(parent string) {
 	for _, child := range cpp.SubPages {
 		child.CompileRoute(parent)
 	}
@@ -225,7 +226,7 @@ func (cpp *PanelPageResolvable[PageContext, T]) compileChildren(parent string) {
 	}
 }
 
-func (cpp *PanelPageResolvable[PageContext, T]) registerChildren(mux wrapper.IMux) {
+func (cpp *PanelPageResolvable[PageContext]) registerChildren(mux wrapper.IMux) {
 	for _, child := range cpp.SubPages {
 		child.RegisterRoutes(mux)
 	}
@@ -237,8 +238,8 @@ func (cpp *PanelPageResolvable[PageContext, T]) registerChildren(mux wrapper.IMu
 }
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
-func (ppr *PanelPageResolvable[PageContext, T]) Resolve(ctx PageContext) *PanelPageConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext, T], *PanelPageConcrete, PageContext](
+func (ppr *PanelPageResolvable[PageContext]) Resolve(ctx PageContext) *PanelPageConcrete {
+	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
 		ctx, resolvers.BasePanelPageResolver, ppr,
 	)
 }

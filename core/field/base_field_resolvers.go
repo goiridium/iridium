@@ -10,6 +10,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
 	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -28,76 +29,88 @@ func registerBaseFieldResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *ctxForm.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
-			// Look the value up by data path: this is the field's gorilla-
-			// shaped address (e.g. "DeleteAllHDEvents" or "Items[0].Name"),
-			// which is also the HTML <input name=…> attribute and the key
-			// that ParseTypeToValues emits when encoding the model.
-			dataPath := bf.GetDataPath()
-			disabled := ctx.Operation == enum.FormOperationView.String()
-			if !disabled {
-				disabled = bf.DisabledBool.Get(ctx)
-			}
-			readOnly := bf.ReadOnlyBool.Get(ctx)
-			dehydrated := bf.DehydratedBool.Get(ctx)
-
-			currentValue, ok := lookupFieldValue(ctx.FormValues(), dataPath)
-			if !ok || currentValue == nil {
-				currentValue = bf.DefaultValueArr.Get(ctx)
-				if dataPath != "" && len(currentValue) > 0 {
-					if _, err := ctx.InitializeStateValue(dataPath, formstate.PresentValues(currentValue)); err != nil {
-						return nil, err
-					}
-				}
-			}
-
-			// Copy: a static Attributes map (and the empty default every field
-			// starts with) is shared by every request, and the concrete owns
-			// what it is given - writing into the shared map from concurrent
-			// renders is a fatal "concurrent map writes".
-			attributes := maps.Clone(bf.AttributesMap.Get(ctx))
-			if attributes == nil {
-				attributes = templ.Attributes{}
-			}
-			if bf.BroadcastBool.Get(ctx) {
-				attributes["data-broadcast"] = "true"
-			}
-
-			// A field's id comes from its name, so each repeater row rendered
-			// the same ids and every row's label pointed at the first row.
-			// The data path (Items[1].Name) is unique within the form.
-			id := bf.IDStr
-			if dataPath != "" && id == fieldUtil.SanitizeNameToID(bf.Name) {
-				id = fieldUtil.SanitizeNameToID(dataPath)
-			}
-
-			// Note: Validation checking is done a level below this in the specific components resolver.
-			// This is in order to have access to implicit rules which aren't avaliable at the base layer.
-			return &BaseFieldConcrete{
-				IDStr:                id,
-				NameStr:              bf.Name,
-				DataPathStr:          dataPath,
-				TreePathStr:          bf.GetTreePath(),
-				ImplicitRulesBool:    bf.ImplicitRulesBool,
-				HiddenBool:           bf.HiddenBool.Get(ctx),
-				RequiredBool:         bf.RequiredBool.Get(ctx),
-				HideRequiredBool:     bf.HideRequiredBool.Get(ctx),
-				ValidationMessageArr: []string{},
-				FailedValidationBool: false,
-				ValueArr:             currentValue,
-				LabelStr:             bf.LabelStr.Get(ctx),
-				ColumnSpanMap:        bf.ColumnSpanMap.Get(ctx),
-				DefaultValueArr:      bf.DefaultValueArr.Get(ctx),
-				DisabledBool:         disabled,
-				ReadOnlyBool:         readOnly,
-				StateRetainedBool:    bf.StateRetainedBool.Get(ctx),
-				DehydratedBool:       dehydrated,
-				AttributesMap:        attributes,
-				InlineBool:           bf.InlineBool.Get(ctx),
-				TooltipStr:           bf.TooltipStr.Get(ctx),
-				DescriptionStr:       bf.DescriptionStr.Get(ctx),
-			}, nil
+			return resolveBaseField(ctx, ctx.Operation, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)
 		},
 	)
+}
+
+// fieldContext is a field's context, *ctxForm.Field[T], as the code every
+// model shares uses it.
+type fieldContext interface {
+	context.CustomContext
+	FormValues() url.Values
+	InitializeStateValue(path string, value formstate.Value) (bool, error)
+}
+
+func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, o *fieldOptions[C], implicitRules bool) (*BaseFieldConcrete, error) {
+	// Look the value up by data path: this is the field's gorilla-
+	// shaped address (e.g. "DeleteAllHDEvents" or "Items[0].Name"),
+	// which is also the HTML <input name=…> attribute and the key
+	// that ParseTypeToValues emits when encoding the model.
+	dataPath := node.DataPath()
+	disabled := operation == enum.FormOperationView.String()
+	if !disabled {
+		disabled = o.DisabledBool.Get(ctx)
+	}
+	readOnly := o.ReadOnlyBool.Get(ctx)
+	dehydrated := o.DehydratedBool.Get(ctx)
+
+	currentValue, ok := lookupFieldValue(ctx.FormValues(), dataPath)
+	if !ok || currentValue == nil {
+		currentValue = o.DefaultValueArr.Get(ctx)
+		if dataPath != "" && len(currentValue) > 0 {
+			if _, err := ctx.InitializeStateValue(dataPath, formstate.PresentValues(currentValue)); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	// Copy: a static Attributes map (and the empty default every field
+	// starts with) is shared by every request, and the concrete owns
+	// what it is given - writing into the shared map from concurrent
+	// renders is a fatal "concurrent map writes".
+	attributes := maps.Clone(o.AttributesMap.Get(ctx))
+	if attributes == nil {
+		attributes = templ.Attributes{}
+	}
+	if o.BroadcastBool.Get(ctx) {
+		attributes["data-broadcast"] = "true"
+	}
+
+	// A field's id comes from its name, so each repeater row rendered
+	// the same ids and every row's label pointed at the first row.
+	// The data path (Items[1].Name) is unique within the form.
+	id := node.IDStr
+	if dataPath != "" && id == fieldUtil.SanitizeNameToID(node.Name) {
+		id = fieldUtil.SanitizeNameToID(dataPath)
+	}
+
+	// Note: Validation checking is done a level below this in the specific components resolver.
+	// This is in order to have access to implicit rules which aren't avaliable at the base layer.
+	return &BaseFieldConcrete{
+		IDStr:                id,
+		NameStr:              node.Name,
+		DataPathStr:          dataPath,
+		TreePathStr:          node.TreePath(),
+		ImplicitRulesBool:    implicitRules,
+		HiddenBool:           o.HiddenBool.Get(ctx),
+		RequiredBool:         o.RequiredBool.Get(ctx),
+		HideRequiredBool:     o.HideRequiredBool.Get(ctx),
+		ValidationMessageArr: []string{},
+		FailedValidationBool: false,
+		ValueArr:             currentValue,
+		LabelStr:             o.LabelStr.Get(ctx),
+		ColumnSpanMap:        o.ColumnSpanMap.Get(ctx),
+		DefaultValueArr:      o.DefaultValueArr.Get(ctx),
+		DisabledBool:         disabled,
+		ReadOnlyBool:         readOnly,
+		StateRetainedBool:    o.StateRetainedBool.Get(ctx),
+		DehydratedBool:       dehydrated,
+		AttributesMap:        attributes,
+		InlineBool:           o.InlineBool.Get(ctx),
+		TooltipStr:           o.TooltipStr.Get(ctx),
+		DescriptionStr:       o.DescriptionStr.Get(ctx),
+	}, nil
 }
 
 func lookupFieldValue(data url.Values, dataPath string) ([]string, bool) {
