@@ -21,15 +21,28 @@ type IColumnInstance[T core.Model] interface {
 	Component() templ.Component
 }
 
+// IColumnCell is a resolved cell as a table row's view renders it. The table
+// views take it, not IColumnInstance, so they are the same for every model.
+type IColumnCell interface {
+	IColumnHeader
+	Component() templ.Component
+}
+
 type IColumnConcrete[T core.Model] interface {
 	IColumn[T]
 	Resolve(ctx *ctxDriver.TableCell[T]) IColumnInstance[T]
 }
 
 type IColumn[T core.Model] interface {
+	IColumnHeader
+	GetStateCallback() func(string, *ctxDriver.TableCell[T]) string
+}
+
+// IColumnHeader is what a table's views read of a column: the part of IColumn
+// that is the same for every model.
+type IColumnHeader interface {
 	GetKey() string
 	GetRelationshipName() string
-	GetStateCallback() func(string, *ctxDriver.TableCell[T]) string
 	GetLabel() string
 	GetTooltip() string
 	IsSortable() bool

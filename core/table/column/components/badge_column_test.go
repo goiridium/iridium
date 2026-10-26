@@ -3,13 +3,13 @@ package components_test
 import (
 	"bytes"
 	"context"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 	"github.com/iridiumgo/iridium/core/table/column/components/config"
@@ -54,7 +54,7 @@ func resolveBadgeCell(t *testing.T, column *tableComponents.BadgeColumnResolvabl
 }
 
 func TestBadgeColumnCellSettingsReachTheRenderedBadge(t *testing.T) {
-	batch.RegisterUserType[badgeStatusModel]()
+	defaults.RegisterDefaultViews()
 	prefix := icons.BadgeCheck.Attributes(templ.Attributes{"data-badge-prefix": "true"})
 	instance := resolveBadgeCell(t, statusBadgeColumn(prefix), badgeStatusModel{ID: 1, Status: "cancelled"})
 

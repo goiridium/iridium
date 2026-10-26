@@ -2,19 +2,18 @@ package columns
 
 import "github.com/iridiumgo/iridium/core/security/csp"
 
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/core/table/column/components"
 import "github.com/iridiumgo/iridium/view/blocks"
 
-type CustomColumn[T core.Model] struct {
-	components.CustomColumnInstance[T]
+type CustomColumn struct {
+	*components.CustomCell
 }
 
-func NewCustomColumn[T core.Model](column components.CustomColumnInstance[T]) *CustomColumn[T] {
-	return &CustomColumn[T]{CustomColumnInstance: column}
+func NewCustomColumn(column *components.CustomCell) *CustomColumn {
+	return &CustomColumn{CustomCell: column}
 }
 
-templ (column *CustomColumn[T]) Component() {
+templ (column *CustomColumn) Component() {
 	{{ contentClass, contentAttrs := blocks.MergeClass("ir-table-cell-content", csp.WithHTMXNonce(ctx, column.ComponentAttributeMap)) }}
 	<td { csp.WithHTMXNonce(ctx, column.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(column.CellTooltipStr, "ir-table-cell-tooltip") {

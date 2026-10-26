@@ -26,9 +26,9 @@ func TestMultipleFnHooksSeeEverySelection(t *testing.T) {
 	var seenSelect, seenRadio []string
 	hooks := map[string]func([]string, *ctxForm.Field[multipleFnModel]) ([]string, error){
 		"select": NewSelectResolvable[multipleFnModel, string]("Tags").
-			MultipleFn(multiple).AfterStateUpdated(keep(&seenSelect)).GetAfterStateUpdated(),
+			MultipleFn(multiple).AfterStateUpdated(keep(&seenSelect)).AfterStateUpdatedFn,
 		"radio": NewRadioResolvable[multipleFnModel, string]("Tags").
-			MultipleFn(multiple).AfterStateUpdated(keep(&seenRadio)).GetAfterStateUpdated(),
+			MultipleFn(multiple).AfterStateUpdated(keep(&seenRadio)).AfterStateUpdatedFn,
 	}
 	for name, hook := range hooks {
 		got, err := hook([]string{"a", "b"}, &ctxForm.Field[multipleFnModel]{})

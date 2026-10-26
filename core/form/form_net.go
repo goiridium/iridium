@@ -2,6 +2,7 @@ package form
 
 import (
 	"errors"
+	"github.com/a-h/templ"
 	"net/http"
 
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -46,91 +47,114 @@ func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMu
 }
 
 func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
-	var viewName = views.FormViewBase
-	if len(view) > 0 {
-		viewName = view[0]
-	}
+	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		resolver := resolvers.FormResolverFill
 		if r.Method == http.MethodPost {
 			resolver = resolvers.FormResolverRefresh
 		}
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
-			w, r, resolver, viewName, cf,
-		)
-		// Treat any error as a failure even when a partial component is returned -
-		// rendering a partially-constructed form is worse than a 500.
-		if err != nil {
-			logger.Error("form fill resolve failed: " + err.Error())
-			writeFormError(r, w, err)
-			return
-		}
-		if comp == nil {
-			logger.Error("form fill resolve returned nil component")
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
-			return
-		}
-		err = comp.Render(r.Context(), w)
-		if err != nil {
-			logger.Error("form fill render failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
-			return
-		}
+		serveFormFill(w, r, func() (templ.Component, error) {
+			return bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+				w, r, resolver, viewName, cf,
+			)
+		})
 	}
 }
 
 func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
-	var viewName = views.FormViewBase
-	if len(view) > 0 {
-		viewName = view[0]
-	}
+	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
-			w, r, resolvers.FormResolverLive, viewName, cf,
-		)
-		if err != nil {
-			logger.Error("form live resolve failed: " + err.Error())
-			writeFormError(r, w, err)
-			return
-		}
-		if comp == nil {
-			logger.Error("form live resolve returned nil component")
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-			return
-		}
-		err = comp.Render(r.Context(), w)
-		if err != nil {
-			logger.Error("form live render failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-			return
-		}
+		serveFormLive(w, r, func() (templ.Component, error) {
+			return bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+				w, r, resolvers.FormResolverLive, viewName, cf,
+			)
+		})
 	}
 }
 
 func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
-	var viewName = views.FormViewBase
-	if len(view) > 0 {
-		viewName = view[0]
-	}
+	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
-			w, r, resolvers.FormResolverAction, viewName, cf,
-		)
+		serveFormAction(w, r, func() (templ.Component, error) {
+			return bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+				w, r, resolvers.FormResolverAction, viewName, cf,
+			)
+		})
+	}
+}
+
+// formViewName is the form's view: the one given, or the base form view.
+func formViewName(view []string) string {
+	if len(view) > 0 {
+		return view[0]
+	}
+	return views.FormViewBase
+}
+
+// serveFormFill renders a form for its fill and refresh routes. The routes'
+// handlers are typed by the model; what they do with the resolved form is
+// the same for every model, so it is compiled once.
+func serveFormFill(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	comp, err := resolve()
+	// Treat any error as a failure even when a partial component is returned -
+	// rendering a partially-constructed form is worse than a 500.
+	if err != nil {
+		logger.Error("form fill resolve failed: " + err.Error())
+		writeFormError(r, w, err)
+		return
+	}
+	if comp == nil {
+		logger.Error("form fill resolve returned nil component")
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+		return
+	}
+	err = comp.Render(r.Context(), w)
+	if err != nil {
+		logger.Error("form fill render failed: " + err.Error())
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+		return
+	}
+}
+
+// serveFormLive renders a form for its live route.
+func serveFormLive(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	comp, err := resolve()
+	if err != nil {
+		logger.Error("form live resolve failed: " + err.Error())
+		writeFormError(r, w, err)
+		return
+	}
+	if comp == nil {
+		logger.Error("form live resolve returned nil component")
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+		return
+	}
+	err = comp.Render(r.Context(), w)
+	if err != nil {
+		logger.Error("form live render failed: " + err.Error())
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+		return
+	}
+}
+
+// serveFormAction renders a form for its action route. An action may answer
+// with nothing.
+func serveFormAction(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	comp, err := resolve()
+	if err != nil {
+		logger.Error("form action resolve failed: " + err.Error())
+		writeFormError(r, w, err)
+		return
+	}
+	if comp != nil {
+		err = comp.Render(r.Context(), w)
 		if err != nil {
-			logger.Error("form action resolve failed: " + err.Error())
-			writeFormError(r, w, err)
+			logger.Error("form action render failed: " + err.Error())
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
-		}
-		if comp != nil {
-			err = comp.Render(r.Context(), w)
-			if err != nil {
-				logger.Error("form action render failed: " + err.Error())
-				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-				return
-			}
 		}
 	}
 }

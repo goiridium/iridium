@@ -25,13 +25,13 @@ type TableWidgetResolvable[M core.Model] struct {
 }
 
 func (rw *TableWidgetResolvable[M]) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance[M], *ctxWidget.Widget](
+	return bootstrap.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		ctx, resolvers.TableWidgetResolver, rw,
 	)
 }
 
 func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *ctxWidget.Widget](
+	return bootstrap.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.TableWidgetResolver, rw,
 	)
 }
@@ -54,7 +54,7 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance[M], *ctxWidget.Widget](
+	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
 }

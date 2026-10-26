@@ -23,8 +23,6 @@ type TablePage[T core.Model] struct {
 }
 
 func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
-	// A table renders through views registered per model type, which
-	// core/table can't register itself without an import cycle.
 	batch.RegisterUserType[T]()
 	slug = routes.Slugify(slug)
 	resolvableTable := table.NewTableResolvable[T](slug, t)

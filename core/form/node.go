@@ -5,38 +5,41 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 )
 
-type FormNode[T core.Model] struct {
+// FormNode is a field in a form's field tree. Its field is seen without its
+// model type, so the tree and the lifecycle that walks it are compiled once
+// for every model.
+type FormNode struct {
 	ID              string
 	Name            string
 	FullPath        string
-	ParentNode      *FormNode[T]
-	SubFields       collections.OrderedMap[string, *FormNode[T]]
-	ResolvableField field.IFormFieldResolvable[T]
+	ParentNode      *FormNode
+	SubFields       collections.OrderedMap[string, *FormNode]
+	ResolvableField *field.AnyFormField
 }
 
-func NewRootNode[T core.Model]() *FormNode[T] {
-	return &FormNode[T]{
+func NewRootNode() *FormNode {
+	return &FormNode{
 		Name:            "root",
 		ParentNode:      nil,
-		SubFields:       *collections.NewOrderedMap[string, *FormNode[T]](),
+		SubFields:       *collections.NewOrderedMap[string, *FormNode](),
 		ResolvableField: nil,
 	}
 }
 
-func (fn *FormNode[T]) Resolve(context *ctxForm.Field[T]) (field.IField, bool) {
-	field := fn.ResolvableField.Resolve(context)
+// Resolve resolves the node's field with fieldCtx, the field's typed
+// *ctxForm.Field[M].
+func (fn *FormNode) Resolve(fieldCtx any) (field.IField, bool) {
+	field := fn.ResolvableField.Resolve(fieldCtx)
 	failedValidation := field.HasFailedValidation()
 	return field, failedValidation
 }
 
 // GetNode returns the actual node for more complex operations
-func (fn *FormNode[T]) GetNode(path string) (*FormNode[T], error) {
+func (fn *FormNode) GetNode(path string) (*FormNode, error) {
 	node, err := fn.navigateTree(path)
 	return node, err
 }
@@ -64,7 +67,7 @@ func isRowSegment(segment string) bool {
 	return true
 }
 
-func (fn *FormNode[T]) navigateTree(path string) (*FormNode[T], error) {
+func (fn *FormNode) navigateTree(path string) (*FormNode, error) {
 	if path == "" {
 		return fn, errors.New("you can not navigate to an empty path")
 	}

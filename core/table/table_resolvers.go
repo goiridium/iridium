@@ -78,9 +78,9 @@ func registerTableResolvers[T core.Model]() {
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance[T], *ctxDriver.Column](
+	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 		resolvers.TableResolverList,
-		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance[T], error) {
+		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
 			panelPath := ctx.GetPanelPath()
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
@@ -98,7 +98,7 @@ func registerTableResolvers[T core.Model]() {
 			ctx.TableFEID = feID
 			inlineRoute, err := coreRoutes.ResolvePartial(v.InlineUpdateSlug, ctx.Request)
 			if err != nil {
-				return &TableInstance[T]{}, err
+				return &TableInstance{}, err
 			}
 			ctx.TableInlineUpdateRoute = panelPath + inlineRoute
 			applyTableRequestLifecycle(ctx, v.TableDefinition, feID)
@@ -136,10 +136,10 @@ func registerTableResolvers[T core.Model]() {
 				TableRequest: ctx.TableRequest,
 			})
 			if err != nil {
-				return &TableInstance[T]{}, err
+				return &TableInstance{}, err
 			}
 			if d == nil {
-				return &TableInstance[T]{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
+				return &TableInstance{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
 
 			// SECOND PASS — resolve the full concrete table against the
@@ -148,7 +148,7 @@ func registerTableResolvers[T core.Model]() {
 			concreteTable := *v.Resolve(ctx)
 			resolvedTableSlug, err := coreRoutes.Resolve(concreteTable.Slug, ctx.Request)
 			if err != nil {
-				return &TableInstance[T]{}, err
+				return &TableInstance{}, err
 			}
 			hasLeftGroupedActionsColumn := concreteTable.GroupedActions != nil &&
 				concreteTable.GroupedActionPositionStr == config.GroupedActionsLeft
@@ -183,7 +183,7 @@ func registerTableResolvers[T core.Model]() {
 			query := buildDriverQuery(queryCtx, &concreteTable, visibleColumns)
 			page, err := d.Query(ctx.Request.Context(), query)
 			if err != nil {
-				return &TableInstance[T]{}, err
+				return &TableInstance{}, err
 			}
 			// A page past the end (rows removed since the client last rendered,
 			// or a stale page restored from the URL / persisted state) falls back
@@ -195,12 +195,12 @@ func registerTableResolvers[T core.Model]() {
 				query = buildDriverQuery(ctx, &concreteTable, visibleColumns)
 				page, err = d.Query(ctx.Request.Context(), query)
 				if err != nil {
-					return &TableInstance[T]{}, err
+					return &TableInstance{}, err
 				}
 			}
 			data, err := projectTableData(page, visibleColumns, ctx, d)
 			if err != nil {
-				return &TableInstance[T]{}, err
+				return &TableInstance{}, err
 			}
 			if duplicateIDs := duplicateTableRowIDs(data.Rows); len(duplicateIDs) > 0 {
 				logger.Warn(
@@ -221,9 +221,9 @@ func registerTableResolvers[T core.Model]() {
 			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
 
 			// Take the result data and instantiate columns for rendering
-			var rowInstances = make([]TableRowInstance[T], 0)
+			var rowInstances = make([]TableRowInstance, 0)
 			for index, rowResult := range data.Rows {
-				var columnInstances = make([]column.IColumnInstance[T], 0)
+				var columnInstances = make([]column.IColumnCell, 0)
 				var concreteActions = make([]actions2.IActionConcrete, 0)
 
 				// Resolve Columns. rowResult.Data is index-aligned with
@@ -316,12 +316,12 @@ func registerTableResolvers[T core.Model]() {
 						coreRoutes.Set(concreteTable.ClickRecordPageTarget.GetRecordParam(), rowResult.ID),
 					)
 					if err != nil {
-						return &TableInstance[T]{}, err
+						return &TableInstance{}, err
 					}
 					clickURL = strings.TrimRight(panelPath, "/") + "/" + strings.TrimLeft(clickURL, "/")
 				}
 
-				tr := TableRowInstance[T]{
+				tr := TableRowInstance{
 					ID:                        rowResult.ID,
 					TableFEID:                 feID,
 					Model:                     rowResult.Model,
@@ -352,7 +352,7 @@ func registerTableResolvers[T core.Model]() {
 			tableFooter := NewTableFooterConcrete(&ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
 			tableFooter.ViewHooks = viewHooks
 
-			return &TableInstance[T]{
+			return &TableInstance{
 				Title:             v.TableDefinition.TitleStr.Get(ctx),
 				TitleIcon:         v.TableDefinition.TitleIconObj.Get(ctx),
 				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(ctx),
@@ -362,10 +362,10 @@ func registerTableResolvers[T core.Model]() {
 				// Reordered (all) columns so the header renders in the user's
 				// chosen order, matching the reordered row cells. The popover
 				// still gets the full set via this same slice.
-				Columns:                       allColumns,
+				Columns:                       columnHeaders(allColumns),
 				HeaderActions:                 concreteTable.HeaderActionsArr,
 				BulkActions:                   concreteTable.BulkActionsArr,
-				Filters:                       concreteTable.FiltersMap.Values(),
+				Filters:                       filterViews(concreteTable.FiltersMap.Values()),
 				IsInfinitelyScrolling:         concreteTable.InfiniteScrollBool,
 				HasInfiniteScrollingBottomBar: concreteTable.InfiniteScrollingBottomBarBool,
 				HasLeftGroupedActionsColumn:   hasLeftGroupedActionsColumn,
@@ -640,7 +640,7 @@ type singleDefaulter interface{ GetSingleDefaultValue() string }
 // initial render, or "" when the filter has no default. Required filters take
 // precedence (their default must always be applied), then tab defaults, then a
 // plain single default value.
-func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
+func filterDefaultValue(f filter.ITableFilterView) string {
 	if rd, ok := any(f).(filter.IRequiredFilter); ok && rd.IsFilterRequired() {
 		if v := rd.GetRequiredDefault(); v != "" {
 			return v
@@ -662,7 +662,7 @@ func filterDefaultValue[T core.Model](f filter.ITableFilter[T]) string {
 // filterDefaultValues returns every value a filter applies by default: a
 // multiple filter's DefaultValueArr whole, otherwise its single default
 // (required, tab or first default value), or none.
-func filterDefaultValues[T core.Model](f filter.ITableFilter[T]) []string {
+func filterDefaultValues(f filter.ITableFilterView) []string {
 	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
 		values := make([]string, 0, len(d.GetDefaultValue()))
 		for _, v := range d.GetDefaultValue() {
@@ -674,7 +674,7 @@ func filterDefaultValues[T core.Model](f filter.ITableFilter[T]) []string {
 			return values
 		}
 	}
-	if v := filterDefaultValue[T](f); v != "" {
+	if v := filterDefaultValue(f); v != "" {
 		return []string{v}
 	}
 	return nil
@@ -682,7 +682,7 @@ func filterDefaultValues[T core.Model](f filter.ITableFilter[T]) []string {
 
 // isMultipleFilter reports whether a filter takes several values, which the
 // client holds as a list.
-func isMultipleFilter[T core.Model](f filter.ITableFilter[T]) bool {
+func isMultipleFilter(f filter.ITableFilterView) bool {
 	multiple, ok := any(f).(interface{ IsMultiple() bool })
 	return ok && multiple.IsMultiple()
 }
@@ -703,14 +703,14 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.I
 		if present[key] {
 			continue
 		}
-		values := filterDefaultValues[T](f)
+		values := filterDefaultValues(f)
 		if len(values) == 0 {
 			continue
 		}
 		ctx.TableRequest.Filters = append(ctx.TableRequest.Filters, request.TableFilter{
 			Name:     key,
 			Values:   values,
-			Multiple: len(values) > 1 || isMultipleFilter[T](f),
+			Multiple: len(values) > 1 || isMultipleFilter(f),
 		})
 		present[key] = true
 	}
@@ -859,4 +859,22 @@ func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriv
 		return definition.SearchDebounceMsInt.Get(ctx)
 	}
 	return int(irconfig.Config.GetInputDebounceMs())
+}
+
+// columnHeaders returns columns as the table's views read them.
+func columnHeaders[T core.Model](columns []column.IColumnConcrete[T]) []column.IColumnHeader {
+	headers := make([]column.IColumnHeader, len(columns))
+	for i, c := range columns {
+		headers[i] = c
+	}
+	return headers
+}
+
+// filterViews returns filters as the table's views read them.
+func filterViews[T core.Model](filters []filter.ITableFilter[T]) []filter.ITableFilterView {
+	views := make([]filter.ITableFilterView, len(filters))
+	for i, f := range filters {
+		views[i] = f
+	}
+	return views
 }

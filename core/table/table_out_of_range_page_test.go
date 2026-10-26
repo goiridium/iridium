@@ -12,7 +12,7 @@ import (
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
 )
 
-func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*TableDefinition[tableDriverContextModel])) *TableInstance[tableDriverContextModel] {
+func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*TableDefinition[tableDriverContextModel])) *TableInstance {
 	t.Helper()
 	models := make([]tableDriverContextModel, 0, rows)
 	for i := 1; i <= rows; i++ {
@@ -24,7 +24,7 @@ func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*
 	if configure != nil {
 		configure(definition)
 	}
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", url, nil),
 		resolvers.TableResolverList,
@@ -51,7 +51,7 @@ func TestTableOutOfRangePageFallsBackToLastPage(t *testing.T) {
 			if got := len(instance.TableRowInstances); got != 5 {
 				t.Fatalf("rows = %d, want the 5 rows of the last page", got)
 			}
-			if first := instance.TableRowInstances[0].Model.ID; first != 21 {
+			if first := instance.TableRowInstances[0].Model.(tableDriverContextModel).ID; first != 21 {
 				t.Fatalf("first row ID = %d, want 21", first)
 			}
 			if instance.TableRequest.Page != 3 {

@@ -6,7 +6,9 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/attributes"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/types"
 )
 
@@ -20,28 +22,32 @@ func registerTextAreaResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
 		resolvers.TextAreaResolver,
 		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T, Val]) (*TextAreaConcrete, error) {
-			textAreaConcrete := &TextAreaConcrete{
-				BaseFormFieldConcrete: i.BaseFormFieldResolvable.Resolve(ctx),
-				TextAreaBlock: &bfield.TextAreaBlock{
-					PlaceholderStr:    i.PlaceholderStr.Get(ctx),
-					ResizableBool:     i.ResizableBool.Get(ctx),
-					MaxLengthInt:      i.MaxLengthInt.Get(ctx),
-					MinLengthInt:      i.MinLengthInt.Get(ctx),
-					SpellCheckBool:    i.SpellCheckBool.Get(ctx),
-					SpellCheckSetBool: i.SpellCheckBool.IsSet(),
-					RowsInt:           i.RowsInt.Get(ctx),
-				},
-			}
-			textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, i.UserDefinedRules.GetRules(), textAreaConcrete.GenerateImplicitRules())
-
-			if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
-				var err error
-				textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
-				if err != nil {
-					return nil, err
-				}
-			}
-			return textAreaConcrete, nil
+			return resolveTextArea(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.TextAreaBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)
+}
+
+func resolveTextArea[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.TextAreaBlockResolvable[C], rules []rules.IRule) (*TextAreaConcrete, error) {
+	textAreaConcrete := &TextAreaConcrete{
+		BaseFormFieldConcrete: base,
+		TextAreaBlock: &bfield.TextAreaBlock{
+			PlaceholderStr:    block.PlaceholderStr.Get(ctx),
+			ResizableBool:     block.ResizableBool.Get(ctx),
+			MaxLengthInt:      block.MaxLengthInt.Get(ctx),
+			MinLengthInt:      block.MinLengthInt.Get(ctx),
+			SpellCheckBool:    block.SpellCheckBool.Get(ctx),
+			SpellCheckSetBool: block.SpellCheckBool.IsSet(),
+			RowsInt:           block.RowsInt.Get(ctx),
+		},
+	}
+	textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, rules, textAreaConcrete.GenerateImplicitRules())
+
+	if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
+		var err error
+		textAreaConcrete.AttributesMap, err = attributes.GenerateLiveFieldAttributes(textAreaConcrete.BaseFormFieldConcrete, ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return textAreaConcrete, nil
 }

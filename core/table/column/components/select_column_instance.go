@@ -2,7 +2,6 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/field"
@@ -15,5 +14,16 @@ type SelectColumnInstance[T core.Model] struct {
 }
 
 func (s *SelectColumnInstance[T]) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.SelectColumn, s)
+	return instanceView(views.SelectColumn, s, (*SelectColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a select column's view renders it.
+func (s *SelectColumnInstance[T]) cell() *SelectCell {
+	return &SelectCell{Cell: s.Cell(), Select: s.Select}
+}
+
+// SelectCell is a select column's resolved cell, as its view renders it.
+type SelectCell struct {
+	column.Cell
+	Select field.IField
 }

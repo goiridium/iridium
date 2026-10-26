@@ -31,7 +31,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
 | `i18n/translations` | Message catalogues; every user-facing string has a key |
-| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`), the alias generator, the builder generator |
+| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`, `prune:aliases`), the alias generator, the builder generator |
 | `test/integration`, `test/e2e`, `test/js`, `tests/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
 
 ## Generated files
@@ -125,6 +125,24 @@ These were each a real bug at some point.
   - date-only values are stored at midnight UTC, and times of day on 0000-01-01;
   - a stored value nobody touched is saved unchanged;
   - tests pin the app zone (`pinAppZone`), and the suite runs under two `TZ` values.
+- **Per-model code stays small:** Go compiles and links a copy of a generic function for every model type it is
+  reached for, so work that is the same for every model is not generic:
+  - the form lifecycle works on `ctxForm.Erased` and `field.AnyFormField`; typed code only adapts a model's
+    context, fields and callbacks to them;
+  - an interface method name that a model's types share (`GetID() string`) keeps that method linked for every
+    one of them, so give interfaces few, distinct methods: `IFormFieldResolvable` has three, and a field's name
+    and place are in its non-generic `FieldNode`, whose methods are not promoted into the field types;
+  - views take non-generic payloads (`table.TableInstance`, a column's `Cell`), so they register once with the
+    default views, never per model. A column instance and a tab filter also render through a small view of their
+    own type that renders the shared one, so an app's override for one model's column or tab filter still applies;
+  - code reached for every model (an `init`, a registration every page makes) is compiled and linked once per
+    model, so register per-model code only where the model uses it;
+  - `test/linkcheck` budgets the code a model links.
+- **An override for one model's types still runs:** an app overrides a view or resolver for one model with
+  `OverrideView` or `OverrideResolver`, which match the exact types Iridium looks up. When per-model code becomes
+  shared, keep looking up the model's own types (a column instance, a field, a page), or remove the old type so an
+  override of it fails to compile. `test/integration/overrides` overrides every per-model view and resolver its
+  pages render; add new ones there.
 
 ## Style
 
@@ -137,9 +155,6 @@ These were each a real bug at some point.
 ## Known open items
 
 - **Still to fix in AUDIT.md:** F4, FM101, BR16 and FM118 (FLAG) and AU11 (INPUT), each with a fix sketch.
-- **Model views:** a table's views are registered per model type by `batch.RegisterUserType`, which `NewTablePage`
-  calls. `core/table` and `core/widget` can't call it without an import cycle, so a table widget for a model with no
-  table page still needs the app to register it.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;

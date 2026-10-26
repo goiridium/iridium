@@ -34,12 +34,13 @@ type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecord[T]
 
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
-	*PanelPageResolvable[panelFormRecordPageContext[T], T]
+	*PanelPageResolvable[panelFormRecordPageContext[T]]
 	Driver         driver.Resolvable[*ctxDriver.Resolve, T]
 	RecordParamStr string
 }
 
 func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormRecordPage[T] {
+	registerFormRecordPageResolvers[T]()
 	slug = routes.Slugify(slug)
 	dd := f.ModelDriver
 	// if dd.Resolver == nil || dd.StaticValue == nil {
@@ -50,7 +51,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 	}
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T], T](name, slug, f.Actionable),
+		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T]](name, slug, f.Actionable),
 		Driver:              dd,
 		RecordParamStr:      "id",
 	}
@@ -241,7 +242,7 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 // An action without a driver of its own loads its record with the page form's.
 func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
-	headerActions := make([]actions.IActionResolvable[T], 0, len(recordActions))
+	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
 			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, T](func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {

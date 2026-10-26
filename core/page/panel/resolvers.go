@@ -22,18 +22,39 @@ import (
 	"github.com/iridiumgo/iridium/core/widget"
 )
 
+// Each page kind registers its own resolvers when a page of it is built, so
+// a model with only form pages doesn't compile or link the table page, and
+// the table it renders, for its type.
+
+// RegisterPageResolvers registers the resolvers of every page kind for T.
+// Each page constructor registers its own kind's when a page is built, so an
+// app doesn't need to call it.
 func RegisterPageResolvers[T core.Model]() {
+	registerPanelPageResolvers[*ctxPanel.PanelPage]()
+	registerPanelPageResolvers[*ctxPanel.PanelPageRecord[T]]()
+	registerFormRecordPageResolvers[T]()
+	registerFormPageResolvers[T]()
+	registerCustomPageResolvers()
+	registerTablePageResolvers[T]()
+}
+
+// registerPanelPageResolvers registers the resolver of the chrome every panel
+// page shares (title, header actions, widgets, tabs) for its context type.
+func registerPanelPageResolvers[PageContext context.CustomContext]() {
 	// Navigation metadata (PanelNavElement / PanelPageTab) resolves through
 	// registered resolvers; register them once alongside the page resolvers.
 	IPanel.RegisterNavResolvers()
-	registerPageResolverOnce[*PanelPageResolvable[*ctxPanel.PanelPage, T]](func() {
-		registerPageResolvers[T]()
+	registerPageResolverOnce[*PanelPageResolvable[PageContext]](func() {
+		bootstrap.RegisterContextResolver[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
+			resolvers.BasePanelPageResolver, func(ctx PageContext, v *PanelPageResolvable[PageContext]) (*PanelPageConcrete, error) {
+				return resolveBasePanelPage[PageContext](ctx, v)
+			},
+		)
 	})
 }
 
-func registerPageResolvers[T core.Model]() {
-	// Panel Form Record page
-	{
+func registerFormRecordPageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelFormRecordPage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelFormRecordPage[T], *ctxPanel.PanelPageRecord[T]](
 			resolvers.RecordFormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormRecordPage[T]) (*ctxPanel.PanelPageRecord[T], error) {
 				dCtx := ctxDriver.NewResolveContext(w, r)
@@ -82,10 +103,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Panel Form Page
-	{
+func registerFormPageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelFormPage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelFormPage[T], *ctxPanel.PanelPage](
 			resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelFormPage[T]) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -124,10 +146,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Custom Panel Page
-	{
+func registerCustomPageResolvers() {
+	registerPageResolverOnce[*CustomPanelPage](func() {
 		bootstrap.RegisterContextFactory[*CustomPanelPage, *ctxPanel.PanelPage](
 			resolvers.CustomPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *CustomPanelPage) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -152,10 +175,11 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
+	})
+}
 
-	// Table Panel Page
-	{
+func registerTablePageResolvers[T core.Model]() {
+	registerPageResolverOnce[*PanelTablePage[T]](func() {
 		bootstrap.RegisterContextFactory[*PanelTablePage[T], *ctxPanel.PanelPage](
 			resolvers.TablePanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *PanelTablePage[T]) (*ctxPanel.PanelPage, error) {
 				return &ctxPanel.PanelPage{
@@ -184,30 +208,14 @@ func registerPageResolvers[T core.Model]() {
 				}, nil
 			},
 		)
-	}
-
-	// Panel Page Resolvers
-	{
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*ctxPanel.PanelPage, T], *PanelPageConcrete, *ctxPanel.PanelPage](
-			resolvers.BasePanelPageResolver, func(ctx *ctxPanel.PanelPage, v *PanelPageResolvable[*ctxPanel.PanelPage, T]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*ctxPanel.PanelPage, T](ctx, v)
-			},
-		)
-
-		bootstrap.RegisterContextResolver[*PanelPageResolvable[*ctxPanel.PanelPageRecord[T], T], *PanelPageConcrete, *ctxPanel.PanelPageRecord[T]](
-			resolvers.BasePanelPageResolver, func(ctx *ctxPanel.PanelPageRecord[T], v *PanelPageResolvable[*ctxPanel.PanelPageRecord[T], T]) (*PanelPageConcrete, error) {
-				return resolveBasePanelPage[*ctxPanel.PanelPageRecord[T], T](ctx, v)
-			},
-		)
-	}
-
+	})
 }
 
 // resolvePanelPage resolves a page's chrome (title, header actions, widgets,
 // tabs) through the registered resolver, returning its error so the page
 // fails with an error response instead of rendering a nil page.
-func resolvePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
-	return bootstrap.ResolveConcreteWithContext[*PanelPageResolvable[Context, T], *PanelPageConcrete, Context](
+func resolvePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
+	return bootstrap.ResolveConcreteWithContext[*PanelPageResolvable[Context], *PanelPageConcrete, Context](
 		ctx, resolvers.BasePanelPageResolver, v,
 	)
 }
@@ -233,7 +241,7 @@ func resolvePageWidgets[Context context.CustomContext](ctx Context, widgets []wi
 	return resolved
 }
 
-func resolveBasePanelPage[Context context.CustomContext, T core.Model](ctx Context, v *PanelPageResolvable[Context, T]) (*PanelPageConcrete, error) {
+func resolveBasePanelPage[Context context.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
 		if resolved := a.Resolve(ctx); resolved != nil {

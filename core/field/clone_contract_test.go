@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/field/layout"
@@ -48,26 +46,27 @@ func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T
 				t.Fatalf("Copy() returned %T, want %T", copied, original)
 			}
 			assertEmbeddedPointersAreSet(t, reflect.ValueOf(copied))
+			// The form lifecycle reaches a field's hooks and options through
+			// its node, so a copy's node must lead to the copy.
+			base := field.FormBase(copied)
+			if base == nil || base == field.FormBase(original) {
+				t.Fatal("the copy's node does not lead to the copy's own base")
+			}
+			if base.FieldNode() != copied.FieldNode() || copied.FieldNode().Actionable() != base.Actionable {
+				t.Fatal("the copy's node and base disagree")
+			}
 		})
 	}
 }
 
-func TestBaseFieldCopiesPreserveDriverAndRelationshipConfiguration(t *testing.T) {
-	baseField := field.NewBaseFormFieldResolvable[cloneContractModel]("Input")
-	baseField.ModelDriver = driver.Dynamic(func(*ctxDriver.Resolve) (driver.IDriver[cloneContractModel], error) {
-		return nil, nil
-	})
-	if baseField.Copy().ModelDriver.Resolver == nil {
-		t.Fatal("ModelDriver resolver was not copied")
-	}
-
+func TestLayoutCopiesKeepTheirFieldsRelationships(t *testing.T) {
 	grid := layout.NewGridResolvable[cloneContractModel]("Grid").
 		Schema(
 			components.NewInputResolvable[cloneContractModel, string]("CompanyName").
 				Relationship(field.Relationship{Name: "Company", Type: field.BelongsTo}),
 		)
 	copied := grid.Copy().(*layout.GridResolvable[cloneContractModel])
-	if _, ok := copied.FieldRelationships["Company"]; !ok {
+	if _, ok := copied.FieldNode().Relationships()["Company"]; !ok {
 		t.Fatal("layout relationship metadata was not copied")
 	}
 }

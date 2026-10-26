@@ -17,8 +17,8 @@ import (
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/table/filter"
 	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/iridiumgo/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium/network/request"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -102,7 +102,7 @@ func TestTableRequiresDriverAtResolve(t *testing.T) {
 	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		req,
 		resolvers.TableResolverList,
@@ -126,7 +126,7 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	_, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		req,
 		resolvers.TableResolverList,
@@ -142,7 +142,7 @@ func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 		FEID("events").
 		MultiSort(false)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -159,7 +159,7 @@ func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 func TestTableActiveSortingLabelsAreEnabledByDefault(t *testing.T) {
 	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events")
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -178,7 +178,7 @@ func TestTableActiveSortingLabelsCanBeDisabled(t *testing.T) {
 		FEID("events").
 		ActiveSortingLabels(false)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -206,7 +206,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 	request.SetPathValue("campus", "2")
 	request.SetPathValue("building", "8")
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		request,
 		resolvers.TableResolverList,
@@ -226,7 +226,7 @@ func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
 		ClickToSelect().
 		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -252,7 +252,7 @@ func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
 		Click(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil }).
 		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -280,7 +280,7 @@ func TestDoubleClickModalFormCanBeCombinedWithClickToSelect(t *testing.T) {
 		ClickToSelect().
 		DoubleClickModalForm(modalForm)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -342,10 +342,10 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 		})
 	resolvable := NewTableResolvable("/events", definition)
 
-	resolve := func(backend string) *TableInstance[tableDriverContextModel] {
+	resolve := func(backend string) *TableInstance {
 		t.Helper()
 		req := httptest.NewRequest("GET", "/events?backend="+backend+"&events_search=match", nil)
-		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 			httptest.NewRecorder(),
 			req,
 			resolvers.TableResolverList,
@@ -359,10 +359,10 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 
 	gormTable := resolve("gorm")
 	sliceTable := resolve("slice")
-	if got := gormTable.TableRowInstances; len(got) != 1 || got[0].Model.Name != "Gorm match" {
+	if got := gormTable.TableRowInstances; len(got) != 1 || got[0].Model.(tableDriverContextModel).Name != "Gorm match" {
 		t.Fatalf("unexpected GORM rows: %#v", got)
 	}
-	if got := sliceTable.TableRowInstances; len(got) != 1 || got[0].Model.Name != "Slice match" {
+	if got := sliceTable.TableRowInstances; len(got) != 1 || got[0].Model.(tableDriverContextModel).Name != "Slice match" {
 		t.Fatalf("unexpected slice rows: %#v", got)
 	}
 }

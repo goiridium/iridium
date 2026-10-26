@@ -24,9 +24,9 @@ func (modalFilterStub) Component() templ.Component      { return templ.NopCompon
 // The filter popover's trigger shows only a funnel icon (and a count), so it
 // had no accessible name.
 func TestFilterPopoverTriggerHasAName(t *testing.T) {
-	instance := &coretable.TableInstance[struct{}]{
+	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
-		Filters:  []filter.ITableFilter[struct{}]{modalFilterStub{}},
+		Filters:  []filter.ITableFilterView{modalFilterStub{}},
 	}
 	markup := renderTableComponent(t, NewTable(instance).FilterPopover())
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(markup))

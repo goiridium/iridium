@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
@@ -37,7 +36,6 @@ var (
 // row actions and its table widget answered 404.
 func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	batch.RegisterUserType[panelWidgetRecord]()
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	ran := map[string]int{}
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {

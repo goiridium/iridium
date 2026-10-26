@@ -15,9 +15,41 @@ type ColumnInstance[T core.Model] struct {
 	ValueStr string
 }
 
+// Cell returns the cell's data for its view.
+func (c *ColumnInstance[T]) Cell() Cell {
+	return Cell{
+		Key:                   c.Key,
+		ValueStr:              c.ValueStr,
+		NumericBool:           c.NumericBool,
+		MaxTextWidthPxInt:     c.MaxTextWidthPxInt,
+		ClickToCopyBool:       c.ClickToCopyBool,
+		CellTooltipStr:        c.CellTooltipStr,
+		CellAttributesMap:     c.CellAttributesMap,
+		ComponentAttributeMap: c.ComponentAttributeMap,
+	}
+}
+
 func (c *ColumnInstance[T]) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
+	cell := c.Cell()
+	return cell.GetCellAttributes(contexts...)
+}
+
+// Cell is a resolved cell as a column's view renders it. It is the same for
+// every model, so the column views are compiled and registered once.
+type Cell struct {
+	Key                   string
+	ValueStr              string
+	NumericBool           bool
+	MaxTextWidthPxInt     int
+	ClickToCopyBool       bool
+	CellTooltipStr        string
+	CellAttributesMap     templ.Attributes
+	ComponentAttributeMap templ.Attributes
+}
+
+func (c *Cell) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
 	var attributes templ.Attributes
-	copyCellAttributes := c.ColumnCellConcrete.CopyAttributes(c.ValueStr, contexts...)
+	copyCellAttributes := copyAttributes(c.ClickToCopyBool, c.ValueStr, contexts...)
 	if c.ClickToCopyBool {
 		attributes = make(templ.Attributes, len(copyCellAttributes)+len(c.CellAttributesMap)+4)
 	} else {

@@ -3,7 +3,7 @@ package table
 import "testing"
 
 func TestRowAttributesIncludeKeyboardNavigationHooks(t *testing.T) {
-	row := &TableRowInstance[struct{}]{ID: "42", IsSelectable: true}
+	row := &TableRowInstance{ID: "42", IsSelectable: true}
 	attributes := row.RowAttributesMerged()
 
 	if attributes["tabindex"] != "-1" {

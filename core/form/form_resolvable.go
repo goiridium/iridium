@@ -12,7 +12,9 @@ import (
 	"github.com/iridiumgo/iridium/core/action/traits"
 	"github.com/iridiumgo/iridium/core/blocks/config"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/net"
@@ -21,10 +23,11 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-type FormResolvable[T core.Model] struct {
+// FormResolvableBase is the part of a routable form that doesn't depend on
+// its model.
+type FormResolvableBase struct {
 	*id.FEIDable
 	Slug                   string
-	FormDefinition         *FormDefinitionResolvable[T]
 	RecordParamStr         string
 	FormRoute              string
 	LiveRoute              string
@@ -48,6 +51,91 @@ type FormResolvable[T core.Model] struct {
 	FillViewOverride string
 }
 
+type FormResolvable[T core.Model] struct {
+	FormResolvableBase
+	FormDefinition *FormDefinitionResolvable[T]
+}
+
+// formHandle is a routable form with its model type left out, for the code
+// that resolves every form the same way.
+type formHandle struct {
+	*FormResolvableBase
+	// resolveDefinition resolves the form's definition for the request.
+	resolveDefinition func(ctx *ctxForm.Erased) *anyFormDefinition
+	// resolveDriver gives the request the form's model driver when it has
+	// none yet.
+	resolveDriver func(ctx *ctxForm.Erased) error
+	// hasFillModel reports whether the form loads its record with FillModel.
+	hasFillModel         func() bool
+	requiresConfirmation func(ctx *ctxForm.Erased) bool
+	confirmationTitle    func(ctx *ctxForm.Erased) string
+	confirmationMessage  func(ctx *ctxForm.Erased) string
+	// resolveFill renders the form afresh, as its fill route does.
+	resolveFill func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error)
+	// loadRequestRecord resolves the form's model driver for the request and
+	// loads the record its route names into ctx.
+	loadRequestRecord func(ctx *ctxForm.Erased, w http.ResponseWriter, r *http.Request) error
+}
+
+func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
+	if v == nil {
+		return nil
+	}
+	typed := func(ctx *ctxForm.Erased) *ctxForm.FormSubmit[T] {
+		return ctx.Typed.(*ctxForm.FormSubmit[T])
+	}
+	return &formHandle{
+		FormResolvableBase: &v.FormResolvableBase,
+		resolveDefinition: func(ctx *ctxForm.Erased) *anyFormDefinition {
+			return eraseDefinition(v.FormDefinition.Resolve(typed(ctx)))
+		},
+		resolveDriver: func(ctx *ctxForm.Erased) error {
+			fs := typed(ctx)
+			if fs.Driver != nil {
+				return nil
+			}
+			modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxDriver.Resolve{Context: fs.Context})
+			if err != nil {
+				return err
+			}
+			fs.Driver = modelDriver
+			return nil
+		},
+		hasFillModel: func() bool {
+			return v.FormDefinition.FormHooksArr.FillModel != nil
+		},
+		requiresConfirmation: func(ctx *ctxForm.Erased) bool {
+			return v.FormDefinition.RequiresConfirmationBool.Get(typed(ctx))
+		},
+		confirmationTitle: func(ctx *ctxForm.Erased) string {
+			return v.FormDefinition.ConfirmationTitleStr.Get(typed(ctx))
+		},
+		confirmationMessage: func(ctx *ctxForm.Erased) string {
+			return v.FormDefinition.ConfirmationMessageStr.Get(typed(ctx))
+		},
+		resolveFill: func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
+			return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+				w, r, resolvers.FormResolverFill, v,
+			)
+		},
+		loadRequestRecord: func(ctx *ctxForm.Erased, w http.ResponseWriter, r *http.Request) error {
+			fs := typed(ctx)
+			d, err := v.FormDefinition.ModelDriver.Resolve(ctxDriver.NewResolveContext(w, r))
+			if err != nil {
+				return err
+			}
+			fs.Driver = d
+			model, targetID, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
+			if err != nil {
+				return err
+			}
+			fs.TargetID = targetID
+			fs.SetRecord(model)
+			return nil
+		},
+	}
+}
+
 func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefinitionResolvable[T]) *FormResolvable[T] {
 	RegisterFormResolver[T]()
 	formDefinition = formDefinition.Copy()
@@ -62,22 +150,24 @@ func NewFormResolvable[T core.Model](slugPrefix string, formDefinition *FormDefi
 	defaultFormDataSlugResolver := routes.DefaultSlugResolver(formName + routes2.FormRoute)
 
 	x := &FormResolvable[T]{
-		FEIDable:               formDefinition.FEIDable,
-		Slug:                   formName,
-		FormDefinition:         formDefinition,
-		RecordParamStr:         "id",
-		FormRoute:              formName + routes2.FormRoute,
-		LiveRoute:              formName + routes2.FormLiveRoute,
-		ActionRoute:            formName + routes2.FormActionRoute,
-		FileUploadRoute:        formName + routes2.FormFileUploadRoute,
-		ActionSlugResolverFn:   defaultFormActionSlugResolver,
-		LiveSlugResolverFn:     defaultFormLiveSlugResolver,
-		FormDataSlugResolverFn: defaultFormDataSlugResolver,
+		FormResolvableBase: FormResolvableBase{
+			FEIDable:               formDefinition.FEIDable,
+			Slug:                   formName,
+			RecordParamStr:         "id",
+			FormRoute:              formName + routes2.FormRoute,
+			LiveRoute:              formName + routes2.FormLiveRoute,
+			ActionRoute:            formName + routes2.FormActionRoute,
+			FileUploadRoute:        formName + routes2.FormFileUploadRoute,
+			ActionSlugResolverFn:   defaultFormActionSlugResolver,
+			LiveSlugResolverFn:     defaultFormLiveSlugResolver,
+			FormDataSlugResolverFn: defaultFormDataSlugResolver,
+		},
+		FormDefinition: formDefinition,
 	}
 
 	// Apply the default slug resolver to all fields
 	x.FormDefinition.FieldArrResolutionMutations = append(x.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(defaultFieldSlugResolver)
+		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 	return x
@@ -122,14 +212,14 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 	cf.LiveSlugResolverFn = defaultFormLiveSlugResolver
 	cf.FormDataSlugResolverFn = defaultFormDataSlugResolver
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(defaultFieldSlugResolver)
+		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
 }
 
 // SetRecordParam configures the named route value used to load this form's
 // backing record.
-func (cf *FormResolvable[T]) SetRecordParam(name string) {
+func (cf *FormResolvableBase) SetRecordParam(name string) {
 	cf.RecordParamStr = name
 }
 
@@ -142,7 +232,7 @@ func (cf *FormResolvable[T]) SetRecordParam(name string) {
 func (cf *FormResolvable[T]) SlugResolver(fn routes.SlugResolverConfig) *FormResolvable[T] {
 	slugResolver := fn(cf.Slug)
 	cf.FormDefinition.FieldArrResolutionMutations = append(cf.FormDefinition.FieldArrResolutionMutations, func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T] {
-		resolvable.SetFormRoute(slugResolver)
+		resolvable.FieldNode().SetFormRoute(slugResolver)
 		return resolvable
 	})
 	cf.ActionSlugResolverFn = fn(cf.ActionRoute)
@@ -162,7 +252,7 @@ func (cf *FormResolvable[T]) SubmitLabel(label string) *FormResolvable[T] {
 // resolveSubmitLabel returns the effective submit label for a render, giving
 // the route-level override (set by SubmitLabel or the action-modal flow's
 // ModalSubmitLabel) precedence over the definition-level value.
-func (cf *FormResolvable[T]) resolveSubmitLabel(definitionLabel string) string {
+func (cf *FormResolvableBase) resolveSubmitLabel(definitionLabel string) string {
 	if cf.SubmitLabelStr != "" {
 		return cf.SubmitLabelStr
 	}
@@ -177,7 +267,7 @@ func (cf *FormResolvable[T]) SubmitTooltip(tooltip string) *FormResolvable[T] {
 
 // resolveSubmitTooltip returns the effective submit tooltip for a render, giving
 // the route-level override precedence over the definition-level value.
-func (cf *FormResolvable[T]) resolveSubmitTooltip(definitionTooltip string) string {
+func (cf *FormResolvableBase) resolveSubmitTooltip(definitionTooltip string) string {
 	if cf.SubmitTooltipStr != "" {
 		return cf.SubmitTooltipStr
 	}
@@ -187,13 +277,13 @@ func (cf *FormResolvable[T]) resolveSubmitTooltip(definitionTooltip string) stri
 // SetSubmitLabel satisfies net.SubmitLabelConfigurable - the interface-
 // driven mutator the action-modal flow uses to route ModalSubmitLabel
 // through to the form without knowing the form's generic parameter T.
-func (cf *FormResolvable[T]) SetSubmitLabel(label string) {
+func (cf *FormResolvableBase) SetSubmitLabel(label string) {
 	cf.SubmitLabelStr = label
 }
 
 // WithModalChrome marks this form for rendering inside a modal dialog
 // and stores the title + description for the modal's header.
-func (cf *FormResolvable[T]) WithModalChrome(title, description string) {
+func (cf *FormResolvableBase) WithModalChrome(title, description string) {
 	size := ""
 	if cf.ModalHeaderObj != nil {
 		size = cf.ModalHeaderObj.Size
@@ -207,7 +297,7 @@ func (cf *FormResolvable[T]) WithModalChrome(title, description string) {
 }
 
 // SetModalSize stores the dialog width with the modal response markup.
-func (cf *FormResolvable[T]) SetModalSize(size config.ModalSize) {
+func (cf *FormResolvableBase) SetModalSize(size config.ModalSize) {
 	if cf.ModalHeaderObj == nil {
 		cf.ModalHeaderObj = &ModalHeader{}
 	}
@@ -215,7 +305,7 @@ func (cf *FormResolvable[T]) SetModalSize(size config.ModalSize) {
 	cf.FillViewOverride = views.FormViewModal
 }
 
-func (cf *FormResolvable[T]) ResolveSlugs(ctx context.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
+func (cf *FormResolvableBase) ResolveSlugs(ctx context.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
 	actionRoute, err = cf.ActionSlugResolverFn(ctx)
 	if err != nil {
 		return "", "", "", err

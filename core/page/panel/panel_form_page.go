@@ -37,15 +37,16 @@ type panelFormPageContext = *ctxPanel.PanelPage
 // auth gates wired up here.
 type PanelFormPage[T core.Model] struct {
 	*FormPage[T]
-	*PanelPageResolvable[panelFormPageContext, T]
+	*PanelPageResolvable[panelFormPageContext]
 	viewResolverFn func(w http.ResponseWriter, r *http.Request, form *form.FormConcrete) (templ.Component, error)
 }
 
 func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *PanelFormPage[T] {
+	registerFormPageResolvers[T]()
 	slug = routes.Slugify(slug)
 	return &PanelFormPage[T]{
 		FormPage:            NewFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[panelFormPageContext, T](name, slug, f.Actionable),
+		PanelPageResolvable: NewPanelPage[panelFormPageContext](name, slug, f.Actionable),
 	}
 }
 
@@ -208,12 +209,12 @@ func (cpp *PanelFormPage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable) 
 }
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
-func (cpp *PanelFormPage[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
-	for _, a := range actions {
+func (cpp *PanelFormPage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
+	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	for _, a := range headerActions {
 		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
-
-	cpp.PanelPageResolvable.HeaderActionsArr = actions
 	return cpp
 }
 

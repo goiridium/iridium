@@ -1,0 +1,110 @@
+package form
+
+import (
+	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/action/traits"
+	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
+)
+
+// definitionOptions are a form's settings. They are keyed by the form's
+// context type FS, *ctxForm.FormSubmit[T]: FS is a pointer, so Go compiles
+// the code that copies and resolves them once for every model.
+type definitionOptions[FS context.CustomContext] struct {
+	GridColumnsMap                     tools.Resolvable[FS, map[string]int]
+	DisabledBool                       tools.Resolvable[FS, bool]
+	CardBool                           tools.Resolvable[FS, bool]
+	HideFooterBool                     tools.Resolvable[FS, bool]
+	ReloadAfterSubmitBool              tools.Resolvable[FS, bool]
+	ReloadModalParentBool              tools.Resolvable[FS, bool]
+	RerenderAfterSubmitBool            tools.Resolvable[FS, bool]
+	WarnOnRecordChangeBool             bool
+	HasExplicitFEIDBool                bool
+	SuccessNotificationObj             *notification.Notification
+	SuccessNotificationDisabled        bool
+	RequiresConfirmationBool           tools.Resolvable[FS, bool]
+	ConfirmationTitleStr               tools.Resolvable[FS, string]
+	ConfirmationMessageStr             tools.Resolvable[FS, string]
+	SubmitLabelStr                     tools.Resolvable[FS, string]
+	SubmitTooltipStr                   tools.Resolvable[FS, string]
+	SubmitButtonResolverFn             func(ctx FS) templ.Component
+	WarnOnUnsavedChangesBool           bool
+	WarnOnUnsavedChangesConfiguredBool bool
+	actionsDisabled                    bool
+	StateSchemaVersionInt              uint16
+	DormantStatePathsArr               []string
+}
+
+func newDefinitionOptions[FS context.CustomContext]() definitionOptions[FS] {
+	return definitionOptions[FS]{
+		HideFooterBool:          tools.Resolvable[FS, bool]{IsStatic: true, StaticValue: false},
+		ReloadAfterSubmitBool:   tools.Resolvable[FS, bool]{IsStatic: true, StaticValue: true},
+		ReloadModalParentBool:   tools.Resolvable[FS, bool]{IsStatic: true, StaticValue: false},
+		RerenderAfterSubmitBool: tools.Resolvable[FS, bool]{IsStatic: true, StaticValue: false},
+	}
+}
+
+// copyDefinitionOptions returns o for a copy of its form, with its own
+// notification and dormant paths.
+func copyDefinitionOptions[FS context.CustomContext](o *definitionOptions[FS]) definitionOptions[FS] {
+	copied := *o
+	copied.SuccessNotificationObj = o.SuccessNotificationObj.Copy()
+	copied.DormantStatePathsArr = append([]string(nil), o.DormantStatePathsArr...)
+	return copied
+}
+
+func warnOnUnsavedChangesEnabled[FS context.CustomContext](o *definitionOptions[FS]) bool {
+	if o.WarnOnUnsavedChangesConfiguredBool {
+		return o.WarnOnUnsavedChangesBool
+	}
+	return config.Config != nil && config.Config.WarnOnUnsavedChanges
+}
+
+// resolveDefinitionSettings resolves a form's settings for a request.
+func resolveDefinitionSettings[FS context.CustomContext](ctx FS, o *definitionOptions[FS], actionable *traits.Actionable, operation string) FormDefinitionSettings {
+	requiresConfirmation := o.RequiresConfirmationBool.GetStatic()
+	confirmationTitle := o.ConfirmationTitleStr.GetStatic()
+	confirmationMessage := o.ConfirmationMessageStr.GetStatic()
+	if requiresConfirmation {
+		if confirmationTitle == "" {
+			confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)
+		}
+		if confirmationMessage == "" {
+			confirmationMessage = i18n.T(ctx, defaultConfirmationMessageKey)
+		}
+	}
+	var submitButtonComponent templ.Component
+	if o.SubmitButtonResolverFn != nil {
+		submitButtonComponent = o.SubmitButtonResolverFn(ctx)
+	}
+	stateSchemaVersion := o.StateSchemaVersionInt
+	if stateSchemaVersion == 0 {
+		stateSchemaVersion = 1
+	}
+	return FormDefinitionSettings{
+		Actionable:                  actionable,
+		OperationStr:                operation,
+		GridColumnsMap:              o.GridColumnsMap.Get(ctx),
+		DisabledBool:                o.DisabledBool.Get(ctx),
+		CardBool:                    o.CardBool.Get(ctx),
+		HideFooterBool:              o.HideFooterBool.Get(ctx),
+		ReloadAfterSubmitBool:       o.ReloadAfterSubmitBool.Get(ctx),
+		WarnOnRecordChangeBool:      o.WarnOnRecordChangeBool,
+		SuccessNotificationObj:      o.SuccessNotificationObj,
+		SuccessNotificationDisabled: o.SuccessNotificationDisabled,
+		RequiresConfirmationBool:    requiresConfirmation,
+		ConfirmationTitleStr:        confirmationTitle,
+		ConfirmationMessageStr:      confirmationMessage,
+		SubmitLabelStr:              o.SubmitLabelStr.Get(ctx),
+		SubmitTooltipStr:            o.SubmitTooltipStr.Get(ctx),
+		SubmitButtonComponent:       submitButtonComponent,
+		WarnOnUnsavedChangesBool:    warnOnUnsavedChangesEnabled(o),
+		StateSchemaVersion:          stateSchemaVersion,
+		DormantStatePaths:           append([]string(nil), o.DormantStatePathsArr...),
+		ReloadModalParentBool:       o.ReloadModalParentBool.Get(ctx),
+		RerenderAfterSubmitBool:     o.RerenderAfterSubmitBool.Get(ctx),
+	}
+}

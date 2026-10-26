@@ -3,6 +3,7 @@ package components
 import (
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/bootstrap/views"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 )
@@ -45,4 +46,8 @@ func registerIconColumnResolvers[T core.Model]() {
 			}, nil
 		},
 	)
+
+	// The view for the column's own instance type, so one model's column
+	// view can still be overridden.
+	registerInstanceView(views.IconColumn, (*IconColumnInstance[T]).cell)
 }

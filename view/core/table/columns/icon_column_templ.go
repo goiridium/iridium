@@ -11,21 +11,20 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon"
 
-type IconColumn[T core.Model] struct {
-	components.IconColumnInstance[T]
+type IconColumn struct {
+	*components.IconCell
 }
 
-func NewIconColumn[T core.Model](u components.IconColumnInstance[T]) *IconColumn[T] {
-	return &IconColumn[T]{
-		IconColumnInstance: u,
+func NewIconColumn(u *components.IconCell) *IconColumn {
+	return &IconColumn{
+		IconCell: u,
 	}
 }
 
-func (ic *IconColumn[T]) Component() templ.Component {
+func (ic *IconColumn) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

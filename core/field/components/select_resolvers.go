@@ -14,9 +14,12 @@ import (
 	"github.com/iridiumgo/iridium/core/collections"
 	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/iridiumgo/iridium/core/field"
 	attributes2 "github.com/iridiumgo/iridium/core/field/attributes"
 	"github.com/iridiumgo/iridium/core/logger"
 	coreRoutes "github.com/iridiumgo/iridium/core/routes"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
 	networkRoutes "github.com/iridiumgo/iridium/network/routes"
@@ -33,109 +36,7 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectConcrete, *ctxForm.Field[T]](
 		resolvers.SelectResolver,
 		func(ctx *ctxForm.Field[T], i *SelectResolvable[T, Val]) (*SelectConcrete, error) {
-			var options collections.IOrderedMap[string, string]
-			var err error
-
-			baseField := i.BaseFormFieldResolvable.Resolve(ctx)
-
-			// TODO - we may no longer need this search results callback here. Should come from elsewhere...
-			if i.SearchResultsCallback != nil {
-				options, err = i.SearchResultsCallback(&ctxForm.SelectSearch{
-					Context: ctx.Context,
-					Search:  "",
-				})
-				if err != nil {
-					// A failed lookup must not take the whole form down: render
-					// the field with its current values (labelled below) only.
-					logger.Error("select %q: search results callback failed: %v", i.Name, err)
-					options = nil
-				}
-				if options == nil {
-					options = collections.NewOrderedMap[string, string]()
-				}
-				// A current value outside the first results becomes an option
-				// only when it is known: OptionLabelFromValue finds it, or
-				// ValidateKey decides instead of the options. Any other key
-				// (a forged one, another tenant's record) fails the options
-				// rule.
-				for _, x := range baseField.ValueArr {
-					if x == "" {
-						continue
-					}
-					if _, ok := options.Get(x); ok {
-						continue
-					}
-					label, known := x, i.HasCustomKeyValidation
-					if i.OptionLabelFromValueCallback != nil {
-						if found, err := i.OptionLabelFromValueCallback(ctx, x); err == nil {
-							label, known = found, true
-						}
-					}
-					if known {
-						options.Set(x, label)
-					}
-				}
-			} else {
-				options = collections.OrEmpty(i.OptionsArr.Get(ctx))
-			}
-
-			if !i.SearchesRemoteBool {
-				// A stored value no longer among the options is kept, shown and
-				// refused by the options rule until the user changes it, as the
-				// native select does; dropping it would save the form without it.
-				filtered := compactSelectValues(baseField.ValueArr)
-				if !sameSelectValues(baseField.ValueArr, filtered) {
-					if ctx.CanMutateState() {
-						// "." is this field in the form tree; its data path
-						// ("Lines[0].Status" inside a repeater) is not a tree path.
-						if err := ctx.SetArr(".", filtered); err != nil {
-							return nil, err
-						}
-					}
-					baseField.ValueArr = filtered
-				}
-			}
-
-			sc := &SelectConcrete{
-				BaseFormFieldConcrete: baseField,
-				SelectBlock: &bfield.SelectBlock{
-					SearchableBool:     i.SearchableBool.Get(ctx),
-					ScrollableBool:     i.ScrollableBool.Get(ctx),
-					SingleLineBool:     i.SingleLineBool.Get(ctx),
-					MultipleBool:       i.MultipleBool.Get(ctx),
-					PlaceholderStr:     i.PlaceholderStr.Get(ctx),
-					NoResultsTextStr:   i.NoResultsStr.Get(ctx),
-					NullableSingleBool: i.NullableSingleBool.Get(ctx),
-
-					OptionsMap:             options,
-					DisabledOptionKeysArr:  i.DisabledOptionKeysArr.Get(ctx),
-					GroupedOptionsMap:      collections.OrEmpty(i.GroupedOptionsArr.Get(ctx)),
-					RemoteSearchDebounceMs: remoteSearchDebounceMs(ctx, i),
-					RemoteSearchURLStr:     selectRemoteSearchURL(ctx, i),
-					SearchesRemoteBool:     i.SearchesRemoteBool,
-					MaxCountInt:            i.MaxCountInt.Get(ctx),
-					MinCountInt:            i.MinCountInt.Get(ctx),
-					PrefixIconObj:          i.PrefixIconObj.Get(ctx),
-					PostfixIconObj:         i.PostfixIconObj.Get(ctx),
-				},
-				HasCustomKeyValidation: i.HasCustomKeyValidation,
-			}
-			// Add options implicit rule based on select type (fixed content, or searching)
-
-			// Run validation & update concrete form
-			sc.Validate(ctx, sc.ValueArr, i.UserDefinedRules.GetRules(), sc.GenerateImplicitRules())
-
-			// Generate the alpine keys and labels.
-			var liveAttrs templ.Attributes
-			sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, i, ctx)
-			if !sc.DisabledBool && !sc.ReadOnlyBool {
-				liveAttrs, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
-			}
-			if err != nil {
-				return nil, err
-			}
-			sc.AttributesMap = tools.MergeMaps(liveAttrs, sc.AttributesMap)
-			return sc, nil
+			return resolveSelect(ctx, ctx.Context, i.BaseFormFieldResolvable.Resolve(ctx), i.parts())
 		},
 	)
 
@@ -209,6 +110,138 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	)
 }
 
+// selectContext is a select's field context, *ctxForm.Field[T], as the code
+// every model shares uses it.
+type selectContext interface {
+	ctxRules.ICtxRule
+	iridiumContext.CustomContext
+	CanMutateState() bool
+	SetArr(path string, value []string) error
+}
+
+// selectParts are the parts of a select the code every model shares reads.
+type selectParts[C selectContext] struct {
+	node      *field.FieldNode
+	block     *bfield.SelectBlockResolvable[C]
+	defaults  tools.Resolvable[C, []string]
+	rules     []rules.IRule
+	routeSlug string
+}
+
+func (s *SelectResolvable[T, Val]) parts() selectParts[*ctxForm.Field[T]] {
+	return selectParts[*ctxForm.Field[T]]{
+		node:      s.FieldNode(),
+		block:     s.SelectBlockResolvable,
+		defaults:  s.DefaultValueArr,
+		rules:     s.UserDefinedRules.GetRules(),
+		routeSlug: s.ActionRouting.SlugStr,
+	}
+}
+
+func resolveSelect[C selectContext](ctx C, requestContext iridiumContext.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
+	var options collections.IOrderedMap[string, string]
+	var err error
+
+	// TODO - we may no longer need this search results callback here. Should come from elsewhere...
+	if s.block.SearchResultsCallback != nil {
+		options, err = s.block.SearchResultsCallback(&ctxForm.SelectSearch{
+			Context: requestContext,
+			Search:  "",
+		})
+		if err != nil {
+			// A failed lookup must not take the whole form down: render
+			// the field with its current values (labelled below) only.
+			logger.Error("select %q: search results callback failed: %v", s.node.Name, err)
+			options = nil
+		}
+		if options == nil {
+			options = collections.NewOrderedMap[string, string]()
+		}
+		// A current value outside the first results becomes an option
+		// only when it is known: OptionLabelFromValue finds it, or
+		// ValidateKey decides instead of the options. Any other key
+		// (a forged one, another tenant's record) fails the options
+		// rule.
+		for _, x := range baseField.ValueArr {
+			if x == "" {
+				continue
+			}
+			if _, ok := options.Get(x); ok {
+				continue
+			}
+			label, known := x, s.block.HasCustomKeyValidation
+			if s.block.OptionLabelFromValueCallback != nil {
+				if found, err := s.block.OptionLabelFromValueCallback(ctx, x); err == nil {
+					label, known = found, true
+				}
+			}
+			if known {
+				options.Set(x, label)
+			}
+		}
+	} else {
+		options = collections.OrEmpty(s.block.OptionsArr.Get(ctx))
+	}
+
+	if !s.block.SearchesRemoteBool {
+		// A stored value no longer among the options is kept, shown and
+		// refused by the options rule until the user changes it, as the
+		// native select does; dropping it would save the form without it.
+		filtered := compactSelectValues(baseField.ValueArr)
+		if !sameSelectValues(baseField.ValueArr, filtered) {
+			if ctx.CanMutateState() {
+				// "." is this field in the form tree; its data path
+				// ("Lines[0].Status" inside a repeater) is not a tree path.
+				if err := ctx.SetArr(".", filtered); err != nil {
+					return nil, err
+				}
+			}
+			baseField.ValueArr = filtered
+		}
+	}
+
+	sc := &SelectConcrete{
+		BaseFormFieldConcrete: baseField,
+		SelectBlock: &bfield.SelectBlock{
+			SearchableBool:     s.block.SearchableBool.Get(ctx),
+			ScrollableBool:     s.block.ScrollableBool.Get(ctx),
+			SingleLineBool:     s.block.SingleLineBool.Get(ctx),
+			MultipleBool:       s.block.MultipleBool.Get(ctx),
+			PlaceholderStr:     s.block.PlaceholderStr.Get(ctx),
+			NoResultsTextStr:   s.block.NoResultsStr.Get(ctx),
+			NullableSingleBool: s.block.NullableSingleBool.Get(ctx),
+
+			OptionsMap:             options,
+			DisabledOptionKeysArr:  s.block.DisabledOptionKeysArr.Get(ctx),
+			GroupedOptionsMap:      collections.OrEmpty(s.block.GroupedOptionsArr.Get(ctx)),
+			RemoteSearchDebounceMs: remoteSearchDebounceMs(ctx, s.block),
+			RemoteSearchURLStr:     selectRemoteSearchURL(ctx, s),
+			SearchesRemoteBool:     s.block.SearchesRemoteBool,
+			MaxCountInt:            s.block.MaxCountInt.Get(ctx),
+			MinCountInt:            s.block.MinCountInt.Get(ctx),
+			PrefixIconObj:          s.block.PrefixIconObj.Get(ctx),
+			PostfixIconObj:         s.block.PostfixIconObj.Get(ctx),
+		},
+		HasCustomKeyValidation: s.block.HasCustomKeyValidation,
+	}
+	// Add options implicit rule based on select type (fixed content, or searching)
+
+	// Run validation & update concrete form
+	sc.Validate(ctx, sc.ValueArr, s.rules, sc.GenerateImplicitRules())
+
+	// Generate the alpine keys and labels.
+	var liveAttrs templ.Attributes
+	sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, s, ctx)
+	if !sc.DisabledBool && !sc.ReadOnlyBool {
+		liveAttrs, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
+	sc.AttributesMap = tools.MergeMaps(liveAttrs, sc.AttributesMap)
+	return sc, nil
+}
+
 func selectSearchValue(r *http.Request) (string, error) {
 	if search := r.URL.Query().Get("q"); search != "" {
 		return search, nil
@@ -238,10 +271,10 @@ func selectSearchValue(r *http.Request) (string, error) {
 	return r.PostForm.Get("q"), nil
 }
 
-func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
+func getAlpineOptions[C selectContext](currentKeys []string,
 	options collections.IOrderedMap[string, string],
-	i *SelectResolvable[T, Val],
-	ctx *ctxForm.Field[T],
+	s selectParts[C],
+	ctx C,
 ) (alpineKeys []string, alpineLabels []string) {
 	seenKeys := make(map[string]struct{})
 
@@ -254,9 +287,9 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		var err error
 		label, ok := options.Get(key)
 		if !ok {
-			if i.SearchResultsCallback != nil && i.SearchesRemoteBool && i.OptionLabelFromValueCallback != nil {
+			if s.block.SearchResultsCallback != nil && s.block.SearchesRemoteBool && s.block.OptionLabelFromValueCallback != nil {
 				// if we don't have a matching key in our first batch of options, we need to use the callback to get the label
-				label, err = i.OptionLabelFromValueCallback(ctx, key)
+				label, err = s.block.OptionLabelFromValueCallback(ctx, key)
 				if err != nil {
 					label = key
 				}
@@ -272,7 +305,7 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 		}
 		// A default must be an option; a current value is shown even when it
 		// no longer is one, so the user sees what fails validation.
-		if !i.SearchesRemoteBool && !current {
+		if !s.block.SearchesRemoteBool && !current {
 			if _, ok := options.Get(key); !ok {
 				return
 			}
@@ -286,7 +319,7 @@ func getAlpineOptions[T core.Model, Val types.Value](currentKeys []string,
 	}
 
 	if len(currentKeys) == 0 {
-		defaultVal := i.DefaultValueArr.Get(ctx)
+		defaultVal := s.defaults.Get(ctx)
 		if defaultVal == nil || len(defaultVal) == 0 {
 			return nil, nil
 		}
@@ -333,21 +366,21 @@ func sameSelectValues(left, right []string) bool {
 
 // remoteSearchDebounceMs is the select's own remote search debounce, or else
 // the app's InputDebounceMs as configured when the select resolves.
-func remoteSearchDebounceMs[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) uint {
+func remoteSearchDebounceMs[C selectContext](ctx C, field *bfield.SelectBlockResolvable[C]) uint {
 	if field.RemoteSearchDebounceMsInt.IsSet() {
 		return field.RemoteSearchDebounceMsInt.Get(ctx)
 	}
 	return config.Config.GetInputDebounceMs()
 }
 
-func selectRemoteSearchURL[T core.Model, Val types.Value](ctx *ctxForm.Field[T], field *SelectResolvable[T, Val]) string {
-	fallback := coreRoutes.Join(ctx.GetPanelPath(), field.ActionRouting.SlugStr)
-	if field.SlugResolver == nil {
+func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
+	fallback := coreRoutes.Join(ctx.GetPanelPath(), s.routeSlug)
+	if s.node.SlugResolver == nil {
 		return fallback
 	}
-	formPath, err := field.SlugResolver(ctx)
+	formPath, err := s.node.SlugResolver(ctx)
 	if err != nil || strings.TrimSpace(formPath) == "" {
 		return fallback
 	}
-	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormActions, "search/"+field.Name)
+	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormActions, "search/"+s.node.Name)
 }

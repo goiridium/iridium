@@ -33,7 +33,7 @@ func TestAColumnCanNameTheRelationItReads(t *testing.T) {
 		columnComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"),
 		columnComponents.NewCustomColumnResolvable[tableDriverContextModel]("Owner").Relationship("Owner"),
 	)
-	if _, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance[tableDriverContextModel], *ctxDriver.Column](
+	if _, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", definition),
 	); err != nil {
 		t.Fatal(err)

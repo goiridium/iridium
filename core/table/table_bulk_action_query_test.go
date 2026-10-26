@@ -2,6 +2,7 @@ package table_test
 
 import (
 	"fmt"
+	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -9,7 +10,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
 	"github.com/iridiumgo/iridium/core/driver/gormdriver"
 	"github.com/iridiumgo/iridium/core/table"
@@ -48,7 +48,7 @@ func TestBulkActionLoadsTheSelectionInOneQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	batch.RegisterUserType[bulkQueryRecord]()
+	defaults.RegisterDefaultViews()
 	d := gormdriver.NewGormDriver[bulkQueryRecord](db)
 	var got []uint
 	definition := table.NewTable[bulkQueryRecord](d).FEID("records").BulkActions(

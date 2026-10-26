@@ -91,10 +91,14 @@ func (o *ownedPaths) covers(key string) bool {
 // than a copy rebuilt from form values: that rebuild turns a nil *time.Time
 // into a zero time, drops fields tagged `form:"-"` and values kept in
 // unexported fields (such as decimals), and truncates timestamps.
-func overlayOwnedFields[T any](record, decoded *T, owned *ownedPaths) *T {
-	result := *record
-	overlayStruct(reflect.ValueOf(&result).Elem(), reflect.ValueOf(decoded).Elem(), owned)
-	return &result
+//
+// record and decoded are pointers to the same model type, as is the result.
+func overlayOwnedFields(record, decoded any, owned *ownedPaths) any {
+	stored := reflect.ValueOf(record).Elem()
+	result := reflect.New(stored.Type())
+	result.Elem().Set(stored)
+	overlayStruct(result.Elem(), reflect.ValueOf(decoded).Elem(), owned)
+	return result.Interface()
 }
 
 func overlayStruct(dst, src reflect.Value, owned *ownedPaths) {
@@ -347,11 +351,11 @@ func overlayPointer(dst, src reflect.Value, owned *ownedPaths) {
 // (restoreRow), so the page must not offer to change it, and a browser change
 // to it is refused like one to any read-only field. Rows added in the draft
 // keep their key fields editable.
-func (flm *FormLifecycleManager[T]) lockStoredRowKeys(result *field.FormResolutionResult) {
+func (flm *formLifecycle) lockStoredRowKeys(result *field.FormResolutionResult) {
 	if flm == nil || flm.State == nil || flm.FormCtx == nil || result == nil {
 		return
 	}
-	var record *T
+	var record any
 	for _, collection := range flm.State.Collections() {
 		prefix := collection.Path + "["
 		for path, concrete := range result.FieldsMap {

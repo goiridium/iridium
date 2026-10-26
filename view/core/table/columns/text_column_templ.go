@@ -11,20 +11,19 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/security/csp"
 
 import "github.com/iridiumgo/iridium/core/table/column/components"
-import "github.com/iridiumgo/iridium/core"
 import "github.com/iridiumgo/iridium/view/blocks"
 
-type TextColumn[T core.Model] struct {
-	components.TextColumnInstance[T]
+type TextColumn struct {
+	*components.TextCell
 }
 
-func NewTextColumn[T core.Model](u components.TextColumnInstance[T]) *TextColumn[T] {
-	return &TextColumn[T]{
-		TextColumnInstance: u,
+func NewTextColumn(u *components.TextCell) *TextColumn {
+	return &TextColumn{
+		TextCell: u,
 	}
 }
 
-func (tc *TextColumn[T]) Component() templ.Component {
+func (tc *TextColumn) Component() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -103,7 +102,7 @@ func (tc *TextColumn[T]) Component() templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(tc.DisplayValue(ctx))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/columns/text_column.templ`, Line: 27, Col: 26}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/columns/text_column.templ`, Line: 26, Col: 26}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {

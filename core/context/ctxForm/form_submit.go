@@ -20,14 +20,13 @@ import (
 type FormSubmit[M core.Model] struct {
 	context.Context
 	// TODO - Model should be removed in favour of our methods
-	Model                 *M
-	Operation             string
-	TargetID              string
-	RecordParamStr        string
-	Driver                driver.IDriver[M]
-	state                 *formstate.State
-	stateWritesBlocked    bool
-	stateAttachmentLocked bool
+	Model          *M
+	Operation      string
+	TargetID       string
+	RecordParamStr string
+	Driver         driver.IDriver[M]
+	// SubmitState is the request's draft.
+	SubmitState
 
 	// RecordInstanceIDStr identifies the rendered copy of the form that
 	// submitted this request. It is restored from authenticated advisory
@@ -35,16 +34,12 @@ type FormSubmit[M core.Model] struct {
 	// recordless (create) submissions.
 	RecordInstanceIDStr string
 
-	recordLoaded         bool
-	recordErr            error
-	recordRelationships  []string
-	recordResolverFn     func() (*M, error)
-	formModelFn          func() (*M, error)
-	stateReconcileFn     func(*M) error
-	formValuesOverride   url.Values
-	stateMutationFn      func(string) (url.Values, error)
-	stateCleanRequested  bool
-	stateCodecParameters map[string]string
+	recordLoaded        bool
+	recordErr           error
+	recordRelationships []string
+	recordResolverFn    func() (*M, error)
+	formModelFn         func() (*M, error)
+	stateReconcileFn    func(*M) error
 
 	// HaltFn is injected by the form lifecycle manager. It records a fatal
 	// "stop this lifecycle stage now" signal carrying msg and returns the
@@ -93,35 +88,20 @@ func (fs *FormSubmit[M]) IntParam(name string, minValue, maxValue int) (int, err
 // State returns an immutable snapshot of the current draft. The snapshot is
 // safe to retain across rendering and callback boundaries.
 func (fs *FormSubmit[M]) State() formstate.View {
-	if fs == nil || fs.state == nil {
+	if fs == nil {
 		return formstate.View{}
 	}
-	return fs.state.View()
+	return fs.SubmitState.State()
 }
 
 // SetState attaches the one mutable draft instance to this request lifecycle.
 // The state pointer is intentionally shared with the lifecycle manager; a
 // defensive copy here would create a second authority.
-
 func (fs *FormSubmit[M]) SetState(state *formstate.State) error {
 	if fs == nil {
 		return errors.New("form state context is unavailable")
 	}
-	if state == nil {
-		return errors.New("form state cannot be nil")
-	}
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	if fs.stateAttachmentLocked && fs.state != state {
-		return errors.New("form state attachment is already locked")
-	}
-	if fs.state != state {
-		fs.stateCleanRequested = false
-		fs.formValuesOverride = nil
-	}
-	fs.state = state
-	return nil
+	return fs.SubmitState.SetState(state)
 }
 
 // LockStateAttachment makes the current state pointer immutable for the rest
@@ -129,26 +109,26 @@ func (fs *FormSubmit[M]) SetState(state *formstate.State) error {
 // this boundary by resolving against the live request context.
 func (fs *FormSubmit[M]) LockStateAttachment() {
 	if fs != nil {
-		fs.stateAttachmentLocked = true
+		fs.SubmitState.LockStateAttachment()
 	}
 }
 
 func (fs *FormSubmit[M]) StateAttachmentLocked() bool {
-	return fs != nil && fs.stateAttachmentLocked
+	return fs != nil && fs.SubmitState.StateAttachmentLocked()
 }
 
 // CanMutateState reports whether the current callback may change the draft.
 // Definition preflight resolves the same field graph against an isolated,
 // read-only state and must use render-only fallbacks when a value is stale.
 func (fs *FormSubmit[M]) CanMutateState() bool {
-	return fs != nil && !fs.stateWritesBlocked
+	return fs != nil && fs.SubmitState.CanMutateState()
 }
 
 func (fs *FormSubmit[M]) StatePointer() *formstate.State {
 	if fs == nil {
 		return nil
 	}
-	return fs.state
+	return fs.SubmitState.StatePointer()
 }
 
 // CloneForState creates an isolated context wrapper for read-only definition
@@ -160,13 +140,8 @@ func (fs *FormSubmit[M]) CloneForState(state *formstate.State) *FormSubmit[M] {
 		return nil
 	}
 	clone := *fs
-	clone.state = state
-	clone.stateAttachmentLocked = false
-	clone.stateWritesBlocked = false
-	clone.formValuesOverride = nil
-	clone.stateMutationFn = nil
+	clone.SubmitState = fs.SubmitState.cloneFor(state)
 	clone.stateReconcileFn = nil
-	clone.stateCodecParameters = cloneStringMap(fs.stateCodecParameters)
 	return &clone
 }
 
@@ -177,71 +152,51 @@ func (fs *FormSubmit[M]) SetStateCodecParameters(parameters map[string]string) {
 	if fs == nil {
 		return
 	}
-	fs.stateCodecParameters = cloneStringMap(parameters)
+	fs.SubmitState.SetStateCodecParameters(parameters)
 }
 
 func (fs *FormSubmit[M]) StateCodecParameters() map[string]string {
 	if fs == nil {
 		return map[string]string{}
 	}
-	return cloneStringMap(fs.stateCodecParameters)
+	return fs.SubmitState.StateCodecParameters()
 }
 
 func (fs *FormSubmit[M]) StateCodecParameter(name string) string {
 	if fs == nil {
 		return ""
 	}
-	return fs.stateCodecParameters[name]
+	return fs.SubmitState.StateCodecParameter(name)
 }
 
 // WithStateReadOnly runs a definition/configuration callback against the
 // trusted draft without allowing that callback to mutate it. Lifecycle hooks
 // use the normal mutation APIs after resolution has completed.
 func (fs *FormSubmit[M]) WithStateReadOnly(fn func()) {
-	if fs == nil || fn == nil {
+	if fs == nil {
 		return
 	}
-	previous := fs.stateWritesBlocked
-	fs.stateWritesBlocked = true
-	defer func() {
-		fs.stateWritesBlocked = previous
-	}()
-	fn()
+	fs.SubmitState.WithStateReadOnly(fn)
+}
+
+// prepareState gives a writable request a draft with its operation and
+// record before a write creates one without them.
+func (fs *FormSubmit[M]) prepareState() {
+	if !fs.stateWritesBlocked {
+		fs.ensureState()
+	}
 }
 
 // ClearState records an explicit empty value through the state contract.
 func (fs *FormSubmit[M]) ClearState(path string) error {
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	state := fs.ensureState()
-	if err := state.Clear(path); err != nil {
-		return err
-	}
-	fs.stateCleanRequested = false
-	fs.formValuesOverride = nil
-	return nil
+	fs.prepareState()
+	return fs.SubmitState.ClearState(path)
 }
 
 // SetStateValue stores an explicit canonical value in the current draft.
 func (fs *FormSubmit[M]) SetStateValue(path string, value formstate.Value) error {
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	state := fs.ensureState()
-	if err := state.Set(path, value); err != nil {
-		return err
-	}
-	fs.stateCleanRequested = false
-	fs.formValuesOverride = nil
-	if fs.stateMutationFn != nil {
-		values, err := fs.stateMutationFn(path)
-		if err != nil {
-			return err
-		}
-		fs.formValuesOverride = cloneURLValues(values)
-	}
-	return nil
+	fs.prepareState()
+	return fs.SubmitState.SetStateValue(path, value)
 }
 
 // InitializeStateValue stores a value only when the field has not been
@@ -249,71 +204,30 @@ func (fs *FormSubmit[M]) SetStateValue(path string, value formstate.Value) error
 // field becomes part of an existing clean baseline without overwriting a
 // restored draft.
 func (fs *FormSubmit[M]) InitializeStateValue(path string, value formstate.Value) (bool, error) {
-	if fs.stateWritesBlocked {
-		// Defaults are part of field resolution, not an explicit request
-		// mutation. A read-only preflight must be able to resolve the field
-		// graph without changing the accepted draft.
-		return false, nil
-	}
-	initialized, err := fs.ensureState().Initialize(path, value)
-	if initialized {
-		fs.stateCleanRequested = false
-		fs.formValuesOverride = nil
-	}
-	return initialized, err
+	fs.prepareState()
+	return fs.SubmitState.InitializeStateValue(path, value)
 }
 
 // ResetState removes one or more initialized entries. With no paths it resets
 // the entire draft while preserving the form identity and transport metadata.
 func (fs *FormSubmit[M]) ResetState(paths ...string) error {
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	state := fs.ensureState()
-	if len(paths) == 0 {
-		if err := state.Replace(map[string]formstate.Value{}); err != nil {
-			return err
-		}
-	} else {
-		for _, path := range paths {
-			if err := state.Reset(path); err != nil {
-				return err
-			}
-		}
-	}
-	fs.stateCleanRequested = false
-	fs.formValuesOverride = nil
-	return nil
+	fs.prepareState()
+	return fs.SubmitState.ResetState(paths...)
 }
 
 // ReplaceState replaces draft values without allowing callers to change
 // identity, touched state, or the clean baseline.
 func (fs *FormSubmit[M]) ReplaceState(values map[string]formstate.Value) error {
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	state := fs.ensureState()
-	if err := state.Replace(values); err != nil {
-		return err
-	}
-	fs.stateCleanRequested = false
-	fs.formValuesOverride = nil
-	return nil
+	fs.prepareState()
+	return fs.SubmitState.ReplaceState(values)
 }
 
 // SetStateCollection records server-owned repeater identities and order in
 // the current draft. The browser may reference these IDs in structural
 // commands but cannot create or replace them.
 func (fs *FormSubmit[M]) SetStateCollection(path string, itemIDs []string) error {
-	if fs.stateWritesBlocked {
-		return errors.New("form state is read-only during definition resolution")
-	}
-	state := fs.ensureState()
-	if err := state.SetCollection(path, itemIDs); err != nil {
-		return err
-	}
-	fs.stateCleanRequested = false
-	return nil
+	fs.prepareState()
+	return fs.SubmitState.SetStateCollection(path, itemIDs)
 }
 
 // MarkStateClean records an explicit completion boundary for the current
@@ -323,22 +237,21 @@ func (fs *FormSubmit[M]) SetStateCollection(path string, itemIDs []string) error
 // non-retained values have been pruned, so a retention-excluded value is
 // never hashed into the baseline.
 func (fs *FormSubmit[M]) MarkStateClean() error {
-	if fs == nil || fs.state == nil {
+	if fs == nil {
 		return errors.New("form state is unavailable")
 	}
-	fs.stateCleanRequested = true
-	return nil
+	return fs.SubmitState.MarkStateClean()
 }
 
 func (fs *FormSubmit[M]) StateCleanRequested() bool {
-	return fs != nil && fs.stateCleanRequested
+	return fs != nil && fs.SubmitState.StateCleanRequested()
 }
 
 func (fs *FormSubmit[M]) StateCollection(path string) (formstate.Collection, bool) {
-	if fs == nil || fs.state == nil {
+	if fs == nil {
 		return formstate.Collection{}, false
 	}
-	return fs.state.Collection(path)
+	return fs.SubmitState.StateCollection(path)
 }
 
 // FormValues returns the current permitted browser representation as a
@@ -348,13 +261,7 @@ func (fs *FormSubmit[M]) FormValues() url.Values {
 	if fs == nil {
 		return make(url.Values)
 	}
-	if fs.state != nil {
-		if fs.formValuesOverride != nil {
-			return cloneURLValues(fs.formValuesOverride)
-		}
-		return stateToValues(fs.state.View())
-	}
-	return make(url.Values)
+	return fs.SubmitState.FormValues()
 }
 
 // SetFormValuesOverride supplies a render-only browser projection. It never
@@ -363,7 +270,7 @@ func (fs *FormSubmit[M]) SetFormValuesOverride(values url.Values) {
 	if fs == nil {
 		return
 	}
-	fs.formValuesOverride = cloneURLValues(values)
+	fs.SubmitState.SetFormValuesOverride(values)
 }
 
 // SetStateMutationHandler connects explicit callback writes to the owning
@@ -373,7 +280,7 @@ func (fs *FormSubmit[M]) SetStateMutationHandler(fn func(string) (url.Values, er
 	if fs == nil {
 		return
 	}
-	fs.stateMutationFn = fn
+	fs.SubmitState.SetStateMutationHandler(fn)
 }
 
 func cloneURLValues(values url.Values) url.Values {
@@ -592,7 +499,7 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 		Operation:           string(operation),
 		RecordParamStr:      "id",
 		Driver:              dr,
-		state:               formstate.NewWithIdentity(formstate.Identity{Operation: string(operation)}),
+		SubmitState:         SubmitState{state: formstate.NewWithIdentity(formstate.Identity{Operation: string(operation)})},
 		recordLoaded:        model != nil,
 		recordRelationships: append([]string(nil), relationships...),
 	}
@@ -605,7 +512,7 @@ func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *
 		TargetID:            targetID,
 		RecordParamStr:      "id",
 		Driver:              dr,
-		state:               formstate.NewWithIdentity(formstate.Identity{Operation: string(operation), RecordID: targetID}),
+		SubmitState:         SubmitState{state: formstate.NewWithIdentity(formstate.Identity{Operation: string(operation), RecordID: targetID})},
 		recordLoaded:        model != nil || targetID == "",
 		recordRelationships: append([]string(nil), relationships...),
 	}
