@@ -788,6 +788,23 @@ func (rt *TableDefinition[T]) ClickModalFull() *TableDefinition[T] {
 	return rt
 }
 
+// ClickHiddenFn turns the Click or ClickModalForm action off on rows where fn
+// returns true. Those rows get no click attributes and the action's route
+// refuses them. ClickToSelect, ClickURL and ClickRecordPage are not actions;
+// use ClickToSelectFn to switch click-to-select per request.
+func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxTable.TableRowAction[T]) bool) *TableDefinition[T] {
+	rt.ensureClickAction().HiddenFn(fn)
+	return rt
+}
+
+// DoubleClickHiddenFn turns the double-click off on rows where fn returns
+// true, such as for users who opened rows from a View action instead. Those
+// rows get no double-click attributes and the action's route refuses them.
+func (rt *TableDefinition[T]) DoubleClickHiddenFn(fn func(ctx *ctxTable.TableRowAction[T]) bool) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().HiddenFn(fn)
+	return rt
+}
+
 // DoubleClickModalTitle sets the title of the double-click modal.
 func (rt *TableDefinition[T]) DoubleClickModalTitle(title string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalTitle(title)

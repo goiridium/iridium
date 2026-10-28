@@ -302,6 +302,76 @@ func TestDoubleClickModalFormCanBeCombinedWithClickToSelect(t *testing.T) {
 	}
 }
 
+func TestDoubleClickHiddenFnLeavesRowsWithoutTheDoubleClick(t *testing.T) {
+	for _, hidden := range []bool{false, true} {
+		var seen *tableDriverContextModel
+		definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+			FEID("events").
+			ClickToSelect().
+			DoubleClickModalForm(form.NewForm[tableDriverContextModel](tableDriverContextTestDriver{})).
+			DoubleClickHiddenFn(func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) bool {
+				seen = ctx.Model
+				return hidden
+			})
+
+		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+			httptest.NewRecorder(),
+			httptest.NewRequest("GET", "/events", nil),
+			resolvers.TableResolverList,
+			NewTableResolvable("/events", definition),
+		)
+		if err != nil {
+			t.Fatalf("resolve table: %v", err)
+		}
+
+		row := instance.TableRowInstances[0]
+		if row.HasDoubleClickAction() == hidden {
+			t.Errorf("hidden=%v: row double-click = %#v", hidden, row.DoubleClickAttributes)
+		}
+		if !row.ClickToSelect {
+			t.Errorf("hidden=%v: row lost click-to-select", hidden)
+		}
+		if seen == nil || seen.ID != 1 {
+			t.Errorf("hidden=%v: fn saw model %#v, want the row's", hidden, seen)
+		}
+	}
+}
+
+func TestClickHiddenFnLeavesRowsWithoutTheClick(t *testing.T) {
+	for _, hidden := range []bool{false, true} {
+		var seen *tableDriverContextModel
+		definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).
+			FEID("events").
+			Click(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil }).
+			ClickHiddenFn(func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) bool {
+				seen = ctx.Model
+				return hidden
+			}).
+			DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
+
+		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+			httptest.NewRecorder(),
+			httptest.NewRequest("GET", "/events", nil),
+			resolvers.TableResolverList,
+			NewTableResolvable("/events", definition),
+		)
+		if err != nil {
+			t.Fatalf("resolve table: %v", err)
+		}
+
+		row := instance.TableRowInstances[0]
+		if row.HasRowClickAction() == hidden {
+			t.Errorf("hidden=%v: row click = %#v", hidden, row.RowClickAttributes)
+		}
+		if !row.HasDoubleClickAction() {
+			t.Errorf("hidden=%v: row lost its double-click", hidden)
+		}
+		if seen == nil || seen.ID != 1 {
+			t.Errorf("hidden=%v: fn saw model %#v, want the row's", hidden, seen)
+		}
+	}
+}
+
 func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open("file:table-hot-swap?mode=memory&cache=shared"), &gorm.Config{})
 	if err != nil {
