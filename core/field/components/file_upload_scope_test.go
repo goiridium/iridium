@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components/nested"
 	"github.com/iridiumgo/iridium/core/files"
@@ -122,3 +123,17 @@ func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
 }
 
 type uploadPathsModel struct{ Document string }
+
+// A copied field, as each request resolves, keeps its parallel upload count.
+func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
+	static := NewFileUploadResolvable[uploadPathsModel]("Document").MaxParallelUploads(6)
+	dynamic := NewFileUploadResolvable[uploadPathsModel]("Document").
+		MaxParallelUploadsFn(func(*ctxForm.Field[uploadPathsModel]) int { return 4 })
+	ctx := &ctxForm.Field[uploadPathsModel]{}
+	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel, string]{6: static, 4: dynamic} {
+		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel, string])
+		if got := copied.MaxParallelUploadsInt.Get(ctx); got != want {
+			t.Errorf("copied field uploads %d at once, want %d", got, want)
+		}
+	}
+}

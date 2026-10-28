@@ -27,16 +27,19 @@ type FileUploadResolvable[T core.Model, Val types.Value] struct {
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
 	// and set the Path to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	PathStr             tools.Resolvable[*ctxForm.Field[T], string]
-	CaptureBool         tools.Resolvable[*ctxForm.Field[T], bool]
-	CaptureModeStr      tools.Resolvable[*ctxForm.Field[T], fieldConfig.FileUploadCapture]
-	DraggableBool       tools.Resolvable[*ctxForm.Field[T], bool]
-	DeletableBool       tools.Resolvable[*ctxForm.Field[T], bool]
-	FilePondDriver      files.FilePondDriver
-	VisibilityFn        func(ctx *ctxForm.Field[T], fileUID string) bool
-	RulesArr            []*rules.FileRule
-	setTempMaxFileCount bool
-	setTempMaxDirSize   bool
+	PathStr        tools.Resolvable[*ctxForm.Field[T], string]
+	CaptureBool    tools.Resolvable[*ctxForm.Field[T], bool]
+	CaptureModeStr tools.Resolvable[*ctxForm.Field[T], fieldConfig.FileUploadCapture]
+	DraggableBool  tools.Resolvable[*ctxForm.Field[T], bool]
+	DeletableBool  tools.Resolvable[*ctxForm.Field[T], bool]
+	// MaxParallelUploadsInt is how many files the browser uploads at once.
+	// Zero leaves FilePond's default (2).
+	MaxParallelUploadsInt tools.Resolvable[*ctxForm.Field[T], int]
+	FilePondDriver        files.FilePondDriver
+	VisibilityFn          func(ctx *ctxForm.Field[T], fileUID string) bool
+	RulesArr              []*rules.FileRule
+	setTempMaxFileCount   bool
+	setTempMaxDirSize     bool
 }
 
 // NewFileUploadResolvable builds an upload field. Without a driver it stores
@@ -79,6 +82,20 @@ func (i *FileUploadResolvable[T, Val]) Draggable() *FileUploadResolvable[T, Val]
 
 func (i *FileUploadResolvable[T, Val]) DraggableFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
 	tools.SetFieldValue(&i.DraggableBool, fn)
+	return i
+}
+
+// MaxParallelUploads sets how many files the browser uploads at once when
+// several are picked or dropped together. Below 1 leaves FilePond's default
+// of 2.
+func (i *FileUploadResolvable[T, Val]) MaxParallelUploads(count int) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.MaxParallelUploadsInt, count)
+	return i
+}
+
+// MaxParallelUploadsFn is a callback to determine MaxParallelUploads.
+func (i *FileUploadResolvable[T, Val]) MaxParallelUploadsFn(fn func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.MaxParallelUploadsInt, fn)
 	return i
 }
 
@@ -351,6 +368,7 @@ func (i *FileUploadResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
 		CaptureBool:                i.CaptureBool,
 		CaptureModeStr:             i.CaptureModeStr,
 		DraggableBool:              i.DraggableBool,
+		MaxParallelUploadsInt:      i.MaxParallelUploadsInt,
 		FilePondDriver:             i.FilePondDriver,
 		VisibilityFn:               i.VisibilityFn,
 		RulesArr:                   slices.Clone(i.RulesArr),

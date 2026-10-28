@@ -96,6 +96,9 @@ templ fileUploadInner(fp *FileUpload) {
         data-name={ fp.DataPathStr }
         data-allow-multiple={ fmt.Sprintf("%t", fp.MultipleBool) }
         data-max-files={ fmt.Sprintf("%d", fp.MaxStorageFileCountInt) }
+        if fp.MaxParallelUploadsInt > 0 {
+            data-max-parallel-uploads={ fmt.Sprintf("%d", fp.MaxParallelUploadsInt) }
+        }
         if maxFileSizeMB != "" {
             data-max-file-size={ maxFileSizeMB }
         }
