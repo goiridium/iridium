@@ -1,12 +1,10 @@
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import * as FilePond from 'filepond';
-import FilePondPluginGetFile from 'filepond-plugin-get-file';
 import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import { loadFilePondLocale, t } from '../utils/i18n.js';
 import { beginFormStateUpload } from './form_state.js';
 FilePond.registerPlugin(
-    FilePondPluginGetFile,
     FilePondPluginFileValidateSize,
     FilePondPluginFileValidateType,
 );
@@ -397,7 +395,6 @@ export default () => ({
         const options = {
             ...locale,
             allowMultiple: config.allowMultiple,
-            allowDownloadByUrl: true,
             labelFileProcessingError: function(serverError) {
                 return serverError.body || label('labelFileProcessingError');
             },
@@ -674,7 +671,6 @@ export default () => ({
         options.oninit = () => labelFileInput(root);
         options.onremovefile = (error, file) => this.handleRemoveFile(error, file);
 
-        //FilePond.registerPlugin(FilePondPluginGetFile);
         // Create FilePond instance
         this.pond = createFilePond(input, options);
         this._syncServerFileInputs();
