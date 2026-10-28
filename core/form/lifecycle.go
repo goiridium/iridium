@@ -1599,6 +1599,9 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *components.FileUp
 		return "", errors.New("file uploader does not support draft-owned temporary files")
 	}
 
+	// The limits count the draft's stored uploads, so no other upload of
+	// this draft may store a file between the check and this one's store.
+	defer lockDraftUploads(owner)()
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	passed, err := fileUploader.Validate(fctx.(ctxRules.ICtxRule), metaFiles, owner)
 	if err != nil {
