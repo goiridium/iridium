@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
@@ -88,6 +89,54 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Each upload checked the draft's limits and then stored its file, so uploads
+// sent together all passed the check before any was stored: FilePond sends
+// files in parallel, and a draft took more than its temporary limit.
+func TestParallelUploadsStayWithinTheDraftsLimit(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[ruledUploadModel]()
+	viewdefaults.RegisterDefaultViews()
+
+	root := t.TempDir()
+	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
+	rows := []ruledUploadModel{{ID: 1}}
+	definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
+		FEID("ruled").
+		Operation("edit").
+		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
+	resolvable := form.NewFormResolvable("ruled/{id}", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	initial := httptest.NewRequest(http.MethodGet, "/ruled/1/form", nil)
+	initial.SetPathValue("id", "1")
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+
+	const sent = 12
+	codes := make([]int, sent)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range sent {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			codes[i] = postUpload(t, mux, "/ruled/1/form/upload?feid=ruled", "1", checkpoint, cookies, fmt.Sprintf("report-%d.pdf", i)).Code
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	accepted := 0
+	for _, code := range codes {
+		if code == http.StatusOK {
+			accepted++
+		}
+	}
+	if accepted != 2 {
+		t.Fatalf("%d of %d parallel uploads accepted (statuses %v), want 2", accepted, sent, codes)
 	}
 }
 
