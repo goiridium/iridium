@@ -151,6 +151,32 @@ func TestFileUploadRendersWhetherStoredFilesAreDeletable(t *testing.T) {
 	}
 }
 
+// FilePond reads how many files to upload at once from
+// data-max-parallel-uploads; a field that sets none keeps FilePond's default.
+func TestFileUploadRendersItsParallelUploadCount(t *testing.T) {
+	for count, want := range map[int]string{0: "", 6: `data-max-parallel-uploads="6"`} {
+		base := field.NewBaseFormFieldConcrete("documents")
+		base.DataPathStr = "documents"
+		uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+			BaseFormFieldConcrete:    base,
+			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
+			MaxParallelUploadsInt:    count,
+		}}
+
+		var output bytes.Buffer
+		if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+			t.Fatalf("render file uploader: %v", err)
+		}
+		markup := output.String()
+		if want == "" && strings.Contains(markup, "data-max-parallel-uploads") {
+			t.Fatalf("count %d: expected no parallel upload count, got %s", count, markup)
+		}
+		if want != "" && !strings.Contains(markup, want) {
+			t.Fatalf("count %d: expected %s, got %s", count, want, markup)
+		}
+	}
+}
+
 // FilePond copies the input's capture attribute onto its own file input, but
 // reads a bare `capture` as off, so Capture() never reached the picker; the
 // user and environment modes had no builder at all.

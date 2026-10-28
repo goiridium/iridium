@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import fileUpload from '../../static/js/components/file_upload.js';
 
@@ -388,6 +388,13 @@ test('a later render that changes whether the field is deletable updates the pon
     component.syncLock();
     assert.equal(applied.length, 2);
     assert.equal(applied[1].allowRemove, true);
+});
+
+test('a field\'s parallel upload count reaches FilePond, and none keeps its default', () => {
+    assert.deepEqual(parallelUploadOptions('6'), { maxParallelUploads: 6 });
+    for (const value of [undefined, '', '0', '-1', 'many']) {
+        assert.deepEqual(parallelUploadOptions(value), {}, `value ${value}`);
+    }
 });
 
 test('formatted upload limits are converted to bytes for FilePond', () => {

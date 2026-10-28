@@ -25,8 +25,11 @@ type FileUploadConcrete struct {
 	CaptureModeStr    fieldConfig.FileUploadCapture
 	DraggableBool     bool
 	DeletableBool     bool
-	InitialFiles      map[string]*files.FileReadData
-	Driver            files.FilePondDriver
+	// MaxParallelUploadsInt is how many files upload at once; 0 is FilePond's
+	// default.
+	MaxParallelUploadsInt int
+	InitialFiles          map[string]*files.FileReadData
+	Driver                files.FilePondDriver
 	// FileRulesArr are the developer's own rules (FileRules), checked with
 	// the built-in limits on every upload.
 	FileRulesArr []*rules.FileRule
@@ -52,6 +55,12 @@ func (fuc *FileUploadConcrete) GetDebounceRate() string {
 // Path sets the storage path the uploaded files are stored under.
 func (i *FileUploadConcrete) Path(path string) *FileUploadConcrete {
 	i.PathStr = path
+	return i
+}
+
+// MaxParallelUploads sets how many files the browser uploads at once.
+func (i *FileUploadConcrete) MaxParallelUploads(count int) *FileUploadConcrete {
+	i.MaxParallelUploadsInt = count
 	return i
 }
 

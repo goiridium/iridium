@@ -247,6 +247,13 @@ export function fileUploadLockOptions(locked, draggable, deletable = true) {
     };
 }
 
+// How many files upload at once, from the field's data-max-parallel-uploads.
+// Without a positive count FilePond keeps its default of 2.
+export function parallelUploadOptions(value) {
+    const count = parseInt(value, 10);
+    return count > 0 ? { maxParallelUploads: count } : {};
+}
+
 export default () => ({
     pond: null,
     // Declared so each upload keeps its own: Alpine stores a property a
@@ -395,6 +402,7 @@ export default () => ({
                 return serverError.body || label('labelFileProcessingError');
             },
             ...fileUploadLockOptions(this._locked, config.draggable, this._deletable),
+            ...parallelUploadOptions(root.dataset.maxParallelUploads),
         };
 
         if (!config.draggable) {
