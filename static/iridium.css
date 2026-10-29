@@ -3520,10 +3520,6 @@ html[data-iridium-animation-mode="none"] {
     @apply text-card-foreground flex flex-col overflow-hidden;
   }
 
-  .ir-table-body {
-    animation: ir-table-body-enter 180ms ease-out both;
-  }
-
   .ir-table-skeleton {
     animation: ir-table-skeleton-enter 120ms ease-out both;
   }
@@ -3542,12 +3538,6 @@ html[data-iridium-animation-mode="none"] {
   @keyframes ir-skeleton-shimmer {
     from { background-position: 200% 0; }
     to { background-position: -200% 0; }
-  }
-
-  @keyframes ir-table-body-enter {
-    from {
-      opacity: 0;
-    }
   }
 
   @keyframes ir-table-skeleton-enter {
