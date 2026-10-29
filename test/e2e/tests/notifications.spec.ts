@@ -344,6 +344,67 @@ test.describe('Notifications - multiple toasts', () => {
     await page.mouse.move(10, 400);
     await expect(toast).toHaveCount(0, { timeout: 2_000 });
   });
+
+  test('a large stack collapses by moving its cards back rather than cutting them away', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+
+    await page.evaluate(() => {
+      for (let index = 1; index <= 8; index++) {
+        window.dispatchEvent(new CustomEvent('toast-show', {
+          detail: { id: `toast-collapse-${index}`, message: `Collapse ${index}`, type: 'info', timeout: 30_000 },
+        }));
+      }
+    });
+    const toasts = page.locator('.ir-toast-item');
+    await expect(toasts).toHaveCount(8);
+    await toasts.first().hover();
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'expanded');
+    await page.waitForTimeout(700);
+
+    // Record every card's top edge, opacity and clipped height on each frame.
+    await page.evaluate(() => {
+      const frames: { collapsed: boolean; cards: { top: number; opacity: number; clipped: number }[] }[] = [];
+      (window as any).__collapseFrames = frames;
+      const container = document.querySelector('.ir-toast-container') as HTMLElement;
+      const started = performance.now();
+      const tick = () => {
+        frames.push({
+          collapsed: container.dataset.toastStacking === 'default',
+          cards: Array.from(document.querySelectorAll('.ir-toast-item')).map(element => {
+            const style = getComputedStyle(element);
+            const insets = style.clipPath.match(/[\d.]+px/g)?.map(parseFloat) ?? [0];
+            return {
+              top: element.getBoundingClientRect().top,
+              opacity: Number(style.opacity),
+              clipped: Math.max(...insets),
+            };
+          }),
+        });
+        if (performance.now() - started < 800) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.mouse.move(10, 600);
+    await expect(page.locator('.ir-toast-container')).toHaveAttribute('data-toast-stacking', 'default');
+    await page.waitForTimeout(700);
+
+    const recorded: { collapsed: boolean; cards: { top: number; opacity: number; clipped: number }[] }[] =
+      await page.evaluate(() => (window as any).__collapseFrames);
+    const frames = recorded.filter(frame => frame.collapsed).map(frame => frame.cards);
+    const expanded = recorded[0].cards;
+    const first = frames[0];
+    const last = frames[frames.length - 1];
+    // The rear cards start unclipped; the old code cut them to their peeking
+    // strip on the first frame, before they had moved.
+    expect(Math.max(...first.slice(1).map(card => card.clipped))).toBeLessThan(4);
+    expect(Math.min(...last.slice(1).map(card => card.clipped))).toBeGreaterThan(4);
+    // A card leaving the preview stays opaque until it is well on its way back.
+    for (let index = 3; index < 6; index++) {
+      const distance = expanded[index].top - last[index].top;
+      const halfway = frames.find(frame => expanded[index].top - frame[index].top >= distance / 2);
+      expect(halfway?.[index].opacity, `card ${index + 1} halfway back`).toBeGreaterThan(0.9);
+    }
+  });
 });
 
 // -----------------------------------------------------------------------

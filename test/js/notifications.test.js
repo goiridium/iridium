@@ -224,8 +224,8 @@ test('collapsed notifications reveal only edge strips, then restore full cards o
             for (const element of elements.slice(1)) {
                 const inset = element.offsetHeight - 16;
                 assert.equal(element.style.clipPath, position.startsWith('bottom')
-                    ? `inset(0px 0px ${inset}px 0px)`
-                    : `inset(${inset}px 0px 0px 0px)`);
+                    ? `inset(0px 0px ${inset}px)`
+                    : `inset(${inset}px 0px 0px)`);
             }
             centre.expanded = true;
             centre.positionToasts();
@@ -339,6 +339,52 @@ test('hover expansion switches layout and starts the FLIP before the next paint'
         const [from, to] = toast.animations[0].keyframes;
         assert.equal(from.transform, 'translate(0px, -51.5px) scale(0.94)');
         assert.equal(to.transform, 'translate(0px, 0px) scale(1)');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+    }
+});
+
+test('collapsing moves the rear toasts\' clip with them and fades them late', async () => {
+    const previousDocument = globalThis.document;
+    const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+    const container = { dataset: {} };
+    const elements = [0, 1, 2, 3].map(index => {
+        const layout = { top: index * 66 };
+        const rect = { current: { top: 24 + index * 66 } };
+        const element = fakeToastElement(layout, rect);
+        element.layout = layout;
+        element.rect = rect;
+        return element;
+    });
+    globalThis.document = { getElementById: id => elements[Number(id.slice(6))] };
+    globalThis.requestAnimationFrame = () => {};
+
+    try {
+        const centre = notifications();
+        centre.$el = container;
+        centre.$watch = () => {};
+        centre.init();
+        centre.toasts = elements.map((_, index) => ({ id: `toast-${index}` }));
+        centre.expanded = true;
+        centre.positionToasts();
+
+        centre.setExpanded(false);
+        elements.forEach((element, index) => {
+            element.layout.top = 0;
+            element.rect.current = { top: 24 + Math.min(index, 3) * 14 };
+        });
+        await Promise.resolve();
+
+        const [, second, , fourth] = elements.map(element => element.animations[0]?.keyframes);
+        // The clip starts where the expanded card was unclipped, so the card
+        // is not cut down to its peeking strip before it moves.
+        assert.equal(second[0].clipPath, 'inset(0px)');
+        assert.equal(second.at(-1).clipPath, 'inset(34px 0px 0px)');
+        assert.equal(second.length, 2, 'a card that stays visible does not fade');
+        // A card that leaves the preview keeps its opacity for most of the move.
+        assert.deepEqual(fourth.map(frame => frame.opacity), ['1', '1', '0']);
+        assert.equal(fourth[1].offset, 0.85);
     } finally {
         globalThis.document = previousDocument;
         globalThis.requestAnimationFrame = previousRequestAnimationFrame;

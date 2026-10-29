@@ -7,6 +7,12 @@ const STACK_ANIMATION_DURATION = 420;
 const STACK_ANIMATION_STAGGER = 18;
 const TOAST_EXIT_DURATION = 220;
 const SPRING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+// A toast that fades out as the stack moves keeps its opacity until it has
+// covered this much of its path, so it visibly travels back into the stack
+// instead of vanishing where it was. The spring reaches it early, leaving the
+// fade the slow tail of the animation.
+const FADE_OUT_HOLD = 0.85;
+const UNCLIPPED = 'inset(0px)';
 // Toasts further than this many pixels beyond the viewport are snapped into
 // place instead of animated. With an unbounded stack, only the handful of
 // toasts the user can actually see get a FLIP animation — keeping the
@@ -16,12 +22,13 @@ const REFLOW_CULL_PADDING = 80;
 // Every stack position is written as `translate() scale()` so the FLIP start
 // keyframe and the resting transform share one function list and interpolate
 // linearly instead of through matrix decomposition.
-function stackTarget(y, scale, opacity) {
+function stackTarget(y, scale, opacity, clip = '') {
     return {
         y,
         scale,
         opacity: String(opacity),
         transform: `translate(0px, ${y}px) scale(${scale})`,
+        clip,
     };
 }
 
@@ -44,8 +51,17 @@ function currentOpacity(el) {
         : (el.style.opacity || '1');
 }
 
+// The clip as drawn, as an inset() so an unclipped toast can animate to a
+// clipped one.
+function currentClip(el) {
+    const clip = typeof getComputedStyle === 'function'
+        ? getComputedStyle(el).clipPath
+        : el.style.clipPath;
+    return !clip || clip === 'none' ? UNCLIPPED : clip;
+}
+
 function sameTarget(a, b) {
-    return a?.transform === b?.transform && a?.opacity === b?.opacity;
+    return a?.transform === b?.transform && a?.opacity === b?.opacity && a?.clip === b?.clip;
 }
 
 export default () => {
@@ -224,6 +240,7 @@ export default () => {
             snapshot.set(toast.id, {
                 rect: el.getBoundingClientRect(),
                 opacity: currentOpacity(el),
+                clip: currentClip(el),
                 layout: layoutKey(el, origin),
                 target: el._irStackTarget,
             });
@@ -284,16 +301,28 @@ export default () => {
             const settled = Math.abs(fromX) < 0.5
                 && Math.abs(fromY - target.y) < 0.5
                 && Math.abs(fromScale - target.scale) < 0.001;
-            if (settled && previous.opacity === target.opacity) return;
+            const toClip = target.clip || UNCLIPPED;
+            const clipChanged = (previous.clip || UNCLIPPED) !== toClip;
+            if (settled && previous.opacity === target.opacity && !clipChanged) return;
             if (previous.opacity === '0' && target.opacity === '0') return;
 
-            el._irStackAnimation = el.animate([
-                {
-                    opacity: previous.opacity,
-                    transform: `translate(${fromX}px, ${fromY}px) scale(${fromScale})`,
-                },
-                { opacity: target.opacity, transform: target.transform },
-            ], {
+            const from = {
+                opacity: previous.opacity,
+                transform: `translate(${fromX}px, ${fromY}px) scale(${fromScale})`,
+            };
+            const to = { opacity: target.opacity, transform: target.transform };
+            // Rear toasts are clipped to the strip that peeks out of the
+            // stack; the clip moves with them rather than cutting them down
+            // before they move.
+            if (clipChanged) {
+                from.clipPath = previous.clip;
+                to.clipPath = toClip;
+            }
+            const keyframes = Number(target.opacity) < Number(previous.opacity)
+                ? [from, { opacity: previous.opacity, offset: FADE_OUT_HOLD }, to]
+                : [from, to];
+
+            el._irStackAnimation = el.animate(keyframes, {
                 duration: motionDuration(STACK_ANIMATION_DURATION),
                 delay: stagger ? Math.min(index * STACK_ANIMATION_STAGGER, 120) : 0,
                 easing: SPRING_EASING,
@@ -486,7 +515,7 @@ export default () => {
 
             let target;
             if (this.expanded) {
-                target = stackTarget(0, 1, 1);
+                target = stackTarget(0, 1, 1, '');
                 el.style.top = '';
                 el.style.bottom = '';
                 el.style.pointerEvents = 'auto';
@@ -500,20 +529,22 @@ export default () => {
                 const height = heights.get(toast.id);
                 const alignedEdge = height * (1 + scale) / 2;
                 const y = frontHeight + peek - alignedEdge;
+                // Rear cards reveal only their edge, regardless of their full height.
+                const inset = Math.max(0, height - COLLAPSED_OFFSET);
+                const clip = activeIndex === 0 ? '' : (isBottom
+                    ? `inset(0px 0px ${inset}px)`
+                    : `inset(${inset}px 0px 0px)`);
                 target = stackTarget(
                     isBottom ? -y : y,
                     scale,
                     activeIndex < COLLAPSED_PREVIEW_COUNT ? 1 : 0,
+                    clip,
                 );
                 el.style.top = isBottom ? '' : '0px';
                 el.style.bottom = isBottom ? '0px' : '';
                 // Only the front toast should own the hitbox while the stack is collapsed.
                 el.style.pointerEvents = activeIndex === 0 ? 'auto' : 'none';
-                // Rear cards reveal only their edge, regardless of their full height.
-                const inset = Math.max(0, height - COLLAPSED_OFFSET);
-                el.style.clipPath = activeIndex === 0 ? '' : (isBottom
-                    ? `inset(0px 0px ${inset}px 0px)`
-                    : `inset(${inset}px 0px 0px 0px)`);
+                el.style.clipPath = clip;
             }
 
             el.style.zIndex = activeToasts.length - activeIndex;
