@@ -38,6 +38,37 @@ test.describe('Table - rendering', () => {
     await expect(page.locator('table')).toContainText('Auckland');
   });
 
+  test('rows appear at full opacity rather than fading in', async ({ page }) => {
+    // Record the lowest opacity the rows show on any frame they are painted.
+    await page.addInitScript(() => {
+      (window as any).__lowestRowOpacity = 1;
+      const tick = () => {
+        const body = document.querySelector('.ir-table-body');
+        const shown = (document.querySelector('[data-main]')?.getBoundingClientRect().height ?? 0) > 0;
+        if (shown && body) {
+          const opacity = Number(getComputedStyle(body).opacity);
+          (window as any).__lowestRowOpacity = Math.min((window as any).__lowestRowOpacity, opacity);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    for (const url of [TABLE_URL, '/test/city/infinite']) {
+      await page.goto(url);
+      await expect(page.locator('table tbody tr[data-row-id]').first()).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => (window as any).__lowestRowOpacity), url).toBe(1);
+
+      await page.evaluate(() => { (window as any).__lowestRowOpacity = 1; });
+      const other = url === TABLE_URL ? '/test/city/infinite' : TABLE_URL;
+      await page.locator(`[data-sidebar] a[href="${other}"]`).click();
+      await expect(page.locator('table tbody tr[data-row-id]').first()).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => (window as any).__lowestRowOpacity), `navigating to ${other}`).toBe(1);
+    }
+  });
+
   test('page title shows "Cities"', async ({ page }) => {
     await gotoTable(page);
     await expect(page.locator('h1, [data-page-title]').first()).toContainText('Cities');
