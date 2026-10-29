@@ -347,6 +347,8 @@ export default () => ({
 
         if (this.pollInterval > 0) this.startPolling();
 
+        // Cap an infinite table's height before the browser first paints it.
+        this.updateInfiniteTableHeight();
         // Sync row IDs after Alpine processes x-if templates on initial render
         this.$nextTick(() => this.reconcileTable());
     },
@@ -2165,31 +2167,43 @@ export default () => ({
     updateInfiniteTableHeight() {
         if (!this.isInfinite || this.infiniteTableUserHeight || this.infiniteTableHeight !== null || this.infiniteTableHeightMeasurementPending) return;
 
+        // Alpine's $nextTick waits for a timer, so the browser would paint
+        // every server-rendered row before the height applied. A microtask
+        // measures once Alpine has initialised the rows, before that paint.
         this.infiniteTableHeightMeasurementPending = true;
-        this.$nextTick(() => {
-            this.infiniteTableHeightMeasurementPending = false;
-            if (this.infiniteTableHeight !== null) return;
-            const wrapper = this.$refs.tableScrollWrapper;
-            if (!wrapper) return;
+        queueMicrotask(() => this.measureInfiniteTableHeight(true));
+    },
 
-            const header = wrapper.querySelector('thead');
-            const rows = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'));
-            const emptyRow = wrapper.querySelector('.ir-table-empty-row');
-            const headerHeight = header?.getBoundingClientRect().height || 40;
+    measureInfiniteTableHeight(canWaitForLayout) {
+        this.infiniteTableHeightMeasurementPending = false;
+        if (this.infiniteTableHeight !== null) return;
+        const wrapper = this.$refs?.tableScrollWrapper;
+        if (!wrapper) return;
 
-            if (emptyRow && rows.length === 0) {
-                this.infiniteTableHeight = Math.ceil(headerHeight + emptyRow.getBoundingClientRect().height);
-                return;
-            }
+        // A table still hidden (x-cloak) has no rows to measure yet.
+        if (canWaitForLayout && wrapper.getClientRects().length === 0) {
+            this.infiniteTableHeightMeasurementPending = true;
+            this.$nextTick(() => this.measureInfiniteTableHeight(false));
+            return;
+        }
 
-            const firstRowHeight = rows[0]?.getBoundingClientRect().height || 44;
-            // Size from one page; the server renders extra pages below it so
-            // the next-page trigger starts outside the prefetch range.
-            const visibleRows = Math.max(1, Math.min(rows.length || 1, this.perPage || 1, this.infiniteTableMaxInitialRows));
-            const nextHeight = headerHeight + (firstRowHeight * visibleRows) + 2;
+        const header = wrapper.querySelector('thead');
+        const rows = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'));
+        const emptyRow = wrapper.querySelector('.ir-table-empty-row');
+        const headerHeight = header?.getBoundingClientRect().height || 40;
 
-            this.infiniteTableHeight = Math.ceil(Math.max(96, nextHeight));
-        });
+        if (emptyRow && rows.length === 0) {
+            this.infiniteTableHeight = Math.ceil(headerHeight + emptyRow.getBoundingClientRect().height);
+            return;
+        }
+
+        const firstRowHeight = rows[0]?.getBoundingClientRect().height || 44;
+        // Size from one page; the server renders extra pages below it so
+        // the next-page trigger starts outside the prefetch range.
+        const visibleRows = Math.max(1, Math.min(rows.length || 1, this.perPage || 1, this.infiniteTableMaxInitialRows));
+        const nextHeight = headerHeight + (firstRowHeight * visibleRows) + 2;
+
+        this.infiniteTableHeight = Math.ceil(Math.max(96, nextHeight));
     },
 
     startInfiniteTableResize(event) {
