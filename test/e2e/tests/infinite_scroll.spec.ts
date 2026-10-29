@@ -84,6 +84,47 @@ test.describe('Infinite scroll - rendering', () => {
     // Infinite scroll tables have no "Next page" button
     await expect(page.locator('[aria-label="Next page"], .pagination-next')).toHaveCount(0);
   });
+
+  test('never paints taller than its capped height while the page loads', async ({ page }) => {
+    // Record the scroll wrapper's height on every frame the shell is shown.
+    await page.addInitScript(() => {
+      const frames: number[] = [];
+      (window as any).__infiniteHeights = frames;
+      const tick = () => {
+        const wrapper = document.querySelector('.ir-table-scroll-wrapper');
+        const shown = (document.querySelector('[data-main]')?.getBoundingClientRect().height ?? 0) > 0;
+        if (shown && wrapper && location.pathname === '/test/city/infinite') {
+          frames.push(Math.round(wrapper.getBoundingClientRect().height));
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const tallestFrameAboveFinal = async () => {
+      const wrapper = page.locator('.ir-table-scroll-wrapper');
+      await expect(wrapper).toHaveAttribute('style', /height:/);
+      await page.waitForTimeout(200);
+      return page.evaluate(() => {
+        const frames: number[] = (window as any).__infiniteHeights;
+        const final = frames[frames.length - 1];
+        return Math.max(...frames) - final;
+      });
+    };
+
+    for (let i = 0; i < 3; i++) {
+      await page.goto(INFINITE_URL);
+      expect(await tallestFrameAboveFinal()).toBeLessThanOrEqual(1);
+    }
+
+    for (let i = 0; i < 3; i++) {
+      await page.locator('[data-sidebar] a[href="/test/city"]').click();
+      await expect(page).toHaveURL(/\/test\/city$/);
+      await page.evaluate(() => { (window as any).__infiniteHeights.length = 0; });
+      await page.locator(`[data-sidebar] a[href="${INFINITE_URL}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`${INFINITE_URL}$`));
+      expect(await tallestFrameAboveFinal()).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 // -----------------------------------------------------------------------

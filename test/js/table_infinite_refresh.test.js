@@ -850,17 +850,64 @@ test('automatic infinite table height remains stable after initial measurement',
     assert.equal(table.infiniteTableHeight, 442);
 });
 
-test('automatic infinite table height schedules only one initial measurement', () => {
+test('automatic infinite table height schedules only one initial measurement', async () => {
     const table = createTable();
     table.isInfinite = true;
     let measurements = 0;
-    table.$nextTick = () => { measurements++; };
+    table.measureInfiniteTableHeight = () => { measurements++; };
 
     table.updateInfiniteTableHeight();
     table.updateInfiniteTableHeight();
+    assert.equal(table.infiniteTableHeightMeasurementPending, true);
+    await Promise.resolve();
 
     assert.equal(measurements, 1);
+});
+
+function infiniteWrapper({ visible = true, headerHeight = 40, rowHeight = 30, rowCount = 15 } = {}) {
+    const rect = height => ({ getBoundingClientRect: () => ({ height: visible ? height : 0 }) });
+    const rows = Array.from({ length: rowCount }, () => rect(rowHeight));
+    return {
+        getClientRects: () => (visible ? [{}] : []),
+        querySelector: selector => (selector === 'thead' ? rect(headerHeight) : null),
+        querySelectorAll: () => rows,
+    };
+}
+
+test('automatic infinite table height is measured before the browser paints', async () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.perPage = 10;
+    table.$refs = { tableScrollWrapper: infiniteWrapper() };
+    // Alpine's $nextTick waits for a timer, which lets the uncapped table paint.
+    table.$nextTick = () => assert.fail('a visible table should not wait for a timer');
+
+    table.updateInfiniteTableHeight();
+    await Promise.resolve();
+
+    assert.equal(table.infiniteTableHeight, 40 + 30 * 10 + 2);
+    assert.equal(table.infiniteTableHeightMeasurementPending, false);
+});
+
+test('a hidden infinite table waits one tick for layout before measuring', async () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.perPage = 10;
+    const wrapper = infiniteWrapper({ visible: false });
+    table.$refs = { tableScrollWrapper: wrapper };
+    let waitForLayout = null;
+    table.$nextTick = callback => { waitForLayout = callback; };
+
+    table.updateInfiniteTableHeight();
+    await Promise.resolve();
+    assert.equal(table.infiniteTableHeight, null);
     assert.equal(table.infiniteTableHeightMeasurementPending, true);
+
+    Object.assign(wrapper, infiniteWrapper());
+    waitForLayout();
+
+    assert.equal(table.infiniteTableHeight, 40 + 30 * 10 + 2);
+    assert.equal(table.infiniteTableHeightMeasurementPending, false);
 });
 
 test('switching from infinite to paginated clears stale runtime state', () => {
