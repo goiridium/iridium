@@ -83,7 +83,13 @@ func TestPaginatedRefreshKeepsRowsMountedDuringLoading(t *testing.T) {
 }
 
 func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
-	instance := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), IsLive: true}
+	instance := &coretable.TableInstance{
+		FEIDable: id.StaticFEIDable("events"),
+		IsLive:   true,
+		ViewHooks: map[coretable.TableViewHook][]templ.Component{
+			coretable.HookToolbarEnd: {templ.Raw(`<span data-hook="toolbar"></span>`)},
+		},
+	}
 	markup := renderTableComponent(t, NewTable(instance).TopBar())
 
 	if !strings.Contains(markup, `class="ir-table-live-update-toggle"`) {
@@ -91,6 +97,36 @@ func TestTopBarRendersLiveUpdateToggle(t *testing.T) {
 	}
 	if !strings.Contains(markup, `@click="toggleLiveUpdates"`) {
 		t.Fatalf("expected toggle click handler, got %s", markup)
+	}
+}
+
+// A live table whose top bar would hold only the pause toggle rendered a
+// full-height top bar around a lone dot. The toggle goes in the title header
+// when there is one, and otherwise at the start of the footer.
+func TestLiveToggleAloneLeavesNoTopBar(t *testing.T) {
+	toggle := `class="ir-table-live-update-toggle"`
+
+	titled := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), IsLive: true, Title: "Benches"}
+	if markup := renderTableComponent(t, NewTable(titled).TopBar()); strings.Contains(markup, `class="ir-table-topbar"`) {
+		t.Fatalf("a top bar holding only the live toggle was rendered: %s", markup)
+	}
+	if markup := renderTableComponent(t, NewTable(titled).TitleHeader()); !strings.Contains(markup, toggle) {
+		t.Fatalf("expected the live toggle in the title header, got %s", markup)
+	}
+	if markup := renderTableComponent(t, NewTableFooter(NewTable(titled).footer()).Component()); strings.Contains(markup, toggle) {
+		t.Fatalf("the live toggle is in both the title header and the footer: %s", markup)
+	}
+
+	untitled := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), IsLive: true, TableFooter: coretable.TableFooterConcrete{LeftText: "3"}}
+	if markup := renderTableComponent(t, NewTable(untitled).TopBar()); strings.Contains(markup, `class="ir-table-topbar"`) {
+		t.Fatalf("a top bar holding only the live toggle was rendered: %s", markup)
+	}
+	markup := renderTableComponent(t, NewTableFooter(NewTable(untitled).footer()).Component())
+	if !strings.Contains(markup, toggle) {
+		t.Fatalf("expected the live toggle in the footer, got %s", markup)
+	}
+	if strings.Index(markup, toggle) > strings.Index(markup, "Total:") {
+		t.Fatalf("expected the live toggle before the record total, got %s", markup)
 	}
 }
 

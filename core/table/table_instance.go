@@ -80,11 +80,12 @@ func (tc *TableInstance) HasViewHook(position TableViewHook) bool {
 	return len(tc.ViewHooks[position]) > 0
 }
 
-// HasTopBar reports whether the table has any controls or actions to render above its rows.
+// HasTopBar reports whether the table renders its top bar. A live table's
+// pause toggle alone doesn't earn one: it goes in the title header, or the
+// footer, instead (LiveToggleInTitle, LiveToggleInFooter).
 func (tc *TableInstance) HasTopBar() bool {
 	return tc.HasTopBarFilter() ||
 		tc.Searchable ||
-		tc.IsLive ||
 		tc.HasToggleableColumns() ||
 		tc.HasResizableColumns() ||
 		tc.Reorderable ||
@@ -93,6 +94,26 @@ func (tc *TableInstance) HasTopBar() bool {
 		tc.HasViewHook(HookToolbarEnd) ||
 		tc.HasViewHook(HookHeaderActionsBefore) ||
 		tc.HasViewHook(HookHeaderActionsAfter)
+}
+
+// HasTitleHeader reports whether the table renders its title header.
+func (tc *TableInstance) HasTitleHeader() bool {
+	return tc.Title != "" ||
+		tc.HasViewHook(HookTitleLeft) ||
+		tc.HasViewHook(HookTitleCentre) ||
+		tc.HasViewHook(HookTitleRight)
+}
+
+// LiveToggleInTitle reports whether a live table's pause toggle sits in the
+// title header, because it would be alone in the top bar.
+func (tc *TableInstance) LiveToggleInTitle() bool {
+	return tc.IsLive && !tc.HasTopBar() && tc.HasTitleHeader()
+}
+
+// LiveToggleInFooter reports whether a live table's pause toggle sits at the
+// start of the footer: it has neither a top bar nor a title header to go in.
+func (tc *TableInstance) LiveToggleInFooter() bool {
+	return tc.IsLive && !tc.HasTopBar() && !tc.HasTitleHeader()
 }
 
 func (tc *TableInstance) HasTopBarFilter() bool {
