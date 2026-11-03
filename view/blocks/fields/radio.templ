@@ -31,22 +31,27 @@ templ (r *Radio) Component() {
 		}
 	}}
 	{{ fieldsetClass, fieldsetAttrs := blocks.MergeClass("ir-radio-fieldset", r.GetAttributes()) }}
+	{{
+		// The group is named by the field's visible label, which shares the
+		// other fields' label row (tooltip, required icon, description). A
+		// <label> can't point at a group, so the fieldset names it instead.
+		labelledBy := ""
+		if r.GetLabel() != "" || r.GetTooltip() != "" || (r.IsRequired() && !r.ShouldHideRequired()) {
+			labelledBy = LabelID(r.GetID())
+		}
+	}}
 	<div class="ir-radio-field">
+		@FieldWrapper(r) {
 		<fieldset
 			class={ fieldsetClass }
 			disabled?={ r.IsDisabled() }
 			id={ r.GetID() }
 			name={ r.GetName() }
+			if labelledBy != "" {
+				aria-labelledby={ labelledBy }
+			}
             { csp.WithHTMXNonce(ctx, withValidationAttrs(r, fieldsetAttrs))... }
 		>
-			if r.IsRequired() && !r.ShouldHideRequired() {
-				<span class="inline-flex items-center gap-1">
-					<legend class="radio-field-label">{ r.GetLabel() }</legend>
-					@RequiredIcon()
-				</span>
-			} else {
-				<legend class="radio-field-label">{ r.GetLabel() }</legend>
-			}
 			for _, option := range r.GetOptions().Items() {
 				{{ isChecked := slices.Contains(currentValues, option.Key) }}
 				if r.IsGrouped() {
@@ -94,8 +99,14 @@ templ (r *Radio) Component() {
 				}
 			}
 		</fieldset>
-		@ValidationMessages(r.GetID(), r.GetValidationMessages())
+		}
 	</div>
+}
+
+// LabelTargetID: a <label> can't point at a radio group; the fieldset names
+// the label in aria-labelledby instead.
+func (r *Radio) LabelTargetID() string {
+	return ""
 }
 
 func (r *Radio) getOptionAttribute(key string) templ.Attributes {
