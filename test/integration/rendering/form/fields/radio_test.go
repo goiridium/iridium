@@ -187,8 +187,12 @@ func TestFormRadio(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "legend",
+					Selector: "label#Name-label",
 					Text:     "Name",
+				},
+				{
+					Selector:   selector,
+					Attributes: map[string]string{"aria-labelledby": "Name-label"},
 				},
 			},
 		},
@@ -201,9 +205,51 @@ func TestFormRadio(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "legend",
+					Selector: "label#Name-label",
 					Text:     "What is good!",
 				},
+			},
+		},
+
+		// The radio shares the other fields' label row: its tooltip, its
+		// description and, when required, the asterisk inside the label that
+		// names the group.
+		{
+			Name: "Description",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Label("Name").Description("Pick one"),
+			),
+			Checks: []ElementCheck{
+				{Selector: ".ir-field-label-row .ir-field-description", Text: "Pick one"},
+			},
+		},
+		{
+			Name: "Tooltip",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Label("Name").Tooltip("Why we ask"),
+			),
+			Checks: []ElementCheck{
+				{Selector: "label#Name-label .ir-tooltip-wrapper"},
+			},
+		},
+		{
+			Name: "RequiredLabelNamesGroup",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Label("Name").Required(),
+			),
+			Checks: []ElementCheck{
+				{Selector: "label#Name-label .ir-required-icon"},
+				{Selector: selector, Attributes: map[string]string{"aria-labelledby": "Name-label"}},
+				{Selector: "legend", Missing: true},
+			},
+		},
+		{
+			Name: "NoLabelNoName",
+			Form: Form("name", d).Schema(
+				FormRadio("Name").Label(""),
+			),
+			Checks: []ElementCheck{
+				{Selector: selector, MissingAttributes: collections.SetOf[string]("aria-labelledby")},
 			},
 		},
 
