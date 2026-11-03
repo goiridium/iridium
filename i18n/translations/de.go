@@ -221,6 +221,7 @@ var De = map[string]string{
 	"ui.table.reset_column_widths":      "Spaltenbreiten zurücksetzen",
 	"ui.table.restore_default_columns":  "Standardspalten wiederherstellen",
 	"ui.table.total_records":            "Gesamt: %s Datensätze",
+	"ui.table.total_records_one":        "Gesamt: 1 Datensatz",
 	"ui.table.bulk_rows_skipped_title":  "Einige ausgewählte Zeilen wurden übersprungen",
 	"ui.table.bulk_rows_skipped":        "Nicht mehr verfügbar: %d. Die Aktion wurde für die restliche Auswahl ausgeführt.",
 	"ui.table.selected_count":           "{0} ausgewählt",
