@@ -221,6 +221,7 @@ var Fr = map[string]string{
 	"ui.table.reset_column_widths":      "Réinitialiser la largeur des colonnes",
 	"ui.table.restore_default_columns":  "Restaurer les colonnes par défaut",
 	"ui.table.total_records":            "Total : %s enregistrements",
+	"ui.table.total_records_one":        "Total : 1 enregistrement",
 	"ui.table.bulk_rows_skipped_title":  "Certaines lignes sélectionnées ont été ignorées",
 	"ui.table.bulk_rows_skipped":        "Plus disponibles : %d. L’action a été appliquée au reste de la sélection.",
 	"ui.table.selected_count":           "{0} sélectionné(s)",

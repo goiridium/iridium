@@ -537,7 +537,7 @@ templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
 			for _, component := range c.ViewHooks[table.HookFooterStart] {
 				@component
 			}
-			{ i18n.T(ctx, "ui.table.total_records", c.TableFooter.LeftText) }
+			{ totalRecordsLabel(ctx, c.TableFooter.LeftText) }
 		</div>
 		<div class="ir-table-footer-center">
 			for _, component := range c.ViewHooks[table.HookFooterCentre] {

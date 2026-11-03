@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
+import "context"
 import "github.com/iridiumgo/iridium/i18n"
 
 type Footer struct {
@@ -62,9 +63,9 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.table.total_records", f.LeftText))
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(totalRecordsLabel(ctx, f.LeftText))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 29, Col: 73}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 30, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -115,6 +116,14 @@ func (f *Footer) Component() templ.Component {
 		}
 		return nil
 	})
+}
+
+// totalRecordsLabel is the footer's record count, singular for one record.
+func totalRecordsLabel(ctx context.Context, total string) string {
+	if total == "1" {
+		return i18n.T(ctx, "ui.table.total_records_one")
+	}
+	return i18n.T(ctx, "ui.table.total_records", total)
 }
 
 var _ = templruntime.GeneratedTemplate

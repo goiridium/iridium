@@ -3,6 +3,7 @@ package table
 import "github.com/iridiumgo/iridium/core/table"
 import "github.com/iridiumgo/iridium/core/field/components"
 import "fmt"
+import "context"
 import "github.com/iridiumgo/iridium/i18n"
 
 type Footer struct {
@@ -26,7 +27,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                <span>{ i18n.T(ctx, "ui.table.total_records", f.LeftText) }</span>
+                <span>{ totalRecordsLabel(ctx, f.LeftText) }</span>
             }
         </div>
 
@@ -50,4 +51,12 @@ templ (f *Footer) Component() {
             @f.Paginator.Component()
         </div>
     </div>
+}
+
+// totalRecordsLabel is the footer's record count, singular for one record.
+func totalRecordsLabel(ctx context.Context, total string) string {
+	if total == "1" {
+		return i18n.T(ctx, "ui.table.total_records_one")
+	}
+	return i18n.T(ctx, "ui.table.total_records", total)
 }
