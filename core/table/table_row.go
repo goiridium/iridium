@@ -137,11 +137,16 @@ func (tr *TableRowInstance) RowAttributesMergedWithClick(includeClick bool) temp
 			}
 		}
 	}
-	// Auto-inject background-color and a contrasting text colour BEFORE consumer
-	// attributes so the consumer can still override the style if they want.
+	// Auto-inject background-color, and a contrasting text colour for an opaque
+	// hex background, BEFORE consumer attributes so the consumer can still
+	// override the style if they want. A translucent or non-hex background
+	// keeps the theme's text colour, which follows light and dark mode.
 	if tr.RowBackgroundColor != "" {
-		textColor := ContrastTextColor(tr.RowBackgroundColor)
-		out["style"] = "background-color: " + tr.RowBackgroundColor + "; color: " + textColor + ";"
+		style := "background-color: " + tr.RowBackgroundColor + ";"
+		if textColor, ok := tools.OpaqueContrastTextColor(tr.RowBackgroundColor); ok {
+			style += " color: " + textColor + ";"
+		}
+		out["style"] = style
 		out["data-row-colored"] = true
 	}
 	// Consumer attributes are applied last so they override everything.

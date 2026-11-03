@@ -548,8 +548,10 @@ func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowActi
 }
 
 // RowBackgroundColor sets a fixed CSS colour applied as the background of every
-// row's <tr>. The framework automatically picks a contrasting text colour (black
-// or white) for readability. For model-dependent colours use RowBackgroundColorFn.
+// row's <tr>. For an opaque hex colour the framework picks a contrasting text
+// colour (black or white) for readability; any other colour, such as a
+// translucent hex or color-mix() tint, keeps the theme's text colour. For
+// model-dependent colours use RowBackgroundColorFn.
 //
 //	Table(...).RowBackgroundColor("#ff0000")
 func (rt *TableDefinition[T]) RowBackgroundColor(color string) *TableDefinition[T] {
@@ -558,9 +560,8 @@ func (rt *TableDefinition[T]) RowBackgroundColor(color string) *TableDefinition[
 }
 
 // RowBackgroundColorFn sets a callback that returns a CSS colour string for the
-// row's background, resolved per row with the row's model in context. The
-// framework automatically picks a contrasting text colour (black or white) for
-// readability.
+// row's background, resolved per row with the row's model in context. The text
+// colour follows the same rule as RowBackgroundColor.
 func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RowBackgroundColorObj, fn)
 	return rt

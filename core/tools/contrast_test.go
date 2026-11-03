@@ -22,3 +22,28 @@ func TestContrastTextColor(t *testing.T) {
 		}
 	}
 }
+
+func TestOpaqueContrastTextColor(t *testing.T) {
+	cases := map[string]string{
+		"#FFFFFF":   "#000000",
+		"#000":      "#FFFFFF",
+		"1e3a8a":    "#FFFFFF",
+		"#2563EBff": "#FFFFFF",
+		"#fffF":     "#000000",
+		// Translucent or non-hex backgrounds show what is beneath them.
+		"#2563EBcc": "",
+		"#fff8":     "",
+		"color-mix(in oklab, #22c55e 10%, transparent)": "",
+		"rgb(0 0 0 / 10%)":  "",
+		"oklch(0.5 0.2 40)": "",
+		"var(--primary)":    "",
+		"red":               "",
+		"":                  "",
+	}
+	for background, want := range cases {
+		got, ok := OpaqueContrastTextColor(background)
+		if ok != (want != "") || got != want {
+			t.Errorf("OpaqueContrastTextColor(%q) = %q, %v; want %q", background, got, ok, want)
+		}
+	}
+}

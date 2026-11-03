@@ -24,21 +24,49 @@ func ContrastTextColor(background string) string {
 	return "#FFFFFF"
 }
 
+// OpaqueContrastTextColor returns ContrastTextColor's choice only when the
+// background is an opaque hex colour. Anything else, a translucent hex,
+// color-mix(), rgb(), a named colour or a var(), shows through to whatever is
+// beneath it, so no fixed text colour is right; ok is false and the caller
+// should leave the text colour to the theme.
+func OpaqueContrastTextColor(background string) (color string, ok bool) {
+	r, g, b, alpha, parsed := parseHexColorAlpha(background)
+	if !parsed || alpha != 0xff {
+		return "", false
+	}
+	return ContrastTextColor(string([]byte{'#', hexDigit(r >> 4), hexDigit(r), hexDigit(g >> 4), hexDigit(g), hexDigit(b >> 4), hexDigit(b)})), true
+}
+
+func hexDigit(v uint8) byte {
+	return "0123456789abcdef"[v&0xf]
+}
+
 func parseHexColor(value string) (r, g, b uint8, ok bool) {
+	r, g, b, _, ok = parseHexColorAlpha(value)
+	return r, g, b, ok
+}
+
+func parseHexColorAlpha(value string) (r, g, b, alpha uint8, ok bool) {
 	h := strings.TrimPrefix(strings.TrimSpace(value), "#")
 	switch len(h) {
 	case 3, 4:
-		h = string([]byte{h[0], h[0], h[1], h[1], h[2], h[2]})
+		expanded := make([]byte, 0, 8)
+		for i := 0; i < len(h); i++ {
+			expanded = append(expanded, h[i], h[i])
+		}
+		h = string(expanded)
 	case 6, 8:
-		h = h[:6]
 	default:
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
-	rgb, err := strconv.ParseUint(h, 16, 32)
+	if len(h) == 6 {
+		h += "ff"
+	}
+	rgba, err := strconv.ParseUint(h, 16, 32)
 	if err != nil {
-		return 0, 0, 0, false
+		return 0, 0, 0, 0, false
 	}
-	return uint8(rgb >> 16), uint8(rgb >> 8), uint8(rgb), true
+	return uint8(rgba >> 24), uint8(rgba >> 16), uint8(rgba >> 8), uint8(rgba), true
 }
 
 func linearChannel(channel uint8) float64 {

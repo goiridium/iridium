@@ -40,8 +40,9 @@ func (b *BadgeColumnCellConcrete) GetBadgeClasses() string {
 
 // GetCustomStyle returns the badge's inline style. CustomColor may be a bare
 // colour ("#ff0000"), which paints the badge, or a CSS declaration list. Either
-// way, a hex background without an explicit text colour gets black or white
-// text, whichever reads better on it.
+// way, an opaque hex background without an explicit text colour gets black or
+// white text, whichever reads better on it; any other background keeps the
+// badge's own text colour.
 func (b *BadgeColumnCellConcrete) GetCustomStyle() string {
 	return badgeCustomStyle(b.CustomColorStr)
 }
@@ -52,7 +53,11 @@ func badgeCustomStyle(value string) string {
 		return ""
 	}
 	if !strings.Contains(value, ":") {
-		return "background-color: " + value + "; border-color: " + value + "; color: " + tools.ContrastTextColor(value) + ";"
+		style := "background-color: " + value + "; border-color: " + value + ";"
+		if textColor, ok := tools.OpaqueContrastTextColor(value); ok {
+			style += " color: " + textColor + ";"
+		}
+		return style
 	}
 
 	background := ""
@@ -68,10 +73,11 @@ func badgeCustomStyle(value string) string {
 			background = strings.TrimSpace(propertyValue)
 		}
 	}
-	if !strings.HasPrefix(background, "#") || strings.ContainsAny(background, " \t") {
+	textColor, ok := tools.OpaqueContrastTextColor(background)
+	if !strings.HasPrefix(background, "#") || !ok {
 		return value
 	}
-	return strings.TrimRight(value, "; ") + "; color: " + tools.ContrastTextColor(background) + ";"
+	return strings.TrimRight(value, "; ") + "; color: " + textColor + ";"
 }
 
 func (b *BadgeColumnInstance[T]) Component() templ.Component {
