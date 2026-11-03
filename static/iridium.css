@@ -3955,21 +3955,47 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex;
   }
 
+  /* The footer flows: the total, the page-size select, then the paginator
+     in whatever room is left, wrapping to a line of its own rather than
+     overlapping. Once a full paginator fits on either side, the select moves
+     to the centre (below). */
   .ir-table-footer {
-    @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-2 py-2 border-t gap-2;
-    container: table-footer / inline-size;
+    @apply flex flex-wrap items-center px-2 py-2 border-t gap-2;
   }
 
   .ir-table-footer-info {
-    @apply flex items-center gap-3 text-sm text-muted-foreground justify-self-start whitespace-nowrap;
+    @apply flex items-center gap-3 text-sm text-muted-foreground whitespace-nowrap;
   }
 
   .ir-table-footer-center {
-    @apply min-w-0 justify-self-center flex items-center gap-3;
+    @apply flex items-center gap-3;
   }
 
+  /* The paginator sizes itself to this cell, not to the whole footer: the
+     cell is what it actually gets once the total and the select are placed. */
   .ir-table-footer-right {
-    @apply min-w-0 justify-self-end flex items-center justify-end overflow-hidden;
+    @apply flex flex-1 basis-0 min-w-20 items-center justify-end overflow-hidden;
+    container: table-paginator / inline-size;
+  }
+
+  /* Two paginator cells of 480px (see table-paginator), the select and the
+     gaps. An element can't query its own size, so this asks the table's. */
+  @container ir-table (min-width: 1080px) {
+    .ir-table-footer {
+      @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)];
+    }
+
+    .ir-table-footer-info {
+      @apply justify-self-start;
+    }
+
+    .ir-table-footer-center {
+      @apply justify-self-center;
+    }
+
+    .ir-table-footer-right {
+      @apply min-w-0;
+    }
   }
 
   .ir-table-container[data-density="compact"],
@@ -4291,11 +4317,12 @@ html[data-iridium-animation-mode="none"] {
     @apply size-9 px-0;
   }
 
-  /* Expanded: once the paginator's container is wide enough, reveal the page
-     numbers and restore the full-size text buttons. Driven by the container
-     width so a table widget squeezed into a narrow grid cell stays collapsed
-     even on a wide viewport. */
-  @container table-footer (min-width: 640px) {
+  /* Expanded: once the footer cell the paginator sits in is wide enough for
+     a full set (up to nine page links, about 460px), reveal the page numbers
+     and restore the full-size buttons. Driven by that cell's width, not the
+     viewport's or the footer's, so the paginator never claims room the total
+     and the page-size select already use. */
+  @container table-paginator (min-width: 480px) {
     .ir-paginator-page-item {
       @apply block;
     }
@@ -4305,7 +4332,7 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
-  @container table-footer (min-width: 700px) {
+  @container table-paginator (min-width: 560px) {
     .ir-paginator-btn-text {
       @apply inline;
     }
