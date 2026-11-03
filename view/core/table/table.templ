@@ -165,10 +165,7 @@ templ (c *Table) Component() {
 }
 
 templ (c *Table) TitleHeader() {
-	if c.Title != "" ||
-		c.HasViewHook(table.HookTitleLeft) ||
-		c.HasViewHook(table.HookTitleCentre) ||
-		c.HasViewHook(table.HookTitleRight) {
+	if c.HasTitleHeader() {
 		<div class="ir-table-title-header">
 			<div class="ir-table-title-left">
 				<h3 class="ir-table-title-text">
@@ -177,6 +174,9 @@ templ (c *Table) TitleHeader() {
 					}
 					{ c.Title }
 				</h3>
+				if c.LiveToggleInTitle() {
+					@c.LiveToggle()
+				}
 				for _, component := range c.ViewHooks[table.HookTitleLeft] {
 					@component
 				}
@@ -198,6 +198,44 @@ templ (c *Table) TitleHeader() {
 			</div>
 		</div>
 	}
+}
+
+// LiveToggle pauses and resumes a live table's updates. It sits in the top
+// bar, or in the title header or footer when it would be alone there.
+templ (c *Table) LiveToggle() {
+	<span
+		class="ir-table-live-update-tooltip"
+		x-data="global_tooltip"
+		data-tooltip-delay="0"
+		x-ref="tooltipTrigger"
+	>
+		<button
+			type="button"
+			class="ir-table-live-update-toggle"
+			@click="toggleLiveUpdates"
+			:data-live-enabled="liveUpdatesEnabled"
+			:data-live-pulse="liveUpdatePulse"
+			:data-live-pending="liveUpdatePending"
+			:aria-pressed="liveUpdatesEnabled"
+			:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
+		>
+			<span class="ir-table-live-update-dot" aria-hidden="true"></span>
+		</button>
+		<div
+			x-anchor.bottom.offset.8="$refs.tooltipTrigger"
+			x-show="open"
+			x-cloak
+			x-transition:enter="transition ease-out duration-150"
+			x-transition:enter-start="opacity-0 scale-95"
+			x-transition:enter-end="opacity-100 scale-100"
+			x-transition:leave="transition ease-in duration-100"
+			x-transition:leave-start="opacity-100 scale-100"
+			x-transition:leave-end="opacity-0 scale-95"
+			class="ir-tooltip"
+		>
+			<span x-text="liveUpdatesEnabled ? $iridiumT('ui.table.live_enabled') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_paused'))"></span>
+		</div>
+	</span>
 }
 
 templ (c *Table) PinnedFilters() {
@@ -233,39 +271,7 @@ templ (c *Table) TopBar() {
 				@c.FilterPopover()
 				@c.ColumnVisibilityPopover()
 				if c.IsLive {
-				<span
-					class="ir-table-live-update-tooltip"
-					x-data="global_tooltip"
-					data-tooltip-delay="0"
-					x-ref="tooltipTrigger"
-				>
-					<button
-						type="button"
-						class="ir-table-live-update-toggle"
-						@click="toggleLiveUpdates"
-						:data-live-enabled="liveUpdatesEnabled"
-						:data-live-pulse="liveUpdatePulse"
-						:data-live-pending="liveUpdatePending"
-						:aria-pressed="liveUpdatesEnabled"
-						:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
-					>
-						<span class="ir-table-live-update-dot" aria-hidden="true"></span>
-					</button>
-					<div
-						x-anchor.bottom.offset.8="$refs.tooltipTrigger"
-						x-show="open"
-						x-cloak
-						x-transition:enter="transition ease-out duration-150"
-						x-transition:enter-start="opacity-0 scale-95"
-						x-transition:enter-end="opacity-100 scale-100"
-						x-transition:leave="transition ease-in duration-100"
-						x-transition:leave-start="opacity-100 scale-100"
-						x-transition:leave-end="opacity-0 scale-95"
-						class="ir-tooltip"
-					>
-						<span x-text="liveUpdatesEnabled ? $iridiumT('ui.table.live_enabled') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_paused'))"></span>
-					</div>
-				</span>
+					@c.LiveToggle()
 				}
 				for _, filter := range c.Filters {
 					if !filter.IsHidden() {
@@ -534,6 +540,9 @@ templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
 		}
 	>
 		<div class="ir-table-footer-info">
+			if c.LiveToggleInFooter() {
+				@c.LiveToggle()
+			}
 			for _, component := range c.ViewHooks[table.HookFooterStart] {
 				@component
 			}
@@ -928,7 +937,7 @@ templ (c *Table) TableFooterRegion(oob bool) {
 			{ csp.HTMXNonceAttrs(ctx)... }
 		}
 	>
-		@c.TableFooter.Component()
+		@c.footer().Component()
 	</div>
 }
 
