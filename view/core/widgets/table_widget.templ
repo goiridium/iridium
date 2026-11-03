@@ -20,8 +20,8 @@ templ (tw *TableWidget) Component() {
 		if label := tw.GetLabel(); label != "" {
 			<h2 class="ir-widget-heading">{ label }</h2>
 		}
-		<div class="bg-card text-card-foreground rounded-xl border shadow-sm">
-			@tw.Table.Component()
-		</div>
+		// The table draws its own card (.ir-table-container), as on a table
+		// page; a second bordered card around it doubled the edge.
+		@tw.Table.Component()
 	</div>
 }
