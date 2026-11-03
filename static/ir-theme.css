@@ -63,11 +63,13 @@
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
   --ring: oklch(0.68 0.18 42);
-  --chart-1: oklch(0.488 0.243 264.376);
+  /* The first series and stat icons follow the orange primary, as in light
+     mode; the others keep well apart from it and from each other. */
+  --chart-1: oklch(0.72 0.17 45);
   --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-3: oklch(0.68 0.16 250);
   --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --chart-5: oklch(0.83 0.16 95);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.72 0.17 45);
