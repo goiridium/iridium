@@ -3703,29 +3703,63 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Table Title */
+  /* A narrow table stacks its title, centre and description, left-aligned;
+     side by side they would squeeze the description into a column a few
+     words wide. Wider tables lay them out in three columns (below). */
   .ir-table-title-header {
-    @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4 py-3 border-b gap-4;
+    @apply flex flex-col items-start px-4 py-3 border-b gap-1;
   }
 
   .ir-table-title-left {
-    @apply min-w-0 justify-self-start flex items-center gap-2;
+    @apply min-w-0 flex items-center gap-2;
   }
 
   .ir-table-title-centre {
-    @apply min-w-0 justify-self-center flex items-center justify-center gap-2;
+    @apply min-w-0 flex items-center gap-2;
   }
 
   .ir-table-title-right {
-    @apply min-w-0 justify-self-end flex items-center justify-end gap-2 text-right;
+    @apply min-w-0 flex items-center gap-2;
+  }
+
+  /* Stacked, an empty cell would still add a gap. */
+  @container ir-table (width < 560px) {
+    .ir-table-title-centre,
+    .ir-table-title-right {
+      @apply empty:hidden;
+    }
+  }
+
+  .ir-table-title-description {
+    @apply text-sm text-muted-foreground font-normal;
+  }
+
+  @container ir-table (min-width: 560px) {
+    .ir-table-title-header {
+      @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4;
+    }
+
+    .ir-table-title-left {
+      @apply justify-self-start;
+    }
+
+    .ir-table-title-centre {
+      @apply justify-self-center justify-center;
+    }
+
+    .ir-table-title-right {
+      @apply justify-self-end justify-end text-right;
+    }
+
+    .ir-table-title-description {
+      @apply text-right;
+    }
   }
 
   .ir-table-title-text {
     @apply font-semibold text-sm tracking-tight flex items-center gap-2; /* gap-2 separates icon and text */
   }
 
-  .ir-table-title-description {
-    @apply text-sm text-muted-foreground text-right font-normal;
-  }
 
   /* Table Topbar */
   .ir-table-topbar {
