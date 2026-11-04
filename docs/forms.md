@@ -82,6 +82,38 @@ rule added or tightened since (a legacy value, say) refuses the save, and the
 user can't change it. Fix such data when you tighten a rule, or keep the field
 editable until it is fixed.
 
+## Key-value fields
+
+A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the
+generated aliases) edits rows of a key input and a value input, and saves them
+into a `[]collections.Pair[string, string]` (`Pair` in the aliases) in the
+order they are shown. GORM stores the slice in one column with a serializer:
+
+```go
+type Product struct {
+	ID         uint
+	Attributes []collections.Pair[string, string] `gorm:"serializer:json"`
+}
+
+FormKeyValue("Attributes").
+	KeyLabel("Attribute").
+	ValuePlaceholder("e.g. blue").
+	Reorderable()
+```
+
+Rows can be added and deleted; with `Reorderable` the user drags them into a
+new order. `MinCount` and `MaxCount` bound the number of rows, and `KeyRules`
+and `ValueRules` add rules to every key or value.
+
+Every row needs a key: an added row the user leaves empty refuses the save
+until it has a key or is deleted. So `MinCount(n)` requires at least n pairs,
+and with `Deletable(false)` a row added by mistake stays until the form is
+reloaded. A key an earlier row uses (ignoring surrounding space) is refused on
+the later row, so the pairs always convert to a map. A value may be empty.
+
+The rows are a repeater's rows, so they follow the repeater's rules: a row is
+saved from the draft, and a key-value field can't sit inside a repeater.
+
 ## Time fields: what a value holds
 
 A time field (`components.NewTimeResolvable`) holds one of three kinds of

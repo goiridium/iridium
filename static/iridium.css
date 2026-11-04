@@ -1031,6 +1031,110 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* Key-value field: a bordered table of key and value inputs, one row per
+   pair, with the add button as its footer. The inputs fill their cells
+   without borders of their own; the drag handle and remove button sit in
+   narrow columns at either end. */
+@layer components {
+  .ir-key-value-table {
+    @apply rounded-lg border bg-card text-card-foreground shadow-xs;
+  }
+
+  .ir-key-value-header {
+    @apply flex rounded-t-lg bg-muted/50 text-sm font-medium;
+
+    /* Transparent dividers keep the headings over the row's cells. */
+    > * + * {
+      @apply border-s border-transparent;
+    }
+  }
+
+  .ir-key-value-heading {
+    @apply flex-1 min-w-0 px-3 py-2;
+  }
+
+  .ir-key-value-rows {
+    @apply border-t;
+  }
+
+  .ir-key-value-row {
+    @apply flex items-stretch bg-card;
+
+    & + & {
+      @apply border-t;
+    }
+
+    > * + * {
+      @apply border-s;
+    }
+
+    &.sortable-ghost {
+      @apply opacity-40;
+      transition: none !important;
+    }
+
+    /* Sortable moves the dragged row's copy to the body, out of the table. */
+    &.sortable-fallback {
+      @apply rounded-md border opacity-95 shadow-2xl ring-2 ring-primary;
+      transition: none !important;
+      pointer-events: none;
+      z-index: 100000;
+    }
+  }
+
+  /* The headings name the inputs on screen; each input's own label stays for
+     assistive technology. */
+  .ir-key-value-cell {
+    @apply flex-1 min-w-0;
+
+    .ir-field-label-row {
+      @apply sr-only;
+    }
+
+    .ir-validation-message {
+      @apply px-3 pb-2;
+    }
+  }
+
+  .ir-key-value-row .ir-key-value-cell .ir-input {
+    @apply h-10 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent;
+    @apply focus-visible:ring-2 focus-visible:ring-inset;
+    @apply aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-destructive/50;
+  }
+
+  .ir-key-value-control {
+    @apply flex w-10 shrink-0 items-start justify-center;
+
+    > button {
+      @apply inline-flex h-10 w-10 items-center justify-center;
+    }
+  }
+
+  .ir-key-value-handle {
+    @apply cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground;
+    touch-action: none;
+  }
+
+  .ir-key-value-remove {
+    @apply text-destructive hover:bg-muted/50;
+  }
+
+  .ir-key-value-add {
+    @apply flex w-full items-center justify-center gap-2 rounded-b-lg px-3 py-2 text-sm font-medium
+        transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset
+        focus-visible:ring-ring/50;
+
+    /* Alone in the table, the button rounds every corner. */
+    &:first-child {
+      @apply rounded-t-lg;
+    }
+  }
+
+  .ir-key-value-rows + .ir-key-value-add {
+    @apply border-t;
+  }
+}
+
 /* Wizard — multi-step stepper.  Header strip (.ir-wizard-nav) lays out
    markers horizontally with a connecting line; each marker reflects
    its step's state via [data-state].  Body holds every step's content

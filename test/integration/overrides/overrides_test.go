@@ -48,20 +48,21 @@ import (
 
 // guarded is the one model these overrides are made for.
 type guarded struct {
-	ID      uint
-	Name    string
-	Status  string
-	Kind    string
-	Mode    string
-	Choice  string
-	Notes   string
-	Active  bool
-	Colour  string
-	Founded time.Time
-	Score   float64
-	Logo    string
-	Extra   string
-	Items   []guardedItem
+	ID         uint
+	Name       string
+	Status     string
+	Kind       string
+	Mode       string
+	Choice     string
+	Notes      string
+	Active     bool
+	Colour     string
+	Founded    time.Time
+	Score      float64
+	Logo       string
+	Extra      string
+	Items      []guardedItem
+	Attributes []collections.Pair[string, string]
 }
 
 type guardedItem struct {
@@ -148,6 +149,7 @@ func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolv
 			repeater.NewRepeaterResolvable[guarded]("Items").Schema(
 				components.NewInputResolvable[guarded, string]("Label"),
 			),
+			repeater.NewKeyValueResolvable[guarded]("Attributes"),
 		).
 		Action(func(*ctxForm.FormSubmit[guarded]) error { return nil })
 }
@@ -230,6 +232,7 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"tab":               countResolver[*tabs.TabResolvable[M], *tabs.TabConcrete, *ctxForm.Field[M]](resolvers.TabResolver),
 		"repeater":          countResolver[*repeater.RepeaterResolvable[M], *repeater.RepeaterConcrete, *ctxForm.Field[M]](resolvers.RepeaterResolver),
 		"repeater card":     countResolver[*repeater.RepeaterCardResolvable[M], *repeater.RepeaterCardConcrete, *ctxForm.Field[M]](resolvers.RepeaterCardResolver),
+		"key-value":         countResolver[*repeater.KeyValueResolvable[M], *repeater.KeyValueConcrete, *ctxForm.Field[M]](resolvers.KeyValueResolver),
 		"wizard":            countResolver[*wizard.WizardResolvable[M], *wizard.WizardConcrete, *ctxForm.Field[M]](resolvers.WizardResolver),
 		"wizard step":       countResolver[*wizard.WizardStepResolvable[M], *wizard.WizardStepConcrete, *ctxForm.Field[M]](resolvers.WizardStepResolver),
 

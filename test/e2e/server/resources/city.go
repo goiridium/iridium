@@ -8,6 +8,7 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/bootstrap/batch"
+	"github.com/iridiumgo/iridium/core/collections"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/context/ctxTable"
@@ -48,8 +49,9 @@ type City struct {
 	Notes              string
 	ArchivedPopulation uint
 	Featured           bool
-	Tags               []string        `gorm:"-"`
-	FixedSlots         []CityFixedSlot `gorm:"-"`
+	Tags               []string                           `gorm:"-"`
+	FixedSlots         []CityFixedSlot                    `gorm:"-"`
+	Attributes         []collections.Pair[string, string] `gorm:"serializer:json"`
 }
 
 type CityFixedSlot struct {
@@ -148,6 +150,7 @@ func NewCityResource() resource.IResource[City] {
 			newQuietFormPage(source),
 			newRepeaterPage(source),
 			newRepeaterValidationPage(source),
+			newKeyValuePage(source),
 			newReadOnlyPickerPage(source),
 			newDatesPage(source),
 			newLivePage(source),
@@ -505,6 +508,34 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IP
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
 	return panel.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
 		Title("Repeater Validation Test")
+}
+
+// newKeyValuePage is a create form whose key-value field is seeded with three
+// pairs in the draft. Its action saves nothing.
+func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+	definition := form.NewForm[City](driver).
+		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+			if err := ctx.SetStateCollection("Attributes", []string{"attr-a", "attr-b", "attr-c"}); err != nil {
+				return err
+			}
+			for index, pair := range [][2]string{{"colour", "red"}, {"size", "L"}, {"fit", "slim"}} {
+				if err := ctx.SetStateValue(fmt.Sprintf("Attributes[%d].Key", index), formstate.Present(pair[0])); err != nil {
+					return err
+				}
+				if err := ctx.SetStateValue(fmt.Sprintf("Attributes[%d].Value", index), formstate.Present(pair[1])); err != nil {
+					return err
+				}
+			}
+			return nil
+		}).
+		Schema(
+			repeater.NewKeyValueResolvable[City]("Attributes").
+				Label("Attributes").
+				Reorderable(),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+	return panel.NewPanelFormPage[City]("key-value", "key-value", definition).
+		Title("Key-value Test")
 }
 
 // newDatesPage edits a city's founding date (a date-only picker) and its last

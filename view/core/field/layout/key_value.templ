@@ -1,0 +1,160 @@
+package layout
+
+import (
+	"fmt"
+
+	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/iridiumgo/iridium/core/security/csp"
+	"github.com/iridiumgo/iridium/i18n"
+	"github.com/iridiumgo/iridium/view/blocks"
+	"github.com/iridiumgo/iridium/view/blocks/fields"
+)
+
+type KeyValue struct {
+	*repeater.KeyValueConcrete
+}
+
+func NewKeyValue(u *repeater.KeyValueConcrete) *KeyValue {
+	return &KeyValue{KeyValueConcrete: u}
+}
+
+// LabelTargetID: a key-value field is a group of inputs, not one labelable
+// control; the group names its label in aria-labelledby.
+func (r *KeyValue) LabelTargetID() string {
+	return ""
+}
+
+func (r *KeyValue) canReorder() bool {
+	return r.ReorderableBool && !r.DisabledBool
+}
+
+// rows returns the field's rows. Each is a repeater row holding a key input
+// and a value input.
+func (r *KeyValue) rows() []*repeater.RepeaterCardConcrete {
+	rows := make([]*repeater.RepeaterCardConcrete, 0, len(r.Fields))
+	for _, f := range r.Fields {
+		if row, ok := f.(*repeater.RepeaterCardConcrete); ok {
+			rows = append(rows, row)
+		}
+	}
+	return rows
+}
+
+// The rows are a repeater's: the browser sends add, remove and reorder as
+// structural commands from the hidden trigger, through global_repeater, and
+// the server owns each row's item ID. See repeater.templ.
+templ (r *KeyValue) Component() {
+	@fields.FieldWrapper(r) {
+		<div
+			{ csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(r.AttributesMap, "x-data", "A key-value field"))... }
+			class="ir-key-value"
+			data-field-repeater
+			data-field-key-value
+			data-repeater-name={ r.GetName() }
+			role="group"
+			if r.GetLabel() != "" {
+				aria-labelledby={ fields.LabelID(r.GetID()) }
+			}
+			x-data="global_repeater"
+		>
+			// The live trigger. It has no name, so a form submitted as rendered
+			// never sends it: it carries no value.
+			<input
+				type="hidden"
+				data-iridium-live-field={ r.GetFormIdentifier() }
+				data-iridium-structural-trigger="repeater"
+				hx-post={ r.LiveRoute }
+				hx-trigger="iridium-repeater-update"
+				hx-include="closest form"
+				hx-target="closest form"
+				hx-swap="outerMorph"
+				{ csp.HTMXNonceAttrs(ctx)... }
+			/>
+			{{ rows := r.rows() }}
+			// A disabled field with no rows shows no empty table.
+			if len(rows) > 0 || r.CanAdd() {
+			<div class="ir-key-value-table">
+				if len(rows) > 0 {
+					// Each input keeps its own label for assistive technology, so the
+					// headings are for sighted users only.
+					<div class="ir-key-value-header" aria-hidden="true">
+						if r.canReorder() {
+							<div class="ir-key-value-control"></div>
+						}
+						<div class="ir-key-value-heading">{ r.KeyLabelStr }</div>
+						<div class="ir-key-value-heading">{ r.ValueLabelStr }</div>
+						if r.CanRemove() {
+							<div class="ir-key-value-control"></div>
+						}
+					</div>
+					<div
+						class="ir-key-value-rows"
+						if r.canReorder() {
+							x-sort="syncOrder"
+							x-sort:config="{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4 }"
+						}
+					>
+						for _, row := range rows {
+							@r.row(row)
+						}
+					</div>
+				}
+				if r.CanAdd() {
+					<button type="button" class="ir-key-value-add" data-key-value-add @click="addItem">
+						@icons.Plus.Size("sm").Component()
+						<span>{ r.AddLabelStr }</span>
+					</button>
+				}
+			</div>
+			}
+		</div>
+	}
+}
+
+templ (r *KeyValue) row(row *repeater.RepeaterCardConcrete) {
+	{{
+		itemID := row.ItemIDStr
+		if itemID == "" {
+			itemID = fmt.Sprint(row.Index)
+		}
+	}}
+	<div
+		class="ir-key-value-row"
+		data-repeater-card
+		data-repeater-index={ fmt.Sprint(row.Index) }
+		data-repeater-item-id={ itemID }
+		x-sort:item={ fmt.Sprintf("%q", itemID) }
+	>
+		if r.canReorder() {
+			<div class="ir-key-value-control">
+				<button type="button" data-repeater-handle class="ir-key-value-handle" aria-label={ i18n.T(ctx, "ui.key_value.reorder_row") }>
+					@icons.GripVertical.Size("sm").Component()
+				</button>
+			</div>
+		}
+		for _, f := range row.GetFields() {
+			if !f.IsHidden() {
+				<div class="ir-key-value-cell">
+					@f.Component()
+				</div>
+			}
+		}
+		if row.DeletableBool && !row.DisabledBool {
+			<div class="ir-key-value-control">
+				<button
+					type="button"
+					data-repeater-remove
+					class="ir-key-value-remove"
+					aria-label={ i18n.T(ctx, "ui.key_value.remove_row") }
+					@click={ fmt.Sprintf("removeItem(%q)", itemID) }
+				>
+					@icons.Trash2.Size("sm").Component()
+				</button>
+			</div>
+		} else if r.CanRemove() {
+			// Keeps the row's inputs lined up under the headings.
+			<div class="ir-key-value-control"></div>
+		}
+	</div>
+}

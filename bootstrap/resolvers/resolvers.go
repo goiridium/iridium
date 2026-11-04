@@ -48,6 +48,7 @@ const (
 	FieldSetResolver     = "layout::resolver:fieldset"
 	RepeaterResolver     = "layout::resolver:repeater"
 	RepeaterCardResolver = "layout::resolver:repeater:card"
+	KeyValueResolver     = "layout::resolver:key-value"
 	TabContainerResolver = "layout::resolver:tab-container"
 	TabResolver          = "layout::resolver:tab"
 	WizardResolver       = "layout::resolver:wizard"
