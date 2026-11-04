@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +16,7 @@ import (
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/files"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -114,6 +116,67 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			}
 			if len(stored) != 0 {
 				t.Fatalf("the refused upload was stored: %v", stored)
+			}
+		})
+	}
+}
+
+// FileRules that judge the field's files together (a count, a total size)
+// ran only on the upload route, against the checkpoint's files plus the new
+// one, so several uploads under one checkpoint (FilePond sends a selection
+// in parallel) each passed, and the save took them all.
+func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
+	for name, rule := range map[string]*rules.FileRule{
+		"MaxFileCount(2)":                    rules.MaxFileCount(2),
+		"MaxDirSizeBytes(40), 16-byte files": rules.MaxDirSizeBytes(40),
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[ruledUploadModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			root := t.TempDir()
+			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
+			var rows []ruledUploadModel
+			ran := false
+			definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
+				FEID("saved-rules").
+				Operation("create").
+				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
+				Action(func(*ctxForm.FormSubmit[ruledUploadModel]) error {
+					ran = true
+					return nil
+				})
+			resolvable := form.NewFormResolvable("saved-rules", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/saved-rules/form", nil))
+
+			var fileIDs []string
+			for i := range 3 {
+				upload := postUpload(t, mux, "/saved-rules/form/upload?feid=saved-rules", "", checkpoint, cookies, fmt.Sprintf("report-%d.pdf", i))
+				if upload.Code != http.StatusOK {
+					t.Fatalf("upload %d: status %d, body %q", i, upload.Code, firstBodyLine(upload.Body.String()))
+				}
+				fileIDs = append(fileIDs, strings.TrimSpace(upload.Body.String()))
+			}
+
+			request := statefulFormRequest[ruledUploadModel](t, http.MethodPost, "/saved-rules/form/action?feid=saved-rules", checkpoint, cookies, "",
+				url.Values{"Document": fileIDs}, []string{"Document"}, nil)
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Current-URL", "/saved-rules/create")
+			response := httptest.NewRecorder()
+			mux.ServeHTTP(response, request)
+
+			if response.Code != http.StatusUnprocessableEntity || ran {
+				t.Fatalf("status %d, action ran %v; want a validation failure", response.Code, ran)
+			}
+			stored, err := driver.ListStorageFiles("documents")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(stored) != 0 {
+				t.Fatalf("the refused uploads were stored: %v", stored)
 			}
 		})
 	}
