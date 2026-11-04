@@ -135,11 +135,11 @@ func (l *LocalFileUploader) moveProcessed(fileUID, dir, tempDir string) error {
 	tmpDirectory := filepath.Join(l.TempStoragePathStr, tempDir)
 	targetDirectory := filepath.Join(l.StoragePathStr, dir)
 
-	// Before moving the processed file, see if it already exists (previously uploaded and now being resubmitted, and skip it)
+	// A file already in storage was stored by an earlier or parallel
+	// submission; this one did not move it.
 	_, _, err := l.FindFileByUUID(fileUID, targetDirectory)
 	if err == nil {
-		// Found the file in the target already, this is probably a resubmission, so skip
-		return nil
+		return ErrAlreadyStored
 	}
 
 	sourcePath, fileName, err := l.FindFileByUUID(fileUID, tmpDirectory)

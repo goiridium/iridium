@@ -1,8 +1,14 @@
 package files
 
 import (
+	"errors"
 	"net/http"
 )
+
+// ErrAlreadyStored is returned by a driver's MoveProcessed and
+// MoveProcessedForOwner when the file is already in storage: this call did
+// not move it.
+var ErrAlreadyStored = errors.New("file is already in storage")
 
 // FilePondDriver specifies the functions required to interface with filepond and allows users to customize
 // their own handlers to drive their files from their desired sources (default is locally)
@@ -20,9 +26,13 @@ type FilePondDriver interface {
 	ProcessForOwner(files []*FileMetadata, tmpDirectory, owner string) (string, error)
 
 	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
+	// It returns ErrAlreadyStored when the file is already in storage.
 	MoveProcessed(fileUID string, filePath string) error
 	// MoveProcessedForOwner promotes a draft-owned temporary file into the
-	// normal storage path after the form action has been validated.
+	// normal storage path after the form action has been validated. It
+	// returns ErrAlreadyStored when the file is already in storage (another
+	// submission of the draft stored it), so a failed save does not delete
+	// a file it did not store.
 	MoveProcessedForOwner(fileUID, filePath, owner string) error
 
 	// Revert will temporary files. When Process places them in a tmp directory, the user can ask to remove them before submitting their form

@@ -167,7 +167,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A view form (`Operation("view")`) refuses submits and live updates with 400, as a disabled form does (FM176). **Migration:** None, unless something posted to a view form on purpose: use an edit form or an action. (Security audit)
 - [ ] A duplicated repeater row copies only the fields the user may change and read-only `Dehydrated` ones; hidden, disabled and other read-only fields start from their defaults, as in an added row (FM178). **Migration:** None, unless a duplicate relied on copying such a field: make it `Dehydrated` if the server computes it from the row, or set it in the form's `Action`. (Security audit)
 
-## Drivers (14)
+## Drivers (15)
 
 - [ ] `IDriver.Delete` returns an error, deleting nothing, when a model has no ID or when it is given no (non-nil) model; the slice driver used to skip keyless models and accept an empty list. **Migration:** Skip the call when there is nothing to delete; check the error. (Section 2)
 - [ ] The GORM driver's default filter, search and sort refuse a field through a relation (`User.Name`) with an error naming the custom query to register. **Migration:** Register `WithFilter`/`WithSearch`/`WithSort` for that field (these failed with a database error before). (Section 5)
@@ -183,6 +183,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The conditions a GORM driver's `WithGlobalQuery`, `WithFilter` or `WithSort` callback adds are one parenthesised group, so an `Or` in one no longer combines with conditions added outside it (D22). **Migration:** None, unless a callback meant its `Or` to reach past its own conditions; write the whole condition in one callback. (Security audit)
 - [ ] A scoped GORM `Upsert` refuses a model whose primary key has more than one field, a composite key including `ID` too (D23). **Migration:** Use `Create` and `Update`, or an unscoped driver, for composite-key models. (Security audit)
 - [ ] A scoped GORM `Create` or `Upsert` (a driver with `WithGlobalQuery`) leaves the model's associations out (D25). **Migration:** Save related rows through their own scoped driver, or call `WithAssociations()` on a driver whose scope covers them. (Security audit)
+- [ ] `LocalFileUploader.MoveProcessed` and `MoveProcessedForOwner` return `files.ErrAlreadyStored` instead of `nil` for a file already in storage (FM170). **Migration:** Treat `errors.Is(err, files.ErrAlreadyStored)` as done if you call them yourself. A custom `FilePondDriver` should return it too, or a failed save of a draft that a parallel save already stored deletes that save's file. (Pre-beta re-check)
 
 ## Sessions, auth and login (15)
 
