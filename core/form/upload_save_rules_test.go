@@ -43,7 +43,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 				return components.NewFileUploadResolvable[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
 			},
 			uploadedTo: "Loose",
-			posted:     url.Values{},
+			posted:     url.Values{"Kind": {""}},
 		},
 		"limits that read another field": {
 			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string] {
@@ -105,7 +105,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			mux.ServeHTTP(response, request)
 
 			if response.Code != http.StatusUnprocessableEntity || ran {
-				t.Fatalf("status %d, action ran %v; want a validation failure", response.Code, ran)
+				t.Fatalf("status %d, action ran %v, body %q; want a validation failure", response.Code, ran, firstBodyLine(response.Body.String()))
 			}
 			if !strings.Contains(response.Body.String(), ".exe") {
 				t.Fatalf("the field shows no extension message: %q", firstBodyLine(response.Body.String()))
