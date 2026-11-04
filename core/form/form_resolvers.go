@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/iridiumgo/iridium/bootstrap"
 	"github.com/iridiumgo/iridium/bootstrap/resolvers"
@@ -81,6 +82,11 @@ func resolveRestoredFEID(ctx *ctxForm.Erased, v *formHandle, state *formstate.St
 	return resolved, nil
 }
 
+// errActionFilesRefused reports a save that brings in an upload its field's
+// rules refuse. The refusal is recorded on the field, so the form is shown
+// again with the message.
+var errActionFilesRefused = errors.New("an upload the save claims is refused by its field's rules")
+
 type actionFilePromotion struct {
 	uploader *components.FileUploadConcrete
 	fileID   string
@@ -155,6 +161,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 	planned := make([]actionFilePromotion, 0)
 	plannedKeys := make(map[string]struct{})
 	storedByPath := make(map[string]map[string]*files.FileReadData)
+	refused := false
 	result := lifecycleManager.currentResults
 	for path, resolved := range result.FieldsMap {
 		uploader, ok := resolved.(*components.FileUploadConcrete)
@@ -224,6 +231,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 		storedByPath[uploader.PathStr] = stored
 		var temporary map[string]*files.FileReadData
 		temporaryLoaded := false
+		var claimed []rules.FileRuleData
 
 		for _, fileID := range value.Values() {
 			if fileID == "" {
@@ -256,8 +264,15 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 				}
 				temporaryLoaded = true
 			}
-			if _, exists := temporary[fileID]; !exists {
+			upload, exists := temporary[fileID]
+			if !exists {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			// The upload route sees the extension in lower case.
+			if upload != nil {
+				lowered := *upload
+				lowered.Extension = strings.ToLower(lowered.Extension)
+				claimed = append(claimed, &lowered)
 			}
 
 			key := uploader.PathStr + "\x00" + fileID
@@ -273,6 +288,26 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 				node:     node,
 			})
 		}
+
+		// Each upload was checked against the limits of the field and form
+		// it was sent to; this field's limits for the submitted form decide.
+		if len(claimed) > 0 {
+			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxRules.ICtxRule)
+			if !ok {
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			if err := uploader.ValidateSave(fieldCtx, claimed); err != nil {
+				var invalid *rules.ValidationError
+				if !errors.As(err, &invalid) {
+					return nil, err
+				}
+				lifecycleManager.fieldFailures[node.FullPath] = append(lifecycleManager.fieldFailures[node.FullPath], invalid.Message)
+				refused = true
+			}
+		}
+	}
+	if refused {
+		return nil, errActionFilesRefused
 	}
 	if err := checkPromotedStorage(lifecycleManager, planned, storedByPath); err != nil {
 		return nil, err
