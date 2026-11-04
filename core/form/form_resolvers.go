@@ -232,6 +232,8 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 		var temporary map[string]*files.FileReadData
 		temporaryLoaded := false
 		var claimed []rules.FileRuleData
+		var referenced []rules.FileRuleData
+		seen := make(map[string]struct{}, len(value.Values()))
 
 		for _, fileID := range value.Values() {
 			if fileID == "" {
@@ -240,9 +242,14 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 			if !util2.ValidateFilenameOnly(fileID) {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
-			if _, exists := stored[fileID]; exists {
+			_, repeated := seen[fileID]
+			seen[fileID] = struct{}{}
+			if file, exists := stored[fileID]; exists {
 				if !fileReferenceOwnedByRecord(ctx, uploader.GetFormName(), fileID) {
 					return nil, formstate.NewFailure(formstate.FailureInvalid)
+				}
+				if file != nil && !repeated {
+					referenced = append(referenced, file)
 				}
 				continue
 			}
@@ -273,6 +280,9 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 				lowered := *upload
 				lowered.Extension = strings.ToLower(lowered.Extension)
 				claimed = append(claimed, &lowered)
+				if !repeated {
+					referenced = append(referenced, &lowered)
+				}
 			}
 
 			key := uploader.PathStr + "\x00" + fileID
@@ -290,13 +300,14 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 		}
 
 		// Each upload was checked against the limits of the field and form
-		// it was sent to; this field's limits for the submitted form decide.
-		if len(claimed) > 0 {
+		// it was sent to, and against the files of that moment; this field's
+		// limits for the submitted form and the files it saves decide.
+		if !locked {
 			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxRules.ICtxRule)
 			if !ok {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
-			if err := uploader.ValidateSave(fieldCtx, claimed); err != nil {
+			if err := uploader.ValidateSave(fieldCtx, claimed, referenced); err != nil {
 				var invalid *rules.ValidationError
 				if !errors.As(err, &invalid) {
 					return nil, err

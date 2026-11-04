@@ -397,6 +397,7 @@ components.NewFileUploadResolvable[Order]("Invoice").
 - A single-file field takes a replacement directly. Always set size, type and extension limits.
 - A save checks each new upload again with the field's size, type, name and per-file `FileRules` limits as they
   stand for the submitted values, so a limit that reads another field (`AcceptFn`, `MaxSizeBytesFn`) still holds.
+  It runs the other `FileRules` (counts, total size) on every file the saved value references.
 - Stored files can be removed unless `DeletableFn` returns false; then the uploader offers no remove or replace and
   the server refuses a save that drops one.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the

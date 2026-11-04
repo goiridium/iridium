@@ -321,27 +321,36 @@ func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
 	return perFileRules
 }
 
-// ValidateSave checks the draft's uploads that a save brings into this field
-// (claimed) against the field's per-file limits and per-file FileRules as
-// they stand for the submitted form. The upload route judged each one under
-// the limits of the field and form it was sent to, which may have been
-// looser: another field with the same Path, or this field while the values
-// its limits read were different. A *rules.ValidationError carries the
-// message for the user; any other error is the server's.
-func (i *FileUploadConcrete) ValidateSave(ctx ctxRules.ICtxRule, claimed []rules.FileRuleData) error {
-	if len(claimed) == 0 {
-		return nil
-	}
-	for _, rule := range i.perFileRules() {
-		if err := rule.ValidationCallback(ctx, claimed); err != nil {
-			return err
+// ValidateSave checks the files a save leaves in this field against the
+// field's rules as they stand for the submitted form. claimed are the
+// draft's uploads the save brings in: the per-file limits and per-file
+// FileRules judge each of them. referenced are all the files the saved value
+// points at, stored and claimed: the other FileRules (counts, total size)
+// judge them together. The upload route judged each upload under the limits
+// of the field and form it was sent to, against the files of that moment, so
+// uploads sent together, or through another field with the same Path, all
+// passed. A *rules.ValidationError carries the message for the user; any
+// other error is the server's.
+func (i *FileUploadConcrete) ValidateSave(ctx ctxRules.ICtxRule, claimed, referenced []rules.FileRuleData) error {
+	if len(claimed) > 0 {
+		for _, rule := range i.perFileRules() {
+			if err := rule.ValidationCallback(ctx, claimed); err != nil {
+				return err
+			}
 		}
 	}
 	for _, fileRule := range i.FileRulesArr {
-		if fileRule == nil || fileRule.ValidationCallback == nil || !fileRule.PerFile {
+		if fileRule == nil || fileRule.ValidationCallback == nil {
 			continue
 		}
-		if err := fileRule.ValidationCallback(ctx, claimed); err != nil {
+		checked := referenced
+		if fileRule.PerFile {
+			if len(claimed) == 0 {
+				continue
+			}
+			checked = claimed
+		}
+		if err := fileRule.ValidationCallback(ctx, checked); err != nil {
 			return err
 		}
 	}
