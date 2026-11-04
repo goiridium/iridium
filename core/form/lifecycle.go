@@ -1260,6 +1260,15 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 
 	if flm.actionPreparation != nil {
 		undo, err := flm.actionPreparation()
+		if errors.Is(err, errActionFilesRefused) {
+			failed := flm.resolveForm()
+			if failed.AllValidationPassed {
+				// The field did not show the refusal; never report a save.
+				return nil, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			failed.TouchedFields = flm.preparedTouched
+			return failed, nil
+		}
 		if err != nil {
 			return actionFailure(results, err)
 		}

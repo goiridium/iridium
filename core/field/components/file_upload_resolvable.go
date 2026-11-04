@@ -326,9 +326,10 @@ func (i *FileUploadResolvable[T, Val]) AllowedMIMETypesFn(mimeTypes func(ctx *ct
 // FileRules appends file-specific validation rules (size, extension, mime type,
 // count, etc.) to this upload. They run on every upload and a failing rule
 // refuses it. A per-file rule (FileRule.PerFile: size, extension, mime type,
-// name) sees only the new upload; any other rule sees the field's stored files
-// plus the new one. For the generic rule set (Required, custom validators,
-// ...) use Rules/ValidateFn.
+// name) sees only the new upload, and a save runs it again on each upload the
+// saved value brings in; any other rule sees the field's stored files plus
+// the new one. For the generic rule set (Required, custom validators, ...)
+// use Rules/ValidateFn.
 func (i *FileUploadResolvable[T, Val]) FileRules(rules ...*rules.FileRule) *FileUploadResolvable[T, Val] {
 	i.RulesArr = append(i.RulesArr, rules...)
 	return i

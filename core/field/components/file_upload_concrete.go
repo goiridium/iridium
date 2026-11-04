@@ -255,29 +255,15 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 	}
 	fieldStorageFiles = append(fieldStorageFiles, newFiles...)
 
-	// Size, type and name limits judge the new upload only. Stored files were
-	// checked when they were uploaded, and the directory is shared with other
-	// records and fields, so a file there must not block this upload.
-	perFileRules := []*rules.FileRule{rules.MaxFileSize(i.MaxFileSizeBytesInt)}
-	if len(i.AllowedMIMETypesArr) != 0 {
-		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
-	}
-	if len(i.AllowedExtensionsArr) != 0 {
-		perFileRules = append(perFileRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
-	}
-	if len(i.BlockedExtensionsArr) != 0 {
-		perFileRules = append(perFileRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
-	}
-	if i.MaxFilenameLengthInt > 0 {
-		perFileRules = append(perFileRules, rules.MaxFilenameLength(i.MaxFilenameLengthInt))
-	}
-
 	if i.MaxStorageFileCountInt > 0 {
 		if err := rules.MaxFileCount(i.MaxStorageFileCountInt).ValidationCallback(ctx, fieldStorageFiles); err != nil {
 			return false, uploadRefused(err)
 		}
 	}
-	for _, rule := range perFileRules {
+	// Size, type and name limits judge the new upload only. Stored files were
+	// checked when they were uploaded, and the directory is shared with other
+	// records and fields, so a file there must not block this upload.
+	for _, rule := range i.perFileRules() {
 		if err := rule.ValidationCallback(ctx, newFiles); err != nil {
 			return false, uploadRefused(err)
 		}
@@ -314,6 +300,52 @@ func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMet
 		}
 	}
 	return true, nil
+}
+
+// perFileRules returns the built-in limits that judge each file on its own:
+// size, type and name.
+func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
+	perFileRules := []*rules.FileRule{rules.MaxFileSize(i.MaxFileSizeBytesInt)}
+	if len(i.AllowedMIMETypesArr) != 0 {
+		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
+	}
+	if len(i.AllowedExtensionsArr) != 0 {
+		perFileRules = append(perFileRules, rules.AllowedExtensions(i.AllowedExtensionsArr))
+	}
+	if len(i.BlockedExtensionsArr) != 0 {
+		perFileRules = append(perFileRules, rules.BlockedExtensions(i.BlockedExtensionsArr))
+	}
+	if i.MaxFilenameLengthInt > 0 {
+		perFileRules = append(perFileRules, rules.MaxFilenameLength(i.MaxFilenameLengthInt))
+	}
+	return perFileRules
+}
+
+// ValidateSave checks the draft's uploads that a save brings into this field
+// (claimed) against the field's per-file limits and per-file FileRules as
+// they stand for the submitted form. The upload route judged each one under
+// the limits of the field and form it was sent to, which may have been
+// looser: another field with the same Path, or this field while the values
+// its limits read were different. A *rules.ValidationError carries the
+// message for the user; any other error is the server's.
+func (i *FileUploadConcrete) ValidateSave(ctx ctxRules.ICtxRule, claimed []rules.FileRuleData) error {
+	if len(claimed) == 0 {
+		return nil
+	}
+	for _, rule := range i.perFileRules() {
+		if err := rule.ValidationCallback(ctx, claimed); err != nil {
+			return err
+		}
+	}
+	for _, fileRule := range i.FileRulesArr {
+		if fileRule == nil || fileRule.ValidationCallback == nil || !fileRule.PerFile {
+			continue
+		}
+		if err := fileRule.ValidationCallback(ctx, claimed); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
