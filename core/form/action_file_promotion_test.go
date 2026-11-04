@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -293,5 +295,63 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// racedMoveDriver is the local uploader with another submission of the same
+// draft storing each upload just before this one moves it.
+type racedMoveDriver struct {
+	*files.LocalFileUploader
+}
+
+func (d racedMoveDriver) MoveProcessedForOwner(fileID, path, owner string) error {
+	if err := d.LocalFileUploader.MoveProcessedForOwner(fileID, path, owner); err != nil {
+		return err
+	}
+	return d.LocalFileUploader.MoveProcessedForOwner(fileID, path, owner)
+}
+
+// Two submissions of one draft both claimed its upload. The first stored it
+// and saved; the second found it already stored, still counted it as its
+// own, and when its action failed it deleted the file the first record
+// references.
+func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[attachmentModel]()
+	viewdefaults.RegisterDefaultViews()
+
+	root := t.TempDir()
+	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
+	definition := form.NewForm[attachmentModel](nil).
+		FEID("attachment").
+		Operation("create").
+		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
+		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
+			return ctx.Halt("This attachment is already saved")
+		})
+	resolvable := form.NewFormResolvable("attachments", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/attachments/form", nil))
+
+	upload := postUpload(t, mux, "/attachments/form/upload?feid=attachment", "", checkpoint, cookies, "report.pdf")
+	if upload.Code != http.StatusOK {
+		t.Fatalf("upload: status %d, body %q", upload.Code, firstBodyLine(upload.Body.String()))
+	}
+	fileID := strings.TrimSpace(upload.Body.String())
+
+	request := statefulFormRequest[attachmentModel](t, http.MethodPost, "/attachments/form/action?feid=attachment", checkpoint, cookies, "",
+		url.Values{"Document": {fileID}}, []string{"Document"}, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", "/attachments/create")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	stored, err := driver.ListStorageFiles("documents")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := stored[fileID]; !ok {
+		t.Fatalf("the halted save deleted the upload another save stored (status %d)", response.Code)
 	}
 }

@@ -326,7 +326,13 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 
 	promoted := make([]actionFilePromotion, 0, len(planned))
 	for _, item := range planned {
-		if err := item.uploader.Driver.MoveProcessedForOwner(item.fileID, item.path, owner); err != nil {
+		err := item.uploader.Driver.MoveProcessedForOwner(item.fileID, item.path, owner)
+		if errors.Is(err, files.ErrAlreadyStored) {
+			// Another submission of this draft stored it, and its record may
+			// reference it: this save must never delete it.
+			continue
+		}
+		if err != nil {
 			for index := len(promoted) - 1; index >= 0; index-- {
 				previous := promoted[index]
 				if cleanupErr := previous.uploader.Driver.Delete(previous.fileID, previous.path); cleanupErr != nil {
