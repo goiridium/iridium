@@ -163,6 +163,8 @@ func builderConfigs() []FieldConfig {
 		{Name: "Tab", FilePath: "core/field/layout/tabs/tab_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "TabContainer", FilePath: "core/field/layout/tabs/tab_container_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Repeater", FilePath: "core/field/layout/repeater/repeater_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
+		// A key-value row is always a key column and a value column.
+		{Name: "KeyValue", FilePath: "core/field/layout/repeater/key_value_resolvable.go", TemplateType: TemplateResolvableFormLayouts, ExcludeBuilders: []string{"SchemaColumns"}},
 		{Name: "Wizard", FilePath: "core/field/layout/wizard/wizard_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "WizardStep", FilePath: "core/field/layout/wizard/wizard_step_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 

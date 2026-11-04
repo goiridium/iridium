@@ -1,0 +1,45 @@
+package repeater
+
+import (
+	"errors"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/resolvers"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/network/routes"
+)
+
+func RegisterKeyValueResolvers[T core.Model]() {
+	registerRepeaterResolverOnce[*KeyValueResolvable[T]](func() {
+		registerKeyValueResolvers[T]()
+	})
+}
+
+func registerKeyValueResolvers[T core.Model]() {
+	bootstrap.RegisterContextResolver[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
+		resolvers.KeyValueResolver, func(ctx *ctxForm.Field[T], v *KeyValueResolvable[T]) (*KeyValueConcrete, error) {
+			if v.SlugResolver == nil {
+				return nil, errors.New("key-value field: SlugResolver was never set; was this field added to a form?")
+			}
+			route, err := v.SlugResolver(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return &KeyValueConcrete{
+				RepeaterConcrete: &RepeaterConcrete{
+					BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
+					DeletableBool:               v.DeletableBool.Get(ctx),
+					ReorderableBool:             v.ReorderableBool.Get(ctx),
+					MinCount:                    v.MinRowCount.Get(&ctx.FormSubmit),
+					MaxCount:                    v.MaxRowCount.Get(&ctx.FormSubmit),
+					LiveRoute:                   ctx.GetPanelPath() + route + routes.FormLiveRoute,
+				},
+				KeyLabelStr:   v.KeyLabelStr.Get(ctx),
+				ValueLabelStr: v.ValueLabelStr.Get(ctx),
+				AddLabelStr:   v.AddLabelStr.Get(ctx),
+			}, nil
+		},
+	)
+	RegisterRepeaterCardResolvers[T]()
+}

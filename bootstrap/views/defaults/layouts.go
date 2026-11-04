@@ -38,6 +38,11 @@ func layoutViews() {
 			return viewLayout.NewRepeaterCard(u).Component(), nil
 		},
 	)
+	bootstrap.RegisterNamedView[*repeater.KeyValueConcrete](
+		views.KeyValue, func(u *repeater.KeyValueConcrete) (templ.Component, error) {
+			return viewLayout.NewKeyValue(u).Component(), nil
+		},
+	)
 
 	bootstrap.RegisterNamedView[*tabs.TabContainerConcrete](
 		views.TabContainer, func(u *tabs.TabContainerConcrete) (templ.Component, error) {

@@ -69,6 +69,7 @@ const (
 	FieldSet     = "layout::view:fieldset"
 	Repeater     = "layout::view:repeater"
 	RepeaterCard = "layout::view:repeater-card"
+	KeyValue     = "layout::view:key-value"
 	TabContainer = "layout::view:tab-container"
 	Tab          = "layout::view:tab"
 	Wizard       = "layout::view:wizard"

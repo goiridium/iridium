@@ -272,7 +272,9 @@ form.NewForm[Order](d).
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
   `SingleLine` to keep a multiple select's badges on one row that scrolls sideways, `Searchable`, `Native`, remote
   search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
-  custom.
+  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValueResolvable`: rows of a key and a value saved into a
+  `[]Pair` in row order, stored with `gorm:"serializer:json"`; rows are deletable unless `Deletable(false)`, and
+  `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
   `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`). `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides
