@@ -4930,8 +4930,10 @@ html[data-iridium-animation-mode="none"] {
     @apply pt-1 pb-6;
   }
 
+  /* The heading takes what the actions leave, so a long description wraps
+     instead of squeezing the actions into a column. */
   .ir-panel-page-header-content {
-    @apply flex flex-col gap-1;
+    @apply flex flex-col gap-1 min-w-0 sm:flex-1;
   }
 
   .ir-panel-page-title {
@@ -4947,8 +4949,10 @@ html[data-iridium-animation-mode="none"] {
     @apply text-sm text-muted-foreground;
   }
 
+  /* The actions keep their width, up to half the header; past that they
+     wrap, every row against the right edge. */
   .ir-panel-page-actions {
-    @apply flex flex-wrap gap-2;
+    @apply flex flex-wrap gap-2 sm:shrink-0 sm:justify-end sm:max-w-1/2;
   }
 
   .ir-panel-page-section {
